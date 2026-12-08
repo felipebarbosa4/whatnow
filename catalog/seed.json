@@ -1,0 +1,6549 @@
+{
+  "schema_version": 1,
+  "release": {
+    "id": "whatnow-0.2.0-draft",
+    "version": "0.2.0",
+    "game_flavor": "forever",
+    "locale": "enUS",
+    "status": "draft",
+    "created_on": "2026-12-08",
+    "ruleset_version": "1.60.1",
+    "notes": "English-first authoring foundation. Guide scope is 1.60.1; exact current client build has not been read. No addon, live character snapshot, scheduler, full-world import or runtime planner is included. Requirement fields and bindings are WhatNow data-contract keys, not claimed WoW API methods."
+  },
+  "update_policies": [
+    {
+      "id": "official",
+      "label": "Official changes",
+      "trigger": "Daily review; new patch, hotfix or announced unlock",
+      "check_interval_hours": 24,
+      "owner": "WhatNow catalog maintainer",
+      "method": "Review official Forever news and record affected facts.",
+      "publication_gate": "Verify source and applicability; quarantine conflicting records before publishing.",
+      "notes": "Defined maintenance policy; no automatic job is running in this release."
+    },
+    {
+      "id": "structured",
+      "label": "Structured data releases",
+      "trigger": "Daily release check; client build or upstream schema change",
+      "check_interval_hours": 24,
+      "owner": "WhatNow catalog maintainer",
+      "method": "Inspect approved upstream release families; stage a pinned data revision.",
+      "publication_gate": "Validate provenance, reuse rights, flavour, schema, diffs and dependencies; human acceptance.",
+      "notes": "Defined maintenance policy; no automatic job is running in this release."
+    },
+    {
+      "id": "editorial",
+      "label": "Guide review",
+      "trigger": "Weekly; relevant patch or conflicting observation",
+      "check_interval_hours": 168,
+      "owner": "WhatNow catalog maintainer",
+      "method": "Review author-maintained Forever guides, preserving factual summaries and links.",
+      "publication_gate": "Accept specific supported claims; do not import whole guides or infer missing prerequisites.",
+      "notes": "Defined maintenance policy; no automatic job is running in this release."
+    },
+    {
+      "id": "community",
+      "label": "Community reports",
+      "trigger": "Weekly triage; player reports a discrepancy",
+      "check_interval_hours": 168,
+      "owner": "WhatNow catalog maintainer",
+      "method": "Treat forum reports as leads for official or in-client verification.",
+      "publication_gate": "A report alone cannot unlock gameplay content or overwrite verified rules.",
+      "notes": "Defined maintenance policy; no automatic job is running in this release."
+    },
+    {
+      "id": "client",
+      "label": "Character observations",
+      "trigger": "Login; relevant public state change; before starting a step",
+      "check_interval_hours": null,
+      "owner": "Future client adapter / player",
+      "method": "Read supported public data, or request explicit player confirmation.",
+      "publication_gate": "Identity, scope, availability and freshness must be explicit; unreadable data stays unknown.",
+      "notes": "Defined maintenance policy; no automatic job is running in this release."
+    },
+    {
+      "id": "market",
+      "label": "Market evidence",
+      "trigger": "A new supported scan or user-entered quote; stale quote review",
+      "check_interval_hours": 0.5,
+      "owner": "Future client adapter / player",
+      "method": "Store timestamped market-specific quotes; suggested 30-minute freshness window.",
+      "publication_gate": "Verify market and quantity; stale or missing prices cannot support profit claims.",
+      "notes": "Thirty minutes is a configurable product default, not a game reset or live polling job."
+    },
+    {
+      "id": "reset",
+      "label": "Reset observations",
+      "trigger": "Login after a reset; verified server reset event; successful cooldown use",
+      "check_interval_hours": null,
+      "owner": "Future client adapter / player",
+      "method": "Identify the actual reset period and per-character subject from supported evidence.",
+      "publication_gate": "Never substitute the computer midnight or a guessed 24-hour timer.",
+      "notes": "Defined maintenance policy; no automatic job is running in this release."
+    },
+    {
+      "id": "design",
+      "label": "Product policy review",
+      "trigger": "A user preference, planner rule or schema changes",
+      "check_interval_hours": null,
+      "owner": "WhatNow catalog maintainer",
+      "method": "Review this project specification and its acceptance cases.",
+      "publication_gate": "Keep design proposals separate from evidence of game mechanics.",
+      "notes": "Defined maintenance policy; no automatic job is running in this release."
+    },
+    {
+      "id": "dependency",
+      "label": "Dependency compatibility review",
+      "trigger": "Weekly; dependency or client build changes",
+      "check_interval_hours": 168,
+      "owner": "WhatNow catalog maintainer",
+      "method": "Review the exact Forever dependency release, API contract, provenance and applicable rights.",
+      "publication_gate": "Pin a compatible version and verify missing-value semantics before integration.",
+      "notes": "Defined policy only; no installed dependency or running checker."
+    }
+  ],
+  "sources": [
+    {
+      "id": "design",
+      "title": "WhatNow product specification",
+      "url": "urn:whatnow:design:0.2.0",
+      "publisher": "WhatNow",
+      "source_kind": "project_design",
+      "update_policy_id": "design",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Original design decisions; not external evidence of game mechanics.",
+      "source_revision": "0.2.0",
+      "content_effective_on": null,
+      "next_check_on": null,
+      "retrieval_method": "project specification",
+      "reuse_status": "original project content"
+    },
+    {
+      "id": "blizzard-hotfix",
+      "title": "WoW: Forever hotfixes",
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "publisher": "Blizzard Entertainment",
+      "source_kind": "official",
+      "update_policy_id": "official",
+      "last_checked_on": "2026-12-08",
+      "published_on": "2026-12-07",
+      "notes": "Indexed official excerpt retrieved; direct article fetch failed. The article aggregates older dated hotfixes.",
+      "source_revision": "Article 24315281; heading December 7, 2026",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-09",
+      "retrieval_method": "official search excerpt",
+      "reuse_status": "factual summary and link only"
+    },
+    {
+      "id": "blizzard-raids",
+      "title": "Forever raids: December 9 announcement",
+      "url": "https://worldofwarcraft.blizzard.com/en-gb/news/24320506/world-of-warcraft-forever-raids-go-live-9-december",
+      "publisher": "Blizzard Entertainment",
+      "source_kind": "official",
+      "update_policy_id": "official",
+      "last_checked_on": "2026-12-08",
+      "published_on": "2026-12-03",
+      "notes": "Use the stated global unlock; later changes override it. Detailed faction quest chains are not imported.",
+      "source_revision": "Article 24320506",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-09",
+      "retrieval_method": "official indexed article",
+      "reuse_status": "factual summary and link only"
+    },
+    {
+      "id": "polestar-data",
+      "title": "Polestar data and release documentation",
+      "url": "https://polestar.guide/docs/contributors/forge/data",
+      "publisher": "Polestar / fitzforge",
+      "source_kind": "addon_author",
+      "update_policy_id": "structured",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Candidate world-data source. No bulk dataset imported. Installed client tables alone may omit server hotfixes.",
+      "source_revision": null,
+      "content_effective_on": null,
+      "next_check_on": "2026-12-09",
+      "retrieval_method": "publisher documentation",
+      "reuse_status": "check dataset-specific license and notices before import"
+    },
+    {
+      "id": "polestar-credits",
+      "title": "Polestar attribution and licensing",
+      "url": "https://polestar.guide/docs/reference/credits",
+      "publisher": "Polestar / fitzforge",
+      "source_kind": "addon_author",
+      "update_policy_id": "structured",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Public database is described as GPL-3.0; original mechanics/steps as CC BY 4.0. Preserve applicable attribution and NOTICE.",
+      "source_revision": null,
+      "content_effective_on": null,
+      "next_check_on": "2026-12-09",
+      "retrieval_method": "publisher documentation",
+      "reuse_status": "scope-specific attribution required"
+    },
+    {
+      "id": "polestar-releases",
+      "title": "Polestar release families",
+      "url": "https://github.com/fitzforge/polestar/releases",
+      "publisher": "fitzforge",
+      "source_kind": "addon_author",
+      "update_policy_id": "structured",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Select data-v* tags for world data, not generic latest. data-v2026.11.2 is the data release observed; no claim of December hotfix coverage.",
+      "source_revision": "data-v2026.11.2; published 2026-11-22; changelog 2026-11-21; commit 8daadc1",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-09",
+      "retrieval_method": "publisher release page",
+      "reuse_status": "not imported"
+    },
+    {
+      "id": "questiedb",
+      "title": "QuestieDB consumer documentation",
+      "url": "https://github.com/Questie/QuestieDB/blob/master/README.md",
+      "publisher": "Questie project",
+      "source_kind": "addon_author",
+      "update_policy_id": "dependency",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Candidate optional Forever dependency. Pin flavour, release manifest and API contract; numeric zero can mean missing data.",
+      "source_revision": "master observed on 2026-12-08; commit not pinned",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "repository documentation",
+      "reuse_status": "conditional; inspect per-file rights"
+    },
+    {
+      "id": "questiedb-license",
+      "title": "QuestieDB licensing",
+      "url": "https://github.com/Questie/QuestieDB/blob/master/LICENSE.md",
+      "publisher": "Questie project",
+      "source_kind": "addon_author",
+      "update_policy_id": "dependency",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Inherited contributions have incomplete grants. Do not treat the entire database as cleared for redistribution.",
+      "source_revision": null,
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "repository license",
+      "reuse_status": "no blanket import permission established"
+    },
+    {
+      "id": "attune",
+      "title": "Attune author page",
+      "url": "https://www.curseforge.com/wow/addons/attune",
+      "publisher": "Attune maintainers",
+      "source_kind": "addon_author",
+      "update_policy_id": "editorial",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Reference for attunement tracking or optional later integration; author lists All Rights Reserved.",
+      "source_revision": "Forever16001-51 observed",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "author project page",
+      "reuse_status": "reference only; no data redistribution permission established"
+    },
+    {
+      "id": "mobalytics-60",
+      "title": "What to do at level 60",
+      "url": "https://mobalytics.gg/wow-forever/guides/what-to-do-at-level-60",
+      "publisher": "Mobalytics",
+      "source_kind": "editorial",
+      "update_policy_id": "editorial",
+      "last_checked_on": "2026-12-08",
+      "published_on": "2026-11-30",
+      "notes": "Strategic overview, not a mandatory or mathematically optimal universal routine.",
+      "source_revision": "Updated November 30, 2026",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "author guide",
+      "reuse_status": "factual summary and link only"
+    },
+    {
+      "id": "wowhead-writs",
+      "title": "Craftsman's Writs guide",
+      "url": "https://www.wowhead.com/forever/guide/professions/craftsmans-writs-overview-recipes-rewards",
+      "publisher": "Wowhead",
+      "source_kind": "editorial",
+      "update_policy_id": "editorial",
+      "last_checked_on": "2026-12-08",
+      "published_on": "2026-11-26",
+      "notes": "Specific writ requirements, costs and destinations still require a bound quest and current evidence.",
+      "source_revision": "Patch 1.60.1; updated November 26, 2026",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "author guide",
+      "reuse_status": "factual summary and link only"
+    },
+    {
+      "id": "wowhead-reals",
+      "title": "Tarnished Undermine Real guide",
+      "url": "https://www.wowhead.com/forever/guide/currency/tarnished-undermine-real-overview",
+      "publisher": "Wowhead",
+      "source_kind": "editorial",
+      "update_policy_id": "editorial",
+      "last_checked_on": "2026-12-08",
+      "published_on": "2026-11-26",
+      "notes": "Per-boss reward tracking is separate from dungeon entry and loot acquisition; no cap or reward quantity imported.",
+      "source_revision": "Patch 1.60.1; updated November 26, 2026",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "author guide",
+      "reuse_status": "factual summary and link only"
+    },
+    {
+      "id": "wowhead-weekly",
+      "title": "Reported weekly dungeon quest variants",
+      "url": "https://www.wowhead.com/news/same-weekly-max-level-gold-quest-as-last-week-in-wow-forever-384030",
+      "publisher": "Wowhead",
+      "source_kind": "editorial",
+      "update_policy_id": "editorial",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Four reported variants; article relative dates do not identify the quest active for this player today.",
+      "source_revision": "Article 384030",
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "author article and linked quest labels",
+      "reuse_status": "factual summary and link only"
+    },
+    {
+      "id": "wowhead-pix",
+      "title": "Pix Xizzix NPC entry",
+      "url": "https://www.wowhead.com/forever/npc=227853/pix-xizzix",
+      "publisher": "Wowhead",
+      "source_kind": "editorial",
+      "update_policy_id": "editorial",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Forever entry confirms name, native NPC ID and zone. Client map ID and coordinate frame remain unverified.",
+      "source_revision": null,
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "Forever entity entry",
+      "reuse_status": "entity facts and link only"
+    },
+    {
+      "id": "wowhead-real-item",
+      "title": "Tarnished Undermine Real item entry",
+      "url": "https://www.wowhead.com/forever/item=226404/tarnished-undermine-real",
+      "publisher": "Wowhead",
+      "source_kind": "editorial",
+      "update_policy_id": "editorial",
+      "last_checked_on": "2026-12-08",
+      "published_on": null,
+      "notes": "Native item identity only; no cap, drop chance or seasonal analogy imported from comments.",
+      "source_revision": null,
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "Forever entity entry",
+      "reuse_status": "entity facts and link only"
+    },
+    {
+      "id": "weekly-forum",
+      "title": "Community report of repeated weekly quest",
+      "url": "https://us.forums.blizzard.com/en/wow/t/weekly-dungeon-quest-repeated/2434735",
+      "publisher": "Blizzard forums / community authors",
+      "source_kind": "community",
+      "update_policy_id": "community",
+      "last_checked_on": "2026-12-08",
+      "published_on": "2026-12-01",
+      "notes": "Community discussion is not a Blizzard acknowledgement and does not establish a deterministic rotation.",
+      "source_revision": null,
+      "content_effective_on": null,
+      "next_check_on": "2026-12-15",
+      "retrieval_method": "forum thread",
+      "reuse_status": "context only"
+    }
+  ],
+  "source_checks": [
+    {
+      "id": "check-design",
+      "source_id": "design",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. project specification",
+      "content_hash": null
+    },
+    {
+      "id": "check-blizzard-hotfix",
+      "source_id": "blizzard-hotfix",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. official search excerpt",
+      "content_hash": null
+    },
+    {
+      "id": "check-blizzard-raids",
+      "source_id": "blizzard-raids",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. official indexed article",
+      "content_hash": null
+    },
+    {
+      "id": "check-polestar-data",
+      "source_id": "polestar-data",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. publisher documentation",
+      "content_hash": null
+    },
+    {
+      "id": "check-polestar-credits",
+      "source_id": "polestar-credits",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. publisher documentation",
+      "content_hash": null
+    },
+    {
+      "id": "check-polestar-releases",
+      "source_id": "polestar-releases",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. publisher release page",
+      "content_hash": null
+    },
+    {
+      "id": "check-questiedb",
+      "source_id": "questiedb",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. repository documentation",
+      "content_hash": null
+    },
+    {
+      "id": "check-questiedb-license",
+      "source_id": "questiedb-license",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. repository license",
+      "content_hash": null
+    },
+    {
+      "id": "check-attune",
+      "source_id": "attune",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. author project page",
+      "content_hash": null
+    },
+    {
+      "id": "check-mobalytics-60",
+      "source_id": "mobalytics-60",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. author guide",
+      "content_hash": null
+    },
+    {
+      "id": "check-wowhead-writs",
+      "source_id": "wowhead-writs",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. author guide",
+      "content_hash": null
+    },
+    {
+      "id": "check-wowhead-reals",
+      "source_id": "wowhead-reals",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. author guide",
+      "content_hash": null
+    },
+    {
+      "id": "check-wowhead-weekly",
+      "source_id": "wowhead-weekly",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. author article and linked quest labels",
+      "content_hash": null
+    },
+    {
+      "id": "check-wowhead-pix",
+      "source_id": "wowhead-pix",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. Forever entity entry",
+      "content_hash": null
+    },
+    {
+      "id": "check-wowhead-real-item",
+      "source_id": "wowhead-real-item",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. Forever entity entry",
+      "content_hash": null
+    },
+    {
+      "id": "check-weekly-forum",
+      "source_id": "weekly-forum",
+      "checked_on": "2026-12-08",
+      "result": "verified",
+      "notes": "Source presence and stated material reviewed; does not imply in-game validation. forum thread",
+      "content_hash": null
+    }
+  ],
+  "facts": [
+    {
+      "id": "weekly-recurrence",
+      "fact_kind": "game",
+      "subject": "weekly-dungeon-quest",
+      "predicate": "recurrence",
+      "value_json": "weekly",
+      "statement": "The reported dungeon assignment recurs weekly.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "weekly-level",
+      "fact_kind": "game",
+      "subject": "weekly-dungeon-quest",
+      "predicate": "minimum_level",
+      "value_json": 60,
+      "statement": "The reported assignment is for level 60.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "weekly-blackrock",
+      "fact_kind": "game",
+      "subject": "weekly-blackrock",
+      "predicate": "reported_destinations",
+      "value_json": [
+        "Upper Blackrock Spire",
+        "Lower Blackrock Spire",
+        "Blackrock Depths"
+      ],
+      "statement": "In Demand - Blackrock Legal Records is a reported variant; today's selection is unknown.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "weekly-elven",
+      "fact_kind": "game",
+      "subject": "weekly-elven",
+      "predicate": "reported_destinations",
+      "value_json": [
+        "Dire Maul East",
+        "Dire Maul West",
+        "Dire Maul North"
+      ],
+      "statement": "In Demand - Ancient Elven Curiosities is a reported variant; today's selection is unknown.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "weekly-titan",
+      "fact_kind": "game",
+      "subject": "weekly-titan",
+      "predicate": "reported_destinations",
+      "value_json": [
+        "Sunken Temple",
+        "Blackmaw Hold",
+        "Shaper's Terrace"
+      ],
+      "statement": "In Demand - Titan Relics is a reported variant; today's selection is unknown.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "weekly-plague",
+      "fact_kind": "game",
+      "subject": "weekly-plague",
+      "predicate": "reported_destinations",
+      "value_json": [
+        "Stratholme Undead",
+        "Stratholme Living",
+        "Scholomance"
+      ],
+      "statement": "In Demand - Plague Records is a reported variant; today's selection is unknown.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "reals-per-boss",
+      "fact_kind": "game",
+      "subject": "tarnished-undermine-real",
+      "predicate": "reward_frequency",
+      "value_json": {
+        "kind": "daily",
+        "subject": "eligible_boss",
+        "reset_time": null
+      },
+      "statement": "Eligible bosses have a per-boss daily Real reward limit.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "writ-daily",
+      "fact_kind": "game",
+      "subject": "craftsmans-writ",
+      "predicate": "quest_recurrence",
+      "value_json": {
+        "kind": "daily",
+        "subject": "individual_quest",
+        "reset_time": null
+      },
+      "statement": "Each writ quest is described as daily.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "writ-tradable",
+      "fact_kind": "game",
+      "subject": "craftsmans-writ",
+      "predicate": "item_tradable",
+      "value_json": true,
+      "statement": "Writ starter items are tradable world drops.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "writ-reputation",
+      "fact_kind": "game",
+      "subject": "craftsmans-writ",
+      "predicate": "reward_factions",
+      "value_json": {
+        "Alliance": "Azeroth Commerce Authority",
+        "Horde": "Durotar Supply & Logistics"
+      },
+      "statement": "Writs reward the corresponding faction's trade reputation.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "pix-identity",
+      "fact_kind": "game",
+      "subject": "pix-xizzix",
+      "predicate": "identity",
+      "value_json": {
+        "entity_kind": "npc",
+        "native_id": "227853",
+        "name": "Pix Xizzix",
+        "zone": "Stranglethorn Vale"
+      },
+      "statement": "The Forever NPC entry identifies Pix Xizzix in Stranglethorn Vale.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "real-identity",
+      "fact_kind": "game",
+      "subject": "tarnished-undermine-real",
+      "predicate": "identity",
+      "value_json": {
+        "entity_kind": "item",
+        "native_id": "226404"
+      },
+      "statement": "The Forever item entry identifies Tarnished Undermine Real.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "raid-launch",
+      "fact_kind": "game",
+      "subject": "first-raids",
+      "predicate": "announced_unlock",
+      "value_json": {
+        "at": "2026-12-09T23:00:00Z",
+        "status": "announced",
+        "requires_current_availability_check": true
+      },
+      "statement": "The three announced raids are scheduled for December 9 at 23:00 UTC.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-09",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "raid-weekly",
+      "fact_kind": "game",
+      "subject": "first-raids",
+      "predicate": "recurrence",
+      "value_json": {
+        "kind": "weekly",
+        "reset_region": null,
+        "next_reset": null
+      },
+      "statement": "The announcement specifies regional weekly raid resets.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-09",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "raid-barrow",
+      "fact_kind": "game",
+      "subject": "raid-barrow",
+      "predicate": "raid_profile",
+      "value_json": {
+        "name": "The Barrow Deeps",
+        "level": 60,
+        "advertised_size": 10,
+        "zone": "Mount Hyjal"
+      },
+      "statement": "The Barrow Deeps is announced as level 60 content for 10 players.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-09",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "raid-hyjal",
+      "fact_kind": "game",
+      "subject": "raid-hyjal",
+      "predicate": "raid_profile",
+      "value_json": {
+        "name": "Hyjal Summit",
+        "level": 60,
+        "advertised_size": 20,
+        "zone": "Mount Hyjal"
+      },
+      "statement": "Hyjal Summit is announced as level 60 content for 20 players.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-09",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "raid-onyxia",
+      "fact_kind": "game",
+      "subject": "raid-onyxia",
+      "predicate": "raid_profile",
+      "value_json": {
+        "name": "Onyxia's Lair",
+        "level": 60,
+        "advertised_size": 40,
+        "zone": "Dustwallow Marsh"
+      },
+      "statement": "Onyxia's Lair is announced as level 60 content for 40 players.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-09",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "onyxia-amulet",
+      "fact_kind": "game",
+      "subject": "onyxia-entry",
+      "predicate": "required_item",
+      "value_json": {
+        "name": "Drakefire Amulet",
+        "must_carry": true,
+        "must_equip": false
+      },
+      "statement": "Each entrant needs a Drakefire Amulet in inventory.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-09",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "twilight-unavailable",
+      "fact_kind": "game",
+      "subject": "encrypted-twilight-texts-repeatable",
+      "predicate": "available",
+      "value_json": false,
+      "statement": "The repeatable Cenarion Circle reputation turn-in is intentionally unavailable.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-09",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "level60-options",
+      "fact_kind": "game",
+      "subject": "level60-strategy",
+      "predicate": "supported_goal_families",
+      "value_json": [
+        "equipment",
+        "professions",
+        "reputation",
+        "pvp",
+        "gold",
+        "unlocks"
+      ],
+      "statement": "The guide presents multiple endgame goals rather than one required checklist.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-15",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      }
+    },
+    {
+      "id": "policy-unknown",
+      "fact_kind": "design",
+      "subject": "whatnow-planner",
+      "predicate": "unknown_handling",
+      "value_json": "verify_before_action",
+      "statement": "An unknown hard requirement blocks an actionable step and creates a verification request.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": null,
+      "applicability_json": {
+        "product_version": "0.2.0"
+      }
+    },
+    {
+      "id": "policy-budget",
+      "fact_kind": "design",
+      "subject": "whatnow-planner",
+      "predicate": "budget_reserve",
+      "value_json": "player_defined",
+      "statement": "Spending plans must preserve the player's chosen reserve and account for reserved materials.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": null,
+      "applicability_json": {
+        "product_version": "0.2.0"
+      }
+    },
+    {
+      "id": "policy-ranking",
+      "fact_kind": "design",
+      "subject": "whatnow-planner",
+      "predicate": "priority_order",
+      "value_json": [
+        "player_fixed_priority",
+        "confirmed_feasible_deadline",
+        "blocking_prerequisite",
+        "ordered_goals",
+        "shared_progress",
+        "travel_and_effort",
+        "stable_identity"
+      ],
+      "statement": "Among feasible relevant actions, compare pinned priority, deadlines, prerequisites, ordered goals, overlap, travel and stable identity.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": null,
+      "applicability_json": {
+        "product_version": "0.2.0"
+      }
+    },
+    {
+      "id": "policy-navigation",
+      "fact_kind": "design",
+      "subject": "whatnow-planner",
+      "predicate": "arrow_owner",
+      "value_json": "single_owner",
+      "statement": "A route may own only its own navigation markers and must yield when the player pauses or chooses another guide.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": null,
+      "applicability_json": {
+        "product_version": "0.2.0"
+      }
+    },
+    {
+      "id": "policy-completion",
+      "fact_kind": "design",
+      "subject": "whatnow-planner",
+      "predicate": "completion_evidence",
+      "value_json": "game_or_explicit_manual",
+      "statement": "Completion needs fresh scoped game evidence or explicitly labeled manual confirmation.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": null,
+      "applicability_json": {
+        "product_version": "0.2.0"
+      }
+    },
+    {
+      "id": "policy-economy",
+      "fact_kind": "design",
+      "subject": "whatnow-planner",
+      "predicate": "market_freshness_minutes",
+      "value_json": 30,
+      "statement": "A configurable 30-minute quote window is a design default, not a claim about live market stability.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": null,
+      "applicability_json": {
+        "product_version": "0.2.0"
+      }
+    },
+    {
+      "id": "policy-language",
+      "fact_kind": "design",
+      "subject": "whatnow-planner",
+      "predicate": "default_locale",
+      "value_json": "enUS",
+      "statement": "All initial product labels and content are English; entity identity is locale independent.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": null,
+      "applicability_json": {
+        "product_version": "0.2.0"
+      }
+    },
+    {
+      "id": "policy-profession",
+      "fact_kind": "design",
+      "subject": "whatnow-planner",
+      "predicate": "profession_choice",
+      "value_json": "player_defined",
+      "statement": "The planner never changes professions or treats a popular pairing as the player's choice.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": null,
+      "applicability_json": {
+        "product_version": "0.2.0"
+      }
+    }
+  ],
+  "fact_evidence": [
+    {
+      "fact_id": "weekly-recurrence",
+      "source_id": "wowhead-weekly",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-weekly"
+    },
+    {
+      "fact_id": "weekly-level",
+      "source_id": "wowhead-weekly",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-weekly"
+    },
+    {
+      "fact_id": "weekly-blackrock",
+      "source_id": "wowhead-weekly",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-weekly"
+    },
+    {
+      "fact_id": "weekly-elven",
+      "source_id": "wowhead-weekly",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-weekly"
+    },
+    {
+      "fact_id": "weekly-titan",
+      "source_id": "wowhead-weekly",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-weekly"
+    },
+    {
+      "fact_id": "weekly-plague",
+      "source_id": "wowhead-weekly",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-weekly"
+    },
+    {
+      "fact_id": "reals-per-boss",
+      "source_id": "wowhead-reals",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-reals"
+    },
+    {
+      "fact_id": "writ-daily",
+      "source_id": "wowhead-writs",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-writs"
+    },
+    {
+      "fact_id": "writ-tradable",
+      "source_id": "wowhead-writs",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-writs"
+    },
+    {
+      "fact_id": "writ-reputation",
+      "source_id": "wowhead-writs",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-writs"
+    },
+    {
+      "fact_id": "pix-identity",
+      "source_id": "wowhead-pix",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-pix"
+    },
+    {
+      "fact_id": "real-identity",
+      "source_id": "wowhead-real-item",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-wowhead-real-item"
+    },
+    {
+      "fact_id": "raid-launch",
+      "source_id": "blizzard-raids",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-blizzard-raids"
+    },
+    {
+      "fact_id": "raid-weekly",
+      "source_id": "blizzard-raids",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-blizzard-raids"
+    },
+    {
+      "fact_id": "raid-barrow",
+      "source_id": "blizzard-raids",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-blizzard-raids"
+    },
+    {
+      "fact_id": "raid-hyjal",
+      "source_id": "blizzard-raids",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-blizzard-raids"
+    },
+    {
+      "fact_id": "raid-onyxia",
+      "source_id": "blizzard-raids",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-blizzard-raids"
+    },
+    {
+      "fact_id": "onyxia-amulet",
+      "source_id": "blizzard-raids",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-blizzard-raids"
+    },
+    {
+      "fact_id": "twilight-unavailable",
+      "source_id": "blizzard-hotfix",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-blizzard-hotfix"
+    },
+    {
+      "fact_id": "level60-options",
+      "source_id": "mobalytics-60",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-mobalytics-60"
+    },
+    {
+      "fact_id": "policy-unknown",
+      "source_id": "design",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-design"
+    },
+    {
+      "fact_id": "policy-budget",
+      "source_id": "design",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-design"
+    },
+    {
+      "fact_id": "policy-ranking",
+      "source_id": "design",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-design"
+    },
+    {
+      "fact_id": "policy-navigation",
+      "source_id": "design",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-design"
+    },
+    {
+      "fact_id": "policy-completion",
+      "source_id": "design",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-design"
+    },
+    {
+      "fact_id": "policy-economy",
+      "source_id": "design",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-design"
+    },
+    {
+      "fact_id": "policy-language",
+      "source_id": "design",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-design"
+    },
+    {
+      "fact_id": "policy-profession",
+      "source_id": "design",
+      "verdict": "supports",
+      "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
+      "source_check_id": "check-design"
+    }
+  ],
+  "entities": [
+    {
+      "id": "pix",
+      "entity_kind": "npc",
+      "name": "Pix Xizzix",
+      "native_id": "227853",
+      "game_flavor": "forever",
+      "source_fact_id": "pix-identity"
+    },
+    {
+      "id": "real",
+      "entity_kind": "item",
+      "name": "Tarnished Undermine Real",
+      "native_id": "226404",
+      "game_flavor": "forever",
+      "source_fact_id": "real-identity"
+    },
+    {
+      "id": "drakefire",
+      "entity_kind": "item",
+      "name": "Drakefire Amulet",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "onyxia-amulet"
+    },
+    {
+      "id": "writ",
+      "entity_kind": "item_family",
+      "name": "Craftsman's Writ",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "writ-tradable"
+    },
+    {
+      "id": "weekly-blackrock",
+      "entity_kind": "quest",
+      "name": "In Demand - Blackrock Legal Records",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "weekly-blackrock"
+    },
+    {
+      "id": "weekly-elven",
+      "entity_kind": "quest",
+      "name": "In Demand - Ancient Elven Curiosities",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "weekly-elven"
+    },
+    {
+      "id": "weekly-titan",
+      "entity_kind": "quest",
+      "name": "In Demand - Titan Relics",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "weekly-titan"
+    },
+    {
+      "id": "weekly-plague",
+      "entity_kind": "quest",
+      "name": "In Demand - Plague Records",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "weekly-plague"
+    },
+    {
+      "id": "raid-barrow",
+      "entity_kind": "raid",
+      "name": "The Barrow Deeps",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "raid-barrow"
+    },
+    {
+      "id": "raid-hyjal",
+      "entity_kind": "raid",
+      "name": "Hyjal Summit",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "raid-hyjal"
+    },
+    {
+      "id": "raid-onyxia",
+      "entity_kind": "raid",
+      "name": "Onyxia's Lair",
+      "native_id": null,
+      "game_flavor": "forever",
+      "source_fact_id": "raid-onyxia"
+    }
+  ],
+  "locations": [
+    {
+      "id": "pix-location",
+      "name": "Pix Xizzix",
+      "zone": "Stranglethorn Vale",
+      "map_id": null,
+      "x": null,
+      "y": null,
+      "coordinate_status": "unknown",
+      "source_fact_id": "pix-identity"
+    },
+    {
+      "id": "loc-barrow",
+      "name": "The Barrow Deeps",
+      "zone": "Mount Hyjal",
+      "map_id": null,
+      "x": null,
+      "y": null,
+      "coordinate_status": "unknown",
+      "source_fact_id": "raid-barrow"
+    },
+    {
+      "id": "loc-hyjal",
+      "name": "Hyjal Summit",
+      "zone": "Mount Hyjal",
+      "map_id": null,
+      "x": null,
+      "y": null,
+      "coordinate_status": "unknown",
+      "source_fact_id": "raid-hyjal"
+    },
+    {
+      "id": "loc-onyxia",
+      "name": "Onyxia's Lair",
+      "zone": "Dustwallow Marsh",
+      "map_id": null,
+      "x": null,
+      "y": null,
+      "coordinate_status": "unknown",
+      "source_fact_id": "raid-onyxia"
+    }
+  ],
+  "recurrence_rules": [
+    {
+      "id": "free-character",
+      "kind": "free",
+      "scope": "character",
+      "anchor": "none",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "deduplicate_by": "goal_and_context"
+      },
+      "source_fact_id": null
+    },
+    {
+      "id": "unique-character",
+      "kind": "unique",
+      "scope": "character",
+      "anchor": "none",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "history_persists": true
+      },
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-quest",
+      "kind": "weekly",
+      "scope": "unknown",
+      "anchor": "unknown",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "subject_key": "confirmed_quest_variant",
+        "shared_group": null,
+        "current_variant": null,
+        "period_source": "must_be_verified"
+      },
+      "source_fact_id": "weekly-recurrence"
+    },
+    {
+      "id": "daily-writ",
+      "kind": "daily",
+      "scope": "unknown",
+      "anchor": "unknown",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "subject_key": "individual_quest",
+        "period_source": "must_be_verified"
+      },
+      "source_fact_id": "writ-daily"
+    },
+    {
+      "id": "daily-boss-reward",
+      "kind": "daily",
+      "scope": "unknown",
+      "anchor": "unknown",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "subject_key": "eligible_boss",
+        "does_not_define_instance_lockout": true,
+        "period_source": "must_be_verified"
+      },
+      "source_fact_id": "reals-per-boss"
+    },
+    {
+      "id": "weekly-raid",
+      "kind": "weekly",
+      "scope": "unknown",
+      "anchor": "server_reset",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "subject_key": "confirmed_raid_lockout",
+        "region_required": true,
+        "next_reset": null,
+        "scope_must_be_verified": true
+      },
+      "source_fact_id": "raid-weekly"
+    },
+    {
+      "id": "recipe-cooldown",
+      "kind": "rolling",
+      "scope": "unknown",
+      "anchor": "unknown",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "subject_key": "recipe_or_verified_shared_cooldown_group",
+        "duration_seconds": null
+      },
+      "source_fact_id": null
+    },
+    {
+      "id": "verified-event",
+      "kind": "event",
+      "scope": "unknown",
+      "anchor": "unknown",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "schedule": null,
+        "eligibility_must_be_verified": true
+      },
+      "source_fact_id": null
+    }
+  ],
+  "activities": [
+    {
+      "id": "setup-profile",
+      "title": "Set your goals",
+      "summary": "Choose a goal order, available time, grouping preference and spending reserve.",
+      "category": "preparation",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "all"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "planning",
+        "required_bindings": []
+      },
+      "completion_mode": "manual",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "verify-character",
+      "title": "Verify character information",
+      "summary": "Confirm current level, class, faction and usable public data.",
+      "category": "preparation",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "all"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "verification",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "review-training",
+      "title": "Review available training",
+      "summary": "Identify relevant unlearned training and its current cost before traveling.",
+      "category": "preparation",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "equipment",
+        "professions"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "verification",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "review-talents",
+      "title": "Review talents and Legacy choices",
+      "summary": "Review the current build against the chosen activity; changing it is optional.",
+      "category": "preparation",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "equipment",
+        "pvp"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "verification",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "review-equipment",
+      "title": "Choose an equipment target",
+      "summary": "Select a supported upgrade and an affordable alternative for the actual build.",
+      "category": "preparation",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "equipment"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "planning",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "review-professions",
+      "title": "Review your professions",
+      "summary": "Confirm learned professions, skill, recipes and the intended target rank.",
+      "category": "profession",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "professions",
+        "gold"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "verification",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "train-profession",
+      "title": "Train the next useful profession rank",
+      "summary": "Bind the exact rank, prerequisite, trainer and cost before recommending travel.",
+      "category": "profession",
+      "recurrence_id": "free-character",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "professions"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "profession",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "plan-recipe",
+      "title": "Plan a recipe step",
+      "summary": "Compare known recipes, required skill and available materials without assuming guaranteed skill gains.",
+      "category": "profession",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "professions"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "planning",
+        "required_bindings": []
+      },
+      "completion_mode": "manual",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "craft-recipe",
+      "title": "Craft the selected recipe",
+      "summary": "Craft only the quantity still needed after inventory and reservations are counted.",
+      "category": "profession",
+      "recurrence_id": "free-character",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "professions"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "recipe",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "farm-material",
+      "title": "Gather a missing material",
+      "summary": "Use a verified source for an actual material shortfall, including travel and session constraints.",
+      "category": "farm",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "professions",
+        "gold"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "farm",
+          "item",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "buy-material",
+      "title": "Buy the missing materials",
+      "summary": "Purchase only the confirmed shortfall at a current quote that preserves the chosen reserve.",
+      "category": "profession",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "market",
+      "goals_json": [
+        "professions",
+        "gold"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "item",
+          "market",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "recipe-cooldown",
+      "title": "Use an available crafting cooldown",
+      "summary": "Suggest a known useful recipe after its own verified cooldown expires.",
+      "category": "profession",
+      "recurrence_id": "recipe-cooldown",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "professions",
+        "gold"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "recipe",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "review-writ",
+      "title": "Evaluate a Craftsman's Writ",
+      "summary": "Check the owned or available writ, exact requirements, travel and net value for your goal.",
+      "category": "profession",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "professions",
+        "reputation",
+        "gold"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "verification",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "deliver-writ",
+      "title": "Deliver an eligible Craftsman's Writ",
+      "summary": "Turn in only a verified quest with required items and a valid current reset period.",
+      "category": "profession",
+      "recurrence_id": "daily-writ",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "reset",
+      "goals_json": [
+        "reputation",
+        "gold"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "destination",
+          "quest",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "check-weekly",
+      "title": "Check the current dungeon weekly",
+      "summary": "Inspect the offering or prepare the check; accepting the level-60 quest has separate eligibility.",
+      "category": "preparation",
+      "recurrence_id": "free-character",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": "pix-location",
+      "update_policy_id": "reset",
+      "goals_json": [
+        "equipment",
+        "gold",
+        "unlocks"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "verification",
+        "quest_execution_min_level": 60,
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "weekly-blackrock",
+      "title": "In Demand - Blackrock Legal Records",
+      "summary": "Plan only the objectives still missing from the confirmed current variant.",
+      "category": "dungeon",
+      "recurrence_id": "weekly-quest",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": 60,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "reset",
+      "goals_json": [
+        "equipment",
+        "gold",
+        "unlocks"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "quest_variant": "weekly-blackrock",
+        "requires_binding": true,
+        "step_type": "gameplay",
+        "required_bindings": [
+          "character",
+          "dungeon",
+          "quest",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "weekly-elven",
+      "title": "In Demand - Ancient Elven Curiosities",
+      "summary": "Plan only the objectives still missing from the confirmed current variant.",
+      "category": "dungeon",
+      "recurrence_id": "weekly-quest",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": 60,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "reset",
+      "goals_json": [
+        "equipment",
+        "gold",
+        "unlocks"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "quest_variant": "weekly-elven",
+        "requires_binding": true,
+        "step_type": "gameplay",
+        "required_bindings": [
+          "character",
+          "dungeon",
+          "quest",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "weekly-titan",
+      "title": "In Demand - Titan Relics",
+      "summary": "Plan only the objectives still missing from the confirmed current variant.",
+      "category": "dungeon",
+      "recurrence_id": "weekly-quest",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": 60,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "reset",
+      "goals_json": [
+        "equipment",
+        "gold",
+        "unlocks"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "quest_variant": "weekly-titan",
+        "requires_binding": true,
+        "step_type": "gameplay",
+        "required_bindings": [
+          "character",
+          "dungeon",
+          "quest",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "weekly-plague",
+      "title": "In Demand - Plague Records",
+      "summary": "Plan only the objectives still missing from the confirmed current variant.",
+      "category": "dungeon",
+      "recurrence_id": "weekly-quest",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": 60,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "reset",
+      "goals_json": [
+        "equipment",
+        "gold",
+        "unlocks"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "quest_variant": "weekly-plague",
+        "requires_binding": true,
+        "step_type": "gameplay",
+        "required_bindings": [
+          "character",
+          "dungeon",
+          "quest",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "targeted-dungeon",
+      "title": "Run a dungeon for your chosen goal",
+      "summary": "Combine confirmed upgrade, quest and currency goals in one agreed run.",
+      "category": "dungeon",
+      "recurrence_id": "free-character",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "equipment",
+        "unlocks",
+        "reputation"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "dungeon",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "collect-reals",
+      "title": "Loot a confirmed boss reward",
+      "summary": "Loot only a currently claimable reward from the bound boss; collection remains distinct from its defeat.",
+      "category": "dungeon",
+      "recurrence_id": "daily-boss-reward",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "reset",
+      "goals_json": [
+        "equipment"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "boss",
+          "dungeon",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "spend-reals",
+      "title": "Buy the selected Undermine item",
+      "summary": "Use the confirmed current vendor offer only when the item matches the selected goal.",
+      "category": "preparation",
+      "recurrence_id": "free-character",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": "pix-location",
+      "update_policy_id": "client",
+      "goals_json": [
+        "equipment"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "goal",
+          "session",
+          "vendor_offer"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "check-onyxia",
+      "title": "Check Onyxia access",
+      "summary": "Separate historical attunement completion from carrying the required amulet now.",
+      "category": "unlock",
+      "recurrence_id": "free-character",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "unlocks",
+        "equipment"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "verification",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "onyxia-step",
+      "title": "Advance the next Onyxia attunement step",
+      "summary": "Bind the exact faction quest and its prerequisites before proposing a journey.",
+      "category": "unlock",
+      "recurrence_id": "free-character",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "unlocks",
+        "equipment"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "quest",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "recover-access-item",
+      "title": "Recover the required access item",
+      "summary": "Follow a verified recovery path without resetting completed unlock history.",
+      "category": "unlock",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "unlocks"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "access_goal",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "raid-barrow",
+      "title": "Run The Barrow Deeps",
+      "summary": "Enter only after current availability, compatible lockout, access and group agreement are confirmed.",
+      "category": "raid",
+      "recurrence_id": "weekly-raid",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": 60,
+      "max_level": null,
+      "group_min": null,
+      "group_max": 10,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": "loc-barrow",
+      "update_policy_id": "official",
+      "goals_json": [
+        "equipment"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "character",
+          "raid",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "raid-hyjal",
+      "title": "Run Hyjal Summit",
+      "summary": "Enter only after current availability, compatible lockout, access and group agreement are confirmed.",
+      "category": "raid",
+      "recurrence_id": "weekly-raid",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": 60,
+      "max_level": null,
+      "group_min": null,
+      "group_max": 20,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": "loc-hyjal",
+      "update_policy_id": "official",
+      "goals_json": [
+        "equipment"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "character",
+          "raid",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "raid-onyxia",
+      "title": "Run Onyxia's Lair",
+      "summary": "Enter only after current availability, compatible lockout, access and group agreement are confirmed.",
+      "category": "raid",
+      "recurrence_id": "weekly-raid",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": 60,
+      "max_level": null,
+      "group_min": null,
+      "group_max": 40,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": "loc-onyxia",
+      "update_policy_id": "official",
+      "goals_json": [
+        "equipment"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "character",
+          "item",
+          "raid",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "targeted-reputation",
+      "title": "Work toward a selected reputation reward",
+      "summary": "Choose a current useful reward and a verified progression method for this ruleset.",
+      "category": "reputation",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "reputation",
+        "equipment",
+        "professions"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "gameplay",
+        "required_bindings": [
+          "goal",
+          "session"
+        ]
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "pvp-session",
+      "title": "Plan a PvP session",
+      "summary": "Use the player's chosen PvP goal, current eligibility and available time.",
+      "category": "pvp",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "pvp"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "planning",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "gold-session",
+      "title": "Plan a gold session",
+      "summary": "Choose a measurable farm or compare verified alternatives; missing prices do not block planning or recording raw proceeds.",
+      "category": "farm",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "market",
+      "goals_json": [
+        "gold"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "planning",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "resupply",
+      "title": "Check supplies for the chosen activity",
+      "summary": "Review actual shortages, repairs and bag space before a longer outing.",
+      "category": "maintenance",
+      "recurrence_id": "free-character",
+      "readiness": "needs_client_validation",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "client",
+      "goals_json": [
+        "all"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "any_supported",
+        "faction": "unbound",
+        "step_type": "verification",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    },
+    {
+      "id": "hunter-preparation",
+      "title": "Check Hunter and pet preparation",
+      "summary": "Optional class profile for relevant training, pet readiness and supplies.",
+      "category": "preparation",
+      "recurrence_id": "free-character",
+      "readiness": "research_only",
+      "status": "draft",
+      "min_level": null,
+      "max_level": null,
+      "group_min": null,
+      "group_max": null,
+      "duration_min_minutes": null,
+      "duration_max_minutes": null,
+      "location_id": null,
+      "update_policy_id": "editorial",
+      "goals_json": [
+        "equipment",
+        "pvp"
+      ],
+      "applicability_json": {
+        "game_flavor": "forever",
+        "class": "HUNTER",
+        "profile": "optional",
+        "step_type": "verification",
+        "required_bindings": []
+      },
+      "completion_mode": "manual_or_game",
+      "notes": "Template only. Bind exact entities and verify current eligibility before route execution; no duration or coordinates are inferred."
+    }
+  ],
+  "activity_requirements": [
+    {
+      "id": "review-training--training",
+      "activity_id": "review-training",
+      "requirement_kind": "training",
+      "label": "A relevant trainer offer is confirmed",
+      "condition_json": {
+        "field": "training.offer_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "character"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "review-training--budget",
+      "activity_id": "review-training",
+      "requirement_kind": "budget",
+      "label": "Training leaves the reserve intact",
+      "condition_json": {
+        "field": "budget.reserve_preserved",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "session"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "review-equipment--build",
+      "activity_id": "review-equipment",
+      "requirement_kind": "build",
+      "label": "A current class/spec profile is available",
+      "condition_json": {
+        "field": "character.build_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "character"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "train-profession--context",
+      "activity_id": "train-profession",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "train-profession--scope",
+      "activity_id": "train-profession",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "train-profession--offer",
+      "activity_id": "train-profession",
+      "requirement_kind": "offer",
+      "label": "Rank and trainer offer confirmed",
+      "condition_json": {
+        "field": "profession.rank_offer_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "profession"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "train-profession--skill",
+      "activity_id": "train-profession",
+      "requirement_kind": "skill",
+      "label": "Required skill confirmed",
+      "condition_json": {
+        "field": "profession.skill_requirement_met",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "profession"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "train-profession--budget",
+      "activity_id": "train-profession",
+      "requirement_kind": "budget",
+      "label": "Reserve remains intact",
+      "condition_json": {
+        "field": "budget.reserve_preserved",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "plan-recipe--profession",
+      "activity_id": "plan-recipe",
+      "requirement_kind": "profession",
+      "label": "Profession and target rank confirmed",
+      "condition_json": {
+        "field": "profession.goal_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "profession"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "craft-recipe--context",
+      "activity_id": "craft-recipe",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "craft-recipe--scope",
+      "activity_id": "craft-recipe",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "craft-recipe--recipe",
+      "activity_id": "craft-recipe",
+      "requirement_kind": "recipe",
+      "label": "Exact recipe known and usable",
+      "condition_json": {
+        "field": "recipe.usable",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "recipe"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "craft-recipe--materials",
+      "activity_id": "craft-recipe",
+      "requirement_kind": "materials",
+      "label": "Required materials available and reserved once",
+      "condition_json": {
+        "field": "inventory.recipe_inputs_reserved",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "recipe"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "craft-recipe--station",
+      "activity_id": "craft-recipe",
+      "requirement_kind": "station",
+      "label": "Required crafting conditions met",
+      "condition_json": {
+        "field": "recipe.conditions_met",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "recipe"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "farm-material--context",
+      "activity_id": "farm-material",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "farm-material--shortfall",
+      "activity_id": "farm-material",
+      "requirement_kind": "shortfall",
+      "label": "Material deficit confirmed",
+      "condition_json": {
+        "field": "inventory.material_deficit_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "item"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "farm-material--source",
+      "activity_id": "farm-material",
+      "requirement_kind": "source",
+      "label": "Current source and route verified",
+      "condition_json": {
+        "field": "farm.source_and_route_verified",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "farm"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "farm-material--time",
+      "activity_id": "farm-material",
+      "requirement_kind": "time",
+      "label": "Trip and return fit the session",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "buy-material--context",
+      "activity_id": "buy-material",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "buy-material--quote",
+      "activity_id": "buy-material",
+      "requirement_kind": "quote",
+      "label": "Current quote and market match",
+      "condition_json": {
+        "field": "market.quote_fresh_and_matching",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "market"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "buy-material--budget",
+      "activity_id": "buy-material",
+      "requirement_kind": "budget",
+      "label": "Total purchase preserves reserve",
+      "condition_json": {
+        "field": "budget.reserve_preserved",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "buy-material--shortfall",
+      "activity_id": "buy-material",
+      "requirement_kind": "shortfall",
+      "label": "Only missing units are counted",
+      "condition_json": {
+        "field": "inventory.material_deficit_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "item"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "recipe-cooldown--context",
+      "activity_id": "recipe-cooldown",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "recipe-cooldown--scope",
+      "activity_id": "recipe-cooldown",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "recipe-cooldown--recipe",
+      "activity_id": "recipe-cooldown",
+      "requirement_kind": "recipe",
+      "label": "Known recipe and materials are confirmed",
+      "condition_json": {
+        "field": "recipe.usable_and_supplied",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "recipe"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "recipe-cooldown--cooldown",
+      "activity_id": "recipe-cooldown",
+      "requirement_kind": "cooldown",
+      "label": "Current cooldown and shared group confirmed",
+      "condition_json": {
+        "field": "recipe.cooldown_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "recipe"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "review-writ--writ",
+      "activity_id": "review-writ",
+      "requirement_kind": "writ",
+      "label": "Exact writ and requirements are known",
+      "condition_json": {
+        "field": "writ.requirements_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "quest"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "deliver-writ--context",
+      "activity_id": "deliver-writ",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "deliver-writ--scope",
+      "activity_id": "deliver-writ",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "deliver-writ--quest",
+      "activity_id": "deliver-writ",
+      "requirement_kind": "quest",
+      "label": "Exact quest currently available",
+      "condition_json": {
+        "field": "writ.quest_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "deliver-writ--items",
+      "activity_id": "deliver-writ",
+      "requirement_kind": "items",
+      "label": "Required items physically available",
+      "condition_json": {
+        "field": "writ.items_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "deliver-writ--reset",
+      "activity_id": "deliver-writ",
+      "requirement_kind": "reset",
+      "label": "This quest has not been completed in the confirmed period",
+      "condition_json": {
+        "field": "writ.reward_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "deliver-writ--route",
+      "activity_id": "deliver-writ",
+      "requirement_kind": "route",
+      "label": "Destination and map frame verified",
+      "condition_json": {
+        "field": "route.destination_verified",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "destination"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "check-weekly--scope",
+      "activity_id": "check-weekly",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "session"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "check-weekly--level",
+      "activity_id": "check-weekly",
+      "requirement_kind": "level",
+      "label": "Character is level 60",
+      "condition_json": {
+        "field": "character.level",
+        "op": "gte",
+        "value": 60,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "character"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "check-weekly--source",
+      "activity_id": "check-weekly",
+      "requirement_kind": "source",
+      "label": "Current quest offering can be inspected",
+      "condition_json": {
+        "field": "weekly.current_offering_accessible",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "quest"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-blackrock--context",
+      "activity_id": "weekly-blackrock",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-blackrock--scope",
+      "activity_id": "weekly-blackrock",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-blackrock--variant",
+      "activity_id": "weekly-blackrock",
+      "requirement_kind": "variant",
+      "label": "This exact variant is offered or active",
+      "condition_json": {
+        "field": "weekly.active_variant",
+        "op": "eq",
+        "value": "weekly-blackrock",
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-blackrock--period",
+      "activity_id": "weekly-blackrock",
+      "requirement_kind": "period",
+      "label": "Reward remains available in the confirmed period",
+      "condition_json": {
+        "field": "weekly.reward_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-blackrock--level",
+      "activity_id": "weekly-blackrock",
+      "requirement_kind": "level",
+      "label": "Character is level 60",
+      "condition_json": {
+        "field": "character.level",
+        "op": "gte",
+        "value": 60,
+        "on_unknown": "verify",
+        "binding_key": "character"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-blackrock--group",
+      "activity_id": "weekly-blackrock",
+      "requirement_kind": "group",
+      "label": "Destination agreed and a suitable group is ready",
+      "condition_json": {
+        "field": "group.agreed_and_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-blackrock--access",
+      "activity_id": "weekly-blackrock",
+      "requirement_kind": "access",
+      "label": "Required dungeon access is confirmed",
+      "condition_json": {
+        "field": "dungeon.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "dungeon"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-blackrock--time",
+      "activity_id": "weekly-blackrock",
+      "requirement_kind": "time",
+      "label": "Selected leg and return fit the session",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-elven--context",
+      "activity_id": "weekly-elven",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-elven--scope",
+      "activity_id": "weekly-elven",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-elven--variant",
+      "activity_id": "weekly-elven",
+      "requirement_kind": "variant",
+      "label": "This exact variant is offered or active",
+      "condition_json": {
+        "field": "weekly.active_variant",
+        "op": "eq",
+        "value": "weekly-elven",
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-elven--period",
+      "activity_id": "weekly-elven",
+      "requirement_kind": "period",
+      "label": "Reward remains available in the confirmed period",
+      "condition_json": {
+        "field": "weekly.reward_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-elven--level",
+      "activity_id": "weekly-elven",
+      "requirement_kind": "level",
+      "label": "Character is level 60",
+      "condition_json": {
+        "field": "character.level",
+        "op": "gte",
+        "value": 60,
+        "on_unknown": "verify",
+        "binding_key": "character"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-elven--group",
+      "activity_id": "weekly-elven",
+      "requirement_kind": "group",
+      "label": "Destination agreed and a suitable group is ready",
+      "condition_json": {
+        "field": "group.agreed_and_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-elven--access",
+      "activity_id": "weekly-elven",
+      "requirement_kind": "access",
+      "label": "Required dungeon access is confirmed",
+      "condition_json": {
+        "field": "dungeon.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "dungeon"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-elven--time",
+      "activity_id": "weekly-elven",
+      "requirement_kind": "time",
+      "label": "Selected leg and return fit the session",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-titan--context",
+      "activity_id": "weekly-titan",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-titan--scope",
+      "activity_id": "weekly-titan",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-titan--variant",
+      "activity_id": "weekly-titan",
+      "requirement_kind": "variant",
+      "label": "This exact variant is offered or active",
+      "condition_json": {
+        "field": "weekly.active_variant",
+        "op": "eq",
+        "value": "weekly-titan",
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-titan--period",
+      "activity_id": "weekly-titan",
+      "requirement_kind": "period",
+      "label": "Reward remains available in the confirmed period",
+      "condition_json": {
+        "field": "weekly.reward_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-titan--level",
+      "activity_id": "weekly-titan",
+      "requirement_kind": "level",
+      "label": "Character is level 60",
+      "condition_json": {
+        "field": "character.level",
+        "op": "gte",
+        "value": 60,
+        "on_unknown": "verify",
+        "binding_key": "character"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-titan--group",
+      "activity_id": "weekly-titan",
+      "requirement_kind": "group",
+      "label": "Destination agreed and a suitable group is ready",
+      "condition_json": {
+        "field": "group.agreed_and_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-titan--access",
+      "activity_id": "weekly-titan",
+      "requirement_kind": "access",
+      "label": "Required dungeon access is confirmed",
+      "condition_json": {
+        "field": "dungeon.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "dungeon"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-titan--time",
+      "activity_id": "weekly-titan",
+      "requirement_kind": "time",
+      "label": "Selected leg and return fit the session",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-plague--context",
+      "activity_id": "weekly-plague",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-plague--scope",
+      "activity_id": "weekly-plague",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-plague--variant",
+      "activity_id": "weekly-plague",
+      "requirement_kind": "variant",
+      "label": "This exact variant is offered or active",
+      "condition_json": {
+        "field": "weekly.active_variant",
+        "op": "eq",
+        "value": "weekly-plague",
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-plague--period",
+      "activity_id": "weekly-plague",
+      "requirement_kind": "period",
+      "label": "Reward remains available in the confirmed period",
+      "condition_json": {
+        "field": "weekly.reward_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-plague--level",
+      "activity_id": "weekly-plague",
+      "requirement_kind": "level",
+      "label": "Character is level 60",
+      "condition_json": {
+        "field": "character.level",
+        "op": "gte",
+        "value": 60,
+        "on_unknown": "verify",
+        "binding_key": "character"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-plague--group",
+      "activity_id": "weekly-plague",
+      "requirement_kind": "group",
+      "label": "Destination agreed and a suitable group is ready",
+      "condition_json": {
+        "field": "group.agreed_and_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-plague--access",
+      "activity_id": "weekly-plague",
+      "requirement_kind": "access",
+      "label": "Required dungeon access is confirmed",
+      "condition_json": {
+        "field": "dungeon.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "dungeon"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "weekly-plague--time",
+      "activity_id": "weekly-plague",
+      "requirement_kind": "time",
+      "label": "Selected leg and return fit the session",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-dungeon--context",
+      "activity_id": "targeted-dungeon",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-dungeon--scope",
+      "activity_id": "targeted-dungeon",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-dungeon--goal",
+      "activity_id": "targeted-dungeon",
+      "requirement_kind": "goal",
+      "label": "A specific reward or objective is selected",
+      "condition_json": {
+        "field": "dungeon.goal_bound",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "dungeon"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-dungeon--group",
+      "activity_id": "targeted-dungeon",
+      "requirement_kind": "group",
+      "label": "Group is ready for the same destination",
+      "condition_json": {
+        "field": "group.agreed_and_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-dungeon--access",
+      "activity_id": "targeted-dungeon",
+      "requirement_kind": "access",
+      "label": "Entry and relevant lockouts checked",
+      "condition_json": {
+        "field": "dungeon.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "dungeon"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-dungeon--time",
+      "activity_id": "targeted-dungeon",
+      "requirement_kind": "time",
+      "label": "Run and travel fit the session",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "collect-reals--context",
+      "activity_id": "collect-reals",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "collect-reals--scope",
+      "activity_id": "collect-reals",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "collect-reals--boss",
+      "activity_id": "collect-reals",
+      "requirement_kind": "boss",
+      "label": "Eligible boss is bound and current",
+      "condition_json": {
+        "field": "boss.real_eligible",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "boss"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "collect-reals--period",
+      "activity_id": "collect-reals",
+      "requirement_kind": "period",
+      "label": "This boss reward remains available in the verified period",
+      "condition_json": {
+        "field": "boss.real_reward_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "boss"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "collect-reals--access",
+      "activity_id": "collect-reals",
+      "requirement_kind": "access",
+      "label": "Current group and dungeon access confirmed",
+      "condition_json": {
+        "field": "dungeon.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "dungeon"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "spend-reals--context",
+      "activity_id": "spend-reals",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "spend-reals--scope",
+      "activity_id": "spend-reals",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "spend-reals--offer",
+      "activity_id": "spend-reals",
+      "requirement_kind": "offer",
+      "label": "Exact current vendor item and cost confirmed",
+      "condition_json": {
+        "field": "vendor.offer_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "vendor_offer"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "spend-reals--budget",
+      "activity_id": "spend-reals",
+      "requirement_kind": "budget",
+      "label": "Currency available after reservations",
+      "condition_json": {
+        "field": "currency.purchase_affordable",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "vendor_offer"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "spend-reals--upgrade",
+      "activity_id": "spend-reals",
+      "requirement_kind": "upgrade",
+      "label": "Chosen item fits the build goal",
+      "condition_json": {
+        "field": "equipment.goal_fit",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "goal"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "check-onyxia--scope",
+      "activity_id": "check-onyxia",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "session"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "check-onyxia--faction",
+      "activity_id": "check-onyxia",
+      "requirement_kind": "faction",
+      "label": "Faction chain context is known",
+      "condition_json": {
+        "field": "character.faction_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "character"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "onyxia-step--context",
+      "activity_id": "onyxia-step",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "onyxia-step--scope",
+      "activity_id": "onyxia-step",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "onyxia-step--chain",
+      "activity_id": "onyxia-step",
+      "requirement_kind": "chain",
+      "label": "Correct faction chain and exact quest confirmed",
+      "condition_json": {
+        "field": "attunement.next_step_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "onyxia-step--access",
+      "activity_id": "onyxia-step",
+      "requirement_kind": "access",
+      "label": "Prerequisites and group needs met",
+      "condition_json": {
+        "field": "attunement.step_requirements_met",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "quest"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "onyxia-step--time",
+      "activity_id": "onyxia-step",
+      "requirement_kind": "time",
+      "label": "The planned leg fits available time",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "recover-access-item--context",
+      "activity_id": "recover-access-item",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "recover-access-item--history",
+      "activity_id": "recover-access-item",
+      "requirement_kind": "history",
+      "label": "Relevant unlock history confirmed",
+      "condition_json": {
+        "field": "access.unlock_completed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "access_goal"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "recover-access-item--missing",
+      "activity_id": "recover-access-item",
+      "requirement_kind": "missing",
+      "label": "Required item is confirmed missing from relevant inventory",
+      "condition_json": {
+        "field": "access.required_item_missing",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "access_goal"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "recover-access-item--recovery",
+      "activity_id": "recover-access-item",
+      "requirement_kind": "recovery",
+      "label": "Current recovery method is verified",
+      "condition_json": {
+        "field": "access.recovery_verified",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "access_goal"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-barrow--context",
+      "activity_id": "raid-barrow",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-barrow--scope",
+      "activity_id": "raid-barrow",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-barrow--level",
+      "activity_id": "raid-barrow",
+      "requirement_kind": "level",
+      "label": "Character is level 60",
+      "condition_json": {
+        "field": "character.level",
+        "op": "gte",
+        "value": 60,
+        "on_unknown": "verify",
+        "binding_key": "character"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-barrow--launch",
+      "activity_id": "raid-barrow",
+      "requirement_kind": "launch",
+      "label": "Content is confirmed open now",
+      "condition_json": {
+        "field": "raid.available_now",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-barrow--lockout",
+      "activity_id": "raid-barrow",
+      "requirement_kind": "lockout",
+      "label": "Current compatible lockout confirmed",
+      "condition_json": {
+        "field": "raid.lockout_compatible",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-barrow--group",
+      "activity_id": "raid-barrow",
+      "requirement_kind": "group",
+      "label": "Group is ready and destination agreed",
+      "condition_json": {
+        "field": "group.agreed_and_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-barrow--access",
+      "activity_id": "raid-barrow",
+      "requirement_kind": "access",
+      "label": "All actual entry requirements met",
+      "condition_json": {
+        "field": "raid.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-barrow--time",
+      "activity_id": "raid-barrow",
+      "requirement_kind": "time",
+      "label": "Session matches the agreed raid plan",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-hyjal--context",
+      "activity_id": "raid-hyjal",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-hyjal--scope",
+      "activity_id": "raid-hyjal",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-hyjal--level",
+      "activity_id": "raid-hyjal",
+      "requirement_kind": "level",
+      "label": "Character is level 60",
+      "condition_json": {
+        "field": "character.level",
+        "op": "gte",
+        "value": 60,
+        "on_unknown": "verify",
+        "binding_key": "character"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-hyjal--launch",
+      "activity_id": "raid-hyjal",
+      "requirement_kind": "launch",
+      "label": "Content is confirmed open now",
+      "condition_json": {
+        "field": "raid.available_now",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-hyjal--lockout",
+      "activity_id": "raid-hyjal",
+      "requirement_kind": "lockout",
+      "label": "Current compatible lockout confirmed",
+      "condition_json": {
+        "field": "raid.lockout_compatible",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-hyjal--group",
+      "activity_id": "raid-hyjal",
+      "requirement_kind": "group",
+      "label": "Group is ready and destination agreed",
+      "condition_json": {
+        "field": "group.agreed_and_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-hyjal--access",
+      "activity_id": "raid-hyjal",
+      "requirement_kind": "access",
+      "label": "All actual entry requirements met",
+      "condition_json": {
+        "field": "raid.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-hyjal--time",
+      "activity_id": "raid-hyjal",
+      "requirement_kind": "time",
+      "label": "Session matches the agreed raid plan",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--context",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--scope",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--level",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "level",
+      "label": "Character is level 60",
+      "condition_json": {
+        "field": "character.level",
+        "op": "gte",
+        "value": 60,
+        "on_unknown": "verify",
+        "binding_key": "character"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--launch",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "launch",
+      "label": "Content is confirmed open now",
+      "condition_json": {
+        "field": "raid.available_now",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--lockout",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "lockout",
+      "label": "Current compatible lockout confirmed",
+      "condition_json": {
+        "field": "raid.lockout_compatible",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--group",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "group",
+      "label": "Group is ready and destination agreed",
+      "condition_json": {
+        "field": "group.agreed_and_ready",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--access",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "access",
+      "label": "All actual entry requirements met",
+      "condition_json": {
+        "field": "raid.access_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "raid"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--time",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "time",
+      "label": "Session matches the agreed raid plan",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "raid-onyxia--amulet",
+      "activity_id": "raid-onyxia",
+      "requirement_kind": "amulet",
+      "label": "Drakefire Amulet is currently carried",
+      "condition_json": {
+        "field": "inventory.drakefire_carried",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "item"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-reputation--context",
+      "activity_id": "targeted-reputation",
+      "requirement_kind": "context",
+      "label": "Required character and goal context is known",
+      "condition_json": {
+        "field": "context.required_fields_known",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "session"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-reputation--reward",
+      "activity_id": "targeted-reputation",
+      "requirement_kind": "reward",
+      "label": "A relevant reward and required standing are known",
+      "condition_json": {
+        "field": "reputation.goal_bound",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "goal"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-reputation--method",
+      "activity_id": "targeted-reputation",
+      "requirement_kind": "method",
+      "label": "Method remains available for this ruleset",
+      "condition_json": {
+        "field": "reputation.method_verified",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "goal"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "targeted-reputation--unfinished",
+      "activity_id": "targeted-reputation",
+      "requirement_kind": "unfinished",
+      "label": "Target standing not already met",
+      "condition_json": {
+        "field": "reputation.progress_needed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "goal"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "pvp-session--intent",
+      "activity_id": "pvp-session",
+      "requirement_kind": "intent",
+      "label": "PvP is enabled by the player",
+      "condition_json": {
+        "field": "goals.pvp_enabled",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "goal"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "pvp-session--eligibility",
+      "activity_id": "pvp-session",
+      "requirement_kind": "eligibility",
+      "label": "Selected activity is currently available",
+      "condition_json": {
+        "field": "pvp.activity_eligible",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "pvp_activity"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "pvp-session--time",
+      "activity_id": "pvp-session",
+      "requirement_kind": "time",
+      "label": "Time commitment accepted",
+      "condition_json": {
+        "field": "session.pvp_time_accepted",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "session"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "gold-session--source",
+      "activity_id": "gold-session",
+      "requirement_kind": "source",
+      "label": "Current accessible farm source verified",
+      "condition_json": {
+        "field": "farm.source_and_route_verified",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "farm"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "gold-session--measure",
+      "activity_id": "gold-session",
+      "requirement_kind": "measure",
+      "label": "Yield, time and uncertainty recorded",
+      "condition_json": {
+        "field": "farm.measurement_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "farm"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "gold-session--market",
+      "activity_id": "gold-session",
+      "requirement_kind": "market",
+      "label": "Value basis is fresh and correctly scoped",
+      "condition_json": {
+        "field": "market.value_basis_valid",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "market"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "gold-session--time",
+      "activity_id": "gold-session",
+      "requirement_kind": "time",
+      "label": "Travel and farming fit the session",
+      "condition_json": {
+        "field": "session.trip_fits",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "session"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "resupply--scope",
+      "activity_id": "resupply",
+      "requirement_kind": "scope",
+      "label": "Content scope matches the current game ruleset",
+      "condition_json": {
+        "field": "context.ruleset_matches",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "session"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "resupply--shortage",
+      "activity_id": "resupply",
+      "requirement_kind": "shortage",
+      "label": "A relevant shortage or repair need is confirmed",
+      "condition_json": {
+        "field": "supplies.need_confirmed",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "character"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "resupply--budget",
+      "activity_id": "resupply",
+      "requirement_kind": "budget",
+      "label": "Reserve is preserved",
+      "condition_json": {
+        "field": "budget.reserve_preserved",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "session"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "hunter-preparation--class",
+      "activity_id": "hunter-preparation",
+      "requirement_kind": "class",
+      "label": "Character is a Hunter",
+      "condition_json": {
+        "field": "character.class",
+        "op": "eq",
+        "value": "HUNTER",
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "character"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "hunter-preparation--scope",
+      "activity_id": "hunter-preparation",
+      "requirement_kind": "scope",
+      "label": "A current Hunter preparation rule is verified",
+      "condition_json": {
+        "field": "class_profile.preparation_verified",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "purpose": "optional_input_or_discovery_output",
+        "binding_key": "character"
+      },
+      "hard_gate": false,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "collect-reals--claimable",
+      "activity_id": "collect-reals",
+      "requirement_kind": "claimable",
+      "label": "This exact boss reward is currently claimable",
+      "condition_json": {
+        "field": "boss.reward_claimable_now",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "boss"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    },
+    {
+      "id": "collect-reals--loot-context",
+      "activity_id": "collect-reals",
+      "requirement_kind": "loot-context",
+      "label": "Current loot interaction is confirmed",
+      "condition_json": {
+        "field": "boss.loot_interaction_available",
+        "op": "eq",
+        "value": true,
+        "on_unknown": "verify",
+        "binding_key": "boss"
+      },
+      "hard_gate": true,
+      "is_static": false,
+      "source_fact_id": null
+    }
+  ],
+  "activity_outcomes": [
+    {
+      "id": "setup-profile--outcome-1",
+      "activity_id": "setup-profile",
+      "outcome_kind": "preference",
+      "label": "Player preferences recorded",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "guaranteed_if_completed"
+    },
+    {
+      "id": "review-talents--outcome-1",
+      "activity_id": "review-talents",
+      "outcome_kind": "preference",
+      "label": "A build goal selected; no automatic respec",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "craft-recipe--outcome-1",
+      "activity_id": "craft-recipe",
+      "outcome_kind": "item",
+      "label": "Craft result verified",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "deliver-writ--outcome-1",
+      "activity_id": "deliver-writ",
+      "outcome_kind": "reputation",
+      "label": "Corresponding trade reputation",
+      "value_json": null,
+      "source_fact_id": "writ-reputation",
+      "certainty": "possible"
+    },
+    {
+      "id": "weekly-blackrock--outcome-1",
+      "activity_id": "weekly-blackrock",
+      "outcome_kind": "quest",
+      "label": "Weekly objective progress",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "weekly-elven--outcome-1",
+      "activity_id": "weekly-elven",
+      "outcome_kind": "quest",
+      "label": "Weekly objective progress",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "weekly-titan--outcome-1",
+      "activity_id": "weekly-titan",
+      "outcome_kind": "quest",
+      "label": "Weekly objective progress",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "weekly-plague--outcome-1",
+      "activity_id": "weekly-plague",
+      "outcome_kind": "quest",
+      "label": "Weekly objective progress",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "targeted-dungeon--outcome-1",
+      "activity_id": "targeted-dungeon",
+      "outcome_kind": "item",
+      "label": "Selected drop is possible, not guaranteed",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "collect-reals--outcome-1",
+      "activity_id": "collect-reals",
+      "outcome_kind": "currency",
+      "label": "Observed currency collection",
+      "value_json": null,
+      "source_fact_id": "reals-per-boss",
+      "certainty": "possible"
+    },
+    {
+      "id": "raid-barrow--outcome-1",
+      "activity_id": "raid-barrow",
+      "outcome_kind": "raid_progress",
+      "label": "Encounter or loot progress only when observed",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "raid-hyjal--outcome-1",
+      "activity_id": "raid-hyjal",
+      "outcome_kind": "raid_progress",
+      "label": "Encounter or loot progress only when observed",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "raid-onyxia--outcome-1",
+      "activity_id": "raid-onyxia",
+      "outcome_kind": "raid_progress",
+      "label": "Encounter or loot progress only when observed",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "possible"
+    },
+    {
+      "id": "gold-session--outcome-1",
+      "activity_id": "gold-session",
+      "outcome_kind": "gold",
+      "label": "Measured gross proceeds; costs and unsold stock shown separately",
+      "value_json": null,
+      "source_fact_id": null,
+      "certainty": "estimated"
+    }
+  ],
+  "activity_dependencies": [
+    {
+      "activity_id": "train-profession",
+      "depends_on_activity_id": "review-professions",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "plan-recipe",
+      "depends_on_activity_id": "review-professions",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "craft-recipe",
+      "depends_on_activity_id": "plan-recipe",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "deliver-writ",
+      "depends_on_activity_id": "review-writ",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "weekly-blackrock",
+      "depends_on_activity_id": "check-weekly",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "weekly-elven",
+      "depends_on_activity_id": "check-weekly",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "weekly-titan",
+      "depends_on_activity_id": "check-weekly",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "weekly-plague",
+      "depends_on_activity_id": "check-weekly",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "collect-reals",
+      "depends_on_activity_id": "targeted-dungeon",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "onyxia-step",
+      "depends_on_activity_id": "check-onyxia",
+      "relationship": "benefits_from"
+    },
+    {
+      "activity_id": "raid-onyxia",
+      "depends_on_activity_id": "check-onyxia",
+      "relationship": "benefits_from"
+    }
+  ],
+  "activity_facts": [
+    {
+      "activity_id": "setup-profile",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "setup-profile",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "verify-character",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "verify-character",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-training",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-training",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-talents",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-talents",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-talents",
+      "fact_id": "level60-options",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-equipment",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-equipment",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-equipment",
+      "fact_id": "level60-options",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-professions",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-professions",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-professions",
+      "fact_id": "policy-profession",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-professions",
+      "fact_id": "level60-options",
+      "role": "context"
+    },
+    {
+      "activity_id": "train-profession",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "train-profession",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "plan-recipe",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "plan-recipe",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "craft-recipe",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "craft-recipe",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "farm-material",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "farm-material",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "buy-material",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "buy-material",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "buy-material",
+      "fact_id": "policy-budget",
+      "role": "context"
+    },
+    {
+      "activity_id": "buy-material",
+      "fact_id": "policy-economy",
+      "role": "context"
+    },
+    {
+      "activity_id": "recipe-cooldown",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "recipe-cooldown",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-writ",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-writ",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-writ",
+      "fact_id": "writ-tradable",
+      "role": "context"
+    },
+    {
+      "activity_id": "review-writ",
+      "fact_id": "writ-daily",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "deliver-writ",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "deliver-writ",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "deliver-writ",
+      "fact_id": "writ-daily",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "deliver-writ",
+      "fact_id": "writ-reputation",
+      "role": "reward"
+    },
+    {
+      "activity_id": "check-weekly",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "check-weekly",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "check-weekly",
+      "fact_id": "weekly-level",
+      "role": "context"
+    },
+    {
+      "activity_id": "check-weekly",
+      "fact_id": "weekly-recurrence",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "weekly-blackrock",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "weekly-blackrock",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "weekly-blackrock",
+      "fact_id": "weekly-blackrock",
+      "role": "route"
+    },
+    {
+      "activity_id": "weekly-blackrock",
+      "fact_id": "weekly-recurrence",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "weekly-blackrock",
+      "fact_id": "weekly-level",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "weekly-elven",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "weekly-elven",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "weekly-elven",
+      "fact_id": "weekly-elven",
+      "role": "route"
+    },
+    {
+      "activity_id": "weekly-elven",
+      "fact_id": "weekly-recurrence",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "weekly-elven",
+      "fact_id": "weekly-level",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "weekly-titan",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "weekly-titan",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "weekly-titan",
+      "fact_id": "weekly-titan",
+      "role": "route"
+    },
+    {
+      "activity_id": "weekly-titan",
+      "fact_id": "weekly-recurrence",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "weekly-titan",
+      "fact_id": "weekly-level",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "weekly-plague",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "weekly-plague",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "weekly-plague",
+      "fact_id": "weekly-plague",
+      "role": "route"
+    },
+    {
+      "activity_id": "weekly-plague",
+      "fact_id": "weekly-recurrence",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "weekly-plague",
+      "fact_id": "weekly-level",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "targeted-dungeon",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "targeted-dungeon",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "targeted-dungeon",
+      "fact_id": "policy-ranking",
+      "role": "context"
+    },
+    {
+      "activity_id": "collect-reals",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "collect-reals",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "collect-reals",
+      "fact_id": "reals-per-boss",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "spend-reals",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "spend-reals",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "spend-reals",
+      "fact_id": "pix-identity",
+      "role": "route"
+    },
+    {
+      "activity_id": "check-onyxia",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "check-onyxia",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "check-onyxia",
+      "fact_id": "onyxia-amulet",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "onyxia-step",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "onyxia-step",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "onyxia-step",
+      "fact_id": "onyxia-amulet",
+      "role": "context"
+    },
+    {
+      "activity_id": "recover-access-item",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "recover-access-item",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "recover-access-item",
+      "fact_id": "onyxia-amulet",
+      "role": "context"
+    },
+    {
+      "activity_id": "raid-barrow",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "raid-barrow",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "raid-barrow",
+      "fact_id": "raid-barrow",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "raid-barrow",
+      "fact_id": "raid-launch",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "raid-barrow",
+      "fact_id": "raid-weekly",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "raid-hyjal",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "raid-hyjal",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "raid-hyjal",
+      "fact_id": "raid-hyjal",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "raid-hyjal",
+      "fact_id": "raid-launch",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "raid-hyjal",
+      "fact_id": "raid-weekly",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "raid-onyxia",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "raid-onyxia",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "raid-onyxia",
+      "fact_id": "raid-onyxia",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "raid-onyxia",
+      "fact_id": "raid-launch",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "raid-onyxia",
+      "fact_id": "raid-weekly",
+      "role": "recurrence"
+    },
+    {
+      "activity_id": "raid-onyxia",
+      "fact_id": "onyxia-amulet",
+      "role": "eligibility"
+    },
+    {
+      "activity_id": "targeted-reputation",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "targeted-reputation",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "targeted-reputation",
+      "fact_id": "twilight-unavailable",
+      "role": "context"
+    },
+    {
+      "activity_id": "pvp-session",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "pvp-session",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "gold-session",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "gold-session",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "gold-session",
+      "fact_id": "policy-economy",
+      "role": "context"
+    },
+    {
+      "activity_id": "resupply",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "resupply",
+      "fact_id": "policy-completion",
+      "role": "context"
+    },
+    {
+      "activity_id": "resupply",
+      "fact_id": "policy-budget",
+      "role": "context"
+    },
+    {
+      "activity_id": "hunter-preparation",
+      "fact_id": "policy-unknown",
+      "role": "context"
+    },
+    {
+      "activity_id": "hunter-preparation",
+      "fact_id": "policy-completion",
+      "role": "context"
+    }
+  ],
+  "localized_text": [
+    {
+      "entity_type": "ui",
+      "entity_id": "product_name",
+      "field": "label",
+      "locale": "enUS",
+      "text": "WhatNow"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "current_step",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Current step"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "up_next",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Up next"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "plan",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Plan"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "today",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Today"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "goals",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Goals"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "professions",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Professions"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "sources",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Sources"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "settings",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Settings"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "preparation",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Preparation"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "start",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Start route"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "pause",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Pause"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "resume",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Resume"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "skip",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Skip this step"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "snooze",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Later"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "pin",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Pin"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "unpin",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Unpin"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "why_this",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Why this step?"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "mark_done",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Mark done"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "undo_done",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Undo completion"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "group_solo",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Solo"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "group_looking",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Looking for group"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "group_ready",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Group ready"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "time_available",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Time available"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "gold_reserve",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Gold reserve"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "spending_limit",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Spending limit"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "balanced",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Balanced"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "equipment",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Equipment"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "gold",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Gold"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "reputation",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Reputation"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "pvp",
+      "field": "label",
+      "locale": "enUS",
+      "text": "PvP"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "unlocks",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Unlocks"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "profession_target",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Profession target"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "verified",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Verified"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "source_supported",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Source supported"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "needs_verification",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Needs verification"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "unknown",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Unknown"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "hidden",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Unavailable from the game"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "stale",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Out of date"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "partial",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Partial information"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "manual",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Manually confirmed"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "estimated",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Estimated"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "blocked",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Blocked"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "completed",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Completed"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "deferred",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Deferred"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "available",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Available"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "not_available",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Not available"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "awaiting_group",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Waiting for your group"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "weekly_unknown",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Check the current weekly quest"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "reset_unknown",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Reset time unknown"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "no_route",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Destination not verified"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "no_prices",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Current prices unavailable"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "no_feasible_step",
+      "field": "label",
+      "locale": "enUS",
+      "text": "No verified activity fits this session"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "choose_professions",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Confirm your professions first"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "preview_notice",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Design preview — no live character data"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "combat_pause",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Route paused during combat"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "manual_pause",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Route paused by you"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "guide_owns_arrow",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Another guide is using navigation"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "updated",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Data checked"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "data_pack",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Data pack"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "source_revision",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Source revision"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "next_review",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Next review"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "read_only",
+      "field": "label",
+      "locale": "enUS",
+      "text": "View details"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "continue_leveling",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Continue your leveling guide"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "level60_locked",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Requires level 60"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "verify_next",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Verify the missing requirement"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "scope_mismatch",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Different game ruleset"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "quote_expired",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Price quote expired"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "missing_access_item",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Required access item is missing"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "return_time",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Includes travel and return"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "optional",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Optional"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "current_variant",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Current weekly variant"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "daily",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Daily"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "weekly",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Weekly"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "one_time",
+      "field": "label",
+      "locale": "enUS",
+      "text": "One-time"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "cooldown",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Recipe cooldown"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "character_progress",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Character progress"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "review_changes",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Review changes"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "report_issue",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Report a data issue"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "end_session",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Finish session"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "goal_order",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Goal priority"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "restore_previous",
+      "field": "label",
+      "locale": "enUS",
+      "text": "Restore previous data pack"
+    },
+    {
+      "entity_type": "ui",
+      "entity_id": "no_live_updates",
+      "field": "label",
+      "locale": "enUS",
+      "text": "No background updater is active in this prototype"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "setup-profile",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Set your goals"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "setup-profile",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Choose a goal order, available time, grouping preference and spending reserve."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "verify-character",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Verify character information"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "verify-character",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Confirm current level, class, faction and usable public data."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-training",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Review available training"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-training",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Identify relevant unlearned training and its current cost before traveling."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-talents",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Review talents and Legacy choices"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-talents",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Review the current build against the chosen activity; changing it is optional."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-equipment",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Choose an equipment target"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-equipment",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Select a supported upgrade and an affordable alternative for the actual build."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-professions",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Review your professions"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-professions",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Confirm learned professions, skill, recipes and the intended target rank."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "train-profession",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Train the next useful profession rank"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "train-profession",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Bind the exact rank, prerequisite, trainer and cost before recommending travel."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "plan-recipe",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Plan a recipe step"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "plan-recipe",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Compare known recipes, required skill and available materials without assuming guaranteed skill gains."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "craft-recipe",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Craft the selected recipe"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "craft-recipe",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Craft only the quantity still needed after inventory and reservations are counted."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "farm-material",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Gather a missing material"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "farm-material",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Use a verified source for an actual material shortfall, including travel and session constraints."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "buy-material",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Buy the missing materials"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "buy-material",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Purchase only the confirmed shortfall at a current quote that preserves the chosen reserve."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "recipe-cooldown",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Use an available crafting cooldown"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "recipe-cooldown",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Suggest a known useful recipe after its own verified cooldown expires."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-writ",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Evaluate a Craftsman's Writ"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "review-writ",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Check the owned or available writ, exact requirements, travel and net value for your goal."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "deliver-writ",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Deliver an eligible Craftsman's Writ"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "deliver-writ",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Turn in only a verified quest with required items and a valid current reset period."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "check-weekly",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Check the current dungeon weekly"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "check-weekly",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Inspect the offering or prepare the check; accepting the level-60 quest has separate eligibility."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "weekly-blackrock",
+      "field": "title",
+      "locale": "enUS",
+      "text": "In Demand - Blackrock Legal Records"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "weekly-blackrock",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Plan only the objectives still missing from the confirmed current variant."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "weekly-elven",
+      "field": "title",
+      "locale": "enUS",
+      "text": "In Demand - Ancient Elven Curiosities"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "weekly-elven",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Plan only the objectives still missing from the confirmed current variant."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "weekly-titan",
+      "field": "title",
+      "locale": "enUS",
+      "text": "In Demand - Titan Relics"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "weekly-titan",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Plan only the objectives still missing from the confirmed current variant."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "weekly-plague",
+      "field": "title",
+      "locale": "enUS",
+      "text": "In Demand - Plague Records"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "weekly-plague",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Plan only the objectives still missing from the confirmed current variant."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "targeted-dungeon",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Run a dungeon for your chosen goal"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "targeted-dungeon",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Combine confirmed upgrade, quest and currency goals in one agreed run."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "collect-reals",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Loot a confirmed boss reward"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "collect-reals",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Loot only a currently claimable reward from the bound boss; collection remains distinct from its defeat."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "spend-reals",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Buy the selected Undermine item"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "spend-reals",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Use the confirmed current vendor offer only when the item matches the selected goal."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "check-onyxia",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Check Onyxia access"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "check-onyxia",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Separate historical attunement completion from carrying the required amulet now."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "onyxia-step",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Advance the next Onyxia attunement step"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "onyxia-step",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Bind the exact faction quest and its prerequisites before proposing a journey."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "recover-access-item",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Recover the required access item"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "recover-access-item",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Follow a verified recovery path without resetting completed unlock history."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "raid-barrow",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Run The Barrow Deeps"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "raid-barrow",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Enter only after current availability, compatible lockout, access and group agreement are confirmed."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "raid-hyjal",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Run Hyjal Summit"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "raid-hyjal",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Enter only after current availability, compatible lockout, access and group agreement are confirmed."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "raid-onyxia",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Run Onyxia's Lair"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "raid-onyxia",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Enter only after current availability, compatible lockout, access and group agreement are confirmed."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "targeted-reputation",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Work toward a selected reputation reward"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "targeted-reputation",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Choose a current useful reward and a verified progression method for this ruleset."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "pvp-session",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Plan a PvP session"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "pvp-session",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Use the player's chosen PvP goal, current eligibility and available time."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "gold-session",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Plan a gold session"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "gold-session",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Choose a measurable farm or compare verified alternatives; missing prices do not block planning or recording raw proceeds."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "resupply",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Check supplies for the chosen activity"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "resupply",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Review actual shortages, repairs and bag space before a longer outing."
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "hunter-preparation",
+      "field": "title",
+      "locale": "enUS",
+      "text": "Check Hunter and pet preparation"
+    },
+    {
+      "entity_type": "activity",
+      "entity_id": "hunter-preparation",
+      "field": "summary",
+      "locale": "enUS",
+      "text": "Optional class profile for relevant training, pet readiness and supplies."
+    }
+  ],
+  "travel_edges": []
+}

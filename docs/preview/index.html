@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="WhatNow GUI design preview. A simulated post-level-60 session planner, with no game connection or live character data.">
+  <title>WhatNow — Session Planner Design Preview</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; padding: 24px 16px; background: light-dark(#faf8f2, #121719); color: light-dark(#2c302d, #e9e8e0); font-family: Arial, sans-serif; }
+    main { max-width: 736px; margin: 0 auto; }
+    .whatnow-preview-surface { background-image: radial-gradient(light-dark(#cbc8be, #313b3a) 0.7px, transparent 0.7px); background-size: 12px 12px; }
+    #whatnow-preview .whatnow-interactive { cursor: pointer; }
+    #whatnow-preview button:disabled { cursor: default; }
+    #whatnow-preview svg.lucide { width: 16px; height: 16px; display: inline-block; vertical-align: middle; }
+    #whatnow-preview .r-direction svg.lucide { width: 24px; height: 24px; }
+    @media (max-width: 360px) { body { padding: 12px 8px; } }
+  </style>
+  <script src="vendor/lucide-icons.js"></script>
+</head>
+<body>
+<main aria-label="WhatNow design preview">
+<div id="whatnow-preview" class="whatnow-preview-surface">
+  <style>
+    #whatnow-preview { color-scheme: light dark; padding: 14px 0; color: light-dark(#2c302d,#e9e8e0); font: 14px/1.45 Arial, sans-serif; }
+    #whatnow-preview * { box-sizing: border-box; }
+    #whatnow-preview [hidden] { display: none !important; }
+    #whatnow-preview button, #whatnow-preview select, #whatnow-preview input { font: inherit; }
+    #whatnow-preview .r-demo { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 16px; padding-right:90px; font-size:12px; color:light-dark(#545c58,#c1c8c2); }
+    #whatnow-preview .r-demo label { display:flex; align-items:center; gap:5px; }
+    #whatnow-preview .r-shell { --r-bg:light-dark(#f6f0df,#171d20); --r-surface:light-dark(#e9e1ca,#232c30); --r-line:light-dark(#b5a478,#6d674e); --r-text:light-dark(#242c28,#f0eee3); --r-soft:light-dark(#53605a,#bcc9c2); --r-gold:light-dark(#715322,#dfc888); --r-active:light-dark(#d9ca9f,#3a453d); background:var(--r-bg); color:var(--r-text); border:1px solid var(--r-line); border-radius:7px; box-shadow:0 5px 16px light-dark(#68562b20,#00000035); overflow:hidden; margin:auto; }
+    #whatnow-preview .r-compact { width:min(100%,380px); }
+    #whatnow-preview .r-bar { display:flex; align-items:center; flex-wrap:wrap; gap:7px; padding:8px 10px; border-bottom:1px solid var(--r-line); }
+    #whatnow-preview .r-brand { color:var(--r-gold); font-weight:500; letter-spacing:.4px; display:flex; align-items:center; gap:6px; }
+    #whatnow-preview .r-phase { font-size:11px; color:var(--r-soft); }
+    #whatnow-preview .r-tools { margin-left:auto; display:flex; flex-wrap:wrap; gap:4px; }
+    #whatnow-preview button { background:var(--r-surface,light-dark(#e9e1ca,#232c30)); color:var(--r-text,light-dark(#242c28,#f0eee3)); border:1px solid var(--r-line,light-dark(#b5a478,#6d674e)); border-radius:4px; padding:6px 9px; min-height:32px; }
+    #whatnow-preview button:hover { filter:brightness(1.08); }
+    #whatnow-preview button:disabled { opacity:.5; cursor:default; }
+    #whatnow-preview .r-icon-button { padding:5px 7px; display:inline-flex; align-items:center; justify-content:center; }
+    #whatnow-preview .r-main { display:grid; grid-template-columns:42px minmax(0,1fr); align-items:center; gap:9px; padding:12px 12px 10px; }
+    #whatnow-preview .r-direction { width:40px; height:40px; display:flex; align-items:center; justify-content:center; color:var(--r-gold); border-radius:50%; background:var(--r-surface); }
+    #whatnow-preview .r-direction svg { width:24px; height:24px; }
+    #whatnow-preview .r-eyebrow { color:var(--r-soft); font-size:11px; margin-bottom:2px; }
+    #whatnow-preview .r-title { font-weight:500; font-size:15px; overflow-wrap:anywhere; }
+    #whatnow-preview .r-sub { color:var(--r-soft); font-size:12px; margin-top:3px; overflow-wrap:anywhere; }
+    #whatnow-preview .r-next { border-top:1px solid var(--r-line); padding:8px 12px; font-size:12px; display:grid; gap:2px; }
+    #whatnow-preview .r-next-label { color:var(--r-soft); }
+    #whatnow-preview .r-compact-actions { display:flex; gap:6px; padding:0 12px 10px; flex-wrap:wrap; }
+    #whatnow-preview .r-compact-actions button { font-size:12px; }
+    #whatnow-preview .r-primary { background:var(--r-active); border-color:var(--r-gold); }
+    #whatnow-preview .r-link { color:var(--r-gold); text-decoration:underline; overflow-wrap:anywhere; }
+    #whatnow-preview .r-planner { width:min(100%,680px); }
+    #whatnow-preview .r-planner-body { padding:14px; display:grid; gap:14px; }
+    #whatnow-preview .r-profile { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; color:var(--r-soft); font-size:12px; }
+    #whatnow-preview .r-settings { display:grid; grid-template-columns:1.4fr 1fr 1.2fr; gap:9px; }
+    #whatnow-preview .r-field { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--r-soft); min-width:0; }
+    #whatnow-preview select { width:100%; min-width:0; padding:7px; min-height:35px; background:var(--r-surface); color:var(--r-text); border:1px solid var(--r-line); border-radius:4px; }
+    #whatnow-preview .r-list-header { display:flex; gap:9px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    #whatnow-preview .r-list-header h3 { margin:0; font:500 15px/1.3 Arial,sans-serif; }
+    #whatnow-preview .r-list-header span { color:var(--r-soft); font-size:12px; }
+    #whatnow-preview .r-list { display:grid; }
+    #whatnow-preview .r-row { display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:8px; align-items:start; padding:11px 0; border-bottom:1px solid var(--r-line); }
+    #whatnow-preview .r-row:last-child { border-bottom:0; }
+    #whatnow-preview .r-number { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--r-surface); color:var(--r-gold); font-size:12px; }
+    #whatnow-preview .r-row h4 { margin:0; font:500 14px/1.35 Arial,sans-serif; }
+    #whatnow-preview .r-row-meta { color:var(--r-soft); font-size:12px; margin-top:4px; }
+    #whatnow-preview .r-row button { font-size:12px; }
+    #whatnow-preview .r-type { color:var(--r-gold); }
+    #whatnow-preview .r-note { background:var(--r-surface); border-radius:4px; padding:10px; color:var(--r-soft); font-size:12px; }
+    #whatnow-preview .r-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:4px; }
+    #whatnow-preview .r-footer label { display:flex; align-items:center; gap:6px; font-size:12px; }
+    #whatnow-preview .r-footer button { min-width:128px; }
+    #whatnow-preview .r-detail { background:var(--r-surface); padding:12px; border-radius:5px; }
+    #whatnow-preview .r-detail h3 { font-size:15px; font-weight:500; margin:0 0 9px; }
+    #whatnow-preview .r-detail dl { margin:0; display:grid; grid-template-columns:96px minmax(0,1fr); gap:8px 10px; }
+    #whatnow-preview .r-detail dt { color:var(--r-soft); font-size:12px; }
+    #whatnow-preview .r-detail dd { margin:0; font-size:13px; overflow-wrap:anywhere; }
+    #whatnow-preview .r-detail-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+    #whatnow-preview .r-data-body { display:grid; gap:14px; padding:14px; }
+    #whatnow-preview .r-data-body h3 { margin:0 0 5px; font:500 15px/1.3 Arial,sans-serif; }
+    #whatnow-preview .r-source-row { padding:9px 0; border-bottom:1px solid var(--r-line); font-size:12px; }
+    #whatnow-preview .r-source-row:last-child { border-bottom:0; }
+    #whatnow-preview .r-source-row span { display:block; color:var(--r-soft); margin-top:3px; }
+    #whatnow-preview .r-data-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    #whatnow-preview .r-data-grid dl { margin:0; display:grid; gap:5px; font-size:12px; }
+    #whatnow-preview .r-data-grid dt { color:var(--r-soft); }
+    #whatnow-preview .r-data-grid dd { margin:0 0 5px; }
+    #whatnow-preview .r-status { max-width:680px; margin:12px auto 0; font-size:12px; color:light-dark(#515a54,#c4ccc6); min-height:18px; }
+    #whatnow-preview svg { flex-shrink:0; }
+    @media(max-width:520px) {
+      #whatnow-preview .r-settings { grid-template-columns:1fr 1fr; }
+      #whatnow-preview .r-settings .r-field:first-child { grid-column:1/-1; }
+      #whatnow-preview .r-profile { flex-direction:column; }
+      #whatnow-preview .r-demo { padding-right:0; }
+      #whatnow-preview .r-row { grid-template-columns:24px minmax(0,1fr); }
+      #whatnow-preview .r-row>button { grid-column:2; justify-self:start; }
+      #whatnow-preview .r-data-grid { grid-template-columns:1fr; }
+      #whatnow-preview .r-detail dl { grid-template-columns:1fr; gap:3px; }
+      #whatnow-preview .r-detail dd { margin-bottom:7px; }
+    }
+    @media(pointer:coarse) {
+      #whatnow-preview button, #whatnow-preview select { min-height:44px; }
+      #whatnow-preview select { font-size:16px; }
+      #whatnow-preview .r-demo label { min-height:44px; }
+    }
+  </style>
+  <div class="r-demo">
+    <span>Design preview · simulated session</span>
+    <label class="whatnow-interactive"><input type="checkbox" id="wn-combat"> Simulate combat</label>
+  </div>
+  <section id="wn-compact" class="r-shell r-compact" aria-label="WhatNow compact mode">
+    <header class="r-bar">
+      <span class="r-brand"><i data-lucide="compass" aria-hidden="true"></i> WhatNow</span>
+      <span id="wn-phase" class="r-phase">Preparation · Level 58</span>
+      <span class="r-tools">
+        <button type="button" id="wn-pause" class="r-icon-button whatnow-interactive" aria-label="Pause plan"><i data-lucide="pause" aria-hidden="true"></i></button>
+        <button type="button" id="wn-plan" class="whatnow-interactive">Plan</button>
+      </span>
+    </header>
+    <div id="wn-active">
+      <div class="r-main">
+        <div id="wn-direction" class="r-direction" aria-hidden="true"><i data-lucide="compass"></i></div>
+        <div>
+          <div class="r-eyebrow">Current step</div>
+          <div id="wn-task-title" class="r-title">Set your level 60 goals</div>
+          <div id="wn-task-sub" class="r-sub">Keep your current leveling guide active.</div>
+        </div>
+      </div>
+      <div class="r-compact-actions">
+        <button type="button" id="wn-advance" class="r-primary whatnow-interactive">Preview a plan</button>
+        <button type="button" id="wn-detail" class="whatnow-interactive" hidden>Why this?</button>
+        <button type="button" id="wn-skip" class="whatnow-interactive" hidden>Defer</button>
+      </div>
+      <div class="r-next"><span class="r-next-label">Up next</span><span id="wn-next">Verify level 60 eligibility</span></div>
+    </div>
+    <div id="wn-paused" class="r-main" hidden>
+      <div class="r-direction"><i data-lucide="pause" aria-hidden="true"></i></div>
+      <div><div id="wn-pause-title" class="r-title">Paused</div><div class="r-sub">The current step stays in place.</div></div>
+    </div>
+  </section>
+  <section id="wn-planner" class="r-shell r-planner" aria-label="Session planner" hidden>
+    <header class="r-bar">
+      <span class="r-brand"><i data-lucide="compass" aria-hidden="true"></i> WhatNow</span>
+      <span class="r-phase">SESSION PLAN</span>
+      <span class="r-tools">
+        <button type="button" id="wn-data" class="whatnow-interactive" aria-expanded="false" aria-controls="wn-data-panel">Data / Sources</button>
+        <button type="button" id="wn-close" class="whatnow-interactive">Compact</button>
+      </span>
+    </header>
+    <div id="wn-plan-body" class="r-planner-body">
+      <div class="r-profile"><span>Simulated profile: Hunter · Level 58</span><span>Level 60 preview · no live character data</span></div>
+      <div class="r-settings">
+        <label class="r-field">Main goal
+          <select id="wn-focus"><option value="balanced">Equipment, gold and professions</option><option value="gear">PvE equipment</option><option value="gold">Gold and gathering</option><option value="profession">Professions</option><option value="pvp">PvP</option></select>
+        </label>
+        <label class="r-field">Time available
+          <select id="wn-time"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select>
+        </label>
+        <label class="r-field">Group preference
+          <select id="wn-group"><option value="solo">Solo</option><option value="looking">Looking for a group</option><option value="ready">Group ready</option></select>
+        </label>
+      </div>
+      <div class="r-list-header"><h3>Suggested checks</h3><span id="wn-plan-count">Preview priorities</span></div>
+      <div id="wn-task-list" class="r-list"></div>
+      <div id="wn-task-detail" class="r-detail" hidden></div>
+      <div id="wn-plan-note" class="r-note">Current progress, weekly availability and destinations need verification.</div>
+      <div class="r-footer">
+        <label class="whatnow-interactive"><input id="wn-resume" type="checkbox" checked> Resume on login (design option only)</label>
+        <button id="wn-apply" type="button" class="r-primary whatnow-interactive">Use preview plan</button>
+      </div>
+    </div>
+    <div id="wn-data-panel" class="r-data-body" hidden>
+      <div class="r-data-grid">
+        <section aria-label="Catalog evidence">
+          <h3>Catalog evidence</h3>
+          <dl><dt>Design / seed</dt><dd>0.2 · English · draft activities</dd><dt>Source checks</dt><dd>December 8, 2026</dd><dt>Background updater</dt><dd>Not active</dd></dl>
+        </section>
+        <section aria-label="Player observations">
+          <h3>Player observations</h3>
+          <dl><dt>Current character</dt><dd>Not connected</dd><dt>Weekly / profession / prices</dt><dd>Unknown</dd><dt>Navigation</dt><dd>No verified route or live distance</dd></dl>
+        </section>
+      </div>
+      <section aria-label="Source references">
+        <h3>References</h3>
+        <div class="r-source-row"><a class="r-link" target="_blank" rel="noopener noreferrer" href="https://worldofwarcraft.blizzard.com/en-us/news/24315281">Blizzard · Forever hotfixes</a><span>Official changes and availability · proposed daily checks</span></div>
+        <div class="r-source-row"><a class="r-link" target="_blank" rel="noopener noreferrer" href="https://polestar.guide/docs/contributors/forge/data">Polestar · versioned Forever data</a><span>Structured-data candidate · data releases checked separately from addon releases</span></div>
+        <div class="r-source-row"><a class="r-link" target="_blank" rel="noopener noreferrer" href="https://mobalytics.gg/wow-forever/guides/what-to-do-at-level-60">Mobalytics · level 60 goals</a><span>Editorial guidance · proposed weekly review</span></div>
+        <div class="r-source-row"><a class="r-link" target="_blank" rel="noopener noreferrer" href="https://www.wowhead.com/forever/guide/professions/craftsmans-writs-overview-recipes-rewards">Wowhead · Craftsman's Writs</a><span>Daily activity research · requirements still checked per character</span></div>
+        <div class="r-source-row"><a class="r-link" target="_blank" rel="noopener noreferrer" href="https://www.wowhead.com/forever/guide/currency/tarnished-undermine-real-overview">Wowhead · Undermine Reals</a><span>Boss reward research · defeat and currency collection are separate</span></div>
+        <div class="r-source-row"><a class="r-link" target="_blank" rel="noopener noreferrer" href="https://www.wowhead.com/forever/news/same-weekly-max-level-gold-quest-as-last-week-in-wow-forever-384030">Wowhead · reported weekly variants</a><span>No assumed weekly rotation or active variant</span></div>
+      </section>
+      <div class="r-note">Source changes require review before activation. Character observations are separate from guide facts. Patch changes trigger another review.</div>
+    </div>
+  </section>
+  <noscript><p class="r-status">Enable JavaScript to explore the simulated controls. No game connection is used.</p></noscript>
+  <div id="wn-status" class="r-status" role="status" aria-live="polite">Simulation only · no addon, game connection or live updates.</div>
+  <script>
+    (function () {
+      const root = document.getElementById("whatnow-preview");
+      const element = (name) => root.querySelector("#wn-" + name);
+      const generalSource = "https://mobalytics.gg/wow-forever/guides/what-to-do-at-level-60";
+      const tasks = {
+        weekly: {id:"check-weekly", title:"Check the current dungeon weekly", sub:"Needs verification · current variant unknown", type:"Weekly", note:"Check the offered quest before selecting dungeons.", reason:"A confirmed weekly can overlap with your equipment goals. Its availability and remaining objectives must be checked first.", needs:"Level 60, the actual offered or accepted quest, and its reset period.", proof:"Quest and objective evidence; speaking to the NPC does not complete the weekly.", destination:"Pix Xizzix, Booty Bay. No verified route or distance in this preview.", source:"https://www.wowhead.com/forever/news/same-weekly-max-level-gold-quest-as-last-week-in-wow-forever-384030", sourceName:"Wowhead · observed weekly variants", icon:"scroll-text"},
+        review: {id:"review-training", title:"Review available training", sub:"Needs verification · current skills and costs", type:"Preparation", note:"Use the skills and talents the character actually has.", reason:"Training and build choices should support the selected goal. Reviewing them does not imply a respec is required.", needs:"Current level, learned skills, talent choices and a verified training cost.", proof:"Public game data or an explicit player confirmation; arrival is not training.", destination:"Choose a trainer only after identifying a useful unlearned skill.", source:generalSource, sourceName:"Mobalytics · level 60 preparation", icon:"book-open"},
+        profession: {id:"review-professions", title:"Review your professions", sub:"Needs verification · professions not connected", type:"Goal", note:"Confirm skill, recipes and the target rank.", reason:"A useful profession plan starts with the actual professions and a chosen goal, then accounts for recipes, materials and budget.", needs:"Learned professions, current skill, recipes, spending limit and gold reserve.", proof:"Goal selection followed by verified skill and inventory changes.", destination:"Trainer, recipe and material locations remain unassigned.", source:generalSource, sourceName:"Mobalytics · profession goals", icon:"hammer"},
+        farm: {id:"farm-material", title:"Choose a missing material to gather", sub:"Needs verification · material and quantity", type:"Repeatable", note:"Count accessible inventory before planning a farm.", reason:"Gather for a concrete shortage or gold goal. Missing prices cannot justify a profit or cheapest-source claim.", needs:"Material, remaining quantity, a verified source and time including travel.", proof:"Observed inventory changes; no guaranteed drop time or gold per hour.", destination:"Direction unavailable until the material and location are verified.", source:generalSource, sourceName:"Mobalytics · gold and profession goals", icon:"pickaxe"},
+        dungeon: {id:"targeted-dungeon", title:"Confirm a dungeon for your goal", sub:"Needs verification · access, group and time", type:"Group preparation", note:"Combine useful goals only when their requirements match.", reason:"A run can advance equipment, an accepted quest and eligible boss currency. Each reward needs separate confirmation.", needs:"An agreed dungeon, ready group, access and enough time including travel.", proof:"Track boss defeat, collected loot and quest progress separately.", destination:"No entrance route until the group and destination are confirmed.", source:generalSource, sourceName:"Mobalytics · combined dungeon goals", icon:"swords"},
+        writ: {id:"review-writ", title:"Evaluate a Craftsman's Writ", sub:"Needs verification · materials and delivery", type:"Daily candidate", note:"A daily is useful only when it serves your chosen goal.", reason:"Compare the exact materials, available stock, delivery travel and desired reputation before deciding to do a writ.", needs:"The exact writ, quest eligibility, materials, reset period and destination.", proof:"Confirmed quest turn-in; crafting or arriving alone is not completion.", destination:"The delivery NPC depends on the specific writ.", source:"https://www.wowhead.com/forever/guide/professions/craftsmans-writs-overview-recipes-rewards", sourceName:"Wowhead · Craftsman's Writs", icon:"scroll-text"},
+        unlock: {id:"check-onyxia", title:"Check Onyxia access", sub:"Needs verification · quest history and access item", type:"One-time unlock", note:"Completed attunement and current item possession are separate.", reason:"Verify progress before selecting another chain step. A missing access item should not reopen the whole completed chain.", needs:"Faction, confirmed quest history and current possession of the required amulet.", proof:"Quest history plus separate current access-item evidence.", destination:"The next NPC depends on verified progress or a confirmed recovery path.", source:"https://worldofwarcraft.blizzard.com/en-gb/news/24320506/world-of-warcraft-forever-raids-go-live-9-december", sourceName:"Blizzard · Forever raid announcement", icon:"key-round"},
+        pvp: {id:"pvp-session", title:"Choose your PvP goal", sub:"Needs verification · reward and eligibility", type:"Repeatable", note:"Plan around the preferred activity and time available.", reason:"The chosen PvP goal determines useful preparation and rewards. A raid checklist should not decide the session.", needs:"A selected goal, current eligibility, progress and session time.", proof:"Relevant progress observed in game; no invented rating or outcome.", destination:"Choose a destination or queue after confirming the goal.", source:generalSource, sourceName:"Mobalytics · PvP options", icon:"shield"}
+      };
+      let queue = [];
+      let draft = [];
+      // Session state uses stable task identities, independently of draft order.
+      const completedChecks = new Set();
+      const deferredChecks = new Set();
+      let pinnedCheckId = null;
+      let manuallyPaused = false;
+      let started = false;
+      const isPending = (key) => !completedChecks.has(tasks[key].id) && !deferredChecks.has(tasks[key].id);
+      const announce = (message) => { element("status").textContent = message; };
+      const refreshIcons = () => WhatNowIcons.createIcons({root, attrs:{width:16,height:16}});
+
+      function setDataPanel(open) {
+        element("data-panel").hidden = !open;
+        element("plan-body").hidden = open;
+        element("data").setAttribute("aria-expanded", String(open));
+        element("data").textContent = open ? "Back to plan" : "Data / Sources";
+      }
+      function updateCount() {
+        element("plan-count").textContent = draft.length + " checks · simulated plan";
+        element("apply").disabled = draft.length === 0;
+      }
+      function chooseDraft() {
+        const focus = element("focus").value;
+        const time = Number(element("time").value);
+        const group = element("group").value;
+        let ids;
+        if (focus === "profession") ids = ["profession","farm","writ"];
+        else if (focus === "gold") ids = ["farm","writ","weekly"];
+        else if (focus === "pvp") ids = ["pvp","review","profession"];
+        else if (focus === "gear") ids = ["review","weekly","unlock","profession"];
+        else ids = ["weekly","profession","review","farm"];
+        if (group === "ready" && time >= 60 && (focus === "gear" || focus === "balanced")) ids = ["dungeon","weekly","unlock","profession"];
+        if (group === "looking" && time >= 60 && (focus === "gear" || focus === "balanced")) ids = ["weekly","profession","review","farm"];
+        if (time === 15) ids = ids.filter(id => !["weekly","unlock","dungeon"].includes(id)).slice(0,2);
+        if (!ids.length) ids = ["review"];
+        draft = ids.filter(isPending);
+        const pinned = draft.find(id => tasks[id].id === pinnedCheckId);
+        if (pinned) draft = [pinned,...draft.filter(id => id !== pinned)];
+        drawList();
+        element("task-detail").hidden = true;
+        let note;
+        if (time === 15) note = "Short session: check local preparation first. Unknown travel time cannot prove an activity fits.";
+        else if (group === "solo") note = "Solo: group execution stays excluded. These are verification steps, not confirmed gameplay routes.";
+        else if (group === "looking") note = "Looking for a group is not group readiness. Keep a solo fallback while waiting.";
+        else note = "Group ready: agree on the same dungeon, verify access and allow time for travel before committing.";
+        element("plan-note").textContent = note;
+      }
+      function drawList() {
+        const area = element("task-list");
+        area.replaceChildren();
+        updateCount();
+        if (!draft.length) {
+          const message = document.createElement("div");
+          message.className = "r-note";
+          message.textContent = "These suggestions are completed or deferred for this preview session. Choose another goal when useful, or reload to reset the simulation.";
+          area.appendChild(message);
+          return;
+        }
+        draft.forEach((id,index) => {
+          const task = tasks[id];
+          const row = document.createElement("div");
+          row.className = "r-row";
+          row.innerHTML = '<div class="r-number">'+(index+1)+'</div><div><h4>'+task.title+'</h4><div class="r-row-meta"><span class="r-type">'+task.type+'</span> · '+task.note+'</div></div><button type="button" class="whatnow-interactive">View</button>';
+          row.querySelector("button").setAttribute("aria-label", "View " + task.title);
+          row.querySelector("button").addEventListener("click", () => showDetail(id));
+          area.appendChild(row);
+        });
+      }
+      function showDetail(id) {
+        const task = tasks[id];
+        const panel = element("task-detail");
+        panel.innerHTML = '<h3>'+task.title+'</h3><dl><dt>Status</dt><dd>Needs verification</dd><dt>Why this?</dt><dd>'+task.reason+'</dd><dt>Requirements</dt><dd>'+task.needs+'</dd><dt>Completion</dt><dd>'+task.proof+'</dd><dt>Destination</dt><dd>'+task.destination+'</dd><dt>Source</dt><dd><a class="r-link" target="_blank" rel="noopener noreferrer" href="'+task.source+'">'+task.sourceName+'</a></dd></dl><div class="r-detail-actions"><button type="button" class="r-primary whatnow-interactive" data-whatnow-action="pin">Pin as next check</button><button type="button" class="whatnow-interactive" data-whatnow-action="defer">Defer this session</button></div>';
+        panel.querySelector('[data-whatnow-action="pin"]').addEventListener("click", () => {
+          if (!isPending(id)) return;
+          pinnedCheckId = task.id;
+          draft = [id,...draft.filter(key => key !== id)];
+          drawList();
+          announce("Pinned in the draft. Applying the preview plan updates the compact card; requirements still need verification.");
+        });
+        panel.querySelector('[data-whatnow-action="defer"]').addEventListener("click", () => {
+          deferredChecks.add(task.id);
+          draft = draft.filter(key => key !== id);
+          drawList();
+          panel.hidden = true;
+          announce("Deferred in this preview session. It is not marked complete.");
+        });
+        panel.hidden = false;
+      }
+      function openPlan(id) {
+        element("compact").hidden = true;
+        element("planner").hidden = false;
+        setDataPanel(false);
+        chooseDraft();
+        if (id) showDetail(id);
+      }
+      function closePlan() {
+        element("planner").hidden = true;
+        element("compact").hidden = false;
+        drawCompact();
+      }
+      function drawCompact() {
+        queue = queue.filter(isPending);
+        const inCombat = element("combat").checked;
+        const halted = inCombat || manuallyPaused;
+        element("active").hidden = halted;
+        element("paused").hidden = !halted;
+        element("pause-title").textContent = inCombat ? "In combat · plan suspended" : "Plan paused";
+        element("pause").setAttribute("aria-label", manuallyPaused ? "Resume plan" : "Pause plan");
+        element("pause").innerHTML = manuallyPaused ? '<i data-lucide="play" aria-hidden="true"></i>' : '<i data-lucide="pause" aria-hidden="true"></i>';
+        element("phase").textContent = started ? "Preview · Level 60" : "Preparation · Level 58";
+        element("skip").hidden = !started || queue.length === 0;
+        element("detail").hidden = !started || queue.length === 0;
+        if (!started) {
+          element("task-title").textContent = "Set your level 60 goals";
+          element("task-sub").textContent = "Keep your current leveling guide active.";
+          element("next").textContent = "Verify level 60 eligibility";
+          element("advance").textContent = "Preview a plan";
+          element("direction").innerHTML = '<i data-lucide="compass"></i>';
+        } else if (queue.length) {
+          const task = tasks[queue[0]];
+          element("task-title").textContent = task.title;
+          element("task-sub").textContent = task.sub;
+          element("next").textContent = queue[1] ? tasks[queue[1]].title : "Finish or choose another goal";
+          element("advance").textContent = "Simulate completion";
+          element("direction").innerHTML = '<i data-lucide="'+task.icon+'"></i>';
+        } else {
+          element("task-title").textContent = "Preview plan finished";
+          element("task-sub").textContent = completedChecks.size + " simulated step(s) this session · no game changes";
+          element("next").textContent = "Plan another session";
+          element("advance").textContent = "Plan";
+          element("direction").innerHTML = '<i data-lucide="check"></i>';
+        }
+        refreshIcons();
+      }
+      element("plan").addEventListener("click", () => openPlan());
+      element("close").addEventListener("click", closePlan);
+      element("data").addEventListener("click", () => setDataPanel(element("data-panel").hidden));
+      element("pause").addEventListener("click", () => {
+        manuallyPaused = !manuallyPaused;
+        drawCompact();
+        announce(manuallyPaused ? "Plan paused. The current step has not changed." : "Plan resumed at the same step.");
+      });
+      element("combat").addEventListener("change", () => {
+        if (element("combat").checked) closePlan();
+        drawCompact();
+        announce(element("combat").checked ? "Simulation: the plan is suspended during combat." : (manuallyPaused ? "Simulated combat ended. Your manual pause is preserved." : "Simulation: resuming the same step after combat."));
+      });
+      element("apply").addEventListener("click", () => {
+        const pendingDraft = draft.filter(isPending);
+        if (!pendingDraft.length) return;
+        queue = pendingDraft;
+        started = true;
+        closePlan();
+        announce("Preview plan applied. Level 60 and gameplay eligibility are simulated, not confirmed character observations.");
+      });
+      element("advance").addEventListener("click", () => {
+        if (!started || !queue.length) { openPlan(); return; }
+        completedChecks.add(tasks[queue.shift()].id);
+        drawCompact();
+        announce("Completion simulated only. In game, each action needs its own evidence; arrival alone is not completion.");
+      });
+      element("skip").addEventListener("click", () => {
+        if (queue.length) {
+          deferredChecks.add(tasks[queue.shift()].id);
+          drawCompact();
+          announce("Deferred this session. It does not count as completed.");
+        }
+      });
+      element("detail").addEventListener("click", () => { if (queue.length) openPlan(queue[0]); });
+      ["focus","time","group"].forEach(key => element(key).addEventListener("change", () => {
+        chooseDraft();
+        announce("Draft checks updated. The active step changes only when you apply the preview plan.");
+      }));
+      element("resume").addEventListener("change", () => announce(element("resume").checked ? "Proposed behavior: resume a saved, valid checkpoint on login. This preview does not persist settings." : "Proposed behavior: wait for your choice before resuming. This preview does not persist settings."));
+      drawCompact();
+    })();
+  </script>
+</div>
+
+</main>
+</body>
+</html>

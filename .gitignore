@@ -1,0 +1,19 @@
+# Generated authoring output and evidence
+/build/
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local-only character data and diagnostic exports
+/private/
+/observations/
+/SavedVariables/
+*.log
+
+# Local credentials and editor state
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
