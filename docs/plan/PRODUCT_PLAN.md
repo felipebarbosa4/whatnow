@@ -1,9 +1,9 @@
 # WhatNow — complete product plan
 
-**Design version:** 0.3 · **Prepared:** 2026-12-08 · **Language:** English  
-**Design delivery:** [#15](https://github.com/felipebarbosa4/whatnow/issues/15) · **Roadmap:** [#2](https://github.com/felipebarbosa4/whatnow/issues/2)
+**Design version:** 0.4 · **Prepared:** 2026-12-08 · **Language:** English  
+**Initial design:** [#15](https://github.com/felipebarbosa4/whatnow/issues/15) · **Autonomy/minimal-UI update:** [#21](https://github.com/felipebarbosa4/whatnow/issues/21) · **Roadmap:** [#2](https://github.com/felipebarbosa4/whatnow/issues/2)
 
-This is an implementation plan for a later Codex build. The repository currently contains a draft authoring catalog and a simulated interface. This document does not make the proposed runtime, routes, game APIs, markets or class recommendations operational.
+This is the implementation contract for Codex's end-to-end delivery. The owner now requests autonomous research, implementation, testing and packaging, with minimal involvement; follow [AUTONOMOUS_DELIVERY.md](AUTONOMOUS_DELIVERY.md). This Issue #21 change updates specifications only. The repository's existing catalog and simulated interface do not make the proposed runtime, routes, APIs or recommendations operational.
 
 ## 1. Product promise
 
@@ -14,7 +14,9 @@ WhatNow answers four connected questions:
 3. **How should I get there, and how will I get back?**
 4. **What changes when I finish, change my mind or encounter a blocker?**
 
-The answer is a small current-step card, an up-next card and a route. The player can open the reasons, alternatives, missing information and sources. A route is useful only when its destinations and access conditions are established. An unavailable observation produces a useful verification step, not a made-up instruction.
+The default answer is one small direction/action cue, a destination and one benefit/action phrase of at most three English words. The next step stays in the planner and advances automatically when completion is confirmed. Reasons, alternatives, missing information and sources open only on a deliberate request. A route is useful only when its destinations and access conditions are established. An unavailable observation produces another feasible step, bounded verification or a short neutral status, never a made-up instruction.
+
+The product's guidance autopilot chooses and follows a plan; the player performs gameplay actions. Development autonomy means Codex continues through the delivery milestones. These are separate responsibilities.
 
 The planner covers equipment, professions, material acquisition, gold, quests, reputation, unlocks, dungeon preparation, optional PvP goals and exploration. It is level-aware and class-independent. Initial content remains centered on the transition to level 60 and endgame routines. Engine support for lower levels does not imply complete 1–60 guide coverage: each data pack must declare which levels, classes, factions and regions it actually covers.
 
@@ -28,6 +30,7 @@ The planner covers equipment, professions, material acquisition, gold, quests, r
 | [ARCHITECTURE_AND_DATA.md](ARCHITECTURE_AND_DATA.md) | Proposed runtime modules, state/data contracts, migrations and integration boundaries |
 | [ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md) | Planned acceptance scenarios and evidence needed |
 | [CODEX_HANDOFF.md](CODEX_HANDOFF.md) | Ordered implementation slices, Issue mapping, commands and starter instruction |
+| [AUTONOMOUS_DELIVERY.md](AUTONOMOUS_DELIVERY.md) | End-to-end delivery authority, research, checkpointing, blockers and release evidence |
 | [RESEARCH_AND_DECISIONS.md](RESEARCH_AND_DECISIONS.md) | Original-source inspiration and decisions derived from it |
 
 The existing [planner specification](../design/PLANNER_SPEC.md), [schema](../design/SCHEMA.md), [UI](../design/UI_SPEC.md) and [update policy](../design/UPDATE_POLICY.md) remain the foundation. The new plan adds detail and broader coverage. Schema v1 remains the implemented schema; proposed v2 structures are not present until a separately reviewed migration lands. Conflicting requirements must be resolved in an Issue before implementation rather than silently choosing whichever document is easier.
@@ -52,39 +55,49 @@ All supported classes need fixtures for a low-level state, the level-cap transit
 
 ## 4. First use and login routine
 
-### Setup once
+### Start quietly in Auto
 
-Read available character facts first. Ask only for decisions or missing inputs that cannot safely be inferred:
+Read available character facts first and start with a useful feasible step. There is no mandatory questionnaire or automatic full-screen planner. **Auto** is a recorded system policy visible in optional settings, not an inferred personal preference. Existing explicit choices always win.
+
+The default policy selects a small stable queue of qualified, non-committing progress or verification steps, with the bounded ordinary-flight allowance below. It keeps current professions, protected loadouts and accepted commitments and uses solo-eligible work unless relevant group readiness is confirmed. It does not infer permission for a profession switch, respec or exclusive reward. Missing observations still block the affected action rather than becoming convenient defaults.
+
+Session length stays **unknown** until supplied. Auto can choose useful local work without asserting that a complete route fits an invented time budget. Purchases, material-consuming crafts, profession changes and paid transport outside ordinary flights still need their applicable policy; a supported inspection or non-consuming alternative can remain useful. Preserve a known return commitment and compare travel options with their actual constraints.
+
+**Initial ordinary-flight policy:** Auto may suggest an ordinary paid flight when its fare, current liquid gold and existing reservations are readable and verified, and the active plan's total planned ordinary-flight fares fit within **10% of currently unreserved liquid gold captured at that plan's initial commit**. This is a configurable product default, not a sourced game fact, an optimality claim or a guessed player preference. Keep spent evidence and remaining allowance through replans and reloads for the active plan; do not reset the allowance on each route change. Revalidate lower live cash before each leg, exclude future sales, and let explicit user budgets/reserves override the default. This permits bounded ordinary travel without setup while keeping purchases/crafting/profession changes under their own policies. The player performs every flight interaction; fare/budget explanations appear only in deliberate details.
+
+This is a **finite-intent allowance, not a daily or session cap**. At initial commit, Auto records a bounded goal bundle, its evidence-backed completion predicate and a stable budget-intent identity; the rolling queue is only a window into that intent. Capture the cash baseline before adding its new reservations and enforce **confirmed flight spending + outstanding flight reservations ≤ initial allowance** at every plan commit and before each leg. Check live affordability separately without subtracting historical spending from current cash a second time. A new allowance requires confirmed completion of that finite intent followed by a genuinely new intent, or an explicit user budget replacement; the latter preserves actual expense history. Empty queues, deferral, cancellation, blocked/expired work, goal/route substitution, logout/reload and source changes carry the remaining allowance and history forward. Do not split an intent or create filler solely to renew credit. The canonical lifecycle and accounting are in [TRAVEL_AND_MAPS.md](TRAVEL_AND_MAPS.md#flight-allowance-lifetime).
+
+Optional settings expose these choices without requiring them all:
 
 | Choice | Examples |
 | --- | --- |
-| Main goal | Gear, Gold, Professions, Unlocks, Reputation, PvP, Explore |
+| Goal override | Gear, Gold, Professions, Unlocks, Reputation, PvP, Explore |
 | Secondary goal | Save toward a mount while preparing a dungeon |
-| Session budget | A player-selected number of minutes; no compulsory daily quota |
+| Session budget | A player-selected duration; otherwise unknown |
 | Group intent | Solo, Looking for group, Group ready |
 | Spending policy | Session cap, minimum liquid-gold reserve, protected materials |
 | Profession policy | Keep current, compare alternatives, or a selected target |
 | Return preference | Finish near a chosen hub; reserve a Hearthstone use when useful |
 | Navigation preference | WhatNow, an optional waypoint provider, or another guide |
-| Resume preference | Resume the accepted valid plan on login, or show a small start prompt |
+| Resume preference | Quiet automatic resume by default, with manual pause preserved |
 
-Do not ask the player to copy facts that are already readable and fresh. Do not block the setup screen because a fact is unknown. A manually supplied fact is labeled and can be corrected.
+Do not ask for facts already readable and fresh. If a missing input blocks a step, seek another qualified step or bounded verification. A manual confirmation remains labeled and correctable. Detailed reasons are opt-in; they do not expand the normal HUD.
 
 ### Every login
 
-1. Restore the character-specific preferences and saved checkpoint.
+1. Restore character-specific preferences and the saved checkpoint.
 2. Identify the supported client/ruleset and data-pack revision.
 3. Refresh accessible observations; preserve unknown/partial data honestly.
-4. Reconcile quest/goal completion, occurrence boundaries and material reservations.
-5. Revalidate the current destination, transport, budget and cooldown assumptions.
-6. Resume if the player enabled it and the plan is still valid. Preserve a manual pause.
-7. If an important prerequisite changed, offer a concrete repair/verification step and the reason.
+4. Reconcile completion, occurrence boundaries and resource reservations.
+5. Revalidate destination, transport, budget and cooldown assumptions.
+6. Resume valid guidance quietly unless a saved preference, manual pause or another guide's route ownership prevents it.
+7. Repair an invalid step with a qualified alternative/verification, or use a short neutral status if none is available.
 
-The login path is incremental. It must not run a whole-world scan or open a full-screen planning window every time.
+The login path is incremental. It must not scan the whole world, demand setup or open the planning dashboard. On confirmed completion, advance to the next feasible step without a continue prompt. Arriving at a destination ends only the travel leg; the requested interaction needs its own evidence.
 
 ## 5. Goal selection and what “best” means
 
-There is no unconditional best profession, item or farm. The UI must state the objective used for a comparison: fastest accessible improvement, lowest cost, reliable liquid gold, long-term income, self-sufficiency, group readiness, PvP utility or exploration.
+There is no unconditional best profession, item or farm. On-demand comparison details must state the objective used for a comparison: fastest accessible improvement, lowest cost, reliable liquid gold, long-term income, self-sufficiency, group readiness, PvP utility or exploration.
 
 Use the existing explainable ordering among feasible actions:
 
@@ -96,7 +109,7 @@ Use the existing explainable ordering among feasible actions:
 6. Time, money, risk, travel and resource opportunity cost.
 7. Stable identifiers for deterministic ties.
 
-Do not turn all rewards into an invented universal gold or DPS score. Where options trade off, present a short comparison such as **Fastest**, **Cheapest** and **Most reliable**. An unsupported comparison is **Not enough data**, with an actionable way to improve it.
+Do not turn all rewards into an invented universal gold or DPS score. Where options trade off, on-demand details present a short comparison such as **Fastest**, **Cheapest** and **Most reliable**. An unsupported comparison is **Not enough data**, with an actionable way to improve it.
 
 A short-horizon planner selects a bounded queue rather than claiming a globally optimal schedule. It includes preparation and a return allowance. A small ranking fluctuation does not replace the current arrow; confirmed invalidation or a meaningful benefit does. Any numerical thresholds are product settings to measure and tune, not game facts.
 
@@ -146,7 +159,7 @@ A daily or weekly is optional eligible work, not a superior category by itself. 
 
 ## 9. Gold and farm planner
 
-Show at least three distinct quantities where evidence supports them:
+In on-demand economy details, show at least three distinct quantities where evidence supports them:
 
 - **Liquid gold:** actual money received, less actual cash costs.
 - **Unsold inventory value:** an estimate with source, age, likely liquidity and alternatives.
@@ -178,8 +191,8 @@ The decision compares the whole relevant session segment:
 
 | Situation | Planned advice |
 | --- | --- |
-| Ready, bound destination verified, use improves the feasible plan | **Use Hearthstone** with the destination and reason |
-| Ready now, but a later committed return benefits more | **Save Hearthstone** and route via another verified method |
+| Ready, bound destination verified, use improves the feasible plan | **Use Hearthstone** with the destination; reason stays in details |
+| Ready now, but a later committed return benefits more | Reserve Hearthstone internally and guide the next alternative leg; **Save Hearthstone** is available in details |
 | Cooling down, useful work fits nearby | Complete that work, then recheck readiness |
 | Waiting would cost more than an available route | Use the alternative; no idle wait solely because Hearthstone exists |
 | Bind or cooldown unreadable | Ask for the smallest useful verification; no fabricated destination/timer |
@@ -191,39 +204,39 @@ Readiness predictions are provisional. Combat, loading, an interrupted cast, mis
 
 ## 12. Compact English UI
 
-### Always-small display
+### One minimal guidance cue
 
-Default: two small activity cards, **Now** and **Next**, with a short shared line for destination/progress. The proposed initial icon size remains approximately 48 UI pixels, adjustable and subject to in-game review. Keep diagnostic text and long explanations out of the persistent compact display.
+The default HUD contains a direction/action cue, the current destination and **one benefit/action phrase of at most three English words**. Intended labels include **Earn gold**, **Learn recipe**, **Seek upgrade**, **Gain reputation**, **Unlock dungeon**, **Use Hearthstone** and **Turn in quest**. Select the label only for an applicable step; it describes intent rather than guaranteeing a random reward.
 
-The current card can display:
+The destination is a separate proper-name field. Preserve enough identity to reach the correct NPC/place instead of abbreviating it into ambiguity. The phrase must be authored short; do not truncate meaning or join words with punctuation to evade the limit. A proposed icon size remains approximately 48 UI pixels, adjustable and subject to client review.
 
-- Action icon, concise label and relevant quantity.
-- Navigation cue for the current verified leg.
-- A key binding only when it is identified or explicitly set by the player.
-- A real cooldown/wait countdown when its clock and evidence are valid.
-- A short status: **Ready**, **Save**, **Cooling down**, **Needs check**, **Blocked** or **Paused**.
+There is no default Next card, explanation panel, task list, mandatory onboarding or automatic hover tooltip. Keep Next in the model and reveal it only on request. At a verified arrival, change the cue to the current action; advance after the action's own completion evidence. Repeated evidence must not skip multiple steps.
 
-The next card is a forecast, with **After this** or **Conditional** where needed. It is not a second simultaneous command. Clicking opens details; a right-click/context menu exposes pause, later, pin, change goal and settings. Hover text is brief and cannot cover the character by default. Color is never the only status signal.
+A blocked state replaces the phrase with a short cue such as **Needs check**, **Route unavailable**, **Other guide active** or **Paused**, and suppresses a misleading arrow. Prefer an already qualified alternative where useful. Color is never the only status signal. Numeric time/distance/progress and detected key bindings are optional, off by default; any displayed value needs its own valid evidence.
 
-### Expanded views
+### Details only on request
 
-| View | Purpose |
+A deliberate click or accessible keyboard action opens the current step's explanation. A context menu provides pause/resume, later, change goal and details. Closing the panel restores the minimal HUD. Ordinary login, hovering, travel and task advancement never open it automatically.
+
+| Optional view | Purpose |
 | --- | --- |
-| Today | Bounded session plan, nearby bundles, progress and return |
+| Today | Bounded plan and hidden next step, nearby bundles, progress and return |
 | Goals | Ordered long-term targets, prerequisites and alternatives |
 | Gear | Current/loadout comparison and acquisition paths |
 | Professions | Skills, recipe plan, materials, reservations and keep/switch comparison |
 | Gold | Quantity goals, liquid gold vs inventory value, farm observations and uncertainty |
 | Quests | Chain progress, prerequisites, optional tasks and turn-ins |
-| Travel | Full itinerary, mode choices, fare/time estimates, saved return and known-access gaps |
+| Travel | Itinerary, mode choices, fare/time estimates, saved return and access gaps |
 | Sources | Pack version, scope, reviewed sources, uncertainty and correction links |
-| Settings | Size, navigation ownership, preferences, privacy and diagnostics |
+| Settings | Auto policy, overrides, size, navigation ownership, preferences and diagnostics |
 
-A suggested **Why this?** panel contains the served goal, prerequisite status, estimated costs, source scope, reason for this alternative and what could change the decision. It should not expose raw API errors or internal identifiers unless diagnostics are explicitly requested.
+A **Why this?** panel contains the served goal, prerequisite status, estimated costs, source scope, reason for the alternative and what could change it. It opens on request. Raw API errors and identifiers stay in explicitly requested diagnostics. The underlying evidence distinctions remain intact even when the normal screen is small.
 
 ### Interruption behavior
 
-Manual pause stays paused through combat, reload and logout. Temporary suspension uses a separate cause. Do not reorder transport instructions during a flight or loading transition. After death, a wrong arrival, a missed boat or a group change, reconcile before offering a new itinerary. Recovery must not erase completed objectives or duplicate reservations.
+Manual pause stays paused through combat, reload and logout. A previous user resume preference overrides the default. Temporary suspension uses a separate cause. Preserve another guide's route ownership; Auto does not erase or take over its waypoints. Do not reorder transport instructions during a flight or loading transition.
+
+After death, wrong arrival, missed transport or a group change, reconcile the affected route and resume a qualified step quietly. Recovery must not erase completed objectives or duplicate reservations. If the necessary evidence cannot be read, the on-demand manual confirmation remains an available fallback rather than a fabricated automatic success.
 
 ## 13. Learning from play without inventing facts
 
@@ -247,7 +260,9 @@ New data must state supported ruleset/build, actual coverage, source date and re
 
 The planned v1 is a practical advisor with a bounded verified content pack. Its engine and GUI must handle every supported class, while specialist advice is enabled only where its data is verified.
 
-The first useful vertical slice is: **login → resume one verified goal → complete/verify a prerequisite → choose a valid travel leg → confirm the outcome → advance to Next → reload and resume safely**. Include one current/next UI, one bounded route corridor, a verified bind/cooldown observation, a partial flight observation and a material reservation example. All unknown paths must work before expanding content volume.
+The first useful vertical slice is: **login → select/resume one verified goal → complete/verify a prerequisite → choose a valid travel leg → confirm the outcome → advance automatically → reload and resume safely**. Include the single-cue UI with internal Next, one bounded route corridor, a verified bind/cooldown observation, a partial flight observation and a material reservation example. All unknown paths must work before expanding content volume.
+
+This slice is an implementation checkpoint, not permission to stop and call the requested project finished. Codex continues through M0–M5 and the release criteria in [AUTONOMOUS_DELIVERY.md](AUTONOMOUS_DELIVERY.md), researching and implementing the remaining scoped domains without a routine approval prompt between milestones.
 
 Before calling a release all-class, publish a coverage matrix by class/role, faction, level band, map region, domain and client build. Test every supported class's context/fallback and at least one applicable goal. Do not claim best-item or best-profession completeness for uncovered profiles.
 
@@ -255,6 +270,8 @@ Full world navigation, every quest, all item effects, a full 1–60 speedrun rou
 
 ## 16. Implementation and completion
 
-Use [CODEX_HANDOFF.md](CODEX_HANDOFF.md) for the actual build order and linked Issues. This plan is complete when its contracts, scope and implementation gates are reviewed and integrated under #15. The implementation Issues stay open until their behavior is built and tested. A passing catalog test does not close a live navigation or all-class feature.
+Use [CODEX_HANDOFF.md](CODEX_HANDOFF.md) for build order and linked Issues, and [AUTONOMOUS_DELIVERY.md](AUTONOMOUS_DELIVERY.md) for autonomous end-to-end delivery. The initial design was delivered under #15; #21 records this changed interface and delivery contract. Neither documentation delivery closes the implementation features.
+
+Codex proceeds through research, implementation, verification, fixes and packaging until the scoped release gates are met or a concrete external blocker prevents a required check. Keep working on independent deliverables while blocked. Record actual limitations and ask only for indispensable information/access that cannot be obtained through available authorized means. A passing catalog test, simulated UI or isolated pilot does not establish a ready addon.
 
 Success is demonstrated by correct decisions and clear limitations: no wrong-character completion, no invented flight access, no duplicate spending, no falsely ready cooldown, no inappropriate item recommendation and no lost state after a reload. Performance and travel-saving claims require measurement in the supported client and comparison with a defined baseline.

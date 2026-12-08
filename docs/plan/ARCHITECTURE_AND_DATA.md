@@ -21,7 +21,7 @@ Use the same pure Lua decision modules in an offline replay harness and the futu
 | Future `addon/WhatNow/Adapters/` | Client build/capability probes and normalized public observations | Recommendation policy or attempts to recover hidden values |
 | Future `addon/WhatNow/Core/` | Evidence evaluation, applicability, dependencies, resource accounting, ranking, route planning | UI frames, network calls, protected actions, wall-clock reads inside pure decisions |
 | Future `addon/WhatNow/State/` | Snapshot reduction, local preferences, observation history, completion and reservations | Importing catalog updates over player history |
-| Future `addon/WhatNow/UI/` | Compact current/next steps, planning, explanations, maps and confidence labels | Inferring unknown facts from visual text, changing the player's goals silently |
+| Future `addon/WhatNow/UI/` | One direction/destination cue and one English phrase of at most three words; optional details, maps and next queue | Inferring unknown facts from visual text, changing explicit player preferences silently |
 | Future navigation-provider adapter | Owned waypoints and explicit handoff to a verified installed provider | Deleting other guides' waypoints or declaring a straight line traversable |
 | Future replay/fixture tools | Deterministic scenario execution, invariant checks, sanitized diagnostics | Claiming a replay is a live-client test |
 
@@ -105,7 +105,7 @@ A Hearthstone's cooldown, bind destination, possession and present usability are
 
 ## 5. Character profiles and capabilities
 
-Read class, level and learned abilities where supported. Read talent/build evidence where supported, but keep an uncertain spec uncertain. The user chooses an intended role and goal: a class or strongest talent tree does not prove tank/healer/DPS preference, current group role or willingness to respec.
+Read class, level and learned abilities where supported. Read talent/build evidence where supported, but keep an uncertain spec uncertain. An explicitly chosen role/goal takes priority. Otherwise the versioned Auto system policy selects conservative feasible progression without claiming the player chose that preference. A class or strongest talent tree does not prove tank/healer/DPS preference, current group role or willingness to respec. Missing session duration stays unknown; plans use a rolling horizon and cannot claim session fit. Ordinary public flights may use the documented bounded Auto allowance; other spending commitments need their applicable policy. Unknown group/role preferences cannot authorize a commitment.
 
 Capabilities are small facts consumed by other modules: can equip an item family, can use a particular transport, has a learned recipe, can gather a material, has a required pet/companion interaction, has sufficient faction access. Each capability carries a versioned rule and current evidence. A class-wide permission is not proof a specific character learned the ability or owns its reagent.
 
@@ -128,8 +128,8 @@ Every expression has typed operands, units, binding names and provenance. Valida
 5. Apply budgets, accessible resources, session time, group constraints and required return/safety constraints.
 6. Compare eligible actions using the existing explainable priority order: explicit player priority, feasible verified deadlines, enabling prerequisites, ordered goals, useful overlap, travel/effort and stable identity.
 7. Construct a short route horizon and compare resource-sensitive alternatives, including saving travel capabilities for later.
-8. Commit a plan revision and its provisional reservations together only if the input snapshot is still current.
-9. Present current/next steps, reasons, alternatives and expected-versus-observed timers.
+8. Commit a plan revision and its provisional reservations together only if the input snapshot is still current. Preserve the finite budget-intent identity, completion predicate, initial ordinary-flight allowance and confirmed spending across queue/route replacement and reload; apply [the travel lifecycle and accounting policy](TRAVEL_AND_MAPS.md#flight-allowance-lifetime) without resetting or double-counting its allowance.
+9. Present one current direction/destination cue and one English benefit/action phrase of at most three words. Keep Next, reasons, alternatives and timers in deliberately opened details by default. An optional timer requires explicit display opt-in and supported clock/evidence; it does not open or expand the default cue automatically.
 10. Re-evaluate affected work after relevant new evidence. Ordinary movement updates direction without constantly replacing a viable goal.
 
 A detailed gear, craft or route comparison may calculate a domain-specific score. It cannot cross hard gates, hide a missing comparison input or be combined into a supposedly optimal universal score without calibration. If no meaningful action is feasible, explain the gap; do not invent filler or pressure the user to finish every daily.
@@ -140,7 +140,8 @@ A detailed gear, craft or route comparison may calculate a domain-specific score
 | --- | --- |
 | Action identity | Exact activity/subject/occurrence and input revisions |
 | State | Ready, blocked, needs verification, stale, waiting, paused or complete |
-| Current/next | Ordered action references; next is conditional until rechecked |
+| Current/next | Ordered action references; next is conditional until rechecked and hidden from the default HUD |
+| Compact copy | Localized destination identity plus a separate curated English benefit/action label of at most three whitespace-delimited words; never clip a long explanation into a misleading label |
 | Reason | Goal served, main comparison factors and why a close alternative lost |
 | Requirements | Passed, failed and unknown gates with their evidence |
 | Time/cost | Known values or labeled ranges/unknown, with units and included expenses |
@@ -250,7 +251,7 @@ These are implementation gates, not an additional backlog; [Epic #2](https://git
 
 1. **Contract gate:** supported-client matrix, ruleset/class coverage, typed evidence/condition contracts and migration design accepted.
 2. **Pure-core gate:** deterministic offline fixtures for applicability, dependencies, budgets, identity, recurrence and completion; no live client required.
-3. **First vertical slice:** a small verified route end-to-end using qualified observation, current/next, explanation, explicit completion and persistent pause. Exercise class-neutral logic across parameterized class fixtures and verify the first client pilot context. Broader class coverage stays explicitly unverified until its own checks run; a pilot does not authorize an all-class compatibility claim.
+3. **First vertical slice:** a small verified route end-to-end using qualified observation, one minimal current cue, an internal next queue, explanations on request, evidence-backed completion and persistent pause. Exercise class-neutral logic across parameterized class fixtures and verify the first client pilot context. Broader class coverage stays explicitly unverified until its own checks run; a pilot does not authorize an all-class compatibility claim.
 4. **Travel gate:** verified map transitions and public transport observations; Hearthstone use/save/forecast cases; unknown taxi data remains unknown; actions remain manual.
 5. **Adviser gate:** bounded verified class/role gear, profession, quest and economic packs; honest unsupported coverage and alternatives.
 6. **Release gate:** per-class coverage matrix, real-client acceptance, compatibility fallback, replay regression, load/performance measurement and data-update rollback evidence.

@@ -1,10 +1,14 @@
 # WhatNow
 
-An English-first routine planner for **WoW: Forever**: choose a goal and a session length, then understand the next useful step and what comes after it.
+An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
 
-**Current phase: GUI, planning logic and curated data.** This repository contains an offline catalog foundation and a simulated interface preview. It does not contain an installable addon, a live character adapter, a working navigation arrow or a running source updater.
+**Current delivery direction: autonomous implementation with a minimal guidance HUD.** The owner has authorized Codex to research, implement, verify and package the project through the release gates. The current repository still contains the catalog/design foundation and a simulated preview; this direction is a specification, not a claim that an installable addon or live navigation already exists.
 
 [Roadmap / Epic #2](https://github.com/felipebarbosa4/whatnow/issues/2) · [Issues](https://github.com/felipebarbosa4/whatnow/issues) · [Contributing](CONTRIBUTING.md) · [Development workflow](docs/ISSUE_TRACKING.md)
+
+## Minimal guidance and autonomous delivery
+
+The latest owner contract is [AUTONOMOUS_DELIVERY.md](docs/plan/AUTONOMOUS_DELIVERY.md), tracked in [#21](https://github.com/felipebarbosa4/whatnow/issues/21). Default play shows one direction/current destination and one English benefit or action phrase of at most three words. Auto guidance handles planning and progression; explanations, settings and Next are available on request. The player performs gameplay actions. The existing preview has not yet been redesigned to this contract.
 
 ## Complete all-class plan
 
@@ -14,7 +18,7 @@ Start with [the complete product plan](docs/plan/PRODUCT_PLAN.md) and [the Codex
 
 - Open [the design preview](docs/preview/README.md): download or clone the repository, then open `docs/preview/index.html` in a browser. It runs locally with bundled icons and explicit simulated data.
 - Read [the planner specification](docs/design/PLANNER_SPEC.md) for goals, prerequisites, evidence, recurrence, ranking and completion rules.
-- Read [the UI specification](docs/design/UI_SPEC.md) for compact current/next steps, the planning screen and uncertainty states.
+- Read [the UI specification](docs/design/UI_SPEC.md) for the single-cue default, three-word copy, optional details and uncertainty states.
 - Read [the database design](docs/design/SCHEMA.md), [sources](docs/design/SOURCES.md) and [update policy](docs/design/UPDATE_POLICY.md).
 
 ## Build the database
@@ -47,7 +51,7 @@ For a repeat build, use `python3 catalog/build_database.py --force`. The builder
 | Actionable gameplay | Zero entries; required character context and verified bindings are not yet established |
 | Interface | Standalone English preview with simulated controls and bundled licensed icons |
 | Validation | Catalog structure/evidence regressions and focused preview state checks |
-| Broader acceptance | 31 planner scenarios documented; full planner, browser layout and game-client acceptance remain pending |
+| Broader acceptance | 80 all-class scenarios documented; full planner, minimal HUD and game-client acceptance remain pending |
 | Updates | Source ownership, cadence, review and rollback policy documented; no background updater is running |
 
 Counts describe the initial catalog, not verified quests or production-ready routes. Current gaps and changes are tracked in [the Epic](https://github.com/felipebarbosa4/whatnow/issues/2).

@@ -79,7 +79,7 @@ Every subsystem produces candidates through one interface. These are conceptual 
 - `reasons`, `blocking_reasons`, `alternatives`, `confidence`, `source_refs` and expiry/invalidation conditions.
 - `player_decision_required`: purchase, profession switch, costly training, reward choice, abandon/delete or other consequential action.
 
-One compact card should communicate a specific action and the main reason. Details can show requirements, alternatives, source revision and uncertainty. Examples of proposed English copy:
+The default HUD communicates the direction/current destination and one English action or benefit phrase of at most three words, such as `Gather materials` or `Check reward`. Keep the reason, requirements, alternatives, source revision and uncertainty in deliberately opened details. The following longer English examples are detail-view copy only; never show them on the default HUD:
 
 - `Keep your current professions — changing now exceeds your setup budget.`
 - `Quest upgrade available — no purchase needed; verify the chain first.`
@@ -94,7 +94,7 @@ One compact card should communicate a specific action and the main reason. Detai
 3. Apply hard budgets, reserve, user exclusions, role, accessibility, group and risk constraints.
 4. Expand prerequisites and compute the complete acquisition route, including travel and preparation.
 5. Compare nondominated alternatives: an option that is no better on any relevant measure and worse on at least one can be deprioritized.
-6. Rank remaining choices by the player's ordered goals and the existing planner's stable policy. Show the decisive tradeoff.
+6. Rank remaining choices by explicit player goals, or by the recorded conservative Auto system policy when none are selected. Preserve uncertainty about unchosen role, budget and session length. Keep the decisive tradeoff in on-demand detail.
 7. Commit only a short current/next queue with reservations. Keep longer plans inspectable without pretending future availability is already confirmed.
 
 Do not blend uncertain inputs into an impressive-looking universal score. If optional estimates or weights are later added, label them as versioned design policy, expose assumptions and run sensitivity checks. A small uncertain estimated improvement cannot justify an expensive profession replacement by itself.
@@ -405,7 +405,7 @@ These are required test specifications, **not completed tests**. All values in f
 
 This is implementation sequencing, not a second issue backlog; the linked GitHub Issues hold live status and acceptance ownership.
 
-1. **Neutral all-class core:** character/context contract, manually selected goals, verified quest/service tasks, explicit unknowns and current/next continuity.
+1. **Neutral all-class core:** character/context contract, conservative Auto defaults with optional explicit goals, verified quest/service tasks, explicit unknowns and current/next continuity behind one minimal current cue.
 2. **Profession/material planning:** existing professions first, bounded skill/recipe paths, reservation ledger and buy/farm alternatives without requiring market data.
 3. **Gear acquisition:** manual item goals plus verified usability/acquisition paths; add each class/role performance model only after its own evidence and fixtures exist.
 4. **Measured economy:** local samples, market-provider capability checks, cash/inventory distinction and conservative complete-route comparisons.

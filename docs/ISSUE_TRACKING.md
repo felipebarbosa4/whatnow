@@ -47,4 +47,4 @@ The minimal README first commit was an empty-repository bootstrap exception unde
 
 ## Phase boundaries
 
-The current Epic covers GUI, logic and data design. The source updater, game API adapter, navigation integration and addon installation are not running systems. The relevant Issues specify research/design and what must be verified before a later implementation phase. A mockup, passing schema test or public repository does not establish live-game compatibility.
+The Epic now covers autonomous end-to-end implementation authorized by the owner; [AUTONOMOUS_DELIVERY.md](plan/AUTONOMOUS_DELIVERY.md) defines the contract. Research, implementation, review, fixes and verified packaging continue across milestones without routine approval stops. The current foundation is still separate from an implemented game adapter, navigation system or installable addon. Use applicable slice gates during development and full advertised-scope gates at delivery. If a required capability cannot be obtained, record the precise blocker, continue independent work and keep the affected acceptance open. A mockup or passing schema test does not establish live-game compatibility.
