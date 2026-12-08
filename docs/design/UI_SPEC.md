@@ -33,6 +33,8 @@ Conservative defaults are:
 
 **Ordinary-flight allowance:** when the verified fare, current liquid gold and existing reservations are readable, Auto may suggest ordinary paid flights whose total planned fares fit within **10% of currently unreserved liquid gold captured at the active plan's initial commit**. This is a configurable initial product policy, not a game fact, an optimality claim or an inferred player preference. Preserve spent evidence and the remaining allowance across replans and reloads for that active plan; revalidate lower live cash before each leg and never count future sales. Explicit user budgets and reserves override this default. The player still selects and pays for flights; fare and budget explanations remain in deliberate details, outside the default cue.
 
+The budget belongs to a finite goal intent, not to each rolling queue or UI session. Use the [renewal and accounting contract](../plan/TRAVEL_AND_MAPS.md#flight-allowance-lifetime): completion evidence or an explicit budget replacement governs renewal; skipping, deferring, substituting a goal or reopening the addon does not replenish it. Do not display this ledger on the normal HUD.
+
 An optional Settings view exposes goals, time, grouping, spending, professions, return preferences and resume behavior. It never interrupts a login just because a field is unknown. Readable facts should not be requested again. When a missing hard requirement blocks one route, choose another qualified step or a bounded verification step. If none exists, use the short neutral status and keep its explanation behind a click.
 
 ## Progress, login and interruptions

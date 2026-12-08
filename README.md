@@ -1,6 +1,6 @@
 # WhatNow
 
-An English-first routine planner for **WoW: Forever**: choose a goal and a session length, then understand the next useful step and what comes after it.
+An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
 
 **Current delivery direction: autonomous implementation with a minimal guidance HUD.** The owner has authorized Codex to research, implement, verify and package the project through the release gates. The current repository still contains the catalog/design foundation and a simulated preview; this direction is a specification, not a claim that an installable addon or live navigation already exists.
 

@@ -93,14 +93,14 @@ A fixed priority cannot bypass eligibility, cost or access constraints. Daily st
 | Condition | Planner response |
 |---|---|
 | Mandatory requirement unknown | Suggest a specific verification action; withhold execution route. |
-| Known requirement unmet | Show **Blocked**, requirement and available prerequisite. |
+| Known requirement unmet | Select a qualified prerequisite or show **Blocked**; explain the requirement only in details. |
 | Solo selected | Exclude group execution; preparation may remain eligible. |
 | Looking for group | Preserve solo fallback; do not assume group readiness. |
 | Group ready | Confirm common destination, access and session constraints. |
 | Cost exceeds spending limit or reserve | Offer acquisition, cheaper verified alternative or deferral. |
-| Deadline unknown | Show **Needs Verification**; no invented urgency. |
+| Deadline unknown | Use **Needs check** if verification is the current step; details explain the unknown deadline, with no invented urgency. |
 | Current step remains valid | Keep its destination even if another candidate improves slightly. |
-| No useful action feasible | Show the reason and **Nothing Suitable Right Now**. |
+| No useful action feasible | Show **No suitable task**; keep the reason and alternatives in deliberate details. |
 
 ## 6. Professions, farming and economic decisions
 
@@ -112,7 +112,7 @@ Do not assume a skill point or fixed yield per craft. Plan bounded batches and r
 
 Support a session spending ceiling and a minimum gold reserve. Include known incidental costs and optional return travel. Owning a listed material is not proof that it is currently accessible.
 
-The initial Auto policy permits verified ordinary-flight fares within 10% of unreserved liquid gold captured when the active plan is first committed. This is a configurable design default, not a game fact or inferred player preference. Keep that plan's initial allowance, confirmed spending and remaining allowance through replans/reloads; do not replenish it on each leg. Readable fares/cash/reservations and current affordability are still required. Explicit budgets/reserves override it, and future sales cannot fund it. See [TRAVEL_AND_MAPS.md](../plan/TRAVEL_AND_MAPS.md) for accounting and invalidation.
+The initial Auto policy permits verified ordinary-flight fares within 10% of unreserved liquid gold captured when the active finite-intent plan is first committed, before its new reservations. This is a configurable design default, not a game fact or inferred player preference. Keep that intent's initial allowance, confirmed spending and remaining allowance through replans/reloads; do not replenish it on each leg or rolling-queue replacement. Readable fares/cash/reservations and current affordability are still required. Explicit budgets/reserves override it, and future sales cannot fund it. See [TRAVEL_AND_MAPS.md](../plan/TRAVEL_AND_MAPS.md#flight-allowance-lifetime) for the finite-intent renewal boundary, accounting and invalidation.
 
 Compare buying and farming only with suitable evidence. Auction listings are not guaranteed sale proceeds. Material opportunity cost, fees and uncertain rewards must remain visible. Missing prices prevent confident profitability claims. Prefer quantities and alternative locations over promised farming durations. Profession abandonment, respec and purchases remain separate player decisions.
 

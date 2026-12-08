@@ -8,7 +8,7 @@ This design is original project logic. The author documentation in [TRAVEL_SOURC
 
 ## 1. What the player should experience
 
-The default HUD gives one direction/current-destination cue and one English benefit or action phrase of at most three words, such as **Take flight**, **Use Hearthstone**, **Save Hearthstone**, **Board boat** or **Check flight**. Destination identity stays separate from that phrase. The following step remains in the planner and is available only in an optional view. No second card or automatic explanation panel is part of normal play.
+The default HUD gives one direction/current-destination cue and one English benefit or action phrase of at most three words, such as **Take flight**, **Use Hearthstone**, **Board boat** or **Check flight**. Destination identity stays separate from that phrase. If Hearthstone should be saved, guide the next alternative leg and retain the save reason in details. The following step remains in the planner and is available only in an optional view. No second card or automatic explanation panel is part of normal play.
 
 A click opens a route with travel legs, estimated time range, known costs, requirements and alternatives. A route to another continent first points to its local departure point. A destination inside a cave first points to the verified entrance and then to the appropriate interior step. Reaching an inn does not mean the Hearthstone was bound there. Reaching a dungeon does not mean an item was obtained.
 
@@ -89,7 +89,17 @@ Include current usable fare, gold reserve, destination access, travel preference
 
 Persist the initial allowance, confirmed spending and remaining allowance with the active plan through replans and reloads; never reset it per leg or route change. Reserve planned fares once. Only observed payment moves a reservation into spent cost; cancellation releases its unused reservation but does not erase money already spent. Check both the remaining allowance and current cash minus other protected reservations before each leg, revalidating when cash falls. Do not count future sales as funding. Unknown fares/funds or an exceeded allowance select a verified non-paying alternative or a short check state, not a mandatory budget wizard. Explicit user budgets and reserves override this default. The detailed fare and allowance explanation stays off the normal HUD.
 
-If discovery is unknown, offer **Check the flight master** at a verified nearby node or a known alternative. Do not route halfway across the map based on a guessed connection. A plan that relies on a connection is rechecked at its departure interface.
+### Flight allowance lifetime
+
+At initial commit, record a finite goal bundle with an explicit evidence-backed completion predicate and a stable budget-intent identity. The rolling queue and route revisions are windows into that intent; they do not create new budgets. This policy limits spending per finite intent, **not per day or assumed session duration**. Capture the initial unreserved cash before this intent's new reservations. At every commit and before each leg enforce:
+
+`confirmed flight spending + outstanding flight reservations <= initial allowance`
+
+Current affordability is a separate check against observed current cash and other protected/outstanding reservations. Historical spending is already reflected in current cash; never deduct it there again. Do not reserve a current fare twice while checking its own affordability.
+
+Auto may issue a new allowance only after supported completion of the finite intent and adoption of a genuinely new bounded intent. An explicit user budget replacement may change the allowance, but must preserve actual expense history. An empty queue, skip, deferral, cancellation, expired/blocked work, goal/route substitution, login/reload or source revision carries the ledger forward rather than renewing it. Do not shorten/split an intent or generate filler tasks solely to replenish credit. If completion is unknown, retain that uncertainty and offer qualified work within the remaining allowance or a non-paying alternative. Manual completion retains its provenance and cannot be silently manufactured by Auto.
+
+If discovery is unknown, offer **Check flight** at a verified nearby node or a known alternative; details explain the flight-master interaction. Do not route halfway across the map based on a guessed connection. A plan that relies on a connection is rechecked at its departure interface.
 
 During a flight, keep **In transit** and the expected destination. A failure, early exit, unexpected arrival or manual change invalidates the next-leg assumptions. Starting any flight is not sufficient evidence of arriving at the requested node.
 
@@ -159,7 +169,7 @@ All times below are invented acceptance-fixture values, not Forever cooldowns or
 - **Save for return:** 6 to H + 14 to F + 10 working + 0.5 to H = **30.5 minutes**.
 - Saving the resource shortens the entire fixture plan by **8 minutes**, although using it immediately would save **5.5 minutes** on the first leg.
 
-The compact phrase can be **Save Hearthstone**. The expanded view can explain the later return and show the synthetic comparison. Production values need current observations and an estimated range.
+The default cue guides the next alternative leg. Details can say **Save Hearthstone** and explain the later return using the synthetic comparison. Production values need current observations and an estimated range.
 
 ### Synthetic example: use it
 
@@ -239,7 +249,7 @@ Use spatial proximity only for arrival at a matching map/floor/context with a ta
 
 The initial UI may provide its own limited directional cue or an optional provider adapter. TomTom's author page documents waypoints and an arrow; its listed Forever package is a useful integration candidate, not a tested WhatNow dependency. See [T5](TRAVEL_SOURCES.md).
 
-Keep one active navigation owner. If another guide is driving the arrow, offer **Follow WhatNow** or **Keep current guide**. Never clear every waypoint or mutate another addon's progress. Track handles only for WhatNow-owned points and remove only those handles. If provider access is unavailable, retain a concise neutral cue such as **Route unavailable** and put the copyable destination and explanation in deliberately opened details. When a feasible verified alternative exists, Auto may use it without changing explicit player goals or taking another guide's navigation ownership. All default benefit/action labels follow the three-word limit; Next, comparisons and diagnostic explanations stay off the default HUD.
+Keep one active navigation owner. If another guide is driving the arrow, suppress competing WhatNow guidance and expose **Follow WhatNow** or **Keep current guide** only through deliberate details/settings. Never clear every waypoint or mutate another addon's progress. Track handles only for WhatNow-owned points and remove only those handles. If provider access is unavailable, retain a concise neutral cue such as **Route unavailable** and put the copyable destination and explanation in deliberately opened details. When a feasible verified alternative exists, Auto may use it without changing explicit player goals or taking another guide's navigation ownership. All default benefit/action labels follow the three-word limit; Next, comparisons and diagnostic explanations stay off the default HUD.
 
 A future guide bridge may receive a destination or a user-approved itinerary through a verified public contract. It must not parse private licensed guide data, bypass access controls or assume undocumented addon internals are stable. Phase/version mismatch disables the bridge while leaving the core planner usable.
 
