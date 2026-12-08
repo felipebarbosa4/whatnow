@@ -6,6 +6,10 @@ An English-first routine planner for **WoW: Forever**: choose a goal and a sessi
 
 [Roadmap / Epic #2](https://github.com/felipebarbosa4/whatnow/issues/2) · [Issues](https://github.com/felipebarbosa4/whatnow/issues) · [Contributing](CONTRIBUTING.md) · [Development workflow](docs/ISSUE_TRACKING.md)
 
+## Complete all-class plan
+
+Start with [the complete product plan](docs/plan/PRODUCT_PLAN.md) and [the Codex implementation handoff](docs/plan/CODEX_HANDOFF.md). The plan covers contextual professions, gear, quests, gold, maps, flights and Hearthstone use/save decisions for every supported class. It includes a proposed architecture and 80 planned acceptance scenarios; these are not implemented addon features. Work is tracked under [#15](https://github.com/felipebarbosa4/whatnow/issues/15) and the central Epic.
+
 ## Start here
 
 - Open [the design preview](docs/preview/README.md): download or clone the repository, then open `docs/preview/index.html` in a browser. It runs locally with bundled icons and explicit simulated data.

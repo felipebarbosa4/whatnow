@@ -6,6 +6,10 @@ The owner has requested an English-first routine-planner project for WoW: Foreve
 
 Carry authorized work through to a reviewable, verified result. Routine reversible implementation choices do not require repeated permission. Do not invent APIs, game identifiers, client observations, source verification or test results. Record unknowns and concrete blockers.
 
+## Complete product plan and later Codex work
+
+The all-class design is in `docs/plan/PRODUCT_PLAN.md`; read `docs/plan/CODEX_HANDOFF.md` before a later implementation task. It covers capability-based profiles, contextual professions/gear/quests/gold, map-aware transport, Hearthstone use/save policy, persistence and acceptance. Proposed contracts are not implemented game APIs. When the owner explicitly starts the Codex implementation phase, that request authorizes the bounded implementation work described there; do not keep treating the earlier planning-only phase as a reason to ask again for routine changes. Installation/deployment and external services retain their separate task scope.
+
 ## Source of truth
 
 - Requirements, features, bugs, data corrections, research, QA and infrastructure: GitHub Issues in `felipebarbosa4/whatnow`.

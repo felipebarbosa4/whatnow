@@ -2,9 +2,11 @@
 
 This document describes the interface to build later. It is not an installed addon. `localized_text` contains the initial `enUS` strings; stable internal keys are independent of the user's client language.
 
+The [complete product plan](../plan/PRODUCT_PLAN.md#12-compact-english-ui) adds Gear, Gold, Quests and Travel views plus explicit transport statuses. It remains proposed behavior for a later implementation; the current HTML preview demonstrates a subset.
+
 ## Default display
 
-Show a compact **Current step** card and one **Up next** line. A proposed default is a 48-pixel activity icon with a short action label; the exact dimensions remain a UI choice to test in game. The current step shows a navigation cue only when the destination is verified. The screen must not be covered by a persistent explanation panel or an automatic diagnostic tooltip.
+Show two compact activity cards, **Current step** and **Up next**, with a short shared destination/progress line. A proposed default is a 48-pixel activity icon with a short action label; the exact dimensions remain a UI choice to test in game. The current step shows a navigation cue only when the destination is verified. The screen must not be covered by a persistent explanation panel or an automatic diagnostic tooltip.
 
 Useful fields are the action, destination name, relevant progress and a short reason. Time or distance appears only when supported. Hover may show a brief tooltip. A click opens **Why this step?**, with detail on demand.
 
