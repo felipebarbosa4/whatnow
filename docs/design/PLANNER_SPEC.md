@@ -4,6 +4,8 @@
 
 **Status:** proposed behavior and acceptance criteria. This document does not implement a planner, establish WoW API compatibility, or claim access to the character. The database and future game integration are separate deliverables.
 
+The [complete all-class product plan](../plan/PRODUCT_PLAN.md) expands this foundation. Detailed domain contracts, travel logic and the implementation sequence are in `docs/plan/`. Schema v1 and the current preview remain unchanged by that design expansion.
+
 ## 1. Purpose and boundaries
 
 Choose an achievable **Next Step** toward the player's goals, explain the choice, and preserve progress between sessions. Supported goal categories are equipment, professions, crafting, material farming, gold, reputation, access/unlocks, PvP, and exploration. **Today** and **Weekly** are views of eligible work, not compulsory checklists.

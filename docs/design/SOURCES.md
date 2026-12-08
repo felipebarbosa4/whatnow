@@ -100,3 +100,8 @@ The community web API notes explicitly say support is undocumented and changing.
 Implementation would run these checks **outside the addon**, then publish a reviewed, versioned content pack. No worker, automation, credentials, deployment or live update feed has been configured here.
 
 For every accepted fact, keep source URL, flavour/ruleset/region scope, source revision when available, retrieval date, effective date when known, last verification date, confidence/status and applicable license. Keep these separate from the user's current progress. Do not invent snapshot files, hashes, exact reset times or verified API capabilities when they have not been collected.
+
+
+## All-class planning research
+
+The December 8 design expansion adds an [original-source inspiration ledger](../plan/RESEARCH_AND_DECISIONS.md), [travel evidence](../plan/TRAVEL_SOURCES.md) and [recommendation evidence](../plan/RECOMMENDATION_SOURCES.md). These documents inform the proposed implementation. They do not import a third-party dataset, modify the 16-source catalog seed, or establish live-client support.
