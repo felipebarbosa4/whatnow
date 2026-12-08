@@ -1,0 +1,40 @@
+name: Feature or technical change
+description: Plan a new capability, improvement, refactor or infrastructure change.
+title: "[P2][Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and desired outcome
+      description: Explain who needs this and what should change.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions
+      description: Keep the current GUI, logic and data-design phase explicit.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use checkboxes for observable outcomes.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and related Issues
+      description: Link existing work or state that no dependency is known.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation plan
+      description: Describe the evidence needed; distinguish automated, browser and game checks.
+    validations:
+      required: true

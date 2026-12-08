@@ -1,0 +1,33 @@
+name: Acceptance and QA
+description: Track validation evidence that is not yet complete.
+title: "[P1][QA] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and linked feature
+      description: Link the Issue/PR and commit to verify.
+    validations:
+      required: true
+  - type: textarea
+    id: cases
+    attributes:
+      label: Acceptance scenarios
+      description: Expected outcomes and concrete failure conditions.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Required environment and dependencies
+      description: Separate local, CI, browser and live-client requirements.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence so far and remaining work
+      description: Mark unperformed checks pending; do not count a specification as a passed test.
+    validations:
+      required: true

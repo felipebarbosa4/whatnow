@@ -1,0 +1,112 @@
+# WhatNow — Sources, ownership and update policy
+
+**Version:** 0.2.0 design foundation  
+**Research date:** December 8, 2026  
+**Product language:** English (`enUS`)
+
+## 1. What exists now
+
+The repository contains a reproducible seed, SQL schema and validation tools that generate a real SQLite authoring database and a portable JSON catalog in the ignored `build/` directory. It is a curated foundation, not a complete copy of the game world. It contains no live character records, market scan, game adapter or running updater.
+
+The maintenance schedule below is defined policy. No recurring background job, server, external account integration or addon update has been activated. A human maintainer can follow it immediately. An automated source checker can be implemented later without changing the evidence model.
+
+## 2. Where each kind of information belongs
+
+| Information | Authoritative location in this design | What may change it |
+|---|---|---|
+| Source registry, reviewed world facts and activity templates | Versioned authoring catalog; generated locally as `build/whatnow_catalog.sqlite` | Accepted source review or corrected in-client evidence |
+| Source downloads and proposed changes | A separate future staging area, never the live catalog | An external maintainer or approved downloader |
+| Product rules and English labels | Versioned project specification and catalog | Reviewed product change |
+| Current character, inventory, quest progress and preferences | Character-specific local state in the future addon | Public game observations or explicit manual confirmation |
+| Price quotes and measured farm results | Local timestamped observations for the correct market | A supported scan, integration or manual entry |
+| Current route and material reservations | A plan tied to a catalog revision and character | The planner, after checking affected observations |
+| Installation package | A validated, immutable data release | An explicit publishing step after review |
+
+The source catalog must never contain private character observations from all players. The runtime tables in this SQLite file document the local-state contract and are deliberately empty. They are not a cloud account database.
+
+The future game addon will consume an exported data format appropriate to the verified client. It will not execute SQLite or Python. The generated JSON export is for inspection and later conversion; no Lua runtime or installable addon is included.
+
+## 3. Where updates come from and when they are reviewed
+
+The intervals are **product policy choices**, not game reset timings or guarantees that an upstream publisher updates on that schedule.
+
+| Data class | Source | Planned review trigger | Acceptance rule |
+|---|---|---|---|
+| Hotfixes, content availability and announced unlocks | [Official Blizzard Forever hotfixes](https://worldofwarcraft.blizzard.com/en-us/news/24315281), linked official announcements | Every 24 hours; additionally when a new patch or release is reported | Scope the changed claim; verify effective time; quarantine incompatible older rules |
+| Quests, NPCs, items, objectives, prerequisites and coordinates | Approved [Polestar data releases](https://github.com/fitzforge/polestar/releases) | Every 24 hours for a new `data-v*` release; after a client/ruleset change | Pin revision; validate licence, flavour, schema, source coverage and field-level differences |
+| Optional QuestieDB integration | [Consumer documentation](https://github.com/Questie/QuestieDB/blob/master/README.md) and manifest | On dependency upgrades; weekly review while integrating | Verify the Forever flavour, API contract, missing-value semantics and applicable reuse rights |
+| Goal recommendations, writ rules and reward strategy | The author guides listed in `SOURCES.md` | Weekly; immediately after a relevant hotfix or contradictory observation | Record a concise supported fact; review applicability to this character and patch |
+| Community issues | Linked forum reports | Weekly triage or on a player report | A report opens a verification issue; it does not itself become a confirmed rule |
+| Player progress and prerequisites | Current public game state, where supported | Login, relevant state changes, before starting a step and after a completion attempt | Preserve character identity, evidence origin, coverage and freshness |
+| Daily and weekly eligibility | Verified recurrence rule plus current server period | Login after a reset, a supported reset update, and before a repeatable step | Require a known period and correct subject; never reset at local midnight by default |
+| Recipe cooldowns | Current recipe-specific or verified shared cooldown state | After successful use, relevant updates and before a recommendation | Preserve the observed cooldown; never assume every recipe has a daily reset |
+| Market values | Current local market evidence | New supported quote; review after the configurable freshness window | Default planning window: 30 minutes. Missing or stale data cannot prove profitability |
+| Navigation | Verified map-frame coordinates and usable travel edges | Catalog changes; route changes; a reported navigation failure | Recheck destination, transport access and current origin; never make up coordinates |
+| Preferences and goals | Player choices | When the player changes them | Persist choices; do not ask the same setup questions every login |
+
+The policy registry is also machine-readable in `update_policies`. The first planned review dates are stored in `sources.next_check_on`. These are due dates, not evidence that a job will run without a maintainer.
+
+## 4. Source priority is field-specific
+
+A single global source score is insufficient. An official hotfix is strong evidence for a changed rule. A current public character observation is the appropriate evidence for that character's inventory. A guide can suggest an efficient goal without proving current quest eligibility.
+
+When sources disagree:
+
+1. Confirm they refer to the same game flavour, build scope, faction, entity and effective period.
+2. Distinguish an editorial recommendation from a mechanical requirement.
+3. Preserve both statements and their provenance; do not silently average or overwrite them.
+4. Prefer an applicable newer official correction for the affected mechanic.
+5. Mark an unresolved hard requirement `conflicted`; it cannot authorize a route step.
+6. Ask for the smallest observation that could resolve the conflict, when useful.
+
+A future observation can establish current behaviour without proving every character, region or server has identical behaviour. Its scope stays attached.
+
+A concrete exclusion is already recorded: Blizzard says the repeatable **Encrypted Twilight Texts** turn-in for Cenarion Circle reputation is intentionally unavailable. A generic Classic farming list must not enable that loop in this catalog. See the official hotfix source and `twilight-unavailable` fact.
+
+## 5. What every review records
+
+The schema separates source publication, review time, source revision, game applicability and effective dates. Keep these distinctions when adding importers:
+
+- Original source URL and publisher.
+- Source kind and intended use: official rule, editorial strategy, author dataset, community report or project design.
+- Source revision, release family, and source publication date when known.
+- Actual retrieval method, checked date, next review date and check outcome.
+- Content hash only when the original bytes have actually been obtained and hashed.
+- Applicable game flavour, patch/build, region, faction or character conditions.
+- Exact supported statement and the evidence that supports or contradicts it.
+- Effective start/end, review due date and unresolved limits.
+- Reuse status and any required notice or attribution.
+
+A successful page retrieval means the source was inspected. It does not mean its claims were tested in the game. A search-index excerpt is recorded as such. This release has no invented webpage checksums, no pinned upstream commit beyond what was actually observed, and no `client_verified` game facts.
+
+## 6. Controlled publication pipeline
+
+**Discover → Stage → Compare → Review → Validate → Publish → Apply.**
+
+Discovery is read-only. Stage incoming data against its original revision. Preserve the last accepted release while a candidate is being examined.
+
+Compare changes by field: identifiers, prerequisites, costs, quantities, coordinates, recurrence, group access, rewards and availability. A large row-count change requires explanation; it is not automatically a successful upgrade. A record removed upstream is not automatically deleted from historical player progress.
+
+Before publication, verify schema compatibility, foreign keys, dependency cycles, evidence coverage, source scope, reset subjects and timestamp boundaries. Confirm that an unknown, stale or hidden hard requirement cannot be converted into an actionable recommendation. Review the changes that affect actual routes or spending.
+
+Publish an immutable release with catalog version, schema version, compatible scope, local file hashes, changelog and predecessor. The release number is independent from the WoW build and dependency versions. Do not call a structurally valid draft a gameplay-tested release.
+
+The future addon should apply a compatible pack outside combat at a safe UI boundary. A reload may be required depending on its implementation. It must preserve player preferences, completion evidence and rollback capability. A data update may invalidate a planned step, but it must not erase completed quest history.
+
+A previous catalog remains usable only for facts whose applicability and freshness still permit it. A known-invalid record must not keep directing a player merely because the new pack is unavailable.
+
+## 7. Important integration limits
+
+Polestar separates data releases from addon and library releases. Its November data revision is not proof that December server changes are included. See the exact release-family and attribution findings in `SOURCES.md`.
+
+QuestieDB and Attune are not bundled in this package. Their reuse conditions need separate review. No generic scraper or undocumented Blizzard Web API is a v1 dependency. This phase uses concise curated facts and links, not copied guide articles.
+
+No exact current weekly variant is seeded. No route coordinates are marked usable. No price, drop chance, profit rate, duration or personal profession rank is invented to make a card look complete.
+
+## 8. Correction and rollback procedure
+
+A useful report includes the data-pack version, activity identifier, expected result, actual result, game build when readable and a minimal screenshot or public observation. Collect no credentials or unrelated chat.
+
+Quarantine the smallest affected fact or action. Correct its provenance and scope, add a regression example, publish a new immutable version, and re-evaluate affected plans. Preserve the original observation and record why it was superseded.
+
+Schema migrations must have a backup and explicit version path. A failed import or validation leaves the accepted catalog intact. Restoring an earlier catalog must not undo later player progress or item ownership changes.

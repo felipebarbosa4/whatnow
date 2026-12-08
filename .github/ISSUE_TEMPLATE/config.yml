@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Roadmap and current scope
+    url: https://github.com/felipebarbosa4/whatnow/issues/2
+    about: Check the current Epic and linked Issues before opening duplicate work.

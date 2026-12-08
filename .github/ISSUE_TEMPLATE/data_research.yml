@@ -1,0 +1,36 @@
+name: Data correction or research gap
+description: Review a source, unresolved game fact, reset rule, destination or API capability.
+title: "[P1][Data] "
+labels: [documentation]
+body:
+  - type: textarea
+    id: claim
+    attributes:
+      label: Claim or unresolved question
+      description: Distinguish a game fact, design choice and character observation.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources, dates and applicability
+      description: Real URLs, realm/ruleset/build, last verification and known uncertainty. Say unknown where needed.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Affected records and bounded scope
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance and verification evidence
+      description: What would confirm or refute the claim? Include source reuse limits.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and related Issues

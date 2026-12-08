@@ -1,0 +1,44 @@
+name: Bug report
+description: Record a confirmed or suspected defect with reproducible evidence.
+title: "[P1][Bug] "
+labels: [bug]
+body:
+  - type: dropdown
+    id: certainty
+    attributes:
+      label: Evidence status
+      options:
+        - Suspected - needs reproduction
+        - Confirmed - reproduction available
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and version
+      description: Commit/catalog version, browser or client build, and relevant settings. No private exports.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps and evidence
+      description: Minimal reproduction, logs or screenshots with personal data removed.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Fix acceptance and regression check
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Dependencies and related Issues
