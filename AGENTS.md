@@ -2,13 +2,19 @@
 
 ## Scope and authority
 
-The owner has requested an English-first routine-planner project for WoW: Forever. The currently authorized phase is **GUI, logic and database design**, including an offline catalog and a clearly simulated preview. A new repository is not permission to implement/install a playable addon, automate gameplay, deploy a public website or start external services. Keep later integration work tracked with its explicit boundary.
+The owner has requested an English-first routine-planner addon for WoW: Forever and now authorizes **end-to-end Codex delivery**: research, implementation, testing, fixes, reviewed integration and an installable release. The initial planning-only phase no longer blocks that work. The direction is recorded in [#21](https://github.com/felipebarbosa4/whatnow/issues/21). This specification change itself does not claim that the addon has been implemented.
 
-Carry authorized work through to a reviewable, verified result. Routine reversible implementation choices do not require repeated permission. Do not invent APIs, game identifiers, client observations, source verification or test results. Record unknowns and concrete blockers.
+Carry authorized work through to a reviewable, verified result. Resolve routine choices, research applicable primary sources and continue through M0–M5 without asking whether to proceed at every milestone. Do not stop after a plan, pilot, passing mock or completed branch while necessary work remains. Do not invent APIs, game identifiers, client observations, source verification or test results. Record unknowns and concrete blockers.
 
-## Complete product plan and later Codex work
+## Delivery and product contract
 
-The all-class design is in `docs/plan/PRODUCT_PLAN.md`; read `docs/plan/CODEX_HANDOFF.md` before a later implementation task. It covers capability-based profiles, contextual professions/gear/quests/gold, map-aware transport, Hearthstone use/save policy, persistence and acceptance. Proposed contracts are not implemented game APIs. When the owner explicitly starts the Codex implementation phase, that request authorizes the bounded implementation work described there; do not keep treating the earlier planning-only phase as a reason to ask again for routine changes. Installation/deployment and external services retain their separate task scope.
+Read `docs/plan/AUTONOMOUS_DELIVERY.md`, `docs/plan/CODEX_HANDOFF.md` and the linked product contracts. Use bounded slices as a delivery method, not as permission checkpoints or the final objective. Checkpoint current work and the next action in its existing Issue so another session can resume without making the owner coordinate it.
+
+The default product is **one minimal guidance cue**: direction/current destination and a benefit/action label of at most **three English words**. The next step stays in the planner; a second card, explanations, source labels, settings and diagnostics are not persistent default UI. Use the minimal interface contract in `docs/design/UI_SPEC.md`. Planning and confirmed step progression can happen automatically; the player performs movement, combat and other game actions.
+
+For unset preferences, follow the [Auto policy](docs/plan/PRODUCT_PLAN.md#4-first-use-and-login-routine), including its bounded ordinary-flight allowance without mandatory setup. Preserve its active-plan ledger and explicit budget/reserve overrides; purchases, crafting and profession changes retain their own gates. This is product policy, not a game fact or an inferred player preference.
+
+Use available authorized tools and safe alternatives to resolve blockers. Complete independent useful work before asking the owner for one precise, indispensable input or action. Authentication, unavailable client access and enforced approvals may still require that input; never bypass them or promise zero future prompts. Reuse existing session authorization for scoped local installation after verifying the actual Forever directory and preparing a rollback; preserve other addons and player data. Without such access, produce a verifiable package and state the remaining live-client gate. No paid service, public website, external account creation or unrelated system change is required by this project.
 
 ## Source of truth
 

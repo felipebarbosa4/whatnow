@@ -1,8 +1,8 @@
 # WhatNow acceptance matrix
 
-**Status:** planned acceptance for the all-class design under [#15](https://github.com/felipebarbosa4/whatnow/issues/15). **Date:** 2026-12-08.
+**Status:** planned acceptance for the all-class design under [#15](https://github.com/felipebarbosa4/whatnow/issues/15), amended for autonomous delivery and the minimal HUD in [#21](https://github.com/felipebarbosa4/whatnow/issues/21). **Date:** 2026-12-08.
 
-The matrix specifies what the later Codex implementation must prove. It does not implement or execute these scenarios. All `WN-*` cases below start as **NOT_IMPLEMENTED**. Passing schema tests or a simulated browser state transition does not change that status.
+The matrix specifies what the Codex implementation must prove through the full delivery sequence. It does not implement or execute these scenarios. All `WN-*` cases below start as **NOT_IMPLEMENTED**. Passing schema tests or a simulated browser state transition does not change that status.
 
 ## Evidence levels and status
 
@@ -29,7 +29,7 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 | --- | --- | --- | --- |
 | WN-C01 | Same native identifier appears in another WoW ruleset | Reject incompatible use; do not merge by name or numeric ID alone | Catalog + core |
 | WN-C02 | Unknown client build or missing critical capability | Show supported coverage and targeted verification; keep neutral planning useful | Adapter + live client |
-| WN-C03 | Every class declared supported in the ruleset manifest | Common setup, goals, route, pause and completion work for each; no Hunter defaults | Parameterized core + live class matrix |
+| WN-C03 | Every class declared supported in the ruleset manifest | Auto startup, optional settings, goals, route, pause and completion work for each; no Hunter defaults | Parameterized core + live class matrix |
 | WN-C04 | Hybrid build, unreadable talents or ambiguous spec | Preserve uncertainty; user role is distinct from detected class/build | Core + adapter |
 | WN-C05 | Role/loadout changes during a plan | Re-evaluate dependent gear/group/capability choices without deleting quest history | Core replay |
 | WN-C06 | Class ability exists in a guide but is unlearned or lacks reagent | Capability unavailable; no executable transport or acquisition step depends on it | Core + adapter |
@@ -44,16 +44,16 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 
 | ID | Scenario | Required outcome | Minimum evidence |
 | --- | --- | --- | --- |
-| WN-P01 | First login with no selected goal or profession data | Setup and bounded verification available; no circular requirement to already know inputs | Core + UI |
+| WN-P01 | First login with no selected goal, time budget or profession data | Start Auto without a wizard using recorded conservative system defaults, including the bounded ordinary-flight policy; preserve unknown inputs and other spending gates; offer qualified non-committing/verification work; optional settings stay available | Core + UI |
 | WN-P02 | Character below a target content level | Offer preparation and preview; do not claim current eligibility | Core |
 | WN-P03 | Missing AND term, satisfied OR branch and unknown negation | Correct three-valued results with evidence reasons | Core |
 | WN-P04 | Dependency cycle or incompatible exclusive branch | Reject affected path; keep other valid goals available | Catalog + core |
-| WN-P05 | Feasible short session versus task of unknown duration | Include known travel/return and show uncertainty; never promise fit | Core |
+| WN-P05 | Known short session or unknown session budget versus task of unknown duration | Include known travel/return; unknown budget stays unknown rather than a default player time; no unsupported fit claim; estimates and assumptions are on demand | Core + UI |
 | WN-P06 | Deadline exists but task is irrelevant or infeasible | No forced priority over the player's viable chosen goals | Core |
-| WN-P07 | Player pins a valid step; a marginal alternative appears | Preserve active/pinned commitment; explain an invalidation when it becomes necessary | Core + UI |
+| WN-P07 | Player pins a valid step; a marginal alternative or default policy appears | Preserve explicit goal, active/pinned commitment and preference over Auto defaults; replan only for meaningful change; reasons open on demand | Core + UI |
 | WN-P08 | Repeated identical snapshot and policy | Same selected actions, tie-breaks and explanation order | Core |
 | WN-P09 | Snapshot changes while planning is in progress | Discard stale result and its provisional reservations before commit | Core replay |
-| WN-P10 | Nothing useful is feasible | Explain blockers and alternatives; no filler tasks or fabricated route | Core + UI |
+| WN-P10 | Current step is blocked or nothing useful is feasible | Select a qualified alternative or bounded verification; otherwise show a neutral three-word-or-shorter status with no precise misleading arrow; blockers and alternatives open only on request | Core + UI |
 
 ## C. Professions, materials and equipment
 
@@ -82,7 +82,7 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 | --- | --- | --- | --- |
 | WN-Q01 | Quest appears geographically nearby but prerequisite/class/faction gate fails | Do not direct the player to accept it; offer valid prerequisite or alternative | Core + verified content |
 | WN-Q02 | Quest log full or required quest item unavailable | Plan space/retrieval check; never abandon or destroy automatically | Core + adapter |
-| WN-Q03 | Accept, objective complete, ready to turn in and rewarded | Separate states; objective completion is not reward receipt | Core replay + client |
+| WN-Q03 | Accept, arrive, objective complete, ready to turn in and rewarded; repeated events | Separate states; arrival/objective completion is not reward receipt; advance automatically after the correct evidence, idempotently, without a continue prompt | Core replay + client |
 | WN-Q04 | Same location serves several objectives | Cluster only compatible goals; do not double-consume shared required items | Core |
 | WN-Q05 | Weekly variant or reset timing unverified | Ask/check current availability; no predicted rotation or invented countdown | Core + reset source review |
 | WN-Q06 | Daily reset occurs while rolling cooldown remains active | Reset and capability stay independent | Core boundary fixture |
@@ -117,7 +117,7 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 | WN-T03 | Wrong faction, inaccessible portal or one-way transport | Reject unusable direction; reverse edge must have independent evidence | Core |
 | WN-T04 | Taxi observation covers only a subset of nodes | Missing nodes remain unknown; do not mark every other flight undiscovered | Adapter + live taxi observation |
 | WN-T05 | Destination is discovered but no usable flight from this origin is confirmed | Separate discovery from current connection availability; verify or choose alternative | Core + client |
-| WN-T06 | Flight price exceeds budget/reserve | Consider grounded alternative or defer; no automatic flight selection | Core + client |
+| WN-T06 | Ordinary flights with no explicit budget, changed live cash, replan/reload, or a user budget/reserve override | Auto requires readable verified fares/cash/reservations and total plan fares within 10% of unreserved liquid gold at initial plan commit; preserve spent evidence/remaining allowance across active-plan replans and reloads, revalidate lower live cash before every leg, exclude future sales and obey explicit overrides; unknown or exceeded limits choose a grounded alternative/defer; no automatic flight selection or default HUD budget explanation | Core budget/replay fixtures + client |
 | WN-T07 | Hearthstone present but bind location unknown | Do not route to a guessed inn; bounded verification available | Core + adapter |
 | WN-T08 | Hearthstone ready now versus greater later route saving | Compare the same future goal horizon; choose use/save with explicit assumptions | Core numerical fixture |
 | WN-T09 | Hearthstone expected ready on arrival | Mark forecast; re-observe before an executable Use instruction | Core replay + client |
@@ -128,7 +128,7 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 | WN-T14 | Class travel spell unlearned, reagent unavailable or form unusable | Remove only that capability's edge, preserving other routes | Core + client |
 | WN-T15 | Boat wait unknown, connection missed or flight already underway | Preserve uncertainty and locked leg; replan at meaningful observation | Core replay + route observation |
 | WN-T16 | User asks for return to a hub within session budget | Include return cost and cooldown availability in the horizon | Core fixture |
-| WN-T17 | Another guide owns active navigation | Preserve its waypoints; user chooses handoff; only WhatNow-owned waypoint is removed | Provider integration |
+| WN-T17 | Another guide owns active navigation during Auto startup/resume | Preserve its waypoints and suppress competing guidance; deliberate handoff remains required; only WhatNow-owned waypoint is removed | Provider integration |
 | WN-T18 | Unknown/retired destination or invalid transform appears in update | Withhold precise arrow and quarantine affected path | Catalog + core |
 
 ## G. Interface, persistence, updates and performance
@@ -137,23 +137,23 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 
 | ID | Scenario | Required outcome | Minimum evidence |
 | --- | --- | --- | --- |
-| WN-S01 | Compact mode during normal play | Current and conditional next remain readable; reasons expanded on demand | Actual client UI |
-| WN-S02 | Manual pause followed by combat suspension | Stay manually paused after combat; no goal/waypoint thrashing | Core + actual client UI |
+| WN-S01 | Default HUD during normal play, arrival and task advancement | Exactly one current direction/action cue, unambiguous destination and one authored phrase of at most three English words; Next, reasons, metrics and diagnostics stay hidden by default; no hover panel or automatic dashboard | Copy/fixture check + actual client UI |
+| WN-S02 | Manual pause or saved resume preference followed by combat/reload/login | Auto never overrides manual pause or an explicit resume choice; no goal/waypoint thrashing | Core + actual client UI |
 | WN-S03 | Deferred or completed step followed by plan edit/reload | Preserve appropriate session/occurrence state; no duplicate reservations | Core + save/reload |
-| WN-S04 | Player manually deviates, dies or logs out mid-route | Resume last valid checkpoint after revalidation; no fabricated completion | Core replay + client |
+| WN-S04 | Player manually deviates, dies or logs out mid-route | Quietly resume last valid checkpoint after revalidation when allowed; no setup/continue modal, duplicate reservation or fabricated completion | Core replay + client |
 | WN-S05 | New data pack renames/retire records or changes prerequisite | Preserve history and identity mapping; explain affected-plan invalidation | Migration + core |
 | WN-S06 | Failed migration, unsupported future save or corrupt pack | Keep recoverable original state; do not overwrite or run incompatible content | Migration fixtures |
 | WN-S07 | Source check fails or new claim conflicts with accepted evidence | Do not refresh verification date; quarantine/review scoped conflict | Update-pipeline fixture |
 | WN-S08 | Large catalog, rapid event burst or route search budget exhaustion | Bounded work/cancellation; no stale plan commits; measured latency/memory recorded | Benchmark + client |
 | WN-S09 | Optional integration absent or incompatible | Core/manual verification works; precise integration claim withheld | Adapter/provider fixtures |
 | WN-S10 | Diagnostic export | User-triggered, scoped and redacted; no automatic upload or unrelated player data | Export inspection |
-| WN-S11 | Larger font, small layout, color-vision or keyboard use | Essential status remains readable and not conveyed solely by color | Actual UI/accessibility check |
-| WN-S12 | Repeated recommendation explanation | Same evidence gives reproducible reason; unknown/estimate/source distinctions visible | Core + UI |
+| WN-S11 | Larger font, long destination name, small layout, color-vision or keyboard use | Cue and destination remain identifiable; phrases stay within three words without punctuation tricks or lost meaning; state not color-only; details and pause are deliberately keyboard-accessible | Copy review + actual UI/accessibility check |
+| WN-S12 | Repeated explanation opened deliberately, then dismissed | Same evidence gives reproducible reason and visible unknown/estimate/source distinctions in details; closing restores one minimal cue; ordinary hover/login/progress never opens the panel | Core + UI |
 
 ## Release evaluation
 
 There are **80 planned cases** above: compatibility/evidence 10, planner 10, advisers 12, quests 10, gold 8, travel 18 and lifecycle/UI 12. Their initial status remains NOT_IMPLEMENTED regardless of the existing baseline's green CI.
 
-During development, run the cases applicable to the current vertical slice; do not block an initial capability probe on a complete world catalog. At release, run every applicable common case for the advertised scope and supported ruleset. Parameterize class-neutral contracts across the full supported class manifest, and include per-class restricted content/capability examples. Do not advertise “all classes supported” based only on a single Hunter session. Unknown/new classes require an explicit coverage outcome.
+During development, run the cases applicable to the current vertical slice; do not block an initial capability probe on a complete world catalog. Completing M0/M1 is a checkpoint: continue through the remaining delivery milestones under [AUTONOMOUS_DELIVERY.md](AUTONOMOUS_DELIVERY.md), with Issues and evidence, without asking for routine permission to continue. At release, run every applicable common case for the advertised scope and supported ruleset. Parameterize class-neutral contracts across the full supported class manifest, and include per-class restricted content/capability examples. Do not advertise “all classes supported” based only on a single Hunter session. Unknown/new classes require an explicit coverage outcome.
 
 The first shipped content slice may be small, but it must name its supported version, classes, contexts, activities and integration limits. A passing synthetic travel case is not permission to mark actual taxi edges verified. A profitable fixture is not measured gold income. A UI preview is not a running addon. The master Epic and linked QA Issues must record these distinctions before release.

@@ -7,7 +7,7 @@
 3. State the problem, scope/exclusions, acceptance criteria, dependencies and how the result will be checked.
 4. Use an issue-numbered branch and keep the change within the Issue's scope.
 
-The product, documentation, Issues and UI use English. The current phase is GUI, logic and data design; a playable addon is a later explicitly scoped phase.
+The product, documentation, Issues and UI use English. The owner has authorized end-to-end Codex implementation under [AUTONOMOUS_DELIVERY.md](docs/plan/AUTONOMOUS_DELIVERY.md). Continue researched, scoped milestones through tested packaging; ordinary transitions do not need another owner approval. Describe existing foundation code separately from implemented addon behavior.
 
 ## Catalog changes
 
@@ -17,7 +17,7 @@ Run the build, validator and applicable regression checks from [README.md](READM
 
 ## Interface changes
 
-Use the standalone preview to demonstrate the proposed behavior. Keep fixtures labeled simulated. Preserve current/next continuity, pause, defer and explicit completion semantics. Run its state checks. Record browser/layout/accessibility observations separately; static checks do not prove visual correctness.
+Use the standalone preview for simulated demonstrations, and label them accordingly. The current preview predates the minimal-HUD contract. The target default is one direction/destination cue and one English phrase of at most three words; Next and explanations stay behind deliberate interaction. Preserve queue continuity, pause, defer and evidence-backed completion. Check actual compact rendering and word limits; record browser/layout/accessibility observations separately from state tests and game-client evidence.
 
 ## Pull requests
 

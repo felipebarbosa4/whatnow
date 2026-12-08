@@ -1,6 +1,6 @@
 # WhatNow — Planner Specification
 
-**Design version:** 0.2 · **Reviewed:** 2026-12-08 · **Language:** English
+**Design version:** 0.3 · **Reviewed:** 2026-12-08 · **Language:** English
 
 **Status:** proposed behavior and acceptance criteria. This document does not implement a planner, establish WoW API compatibility, or claim access to the character. The database and future game integration are separate deliverables.
 
@@ -13,6 +13,12 @@ Choose an achievable **Next Step** toward the player's goals, explain the choice
 The core is class independent. Class, specialization and pet details constrain relevant content profiles only. The Hunter preparation profile is an optional example; it establishes no character's profession choices, build, or account-wide progress.
 
 Combat rotations, interrupts and crowd control are outside this planner. The routine pauses its presentation during combat. It never moves the character, casts, joins a queue, sends messages, buys, sells, abandons quests, changes professions or spends resources automatically.
+
+### Default Auto policy
+
+The latest [UI contract](UI_SPEC.md) uses automatic guidance without a required setup wizard. Store the active Auto system policy separately from explicit player goals and observations. With no preferences, select a conservative feasible progression or verification step from supported content and keep existing professions/loadouts. Ordinary public flights may use the documented bounded Auto allowance; purchases, crafting and other commitments still need their applicable resource policy, and unknown role/group choices cannot authorize a commitment. Missing session duration stays unknown: use a bounded rolling queue without claiming that a whole itinerary fits a session. Explicit goals, exclusions, manual pause and navigation ownership remain authoritative.
+
+Present only the current direction/destination and one English benefit/action phrase of at most three words. The queue, scoring reasons, prerequisites and uncertainty details remain available on deliberate request. The planner advances on confirmed step evidence; arriving at an NPC does not complete the interaction. Research and implementation proceed under [AUTONOMOUS_DELIVERY.md](../plan/AUTONOMOUS_DELIVERY.md).
 
 ## 2. Separate definitions, observations and plans
 
@@ -68,7 +74,7 @@ Corrections preserve the earlier evidence, add a replacement/retraction record, 
 4. **Enumerate feasible actions.** A verification step may be available even when its later gameplay objective is unknown.
 5. **Apply constraints.** Include travel, preparation, expected activity time, group formation uncertainty and an optional return-trip allowance.
 6. **Rank candidates.** Use the policy below, with stable IDs as the final tie-breaker.
-7. **Commit a short queue.** Show a small session horizon and reserve its required resources without deducting them.
+7. **Commit a short queue.** Keep a bounded horizon internally and reserve its required resources without deducting them. Show only the current minimal cue by default.
 8. **Execute checkpoints.** The player acts; new evidence advances the relevant step.
 9. **Reevaluate when warranted.** Preserve the current viable action and update future work.
 
@@ -105,6 +111,8 @@ Model crafting as inputs, operation and outputs, including intermediate crafts, 
 Do not assume a skill point or fixed yield per craft. Plan bounded batches and recheck observed skill, outputs and remaining demand.
 
 Support a session spending ceiling and a minimum gold reserve. Include known incidental costs and optional return travel. Owning a listed material is not proof that it is currently accessible.
+
+The initial Auto policy permits verified ordinary-flight fares within 10% of unreserved liquid gold captured when the active plan is first committed. This is a configurable design default, not a game fact or inferred player preference. Keep that plan's initial allowance, confirmed spending and remaining allowance through replans/reloads; do not replenish it on each leg. Readable fares/cash/reservations and current affordability are still required. Explicit budgets/reserves override it, and future sales cannot fund it. See [TRAVEL_AND_MAPS.md](../plan/TRAVEL_AND_MAPS.md) for accounting and invalidation.
 
 Compare buying and farming only with suitable evidence. Auction listings are not guaranteed sale proceeds. Material opportunity cost, fees and uncertain rewards must remain visible. Missing prices prevent confident profitability claims. Prefer quantities and alternative locations over promised farming durations. Profession abandonment, respec and purchases remain separate player decisions.
 

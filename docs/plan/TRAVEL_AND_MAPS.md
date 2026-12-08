@@ -8,7 +8,7 @@ This design is original project logic. The author documentation in [TRAVEL_SOURC
 
 ## 1. What the player should experience
 
-The compact card gives the next meaningful instruction: **Walk to the flight master**, **Fly to the chosen destination**, **Use Hearthstone**, **Keep Hearthstone for the return**, **Board the boat**, or **Check this flight connection**. The following step remains visible, so the player understands where the trip is going.
+The default HUD gives one direction/current-destination cue and one English benefit or action phrase of at most three words, such as **Take flight**, **Use Hearthstone**, **Save Hearthstone**, **Board boat** or **Check flight**. Destination identity stays separate from that phrase. The following step remains in the planner and is available only in an optional view. No second card or automatic explanation panel is part of normal play.
 
 A click opens a route with travel legs, estimated time range, known costs, requirements and alternatives. A route to another continent first points to its local departure point. A destination inside a cave first points to the verified entrance and then to the appropriate interior step. Reaching an inn does not mean the Hearthstone was bound there. Reaching a dungeon does not mean an item was obtained.
 
@@ -85,6 +85,10 @@ Compare complete journeys, not just the airborne segment:
 
 Include current usable fare, gold reserve, destination access, travel preferences and session time. A flight can be slower than walking when the flight master is far away. Conversely, discovering a nearby flight point can be a worthwhile prerequisite for planned future trips; make that future benefit explicit instead of making every undiscovered node mandatory.
 
+**Initial Auto spending policy:** when no explicit budget overrides it, ordinary public flights may be suggested if their fares, liquid gold and existing reservations are readable and verified, and the active plan's total ordinary-flight fares fit within **10% of unreserved liquid gold captured at its initial commit**. This percentage is a configurable product default, not a game fact, an optimality claim or an inferred player preference. Purchases, crafts and profession changes keep their separate policies. All flight interactions remain player actions.
+
+Persist the initial allowance, confirmed spending and remaining allowance with the active plan through replans and reloads; never reset it per leg or route change. Reserve planned fares once. Only observed payment moves a reservation into spent cost; cancellation releases its unused reservation but does not erase money already spent. Check both the remaining allowance and current cash minus other protected reservations before each leg, revalidating when cash falls. Do not count future sales as funding. Unknown fares/funds or an exceeded allowance select a verified non-paying alternative or a short check state, not a mandatory budget wizard. Explicit user budgets and reserves override this default. The detailed fare and allowance explanation stays off the normal HUD.
+
 If discovery is unknown, offer **Check the flight master** at a verified nearby node or a known alternative. Do not route halfway across the map based on a guessed connection. A plan that relies on a connection is rechecked at its departure interface.
 
 During a flight, keep **In transit** and the expected destination. A failure, early exit, unexpected arrival or manual change invalidates the next-leg assumptions. Starting any flight is not sufficient evidence of arriving at the requested node.
@@ -155,7 +159,7 @@ All times below are invented acceptance-fixture values, not Forever cooldowns or
 - **Save for return:** 6 to H + 14 to F + 10 working + 0.5 to H = **30.5 minutes**.
 - Saving the resource shortens the entire fixture plan by **8 minutes**, although using it immediately would save **5.5 minutes** on the first leg.
 
-The compact explanation can be **Keep Hearthstone — faster return later**. The expanded view can show the synthetic comparison. Production values need current observations and an estimated range.
+The compact phrase can be **Save Hearthstone**. The expanded view can explain the later return and show the synthetic comparison. Production values need current observations and an estimated range.
 
 ### Synthetic example: use it
 
@@ -191,7 +195,7 @@ Possible bundles include trainer, vendor, repairs, bank access, profession facil
 
 Bag capacity and access affect the route. A full bag can create a service stop, but WhatNow must not decide that a reserved quest/crafting item should be sold. A bank snapshot does not prove its materials are usable from a remote field. Mail, auction posting, collection and a sale are separate events and location requirements.
 
-At session setup, allow **Finish near my bind**, **Finish near the next dungeon**, **No return constraint**, or a chosen verified hub. Unknown future destinations remain unknown. Group travel should keep one shared rendezvous target and account for each member's independently confirmed capabilities only if those members consent to supply that information; the initial solo planner must not infer other players' flight maps.
+In optional session settings, allow **Finish near my bind**, **Finish near the next dungeon**, **No return constraint**, or a chosen verified hub. An unset preference is not an inferred user commitment; default Auto uses a bounded rolling route and preserves the verified current bind and explicit reservations. Missing session duration cannot support a session-fit promise. Unknown future destinations remain unknown. Group travel should keep one shared rendezvous target and account for each member's independently confirmed capabilities only if those members consent to supply that information; the initial solo planner must not infer other players' flight maps.
 
 ## 11. Routing algorithm and performance contract
 
@@ -235,7 +239,7 @@ Use spatial proximity only for arrival at a matching map/floor/context with a ta
 
 The initial UI may provide its own limited directional cue or an optional provider adapter. TomTom's author page documents waypoints and an arrow; its listed Forever package is a useful integration candidate, not a tested WhatNow dependency. See [T5](TRAVEL_SOURCES.md).
 
-Keep one active navigation owner. If another guide is driving the arrow, offer **Follow WhatNow** or **Keep current guide**. Never clear every waypoint or mutate another addon's progress. Track handles only for WhatNow-owned points and remove only those handles. If provider access is unavailable, show a copyable destination and explanation with navigation explicitly unavailable.
+Keep one active navigation owner. If another guide is driving the arrow, offer **Follow WhatNow** or **Keep current guide**. Never clear every waypoint or mutate another addon's progress. Track handles only for WhatNow-owned points and remove only those handles. If provider access is unavailable, retain a concise neutral cue such as **Route unavailable** and put the copyable destination and explanation in deliberately opened details. When a feasible verified alternative exists, Auto may use it without changing explicit player goals or taking another guide's navigation ownership. All default benefit/action labels follow the three-word limit; Next, comparisons and diagnostic explanations stay off the default HUD.
 
 A future guide bridge may receive a destination or a user-approved itinerary through a verified public contract. It must not parse private licensed guide data, bypass access controls or assume undocumented addon internals are stable. Phase/version mismatch disables the bridge while leaving the core planner usable.
 

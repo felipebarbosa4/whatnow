@@ -42,7 +42,7 @@ The intervals are **product policy choices**, not game reset timings or guarante
 | Recipe cooldowns | Current recipe-specific or verified shared cooldown state | After successful use, relevant updates and before a recommendation | Preserve the observed cooldown; never assume every recipe has a daily reset |
 | Market values | Current local market evidence | New supported quote; review after the configurable freshness window | Default planning window: 30 minutes. Missing or stale data cannot prove profitability |
 | Navigation | Verified map-frame coordinates and usable travel edges | Catalog changes; route changes; a reported navigation failure | Recheck destination, transport access and current origin; never make up coordinates |
-| Preferences and goals | Player choices | When the player changes them | Persist choices; do not ask the same setup questions every login |
+| Preferences and goals | Explicit player choices plus a separately identified versioned Auto system policy | When a choice or applicable policy changes | Persist explicit choices and manual pause; no required login wizard; never relabel an automatic default as an observed preference |
 
 The policy registry is also machine-readable in `update_policies`. The first planned review dates are stored in `sources.next_check_on`. These are due dates, not evidence that a job will run without a maintainer.
 
