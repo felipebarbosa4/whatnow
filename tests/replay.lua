@@ -9863,6 +9863,37 @@ do
         event("PLAYER_EQUIPMENT_CHANGED", 15)
         assert(hud() ~= "Review carried gear", "Observed equipment changes remove the carried cue")
 
+        local previousQuests, previousEquipped = quests, equipped
+        local task = { id = 930095, title = "Synthetic active Auto quest", map = 90001, ready = false }
+        WhatNowCharacter, equipped, quests = nil, nil, { task }
+        event = boot()
+        local saved = WhatNowCharacter
+        local routine = saved.accepted[task.id].key
+        assert(saved.current == routine and not saved.prefs.goal and not detailsShown())
+        saved.flight.spent, saved.flight.totalSpent = 9, 19
+        SlashCmdList.WHATNOW("pin")
+        local upgrade = gearLink(foundCape.id, 7)
+        carried = upgrade
+        event("BAG_UPDATE_DELAYED")
+        assert(saved.current == routine, "Auto cannot displace the pinned task")
+        SlashCmdList.WHATNOW("pin")
+        assert(hud() == "Review carried gear" and not saved.prefs.goal and not detailsShown(),
+            "Auto should choose the confirmed empty-slot upgrade ahead of the ordinary routine")
+        assert(equipped == nil and saved.flight.intent == routine and saved.flight.totalSpent == 19)
+        SlashCmdList.WHATNOW("goal quests")
+        assert(saved.current == routine, "Choosing Quests restores that scope")
+        SlashCmdList.WHATNOW("goal auto")
+        assert(hud() == "Review carried gear" and not detailsShown())
+        SlashCmdList.WHATNOW("later")
+        assert(saved.current == routine)
+        SlashCmdList.WHATNOW("restore")
+        assert(hud() == "Review carried gear")
+        equipped, carried = upgrade, nil
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(saved.current == routine and not saved.progress[routine] and saved.flight.totalSpent == 19)
+        quests, equipped = previousQuests, previousEquipped
+        print("PASS Auto prefers a verified empty-slot upgrade and resumes the routine after observed equipment")
+
         C_Item.GetItemUniqueness = itemLimit
         goods[2].agility, foundCape.agility = nil, nil
         goods[2].fireResistance, foundCape.fireResistance = nil, nil

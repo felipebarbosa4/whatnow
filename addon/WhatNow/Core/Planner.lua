@@ -121,6 +121,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     local preference = state.prefs.goal
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
     local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
+    local canReviewUpgrade = not preference and not (pendingFinish or (state.flight and state.flight.pending))
     local limited = state.prefs.sessionSeconds ~= nil
     local position = Evidence.value(snapshot, "position")
     local waitingHandIn = app.Finish.waitingHandIn(state, pendingFinish)
@@ -133,7 +134,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
         if deadlines[step] then return 3 end
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
-        if preference then return 6 end
+        if preference or (canReviewUpgrade and step.fillsEmptySlot) then return 6 end
         if step.key == state.current and not step.fallback then return 7 end
         return 8
     end

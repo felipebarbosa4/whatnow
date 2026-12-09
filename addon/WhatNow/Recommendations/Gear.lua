@@ -367,6 +367,7 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
                     key = key, goal = "gear", title = item.title,
                     label = review and "Review set bonus" or "Review carried gear", priority = review and 1 or priority,
                     item = item.id, itemLink = item.link, itemName = item.title,
+                    fillsEmptySlot = worn.empty and not review,
                     fallback = true, evidence = "Current carried variant and equipped slot",
                     reason = detail .. (gains and (gains .. ".") or "Compare the item stats.") .. sets
                         .. "\nEffects and role-specific value need review."

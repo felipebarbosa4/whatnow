@@ -2,7 +2,7 @@
 
 An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
 
-The candidate guides accepted quests, both Onyxia preparation chains, the Hyjal mail chain, Titan Relics preparation and the covered trade reputation introductions. It reads locally offered flights, Hearthstone readiness, active talent loadouts and Shaman Astral Recall. Profession advice compares Tailoring and First Aid against current skills, trainer offers and protected materials. Bag and gold guidance includes a small recipe set and local linen sources for both factions.
+Auto starts from the character's verified options. Optional controls set a play window, choose PvE or PvP scope, or pursue an item. A ready nearby recurring hand-in can gain priority before a confirmed reset. Details shows the reason or a covered acquisition path, such as the Seal of Ascension route to Beaststalker's Tunic. The build evidence describes covered quest, travel, gear, profession and gold behavior and the outstanding client checks.
 
 Download a candidate for WoW: Forever 1.60.1 build 71346 and check its current coverage before installing. [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [Installation](docs/INSTALL.md) · [Build evidence](docs/validation/FOREVER_71346.md)
 
