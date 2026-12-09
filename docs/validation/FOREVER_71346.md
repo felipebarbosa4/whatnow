@@ -432,24 +432,27 @@ no seller or buyer identities, message content or invoice records.
 
 An item ID can refer to more than one carried variant. An explicit item link
 can select the wanted variant as long as it stays in an ordinary bag. The
-comparison shows confirmed primary-stat changes and readable single-sided
-values. It compares a carried two-handed weapon with the original main and
-off hand together. Combined deltas require readable values for both slots,
-with zero contribution only for a confirmed empty slot. One-hand layouts
+comparison shows observed changes and readable single-sided values for
+primary attributes, armor, bonus armor, block value and school resistances.
+It compares a carried two-handed weapon with the original main and off hand
+together. Combined deltas require readable values for both slots, with zero
+contribution only for a confirmed empty slot. Known defensive values on one
+hand can still be shown when the combined total is incomplete. One-hand layouts
 require a supported retained hand and dual wield where applicable. A
 ranged comparison requires the character's current ranged slot.
 Paired choices retain separate results and surface a confirmed conflict in
 the same one-item category. Item effects, role-specific performance and
 limits involving other slots remain outside this scope.
-[Camelot Paper Doll](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua) · [Item interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
+[Camelot Paper Doll](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua) · [Item interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua) · [Build 71346 stat names](https://wago.tools/db2/GlobalStrings/csv?build=1.60.1.71346)
 
 Auto and Gear focus can favor an accepted quest with a readable equipment
 reward. The slice requires a native destination, solo monster objectives and
 a confirmed zero quest-money requirement. The reward must meet the current
-level and slot checks and show a positive primary-stat difference with no
-observed primary-stat loss in that comparison. Unreadable statistics, effects,
-set bonuses and performance remain unmodeled. Optional details distinguish a
-fixed reward from a choice. The usual reward event records the quest turn-in.
+level and slot checks. The cue favors a positive comparison when the observed
+stats show a gain without a loss and the relevant defensive values can be
+compared. Qualifying fixed and choice rewards can supply the exact item icon.
+Effects, set bonuses and performance remain unmodeled. Optional details
+distinguish a fixed reward from a choice. The usual reward event records the quest turn-in.
 The player chooses the reward and any equipment changes. The diagnostic reports
 whether a quest equipment comparison was observed and omits quest and item
 identities.
@@ -459,7 +462,7 @@ identities.
 
 Auto and Gear can review a usable exact item from the normal carried bags.
 An unlocked item can fill a known empty single slot. An occupied slot needs
-readable comparable primary stats and a gain without a known loss. An item
+readable comparable reported stats and a gain without a known loss. An item
 that fills an empty slot takes precedence over purchase and unplanned craft
 options for that slot. Explicit comparisons, selected crafts and unrelated
 reservations retain their own behavior. The carried item and worn slot are
@@ -726,7 +729,7 @@ disabled.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.68`, game interface 16001, data pack `forever-71346.36`.
+Package `0.1.0-alpha.69`, game interface 16001, data pack `forever-71346.36`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -796,6 +799,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-G05 | A current ordinary merchant offer fills a confirmed empty single slot. Equippability, base stats, quote, currency, live affordability, ordinary bag space, reserves and a per-purchase cap gate advice. A distinct carried variant can prompt review after reload. |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09–A10, WN-G05, WN-S01–S03 | An exact current usable carried variant takes precedence over same-slot spending. Locks, conflicting or stale identities, known limits, incomplete stat pairs and worn changes are rechecked. Explicit comparison, a chosen craft and an unrelated purchase remain available. |
+| Packaged Lua 5.1 replay | WN-A07–A10, WN-Q03, WN-S01–S02 | A carried resistance loss or displaced shield armor calls for a deliberate comparison. The replay covers partial defense reads and the exact fixed or choice reward link across travel and ready turn-in. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-A07, WN-A09 | A matching own learned Woolen Cape recipe offers a passive alternative for the empty back slot. Selection reserves only accessible materials and excludes a competing purchase. Wrong output, linked recipes, missing space, protected stock and changed equipment recheck eligibility. Carried and equipped output each advance the request across reload or closed recipe view. |
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-G02, WN-G05, WN-S01, REC-14 | A ready own recipe can be reviewed with a current profession and protected stock. The selected batch and an intermediate batch have separate vendor quotes for only the used quantities. Missing price data stays unknown. Quotes remain in optional details and never become spendable cash or combine with a purchase price. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G05, WN-S01 | A Linen Bag request advances through a verified intermediate batch and local gathering while thread and bolts are both short. The fixture checks shared input capacity, a partial final batch with its exact reservation, and completion at the observed output target. |

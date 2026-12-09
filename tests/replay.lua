@@ -4665,8 +4665,8 @@ do
     itemData[rawWeapon] = itemData[twoHand]
     local weaponID, ringID = id(twoHand), id(ring)
     local fixedLink, tooltipID, choiceUsable = rawWeapon, weaponID, true
-    local showRewards = true
-    C_Map.GetBestMapForUnit = function() return 90001 end
+    local showRewards, playerMap = true, 90001
+    C_Map.GetBestMapForUnit = function() return playerMap end
     C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end
     C_Item.IsEquippableItem = function(item) return itemData[item] ~= nil end
     C_Item.IsUsableItem = function(item) return itemData[item] ~= nil end
@@ -4692,6 +4692,8 @@ do
     event = boot()
     local rewardKey = WhatNowCharacter.accepted[reward.id].key
     assert(WhatNowCharacter.current == rewardKey and hud() == "Earn quest gear" and not detailsShown())
+    local rewardIcon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(rewardIcon.target.item == weaponID and rewardIcon.target.itemLink == rawWeapon)
     SlashCmdList.WHATNOW("")
     assert(detailsWith("Fixed reward  Synthetic axe\nBoth hands  Strength +5"))
     assert(detailsWith("Reward choice  Synthetic limited ring\nSecond ring  Strength +7"))
@@ -4701,6 +4703,36 @@ do
     assert(report:find("quest equipment=observed", 1, true))
     assert(not report:find(tostring(reward.id), 1, true) and not report:find("Synthetic axe", 1, true))
     assert(not report:find("81102", 1, true) and not report:find("Synthetic shield", 1, true))
+
+    ranks[172] = secret
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Seek quest gear" and rewardIcon.target.item == ringID and rewardIcon.target.itemLink == ring,
+        "A qualifying choice needs the exact observed item link on its cue")
+    playerMap = 90021
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(WhatNowCharacter.current == rewardKey and rewardIcon.target.itemLink == ring)
+    playerMap, ranks[172] = 90001, 225
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Earn quest gear" and rewardIcon.target.itemLink == rawWeapon)
+
+    local armor = "RESISTANCE0_NAME"
+    itemData[main][5][armor], itemData[off][5][armor], itemData[twoHand][5][armor] = 0, 120, 75
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Seek quest gear" and not detailsWith("Fixed reward"),
+        "A two-hand reward cannot be a gain while replacing a higher-armor shield")
+    selectItem(twoHand)
+    local comparison = detailsWith("Armor -45")
+    assert(hud() == "Compare weapons" and comparison and comparison:find("Strength +5", 1, true))
+    itemData[main][5][armor] = nil
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(detailsWith("Armor 120 off hand") and not detailsWith("Armor -45"))
+    SlashCmdList.WHATNOW("compare clear")
+    assert(hud() == "Seek quest gear" and not detailsWith("Fixed reward"),
+        "A partial defensive total cannot pass the automatic reward check")
+    itemData[off][5][armor], itemData[twoHand][5][armor] = nil, nil
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Earn quest gear")
+    print("PASS exact defensive losses, incomplete displaced stats and an available quest reward choice")
 
     ranks[172] = secret
     event("SKILL_LINES_CHANGED")
@@ -4750,13 +4782,16 @@ do
     assert(hud() == "Earn quest gear")
     event("PLAYER_STOPPED_MOVING")
     assert(WhatNowCharacter.current == rewardKey and not WhatNowCharacter.progress[rewardKey])
+    ranks[172], choiceUsable = secret, true
     reward.complete, reward.ready = true, true
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Turn in quest" and WhatNowCharacter.current == rewardKey and not WhatNowCharacter.progress[rewardKey])
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == rewardKey and not WhatNowCharacter.progress[rewardKey]
+        and rewardIcon.target.itemLink == ring)
     quests = {ordinary}
     event("QUEST_TURNED_IN", reward.id)
     assert(WhatNowCharacter.progress[rewardKey].client and hud() == "Do quest objectives")
     assert(mutations == 0)
+    print("PASS exact quest reward choice icon through travel and turn-in")
     C_EquipmentSet = nil
     print("PASS quest gear safety gates, explicit comparison and reward-event progression")
 end
@@ -7553,7 +7588,8 @@ do
         GetItemStats = function(link)
             local item = gearInfo(link)
             if item == cape then return { ITEM_MOD_SPIRIT_SHORT = 1 } end
-            if item then return { ITEM_MOD_STAMINA_SHORT = item.stamina, ITEM_MOD_AGILITY_SHORT = item.agility } end
+            if item then return { ITEM_MOD_STAMINA_SHORT = item.stamina, ITEM_MOD_AGILITY_SHORT = item.agility,
+                RESISTANCE2_NAME = item.fireResistance } end
         end,
         DoesItemExist = function(location)
             if location.index == 15 and openSlot then return equipped ~= nil end
@@ -7728,6 +7764,16 @@ do
         assert(currentPlan.current.reason:find("Stamina +3", 1, true), "Keep the verified stat difference in the details")
         assert(currentPlan.current.reason:find("marked this item type to keep", 1, true))
 
+        goods[2].fireResistance, foundCape.fireResistance = 12, 8
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(hud() ~= "Review carried gear", "A stamina gain cannot ignore a reported resistance loss")
+        foundCape.fireResistance = secret
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(hud() ~= "Review carried gear", "A restricted resistance stays unknown during comparison")
+        foundCape.fireResistance = 15
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(hud() == "Review carried gear" and currentPlan.current.reason:find("Fire Resistance +3", 1, true))
+
         event("MERCHANT_CLOSED")
         SlashCmdList.WHATNOW("goal auto")
         assert(hud() == "Review carried gear" and currentPlan.current.fallback and not detailsShown())
@@ -7744,6 +7790,7 @@ do
 
         C_Item.GetItemUniqueness = itemLimit
         goods[2].agility, foundCape.agility = nil, nil
+        goods[2].fireResistance, foundCape.fireResistance = nil, nil
         print("PASS usable carried gear precedes spending and rechecks exact variants, slot gains and later changes")
     end
 
