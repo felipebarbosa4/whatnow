@@ -2,6 +2,8 @@ local _, app = ...
 local Quests = {}
 app.Quests = Quests
 local E = app.Evidence
+Quests.pickupRange = 250
+local ordinaryPickupPriority = 1.5
 local byID, weeklyDungeon = {}, {}
 local weekly = app.Pack.weeklyDungeons
 local weeklyEntrances, dungeonKeys = {}, {}
@@ -337,6 +339,53 @@ local function weeklyOffers(candidates, snapshot, state)
                 costs = costs, evidence = "Current quest offer and weekly window", fallback = not costs,
             }
         end
+    end
+end
+
+local function pickupKey(id)
+    return "quest-offer:" .. id
+end
+
+local function ordinaryPickups(candidates, snapshot, state)
+    local focus = state.prefs.goal
+    if focus and focus ~= "quests" then return end
+    local slots = E.value(snapshot, "questSlots")
+    local hasSpace = E.integer(slots) and slots > 0
+    for id, offer in pairs(snapshot.ordinaryOffers or {}) do
+        local label, reason = "Review quest offer", "The open quest pane offers this quest. Check the requirements there."
+        local ready = hasSpace and offer.ready
+        if not hasSpace then
+            label = "Check quest space"
+            reason = "Check for a free quest log slot before taking this offer."
+        elseif ready then
+            label = "Accept quest"
+            reason = "The current quest details show an available acceptance and your log has space."
+        end
+        candidates[#candidates + 1] = {
+            key = pickupKey(id), quest = id, goal = "quests", title = offer.title,
+            label = label, destination = offer.giver or "Quest offer", priority = hasSpace and ordinaryPickupPriority or 0,
+            phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
+            reason = reason, evidence = "Current native quest pane",
+        }
+    end
+    if not hasSpace or snapshot.questDialogue then return end
+    local best, quest, pinned
+    for id, start in pairs(snapshot.ordinaryStarts or {}) do
+        local key = pickupKey(id)
+        local isPinned = state.pinned == key
+        if not state.later[key] and (isPinned or (not pinned and
+            (not best or start.distance < best.distance or (start.distance == best.distance and id < quest)))) then
+            best, quest, pinned = start, id, isPinned
+        end
+    end
+    if best then
+        candidates[#candidates + 1] = {
+            key = pickupKey(quest), quest = quest, goal = "quests", title = best.title,
+            label = "Check quest giver", destination = best.name, point = best.point, localRange = Quests.pickupRange,
+            priority = ordinaryPickupPriority, phase = "verify", fallback = true,
+            reason = "Follow the local map bearing to the quest start and check the offer with the quest giver.",
+            evidence = "Current matching quest start marker",
+        }
     end
 end
 
@@ -845,12 +894,16 @@ function Quests.candidates(state, snapshot)
             end
         end
         if step then
+            if quest.ordinaryFrequency and step.quest == quest.id and state.pinned == pickupKey(quest.id) then
+                state.pinned = step.key
+            end
             step.questRecheckAt = observed and observed.recheckAt
             candidates[#candidates + 1] = step
             visible[quest.id] = step
         end
     end
     weeklyOffers(candidates, snapshot, state)
+    ordinaryPickups(candidates, snapshot, state)
     local keyTarget = Quests.keyTarget(state.prefs)
     local key = keyTarget and keyCandidate(keyTarget, snapshot)
     if key then candidates[#candidates + 1] = key end

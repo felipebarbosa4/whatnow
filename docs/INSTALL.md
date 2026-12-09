@@ -44,6 +44,12 @@ Turning login resume off applies to the next load. Use **Pause** or
 For a covered local destination, the direction updates as you move. Upon
 arrival, the cue shows the current action if the game confirms it.
 
+In Auto or Quest focus, an empty journal can point to a nearby ordinary
+quest start. Check the giver when you arrive. Open the quest's details
+in the game to see **Accept quest** when the current offer is ready and
+you have space. After you accept, WhatNow follows the observed quest in
+your journal.
+
 Hover over an objective icon to see the item's game tooltip or the quest's
 name. Click a covered attunement icon, choose **Attunements** in details, or
 type `/whatnow attune` to see the Upper Spire key, Crescent Key and your
@@ -289,7 +295,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.72.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.73.zip
 python3 tests/run_addon.py
 ```
 

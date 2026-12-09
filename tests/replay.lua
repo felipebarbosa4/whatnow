@@ -537,6 +537,218 @@ SlashCmdList.WHATNOW("")
 assert(not detailsShown())
 print("PASS packaged Lua startup and one-cue interface")
 
+do
+    local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
+    local oldEnum, oldConstants = Enum, Constants
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldPosition, oldTimer, oldHook = C_Map.GetPlayerMapPosition, C_Timer, hooksecurefunc
+    local oldGossip, oldGossipFrame, oldPanel, oldButton = C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton
+    local oldID, oldTitle = GetQuestID, GetTitleText
+    local oldPVP, oldAuto, oldAccept = QuestFlagsPVP, QuestGetAutoAccept, AcceptQuest
+    local marker, alternate = 900135, 900136
+    local title, otherTitle = "Synthetic ordinary start", "Synthetic second start"
+    local function pin(id, x)
+        return { questID = id, mapID = 90001, x = x, y = 0.5, isQuestStart = true,
+            inProgress = false, isDaily = false, isCombatAllyQuest = false, isMeta = false,
+            isMapIndicatorQuest = false }
+    end
+    local nearest, farther = pin(marker, 0.5), pin(alternate, 0.22)
+    local mapRows = { farther, nearest }
+    local x, total, completed, repeatable, scope, disabled = 0.4, nil, false, false, false, false
+    local questID, tag, flagsPVP, autoAccept = marker, nil, nil, false
+    local writes, ticker = 0, nil
+    local function forbidden() writes = writes + 1 end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
+    C_Timer = { NewTicker = function(_, callback)
+        ticker = { run = callback, Cancel = function() end }
+        return ticker
+    end }
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = oldEnum or {} })
+    Constants = setmetatable({ QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } },
+        { __index = oldConstants or {} })
+    C_QuestLog = setmetatable({}, { __index = oldQuestLog })
+    C_QuestLog.GetQuestsOnMap = function() return mapRows end
+    C_QuestLog.GetNumQuestLogEntries = function() return #quests, total or #quests end
+    C_QuestLog.GetInfo = function(index)
+        local row = oldQuestLog.GetInfo(index)
+        row.frequency = 0
+        return row
+    end
+    C_QuestLog.GetTitleForQuestID = function(id)
+        if id == marker then return title end
+        if id == alternate then return otherTitle end
+    end
+    C_QuestLog.IsAccountQuest = function(id) if id == marker then return scope end return false end
+    C_QuestLog.IsQuestFlaggedCompleted = function(id)
+        if id == marker then return completed end
+        if id == alternate then return false end
+    end
+    C_QuestLog.IsRepeatableQuest = function(id) if id == marker then return repeatable end return false end
+    C_QuestLog.IsQuestTask = function() return false end
+    C_QuestLog.IsQuestDisabledForSession = function(id) if id == marker then return disabled end return false end
+    C_QuestLog.IsQuestTrivial = function() return false end
+    C_QuestLog.GetQuestTagInfo = function() return tag end
+    C_QuestLog.SetSelectedQuest = forbidden
+    local function pane()
+        return {
+            shown = false,
+            IsVisible = function(self) return self.shown end,
+            HookScript = function(self, script, hook) self[script] = hook end,
+            Hide = function(self)
+                self.shown = false
+                if self.OnHide then self:OnHide() end
+            end,
+        }
+    end
+    GossipFrame, QuestFrameDetailPanel = pane(), pane()
+    local button = {
+        enabled = false, IsVisible = function() return QuestFrameDetailPanel:IsVisible() end,
+        IsEnabled = function(self) return self.enabled end,
+        Enable = function(self) self.enabled = true end,
+        Disable = function(self) self.enabled = false end, Click = forbidden,
+    }
+    QuestFrameAcceptButton = button
+    hooksecurefunc = function(object, method, callback)
+        if object == button then
+            local original = object[method]
+            object[method] = function(self)
+                original(self)
+                callback(self)
+            end
+        end
+    end
+    local ordinary = { questID = marker, title = title, frequency = 0, repeatable = false,
+        isIgnored = false, isTrivial = false, isLegendary = false, isMeta = false }
+    local gossipRows = { ordinary }
+    C_GossipInfo = { GetAvailableQuests = function() return gossipRows end, SelectAvailableQuest = forbidden }
+    GetQuestID, GetTitleText = function() return questID end, function() return C_QuestLog.GetTitleForQuestID(questID) end
+    QuestFlagsPVP = function() return flagsPVP end
+    QuestGetAutoAccept, AcceptQuest = function() return autoAccept end, forbidden
+    quests, WhatNowCharacter = {}, nil
+    local event = boot()
+    local label, bearing = hud()
+    assert(label == "Go to destination" and bearing:match("^E  ") and not detailsShown(),
+        "A current ordinary marker should offer a local start when the log is empty")
+    assert(WhatNowCharacter.current == "quest-offer:" .. marker and not WhatNowCharacter.flight)
+    SlashCmdList.WHATNOW("later")
+    assert(WhatNowCharacter.current == "quest-offer:" .. alternate)
+    SlashCmdList.WHATNOW("restore")
+    assert(WhatNowCharacter.current == "quest-offer:" .. marker)
+    event("PLAYER_STARTED_MOVING")
+    x = 0.5
+    ticker.run()
+    assert(hud() == "Check quest giver" and not WhatNowCharacter.accepted[marker])
+    x = 0.76
+    ticker.run()
+    assert(hud() == "Check quest log", "The moving cue should recheck when it leaves the pickup range")
+    event("PLAYER_STOPPED_MOVING")
+    x, mapRows = 0.4, { nearest, pin(marker, 0.55), farther }
+    event("QUEST_POI_UPDATE")
+    assert(WhatNowCharacter.current == "quest-offer:" .. alternate and select(2, hud()):match("^W  "))
+    mapRows, nearest.mapID = { nearest }, 90021
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Check quest log")
+    nearest.mapID, nearest.inProgress = 90001, true
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Check quest log")
+    nearest.inProgress, completed = false, true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest log")
+    completed, repeatable = false, true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest log")
+    repeatable, disabled = false, secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest log")
+    disabled, scope = false, secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest log")
+    scope, total = false, secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest log")
+    total, GossipFrame.shown = nil, true
+    event("GOSSIP_SHOW")
+    assert(hud() == "Review quest offer")
+    gossipRows = { ordinary, ordinary }
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Check quest log", "Duplicate available rows should not become a quest offer")
+    gossipRows = { ordinary }
+    event("GOSSIP_OPTIONS_REFRESHED")
+    GossipFrame:Hide()
+    assert(hud() == "Go to destination", "Hidden gossip cannot provide a current offer")
+
+    QuestFrameDetailPanel.shown = true
+    event("QUEST_DETAIL")
+    assert(hud() == "Review quest offer" and not WhatNowCharacter.accepted[marker])
+    button:Enable()
+    assert(hud() == "Accept quest", "The native button may become ready without a quest-log event")
+    local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(icon.target.quest and icon.target.title == title and not detailsShown())
+    assert(readDiagnostic():find("quest offer=observed", 1, true))
+    assert(not readDiagnostic():find(title, 1, true))
+    total = 25
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest space")
+    total, flagsPVP = nil, 1
+    event("QUEST_DETAIL")
+    assert(hud() == "Review quest offer")
+    flagsPVP, tag = nil, { tagID = 1 }
+    event("QUEST_DETAIL")
+    assert(hud() == "Review quest offer")
+    tag, flagsPVP = nil, secret
+    event("QUEST_DETAIL")
+    assert(hud() == "Review quest offer")
+    flagsPVP, autoAccept = nil, secret
+    event("QUEST_DETAIL")
+    assert(hud() == "Review quest offer")
+    autoAccept, questID = false, alternate
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept quest" and icon.target.title == otherTitle)
+    QuestFrameDetailPanel:Hide()
+    assert(hud() == "Go to destination" and icon.target.title == title)
+
+    quests = {{ id = alternate, title = otherTitle, map = 90001, ready = false }}
+    questID, QuestFrameDetailPanel.shown = marker, true
+    event("QUEST_DETAIL")
+    assert(hud() == "Do quest objectives", "An accepted quest retains priority over an ordinary offer")
+    quests = {}
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("goal gear")
+    assert(hud() == "Check equipment")
+    SlashCmdList.WHATNOW("goal auto")
+    assert(hud() == "Accept quest")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Paused")
+    SlashCmdList.WHATNOW("pause")
+    SlashCmdList.WHATNOW("pin")
+    assert(WhatNowCharacter.pinned == "quest-offer:" .. marker)
+    button:Disable()
+    assert(hud() == "Review quest offer")
+    button:Enable()
+    quests = {{ id = marker, title = title, map = 90001, ready = false }}
+    event("QUEST_ACCEPTED", marker)
+    local accepted = WhatNowCharacter.accepted[marker].key
+    assert(hud() == "Do quest objectives" and WhatNowCharacter.pinned == accepted and not WhatNowCharacter.progress[accepted])
+    QuestFrameDetailPanel:Hide()
+    event = boot()
+    assert(hud() == "Do quest objectives" and WhatNowCharacter.pinned == accepted and not detailsShown())
+    quests[1].ready = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[accepted])
+    completed, quests = true, {}
+    event("QUEST_TURNED_IN", marker)
+    assert(hud() == "Check quest log" and WhatNowCharacter.progress[accepted].client and writes == 0)
+
+    C_QuestLog, quests, WhatNowCharacter = oldQuestLog, oldQuests, oldSave
+    Enum, Constants = oldEnum, oldConstants
+    C_Map.GetPlayerMapPosition, C_Timer, hooksecurefunc = oldPosition, oldTimer, oldHook
+    C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton = oldGossip, oldGossipFrame, oldPanel, oldButton
+    GetQuestID, GetTitleText = oldID, oldTitle
+    QuestFlagsPVP, QuestGetAutoAccept, AcceptQuest = oldPVP, oldAuto, oldAccept
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS ordinary quest start, current offer and button readiness through acceptance and reward")
+end
+
 event("QUEST_LOG_UPDATE")
 assert(hud() == "Turn in quest", "Position and log refresh cannot award a quest")
 event("QUEST_TURNED_IN", 900001)

@@ -20,6 +20,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Quest hand-in charge | [`C_QuestLog.GetRequiredMoney(questID)`](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L595) and the [Vanilla quest money panel](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Vanilla/QuestInfo.lua#L282) | A verified positive coin charge for a ready hand-in uses the same cash balance as the reserve, outstanding fare and queued expenses. An unreadable charge or insufficient unreserved coin pauses that hand-in. Gold focus requires a visible reward greater than the verified charge. |
 | Quest completion | `QUEST_TURNED_IN` payload in `QuestLogDocumentation.lua` | Requires a matching observed acceptance occurrence. Removal, waypoint arrival and readiness leave rewards unconfirmed. |
 | Map and native destination | `C_Map.GetBestMapForUnit`, `GetPlayerMapPosition`, `GetMapInfo` and `C_QuestLog.GetNextWaypoint` | A quest log destination is guidance; topology and traversability require separate evidence. |
+| Ordinary quest pickup | `C_QuestLog.GetQuestsOnMap`, character quest flags and tags, `C_GossipInfo.GetAvailableQuests` and the current `QuestFrameAcceptButton` | A nearby exact start marker supports a visit. The open native quest details, ready Accept control and a readable free log slot support acceptance guidance. |
 | Currency and bind | `GetMoney`, `GetBindLocation` in `PlayerScriptDocumentation.lua` | Cash is observed in copper. The bind name alone cannot authorize a transport leg. |
 | Taxi offers | `C_TaxiMap.GetAllTaxiNodes`, `TAXIMAP_OPENED` and `TAXIMAP_CLOSED` in `TaxiMapDocumentation.lua`. `GetTaxiMapID` and `TaxiNodeCost` are used by the pinned Blizzard Flight Map UI. | Only the opened flight network and current node are observed. Special fares, map-layer transitions, absent nodes, and missing positions remain ineligible. Testing so far uses synthetic flight-map returns and receipts. |
 | Flight timing | Current selected native node, `UnitOnTaxi`, matching map arrival, observed fare, `GetTime` and `GetServerTime` | Completed trips provide character-local timing and fare forecasts for the same directed nodes when current endpoints qualify. Each new leg still needs a live offer. Quest completion needs separate evidence. |
@@ -258,6 +259,20 @@ confirms objective completion or a quest reward and the player remains
 near the shared point. It checks the companion again before advancing.
 Item objectives, required money, missing values and incompatible map frames
 preserve separate guidance. [Quest log interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
+
+Auto and Quest focus can use a nearby ordinary start when the client
+reports an empty quest log. The current-map position must be comparable,
+with an unambiguous start marker within 250 yards. The distance bound is a
+planning choice. The marker leads to checking the giver. It leaves quest
+progress and the travel ledger untouched. An open eligible offer in gossip
+or quest details can prompt review. An ordinary untagged detail can prompt
+acceptance once its native button is visible and enabled and the log has
+space. PvP, auto-accept and restricted observations keep the details at
+review. The button and pane changes recheck the cue. A matching accepted
+quest can carry the player's pickup pin into the current objective.
+[Start marker fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua#L27) ·
+[Current gossip rows](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua#L33) ·
+[Accept control and PvP confirmation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L622)
 
 A confirmed quest occurrence, deliberate stock target or recognized Onyxia
 preparation can anchor the ordinary-flight allowance. A passive cue leaves
@@ -766,7 +781,7 @@ disabled.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.72`, game interface 16001, data pack `forever-71346.38`.
+Package `0.1.0-alpha.73`, game interface 16001, data pack `forever-71346.39`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -802,6 +817,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Evidence | Exercised portions of the acceptance matrix | Scope |
 | --- | --- | --- |
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
+| Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
 | Packaged Lua 5.1 replay | WN-C02–C03, WN-C07, WN-Q03, WN-S01–S03 | Each manifest class starts with quiet local guidance, opens settings on request and advances after a quest receipt. The replay covers pause and reload, unreadable class reads and preservation of progress on an incompatible client build. |
 | Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
