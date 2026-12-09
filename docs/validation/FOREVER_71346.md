@@ -343,6 +343,15 @@ bag upgrade review. Current bag capacity controls the following recommendation.
 [Forever loot and capacity](https://foreverdb.net/item/933-large-rucksack) ·
 [Build-pinned unit APIs](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua)
 
+The optional Blackstone Ring goal uses the observed Princess Theradras
+source in Maraudon and the item level requirement. A matching current
+instance, difficulty and successful encounter event can update the cue to
+check loot. The acquisition stays open until a carried or equipped copy
+is readable. The last observed defeat can be retained across reload, while
+the current encounter status is checked independently for each visit.
+Drop chance and encounter time remain unknown.
+[Forever item and drop source](https://foreverdb.net/item/17713-blackstone-ring) · [Maraudon map and bosses](https://zephras.com/forever/enUS/dungeon/349/) · [Encounter record](https://wow-forever.gg/dungeons/maraudon/princess-theradras/) · [Native encounter payload](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L40)
+
 Both faction Shipping Label quests and both versions of You're Hired! are
 covered. The Alliance Special Deliveries quest uses observed writ counts and
 current turn-in readiness, including when the client credits earlier work.
@@ -410,7 +419,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.36`, game interface 16001, data pack `forever-71346.28`.
+Package `0.1.0-alpha.37`, game interface 16001, data pack `forever-71346.29`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -440,6 +449,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
+| Packaged Lua 5.1 replay | WN-A11, WN-Q07 | Blackstone Ring goal keeps pending after a verified encounter without the item. Wrong instance, encounter and difficulty, reload and a carried or equipped acquisition receipt stay independent. |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G04, WN-G06–G07 | Felcloth shortages, verified area and game mode, separate purse and stock, reservation protection, side trips and preservation of the Linen Cloth archive during rollback |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
