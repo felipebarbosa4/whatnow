@@ -119,6 +119,57 @@ local function detailsShown()
     end
 end
 
+do
+    local timers, logReads = {}, 0
+    local timerAPI, getInfo, getCounts = C_Timer, C_QuestLog.GetInfo, C_QuestLog.GetNumQuestLogEntries
+    C_Timer = { After = function(_, callback) timers[#timers + 1] = callback end }
+    C_QuestLog.GetNumQuestLogEntries = function() return 335, #quests end
+    C_QuestLog.GetInfo = function(index)
+        logReads = logReads + 1
+        if index <= #quests then return getInfo(index) end
+        return { title = "Synthetic quest log section", isHeader = true }
+    end
+    local function finishFrame(expectedReads)
+        local callbacks = timers
+        timers, logReads = {}, 0
+        for _, callback in ipairs(callbacks) do callback() end
+        assert(logReads == expectedReads, "Deferred callbacks read " .. logReads .. " quest rows, expected " .. expectedReads)
+    end
+
+    local event = boot()
+    assert(logReads == 300 and hud() == "Turn in quest")
+    for _ = 1, 200 do
+        event("QUEST_LOG_UPDATE")
+        event("BAG_UPDATE_DELAYED")
+        event("PLAYER_STOPPED_MOVING")
+    end
+    assert(#timers == 1)
+    finishFrame(300)
+
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("goal quests")
+    event("QUEST_TURNED_IN", 900001)
+    assert(#timers == 2)
+    finishFrame(300)
+    assert(hud() == "Do quest objectives" and WhatNowCharacter.prefs.goal == "quests" and not detailsShown())
+    assert(WhatNowCharacter.progress["quest:900001:1"].client)
+
+    event("QUEST_LOG_UPDATE")
+    event("PLAYER_LEAVING_WORLD")
+    event("PLAYER_ENTERING_WORLD")
+    event("BAG_UPDATE_DELAYED")
+    assert(#timers == 2)
+    finishFrame(300)
+    assert(hud() == "Do quest objectives" and WhatNowCharacter.progress["quest:900001:1"].client)
+
+    event("QUEST_LOG_UPDATE")
+    event("PLAYER_LEAVING_WORLD")
+    finishFrame(0)
+    C_Timer, C_QuestLog.GetInfo, C_QuestLog.GetNumQuestLogEntries = timerAPI, getInfo, getCounts
+    WhatNowCharacter = nil
+    print("PASS event bursts and superseded callbacks keep bounded quest reads and current progress")
+end
+
 local event = boot()
 assert(hud() == "Turn in quest")
 assert(not detailsShown() and #messages == 0)
