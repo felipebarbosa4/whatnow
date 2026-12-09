@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.25.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.26.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -30,6 +30,12 @@ When your next stop is in one of the six faction capitals, a Mage can get a
 teleport cue if the spell is learned and ready and a Rune of Teleportation is
 available in your bags. Use `/whatnow keep 17031 amount` to protect runes.
 Use `/whatnow hearth save` to keep Hearthstone for a later leg.
+
+When a current objective requires crossing between the covered zones, the
+cue can name the dock or tower. Both factions can check the Ratchet–Booty Bay
+boat. Alliance can check Menethil–Theramore, and Horde can check the Durotar
+and Tirisfal zeppelin. Confirm the vessel at the stop. Details identify the
+other end of the line and show that wait and travel time are unknown.
 
 Auto and Gear focus can highlight equipment from a supported quest you have
 accepted. Details show the observed base-stat gains and distinguish a fixed
@@ -95,7 +101,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.25.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.26.zip
 python3 tests/run_addon.py
 ```
 

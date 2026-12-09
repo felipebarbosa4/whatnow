@@ -68,6 +68,22 @@ offer and current fare within the existing allowance. A landing point can
 use the destination's own map frame when its native node ID matches the
 current offer from the observed departure. [Map frames](https://foreverwowmap.com/flight-paths/) · [Stormwind](https://metabot.gg/en/wow-forever/zones/stormwind-city) · [Westfall](https://metabot.gg/en/wow-forever/zones/westfall) · [Orgrimmar](https://metabot.gg/en/wow-forever/zones/orgrimmar) · [The Barrens](https://metabot.gg/en/wow-forever/zones/the-barrens)
 
+The three verified mainland services support a named boarding check for both
+directions. Current origin and quest destination must match their exact UI
+map IDs, and faction must be readable. A supported available return or
+offered flight still takes priority. The planner uses the stop as a place to
+check. It keeps local access, current vessel, wait and whole-trip time
+unknown and draws no dock waypoint. Ordinary map observations restore local
+guidance after crossing. A quest receipt still governs reward progression.
+
+| Service | UI maps | Path and stop records | Faction |
+| --- | --- | --- | --- |
+| Ratchet and Booty Bay | 1413 and 1434 | 241, 5047 and 5065 | Both |
+| Menethil Harbor and Theramore | 1437 and 1445 | 292, 6492 and 6505 | Alliance |
+| Durotar and Tirisfal towers | 1411 and 1420 | 302, 6747 and 6768 | Horde |
+
+[Build-pinned UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [Build-pinned path records](https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346) · [Directed boarding places](https://foreverwowmap.com/transport/) · [Forever route cross-check](https://gryphonatlas.com/forever/map)
+
 Auto can recommend the observed ready return for the current destination
 even when another quest is closer to that bind. An explicit save choice
 continues to reserve it. The return and flight branches require supported
@@ -299,7 +315,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.25`, game interface 16001, data pack `forever-71346.20`.
+Package `0.1.0-alpha.26`, game interface 16001, data pack `forever-71346.21`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -329,6 +345,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
+| Packaged Lua 5.1 replay | WN-T02–T03, WN-T11, WN-T15 | Six exact cross-map boat and zeppelin checks, faction and current scope, unknown timing, actual arrival, and no inferred boarding or reward |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |

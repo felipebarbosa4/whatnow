@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.20",
-  "predecessor": "forever-71346.19",
+  "revision": "forever-71346.21",
+  "predecessor": "forever-71346.20",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -44,6 +44,32 @@
     {"faction": "Horde", "fromMap": 1413, "fromNode": "Crossroads, The Barrens",
       "toMap": 1454, "toNode": "Orgrimmar, Durotar",
       "source": "https://metabot.gg/en/wow-forever/zones/the-barrens"}
+  ],
+  "transportRoutes": [
+    {"mode": "boat", "faction": "Neutral", "path": 241,
+      "fromMap": 1413, "fromStop": "Ratchet docks", "fromPathNode": 5047,
+      "toMap": 1434, "toStop": "Booty Bay docks", "toPathNode": 5065,
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "boat", "faction": "Neutral", "path": 241,
+      "fromMap": 1434, "fromStop": "Booty Bay docks", "fromPathNode": 5065,
+      "toMap": 1413, "toStop": "Ratchet docks", "toPathNode": 5047,
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "boat", "faction": "Alliance", "path": 292,
+      "fromMap": 1437, "fromStop": "Menethil Harbor", "fromPathNode": 6492,
+      "toMap": 1445, "toStop": "Theramore docks", "toPathNode": 6505,
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "boat", "faction": "Alliance", "path": 292,
+      "fromMap": 1445, "fromStop": "Theramore docks", "fromPathNode": 6505,
+      "toMap": 1437, "toStop": "Menethil Harbor", "toPathNode": 6492,
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "zeppelin", "faction": "Horde", "path": 302,
+      "fromMap": 1411, "fromStop": "Durotar zeppelin tower", "fromPathNode": 6747,
+      "toMap": 1420, "toStop": "Tirisfal zeppelin tower", "toPathNode": 6768,
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "zeppelin", "faction": "Horde", "path": 302,
+      "fromMap": 1420, "fromStop": "Tirisfal zeppelin tower", "fromPathNode": 6768,
+      "toMap": 1411, "toStop": "Durotar zeppelin tower", "toPathNode": 6747,
+      "source": "https://foreverwowmap.com/transport/"}
   ],
   "questChains": [
     {
@@ -290,6 +316,7 @@
     ]
   },
   "coverage": [
+    "boat and zeppelin boarding checks in six directions with named stops and unknown service timing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
     "In Demand entry preparation for Upper Blackrock Spire, Scholomance and Dire Maul North and West",
@@ -310,6 +337,24 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 transport path 241 nodes 5047 and 5065, path 292 nodes 6492 and 6505, and path 302 nodes 6747 and 6768",
+      "reuse": "Client path and stop identifiers and continent facts. No copied geometry or timing claims."
+    },
+    {
+      "url": "https://foreverwowmap.com/transport/",
+      "reviewed": "2026-12-09",
+      "scope": "Separate boarding references for Ratchet and Booty Bay, Menethil and Theramore, and the Durotar and Tirisfal towers with faction applicability",
+      "reuse": "Route, place and faction facts only. No coordinates, site assets or addon implementation reused."
+    },
+    {
+      "url": "https://gryphonatlas.com/forever/map",
+      "reviewed": "2026-12-09",
+      "scope": "Forever snapshot 71139 cross-check of two stops and factions on each of the three mainland services",
+      "reuse": "Route facts only. No map artwork, geometry or code reused."
+    },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L790",
       "reviewed": "2026-12-09",
@@ -385,8 +430,8 @@
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Exact Forever 71346 UI map records for six capital destinations and the Barrens conversation scope",
-      "reuse": "Map identifiers and city names only. Landing coordinates are not asserted."
+      "scope": "Exact Forever 71346 UI map records for six capitals, the Barrens conversation, and the six boat and zeppelin zone maps",
+      "reuse": "Map identifiers and place names only. Landing coordinates are not asserted."
     },
     {
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
