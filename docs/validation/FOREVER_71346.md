@@ -119,9 +119,23 @@ are separate inputs. WhatNow retires incomplete attempts after two minutes
 and discards observations on cancellation, a different transfer destination
 or reload. The comparison only covers the currently proposed destination. A
 paid flight needs a clearly shorter matched range to displace an otherwise
-usable free return when both fit the current limit. Later itinerary work and
-return-leg timing remain separate.
+usable free return when both fit the current limit.
 [Build-pinned item spell](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L970) · [Player spellcast events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L4817)
+
+An explicit finish request uses the active finite goal's native receipt
+before guiding to the confirmed bind or an outdoor point the player marked.
+Arrival needs a current matching map frame and a position within 30 yards.
+Marking the goal done manually leaves the finish pending. A deliberate early
+return preserves the original goal and the flight ledger.
+
+When a single ready hand-in provides the final location, the prospective
+travel cap includes zero extra travel for a finish near that hand-in, or
+the upper measured Hearthstone duration from that map plus the currently
+observed cooldown. The forecast gives no credit for time that might elapse
+during the activity. The return makes a fresh readiness check. Unreadable
+or incompatible positions, timings and cooldowns leave combined time
+unknown. Arbitrary multi-leg comparisons and dungeon entrances are separate
+coverage.
 
 Two accepted quests can share a stop when their current phase and native
 waypoint agree. The planner keeps the selected action and groups a comparable
@@ -348,7 +362,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.30`, game interface 16001, data pack `forever-71346.24`.
+Package `0.1.0-alpha.31`, game interface 16001, data pack `forever-71346.24`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -382,6 +396,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |
 | Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T11 | Confirmed selection, fare and arrival produce recent directed flight timings. Insufficient or stale observations, farther destinations and wrong landings preserve uncertainty or withhold the cue. |
 | Packaged Lua 5.1 replay | WN-T08 and WN-T11 | A successful matched Hearthstone and bound arrival produce a trip observation. Repeated scoped taxi and return times compare the same current destination. Overlap, time, cash and the explicit return reservation affect the decision. |
+| Packaged Lua 5.1 replay | WN-P05 and WN-T16 | An explicit finish waits for game-confirmed goal progress, accounts for a verified return and remaining cooldown under a travel cap, and confirms arrival independently. Reload, changed game mode, early return, cancellation and the original flight ledger are exercised. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |

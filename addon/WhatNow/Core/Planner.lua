@@ -60,19 +60,25 @@ local function resumeAtQuestStop(previous, state, snapshot, candidates)
     if finished then return nextKey end
 end
 
-function Planner.plan(state, snapshot, candidates, previous)
+function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     local plan = { revision = snapshot.revision, reservations = {}, queue = {} }
     plan.status = blocked(state, snapshot)
     if plan.status then return plan end
+    if app.Finish.completed(state) then
+        plan.status = status("Session complete", "You reached your chosen finish. Choose a new goal or use /whatnow finish auto to resume.")
+        return plan
+    end
     local eligible = {}
     local preference = state.prefs.goal
     local companion = resumeAtQuestStop(previous, state, snapshot, candidates)
     local function tier(step)
-        if step.key == state.pinned then return 0 end
-        if step.key == companion and (not preference or preference == step.goal) then return 1 end
-        if preference and preference == step.goal then return 2 end
-        if step.key == state.current and not step.fallback then return 3 end
-        return 4
+        if step.finish then return 0 end
+        if step.key == state.pinned then return 1 end
+        if pendingFinish and step.flightIntent == pendingFinish then return 2 end
+        if step.key == companion and (not preference or preference == step.goal) then return 3 end
+        if preference and preference == step.goal then return 4 end
+        if step.key == state.current and not step.fallback then return 5 end
+        return 6
     end
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
@@ -93,6 +99,7 @@ function Planner.plan(state, snapshot, candidates, previous)
         if not used[step.key] and reserve(snapshot, plan.reservations, step.costs) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
+            if step.finish or (pendingFinish and step.flightIntent == pendingFinish) then break end
             if #plan.queue == 2 then
                 nextIndex = index
                 break

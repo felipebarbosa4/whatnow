@@ -143,13 +143,14 @@ function Timing.flightEstimate(state, snapshot, origin, landing)
     return estimate(state.flightSamples, snapshot, function(sample) return sample.origin == origin and sample.landing == landing end)
 end
 
-function Timing.hearthEstimate(state, snapshot, home)
+function Timing.hearthEstimate(state, snapshot, home, originMap)
     if type(state.hearthSamples) ~= "table" then return end
     local position = E.value(snapshot, "position")
+    originMap = originMap or (position and position.map)
     local spell = app.Forever.hearthSpell()
-    if not spell or not position then return end
+    if not spell or not originMap then return end
     return estimate(state.hearthSamples, snapshot, function(sample)
-        if sample.origin ~= position.map or sample.spell ~= spell or sample.bind ~= home.bind
+        if sample.origin ~= originMap or sample.spell ~= spell or sample.bind ~= home.bind
             or type(sample.point) ~= "table" then return false end
         local distance = app.Routes.distance(home.point, sample.point)
         return distance and distance <= app.Routes.arrivalRange

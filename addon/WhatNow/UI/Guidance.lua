@@ -124,15 +124,15 @@ function Guidance.create(dispatch, prefs)
         heading:SetText(settings and "Settings" or (step.title or step.label))
         if settings then
             body:SetText(
-                "Auto uses current game data. Shift-drag to move.\n"
-                .. "/whatnow goal auto|quests|unlocks|dungeons|reputation\n"
+                "/whatnow goal auto|quests|unlocks|dungeons|reputation\n"
                 .. "/whatnow goal professions|gear|gold\n"
                 .. "/whatnow owner auto|whatnow|other\n"
-                .. "/whatnow scale 0.8–1.6\n"
+                .. "/whatnow scale 0.8–1.6. Shift-drag to move.\n"
                 .. "/whatnow resume on|off\n"
                 .. "/whatnow flightbudget copper|auto\n"
                 .. "/whatnow reserve copper\n"
                 .. "/whatnow hearth save|auto\n"
+                .. "/whatnow finish bind|here|now|auto\n"
                 .. "/whatnow group ready|access|solo\n"
                 .. "/whatnow role auto|tank|healer|damage\n"
                 .. "/whatnow craft recipe amount\n"
@@ -144,6 +144,7 @@ function Guidance.create(dispatch, prefs)
             local text = step.reason
             if step.evidence then text = text .. "\n\nEvidence  " .. step.evidence end
             if plan.linenComparison then text = text .. "\n\n" .. plan.linenComparison end
+            if plan.finishNote then text = text .. "\n\n" .. plan.finishNote end
             if plan.next then
                 text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)
                 if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
@@ -154,8 +155,8 @@ function Guidance.create(dispatch, prefs)
         controls.pause:SetText(state and state.prefs.paused and "Resume" or "Pause")
         controls.pin:SetText(state and plan.current and state.pinned == step.key and "Unpin" or "Pin")
         setEnabled(controls.pause, state ~= nil)
-        setEnabled(controls.pin, plan.current ~= nil)
-        setEnabled(controls.later, plan.current ~= nil)
+        setEnabled(controls.pin, plan.current and not plan.current.finish)
+        setEnabled(controls.later, plan.current and not plan.current.finish)
         setEnabled(controls.done, plan.current and plan.current.manual)
         setEnabled(controls.undo, state and state.lastManual ~= nil)
     end

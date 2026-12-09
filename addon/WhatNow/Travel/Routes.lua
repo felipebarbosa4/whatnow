@@ -190,7 +190,9 @@ function Routes.guidance(state, plan, snapshot, home)
     local atHomeGoal = home and home.bind == E.value(snapshot, "bind")
         and Routes.distance(home.point, step.point)
     local cap = prefs.sessionSeconds
-    local canReturn = returnLabel and atHomeGoal and position and not prefs.saveHearth
+    local lacksReturnTime = cap and plan.finishTravelPending and plan.returnSeconds == nil
+    if cap and plan.returnSeconds then cap = cap - plan.returnSeconds end
+    local canReturn = returnLabel and atHomeGoal and position and not (prefs.saveHearth or plan.reserveHearth)
     local flightEstimate = taxi and app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, taxi.id)
     local hearthEstimate = canReturn and returnLabel == "Use Hearthstone" and app.Timing.hearthEstimate(state, snapshot, home)
     local flightSeconds = travelSeconds(flightEstimate, taxi and Routes.distance(taxi.point, step.point))
@@ -212,7 +214,7 @@ function Routes.guidance(state, plan, snapshot, home)
     if teleport and teleport.runes >= reservedRunes + mage.reagentCount then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "teleport", fare = 0 }
     end
-    local route = Routes.find(edges, "here", "goal", {
+    local route = not lacksReturnTime and Routes.find(edges, "here", "goal", {
         cash = cash, saveHearth = prefs.saveHearth, seconds = cap,
     })
     if route and route.edges[1].mode == "hearth" then
@@ -247,7 +249,8 @@ function Routes.guidance(state, plan, snapshot, home)
             .. timingDetails(hearthEstimate, hearthSeconds, cap, "Hearthstone trip", "Hearthstone trips")
             .. "\nTravel conditions can change. Time beyond the landing is unknown."
     end
-    if position and atHomeGoal and not returnLabel and not prefs.saveHearth and not cap
+    local waitingForReturn = (not cap and not returnLabel) or (step.finish and cap and not route)
+    if position and atHomeGoal and waitingForReturn and not (prefs.saveHearth or plan.reserveHearth)
         and hearth and hearth.recheckAt then
         plan.hearthRecheckAt = hearth.recheckAt
         step.reason = step.reason .. "\n\nYour Hearthstone is on cooldown. The game must confirm when it can be used."
