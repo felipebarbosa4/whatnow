@@ -227,7 +227,7 @@ print("PASS exact map frames and bounded travel alternatives")
 state = app.State.open(nil)
 state.prefs.cashReserve = 100
 fresh.facts.cash = E.observed(1100, "fixture", fresh.revision)
-local budget = Budget.open(state, {key = "goal1"}, fresh, 100)
+local budget = Budget.open(state, "goal1", fresh, 100)
 assert(budget.allowance == 90 and budget.spent == 0)
 assert(Budget.canReserve(budget, state.prefs, 80, 1100, 100))
 assert(not Budget.canReserve(budget, state.prefs, 80, 150, 0))
@@ -240,10 +240,10 @@ Budget.observe(budget, true, nil, 1020, true)
 assert(budget.spent == 80)
 Budget.observe(budget, false, point(3, 0.3), 1020, true)
 assert(budget.lastArrival == "different or unreadable destination" and not budget.pending)
-assert(Budget.open(state, {key = "substitution"}, fresh, 0) == budget)
+assert(Budget.open(state, "substitution", fresh, 0) == budget)
 assert(not Budget.canReserve(budget, state.prefs, 15, 1000, 0))
 app.State.record(state, "goal1", "client")
-local renewed = Budget.open(state, {key = "goal2"}, fresh, 0)
+local renewed = Budget.open(state, "goal2", fresh, 0)
 assert(renewed.spent == 0 and renewed.totalSpent == 80 and renewed.allowance == 100)
 Budget.replace(state, 45)
 assert(renewed.allowance == 45 and renewed.totalSpent == 80)
@@ -510,6 +510,7 @@ do
     assert(options()[1].label == "Gain levels")
     level = 50
     assert(options()[1].label == "Read quest item")
+    assert(options()[1].flightIntent == "quest-chain:onyxia-alliance")
     visibleOffer = true
     assert(options({questDetail = true})[1].label == "Accept quest")
     local actualCount = C_QuestLog.GetNumQuestLogEntries
@@ -552,8 +553,9 @@ do
     history[6502], history[4182] = true, false
     assert(options()[1].label == "Check inventory" and not options()[1].point)
     inventory[16309] = 1
-    assert(#options() == 0)
+    assert(#options() == 0 and state.progress["quest-chain:onyxia-alliance"].client)
     inventory[16309], history[6502] = 0, nil
+    assert(options()[1].label == "Check inventory")
     print("PASS exclusive attunement variants, escort readiness and final item evidence")
 
     faction, level = "Horde", 54
@@ -589,6 +591,7 @@ do
     inventory[11446], WhatNowCharacter = 1, nil
     event = boot()
     assert(hud() == "Read quest item" and not detailsShown())
+    assert(WhatNowCharacter.flight.intent == "quest-chain:onyxia-alliance")
     SlashCmdList.WHATNOW("goal unlocks")
     assert(WhatNowCharacter.prefs.goal == "unlocks")
     visibleOffer = true
@@ -605,6 +608,7 @@ do
     event("QUEST_TURNED_IN", 4264, 1, 0)
     assert(hud() == "Check quest pickup" and WhatNowCharacter.current == "pickup:4282")
     assert(WhatNowCharacter.progress["quest:4264:1"].client)
+    assert(WhatNowCharacter.flight.intent == "quest-chain:onyxia-alliance")
     history[4282], history[4322] = true, false
     offers = {{questID = 4322, title = "Synthetic escort"}}
     event("GOSSIP_SHOW")
@@ -826,4 +830,46 @@ do
     SlashCmdList.WHATNOW("farm stop")
     assert(#WhatNowCharacter.samples == 1)
     print("PASS one-cue farming, duplicate start protection and interrupted sample rejection")
+end
+
+do
+    local B, R = app.Budget, app.Routes
+    local journey = app.State.open(nil)
+    local snapshot = {revision = 51, facts = {cash = E.observed(1000, "fixture", 51)}}
+    R.guidance(journey, {current = {key = "comparison:4238"}, reservations = {}}, snapshot)
+    assert(journey.flight == nil)
+
+    local chain = "quest-chain:onyxia-alliance"
+    local firstQuest, nextQuest = "quest:4182:4", "quest:900030:5"
+    local pending = {fare = 15, cashBefore = 150, point = point(90034, 0.5), departed = true, paid = true}
+    journey.flight = {intent = "pickup:4182", allowance = 40, spent = 30, totalSpent = 85, pending = pending}
+    journey = app.State.open(journey)
+    assert(B.open(journey, chain, snapshot, 0).intent == "pickup:4182" and journey.flight.pending == pending)
+    B.observe(journey.flight, false, pending.point, 135, false)
+    assert(journey.flight.pending == nil and journey.flight.spent == 30)
+    assert(B.open(journey, chain, snapshot, 0).intent == chain and journey.flight.allowance == 40)
+    app.State.record(journey, firstQuest, "client")
+    assert(B.open(journey, nextQuest, snapshot, 0).intent == chain and journey.flight.spent == 30)
+    app.State.record(journey, chain, "manual")
+    assert(B.open(journey, nextQuest, snapshot, 0).intent == chain)
+    app.State.record(journey, chain, "client")
+    local finished = app.State.open(nil)
+    app.State.record(finished, chain, "client")
+    assert(B.open(finished, chain, snapshot, 0) == nil)
+    R.guidance(journey, {current = {key = "item:16309"}, reservations = {}}, snapshot)
+    assert(journey.flight.intent == chain and journey.flight.spent == 30)
+    B.open(journey, nextQuest, snapshot, 100)
+    assert(journey.flight.intent == nextQuest and journey.flight.spent == 0
+        and journey.flight.allowance == 90 and journey.flight.totalSpent == 85)
+
+    journey.flight = {intent = "history:onyxia-alliance:7", allowance = 50, spent = 15, totalSpent = 90}
+    journey.progress[chain] = nil
+    assert(B.open(journey, nextQuest, snapshot, 0).intent == chain and journey.flight.spent == 15)
+    journey.flight = {intent = "craft-option:4238", allowance = 20, spent = 10, totalSpent = 95}
+    local stock = "stock:32"
+    assert(B.open(journey, stock, snapshot, 0).intent == stock and journey.flight.allowance == 20)
+    assert(journey.flight.spent == 10 and journey.flight.totalSpent == 95)
+    app.State.record(journey, stock, "client")
+    assert(B.open(journey, nextQuest, snapshot, 0).intent == nextQuest and journey.flight.totalSpent == 95)
+    print("PASS passive flight budget gates and migration of completed, unresolved and pending intents")
 end

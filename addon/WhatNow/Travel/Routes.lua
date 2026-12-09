@@ -89,9 +89,8 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         return
     end
-    if step.fallback and not step.point then return end
     local protected = plan.reservations.cash or 0
-    budget = app.Budget.open(state, step, snapshot, protected)
+    budget = app.Budget.open(state, step.flightIntent, snapshot, protected)
     if not step.point then return end
     local position = E.value(snapshot, "position")
     local distance = Routes.distance(position, step.point)

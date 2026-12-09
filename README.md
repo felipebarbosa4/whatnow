@@ -2,7 +2,9 @@
 
 An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
 
-The candidate starts from your Forever quest log and uses current game evidence for guidance. Its initial content covers the Hyjal mail chain, a scoped weekly dungeon case, native destinations and flight offers, observed Hearthstone state, a small recipe and bag set, and local gold measurements. See the [installation guide](docs/INSTALL.md) and [build-specific evidence](docs/validation/FOREVER_71346.md).
+The candidate uses current game evidence to guide accepted quests, both Onyxia preparation chains, the Hyjal mail chain and Titan Relics preparation. It reads locally offered flights, Hearthstone readiness, active talent loadouts and Shaman Astral Recall. Its profession, bag and gold guidance covers a small recipe set and local linen sources for both factions.
+
+Download a candidate for WoW: Forever 1.60.1 build 71346 and check its current coverage before installing. [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [Installation](docs/INSTALL.md) · [Build evidence](docs/validation/FOREVER_71346.md)
 
 [Roadmap / Epic #2](https://github.com/felipebarbosa4/whatnow/issues/2) · [Issues](https://github.com/felipebarbosa4/whatnow/issues) · [Contributing](CONTRIBUTING.md) · [Development workflow](docs/ISSUE_TRACKING.md)
 
@@ -66,7 +68,7 @@ Counts describe the initial catalog, not verified quests or production-ready rou
 
 Game facts, product design decisions and character observations have separate evidence. Unknown values stay unknown. A different WoW variant, an old guide or a missing observation cannot establish current Forever eligibility. Market prices, coordinates, resets and completion must have the right scope and freshness before they can drive a recommendation.
 
-The canonical inputs are `catalog/seed.json` and `catalog/schema.sql`. Generated databases are build artifacts. Source changes are reviewed in Issues and PRs; user progress and personal observations never belong in this repository.
+The authoring database uses `catalog/seed.json` and `catalog/schema.sql`. The installable addon compiles the reviewed runtime pack from `catalog/runtime.json`. Source changes are reviewed in Issues and PRs. User progress and personal observations stay on the player's machine.
 
 ## Repository map
 
