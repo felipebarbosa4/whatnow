@@ -119,6 +119,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     end
     local eligible, nearby, deadlines = {}, {}, {}
     local preference = state.prefs.goal
+    local itemGoal, itemProfile = app.Gear.lootGoal(state)
+    local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
     local limited = state.prefs.sessionSeconds ~= nil
     local position = Evidence.value(snapshot, "position")
     local waitingHandIn = app.Finish.waitingHandIn(state, pendingFinish)
@@ -147,7 +149,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
-        if (finishing or servesGoal(step, preference)) and Planner.servesContent(step, state.prefs.content)
+        local matchesTarget = not lootTarget or step.lootTarget == lootTarget
+        if (finishing or (matchesTarget and servesGoal(step, preference))) and Planner.servesContent(step, state.prefs.content)
             and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
@@ -214,6 +217,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
             local work = deferred.sessionWork
             plan.status = status("Check " .. work .. " time", "Time for " .. deferred.title
                 .. " is unconfirmed. Allow for preparation, the activity and any travel or return before starting.")
+            plan.status.lootPath = deferred.lootPath
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference then

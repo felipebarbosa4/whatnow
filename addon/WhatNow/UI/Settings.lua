@@ -72,9 +72,9 @@ end
 local function availableForGroup(_, plan, snapshot, option)
     if option == "solo" then return true end
     local step = plan.current
-    return step and step.quest and (E.value(snapshot, "groupSize") or 0) > 1
-        and step.groupConfirmation ~= false
-        and (option ~= "access" or step.entranceTarget ~= nil)
+    if not step or (E.value(snapshot, "groupSize") or 0) <= 1 then return false end
+    if option == "access" and step.groupAccessKey then return true end
+    return step.quest and step.groupConfirmation ~= false and (option ~= "access" or step.entranceTarget ~= nil)
 end
 
 function Settings.create(parent, dispatch, makeButton)
@@ -96,10 +96,10 @@ function Settings.create(parent, dispatch, makeButton)
         controls[name] = { frame = frame, offset = 3, groups = {}, fields = {} }
     end
 
-    local function choices(page, title, command, options, read, available)
+    local function choices(page, title, command, options, read, available, columns)
         local label = line(page, title, 19, "GameFontNormal")
         local group = { title = title, command = command, read = read, available = available,
-            label = label, buttons = {}, offset = page.offset, columns = math.min(3, #options) }
+            label = label, buttons = {}, offset = page.offset, columns = math.min(columns or 3, #options) }
         for _, option in ipairs(options) do
             local value = option[2]
             local button = makeButton(page.frame, option[1], 84, function() dispatch(command, value) end)
@@ -170,6 +170,15 @@ function Settings.create(parent, dispatch, makeButton)
     choices(goals, "Content", "content", { { "Both", "both" }, { "PvE", "pve" }, { "PvP", "pvp" } },
         preference("content", "both"))
     local contentDescription = line(goals, "", 45, "GameFontHighlightSmall")
+    local dungeonGear = app.Pack.dungeonGear
+    local itemChoices = { { "None", "clear" }, { dungeonGear.name, tostring(dungeonGear.item) } }
+    for _, profile in ipairs(dungeonGear.accessTargets or {}) do
+        itemChoices[#itemChoices + 1] = { profile.name, tostring(profile.item) }
+    end
+    choices(goals, "Gear target", "seek", itemChoices, function(state)
+        local target = state.prefs.goal == "gear" and not state.prefs.compareItem and state.gearLoot
+        return target and tostring(target.item) or "clear"
+    end, nil, 2)
     choices(goals, "Profession", "profession",
         { { "Any", "auto" }, { "Tailoring", "tailoring" }, { "First Aid", "firstaid" },
             { "Alchemy", "alchemy" }, { "Cooking", "cooking" } },

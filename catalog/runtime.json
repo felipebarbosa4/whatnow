@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.47",
-  "predecessor": "forever-71346.46",
+  "revision": "forever-71346.48",
+  "predecessor": "forever-71346.47",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -581,7 +581,17 @@
     "instance": "Maraudon", "map": 349, "boss": "Princess Theradras", "encounter": 429,
     "source": "https://foreverdb.net/item/17713-blackstone-ring",
     "mapSource": "https://zephras.com/forever/enUS/dungeon/349/",
-    "encounterSource": "https://wow-forever.gg/dungeons/maraudon/princess-theradras/"
+    "encounterSource": "https://wow-forever.gg/dungeons/maraudon/princess-theradras/",
+    "accessTargets": [
+      {"item": 16674, "name": "Beaststalker's Tunic", "minimumLevel": 58, "class": "HUNTER", "slot": "INVTYPE_CHEST",
+        "accessItem": 12344, "instance": "Upper Blackrock Spire", "map": 229, "dungeonID": 43,
+        "boss": "General Drakkisath", "creature": 10363, "encounter": 3069,
+        "source": "https://db.icy-veins.com/wow-forever/items/16674",
+        "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
+        "wingSource": "https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346",
+        "encounterSource": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346",
+        "creatureSource": "https://db.icy-veins.com/wow-forever/npcs/10363"}
+    ]
   },
   "bagOptions": [
     {"item": 260307, "slots": 18, "quest": 93269, "name": "Hyjal Postal Satchel",
@@ -657,6 +667,7 @@
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
+    "Beaststalker's Tunic acquisition from General Drakkisath with Seal of Ascension access and separate defeat, possession and equipment evidence",
     "quest cash, local wallet movement and separate measured vendor outcomes",
     "open auction seller invoice, exact commission and deposit treatment, and scoped mailbox collection guidance",
     "four faction-scoped Linen Cloth sources and scoped comparisons of repeated cloth and purse observations",
@@ -1174,7 +1185,7 @@
     {
       "url": "https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Build 71346 Dire Maul East listing 33, separate West and North IDs, and level tuning link",
+      "scope": "Build 71346 Dire Maul East listing 33, separate West and North IDs and level tuning link, plus Upper Spire 43 and Lower Spire 31",
       "reuse": "Dungeon identifier, wing name and level linkage facts only."
     },
     {
@@ -1198,7 +1209,7 @@
     {
       "url": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 game-map and instance types for Barrow Deeps, Hyjal Summit, Onyxia's Lair, Blackmaw Hold and the shared Dire Maul party map",
+      "scope": "Forever 71346 map and instance types for Barrow Deeps, Hyjal Summit, Onyxia's Lair, Blackmaw Hold, and the shared Dire Maul and Blackrock Spire party maps",
       "reuse": "Instance names, identifiers and types only."
     },
     {
@@ -1680,6 +1691,24 @@
       "reviewed": "2026-12-09",
       "scope": "Build 71346 shared client reads queue and confirmation status per battlefield slot",
       "reuse": "Public interface signatures and readable status values only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/16674",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Beaststalker's Tunic identity, chest slot, level requirement, set and confirmed General Drakkisath drop source",
+      "reuse": "Individual item and source facts only. Drop probability is excluded."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/10363",
+      "reviewed": "2026-12-09",
+      "scope": "Forever General Drakkisath creature identity and Beaststalker's Tunic loot association",
+      "reuse": "Individual creature and item association only. No drop estimates."
+    },
+    {
+      "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 General Drakkisath encounter 3069 on Blackrock Spire map 229",
+      "reuse": "Encounter identifier and map binding only."
     }
   ]
 }

@@ -9486,6 +9486,121 @@ do
 end
 
 do
+    local oldState, oldQuests, oldLog, oldClass = WhatNowCharacter, quests, C_QuestLog, class
+    local oldGossip, oldFrame, oldFaction = C_GossipInfo, GossipFrame, UnitFactionGroup
+    local getLevel, getInstance, isInside, getGroup = UnitLevel, GetInstanceInfo, IsInInstance, GetNumGroupMembers
+    local getItemCount, getSlot, getLink = C_Item.GetItemCount, GetInventorySlotInfo, GetInventoryItemLink
+    local getServer, getGUID, isDead = GetServerTime, UnitGUID, UnitIsDeadOrGhost
+    local instance, wing, party, count = nil, nil, 0, 0
+    local wornKey, wornChest, targetGUID, targetDead
+    local seal, quest, tunic, encounter = 12344, 4742, 16674, 3069
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function() return false end,
+        IsQuestFlaggedCompleted = function() return false end,
+    }, { __index = oldLog })
+    C_GossipInfo = { GetAvailableQuests = function() return {{ questID = quest, title = "Synthetic key offer" }} end }
+    GossipFrame = { IsVisible = function() return true end }
+    UnitFactionGroup = function() return "Alliance" end
+    UnitLevel = function() return 59 end
+    GetNumGroupMembers = function() return party end
+    GetServerTime = function() return 1800000000 end
+    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+    GetInstanceInfo = function() return "Synthetic Spire", "party", 1, "", 10, 0, false, instance, 10, wing end
+    UnitGUID = function(unit) if unit == "target" then return targetGUID end end
+    UnitIsDeadOrGhost = function(unit) if unit == "target" then return targetDead end return false end
+    C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+        assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+        if id == tunic then return count end
+        return 0
+    end
+    GetInventorySlotInfo = function(slot)
+        if slot == "Finger1Slot" then return 12 end
+        if slot == "ChestSlot" then return 5 end
+        return 0
+    end
+    GetInventoryItemLink = function(_, index)
+        if index == 12 then return wornKey end
+        if index == 5 then return wornChest end
+    end
+    local function detailContains(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+    end
+
+    class, quests, WhatNowCharacter = "HUNTER", {}, nil
+    local event = boot()
+    SlashCmdList.WHATNOW("settings")
+    local button
+    for _, control in ipairs(frames) do
+        if control.command == "seek" and control.value == "16674" then button = control end
+    end
+    assert(button and button.enabled, "The reviewed Hunter target must be selectable in Goals")
+    button.scripts.OnClick(button)
+    local key = WhatNowCharacter.gearLoot.key
+    assert(hud() == "Check quest pickup")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Seal of Ascension > Upper Blackrock Spire > General Drakkisath > Beaststalker's Tunic"))
+    assert(detailContains("Gemstone of Spirestone  0/1"))
+    SlashCmdList.WHATNOW("details")
+    event("GOSSIP_SHOW")
+    assert(hud() == "Accept quest" and namedFrame("WhatNowObjectiveIcon").target.item == seal and not detailsShown())
+    class = "MAGE"
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Check item class")
+    class, party = "HUNTER", 3
+    event("GROUP_ROSTER_UPDATE")
+    SlashCmdList.WHATNOW("group access")
+    assert(hud() == "Prepare dungeon" and not WhatNowCharacter.progress["quest-chain:seal-of-ascension"])
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Accept quest", "A roster change rechecks group access")
+    wornKey = "|Hitem:12344:0|h[Synthetic worn seal]|h"
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Prepare dungeon", "Wearing the key avoids repeating the own-key chain")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check dungeon time")
+    SlashCmdList.WHATNOW("session auto")
+
+    instance, wing = 229, 31
+    event("ZONE_CHANGED_NEW_AREA")
+    event("ENCOUNTER_END", encounter, "Synthetic wrong wing", 1, 10, 1)
+    assert(hud() == "Prepare dungeon" and not WhatNowCharacter.gearLoot.encounterSeen)
+    wing = nil
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check dungeon wing")
+    wornKey, wing = nil, 43
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find dungeon boss", "Confirmed Upper Spire access can replace a carried key")
+    event("ENCOUNTER_END", 280, "Synthetic legacy encounter", 1, 10, 1)
+    event("ENCOUNTER_END", encounter, "Synthetic wrong difficulty", 2, 10, 1)
+    assert(hud() == "Find dungeon boss" and not WhatNowCharacter.gearLoot.encounterSeen)
+    event("ENCOUNTER_END", encounter, "Synthetic Drakkisath defeat", 1, 10, 1)
+    assert(hud() == "Check loot" and WhatNowCharacter.gearLoot.encounterSeen and not WhatNowCharacter.progress[key])
+    event = boot()
+    assert(hud() == "Check encounter" and WhatNowCharacter.gearLoot.key == key and not detailsShown())
+    wing, targetGUID, targetDead = nil, "Creature-0-0-229-0-10363-0000000000", true
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Check loot" and not WhatNowCharacter.progress[key])
+    count = 1
+    event("BAG_UPDATE_DELAYED")
+    local receipt = WhatNowCharacter.progress[key]
+    assert(hud() == "Compare chest gear" and receipt.client and not WhatNowCharacter.progress[key .. ":equip"])
+    count = secret
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check carried gear" and WhatNowCharacter.progress[key] == receipt)
+    wornChest = "|Hitem:16674:0|h[Synthetic worn tunic]|h"
+    event("PLAYER_EQUIPMENT_CHANGED", 5)
+    assert(WhatNowCharacter.progress[key .. ":equip"].client and WhatNowCharacter.progress[key] == receipt)
+
+    WhatNowCharacter, quests, C_QuestLog, class = oldState, oldQuests, oldLog, oldClass
+    C_GossipInfo, GossipFrame, UnitFactionGroup = oldGossip, oldFrame, oldFaction
+    UnitLevel, GetInstanceInfo, IsInInstance, GetNumGroupMembers = getLevel, getInstance, isInside, getGroup
+    C_Item.GetItemCount, GetInventorySlotInfo, GetInventoryItemLink = getItemCount, getSlot, getLink
+    GetServerTime, UnitGUID, UnitIsDeadOrGhost = getServer, getGUID, isDead
+    print("PASS access target follows the Seal, verifies the exact wing and separates defeat, loot and equipment")
+end
+
+do
     local itemAPI, containerAPI, merchantAPI = C_Item, C_Container, C_MerchantFrame
     local bagIndices, itemLocation = Enum.BagIndex, ItemLocation
     local merchantCount, merchantLink, merchantAffordable = GetMerchantNumItems, GetMerchantItemLink, CanAffordMerchantItem
@@ -10268,7 +10383,8 @@ if arg[2] then
     upgraded.felclothSamples = {{map = 1447, seconds = 120, purseDelta = 10, felclothDelta = 1,
         site = "farm:felcloth:legashi", mode = 123, faction = "Horde", build = 71346,
         observedAt = 1796600000, level = 60, cashIn = 10, cashOut = 0}}
-    upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
+    upgraded.gearLoot = { item = 16674, key = "loot:1", encounterSeen = true }
+    upgraded.progress["loot:1"] = { client = true }
     upgraded.vendorGearItem = 900501
     upgraded.craft = { id = 2402, output = 2584, target = 1, key = "stock:100", gear = true }
     upgraded.currentHandIn = { key = "quest:900004:4", id = 900004, build = 71346, mode = 999 }
@@ -10293,7 +10409,7 @@ if arg[2] then
     assert(restored.samples[1].subzone == "Jangolode Mine" and restored.samples[1].purseDelta == 12)
     assert(restored.felclothSamples[1].felclothDelta == 1 and restored.felclothSamples[1].purseDelta == 10)
     assert(restored.felclothSamples[1].level == 60 and restored.felclothSamples[1].observedAt == 1796600000)
-    assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
+    assert(restored.gearLoot.item == 16674 and restored.gearLoot.encounterSeen and restored.progress["loot:1"].client)
     assert(restored.vendorGearItem == 900501)
     assert(restored.craft.id == 2402 and restored.craft.output == 2584 and restored.craft.target == 1 and restored.craft.gear)
     assert(restored.currentHandIn.key == "quest:900004:4" and restored.currentHandIn.mode == 999)
@@ -10312,7 +10428,8 @@ if arg[2] then
     assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
     assert(WhatNowCharacter.samples[1].subzone == "Jangolode Mine" and WhatNowCharacter.samples[1].linenDelta == 1)
     assert(WhatNowCharacter.felclothSamples[1].site == "farm:felcloth:legashi")
-    assert(WhatNowCharacter.gearLoot.key == "loot:1" and not WhatNowCharacter.progress["loot:1"])
+    assert(WhatNowCharacter.gearLoot.key == "loot:1" and WhatNowCharacter.progress["loot:1"].client
+        and not WhatNowCharacter.progress["loot:1:equip"])
     assert(WhatNowCharacter.craft.id == 2402 and WhatNowCharacter.craft.gear)
     assert(WhatNowCharacter.currentHandIn.key == "quest:900004:4")
     assert(WhatNowCharacter.accepted[900005].calendar.kind == "weekly")

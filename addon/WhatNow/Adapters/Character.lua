@@ -819,12 +819,18 @@ end
 local function lootDifficulty(profile)
     local inside, kind = read(IsInInstance)
     if inside ~= true or kind ~= "party" then return end
-    local _, instanceKind, difficulty, _, _, _, _, map = read(GetInstanceInfo)
-    if instanceKind == "party" and map == profile.map and E.integer(difficulty) and difficulty > 0 then return difficulty end
+    local _, instanceKind, difficulty, _, _, _, _, map, _, dungeon = read(GetInstanceInfo)
+    if instanceKind ~= "party" or map ~= profile.map or not E.integer(difficulty) or difficulty == 0 then return end
+    if profile.dungeonID and E.integer(dungeon) and dungeon > 0 then
+        if dungeon == profile.dungeonID then return difficulty, true end
+        return
+    end
+    return difficulty
 end
 
-local function equippedRing(item)
-    for _, slot in ipairs(pairedSlots.INVTYPE_FINGER) do
+local function equippedLoot(item, kind)
+    local slots = pairedSlots[kind] or (singleSlots[kind] and {{ key = singleSlots[kind] }}) or {}
+    for _, slot in ipairs(slots) do
         local index = read(GetInventorySlotInfo, slot.key)
         if E.integer(index) and index > 0 then
             local _, id = app.Gear.itemReference(read(GetInventoryItemLink, "player", index))
@@ -834,7 +840,7 @@ local function equippedRing(item)
 end
 
 function Character.observeGearEncounter(state, context, event, id, difficulty, success)
-    local wanted, profile = app.Gear.lootGoal(state), app.Pack.dungeonGear
+    local wanted, profile = app.Gear.lootGoal(state)
     if not wanted or F.plain(id) ~= profile.encounter then return false end
     local current = lootDifficulty(profile)
     if not current or F.plain(difficulty) ~= current then return false end
@@ -879,19 +885,37 @@ function Character.capture(snapshot, state, context)
         if fillsEmptySlot(item) then snapshot.ownedVendorGear = { id = state.vendorGearItem, item = item } end
     end
     if prefs.goal == "gear" then captureBagAcquisitions(snapshot) end
-    local loot = app.Gear.lootGoal(state)
+    local loot, profile = app.Gear.lootGoal(state)
     if loot then
-        local profile = app.Pack.dungeonGear
         local count = bagCount(profile.item)
-        local instance, encounter = lootDifficulty(profile), context.lootEncounter
+        local equipped = equippedLoot(profile.item, profile.slot or "INVTYPE_FINGER")
+        local instance, inWing = lootDifficulty(profile)
+        local encounter = context.lootEncounter
         if encounter and encounter.difficulty ~= instance then
             context.lootEncounter, encounter = nil, nil
         end
         local current = encounter and encounter.key == loot.key and encounter
-        snapshot.gearLoot = {
-            owned = (E.integer(count) and count > 0) or equippedRing(profile.item),
-            stockReadable = E.integer(count), instance = instance, encounter = current,
+        local observed = {
+            owned = (E.integer(count) and count > 0) or equipped, equipped = equipped,
+            stockReadable = E.integer(count), instance = instance, inWing = inWing, encounter = current,
         }
+        if profile.accessItem then
+            local keyCount = (snapshot.chainItems or {})[profile.accessItem]
+            local group = E.value(snapshot, "groupSize")
+            local level = E.value(snapshot, "level")
+            observed.accessItem = profile.accessItem
+            if instance and F.creatureID("target") == profile.creature then
+                observed.inWing = true
+                local dead = read(UnitIsDeadOrGhost, "target")
+                if type(dead) == "boolean" then observed.targetDead = dead end
+            end
+            observed.groupAccess = context.gearGroupAccess == loot.key and E.integer(group) and group > 1
+            observed.hasAccess = observed.inWing or current or observed.groupAccess
+                or (keyCount and keyCount > 0) or equippedLoot(profile.accessItem, "INVTYPE_FINGER")
+            observed.needsAccess = keyCount == 0 and not (observed.hasAccess or observed.owned or state.progress[loot.key])
+                and observed.stockReadable and class == profile.class and E.integer(level) and level >= profile.minimumLevel
+        end
+        snapshot.gearLoot = observed
     end
     if prefs.compareItem and prefs.goal == "gear" then
         snapshot.gearComparison = carriedComparison(prefs.compareItem, prefs.compareRef, snapshot)
