@@ -106,6 +106,13 @@ function Routes.guidance(state, plan, snapshot, home)
     local cash = E.value(snapshot, "cash")
     local taxi = taxiOption(snapshot.taxi, step.point, budget, prefs, cash, protected)
     local hearth = E.value(snapshot, "hearth")
+    local recall = E.value(snapshot, "astralRecall")
+    local returnLabel
+    if hearth and hearth.ready then
+        returnLabel = "Use Hearthstone"
+    elseif recall and recall.ready then
+        returnLabel = "Use Astral Recall"
+    end
     local atHomeGoal = home and home.bind == E.value(snapshot, "bind")
         and Routes.distance(home.point, step.point)
     local atHomeNext = plan.next and home and Routes.distance(home.point, plan.next.point)
@@ -114,14 +121,14 @@ function Routes.guidance(state, plan, snapshot, home)
     if taxi then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare }
     end
-    if hearth and hearth.ready and atHomeGoal and position then
+    if returnLabel and atHomeGoal and position then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0 }
     end
     local route = Routes.find(edges, "here", "goal", {
         cash = cash, saveHearth = keepHearth, seconds = prefs.sessionSeconds,
     })
     if route and route.edges[1].mode == "hearth" then
-        step.label, step.destination = "Use Hearthstone", home.bind
+        step.label, step.destination = returnLabel, home.bind
         step.reason = "Your observed bind is in the destination map. This is an available return option."
     elseif route and taxi then
         step.label, step.destination = "Take flight", taxi.name

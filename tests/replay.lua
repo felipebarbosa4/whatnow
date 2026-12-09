@@ -615,3 +615,125 @@ do
     assert(hud() == "Prepare dungeon")
     print("PASS native-shaped offer events and automatic attunement advance after reward")
 end
+
+do
+    local group, configAvailable = 1, true
+    C_SpecializationInfo = {
+        GetActiveSpecGroup = function() return group end,
+        GetCombatConfigIDForSpecGroup = function(index) return 94000 + index end,
+    }
+    C_Traits = { GetConfigInfo = function(id) return configAvailable and {ID = id} or nil end }
+    for _, token in ipairs(app.Pack.classes) do
+        class = token
+        local profile = app.Forever.capture(46, {}, {})
+        app.Character.capture(profile, WhatNowCharacter, {})
+        assert(E.value(profile, "loadout").config == 94001)
+        assert(profile.groupRole == nil)
+    end
+    group, configAvailable = 2, false
+    local profile = app.Forever.capture(47, {}, {})
+    app.Character.capture(profile, WhatNowCharacter, {})
+    assert(E.value(profile, "loadout").group == 2 and E.value(profile, "loadout").config == nil)
+    group = secret
+    profile = app.Forever.capture(48, {}, {})
+    app.Character.capture(profile, WhatNowCharacter, {})
+    assert(E.value(profile, "loadout") == nil)
+
+    group, configAvailable = 1, true
+    event("PLAYER_TALENT_UPDATE")
+    SlashCmdList.WHATNOW("role healer")
+    assert(WhatNowCharacter.prefs.role == "healer" and hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Accept quest")
+    event("TRAIT_CONFIG_UPDATED", 94002)
+    assert(hud() == "Accept quest", "Editing an inactive loadout preserves group confirmation")
+    event("TRAIT_CONFIG_UPDATED", 94001)
+    assert(hud() == "Prepare dungeon" and WhatNowCharacter.prefs.role == "healer")
+    SlashCmdList.WHATNOW("group ready")
+    group = 2
+    event("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
+    assert(hud() == "Prepare dungeon" and WhatNowCharacter.prefs.role == "healer")
+    SlashCmdList.WHATNOW("group ready")
+    SlashCmdList.WHATNOW("role damage")
+    assert(hud() == "Prepare dungeon" and WhatNowCharacter.prefs.role == "damage")
+    SlashCmdList.WHATNOW("diagnose")
+    assert(messages[#messages]:find("talent config=readable", 1, true) and not messages[#messages]:find("94002", 1, true))
+    print("PASS all-class loadout reads, intended role and scoped group revalidation")
+end
+
+do
+    local known, inBook, usable, form = true, true, true, 0
+    local spellCooldown = {startTime = 0, duration = 0, isEnabled = true, isActive = false}
+    local hearthReady = false
+    Enum.SpellBookSpellBank = {Player = 0}
+    C_SpellBook = {
+        IsSpellKnown = function(id, bank)
+            assert(id == 556 and bank == 0)
+            return known
+        end,
+        IsSpellInSpellBook = function(id, bank, overrides)
+            assert(id == 556 and bank == 0 and overrides == false)
+            return inBook
+        end,
+    }
+    GetShapeshiftForm = function() return form end
+    C_Spell = {
+        IsSpellUsable = function() return usable end,
+        GetSpellCooldown = function() return spellCooldown end,
+    }
+    C_Item.GetItemCooldown = function()
+        if hearthReady then return 0, 0, true end
+        return 260, 60, true
+    end
+    class = "SHAMAN"
+    quests = {{id = 900020, title = "Synthetic return quest", map = 90002, ready = true}}
+    state = app.State.open(nil)
+    local bind = {bind = "Synthetic inn", point = point(90002, 0.2)}
+    local function route(home, saveForNext)
+        local snapshot = app.Forever.capture(49, state.prefs, {})
+        app.Character.capture(snapshot, state, {})
+        local result = app.Planner.plan(state, snapshot, app.Quests.candidates(state, snapshot))
+        if saveForNext then result.next = {point = home.point} end
+        app.Routes.guidance(state, result, snapshot, home)
+        return result.current.label, E.value(snapshot, "astralRecall")
+    end
+    assert(route(bind) == "Use Astral Recall")
+    assert(route(nil) ~= "Use Astral Recall")
+    assert(route({bind = "Another inn", point = bind.point}) ~= "Use Astral Recall")
+    assert(route(bind, true) ~= "Use Astral Recall")
+    state.prefs.saveHearth = true
+    assert(route(bind) ~= "Use Astral Recall")
+    state.prefs.saveHearth, hearthReady = false, true
+    assert(route(bind) == "Use Hearthstone")
+    hearthReady, known, inBook = false, false, true
+    local label, recall = route(bind)
+    assert(label ~= "Use Astral Recall" and recall.learned == false)
+    known, inBook = true, false
+    assert(route(bind) ~= "Use Astral Recall")
+    inBook, form = true, 1
+    assert(route(bind) ~= "Use Astral Recall")
+    form, usable = 0, false
+    assert(route(bind) ~= "Use Astral Recall")
+    usable, spellCooldown.duration = true, secret
+    label, recall = route(bind)
+    assert(label ~= "Use Astral Recall" and recall.ready == nil)
+    spellCooldown.duration, spellCooldown.isActive = 0, true
+    assert(route(bind) ~= "Use Astral Recall")
+    spellCooldown.isActive = false
+    class = "MAGE"
+    label, recall = route(bind)
+    assert(label ~= "Use Astral Recall" and recall == nil)
+
+    class, WhatNowCharacter = "SHAMAN", nil
+    local playerMap = 90002
+    C_Map.GetBestMapForUnit = function() return playerMap end
+    event = boot()
+    SlashCmdList.WHATNOW("bind")
+    playerMap = 90001
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Use Astral Recall" and not detailsShown())
+    spellCooldown.isEnabled = false
+    event("SPELL_UPDATE_COOLDOWN", 556)
+    assert(hud() ~= "Use Astral Recall")
+    print("PASS learned return spell, current bind and cooldown gates, and one-cue travel")
+end

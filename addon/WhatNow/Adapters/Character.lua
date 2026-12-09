@@ -4,6 +4,45 @@ app.Character = Character
 local E = app.Evidence
 local F = app.Forever
 local read, field, bagCount = F.read, F.field, F.itemCount
+local supportedClasses = {}
+for _, token in ipairs(app.Pack.classes) do supportedClasses[token] = true end
+local roles = { tank = "tank", healer = "healer", damage = "damage" }
+
+local function activeLoadout()
+    local api = C_SpecializationInfo
+    if not api then return end
+    local group = read(api.GetActiveSpecGroup)
+    if not E.integer(group) or group == 0 then return end
+    local id = read(api.GetCombatConfigIDForSpecGroup, group)
+    if not E.integer(id) or id == 0 then return { group = group } end
+    local config = read(C_Traits and C_Traits.GetConfigInfo, id)
+    return { group = group, config = field(config, "ID", "number") == id and id or nil }
+end
+
+local function astralRecall()
+    local spell = app.Pack.astralRecall.spell
+    local bank = Enum and Enum.SpellBookSpellBank and F.plain(Enum.SpellBookSpellBank.Player)
+    local book = C_SpellBook
+    if not book or not E.integer(bank) then return end
+    local known = read(book.IsSpellKnown, spell, bank)
+    local inBook = read(book.IsSpellInSpellBook, spell, bank, false)
+    if known == false or inBook == false then return { learned = false, ready = false } end
+    if known ~= true or inBook ~= true then return end
+
+    local result = { learned = true }
+    local usable = read(C_Spell and C_Spell.IsSpellUsable, spell)
+    local form = read(GetShapeshiftForm)
+    local cooldown = read(C_Spell and C_Spell.GetSpellCooldown, spell)
+    local enabled = field(cooldown, "isEnabled", "boolean")
+    local active = field(cooldown, "isActive", "boolean")
+    if usable == false or enabled == false or active == true or (E.integer(form) and form > 0) then
+        result.ready = false
+    elseif usable == true and form == 0 and enabled == true and active == false
+        and field(cooldown, "startTime", "number") == 0 and field(cooldown, "duration", "number") == 0 then
+        result.ready = true
+    end
+    return result
+end
 
 local function skillSummary()
     local seen = {}
@@ -131,6 +170,19 @@ end
 function Character.capture(snapshot, state, context)
     if E.value(snapshot, "unsafe") ~= false then return end
     local prefs = state.prefs
+    local class = E.value(snapshot, "class")
+    local loadout = supportedClasses[class] and activeLoadout() or nil
+    snapshot.facts.loadout = E.observed(loadout, "Camelot active talent group and combat configuration", snapshot.revision)
+    if snapshot.groupQuest then
+        local confirmed, current = context.groupLoadout or {}, loadout or {}
+        if confirmed.group ~= current.group or confirmed.config ~= current.config then
+            snapshot.groupQuest, context.groupQuest = nil, nil
+        end
+    end
+    snapshot.groupRole = roles[prefs.role]
+    if class == app.Pack.astralRecall.class then
+        snapshot.facts.astralRecall = E.observed(astralRecall(), "Player spellbook, form, usability and cooldown", snapshot.revision)
+    end
     snapshot.smallestBag = smallestBag()
     if prefs.goal == "professions" then snapshot.professionSummary = skillSummary() end
     if context.trade then snapshot.recipes = activeRecipes() end

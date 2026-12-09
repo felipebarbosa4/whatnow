@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.5.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.6.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -30,9 +30,10 @@ The player makes every gameplay decision and performs every gameplay input.
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|professions\|gear\|gold` | Choose an optional focus. Select `unlocks` to prioritize Onyxia preparation. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
-| `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. A roster change clears the confirmation. |
+| `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. Roster, active-loadout and intended-role changes clear the confirmation. |
+| `/whatnow role auto\|tank\|healer\|damage` | Set the role you intend to bring. Auto leaves the role open. |
 | `/whatnow owner auto\|whatnow\|other` | Choose where navigation belongs. Auto yields to a readable active game waypoint. |
-| `/whatnow bind`, `/whatnow hearth save\|auto` | Confirm your bind position while standing at it, or reserve your Hearthstone for later. The bind location is session-scoped. |
+| `/whatnow bind`, `/whatnow hearth save\|auto` | Confirm your bind position while standing at it, or reserve your return to that bind. The bind location is session-scoped. Shamans can use a ready, learned Astral Recall when appropriate. |
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
 | `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or inspect a carried item against its equipped slot. |
@@ -45,7 +46,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.5.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.6.zip
 python3 tests/run_addon.py
 ```
 

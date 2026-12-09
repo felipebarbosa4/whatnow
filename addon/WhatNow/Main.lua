@@ -20,14 +20,19 @@ local function dispatch(command, arg, extra)
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
     elseif command == "diagnose" then
+        local loadout = app.Evidence.value(snapshot, "loadout")
+        local recall = app.Evidence.value(snapshot, "astralRecall")
         line("build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
+            .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
             .. " | chain history=" .. (next(snapshot.completedQuests or {}) and "readable" or "unknown")
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
             .. " | bind name=" .. (app.Evidence.value(snapshot, "bind") and "readable" or "unknown")
             .. " | hearth=" .. (app.Evidence.value(snapshot, "hearth") and "readable" or "unknown")
+            .. (recall and " | Astral Recall=" .. (recall.ready == true and "ready"
+                or recall.ready == false and "unavailable" or "unknown") or "")
             .. " | taxi=" .. (snapshot.taxi and "open flight map" or "unknown")
             .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown"))
@@ -53,6 +58,7 @@ local function dispatch(command, arg, extra)
         elseif command == "group" and arg == "ready" and step and step.quest
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
             context.groupQuest = step.quest
+            context.groupLoadout = app.Evidence.value(snapshot, "loadout")
         elseif command == "group" and arg == "solo" then
             context.groupQuest = nil
         elseif command == "owner" and (arg == "auto" or arg == "whatnow" or arg == "other") then
@@ -79,7 +85,9 @@ local function dispatch(command, arg, extra)
         elseif command == "session" and (arg == "auto" or within(tonumber(arg), 1, 600)) then
             state.prefs.sessionSeconds = arg ~= "auto" and tonumber(arg) * 60 or nil
         elseif command == "role" and (arg == "auto" or arg == "tank" or arg == "healer" or arg == "damage") then
-            state.prefs.role = arg ~= "auto" and arg or nil
+            local role = arg ~= "auto" and arg or nil
+            if role ~= state.prefs.role then context.groupQuest = nil end
+            state.prefs.role = role
         elseif command == "gearbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             state.prefs.gearBudget = tonumber(arg)
         elseif command == "compare" and within(tonumber(arg), 1, 99999999) then
@@ -200,6 +208,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
             "GOSSIP_SHOW", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
             "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
+            "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
+            "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
             "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
             "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "ITEM_DATA_LOAD_RESULT",
         }
@@ -253,8 +263,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "QUEST_FINISHED" or event == "QUEST_GREETING"
             or event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" then
             context.questDetail = false
-        elseif event == "GROUP_ROSTER_UPDATE" then
+        elseif event == "GROUP_ROSTER_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
             context.groupQuest = nil
+        elseif event == "TRAIT_CONFIG_UPDATED" then
+            local config = context.groupLoadout and context.groupLoadout.config
+            if not id or not config or config == id then context.groupQuest = nil end
+        elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" or event == "UPDATE_SHAPESHIFT_FORM" then
+            if not snapshot or app.Evidence.value(snapshot, "class") ~= app.Pack.astralRecall.class then return end
         elseif event == "TRADE_SKILL_SHOW" then
             context.trade = true
         elseif event == "TRADE_SKILL_CLOSE" then
