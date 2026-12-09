@@ -61,8 +61,12 @@ and standing.
 
 In Azshara, Ekkal accepts Severed Legashi Horns and Blackmaw Pouches. The
 first pouch quest has its own completion. Its confirmation opens guidance
-for the repeatable exchange. **Check pouch sources** shows the pouch and
-names Blackmaw Hold when your available stock is short.
+for the repeatable exchange. If the current objective needs more pouches,
+**Prepare dungeon** names Blackmaw Hold. With a current party, use
+`/whatnow group ready` or select **Ready** under **Travel** in Settings.
+The cue can use a matching nearby map marker. Inside Blackmaw Hold the
+cue follows your carried pouches. **Return to giver** appears once a
+batch is available after your reserve.
 
 Hover over an objective icon to see the item's game tooltip or the quest's
 name. If the game lists an item in the tracker for the current ordinary quest,
@@ -312,7 +316,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.76.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.77.zip
 python3 tests/run_addon.py
 ```
 

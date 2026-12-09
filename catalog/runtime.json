@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.42",
-  "predecessor": "forever-71346.41",
+  "revision": "forever-71346.43",
+  "predecessor": "forever-71346.42",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -57,9 +57,13 @@
       },
       {
         "intro": 97327, "introName": "Blackmaw Pouches", "introLevel": 55, "id": 96246, "minimumLevel": 55,
-        "item": 273050, "itemName": "Blackmaw Pouch", "quantity": 5, "label": "Check pouch sources", "sourceArea": "Blackmaw Hold",
+        "item": 273050, "itemName": "Blackmaw Pouch", "quantity": 5, "label": "Collect pouches", "sourceArea": "Blackmaw Hold",
         "giverID": 235903, "giver": "Ekkal", "map": 1447, "x": 0.420, "y": 0.389,
-        "introExchange": true, "dungeonSupply": true,
+        "introExchange": true,
+        "dungeon": {
+          "map": 2974, "partyLimit": 5, "approachMaps": [1447, 1452],
+          "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346"
+        },
         "supplySource": "https://news.blizzard.com/en-us/article/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever",
         "sequenceSource": "https://wowfwiki.com/wiki/Ekkal",
         "introSource": "https://db.icy-veins.com/wow-forever/quests/97327",
@@ -593,6 +597,7 @@
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
     "Azshara's Legashi introduction and horn exchanges, plus Ekkal's distinct first and repeatable Blackmaw pouch quests",
+    "scoped Blackmaw party preparation, a matching current map entrance, observed instance entry and pouch stock",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
     "both-faction Scholomance Skeleton Key paths with counted quest inputs and native coin requirement checks",
     "Crescent Key route from Dire Maul East with matching party-map and creature evidence, and current carried key status",
@@ -679,6 +684,18 @@
       "reviewed": "2026-12-09",
       "scope": "Blizzard's Forever Blackmaw Hold announcement, group dungeon and Azshara setting",
       "reuse": "Dungeon scope and applicability facts only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterJournalDocumentation.lua#L26",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 current UI map entrance rows and game-map to journal-instance identity",
+      "reuse": "Interface fields only. No game UI code or coordinates redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L103",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 actual instance type and game-map identity",
+      "reuse": "Interface facts only."
     },
     {
       "url": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",

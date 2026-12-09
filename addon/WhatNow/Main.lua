@@ -166,11 +166,13 @@ local function dispatch(command, arg, extra)
             end
         elseif command == "group" and step and step.quest
             and (arg == "ready" or (arg == "access" and step.entranceTarget))
+            and step.groupConfirmation ~= false
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
             context.groupQuest = step.quest
             context.groupOccurrence = step.key
             context.groupEntrance = arg == "access" and step.entranceTarget or nil
             context.groupLoadout = app.Evidence.value(snapshot, "loadout")
+            context.confirmedGroupSize = app.Evidence.value(snapshot, "groupSize")
         elseif command == "group" and arg == "solo" then
             context.groupQuest = nil
         elseif command == "owner" and (arg == "auto" or arg == "whatnow" or arg == "other") then

@@ -46,7 +46,7 @@ local function currentApproach(raid, snapshot, partyMap)
     local position = E.value(snapshot, "position")
     for _, approach in ipairs(raid.approaches) do
         if position and position.map == approach.uiMap then
-            return { name = approach.name, point = app.Forever.raidEntrance(position, raid.map) }
+            return { name = approach.name, point = app.Forever.instanceEntrance(position, raid.map) }
         elseif partyMap and partyMap == approach.instanceMap then
             return { name = approach.name }
         end

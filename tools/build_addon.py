@@ -270,13 +270,19 @@ def compile_pack(interface):
                 or route["introLevel"] > route["minimumLevel"]
                 or any(type(route[axis]) not in (int, float) or not 0 <= route[axis] <= 1 for axis in ("x", "y"))
                 or any(route[key] not in urls for key in ("introSource", "source", "itemSource", "giverSource"))
-                or any(type(route.get(key, False)) is not bool for key in ("introExchange", "dungeonSupply"))
+                or type(route.get("introExchange", False)) is not bool
                 or ((route.get("introExchange") or "sequenceSource" in route) and route.get("sequenceSource") not in urls)
-                or (route.get("dungeonSupply") and route.get("supplySource") not in urls)
                 or any(not isinstance(route[key], str) or not route[key].strip()
                        for key in ("introName", "itemName", "label", "sourceArea", "giver"))
                 or not 1 <= len(route["label"].split()) <= 3):
             raise ValueError("Each Timbermaw route needs distinct quest IDs, a sourced item and a local giver.")
+        if "dungeon" in route:
+            dungeon = route["dungeon"]
+            if (type(dungeon["map"]) is not int or dungeon["map"] < 1
+                    or type(dungeon["partyLimit"]) is not int or dungeon["partyLimit"] < 2
+                    or not valid_item_ids(dungeon["approachMaps"]) or route["map"] not in dungeon["approachMaps"]
+                    or dungeon["mapSource"] not in urls or route.get("supplySource") not in urls):
+                raise ValueError("Timbermaw dungeon supply needs a sourced game map and distinct local UI frames.")
         seen.update((route["intro"], route["id"]))
     weekly = pack["weeklyDungeons"]
     if (weekly["source"] not in urls or not weekly["quests"]

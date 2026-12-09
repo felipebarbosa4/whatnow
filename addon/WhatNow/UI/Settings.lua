@@ -57,6 +57,7 @@ local function availableForGroup(_, plan, snapshot, option)
     if option == "solo" then return true end
     local step = plan.current
     return step and step.quest and (E.value(snapshot, "groupSize") or 0) > 1
+        and step.groupConfirmation ~= false
         and (option ~= "access" or step.entranceTarget ~= nil)
 end
 
