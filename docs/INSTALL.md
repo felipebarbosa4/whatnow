@@ -17,6 +17,13 @@ interface 16001. The release notes identify the exact archive and test scope.
    copy it. The report contains the addon version, client build and capability
    status. Character names, coordinates, quest IDs and balances stay private.
 
+For a performance smoke check, use `/whatnow diagnose performance`. Close
+the window and play normally for 30 seconds. Open `/whatnow diagnose` again
+and copy the report. The sample measures up to 24 ordinary refreshes within
+that window and shows their mean and peak time with workload counts.
+The report reads the game's addon tick times and current WhatNow memory
+when available. Start a new sample with the performance command.
+
 To roll back, close the game, move the current `WhatNow` folder out of AddOns,
 and restore its backup. The candidate keeps the earlier character envelope and
 preserves completed work, preferences and confirmed flight expenses across
@@ -332,7 +339,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.83.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.84.zip
 python3 tests/run_addon.py
 ```
 

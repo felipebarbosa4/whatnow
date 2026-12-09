@@ -1815,6 +1815,107 @@ do
     print("PASS deliberate, complete and redacted capability report with copy selection")
 end
 
+do
+    local savedState, oldApp, oldFrames, oldSlash = WhatNowCharacter, app, frames, SlashCmdList.WHATNOW
+    local oldQuests = quests
+    local oldClock, oldCounts, oldTimer = GetTimePreciseSec, C_QuestLog.GetNumQuestLogEntries, C_Timer
+    local oldUpdateMemory, oldMemory = UpdateAddOnMemoryUsage, GetAddOnMemoryUsage
+    local oldProfiler, oldEnum = C_AddOnProfiler, Enum
+    local clock, clockReads, refreshReads, elapsed = 100, 0, 0, 0.002
+    local memoryReads, memory, timingEnabled, metricReads = 0, 512.5, true, 0
+    WhatNowCharacter, C_Timer = nil, nil
+    quests = {
+        { id = 900001, title = "Synthetic first quest", map = 90001, ready = true },
+        { id = 900002, title = "Synthetic second quest", map = 90001, ready = false },
+    }
+    GetTimePreciseSec = function()
+        clockReads = clockReads + 1
+        return clock
+    end
+    C_QuestLog.GetNumQuestLogEntries = function()
+        refreshReads = refreshReads + 1
+        if type(clock) == "number" then clock = clock + elapsed end
+        return oldCounts()
+    end
+    UpdateAddOnMemoryUsage = function() memoryReads = memoryReads + 1 end
+    GetAddOnMemoryUsage = function(addon)
+        assert(addon == "WhatNow" and memoryReads > 0)
+        return memory
+    end
+    Enum = setmetatable({ AddOnProfilerMetric = { SessionAverageTime = 0, PeakTime = 4 } },
+        { __index = oldEnum or {} })
+    C_AddOnProfiler = {
+        IsEnabled = function() return timingEnabled end,
+        GetAddOnMetric = function(addon, metric)
+            assert(addon == "WhatNow")
+            metricReads = metricReads + 1
+            if metric == 0 then return 0.25 end
+            if metric == 4 then return 4.5 end
+        end,
+    }
+
+    local update = boot()
+    local startReads = refreshReads
+    assert(not readDiagnostic():find("performance sample", 1, true))
+    assert(clockReads == 0 and memoryReads == 0 and metricReads == 0 and refreshReads == startReads)
+    local function startSample()
+        SlashCmdList.WHATNOW("diagnose performance")
+        local report, dialog = diagnosticReport()
+        assert(dialog:IsShown() and report.focused and report.selection[1] == 0 and report.selection[2] == -1)
+        local text = report:GetText()
+        report.scripts.OnEscapePressed(report)
+        return text
+    end
+    local first = startSample()
+    assert(first:find("performance sample=collecting", 1, true) and first:find("refreshes=0", 1, true),
+        "The performance request should start a bounded sample without a new planner refresh")
+    assert(refreshReads == startReads)
+    assert(first:find("addon memory=512.5 KB", 1, true) and first:find("addon peak tick=4.500 ms", 1, true))
+    assert(not first:find("900001", 1, true) and not first:find("Synthetic", 1, true))
+    update("QUEST_LOG_UPDATE")
+    elapsed = 0.006
+    update("BAG_UPDATE_DELAYED")
+    local measured = readDiagnostic()
+    assert(measured:find("refreshes=2", 1, true) and measured:find("refresh mean=4.00 ms", 1, true)
+        and measured:find("refresh peak=6.00 ms", 1, true) and measured:find("peak visible quests=2", 1, true)
+        and measured:find("peak queued steps=2", 1, true) and measured:find("addon average tick=0.250 ms", 1, true),
+        "The report should reflect the two measured refreshes and their workload:\n" .. measured)
+    assert(refreshReads == startReads + 2 and not detailsShown())
+    hud()
+
+    for _ = 1, 22 do update("QUEST_LOG_UPDATE") end
+    local atLimit = clockReads
+    update("QUEST_LOG_UPDATE")
+    local limited = readDiagnostic()
+    assert(limited:find("performance sample=complete", 1, true) and limited:find("refreshes=24", 1, true))
+    assert(clockReads == atLimit, "An exhausted sample must not read the clock")
+
+    startSample()
+    clock = clock + 31
+    update("QUEST_LOG_UPDATE")
+    local expired = readDiagnostic()
+    assert(expired:find("performance sample=complete", 1, true) and expired:find("refreshes=0", 1, true)
+        and expired:find("refresh mean=unknown", 1, true))
+    startSample()
+    clock, memory, timingEnabled = secret, secret, false
+    local previousMetrics = metricReads
+    update("QUEST_LOG_UPDATE")
+    local unavailable = readDiagnostic()
+    assert(unavailable:find("performance sample=unavailable", 1, true)
+        and unavailable:find("addon average tick=unknown", 1, true)
+        and unavailable:find("addon memory=unknown", 1, true) and metricReads == previousMetrics)
+    assert(WhatNowCharacter.performanceSample == nil)
+    update = boot()
+    assert(not readDiagnostic():find("performance sample", 1, true))
+
+    WhatNowCharacter, app, frames, SlashCmdList.WHATNOW = savedState, oldApp, oldFrames, oldSlash
+    quests = oldQuests
+    GetTimePreciseSec, C_QuestLog.GetNumQuestLogEntries, C_Timer = oldClock, oldCounts, oldTimer
+    UpdateAddOnMemoryUsage, GetAddOnMemoryUsage = oldUpdateMemory, oldMemory
+    C_AddOnProfiler, Enum = oldProfiler, oldEnum
+    print("PASS opt-in refresh timing, known memory and native tick metrics, workload bounds and copied reports")
+end
+
 local now = 247
 GetTime = function() return now end
 local itemCount = C_Item.GetItemCount

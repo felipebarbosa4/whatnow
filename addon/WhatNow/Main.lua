@@ -21,6 +21,69 @@ end
 local refresh, schedule
 local cooldownCheck
 local playerMoving, movementTicker = false, nil
+local performanceSample
+local performanceSeconds, performanceLimit = 30, 24
+
+local function startPerformanceSample()
+    local now = inWorld and state and snapshot.compatible and app.Forever.read(GetTimePreciseSec)
+    if app.Evidence.finite(now) and now >= 0 then
+        performanceSample = {
+            status = "collecting", start = now, last = now, count = 0,
+            total = 0, peak = 0, quests = 0, candidates = 0, queued = 0,
+        }
+    else
+        performanceSample = { status = "unavailable", count = 0 }
+    end
+end
+
+local function performanceTime(sample)
+    if sample.status ~= "collecting" then return end
+    local now = app.Forever.read(GetTimePreciseSec)
+    if not app.Evidence.finite(now) or now < sample.last then
+        sample.status = "unavailable"
+    elseif now - sample.start >= performanceSeconds then
+        sample.status = "complete"
+    else
+        sample.last = now
+        return now
+    end
+end
+
+local function recordPerformance(sample, started, candidates)
+    local ended = performanceTime(sample)
+    if not ended then return end
+    local elapsed = (ended - started) * 1000
+    sample.count = sample.count + 1
+    sample.total = sample.total + elapsed
+    sample.peak = math.max(sample.peak, elapsed)
+    sample.quests = math.max(sample.quests, #snapshot.quests)
+    sample.candidates = math.max(sample.candidates, #candidates)
+    sample.queued = math.max(sample.queued, #plan.queue)
+    if sample.count == performanceLimit then sample.status = "complete" end
+end
+
+local function formatMeasurement(value, pattern)
+    if app.Evidence.finite(value) and value >= 0 then return pattern:format(value) end
+    return "unknown"
+end
+
+local function performanceReport()
+    local sample = performanceSample
+    if not sample then return "" end
+    performanceTime(sample)
+    local observed = sample.count > 0
+    local usage = snapshot.compatible and app.Forever.performanceUsage(addon) or {}
+    return "\nperformance sample=" .. sample.status
+        .. "\nrefreshes=" .. sample.count
+        .. "\nrefresh mean=" .. formatMeasurement(observed and sample.total / sample.count, "%.2f ms")
+        .. "\nrefresh peak=" .. formatMeasurement(observed and sample.peak, "%.2f ms")
+        .. "\npeak visible quests=" .. formatMeasurement(observed and sample.quests, "%d")
+        .. "\npeak candidates=" .. formatMeasurement(observed and sample.candidates, "%d")
+        .. "\npeak queued steps=" .. formatMeasurement(observed and sample.queued, "%d")
+        .. "\naddon average tick=" .. formatMeasurement(usage.averageTick, "%.3f ms")
+        .. "\naddon peak tick=" .. formatMeasurement(usage.peakTick, "%.3f ms")
+        .. "\naddon memory=" .. formatMeasurement(usage.memory, "%.1f KB")
+end
 
 local function watchRecheck(at)
     if cooldownCheck then
@@ -85,6 +148,7 @@ local function dispatch(command, arg, extra)
     elseif command == "attune" then
         view.toggleAttunements(arg and arg ~= "" and arg or (step and step.attunement))
     elseif command == "diagnose" then
+        if arg == "performance" then startPerformanceSample() end
         local loadout = app.Evidence.value(snapshot, "loadout")
         local recall = app.Evidence.value(snapshot, "astralRecall")
         local teleport = snapshot.mageTeleport
@@ -134,7 +198,7 @@ local function dispatch(command, arg, extra)
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
                     .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or "")
-        view.diagnose("WhatNow diagnostic\n" .. (report:gsub(" | ", "\n")))
+        view.diagnose("WhatNow diagnostic\n" .. (report:gsub(" | ", "\n")) .. performanceReport())
     elseif state then
         if command == "pause" then
             app.State.togglePause(state)
@@ -306,6 +370,8 @@ end
 
 refresh = function()
     if not inWorld then return end
+    local sample = performanceSample
+    local started = sample and performanceTime(sample)
     scheduled = false
     revision = revision + 1
     context.hearthHistory = state and state.hearthSamples and home ~= nil
@@ -401,6 +467,7 @@ refresh = function()
     watchRecheck(recheck)
     view.render(plan, state, snapshot)
     watchMovement()
+    if started then recordPerformance(sample, started, candidates) end
 end
 
 schedule = function()
