@@ -17,6 +17,10 @@ local function chainIntent(chain)
     return "quest-chain:" .. chain.id
 end
 
+local function chainGoal(chain)
+    return chain.reputation and "reputation" or "unlocks"
+end
+
 function Quests.scopedFlightIntent(legacy)
     local pickup = tonumber(legacy:match("^pickup:(%d+)$"))
     local entry = pickup and byID[pickup]
@@ -46,20 +50,40 @@ local function candidate(quest, occurrence, snapshot, state)
     if occurrence.removed or occurrence.rewarded or quest.failed ~= false or quest.task ~= false then return end
     local entry = byID[quest.id]
     local authored = entry and entry.quest or {}
+    local trade = entry and entry.chain.reputation
+    if trade and not Quests.applies(entry.chain, snapshot) then return end
     local dungeon = weeklyDungeon[quest.id] or authored.group == "dungeon" or authored.group == "escort"
     local group = dungeon or authored.group == "group"
     local ready = quest.ready == true
     local solo = (quest.groupSize == 0 or quest.groupSize == 1) and quest.elite == false and not group
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
     local location = quest.location
-    if ready then
+    local labelCount = trade and authored.startItem and (snapshot.chainItems or {})[authored.startItem]
+    if ready and trade and authored.startItem and not (labelCount and labelCount > 0) then
+        label, detail, location = "Check shipping label", "Confirm the Shipping Label is in your bags before handing it in.", nil
+    elseif ready then
         phase, label, priority = "turnIn", "Turn in quest", 5
         detail = "The game reports this accepted quest is ready to turn in."
-        location = locationNamed(location, authored.handIn)
+        if trade then
+            local point = location and location.name == entry.chain.zone and location.point
+            location = { name = authored.handIn, point = point or nil }
+        else
+            location = locationNamed(location, authored.handIn)
+        end
     elseif quest.complete == true then
         phase, label, priority = "completeObjectives", "Check turn-in", 3
         detail = "Objectives are complete. The game has yet to confirm readiness to turn in."
         location = nil
+    elseif trade and authored.activity then
+        location = nil
+        if quest.remaining and quest.remaining > 0 then
+            label = authored.activity == "crates" and "Check stocked crates" or "Review crafting writs"
+            local task = authored.activity == "crates" and "stocked crate deliveries" or "fulfilled writs"
+            detail = "The quest log shows " .. quest.remaining .. " remaining " .. task
+                .. ". Check the required goods and keep protected materials available."
+        elseif quest.remaining == 0 then
+            label, detail = "Check turn-in", "The objective is recorded as complete. Confirm readiness in the quest log."
+        end
     elseif quest.ready == false and quest.complete == false and (solo or snapshot.groupQuest == quest.id) then
         phase, label, priority = "objectives", "Do quest objectives", 2
         detail = solo and "This is a solo-eligible quest in your current log."
@@ -113,7 +137,8 @@ local function mailOffers(candidates, snapshot)
     for id, offer in pairs(snapshot.offers or {}) do
         local entry = byID[id]
         local chain = entry.chain
-        if not chain.rewardItem and snapshot.completedQuests[id] == false and snapshot.activeChainQuests[id] == false then
+        if not chain.rewardItem and not chain.reputation and snapshot.completedQuests[id] == false
+            and snapshot.activeChainQuests[id] == false then
             local previous = chain.stages[entry.stage - 1]
             local prerequisite = not previous or snapshot.completedQuests[previous.quests[1].id] == true
             local slots = E.value(snapshot, "questSlots")
@@ -151,9 +176,9 @@ local function nextPickup(chain, quest, snapshot)
     local offer = snapshot.offers[id]
     local step = {
         key = "pickup:" .. id, quest = id, title = offer and offer.title or snapshot.chainTitles[id] or chain.title,
-        goal = "unlocks", label = "Check quest pickup", priority = 1,
-        reason = "This is a missing step in the attunement. Check its availability when you reach the pickup.",
-        evidence = "Character quest history and Forever attunement requirements", phase = "pickup",
+        goal = chainGoal(chain), label = "Check quest pickup", priority = 1,
+        reason = "This is a missing step in the chain. Check its availability when you reach the pickup.",
+        evidence = "Character quest history and Forever quest requirements", phase = "pickup",
     }
     local slots = E.value(snapshot, "questSlots")
     local level = E.value(snapshot, "level")
@@ -161,6 +186,9 @@ local function nextPickup(chain, quest, snapshot)
     if level < (quest.minimumLevel or chain.minimumLevel) then
         step.label, step.priority = "Gain levels", 0
         step.reason = "This step requires level " .. (quest.minimumLevel or chain.minimumLevel) .. "."
+    elseif chain.reputation and quest.startItem and not (count and count > 0) then
+        step.label, step.priority = "Check shipping label", 0
+        step.reason = "Check your bags for the Shipping Label while working with your first stocked Waylaid Crate."
     elseif not slots or slots == 0 then
         step.label, step.priority = "Check quest log", 0
         step.reason = roomReason(slots)
@@ -187,24 +215,59 @@ local function nextPickup(chain, quest, snapshot)
     return step
 end
 
-local function unlockCandidates(candidates, chain, state, snapshot, visible)
+local function tradeDetails(step, snapshot)
+    local remaining, favor = E.value(snapshot, "tradeStanding"), E.value(snapshot, "tradeFavor")
+    if remaining then step.reason = step.reason .. "\nNext standing in " .. remaining .. " reputation." end
+    if favor then step.reason = step.reason .. "\nCurrent Merchant's Favor is " .. favor .. "." end
+    return step
+end
+
+local function progressionHistory(chain, state, snapshot)
+    local history = {}
+    for _, stage in ipairs(chain.stages) do
+        for _, quest in ipairs(stage.quests) do
+            local occurrence = state.accepted[quest.id]
+            local receipt = occurrence and state.progress[occurrence.key]
+            if occurrence and occurrence.rewarded and receipt and receipt.client then
+                history[quest.id] = true
+            else
+                history[quest.id] = snapshot.completedQuests[quest.id]
+            end
+        end
+    end
+    return history
+end
+
+local function progressionCandidates(candidates, chain, state, snapshot, visible)
     local intent = chainIntent(chain)
-    local carried = snapshot.chainItems[chain.rewardItem]
+    local goal = chainGoal(chain)
+    local focused = state.prefs.goal == goal
+    local carried = chain.rewardItem and snapshot.chainItems[chain.rewardItem]
     if carried and carried > 0 then
         app.State.record(state, intent, "client")
         return
     end
-    local history, active = snapshot.completedQuests, snapshot.activeChainQuests
+    local history, active = progressionHistory(chain, state, snapshot), snapshot.activeChainQuests
     local final = chain.stages[#chain.stages].quests[1].id
+    if chain.reputation and history[final] == true then app.State.record(state, intent, "client") end
     local prior = state.progress[intent]
     if history[final] == true or (prior and prior.client) then
-        if state.prefs.goal == "unlocks" then
+        if focused and chain.rewardItem then
             candidates[#candidates + 1] = {
                 key = "item:" .. chain.rewardItem, goal = "unlocks", title = chain.title,
                 destination = chain.rewardName, label = "Check inventory", priority = 0,
                 reason = "Your earlier preparation is recorded. Check that you are carrying the finished amulet.",
                 evidence = "Character quest history and current carried item coverage", phase = "verify",
             }
+        elseif focused then
+            candidates[#candidates + 1] = tradeDetails({
+                key = "trade:" .. chain.id, goal = goal, title = chain.title, priority = 0, phase = "verify",
+                label = chain.followUp and "Check trade camp" or "Review trade standing",
+                destination = chain.followUp and chain.stages[#chain.stages].quests[1].handIn or nil,
+                reason = chain.followUp and ("The covered deliveries are complete. Ask the camp officer about " .. chain.followUp .. ".")
+                    or "The covered one-time trade quests are complete. Review your current standing before choosing another goal.",
+                evidence = "Character quest and faction reads",
+            }, snapshot)
         end
         return
     end
@@ -217,15 +280,20 @@ local function unlockCandidates(candidates, chain, state, snapshot, visible)
                 local step = visible[quest.id]
                 if step then
                     accepted = true
-                    if step.goal == "quests" then step.goal = "unlocks" end
+                    if step.goal == "quests" then step.goal = goal end
                     step.flightIntent = intent
+                    if chain.reputation then tradeDetails(step, snapshot) end
                 end
             end
             if complete == false and not competing then
                 local alternate
                 for _, quest in ipairs(stage.quests) do
-                    if history[quest.id] == false and active[quest.id] == false then
+                    local count = quest.startItem and snapshot.chainItems[quest.startItem]
+                    local observed = snapshot.offers[quest.id] or snapshot.questStarts[quest.id] or (count and count > 0)
+                    if history[quest.id] == false and active[quest.id] == false
+                        and (not chain.reputation or focused or observed) then
                         local step = nextPickup(chain, quest, snapshot)
+                        if chain.reputation then tradeDetails(step, snapshot) end
                         if stage.any then
                             if not alternate or step.priority > alternate.priority then alternate = step end
                         else
@@ -236,9 +304,9 @@ local function unlockCandidates(candidates, chain, state, snapshot, visible)
                 end
                 if alternate then candidates[#candidates + 1] = alternate end
             end
-            if not added and not accepted and (state.prefs.goal == "unlocks" or index > 1) then
+            if not added and not accepted and (focused or (chain.rewardItem and index > 1)) then
                 candidates[#candidates + 1] = {
-                    key = "history:" .. chain.id .. ":" .. index, goal = "unlocks", title = chain.title,
+                    key = "history:" .. chain.id .. ":" .. index, goal = goal, title = chain.title,
                     label = "Check quest log", priority = 0, phase = "verify",
                     reason = "The log or character history could not confirm the next required quest.",
                 }
@@ -262,8 +330,8 @@ function Quests.candidates(state, snapshot)
     if snapshot.completedQuests then
         mailOffers(candidates, snapshot)
         for _, chain in ipairs(app.Pack.questChains) do
-            if chain.rewardItem and Quests.applies(chain, snapshot) then
-                unlockCandidates(candidates, chain, state, snapshot, visible)
+            if (chain.rewardItem or chain.reputation) and Quests.applies(chain, snapshot) then
+                progressionCandidates(candidates, chain, state, snapshot, visible)
             end
         end
     end

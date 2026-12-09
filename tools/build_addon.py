@@ -61,6 +61,8 @@ def compile_pack(interface):
     if (type(recall["spell"]) is not int or recall["spell"] <= 0
             or recall["class"] not in pack["classes"] or recall["source"] not in urls):
         raise ValueError("The return spell needs a sourced identifier and class scope.")
+    if type(pack["tradeCurrency"]) is not int or pack["tradeCurrency"] <= 0:
+        raise ValueError("Trade guidance needs the scoped currency identifier.")
     for chain in pack["questChains"]:
         level = chain["minimumLevel"]
         stages = chain["stages"]
@@ -71,6 +73,9 @@ def compile_pack(interface):
         if "rewardItem" in chain and (type(chain["rewardItem"]) is not int or chain["rewardItem"] <= 0
                 or not chain.get("title") or not chain.get("rewardName") or len(stages[-1]["quests"]) != 1):
             raise ValueError(f"Invalid reward boundary for chain {chain['id']}.")
+        if "reputation" in chain and (type(chain["reputation"]) is not int or chain["reputation"] <= 0
+                or "rewardItem" in chain or not chain.get("title") or not chain.get("zone") or len(chain["factions"]) != 1):
+            raise ValueError(f"Invalid faction scope for chain {chain['id']}.")
         for stage in stages:
             quests = stage["quests"]
             if (not quests or type(stage.get("any", False)) is not bool or (stage.get("any") and len(quests) < 2)
@@ -81,6 +86,8 @@ def compile_pack(interface):
                 minimum = quest.get("minimumLevel", level)
                 if (type(quest_id) is not int or quest_id <= 0 or quest_id in seen or type(minimum) is not int
                         or minimum < level or quest.get("group") not in (None, "group", "dungeon", "escort")
+                        or ("activity" in quest and ("reputation" not in chain or quest["activity"] not in {"crates", "writs"}
+                            or type(quest.get("objectiveCount")) is not int or quest["objectiveCount"] <= 0))
                         or ("startItem" in quest and (type(quest["startItem"]) is not int or quest["startItem"] <= 0
                             or not quest.get("startName")))
                         or any(not isinstance(quest[key], str) or not quest[key].strip()

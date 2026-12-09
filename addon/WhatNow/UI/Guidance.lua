@@ -67,7 +67,7 @@ function Guidance.create(dispatch, prefs)
     label:SetTextColor(0.73, 0.91, 1)
 
     local details = CreateFrame("Frame", nil, UIParent)
-    details:SetSize(394, 335)
+    details:SetSize(394, 351)
     details:SetPoint("CENTER", UIParent, "CENTER", 0, 75)
     details:SetFrameStrata("DIALOG")
     details:SetClampedToScreen(true)
@@ -86,7 +86,7 @@ function Guidance.create(dispatch, prefs)
     body:SetPoint("TOPRIGHT", -17, -49)
     body:SetJustifyH("LEFT")
     body:SetWordWrap(true)
-    body:SetMaxLines(14)
+    body:SetMaxLines(15)
 
     local actions = {
         { "Settings", "settings", 75 }, { "Later", "later", 57 },
@@ -125,7 +125,8 @@ function Guidance.create(dispatch, prefs)
         if settings then
             body:SetText(
                 "Auto uses current game data. Shift-drag to move.\n"
-                .. "/whatnow goal auto|quests|unlocks|dungeons|professions|gear|gold\n"
+                .. "/whatnow goal auto|quests|unlocks|dungeons|reputation\n"
+                .. "/whatnow goal professions|gear|gold\n"
                 .. "/whatnow owner auto|whatnow|other\n"
                 .. "/whatnow scale 0.8–1.6\n"
                 .. "/whatnow resume on|off\n"

@@ -958,3 +958,94 @@ do
     assert(WhatNowCharacter.prefs.compareRef == nil and WhatNowCharacter.prefs.compareItem == nil)
     print("PASS carried links, ambiguous variants, paired worn slots and explicit equipment comparison")
 end
+
+do
+    local faction, level, visibleOffer = "Alliance", 9, false
+    local history = {[98247] = false, [100360] = false, [100362] = false, [98248] = false, [100361] = false}
+    local offers, objectives = {}, {}
+    local standing, favor, accountWide = 1100, 0, false
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return level end
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) return history[id] end
+    C_QuestLog.GetQuestObjectives = function(id) return objectives[id] end
+    C_GossipInfo.GetAvailableQuests = function() return offers end
+    GetQuestID = function() return 98247 end
+    GetTitleText = function() return "Synthetic label offer" end
+    QuestFrameDetailPanel = {IsVisible = function() return visibleOffer end}
+    C_Reputation = {GetFactionDataByID = function(id)
+        assert(id == (faction == "Alliance" and 2586 or 2587))
+        return {factionID = id, isAccountWide = accountWide, currentStanding = standing,
+            currentReactionThreshold = 1000, nextReactionThreshold = 2000}
+    end}
+    C_CurrencyInfo = {GetCurrencyInfo = function(id)
+        assert(id == 3402)
+        return {currencyID = id, isAccountWide = accountWide, discovered = true, quantity = favor}
+    end}
+    state = app.State.open(nil)
+    state.prefs.goal = "reputation"
+    quests, inventory[280179], inventory[280180] = {}, 0, 1
+    assert(#app.Quests.candidates(state, app.Forever.capture(52, state.prefs, {})) == 0)
+    level = 10
+    fresh = app.Forever.capture(53, state.prefs, {})
+    local step = app.Quests.candidates(state, fresh)[1]
+    assert(step.label == "Check shipping label" and not step.point)
+    assert(E.value(fresh, "tradeStanding") == 900 and E.value(fresh, "tradeFavor") == 0)
+    accountWide = true
+    fresh = app.Forever.capture(54, state.prefs, {})
+    assert(E.value(fresh, "tradeStanding") == nil and E.value(fresh, "tradeFavor") == nil)
+    accountWide, standing, favor = false, secret, secret
+    fresh = app.Forever.capture(55, state.prefs, {})
+    assert(E.value(fresh, "tradeStanding") == nil and E.value(fresh, "tradeFavor") == nil)
+    faction = "Horde"
+    step = app.Quests.candidates(state, app.Forever.capture(56, state.prefs, {}))[1]
+    assert(step.quest == 98248 and step.label == "Read quest item")
+    history[98248], history[100361] = true, true
+    step = app.Quests.candidates(state, app.Forever.capture(57, state.prefs, {}))[1]
+    assert(step.label == "Check trade camp" and step.reason:find("Special Deliveries", 1, true) and not step.point)
+    print("PASS current faction trade observations, item variants and unbound follow-up")
+
+    faction, inventory[280179], standing, favor = "Alliance", 1, 1400, 15
+    WhatNowCharacter = nil
+    event = boot()
+    assert(hud() == "Read quest item" and not detailsShown())
+    SlashCmdList.WHATNOW("goal reputation")
+    visibleOffer = true
+    event("QUEST_DETAIL", 280179)
+    assert(hud() == "Accept quest")
+    quests = {{id = 98247, title = "Synthetic shipping label", ready = true}}
+    event("QUEST_ACCEPTED", 98247)
+    assert(hud() == "Turn in quest")
+    inventory[280179] = 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check shipping label")
+    quests = {}
+    event("QUEST_TURNED_IN", 98247, 1, 0)
+    assert(hud() == "Check quest pickup" and WhatNowCharacter.current == "pickup:100360")
+
+    offers = {{questID = 100360, title = "Synthetic crate offer"}, {questID = 100362, title = "Premature writ offer"}}
+    event("GOSSIP_SHOW")
+    assert(hud() == "Accept quest" and WhatNowCharacter.current == "pickup:100360")
+    quests = {{id = 100360, title = "Synthetic crate goal", ready = false}}
+    objectives[100360] = {{numRequired = 3, numFulfilled = 1, finished = false}}
+    event("QUEST_ACCEPTED", 100360)
+    assert(hud() == "Check stocked crates")
+    objectives[100360][1].numFulfilled = secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest log")
+    quests = {}
+    event("QUEST_TURNED_IN", 100360, 1, 0)
+    assert(hud() == "Accept quest" and WhatNowCharacter.current == "pickup:100362")
+    quests = {{id = 100362, title = "Synthetic fulfilled writs", ready = false}}
+    objectives[100362] = {{numRequired = 3, numFulfilled = 3, finished = true}}
+    event("QUEST_ACCEPTED", 100362)
+    assert(hud() == "Check turn-in" and not WhatNowCharacter.progress["quest-chain:trade-alliance"])
+    quests[1].ready = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest")
+    quests = {}
+    event("QUEST_TURNED_IN", 100362, 1, 0)
+    assert(hud() == "Review trade standing" and WhatNowCharacter.progress["quest-chain:trade-alliance"].client)
+    SlashCmdList.WHATNOW("diagnose")
+    assert(messages[#messages]:find("trade standing=readable", 1, true) and not messages[#messages]:find("15", 1, true))
+    print("PASS one-time trade progression, delayed flags and server-confirmed writ objectives")
+end

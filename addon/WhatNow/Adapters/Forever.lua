@@ -170,6 +170,17 @@ local function guaranteedRewards(id)
     return rewards
 end
 
+local function objectiveRemaining(api, id, required)
+    local rows = read(api.GetQuestObjectives, id)
+    if type(rows) ~= "table" or #rows ~= 1 then return end
+    local row = plain(rows[1])
+    local done = field(row, "numFulfilled", "number")
+    if field(row, "numRequired", "number") == required and E.integer(done) and done <= required
+        and field(row, "finished", "boolean") == (done == required) then
+        return required - done
+    end
+end
+
 local function questSnapshot(playerMap, prefs)
     local api = C_QuestLog
     local result = {}
@@ -206,6 +217,8 @@ local function questSnapshot(playerMap, prefs)
             local recurs = field(info, "frequency", "number")
             local isWeekly = app.Quests.weeklyDungeon[id] and frequency and recurs == frequency.Weekly
             local ready = read(api.ReadyForTurnIn, id)
+            local entry = app.Quests.chainByID[id]
+            local required = entry and entry.quest.objectiveCount
             result[#result + 1] = {
                 id = id,
                 title = title,
@@ -219,6 +232,7 @@ local function questSnapshot(playerMap, prefs)
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
+                remaining = required and objectiveRemaining(api, id, required) or nil,
             }
         end
     end
@@ -248,14 +262,35 @@ local function questOffers(context)
     return offers
 end
 
+local function tradeFacts(snapshot, chain)
+    local rep = read(C_Reputation and C_Reputation.GetFactionDataByID, chain.reputation)
+    local standing, nextThreshold = field(rep, "currentStanding", "number"), field(rep, "nextReactionThreshold", "number")
+    local currentThreshold = field(rep, "currentReactionThreshold", "number")
+    local remaining
+    if field(rep, "factionID", "number") == chain.reputation and field(rep, "isAccountWide", "boolean") == false
+        and E.finite(standing) and E.finite(currentThreshold) and E.finite(nextThreshold)
+        and currentThreshold <= standing and standing < nextThreshold then
+        remaining = nextThreshold - standing
+    end
+    snapshot.facts.tradeStanding = E.observed(remaining, "Current character faction standing", snapshot.revision)
+
+    local id = app.Pack.tradeCurrency
+    local info = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, id)
+    local quantity = field(info, "quantity", "number")
+    local known = field(info, "currencyID", "number") == id and field(info, "discovered", "boolean") == true
+        and field(info, "isAccountWide", "boolean") == false and E.integer(quantity)
+    snapshot.facts.tradeFavor = E.observed(known and quantity or nil, "Current character trade currency", snapshot.revision)
+end
+
 local function chainSnapshot(snapshot, context)
     local api = C_QuestLog
     snapshot.offers = questOffers(context)
     snapshot.completedQuests, snapshot.activeChainQuests = {}, {}
     snapshot.chainItems, snapshot.chainTitles = {}, {}
     for _, chain in ipairs(app.Pack.questChains) do
-        if app.Quests.applies(chain, snapshot) and (chain.rewardItem or next(snapshot.offers)) then
+        if app.Quests.applies(chain, snapshot) and (chain.rewardItem or chain.reputation or next(snapshot.offers)) then
             if chain.rewardItem then snapshot.chainItems[chain.rewardItem] = Forever.itemCount(chain.rewardItem) end
+            if chain.reputation then tradeFacts(snapshot, chain) end
             for _, stage in ipairs(chain.stages) do
                 for _, quest in ipairs(stage.quests) do
                     local id = quest.id
@@ -266,10 +301,12 @@ local function chainSnapshot(snapshot, context)
                     if snapshot.completedQuests[id] == false then
                         local active = read(api.IsOnQuest, id)
                         if type(active) == "boolean" then snapshot.activeChainQuests[id] = active end
-                        if chain.rewardItem and active == false then
+                        if (chain.rewardItem or chain.reputation) and active == false then
                             snapshot.chainTitles[id] = name(read(api.GetTitleForQuestID, id))
-                            if quest.startItem then snapshot.chainItems[quest.startItem] = Forever.itemCount(quest.startItem) end
                         end
+                    end
+                    if quest.startItem and (chain.reputation or snapshot.activeChainQuests[id] == false) then
+                        snapshot.chainItems[quest.startItem] = Forever.itemCount(quest.startItem)
                     end
                 end
             end
