@@ -126,37 +126,39 @@ local function current(market)
     end
     local quote, remaining = checkout(market.quote, frame, now)
     market.quote = quote
-    return rows, quote, remaining
+    return frame ~= nil, rows, quote, remaining
 end
 
 function Auction.capture(snapshot, state, context, refresh)
     local market = context.auction
     if not market then return end
     local goal = state.prefs.goal
-    if E.value(snapshot, "unsafe") ~= false or (goal ~= "gold" and goal ~= "professions")
-        or not (C_Timer and C_Timer.After) then
+    market.active = E.value(snapshot, "unsafe") == false and not state.prefs.paused
+        and (goal == "gold" or goal == "professions") and C_Timer and type(C_Timer.After) == "function"
+    if not market.active then
         market.listing, market.quote = nil, nil
         return
     end
-    local rows, quote, remaining = current(market)
-    market.shownRows, market.shownQuote = rows, quote
-    if rows or quote then
+    local inView, rows, quote, remaining = current(market)
+    market.shownView, market.shownRows, market.shownQuote = inView, rows, quote
+    if inView then
         snapshot.linenMarket = { rows = rows, quote = quote and { quantity = quote.quantity, price = quote.price } }
     end
-    if market.watching or not (market.listing or quote) then return end
+    if market.watching then return end
 
     -- The window can change or the native quote can expire without an addon event.
     market.watching = true
     local function verifyVisible()
-        if context.auction ~= market then return end
-        local visibleRows, liveQuote, quoteTime = current(market)
-        if visibleRows ~= market.shownRows or liveQuote ~= market.shownQuote then
+        if context.auction ~= market or not market.active then
+            market.watching = false
+            return
+        end
+        local visibleView, visibleRows, liveQuote, quoteTime = current(market)
+        if visibleView ~= market.shownView or visibleRows ~= market.shownRows or liveQuote ~= market.shownQuote then
             market.watching = false
             refresh()
-        elseif market.listing or liveQuote then
-            C_Timer.After(math.min(1, quoteTime or 1), verifyVisible)
         else
-            market.watching = false
+            C_Timer.After(math.min(1, quoteTime or 1), verifyVisible)
         end
     end
     C_Timer.After(math.min(1, remaining or 1), verifyVisible)

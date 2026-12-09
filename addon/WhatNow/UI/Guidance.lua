@@ -143,6 +143,7 @@ function Guidance.create(dispatch, prefs)
         else
             local text = step.reason
             if step.evidence then text = text .. "\n\nEvidence  " .. step.evidence end
+            if plan.linenComparison then text = text .. "\n\n" .. plan.linenComparison end
             if plan.next then
                 text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)
                 if plan.sharedQuestStop then text = text .. "\nSame quest destination." end

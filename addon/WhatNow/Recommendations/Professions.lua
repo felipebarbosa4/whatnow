@@ -139,11 +139,11 @@ local function describeLinenPurchase(step, state, snapshot, quantity)
     if not market or state.prefs.goal ~= "professions" then return end
     local ask = app.Economy.linenAsk(snapshot, quantity)
     local quote = market.quote
+    step.label, step.destination = "Review linen prices", nil
     if ask then
-        step.label, step.destination = "Review linen prices", nil
         step.reason = step.reason .. "\nThe open Auction House lists " .. quantity .. " linen for " .. ask
             .. " copper in total. Check the current checkout to confirm the price."
-    elseif market.rows then
+    else
         step.reason = step.reason .. "\nA listing estimate is unavailable for " .. quantity .. " linen."
     end
     if not quote or quote.quantity ~= quantity then return end

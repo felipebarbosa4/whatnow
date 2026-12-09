@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.24.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.25.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -63,8 +63,9 @@ With a supported craft goal, open your own recipe book once to verify the
 recipe. Open the Linen Cloth buy view in the Auction House to compare prices
 with gathering for a cloth shortage. For purchase guidance, set a material
 cap and open checkout for the exact amount. Buy and collect the cloth yourself.
-Open the recipe book again for current crafting guidance. Gold focus shows
-the current listing price and any readable vendor value in details.
+Open the recipe book again for current crafting guidance. Gold focus keeps
+the current cash quest or farming cue as listings change. Open details to see
+the current listing estimate and any readable vendor value.
 
 With Gold focus, open an Auction House seller invoice at the mailbox. The
 cue can guide collection when the attached coins match the invoice. The
@@ -94,7 +95,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.24.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.25.zip
 python3 tests/run_addon.py
 ```
 

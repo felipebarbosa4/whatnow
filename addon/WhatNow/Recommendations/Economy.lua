@@ -125,27 +125,32 @@ local function weakSample(sample)
     return sample.linenDelta <= 0 or (outcome and outcome <= 0 and sample.purseDelta < 0)
 end
 
+function Economy.linenReview(state, snapshot)
+    if state.prefs.goal ~= "gold" or snapshot.farmActive or not snapshot.linenMarket then return end
+    local price = Economy.linenAsk(snapshot, 1)
+    local reason = "No current Linen Cloth listing estimate is available. Check the quantity and price in the open view."
+    if price then
+        reason = "The open Auction House lists one buyable Linen Cloth at " .. price .. " copper."
+            .. " Sale fees, net sale proceeds and time to sell are unknown."
+    end
+    if E.integer(snapshot.linenStock) then
+        local held = unreservedLinen(state, snapshot.linenStock)
+        if held > 0 and E.integer(snapshot.linenVendor) then
+            reason = reason .. " Your " .. held .. " unreserved linen has "
+                .. (held * snapshot.linenVendor) .. " copper in vendor value."
+        end
+    end
+    return {
+        key = "market:linen", goal = "gold", destination = "Auction House", label = "Review linen prices", priority = -2,
+        reason = reason, evidence = "Current auction window and carried stock", fallback = true,
+    }
+end
+
 function Economy.candidate(state, snapshot)
     local goal = state.prefs.goal
     if goal and goal ~= "gold" then return end
     if goal == "gold" and not snapshot.farmActive and snapshot.saleInvoice then
         return saleStep(snapshot.saleInvoice)
-    end
-    local price = goal == "gold" and not snapshot.farmActive and Economy.linenAsk(snapshot, 1)
-    if price then
-        local reason = "The open Auction House lists one buyable Linen Cloth at " .. price .. " copper."
-            .. " Sale fees, net sale proceeds and time to sell are unknown."
-        if E.integer(snapshot.linenStock) then
-            local held = unreservedLinen(state, snapshot.linenStock)
-            if held > 0 and E.integer(snapshot.linenVendor) then
-                reason = reason .. " Your " .. held .. " unreserved linen has "
-                    .. (held * snapshot.linenVendor) .. " copper in vendor value."
-            end
-        end
-        return {
-            key = "market:linen", goal = "gold", label = "Review linen prices", priority = 7,
-            reason = reason, evidence = "Current auction window and carried stock",
-        }
     end
     local area = Economy.localLinenArea(snapshot)
     if not area then return end

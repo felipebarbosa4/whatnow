@@ -24,6 +24,7 @@ local function dispatch(command, arg, extra)
         local loadout = app.Evidence.value(snapshot, "loadout")
         local recall = app.Evidence.value(snapshot, "astralRecall")
         local teleport = snapshot.mageTeleport
+        local market = snapshot.linenMarket
         line("build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
@@ -45,7 +46,7 @@ local function dispatch(command, arg, extra)
             .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
             .. " | quest equipment=" .. (snapshot.questGear and "observed" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown")
-            .. " | linen market=" .. (snapshot.linenMarket and "observed" or "unknown")
+            .. " | linen market=" .. (market and (market.rows or market.quote) and "observed" or "unknown")
             .. " | sale invoice=" .. (snapshot.saleInvoice and "observed" or "unknown")
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
@@ -176,7 +177,7 @@ refresh = function()
     scheduled = false
     revision = revision + 1
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
-    local candidates = {}
+    local candidates, linenReview = {}, nil
     if state then
         local followUp = snapshot.tradeFollowUp
         if followUp and followUp.observed then
@@ -203,9 +204,14 @@ refresh = function()
         if profession then candidates[#candidates + 1] = profession end
         local economy = app.Economy.candidate(state, snapshot)
         if economy then candidates[#candidates + 1] = economy end
+        linenReview = app.Economy.linenReview(state, snapshot)
+        if linenReview then candidates[#candidates + 1] = linenReview end
         app.Gear.candidates(state, snapshot, candidates)
     end
     plan = app.Planner.plan(state, snapshot, candidates, plan)
+    if linenReview and plan.current and plan.current.goal == "gold" and plan.current ~= linenReview then
+        plan.linenComparison = linenReview.reason
+    end
     app.Planner.commit(state, plan, revision)
     if plan.current then
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
