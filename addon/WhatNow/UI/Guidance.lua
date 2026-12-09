@@ -145,6 +145,7 @@ function Guidance.create(dispatch, prefs)
             if step.evidence then text = text .. "\n\nEvidence  " .. step.evidence end
             if plan.next then
                 text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)
+                if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
             end
             body:SetText(text)
         end

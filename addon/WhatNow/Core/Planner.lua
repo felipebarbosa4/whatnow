@@ -35,17 +35,44 @@ local function reserve(snapshot, ledger, costs)
     return true
 end
 
-function Planner.plan(state, snapshot, candidates)
+local function sharesQuestStop(first, nextStep)
+    return first.shareable and nextStep.shareable and first.key ~= nextStep.key
+        and first.goal == nextStep.goal and first.phase == nextStep.phase
+        and not first.costs and not nextStep.costs and app.Routes.distance(first.point, nextStep.point) == 0
+end
+
+local function resumeAtQuestStop(previous, state, snapshot, candidates)
+    if not previous or not previous.sharedQuestStop or state.current ~= previous.current.key then return end
+    local current, companion = previous.current, previous.next
+    local yards = app.Routes.distance(Evidence.value(snapshot, "position"), companion.point)
+    if not yards or yards > app.Routes.arrivalRange then return end
+    local history = state.progress[current.key]
+    local finished = history and history.client
+    local nextKey
+    for _, step in ipairs(candidates) do
+        if step.key == companion.key and sharesQuestStop(current, step) then
+            nextKey = step.key
+        elseif step.key == current.key and current.phase == "objectives" and not step.conflict
+            and (step.phase == "turnIn" or step.phase == "completeObjectives") then
+            finished = true
+        end
+    end
+    if finished then return nextKey end
+end
+
+function Planner.plan(state, snapshot, candidates, previous)
     local plan = { revision = snapshot.revision, reservations = {}, queue = {} }
     plan.status = blocked(state, snapshot)
     if plan.status then return plan end
     local eligible = {}
     local preference = state.prefs.goal
+    local companion = resumeAtQuestStop(previous, state, snapshot, candidates)
     local function tier(step)
         if step.key == state.pinned then return 0 end
-        if preference and preference == step.goal then return 1 end
-        if step.key == state.current and not step.fallback then return 2 end
-        return 3
+        if step.key == companion and (not preference or preference == step.goal) then return 1 end
+        if preference and preference == step.goal then return 2 end
+        if step.key == state.current and not step.fallback then return 3 end
+        return 4
     end
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
@@ -61,14 +88,29 @@ function Planner.plan(state, snapshot, candidates)
         return col.key < other.key
     end)
     local used = {}
-    for _, step in ipairs(eligible) do
+    local nextIndex
+    for index, step in ipairs(eligible) do
         if not used[step.key] and reserve(snapshot, plan.reservations, step.costs) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
-            if #plan.queue == 2 then break end
+            if #plan.queue == 2 then
+                nextIndex = index
+                break
+            end
         end
     end
     plan.current, plan.next = plan.queue[1], plan.queue[2]
+    if nextIndex and plan.current.shareable and not plan.next.costs and plan.next.goal == plan.current.goal then
+        local nextTier, nextPriority = tier(plan.next), plan.next.priority
+        for index = nextIndex, #eligible do
+            local step = eligible[index]
+            if tier(step) ~= nextTier or step.priority ~= nextPriority then break end
+            if sharesQuestStop(plan.current, step) then
+                plan.next, plan.queue[2], plan.sharedQuestStop = step, step, true
+                break
+            end
+        end
+    end
     if not plan.current then
         plan.status = status("Check quest log", "No covered step with current evidence. You can review your quest log.")
     end

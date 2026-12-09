@@ -120,6 +120,7 @@ local function candidate(quest, occurrence, snapshot, state)
         evidence = "Client quest log", phase = phase, manual = not conflict, conflict = conflict,
         flightIntent = occurrence.key,
         weekly = occurrence.weeklyWindow,
+        shareable = quest.shareable and not conflict,
     }
     if phase == "objectives" or phase == "turnIn" then
         app.Gear.decorateQuest(step, quest, snapshot)

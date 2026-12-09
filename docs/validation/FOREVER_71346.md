@@ -16,6 +16,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. Role, specialization and character preferences are independent. |
 | Active talent loadout | Camelot's talent frame reads `C_SpecializationInfo.GetActiveSpecGroup` and `GetCombatConfigIDForSpecGroup`. `C_Traits.GetConfigInfo` confirms the config identity. | A readable group can have an unavailable config. The player's intended role is a separate preference. Active config edits and swaps recheck current group confirmation. |
 | Quest presence and status | `C_QuestLog.GetNumQuestLogEntries`, `GetInfo`, `IsOnQuest`, `IsFailed`, `IsEliteQuest`, `ReadyForTurnIn` in `QuestLogDocumentation.lua` | Partial or collapsed logs do not prove absence. Unreadable hard gates withhold execution. |
+| Shared quest destination | `GetNextWaypoint`, `GetQuestObjectives` and `GetRequiredMoney` | Two comparable solo quests can share Next when their current native waypoint and phase match, the objectives are monster counts, and the client reports zero required money. |
 | Quest completion | `QUEST_TURNED_IN` payload in `QuestLogDocumentation.lua` | Requires a matching observed acceptance occurrence. Removal, waypoint arrival and readiness leave rewards unconfirmed. |
 | Map and native destination | `C_Map.GetBestMapForUnit`, `GetPlayerMapPosition`, `GetMapInfo` and `C_QuestLog.GetNextWaypoint` | A quest log destination is guidance; topology and traversability require separate evidence. |
 | Currency and bind | `GetMoney`, `GetBindLocation` in `PlayerScriptDocumentation.lua` | Cash is observed in copper. The bind name alone cannot authorize a transport leg. |
@@ -49,6 +50,14 @@ map frame. Travel time remains unknown without a measurement. An isolated
 read of cash is insufficient to identify a flight payment. If the scoped
 selection, departure and expected debit cannot be corroborated, the quoted fare
 remains reserved until the player reconciles it.
+
+Two accepted quests can share a stop when their current phase and native
+waypoint agree. The planner keeps the selected action and groups a comparable
+quest in the on-demand Next view. It follows through only after the client
+confirms objective completion or a quest reward and the player remains
+near the shared point. It checks the companion again before advancing.
+Item objectives, required money, missing values and incompatible map frames
+preserve separate guidance. [Quest log interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
 
 A confirmed quest occurrence, deliberate stock target or recognized Onyxia
 preparation can anchor the ordinary-flight allowance. A passive cue leaves
@@ -126,7 +135,7 @@ comparison keeps future recipe costs and availability explicit when unknown.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.11`, game interface 16001, data pack `forever-71346.10`.
+Package `0.1.0-alpha.12`, game interface 16001, data pack `forever-71346.10`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -137,6 +146,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
+| Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-Q03, WN-T15, WN-T17–T18 | Shared attunement travel allowance, carried-amulet completion, passive cue handling, and preserved balances and receipts through legacy key migration |
 | Packaged Lua 5.1 replay | WN-A01–A02, WN-G05 | Observed profession slots and rank changes, exact open trainer step, separate training cap and cash/fare reserve, missing data and compatible rollback |

@@ -1168,6 +1168,98 @@ do
     print("PASS live-shaped training offer, rank refresh, spending and reload gates")
 end
 
+do
+    local first = { id = 900101, title = "Synthetic first task", map = 90001, x = 0.4 }
+    local detour = { id = 900102, title = "Synthetic detour", map = 90001, x = 0.7 }
+    local companion = { id = 900103, title = "Synthetic companion", map = 90001, x = 0.4 }
+    local playerX = 0.4
+    C_Map.GetBestMapForUnit = function() return 90001 end
+    C_Map.GetMapInfo = function() return { name = "Synthetic zone" } end
+    C_Map.GetMapWorldSize = function() return 1000, 1000 end
+    C_Map.GetPlayerMapPosition = function()
+        return { GetXY = function() return playerX, 0.5 end }
+    end
+    C_Map.HasUserWaypoint = function() return false end
+    C_QuestLog.GetNextWaypoint = function(id)
+        local quest = questByID(id)
+        if quest then return quest.map, quest.x, 0.5 end
+    end
+    C_QuestLog.GetQuestObjectives = function(id)
+        local quest = questByID(id)
+        local finished = quest.complete == true
+        return {{ type = quest.kind or "monster", numRequired = 5,
+            numFulfilled = finished and 5 or 2, finished = finished }}
+    end
+    C_QuestLog.GetRequiredMoney = function(id) return questByID(id).fee or 0 end
+    C_QuestLog.ReadyForTurnIn = function(id) return questByID(id).ready == true end
+    C_QuestLog.IsComplete = function(id) return questByID(id).complete == true end
+    local function current(quest)
+        return WhatNowCharacter.current == WhatNowCharacter.accepted[quest.id].key
+    end
+    local function detailText()
+        for _, frame in ipairs(frames) do
+            if frame.kind == "FontString" and frame.text and frame.text:find("Next  ", 1, true) then
+                return frame.text
+            end
+        end
+        return ""
+    end
+    local function setup()
+        quests, WhatNowCharacter = {first, detour, companion}, nil
+        event = boot()
+        assert(current(first))
+    end
+
+    setup()
+    assert(hud() == "Do quest objectives" and not detailsShown() and detailText() == "")
+    SlashCmdList.WHATNOW("")
+    assert(detailText():find("Next  Synthetic companion", 1, true))
+    assert(detailText():find("Same quest destination", 1, true))
+    for _, option in ipairs({ "item objective", "unknown money", "required money", "other frame", "missing point" }) do
+        companion.kind = option == "item objective" and "item" or "monster"
+        companion.fee = option == "unknown money" and secret or option == "required money" and 4 or 0
+        companion.map = option == "other frame" and 90002 or 90001
+        companion.x = option ~= "missing point" and 0.4 or nil
+        event("QUEST_LOG_UPDATE")
+        assert(detailText():find("Next  Synthetic detour", 1, true) and not detailText():find("Same quest destination", 1, true), option)
+    end
+    companion.x = 0.4
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("")
+    event("PLAYER_STOPPED_MOVING")
+    assert(current(first) and not next(WhatNowCharacter.progress))
+    first.complete = true
+    event("QUEST_LOG_UPDATE")
+    assert(current(companion) and not next(WhatNowCharacter.progress))
+    first.complete = false
+    setup()
+    SlashCmdList.WHATNOW("pin")
+    first.complete = true
+    event("QUEST_LOG_UPDATE")
+    assert(current(first))
+    print("PASS same-frame independent quest objectives, evidence-backed handoff and pinned intent")
+
+    for _, quest in ipairs({ first, detour, companion }) do quest.complete, quest.ready = true, true end
+    setup()
+    local firstKey, companionKey = WhatNowCharacter.accepted[first.id].key, WhatNowCharacter.accepted[companion.id].key
+    quests = {detour, companion}
+    event("QUEST_TURNED_IN", first.id, 0, 0)
+    event("QUEST_TURNED_IN", first.id, 0, 0)
+    assert(current(companion) and WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[companionKey])
+    setup()
+    companion.kind = "item"
+    quests = {detour, companion}
+    event("QUEST_TURNED_IN", first.id, 0, 0)
+    assert(current(detour))
+    companion.kind = "monster"
+    setup()
+    playerX = 0.7
+    quests = {detour, companion}
+    event("QUEST_TURNED_IN", first.id, 0, 0)
+    assert(current(detour))
+    print("PASS same-stop quest rewards, changed requirements, duplicates and remote continuation")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])
