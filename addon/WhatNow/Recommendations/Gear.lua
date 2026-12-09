@@ -55,20 +55,68 @@ local function baseStats(carried, worn)
     return paired and "Paired base stats are equal." or "Base stat comparisons are unavailable."
 end
 
+local function observedStat(slot, key)
+    if slot.empty then return 0 end
+    if type(slot.stats) == "table" then return app.Forever.plain(slot.stats[key]) end
+end
+
+local function combinedHands(main, off)
+    local total = {}
+    for _, stat in ipairs(stats) do
+        local key = stat[1]
+        local mainValue, offValue = observedStat(main, key), observedStat(off, key)
+        if E.finite(mainValue) and E.finite(offValue) then total[key] = mainValue + offValue end
+    end
+    return total
+end
+
+local function slotName(slot)
+    return slot.title or (slot.empty and "empty") or (slot.link and "equipped item") or "unreadable"
+end
+
+local equipmentChecks = {
+    skill = { "Check weapon skill", "Confirm your current training for this carried weapon." },
+    ranged = { "Check ranged slot", "Verify this character's current ranged slot before comparing." },
+    offHand = { "Check weapon setup", "Confirm a compatible one-handed main weapon and dual wield when the off hand is a weapon." },
+    mainHand = { "Check weapon setup", "Check the current off hand and whether it can stay in the new setup." },
+    itemLimit = { "Check item limit", "This setup would keep another item in the same one-item category." },
+}
+
 local function comparison(state, snapshot)
     local item = snapshot.gearComparison
     local label, reason = "Check equipment", "The carried item, current slot or equip requirements could not be confirmed."
     if item and item.ambiguous then
         label = "Compare variants"
         reason = "Multiple variants are in your bags. Use /whatnow compare followed by the link to your chosen item."
+    elseif item and item.check then
+        label, reason = unpack(equipmentChecks[item.check])
     elseif item then
-        label = "Compare equipment"
-        local lines = {}
-        for _, current in ipairs(item.worn) do
-            local summary = baseStats(item.stats, current.stats)
-            lines[#lines + 1] = current.label and (current.label .. "\n" .. summary) or summary
+        label = item.weaponSkill and "Compare weapons" or "Compare equipment"
+        if item.replaceBoth then
+            local main, off = item.worn[1], item.worn[2]
+            reason = "Compare replacing both hands.\nMain hand  " .. slotName(main)
+                .. "\nOff hand  " .. slotName(off)
+                .. "\nBase stats  " .. baseStats(item.stats, combinedHands(main, off))
+        else
+            local lines = {}
+            for _, current in ipairs(item.worn) do
+                local summary
+                if current.limitConflict then
+                    summary = "Check the one-item limit before retaining the other item."
+                elseif current.empty then
+                    summary = "This slot is empty. " .. baseStats(item.stats, {})
+                else
+                    summary = baseStats(item.stats, current.stats)
+                end
+                lines[#lines + 1] = current.label and (current.label .. "\n" .. summary) or summary
+            end
+            reason = table.concat(lines, "\n\n")
+            if item.retained then reason = reason .. "\nRetained " .. item.retained.label:lower() .. "  " .. slotName(item.retained) end
         end
-        reason = table.concat(lines, "\n\n") .. "\nEffects, set bonuses and role-specific value are unmodeled."
+        if item.weaponSkill then
+            reason = reason .. "\n" .. (item.weaponSkill.name or "Weapon skill") .. "  " .. item.weaponSkill.rank
+        end
+        reason = reason .. "\nEffects, set bonuses and role-specific value are unmodeled."
         if snapshot.groupRole then reason = reason .. "\nYour planned role is " .. snapshot.groupRole .. "." end
     end
     return {

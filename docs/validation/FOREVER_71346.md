@@ -31,6 +31,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Bank, reagent bank and account bank are excluded. |
 | Profession choice and training | Camelot's Professions Book identifies the primary and First Aid slots. `GetTrainerServiceStepIndex`, service info, skill line, price and trainer events are read while the trainer is open. | Tailoring and First Aid choices match English trainer records. Unknown slots, mismatched or unavailable offers, unknown cash and missing spending capacity keep the step at review. |
 | Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, `GetContainerItemID`, `GetContainerItemLink`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag acquisition uses ordinary capacity. Equipment comparisons use the exact carried item link, current use requirements, and independent worn slot reads. Paired rings and trinkets keep both comparisons separate. |
+| Weapon layouts | Camelot's Paper Doll reads `GetItemInfoInstant` and the associated `C_SkillInfo.GetSkillLineInfoByID`. Slot checks use `GetInventoryItemLink`, `C_Item.DoesItemExist`, `CanDualWield` and `C_PaperDollInfo.IsRangedSlotShown`. | The comparison uses observed proficiency and readable worn slots. It checks the retained hand for one-handed combinations and observed one-item category conflicts. |
 | Gold | `GetQuestLogRewardMoney` in the authored QuestUtils consumer, `QUEST_TURNED_IN` cash and guarded purse reads | Expected quest rewards, observed quest cash, purse change, and unsold value are separate. Market prices are outside the bundled scope. |
 | Restricted context | `issecretvalue` in `FrameScriptDocumentation.lua`, `InCombatLockdown`, `UnitIsDeadOrGhost`, `UnitOnTaxi` | Unreadable values remain unknown. Combat, death, taxi and loading suspend ordinary recommendations. |
 | Identity and persistence | TOC `SavedVariablesPerCharacter`, scoped installation and save schema 1 | The diagnostic prints capability categories and omits raw character names, IDs, positions and money. |
@@ -125,8 +126,15 @@ rewards while live auction prices and liquidation estimates remain unavailable.
 An item ID can refer to more than one carried variant. An explicit item link
 can select the wanted variant as long as it stays in an ordinary bag. The
 comparison shows confirmed primary-stat changes and readable single-sided
-values. Item effects, weapon combinations, and role-specific performance
-remain outside this comparison.
+values. It compares a carried two-handed weapon with the original main and
+off hand together. Combined deltas require readable values for both slots,
+with zero contribution only for a confirmed empty slot. One-hand layouts
+require a supported retained hand and dual wield where applicable. A
+ranged comparison requires the character's current ranged slot.
+Paired choices retain separate results and surface a confirmed conflict in
+the same one-item category. Item effects, role-specific performance and
+limits involving other slots remain outside this scope.
+[Camelot Paper Doll](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua) · [Item interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
 
 Both faction Shipping Label quests and both versions of You're Hired! are
 covered. The Alliance Special Deliveries quest uses observed writ counts and
@@ -152,7 +160,7 @@ comparison keeps future recipe costs and availability explicit when unknown.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.13`, game interface 16001, data pack `forever-71346.11`.
+Package `0.1.0-alpha.14`, game interface 16001, data pack `forever-71346.12`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -170,6 +178,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A01–A02, WN-G05 | Observed profession slots and rank changes, exact open trainer step, separate training cap and cash/fare reserve, missing data and compatible rollback |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
+| Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |

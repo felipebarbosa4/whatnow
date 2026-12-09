@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.11",
-  "predecessor": "forever-71346.10",
+  "revision": "forever-71346.12",
+  "predecessor": "forever-71346.11",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -156,6 +156,12 @@
     "firstaid": {"name": "First Aid", "primary": false, "rosterSlot": 3, "recipe": 3275,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"}
   },
+  "weaponProficiencies": {
+    "skills": {"Sword1H": 43, "Axe1H": 44, "Bows": 45, "Guns": 46, "Mace1H": 54, "Sword2H": 55,
+      "Staff": 136, "Mace2H": 160, "Unarmed": 162, "Axe2H": 172, "Dagger": 173, "Thrown": 176,
+      "Crossbow": 226, "Wand": 228, "Polearm": 229},
+    "source": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua"
+  },
   "bagOptions": [
     {"item": 260307, "slots": 18, "quest": 93269, "name": "Hyjal Postal Satchel",
       "source": "https://www.foreverwiki.net/w/Hyjal_Postal_Satchel/"},
@@ -184,11 +190,18 @@
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals, profession choices and current English trainer steps",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
+    "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
     "quest cash and local purse measurements",
     "four faction-scoped linen sources and measured fallback options",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
   ],
   "sources": [
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Camelot weapon subclass to skill line; current player skill and equipped slot context",
+      "reuse": "Interface and identifier facts only. No game UI code redistributed."
+    },
     {
       "url": "https://foreverwowmap.com/flight-paths/",
       "reviewed": "2026-12-09",

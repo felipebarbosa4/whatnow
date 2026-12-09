@@ -308,7 +308,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trainer = true
         elseif event == "TRAINER_CLOSED" then
             context.trainer = false
-        elseif (event == "TRAINER_UPDATE" or event == "SKILL_LINES_CHANGED") and state.prefs.goal ~= "professions" then
+        elseif event == "TRAINER_UPDATE" and state.prefs.goal ~= "professions" then
+            return
+        elseif event == "SKILL_LINES_CHANGED" and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" then
             return
         elseif event == "MERCHANT_SHOW" then
             context.merchant = true

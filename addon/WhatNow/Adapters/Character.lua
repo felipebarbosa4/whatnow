@@ -188,6 +188,16 @@ local pairedSlots = {
     INVTYPE_FINGER = {{ key = "Finger0Slot", label = "First ring" }, { key = "Finger1Slot", label = "Second ring" }},
     INVTYPE_TRINKET = {{ key = "Trinket0Slot", label = "First trinket" }, { key = "Trinket1Slot", label = "Second trinket" }},
 }
+local handSlots = {
+    main = { key = "MainHandSlot", label = "Main hand" },
+    off = { key = "SecondaryHandSlot", label = "Off hand" },
+    ranged = { key = "RangedSlot", label = "Ranged slot" },
+}
+local handModes = {
+    INVTYPE_WEAPON = "main", INVTYPE_WEAPONMAINHAND = "main", INVTYPE_2HWEAPON = "both",
+    INVTYPE_WEAPONOFFHAND = "off", INVTYPE_SHIELD = "off", INVTYPE_HOLDABLE = "off",
+    INVTYPE_RANGED = "ranged", INVTYPE_RANGEDRIGHT = "ranged", INVTYPE_THROWN = "ranged",
+}
 local gearBags = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
 
 local function carriedLink(id, wanted)
@@ -217,6 +227,90 @@ local function carriedLink(id, wanted)
     return found
 end
 
+local function equipmentSlot(api, native)
+    local observed = { label = native.label }
+    local index = read(GetInventorySlotInfo, native.key)
+    if not E.integer(index) or index < 1 then return observed end
+    local link = read(GetInventoryItemLink, "player", index)
+    if app.Gear.itemReference(link) then
+        local title, _, _, _, _, _, _, _, kind = read(api.GetItemInfo, link)
+        observed.link, observed.title, observed.kind = link, F.name(title), kind
+        observed.stats = read(api.GetItemStats, link)
+    else
+        local location = read(ItemLocation and ItemLocation.CreateFromEquipmentSlot, ItemLocation, index)
+        observed.empty = location and read(api.DoesItemExist, location) == false or nil
+    end
+    return observed
+end
+
+local function learnedWeaponSkill(api, link, kind)
+    local itemClasses = Enum and Enum.ItemClass
+    local subclasses = Enum and Enum.ItemWeaponSubclass
+    if not itemClasses or not subclasses then return end
+    local id, _, _, observedKind, _, itemClass, subclass = read(api.GetItemInfoInstant, link)
+    local _, carriedID = app.Gear.itemReference(link)
+    if id ~= carriedID or observedKind ~= kind or not E.integer(itemClass)
+        or itemClass ~= F.plain(itemClasses.Weapon) or not E.integer(subclass) then return end
+    for family, id in pairs(app.Pack.weaponProficiencies.skills) do
+        if F.plain(subclasses[family]) == subclass then
+            local info = read(C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID, id)
+            local rank = field(info, "rank", "number")
+            if field(info, "skillID", "number") == id and E.integer(rank) and rank > 0 then
+                return { rank = rank, name = F.name(field(info, "name", "string")) }
+            end
+            return
+        end
+    end
+end
+
+local function sharesItemLimit(api, category, retained)
+    return category and retained.link and read(api.GetItemUniqueness, retained.link) == category
+end
+
+local function handComparison(api, item, link, kind, mode, category)
+    if kind ~= "INVTYPE_SHIELD" and kind ~= "INVTYPE_HOLDABLE" then
+        item.weaponSkill = learnedWeaponSkill(api, link, kind)
+        if not item.weaponSkill then
+            item.check = "skill"
+            return item
+        end
+    end
+    if mode == "ranged" then
+        if read(C_PaperDollInfo and C_PaperDollInfo.IsRangedSlotShown) ~= true then
+            item.check = "ranged"
+        else
+            item.worn = { equipmentSlot(api, handSlots.ranged) }
+        end
+        return item
+    end
+    local main = equipmentSlot(api, handSlots.main)
+    local off = equipmentSlot(api, handSlots.off)
+    if mode == "both" then
+        item.worn, item.replaceBoth = { main, off }, true
+        return item
+    end
+
+    local dual = read(CanDualWield) == true
+    if mode == "off" then
+        if handModes[main.kind] ~= "main" or (kind == "INVTYPE_WEAPONOFFHAND" and not dual) then
+            item.check = "offHand"
+        else
+            item.worn, item.retained = { off }, main
+        end
+    else
+        local offKind = off.kind
+        local knownOff = off.empty or offKind == "INVTYPE_SHIELD" or offKind == "INVTYPE_HOLDABLE"
+            or (dual and (offKind == "INVTYPE_WEAPON" or offKind == "INVTYPE_WEAPONOFFHAND"))
+        if knownOff then
+            item.worn, item.retained = { main }, off
+        else
+            item.check = "mainHand"
+        end
+    end
+    if item.retained and sharesItemLimit(api, category, item.retained) then item.check = "itemLimit" end
+    return item
+end
+
 local function compareEquipment(id, wanted, snapshot)
     local api = C_Item
     if not api or (bagCount(id) or 0) < 1 then return end
@@ -225,19 +319,26 @@ local function compareEquipment(id, wanted, snapshot)
     if not link then return end
     local title, _, _, _, required, _, _, _, slot = read(api.GetItemInfo, link)
     local level = E.value(snapshot, "level")
+    local mode = handModes[slot]
     local nativeSlots = pairedSlots[slot] or (singleSlots[slot] and {{ key = singleSlots[slot] }})
-    if not nativeSlots or not E.integer(required) or not E.integer(level) or required > level
+    if not (nativeSlots or mode) or not E.integer(required) or not E.integer(level) or required > level
         or read(api.IsEquippableItem, link) ~= true or read(api.IsUsableItem, link) ~= true then return end
     local stats = read(api.GetItemStats, link)
     if type(stats) ~= "table" then return end
+    local item = { title = F.name(title), stats = stats }
+    local category, limit = read(api.GetItemUniqueness, link)
+    if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end
+    if mode then return handComparison(api, item, link, slot, mode, category) end
     local worn = {}
     for _, native in ipairs(nativeSlots) do
-        local slotID = read(GetInventorySlotInfo, native.key)
-        local wornLink = E.integer(slotID) and read(GetInventoryItemLink, "player", slotID)
-        local equipped = app.Gear.itemReference(wornLink) and read(api.GetItemStats, wornLink)
-        worn[#worn + 1] = { label = native.label, stats = equipped }
+        worn[#worn + 1] = equipmentSlot(api, native)
     end
-    return { title = F.name(title), stats = stats, worn = worn }
+    if #worn == 2 and category then
+        worn[1].limitConflict = sharesItemLimit(api, category, worn[2])
+        worn[2].limitConflict = sharesItemLimit(api, category, worn[1])
+    end
+    item.worn = worn
+    return item
 end
 
 function Character.capture(snapshot, state, context)
