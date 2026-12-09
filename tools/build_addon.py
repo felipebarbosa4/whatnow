@@ -73,6 +73,11 @@ def compile_pack(interface):
     seen = set()
     chain_ids = set()
     urls = {source["url"] for source in pack["sources"]}
+    weapons = pack["weaponProficiencies"]
+    if (weapons["source"] not in urls or not weapons["skills"]
+            or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", family) or type(skill) is not int or skill <= 0
+                   for family, skill in weapons["skills"].items())):
+        raise ValueError("Weapon skills need sourced subclass names and positive skill-line identifiers.")
     directions = set()
     for corridor in pack["flightCorridors"]:
         route = corridor["faction"], corridor["fromMap"], corridor["toMap"]

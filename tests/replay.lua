@@ -1385,6 +1385,152 @@ do
     print("PASS live-offer-shaped landing scope, fare ledger, independent quest evidence and bind return")
 end
 
+do
+    local function link(id, title)
+        return "|Hitem:" .. id .. ":0|h[" .. title .. "]|h"
+    end
+    local main = link(81101, "Synthetic sword")
+    local off = link(81102, "Synthetic shield")
+    local twoHand = link(81103, "Synthetic axe")
+    local shield = link(81104, "Synthetic carried shield")
+    local dagger = link(81105, "Synthetic off-hand dagger")
+    local bow = link(81106, "Synthetic bow")
+    local ranged = link(81107, "Synthetic ranged gear")
+    local ring = link(81108, "Synthetic limited ring")
+    local otherRing = link(81109, "Synthetic other limited ring")
+    local plainRing = link(81110, "Synthetic plain ring")
+    local standardStrength, intellect = "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_INTELLECT_SHORT"
+    local itemData = {
+        [main] = { "Synthetic sword", "INVTYPE_WEAPON", 2, 7, {[standardStrength] = 8} },
+        [off] = { "Synthetic shield", "INVTYPE_SHIELD", 4, 6, {[standardStrength] = 4, [intellect] = 6} },
+        [twoHand] = { "Synthetic axe", "INVTYPE_2HWEAPON", 2, 1, {[standardStrength] = 17, [intellect] = 8} },
+        [shield] = { "Synthetic carried shield", "INVTYPE_SHIELD", 4, 6, {[standardStrength] = 6} },
+        [dagger] = { "Synthetic off-hand dagger", "INVTYPE_WEAPONOFFHAND", 2, 15, {[standardStrength] = 9} },
+        [bow] = { "Synthetic bow", "INVTYPE_RANGED", 2, 2, {[standardStrength] = 11} },
+        [ranged] = { "Synthetic ranged gear", "INVTYPE_RANGED", 2, 2, {[standardStrength] = 4} },
+        [ring] = { "Synthetic limited ring", "INVTYPE_FINGER", 4, 0, {[standardStrength] = 12} },
+        [otherRing] = { "Synthetic other limited ring", "INVTYPE_FINGER", 4, 0, {[standardStrength] = 5} },
+        [plainRing] = { "Synthetic plain ring", "INVTYPE_FINGER", 4, 0, {[standardStrength] = 3} },
+    }
+    local worn = { [16] = main, [17] = off, [18] = ranged, [11] = plainRing, [12] = otherRing }
+    local carried = twoHand
+    local hiddenSlot, unknownExistence, instantKind = nil, false, nil
+    local dual, showRanged, usable, level = false, true, true, 60
+    local ranks = { [172] = 225, [173] = 180, [45] = 125 }
+    Enum.ItemClass = { Weapon = 2 }
+    Enum.ItemWeaponSubclass = { Axe2H = 1, Bows = 2, Sword1H = 7, Dagger = 15 }
+    local function id(item)
+        local _, itemID = app.Gear.itemReference(item)
+        return itemID
+    end
+    C_Item.GetItemInfo = function(item)
+        local row = itemData[item]
+        if row then return row[1], nil, nil, nil, 20, nil, nil, nil, row[2] end
+    end
+    C_Item.GetItemInfoInstant = function(item)
+        local row = itemData[item]
+        if row then return id(item), nil, nil, instantKind or row[2], nil, row[3], row[4] end
+    end
+    C_Item.GetItemCount = function(itemID) return itemID == id(carried) and 1 or 0 end
+    UnitLevel = function() return level end
+    C_Item.IsEquippableItem = function(item) return item == carried end
+    C_Item.IsUsableItem = function(item) return item == carried and usable end
+    C_Item.GetItemStats = function(item) return itemData[item][5] end
+    C_Item.GetItemUniqueness = function(item)
+        if item == ring or item == otherRing then return 318, 1 end
+    end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    C_Item.DoesItemExist = function(location)
+        if unknownExistence and location.index == 17 then return secret end
+        return worn[location.index] ~= nil
+    end
+    Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+        GetContainerItemID = function(bag) if bag == 0 then return id(carried) end end,
+        GetContainerItemLink = function(bag) if bag == 0 then return carried end end,
+    }
+    C_SkillInfo = {
+        GetSkillLineInfoByID = function(skill) if ranks[skill] then
+            return { skillID = skill, name = "Synthetic weapon skill", rank = ranks[skill] }
+        end end,
+    }
+    GetInventorySlotInfo = function(slot)
+        return ({MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18, Finger0Slot = 11, Finger1Slot = 12})[slot]
+    end
+    GetInventoryItemLink = function(_, slot) if slot ~= hiddenSlot then return worn[slot] end end
+    CanDualWield = function() return dual end
+    C_PaperDollInfo = { IsRangedSlotShown = function() return showRanged end }
+    quests, WhatNowCharacter = {}, nil
+    event = boot()
+    local function selectItem(item)
+        carried = item
+        SlashCmdList.WHATNOW("compare " .. item)
+    end
+    local function detailsWith(phrase)
+        for _, frame in ipairs(frames) do
+            if frame.kind == "FontString" and frame.text and frame.text:find(phrase, 1, true) then return frame.text end
+        end
+    end
+    selectItem(twoHand)
+    assert(hud() == "Compare weapons" and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    local summary = assert(detailsWith("replacing both hands"))
+    assert(summary:find("Strength +5", 1, true) and summary:find("Intellect 8 carried", 1, true))
+    assert(summary:find("Synthetic weapon skill  225", 1, true))
+    worn[17] = nil
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(detailsWith("Strength +9") and detailsWith("Off hand  empty"))
+    unknownExistence = true
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(detailsWith("Strength 17 carried") and detailsWith("Off hand  unreadable") and not detailsWith("Strength +9"))
+    unknownExistence, worn[17], hiddenSlot = false, off, 17
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(detailsWith("Off hand  unreadable") and not detailsWith("Strength +5"))
+    hiddenSlot, ranks[172] = nil, secret
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Check weapon skill")
+    ranks[172], instantKind = 225, "INVTYPE_WEAPON"
+    event("ITEM_DATA_LOAD_RESULT")
+    assert(hud() == "Check weapon skill")
+    instantKind = nil
+    ranks[172], usable = 225, false
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Check equipment")
+    usable = true
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Compare weapons" and detailsWith("Strength +5"))
+    level = 19
+    event("PLAYER_LEVEL_UP")
+    assert(hud() == "Check equipment")
+    level = 60
+    print("PASS two-hand displacement, exact stats, confirmed empty slot and weapon skill refresh")
+
+    worn[16], worn[17] = twoHand, nil
+    selectItem(shield)
+    assert(hud() == "Check weapon setup")
+    worn[16] = main
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Compare equipment" and detailsWith("Retained main hand  Synthetic sword"))
+    selectItem(dagger)
+    assert(hud() == "Check weapon setup")
+    dual = true
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Compare weapons")
+    ranks[43], worn[17] = 200, off
+    selectItem(main)
+    assert(hud() == "Compare weapons" and detailsWith("Retained off hand  Synthetic shield"))
+    selectItem(bow)
+    assert(hud() == "Compare weapons" and detailsWith("Ranged slot") and detailsWith("Strength +7"))
+    showRanged = false
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Check ranged slot")
+    selectItem(ring)
+    summary = assert(detailsWith("one-item limit"))
+    assert(summary:find("First ring\nCheck", 1, true) and summary:find("Second ring\nStrength +7", 1, true))
+    print("PASS one-hand compatibility, ranged visibility and a known paired item-limit conflict")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])
