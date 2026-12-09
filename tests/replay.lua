@@ -2461,6 +2461,137 @@ do
 end
 
 do
+    local questLog, frequencies = C_QuestLog, Enum.QuestFrequency
+    local getMap, getPosition = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition
+    local getBind, getGroup, getMode = GetBindLocation, GetNumGroupMembers, C_GameRules.GetActiveGameMode
+    local map, x, mode = 90001, 0.35, 123
+    local first = { id = 900554, title = "Synthetic first hand-in", x = 0.45, frequency = 0, account = false,
+        repeatable = false, complete = false }
+    local second = { id = 900555, title = "Synthetic second hand-in", x = 0.62, frequency = 0, account = false,
+        repeatable = false, complete = false }
+    local known = { [first.id] = first, [second.id] = second }
+    local active = {}
+    Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2, ResetByScheduler = 3 }
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
+    GetBindLocation = function() return "Synthetic finish inn" end
+    GetNumGroupMembers = function() return 0 end
+    C_GameRules.GetActiveGameMode = function() return mode end
+    C_QuestLog = setmetatable({}, { __index = questLog })
+    C_QuestLog.GetNumQuestLogEntries = function() return #quests, #quests end
+    C_QuestLog.GetInfo = function(index)
+        local quest = quests[index]
+        return { questID = quest.id, title = quest.title, isHeader = false, isHidden = false,
+            isTask = false, suggestedGroup = 0, frequency = quest.frequency }
+    end
+    C_QuestLog.IsOnQuest = function(id)
+        if active[id] ~= nil then return active[id] end
+        return questByID(id) ~= nil
+    end
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) if known[id] then return known[id].complete end end
+    C_QuestLog.IsQuestFlaggedCompletedOnAccount = function() return true end
+    C_QuestLog.IsAccountQuest = function(id) if known[id] then return known[id].account end end
+    C_QuestLog.IsRepeatableQuest = function(id) if known[id] then return known[id].repeatable end end
+    C_QuestLog.IsEliteQuest = function() return false end
+    C_QuestLog.IsFailed = function() return false end
+    C_QuestLog.IsComplete = function() return true end
+    C_QuestLog.ReadyForTurnIn = function(id) return questByID(id) ~= nil end
+    C_QuestLog.GetNextWaypoint = function(id) return map, known[id].x, 0.5 end
+    C_QuestLog.GetQuestObjectives = function()
+        return {{ type = "monster", numFulfilled = 1, numRequired = 1, finished = true }}
+    end
+    C_QuestLog.GetRequiredMoney = function() return 0 end
+
+    quests, WhatNowCharacter = { first, second }, nil
+    local event = boot()
+    SlashCmdList.WHATNOW("bind")
+    SlashCmdList.WHATNOW("flightbudget 75")
+    SlashCmdList.WHATNOW("finish bind next")
+    local finish = assert(WhatNowCharacter.finish)
+    assert(finish.first == WhatNowCharacter.accepted[first.id].key and finish.second == WhatNowCharacter.accepted[second.id].key)
+    quests = { second }
+    event("QUEST_REMOVED", first.id)
+    event = boot()
+    SlashCmdList.WHATNOW("bind")
+    assert(not WhatNowCharacter.progress[finish.first] and WhatNowCharacter.current == finish.first)
+    first.complete, active[first.id] = true, secret
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[finish.first], "Restricted log membership cannot establish a hand-in")
+    active[first.id] = true
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[finish.first], "An active quest cannot have a recovered turn-in")
+    active[first.id], mode = false, 124
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[finish.first], "History from another mode cannot complete the hand-in")
+    mode, first.account = 123, true
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[finish.first])
+    first.account, first.repeatable = false, true
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[finish.first])
+    first.repeatable, first.complete = false, secret
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[finish.first])
+    first.complete = true
+    event("QUEST_LOG_UPDATE")
+    local receipt = assert(WhatNowCharacter.progress[finish.first], "Current character history must advance the committed hand-in")
+    assert(receipt.client and receipt.questFlag and receipt.cashAward == nil)
+    assert(WhatNowCharacter.current == finish.second and not WhatNowCharacter.progress[finish.anchor] and not detailsShown())
+    event("QUEST_TURNED_IN", first.id, 0, 77)
+    event("QUEST_TURNED_IN", first.id, 0, 99)
+    assert(receipt.client and not receipt.questFlag and receipt.cashAward == 77)
+    print("PASS paired finish recovers the exact character hand-in after reload and keeps direct reward cash")
+
+    x, quests, second.complete = second.x, {}, true
+    event("QUEST_LOG_UPDATE")
+    assert(WhatNowCharacter.progress[finish.second].questFlag and WhatNowCharacter.progress[finish.anchor].client)
+    assert(not WhatNowCharacter.progress[finish.key] and WhatNowCharacter.flight.intent == finish.anchor)
+    assert(WhatNowCharacter.flight.allowance == 75 and WhatNowCharacter.flight.spent == 0)
+    x = 0.35
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Session complete" and WhatNowCharacter.progress[finish.key].client)
+    print("PASS confirmation of both hand-ins preserves the ledger and still requires final arrival")
+
+    for _, uncertain in ipairs({ { frequency = 0, complete = true }, { frequency = 0, complete = secret },
+        { complete = false }, { frequency = 1, complete = false }, { frequency = 2, complete = false },
+        { frequency = 3, complete = false }, { frequency = secret, complete = false } }) do
+        first.frequency, first.complete, active[first.id] = uncertain.frequency, uncertain.complete, nil
+        quests, WhatNowCharacter = { first }, nil
+        event = boot()
+        SlashCmdList.WHATNOW("finish here")
+        finish = assert(WhatNowCharacter.finish)
+        quests, first.complete = {}, true
+        event("QUEST_LOG_UPDATE")
+        assert(not WhatNowCharacter.progress[finish.anchor] and not WhatNowCharacter.progress[finish.key])
+    end
+    quests, WhatNowCharacter, first.frequency, first.complete = { first }, nil, 0, false
+    event = boot()
+    SlashCmdList.WHATNOW("finish here")
+    finish = assert(WhatNowCharacter.finish)
+    event("QUEST_REMOVED", first.id)
+    event("QUEST_ACCEPTED", first.id)
+    assert(WhatNowCharacter.accepted[first.id].key ~= finish.anchor)
+    quests, first.complete = {}, true
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[finish.anchor] and not WhatNowCharacter.progress[finish.key])
+    local replacement = WhatNowCharacter.accepted[first.id].key
+    assert(not WhatNowCharacter.progress[replacement])
+
+    quests, WhatNowCharacter, first.complete = { first }, nil, false
+    event = boot()
+    SlashCmdList.WHATNOW("finish here")
+    finish = assert(WhatNowCharacter.finish)
+    quests, first.complete = {}, true
+    event("QUEST_LOG_UPDATE")
+    assert(WhatNowCharacter.progress[finish.anchor].questFlag and hud() == "Session complete" and not detailsShown())
+    print("PASS single finish recovery requires an ordinary, incomplete baseline and its original occurrence")
+
+    C_QuestLog, Enum.QuestFrequency = questLog, frequencies
+    C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition = getMap, getPosition
+    GetBindLocation, GetNumGroupMembers, C_GameRules.GetActiveGameMode = getBind, getGroup, getMode
+end
+
+do
     local getMap, getPosition, getMapInfo = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, C_Map.GetMapInfo
     local getFaction, inInstance, getUnitBind = UnitFactionGroup, IsInInstance, GetBindLocation
     local getItemCount, getCooldown, isUsable = C_Item.GetItemCount, C_Item.GetItemCooldown, C_Item.IsUsableItem
@@ -4844,8 +4975,10 @@ if arg[2] then
     upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
     upgraded.vendorGearItem = 900501
     upgraded.finish = { kind = "bind", key = "finish:99", anchor = "finish:99:hand-ins",
-        first = "quest:900001:1", second = "quest:900002:2", startedAt = 1796600000 }
+        first = "quest:900001:1", second = "quest:900002:2", startedAt = 1796600000,
+        handInHistory = { build = 71346, mode = 123, quests = { ["quest:900002:2"] = 900002 } } }
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
+    upgraded.progress["quest:900003:3"] = { client = true, questFlag = true }
     upgraded.flight = {
         intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
         pending = { fare = 15, cashBefore = 123, point = { map = 90001, x = 0.4, y = 0.5 } },
@@ -4861,8 +4994,11 @@ if arg[2] then
     assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
     assert(restored.vendorGearItem == 900501)
     local _, pendingOnRollback = app.Finish.candidate(restored, {}, nil)
-    assert(pendingOnRollback == restored.finish.anchor and not restored.progress[restored.finish.anchor])
+    local expectedPending = app.Finish.hasPair and restored.finish.second or restored.finish.anchor
+    assert(pendingOnRollback == expectedPending and not restored.progress[restored.finish.anchor])
+    assert(restored.finish.handInHistory.quests[restored.finish.second] == 900002)
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
+    assert(restored.progress["quest:900003:3"].client and restored.progress["quest:900003:3"].questFlag)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)
     boot()

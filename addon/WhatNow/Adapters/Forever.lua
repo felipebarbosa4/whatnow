@@ -312,6 +312,14 @@ local function oneTimeFrequency(row)
     return frequency == nil or frequency == ordinary
 end
 
+function Forever.characterQuestCompletion(id, active)
+    local api = C_QuestLog
+    if not api or read(api.IsAccountQuest, id) ~= false or read(api.IsRepeatableQuest, id) ~= false
+        or read(api.IsOnQuest, id) ~= active then return end
+    local complete = read(api.IsQuestFlaggedCompleted, id)
+    if type(complete) == "boolean" then return complete end
+end
+
 local function weeklyObjectives(api, id, targets)
     local rows = read(api.GetQuestObjectives, id)
     if type(rows) ~= "table" or #rows ~= #targets then return end
@@ -344,6 +352,7 @@ local function questSnapshot(playerMap, prefs, week, followUp)
     local shown, total = read(api.GetNumQuestLogEntries)
     if not E.integer(shown) or not E.integer(total) then return result, "unknown" end
     local frequency = weeklyFrequency()
+    local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
     local mapPOIs, questStarts = {}, {}
     local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
     if type(rows) == "table" then
@@ -397,6 +406,7 @@ local function questSnapshot(playerMap, prefs, week, followUp)
                 task = field(info, "isTask", "boolean"),
                 groupSize = field(info, "suggestedGroup", "number"),
                 elite = read(api.IsEliteQuest, id),
+                ordinaryFrequency = E.integer(ordinary) and recurs == ordinary or nil,
                 weeklyWindow = window,
                 weeklyObjectives = currentObjectives,
                 weeklyKeyCount = entrance and Forever.itemCount(entrance.item) or nil,
