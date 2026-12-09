@@ -6991,6 +6991,130 @@ do
     GetInventorySlotInfo, GetInventoryItemLink, cash = inventorySlot, inventoryLink, priorCash
 end
 
+do
+    local oldMap, oldTaxi, oldItem = C_Map, C_TaxiMap, C_Item
+    local oldGroup, oldQuests, oldCash, oldFees = GetNumGroupMembers, quests, cash, C_QuestLog.GetRequiredMoney
+    local oldFlightFactions, oldCharacter = Enum.FlightPathFaction, WhatNowCharacter
+    local nearMap, remoteMap, anotherMap = 93000, 93001, 93002
+    local map, positionX, group = nearMap, 0.4, 0
+    local hearth, cooldown, fees = false, false, {}
+    local primary = { id = 930001, title = "Synthetic remote hand-in", map = remoteMap, ready = true }
+    local other = { id = 930002, title = "Synthetic second remote hand-in", map = anotherMap, ready = true }
+    local localQuest = { id = 930003, title = "Synthetic local objectives", map = nearMap, ready = false }
+    local function position()
+        if positionX then return { GetXY = function() return positionX, 0.5 end } end
+    end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end, GetPlayerMapPosition = position },
+        { __index = oldMap })
+    C_TaxiMap = nil
+    C_Item = {
+        GetItemCount = function(item) return hearth and item == 6948 and 1 or 0 end,
+        IsUsableItem = function() return true end,
+        GetItemCooldown = function()
+            if cooldown then return GetTime() - 60, 120, true end
+            return 0, 0, true
+        end,
+    }
+    C_QuestLog.GetRequiredMoney = function(id) return fees[id] or 0 end
+    GetNumGroupMembers = function() return group end
+    quests, cash, WhatNowCharacter = { primary, other, localQuest }, 800, nil
+    local run = boot()
+    assert(hud() == "Do quest objectives" and not detailsShown(),
+        "Solo Auto should keep a usable same-frame quest visible while the remote route is unconfirmed. Got " .. hud())
+    local saved = WhatNowCharacter
+    local remoteKey, localKey = saved.accepted[primary.id].key, saved.accepted[localQuest.id].key
+    assert(saved.current == remoteKey and saved.flight.intent == remoteKey and saved.flight.allowance == 80)
+    saved.flight.spent, saved.flight.totalSpent = 25, 42
+    assert(not saved.later[remoteKey] and not saved.progress[remoteKey] and not saved.progress[localKey])
+    SlashCmdList.WHATNOW("details")
+    local explainsRoute
+    for _, object in ipairs(frames) do
+        if object.text and object.text:find("while the route to " .. primary.title .. " is unconfirmed", 1, true) then
+            explainsRoute = true
+        end
+    end
+    assert(detailsShown() and explainsRoute)
+    SlashCmdList.WHATNOW("details")
+
+    positionX = 0.32
+    run("ZONE_CHANGED")
+    local label, destination = hud()
+    assert(label == "Go to destination" and destination:match("^E  ") and not detailsShown())
+    positionX = 0.4
+    run("ZONE_CHANGED")
+    assert(hud() == "Do quest objectives" and not saved.progress[localKey], "Arrival does not complete the local quest")
+
+    SlashCmdList.WHATNOW("goal quests")
+    assert(hud() == "Check route")
+    SlashCmdList.WHATNOW("pin")
+    SlashCmdList.WHATNOW("goal auto")
+    assert(hud() == "Check route" and saved.pinned == remoteKey)
+    SlashCmdList.WHATNOW("finish here")
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "Check route" and saved.finish.anchor == remoteKey)
+    SlashCmdList.WHATNOW("finish auto")
+    SlashCmdList.WHATNOW("session 5")
+    assert(hud() == "Check route")
+    SlashCmdList.WHATNOW("session auto")
+
+    positionX = nil
+    run("ZONE_CHANGED")
+    assert(hud() == "Check route", "An unreadable position cannot qualify a local quest")
+    positionX, group = 0.4, secret
+    run("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Check route", "An unreadable group size cannot establish solo Auto")
+    group = 0
+    fees[primary.id] = 3
+    run("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route", "A paid hand-in keeps its own guidance")
+    fees[primary.id] = nil
+    saved.flight.pending = { fare = 10, cashBefore = 800, point = { map = remoteMap, x = 0.4, y = 0.5 } }
+    run("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route", "A pending paid trip keeps its original focus")
+    SlashCmdList.WHATNOW("fare release")
+    assert(hud() == "Do quest objectives")
+
+    Enum.FlightPathFaction = { Alliance = 1, Horde = 2, Neutral = 0 }
+    C_TaxiMap = { GetTaxiNodesForMap = function(id)
+        if id == nearMap then
+            return {{ nodeID = 930010, faction = 1, name = "Synthetic flight master",
+                position = position(), isUndiscovered = false }}
+        end
+    end }
+    run("ZONE_CHANGED")
+    assert(hud() == "Check flight", "A targeted check for the original route stays available")
+    C_TaxiMap = nil
+    map, hearth = remoteMap, true
+    run("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("bind")
+    map, cooldown = nearMap, true
+    run("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check route", "The scheduled Hearthstone recheck retains the original quest")
+    cooldown = false
+    run("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Use Hearthstone" and not saved.progress[remoteKey])
+
+    hearth = false
+    run = boot()
+    saved = WhatNowCharacter
+    assert(hud() == "Do quest objectives" and saved.current == remoteKey and not detailsShown())
+    localQuest.ready, fees[localQuest.id] = true, 3
+    run("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route", "A paid local step is not an automatic unpaid alternative")
+    fees[localQuest.id] = nil
+    run("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not saved.progress[localKey])
+    run("QUEST_TURNED_IN", localQuest.id, 0, 100)
+    assert(hud() == "Check route" and saved.progress[localKey].client and not saved.progress[remoteKey])
+    assert(saved.flight.intent == remoteKey and saved.flight.allowance == 80 and saved.flight.spent == 25
+        and saved.flight.totalSpent == 42 and not saved.flight.reservation and not saved.flight.pending)
+
+    C_Map, C_TaxiMap, C_Item = oldMap, oldTaxi, oldItem
+    GetNumGroupMembers, quests, cash = oldGroup, oldQuests, oldCash
+    C_QuestLog.GetRequiredMoney, Enum.FlightPathFaction, WhatNowCharacter = oldFees, oldFlightFactions, oldCharacter
+    print("PASS same-frame solo progress during an unconfirmed Auto route preserves explicit choices and flight history")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])

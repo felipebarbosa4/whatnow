@@ -239,6 +239,7 @@ local function candidate(quest, occurrence, snapshot, state)
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         shareable = quest.shareable and not conflict,
+        soloQuest = solo and (phase == "objectives" or phase == "turnIn"),
     }
     if phase == "objectives" or phase == "turnIn" then
         app.Gear.decorateQuest(step, quest, snapshot, state.prefs)

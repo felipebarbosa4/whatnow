@@ -135,3 +135,25 @@ function Planner.commit(state, plan, currentRevision)
     if plan.current then state.current = plan.current.key end
     return true
 end
+
+function Planner.localQuest(state, snapshot, candidates, waiting)
+    local current, prefs = waiting.current, state.prefs
+    if not current.soloQuest or current.costs or prefs.goal or prefs.sessionSeconds or state.pinned
+        or state.finish or waiting.hearthRecheckAt or (state.flight and state.flight.pending)
+        or Evidence.value(snapshot, "groupSize") ~= 0 then return end
+    local position = Evidence.value(snapshot, "position")
+    if not position or position.map == current.point.map then return end
+    local nearby = {}
+    for _, step in ipairs(candidates) do
+        if step.soloQuest and not step.costs and app.Routes.distance(position, step.point) then
+            nearby[#nearby + 1] = step
+        end
+    end
+    if #nearby == 0 then return end
+    local plan = Planner.plan(state, snapshot, nearby)
+    local step = plan.current
+    if not step then return end
+    step.reason = step.reason .. "\n\nThis quest is available here while the route to " .. current.title .. " is unconfirmed."
+    app.Routes.localGuidance(step, position)
+    return plan
+end
