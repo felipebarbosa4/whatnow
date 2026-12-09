@@ -158,6 +158,7 @@ function Finish.update(state, snapshot, plan, pending, home, candidates)
             for _, nextStep in ipairs(candidates) do
                 local receipt = state.progress[nextStep.key]
                 if nextStep.key == saved.second and readyHandIn(nextStep) and not state.later[nextStep.key]
+                    and app.Planner.servesContent(nextStep, state.prefs.content)
                     and not (receipt and (receipt.client or receipt.manual)) then
                     plan.next, plan.queue[2] = nextStep, nextStep
                     plan.itinerary = { second = nextStep.point, finish = point }

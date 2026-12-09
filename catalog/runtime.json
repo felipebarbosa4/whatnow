@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.46",
-  "predecessor": "forever-71346.45",
+  "revision": "forever-71346.47",
+  "predecessor": "forever-71346.46",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -626,6 +626,7 @@
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
+    "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "nearby ordinary quest start markers for a confirmed empty log and current native offer guidance through acceptance",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
@@ -1661,6 +1662,24 @@
       "reviewed": "2026-12-09",
       "scope": "Forever Linen Cloth identity and named areas for the four observed sources",
       "reuse": "Efficient Games EG Link CC BY 4.0. No drop rates, positions or player records bundled."
+    },
+    {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24303316/how-pvp-progression-in-world-of-warcraft-forever-works",
+      "reviewed": "2026-12-09",
+      "scope": "Forever PvP progression from battlegrounds and PvP quests can award Honor and Rank Points",
+      "reuse": "Factual summary of the reward types. No exact rewards, queue timing or season dates inferred."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Build 71346 BattlegroundInfo eligibility fields and PvP queue update events",
+      "reuse": "Public interface signatures and field names only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_LFGUtil/Mainline/PVPHelper.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Build 71346 shared client reads queue and confirmation status per battlefield slot",
+      "reuse": "Public interface signatures and readable status values only."
     }
   ]
 }

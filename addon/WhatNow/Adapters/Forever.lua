@@ -474,11 +474,38 @@ local function ordinaryPickup(id)
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
 end
 
+local function questFlag(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, result = pcall(fn, ...)
+    if ok and not (issecretvalue and issecretvalue(result)) then return result, true end
+end
+
 -- The quest UI uses a missing tag or PvP flag as absence after a successful read.
 local function questFlagClear(fn, ...)
-    if type(fn) ~= "function" then return false end
-    local ok, result = pcall(fn, ...)
-    return ok and not (issecretvalue and issecretvalue(result)) and (result == nil or result == false)
+    local result, observed = questFlag(fn, ...)
+    return observed == true and (result == nil or result == false)
+end
+
+local function questContent(id)
+    local info, observed = questFlag(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
+    local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
+    if tag and tags and tag == plain(tags.PvP) then return "pvp" end
+    if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id]
+        or (observed and (info == nil or info == false))
+        or (tag and tags and (tag == plain(tags.Dungeon) or tag == plain(tags.Heroic) or tag == plain(tags.Raid)
+            or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
+end
+
+function Forever.captureQuestContent(candidates)
+    local types = {}
+    for _, step in ipairs(candidates) do
+        local id = step.quest
+        if id then
+            if types[id] == nil then types[id] = questContent(id) or false end
+            step.content = types[id] or nil
+            if step.content == "pvp" and step.phase == "objectives" then step.sessionWork = "PvP" end
+        end
+    end
 end
 
 local function itemObjectiveLabel(text)
@@ -1138,6 +1165,40 @@ function Forever.otherWaypoint(prefs)
     return prefs.owner ~= "whatnow" and read(C_Map and C_Map.HasUserWaypoint) == true
 end
 
+local queueOrder = { queued = 1, confirm = 2, active = 3 }
+
+local function battlegroundSnapshot(groupSize)
+    local api = C_PvP
+    if not api then return end
+    if read(api.IsBattleground) == true then
+        return { status = "active", name = name(read(GetRealZoneText)) }
+    end
+    local slots = read(GetMaxBattlefieldID)
+    if not E.integer(slots) or slots == 0 or slots > 16 then return end
+    local queue, unknown
+    for slot = 1, slots do
+        local status, mapName = read(GetBattlefieldStatus, slot)
+        local priority = queueOrder[status]
+        if priority and (not queue or priority > queueOrder[queue.status]) then
+            queue = { status = status, name = name(mapName) }
+        elseif not priority and status ~= "none" then
+            unknown = true
+        end
+    end
+    if queue then return queue end
+    if unknown or groupSize ~= 0 or read(IsInInstance) ~= false then return end
+    local count = read(GetNumBattlegroundTypes)
+    if not E.integer(count) or count > 32 then return end
+    for index = 1, count do
+        local row = read(api.GetBattlegroundInfo, index)
+        local id, title = field(row, "battlegroundID", "number"), name(field(row, "name", "string"))
+        if E.integer(id) and id > 0 and title and field(row, "canEnter", "boolean") == true
+            and field(row, "isRandom", "boolean") == false and field(row, "isTrainingGround", "boolean") == false then
+            return { status = "available", id = id, name = title }
+        end
+    end
+end
+
 function Forever.capture(revision, prefs, context, savedFollowUp)
     context = context or {}
     local compatible, build = Forever.compatibility()
@@ -1189,6 +1250,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     end
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
+    if prefs.content ~= "pve" and not prefs.goal then snapshot.battleground = battlegroundSnapshot(groups) end
     if E.integer(groups) and groups > 1 then
         snapshot.groupQuest = context.groupQuest
         snapshot.groupOccurrence = context.groupOccurrence

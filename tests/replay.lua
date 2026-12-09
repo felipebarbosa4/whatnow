@@ -10138,6 +10138,118 @@ do
     print("PASS confirmed local Auto work during quest verification and party loss preserves the active quest")
 end
 
+do
+    local oldState, oldQuests, oldLog, oldMap, oldClass = WhatNowCharacter, quests, C_QuestLog, C_Map, class
+    local pvpAPI, tags, onQueue = C_PvP, Enum.QuestTag, GetBattlefieldStatus
+    local slots, battlegrounds, group, inside = GetMaxBattlefieldID, GetNumBattlegroundTypes, GetNumGroupMembers, IsInInstance
+    local originalServer = GetServerTime
+    local queue, canEnter, partySize, instanced = "none", true, 0, false
+    local field = { name = "Synthetic battleground", battlegroundID = 900001, isRandom = false, isTrainingGround = false }
+    local story = { id = 930071, title = "Synthetic PvE hand-in", map = 90001, ready = true }
+    local combatQuest = { id = 930072, title = "Synthetic PvP hand-in", map = 90001, ready = true }
+    local unknown = { id = 930073, title = "Synthetic unreadable quest tag", map = 90001, ready = true }
+    Enum.QuestTag = { PvP = 41, Dungeon = 81 }
+    C_QuestLog = setmetatable({ GetQuestTagInfo = function(id)
+        if id == combatQuest.id then return { tagID = Enum.QuestTag.PvP } end
+        if id == unknown.id then return secret end
+    end, GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end }, { __index = oldLog })
+    C_Map = setmetatable({ GetBestMapForUnit = function() return story.map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end }, { __index = oldMap })
+    C_PvP = {
+        IsBattleground = function() return queue == "active" end,
+        GetBattlegroundInfo = function(index)
+            if index == 1 then field.canEnter = canEnter return field end
+        end,
+    }
+    GetMaxBattlefieldID = function() return 2 end
+    GetNumBattlegroundTypes = function() return 1 end
+    GetBattlefieldStatus = function(index)
+        if index == 1 then return queue, field.name end
+        return "none"
+    end
+    GetNumGroupMembers = function() return partySize end
+    IsInInstance = function() return instanced end
+    GetServerTime = function() return 1800000000 end
+
+    local classes = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
+    for _, token in ipairs(classes) do
+        class, quests, WhatNowCharacter = token, { story }, nil
+        boot()
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.prefs.goal and not detailsShown())
+        local key = WhatNowCharacter.current
+        WhatNowCharacter.flight.spent, WhatNowCharacter.flight.totalSpent = 3, 14
+        SlashCmdList.WHATNOW("content pvp")
+        local label, destination = hud()
+        assert(label == "Review battleground" and destination == field.name and not detailsShown(),
+            "PvP scope should show a confirmed battleground for " .. token)
+        assert(WhatNowCharacter.flight.intent == key and WhatNowCharacter.flight.totalSpent == 14)
+        SlashCmdList.WHATNOW("content both")
+        assert(hud() == "Turn in quest" and WhatNowCharacter.current == key and not WhatNowCharacter.prefs.goal)
+    end
+
+    class, quests, WhatNowCharacter = "HUNTER", { story, combatQuest, unknown }, nil
+    local event = boot()
+    SlashCmdList.WHATNOW("content pve")
+    local storyKey = WhatNowCharacter.accepted[story.id].key
+    assert(WhatNowCharacter.current == storyKey)
+    SlashCmdList.WHATNOW("details")
+    local function detailContains(phrase)
+        for _, control in ipairs(frames) do
+            if control.kind == "FontString" and control.text and control.text:find(phrase, 1, true) then return true end
+        end
+    end
+    assert(not detailContains("Next  " .. combatQuest.title) and not detailContains("Next  " .. unknown.title))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("pin")
+    SlashCmdList.WHATNOW("content pvp")
+    local pvpKey = WhatNowCharacter.accepted[combatQuest.id].key
+    assert(WhatNowCharacter.current == pvpKey and WhatNowCharacter.pinned == storyKey)
+    event = boot()
+    assert(WhatNowCharacter.prefs.content == "pvp" and WhatNowCharacter.current == pvpKey and not detailsShown())
+    queue = "confirm"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and not detailsShown())
+    queue = "queued"
+    quests = {}
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "PvP queue active")
+    queue = "active"
+    event("PLAYER_JOINED_PVP_MATCH")
+    assert(hud() == "Battleground active" and not WhatNowCharacter.progress[pvpKey])
+    queue, canEnter = "none", secret
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Check PvP options")
+    queue, canEnter, partySize = secret, true, 0
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Check PvP options", "Unknown queue state does not establish a fresh opportunity")
+    queue, partySize = "none", 2
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Check PvP options", "Solo eligibility is insufficient for party advice")
+    partySize = 0
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Review battleground")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Honor and Rank Points") and detailContains("Queue and match times are unknown"))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check match time")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("goal unlocks")
+    assert(hud() == "No suitable task" and WhatNowCharacter.prefs.goal == "unlocks")
+    SlashCmdList.WHATNOW("goal auto")
+    quests = { story, combatQuest }
+    SlashCmdList.WHATNOW("content both")
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == storyKey)
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Next  " .. combatQuest.title), "Both admits verified PvP and PvE together")
+
+    WhatNowCharacter, quests, C_QuestLog, C_Map, class = oldState, oldQuests, oldLog, oldMap, oldClass
+    C_PvP, Enum.QuestTag, GetBattlefieldStatus = pvpAPI, tags, onQueue
+    GetMaxBattlefieldID, GetNumBattlegroundTypes, GetNumGroupMembers, IsInInstance = slots, battlegrounds, group, inside
+    GetServerTime = originalServer
+    print("PASS content scope across nine classes, verified battleground eligibility, queue events and hidden Next")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])

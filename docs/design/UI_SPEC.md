@@ -29,6 +29,7 @@ Conservative defaults are:
 - Choose a small feasible queue of useful, non-committing progress or verification steps; avoid unrelated daily quotas.
 - Keep the session time budget **unknown** until the player supplies one. Do not claim that a route fits an invented number of minutes.
 - Optional **Play time** starts a window from the confirmed server clock. Time continues through reloads and logouts. Start another window or choose **Auto** after it ends. Details shows remaining time and why a ready daily or weekly hand-in is prioritized when the current reset is known. Covered group activities with unknown duration wait for a time check when the player has set a window.
+- Optional **Content** in Goals applies to both the current cue and Next. **Both** is the default. **PvE** serves PvE progression and **PvP** serves tagged PvP quests and client-confirmed battleground options. The player's goal remains selected when changing content. Queue and invite interactions belong to the game UI.
 - Keep current professions, protected equipment and accepted commitments. Do not infer permission for a profession switch, respec or mutually exclusive reward.
 - Purchases, material-consuming crafts and profession changes require their applicable budget/resource policy; inspecting an option may still be useful. Ordinary paid flights follow the bounded Auto policy below, without a mandatory setup screen.
 - Prefer solo-eligible work unless a relevant group is confirmed. Party membership alone does not establish destination or readiness.

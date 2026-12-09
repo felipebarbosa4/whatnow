@@ -173,6 +173,8 @@ local function dispatch(command, arg, extra)
             .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
             .. (state and state.prefs.sessionSeconds and (" | play window="
                 .. (app.State.sessionRemaining(state, snapshot.serverTime) and "readable" or "unknown")) or "")
+            .. (state and state.prefs.content == "pvp" and (" | PvP options="
+                .. (snapshot.battleground and snapshot.battleground.status or "unknown")) or "")
             .. " | chain history=" .. (next(snapshot.completedQuests or {}) and "readable" or "unknown")
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
@@ -221,6 +223,8 @@ local function dispatch(command, arg, extra)
             or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold") then
             state.prefs.goal = arg ~= "auto" and arg or nil
             if app.Finish.completed(state) then state.finish = nil end
+        elseif command == "content" and (arg == "both" or arg == "pve" or arg == "pvp") then
+            state.prefs.content = arg ~= "both" and arg or nil
         elseif command == "raid" then
             if app.Raids.select(state, arg) then
                 if app.Finish.completed(state) then state.finish = nil end
@@ -434,6 +438,9 @@ refresh = function()
         marketReview = app.Economy.marketReview(state, snapshot)
         if marketReview then candidates[#candidates + 1] = marketReview end
         app.Gear.candidates(state, snapshot, candidates)
+        if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
+        local battleground = app.Planner.battleground(snapshot)
+        if battleground then candidates[#candidates + 1] = battleground end
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end
@@ -545,6 +552,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
             "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
             "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
+            "UPDATE_BATTLEFIELD_STATUS", "PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE", "PLAYER_JOINED_PVP_MATCH",
             "UPDATE_INSTANCE_INFO",
             "ENCOUNTER_START", "ENCOUNTER_END",
             "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
