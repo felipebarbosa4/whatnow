@@ -133,6 +133,12 @@ def compile_pack(interface):
                 or any(not isinstance(transport[field], str) or not transport[field].strip()
                        for field in ("fromStop", "toStop"))):
             raise ValueError("A boat or zeppelin direction needs scoped maps, distinct stop nodes and a source.")
+        point = transport.get("fromPoint")
+        if "fromPoint" in transport and (not isinstance(point, dict) or set(point) != {"x", "y", "assignment"}
+                or not valid_item_ids([point["assignment"]]) or pack.get("transportMapSource") not in urls
+                or any(type(point[axis]) not in (int, float) or not 0 <= point[axis] <= 1 for axis in ("x", "y"))
+                or (point["x"] == 0 and point["y"] == 0)):
+            raise ValueError("A boarding bearing needs a sourced map assignment and normalized departure coordinates.")
         factions = ("Alliance", "Horde") if faction == "Neutral" else (faction,)
         flight_nodes = transport.get("fromFlightNodes")
         if "fromFlightNodes" in transport and (not isinstance(flight_nodes, dict) or not flight_nodes

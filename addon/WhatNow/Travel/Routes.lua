@@ -30,11 +30,16 @@ function Routes.direction(from, to)
     return bearing(Routes.distance(from, to))
 end
 
-function Routes.localGuidance(step, position)
-    local distance, east, south = Routes.distance(position, step.point)
+local function guideApproach(step, position, point, limit)
+    local distance, east, south = Routes.distance(position, point)
     if not distance then return false end
-    step.approachPoint, step.approachLimit = step.point, nil
-    step.direction = bearing(distance, east, south)
+    step.approachPoint, step.approachLimit = point, limit
+    step.direction = bearing(distance, east, south, limit)
+    return true
+end
+
+function Routes.localGuidance(step, position)
+    if not guideApproach(step, position, step.point) then return false end
     if step.direction then step.label = "Go to destination" end
     return true
 end
@@ -43,7 +48,7 @@ function Routes.updateBearing(step, position)
     local distance, east, south = Routes.distance(position, step.approachPoint)
     if not distance then return end
     local direction = bearing(distance, east, south, step.approachLimit)
-    -- Local arrival changes the action. Let the planner revalidate the whole step.
+    -- Revalidate a local approach when crossing its arrival range.
     if not step.approachLimit and (direction == nil) ~= (step.direction == nil) then return end
     local changed = direction ~= step.direction
     step.direction = direction
@@ -103,11 +108,7 @@ end
 
 local function flightMasterCue(step, position, master, label, reason)
     step.label, step.destination, step.reason = label, master.name, reason
-    local distance, east, south = Routes.distance(position, master.point)
-    if distance then
-        step.approachPoint, step.approachLimit = master.point, Routes.flightMasterRange
-        step.direction = bearing(distance, east, south, step.approachLimit)
-    end
+    guideApproach(step, position, master.point, Routes.flightMasterRange)
 end
 
 local function flightVerification(step, position, snapshot)
@@ -151,10 +152,9 @@ function Routes.transportsTo(map, faction)
     return routes
 end
 
-local function crossingFrom(routes, point)
-    if not point then return end
+local function crossingFrom(routes, map)
     for _, route in ipairs(routes) do
-        if route.fromMap == point.map then return route end
+        if route.fromMap == map then return route end
     end
 end
 
@@ -192,10 +192,18 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
     local step, prefs = plan.current, state.prefs
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     local routes = Routes.transportsTo(step.point.map, faction)
-    local localCrossing = crossingFrom(routes, position)
+    local localCrossing = crossingFrom(routes, snapshot.playerMap or (position and position.map))
     if localCrossing then
         step.label, step.destination = localCrossing.mode == "boat" and "Check boat" or "Check zeppelin", localCrossing.fromStop
         step.reason = crossingDetails(localCrossing) .. "\n\n" .. step.reason
+        local anchor = localCrossing.fromPoint
+        local point = anchor and E.point(localCrossing.fromMap, anchor.x, anchor.y)
+        if position and point then
+            point.width, point.height = position.width, position.height
+            if guideApproach(step, position, point) then
+                step.reason = step.reason .. "\nThe straight-line bearing points toward the boarding area."
+            end
+        end
         return true
     end
     if position and position.map ~= step.point.map and not prefs.sessionSeconds then
@@ -210,7 +218,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
         local boundCrossing
         if home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, home.point) == 0
             and not (prefs.saveHearth or plan.reserveHearth) and E.value(snapshot, "groupSize") == 0 then
-            boundCrossing = crossingFrom(routes, home.point)
+            boundCrossing = crossingFrom(routes, home.point.map)
         end
         if boundCrossing and returnLabel then
             step.label, step.destination = returnLabel, home.bind

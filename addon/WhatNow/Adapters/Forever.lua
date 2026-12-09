@@ -765,6 +765,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     end
     if unsafe ~= false then return snapshot end
     local playerMap = Forever.playerMap()
+    snapshot.playerMap = playerMap
     if playerMap then
         observe("position", Forever.playerPosition(playerMap), "C_Map.GetPlayerMapPosition")
     end
