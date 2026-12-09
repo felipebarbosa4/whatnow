@@ -146,8 +146,15 @@ acceptance. The character can resume the accepted quest after a reload.
 
 With a supported craft goal, open your own recipe book once to verify the
 recipe. The open character bank can suggest a manual transfer if a matching
-stack and space in a general bag are confirmed. Open the Linen Cloth
-buy view in the Auction House to compare prices
+stack and space in a general bag are confirmed. At an open merchant,
+**Buy materials** can suggest a needed reagent in the merchant's available
+bundle size. Set a material cap with `/whatnow materialbudget copper`
+to get buying guidance. The plan checks space for a general bag stack,
+your current coin, your reserve and any outstanding fare. Open details
+for the exact quantity and price. The next cue uses the items you
+actually carry.
+
+Open the Linen Cloth buy view in the Auction House to compare prices
 with gathering for a cloth shortage. For purchase guidance, set a material
 cap and open checkout for the exact amount. Buy and collect the cloth yourself.
 Open the recipe book again for current crafting guidance. Gold focus keeps
@@ -221,7 +228,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.55.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.56.zip
 python3 tests/run_addon.py
 ```
 
