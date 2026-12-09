@@ -333,8 +333,8 @@ end
 
 function Forever.characterQuestCompletion(id, active)
     local api = C_QuestLog
-    if not api or read(api.IsAccountQuest, id) ~= false or read(api.IsRepeatableQuest, id) ~= false
-        or read(api.IsOnQuest, id) ~= active then return end
+    if not api or read(api.IsOnQuest, id) ~= active or read(api.IsAccountQuest, id) ~= false
+        or read(api.IsRepeatableQuest, id) ~= false then return end
     local complete = read(api.IsQuestFlaggedCompleted, id)
     if type(complete) == "boolean" then return complete end
 end

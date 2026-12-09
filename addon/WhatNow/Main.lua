@@ -261,6 +261,7 @@ refresh = function()
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
         app.RaidInfo.capture(state, snapshot, context)
+        app.Quests.reconcileHandIns(state, snapshot)
         candidates = app.Quests.candidates(state, snapshot)
         local raid = app.Raids.candidate(state, snapshot)
         if raid then candidates[#candidates + 1] = raid end
@@ -304,7 +305,10 @@ refresh = function()
     end
     local committed = app.Planner.commit(state, plan, revision)
     if plan.current then
-        if committed and plan.current.vendorGearItem then state.vendorGearItem = plan.current.vendorGearItem end
+        if committed then
+            app.Quests.trackCurrentHandIn(state, snapshot, plan.current)
+            if plan.current.vendorGearItem then state.vendorGearItem = plan.current.vendorGearItem end
+        end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
         app.Forever.captureFlightApproach(snapshot, plan.current.point)

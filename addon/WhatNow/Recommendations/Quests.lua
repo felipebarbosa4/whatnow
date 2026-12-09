@@ -485,6 +485,65 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
     end
 end
 
+local function pendingOrdinaryQuest(state, key, id)
+    local occurrence = type(key) == "string" and E.integer(id) and id > 0 and state.accepted[id]
+    local receipt = occurrence and state.progress[key]
+    if occurrence and occurrence.key == key and not occurrence.weeklyWindow and not occurrence.rewarded
+        and not (receipt and receipt.client) then return occurrence end
+end
+
+function Quests.observeIncompleteQuest(state, snapshot, step, readyOnly)
+    if not step or step.flightIntent ~= step.key then return end
+    local phase = step.phase
+    if phase ~= "turnIn" and (readyOnly or (phase ~= "objectives" and phase ~= "completeObjectives")) then return end
+    local occurrence = pendingOrdinaryQuest(state, step.key, step.quest)
+    if not occurrence or occurrence.removed then return end
+    for _, quest in ipairs(snapshot.quests) do
+        if quest.id == step.quest and quest.ordinaryFrequency and (not readyOnly or quest.ready == true)
+            and app.Forever.characterQuestCompletion(quest.id, true) == false then return quest.id end
+    end
+end
+
+function Quests.recoverHandIn(state, key, id)
+    if pendingOrdinaryQuest(state, key, id) and app.Forever.characterQuestCompletion(id, false) == true
+        and app.State.rewardQuest(state, id) then
+        state.progress[key].questFlag = true
+        return true
+    end
+end
+
+function Quests.trackCurrentHandIn(state, snapshot, step)
+    local mode = E.value(snapshot, "gameMode")
+    if not E.integer(mode) or not E.integer(snapshot.build) then return end
+    local saved = state.currentHandIn
+    if type(saved) == "table" and saved.key == step.key then return end
+    local id = Quests.observeIncompleteQuest(state, snapshot, step)
+    if not id then return end
+    -- The visible focus can move while the earlier quest still holds the flight allowance.
+    if type(saved) == "table" and state.flight and state.flight.intent == saved.key then
+        state.flightHandIn = saved
+    end
+    state.currentHandIn = { key = step.key, id = id, build = snapshot.build, mode = mode }
+end
+
+local function reconcileHandIn(state, snapshot, saved, mode)
+    if type(saved) ~= "table" or not pendingOrdinaryQuest(state, saved.key, saved.id) then return end
+    if saved.build == snapshot.build and saved.mode == mode and Quests.recoverHandIn(state, saved.key, saved.id) then return end
+    return saved
+end
+
+function Quests.reconcileHandIns(state, snapshot)
+    local mode = snapshot.compatible and E.value(snapshot, "gameMode")
+    if not E.integer(mode) or E.value(snapshot, "unsafe") ~= false then return end
+    state.currentHandIn = reconcileHandIn(state, snapshot, state.currentHandIn, mode)
+    local flight = state.flightHandIn
+    if type(flight) == "table" and state.flight and state.flight.intent == flight.key then
+        state.flightHandIn = reconcileHandIn(state, snapshot, flight, mode)
+    else
+        state.flightHandIn = nil
+    end
+end
+
 function Quests.candidates(state, snapshot)
     local candidates, visible = {}, {}
     if not state then return candidates end

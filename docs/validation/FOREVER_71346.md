@@ -179,6 +179,15 @@ confirmation records no cash award. A later turn-in event can supply the
 actual amount. Each paired receipt and final arrival remains independent.
 [Build-pinned quest log declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L916)
 
+Automatic guidance uses the same history check for the current accepted
+ordinary quest. It can record the initial incomplete evidence during
+objectives or turn-in. If another quest becomes current, the original
+flight allowance retains its checked occurrence. A confirmed reward
+can then renew that allowance for the new quest from current unreserved
+cash while carrying forward total observed spending. The persisted
+checks match the exact accepted occurrence, client build and game mode
+after reload. A new acceptance has its own receipt.
+
 When the first hand-in is near the confirmed bind, WhatNow can compare
 the live flight and Hearthstone through the same later hand-in and finish.
 Current discovery establishes the covered directed corridor. Repeated
@@ -514,7 +523,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.44`, game interface 16001, data pack `forever-71346.31`.
+Package `0.1.0-alpha.45`, game interface 16001, data pack `forever-71346.31`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -532,6 +541,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |
 | Packaged Lua 5.1 replay | WN-Q03, WN-Q07, WN-Q09–Q10, WN-T17 | Current character history recovers single or paired selected one-time quest hand-ins after reload. Partial logs, a different occurrence or mode, account-only history, uncertain reads and recurring frequencies preserve pending progress. An actual later event supplies cash and reaching the final bind requires a separate observation. |
+| Packaged Lua 5.1 replay | WN-Q03, WN-Q07, WN-Q09–Q10, WN-T06, WN-S04 | Auto tracks an ordinary accepted quest during objectives and keeps the original flight intent through a plan change and reload. A matching positive character flag confirms the old reward and permits the allowance to renew once, keeping total spending. A replacement occurrence and a later actual cash event retain separate identity and evidence. |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T08, WN-T11–T12 | Both faction flight approaches, node and map matching, current fare and arrival evidence, separate quest progress, and a usable return under the applicable preferences |
 | Packaged Lua 5.1 replay | WN-C06–C07, WN-P05, WN-T01, WN-T03, WN-T11, WN-T14 | Six capital spell and map pairs, current learned spell or flyout, faction and level, cooldown and reagent gates, competing fare and rune reservations, matching cast, interruption, wrong arrival and separate quest receipt |
