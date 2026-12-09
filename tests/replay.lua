@@ -19,6 +19,8 @@ for _, method in ipairs({
     "SetSize", "SetPoint", "SetClampedToScreen", "SetMovable", "RegisterForClicks", "RegisterForDrag",
     "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture", "SetWidth", "SetHeight",
     "SetJustifyH", "SetWordWrap", "SetMaxLines", "SetTextColor", "SetFrameStrata", "EnableMouse", "SetScale",
+    "SetMultiLine", "SetMaxLetters", "SetAutoFocus", "SetFontObject", "SetScrollChild", "SetCursorPosition",
+    "SetVerticalScroll",
 }) do
     widget[method] = function() end
 end
@@ -27,14 +29,22 @@ function widget:RegisterEvent(event) self.events[event] = true end
 function widget:UnregisterEvent(event) self.events[event] = nil end
 function widget:CreateTexture() return frame("Texture", nil, self) end
 function widget:CreateFontString() return frame("FontString", nil, self) end
-function widget:Hide() self.shown = false end
+function widget:Hide()
+    if not self.shown then return end
+    self.shown = false
+    if self.scripts.OnHide then self.scripts.OnHide(self) end
+end
 function widget:Show() self.shown = true end
 function widget:IsShown() return self.shown end
 function widget:Enable() self.enabled = true end
 function widget:Disable() self.enabled = false end
 function widget:SetText(text) self.text = text end
+function widget:GetText() return self.text end
+function widget:SetFocus() self.focused = true end
+function widget:ClearFocus() self.focused = false end
+function widget:HighlightText(start, stop) self.selection = {start or 0, stop or -1} end
 CreateFrame = frame
-UIParent = {}
+UIParent = { GetWidth = function() return 960 end, GetHeight = function() return 600 end }
 SlashCmdList = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) messages[#messages + 1] = message end }
 WOW_PROJECT_ID, WOW_PROJECT_CAMELOT = 10, 10
@@ -119,6 +129,27 @@ local function detailsShown()
     for _, object in ipairs(frames) do
         if object.parent == UIParent and object.kind == "Frame" then return object.shown end
     end
+end
+
+local function diagnosticReport()
+    for _, dialog in ipairs(frames) do
+        if dialog.name == "WhatNowDiagnostic" then
+            for _, control in ipairs(frames) do
+                if control.kind == "EditBox" and control.parent.parent == dialog then
+                    return control, dialog
+                end
+            end
+        end
+    end
+end
+
+local function readDiagnostic()
+    SlashCmdList.WHATNOW("diagnose")
+    local report, dialog = diagnosticReport()
+    assert(report and dialog:IsShown(), "Diagnosis must open a selectable report")
+    local text = report:GetText()
+    report.scripts.OnEscapePressed(report)
+    return text
 end
 
 do
@@ -609,14 +640,64 @@ older.domainsSchema = 99
 assert(app.State.open(older) == nil and older.domainsSchema == 99)
 print("PASS save migration, compatible pack rollback, and future-save preservation")
 
-WhatNowCharacter = nil
-event = boot()
-SlashCmdList.WHATNOW("diagnose")
-local diagnostic = messages[#messages]
-assert(diagnostic:find("71346", 1, true) and diagnostic:find("pack=", 1, true))
-assert(not diagnostic:find("900004", 1, true) and not diagnostic:find("4800", 1, true)
-    and not diagnostic:find("Synthetic", 1, true))
-print("PASS deliberate, redacted capability diagnostic")
+do
+    WhatNowCharacter = nil
+    event = boot()
+    assert(not diagnosticReport() and not detailsShown())
+    local previousCopy, previousCash, previousTimer = CopyToClipboard, cash, C_Timer
+    local clipboardCalls, chatMessages = 0, #messages
+    local focusReport
+    C_Timer = { After = function(_, callback) focusReport = callback end }
+    CopyToClipboard = function()
+        clipboardCalls = clipboardCalls + 1
+        error("Native clipboard is protected")
+    end
+    SlashCmdList.WHATNOW("diagnose")
+    local report, dialog = diagnosticReport()
+    assert(report and dialog:IsShown(), "Diagnosis must open a selectable report")
+    assert(not report.focused and focusReport, "Focus must wait until the chat command finishes")
+    C_Timer = previousTimer
+    focusReport()
+    assert(report.focused and report.selection[1] == 0 and report.selection[2] == -1)
+    local first = report:GetText()
+    assert(first:find("build=71346\npack=", 1, true) and first:find("sale invoice=unknown", 1, true))
+    assert(not first:find("900004", 1, true) and not first:find("4800", 1, true)
+        and not first:find("Synthetic", 1, true))
+    assert(clipboardCalls == 0 and #messages == chatMessages and not detailsShown())
+    hud()
+
+    report:SetText("Unrelated text")
+    report.scripts.OnTextChanged(report, true)
+    assert(report:GetText() == first and report.selection[1] == 0 and report.selection[2] == -1)
+    report:ClearFocus()
+    report:HighlightText(0, 0)
+    for _, control in ipairs(frames) do
+        if control.parent == dialog and control.text == "Select all" then control.scripts.OnClick() end
+    end
+    assert(report.focused and report.selection[1] == 0 and report.selection[2] == -1)
+    report.scripts.OnEscapePressed(report)
+    assert(not dialog:IsShown() and not report.focused)
+    event("QUEST_LOG_UPDATE")
+    assert(not dialog:IsShown())
+    cash = secret
+    event("PLAYER_MONEY")
+    SlashCmdList.WHATNOW("diagnose")
+    assert(diagnosticReport() == report and dialog:IsShown() and report.focused)
+    assert(report:GetText():find("cash=unknown", 1, true) and report:GetText() ~= first)
+    for _, control in ipairs(frames) do
+        if control.parent == dialog and control.text == "Close" then control.scripts.OnClick() end
+    end
+    assert(not dialog:IsShown() and not report.focused and clipboardCalls == 0 and #messages == chatMessages)
+    C_Timer = { After = function(_, callback) focusReport = callback end }
+    SlashCmdList.WHATNOW("diagnose")
+    report.scripts.OnEscapePressed(report)
+    C_Timer = previousTimer
+    focusReport()
+    assert(not dialog:IsShown() and not report.focused, "A closed report must not reclaim keyboard focus")
+    CopyToClipboard, cash = previousCopy, previousCash
+    event("PLAYER_MONEY")
+    print("PASS deliberate, complete and redacted capability report with copy selection")
+end
 
 local now = 247
 GetTime = function() return now end
@@ -1002,8 +1083,8 @@ do
     SlashCmdList.WHATNOW("group ready")
     SlashCmdList.WHATNOW("role damage")
     assert(hud() == "Prepare dungeon" and WhatNowCharacter.prefs.role == "damage")
-    SlashCmdList.WHATNOW("diagnose")
-    assert(messages[#messages]:find("talent config=readable", 1, true) and not messages[#messages]:find("94002", 1, true))
+    local report = readDiagnostic()
+    assert(report:find("talent config=readable", 1, true) and not report:find("94002", 1, true))
     print("PASS all-class loadout reads, intended role and scoped group revalidation")
 end
 
@@ -1398,8 +1479,7 @@ do
     quests = {}
     event("QUEST_TURNED_IN", 100362, 1, 0)
     assert(hud() == "Review trade standing" and WhatNowCharacter.progress["quest-chain:trade-alliance"].client)
-    SlashCmdList.WHATNOW("diagnose")
-    assert(messages[#messages]:find("trade standing=readable | favor=readable", 1, true))
+    assert(readDiagnostic():find("trade standing=readable\nfavor=readable", 1, true))
     print("PASS one-time trade progression, delayed flags and server-confirmed writ objectives")
 end
 
@@ -1687,8 +1767,7 @@ do
     assert(hud() == "Check trainer")
     event("TRAINER_SHOW")
     assert(hud() == "Learn First Aid")
-    SlashCmdList.WHATNOW("diagnose")
-    local text = messages[#messages]
+    local text = readDiagnostic()
     assert(text:find("trainer step=matching offer", 1, true) and text:find("profession slots=observed", 1, true))
     assert(not text:find("Engineering", 1, true) and not text:find("225/300", 1, true))
     firstAid = 44
@@ -3847,10 +3926,10 @@ do
     assert(detailsWith("Reward choice  Synthetic limited ring\nSecond ring  Strength +7"))
     assert(detailsWith("Second ring  Strength +7\nKeep Synthetic other limited ring"))
     assert(detailsWith("Both hands  Strength +5\nKeep Synthetic shield"))
-    SlashCmdList.WHATNOW("diagnose")
-    assert(messages[#messages]:find("quest equipment=observed", 1, true))
-    assert(not messages[#messages]:find(tostring(reward.id), 1, true) and not messages[#messages]:find("Synthetic axe", 1, true))
-    assert(not messages[#messages]:find("81102", 1, true) and not messages[#messages]:find("Synthetic shield", 1, true))
+    local report = readDiagnostic()
+    assert(report:find("quest equipment=observed", 1, true))
+    assert(not report:find(tostring(reward.id), 1, true) and not report:find("Synthetic axe", 1, true))
+    assert(not report:find("81102", 1, true) and not report:find("Synthetic shield", 1, true))
 
     ranks[172] = secret
     event("SKILL_LINES_CHANGED")
@@ -5593,9 +5672,9 @@ do
     assert(detailsHave("Net sale proceeds are 228 copper") and detailsHave("deposit return is 15 copper"))
     assert(detailsHave("243 copper attached") and not detailsHave("Synthetic confidential"))
     SlashCmdList.WHATNOW("")
-    SlashCmdList.WHATNOW("diagnose")
-    assert(messages[#messages]:find("sale invoice=observed", 1, true))
-    assert(not messages[#messages]:find("Synthetic confidential", 1, true))
+    local report = readDiagnostic()
+    assert(report:find("sale invoice=observed", 1, true))
+    assert(not report:find("Synthetic confidential", 1, true))
 
     InboxFrame.openMailID, kind, attached, hasMoney = 2, "seller_temp_invoice", 0, false
     advance(1)
@@ -5947,9 +6026,9 @@ do
     assert(hud() == "Check route", "Unknown travel time cannot establish a session fit")
     SlashCmdList.WHATNOW("session auto")
     assert(hud() == "Use Teleport")
-    SlashCmdList.WHATNOW("diagnose")
-    assert(messages[#messages]:find("mage travel=ready", 1, true))
-    assert(not messages[#messages]:find("Stormwind", 1, true))
+    local report = readDiagnostic()
+    assert(report:find("mage travel=ready", 1, true))
+    assert(not report:find("Stormwind", 1, true))
     print("PASS scoped capital spell selection and learned, usable, cooldown, reserved rune and time gates")
 
     map, hearthReady = 1453, true

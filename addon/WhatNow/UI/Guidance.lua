@@ -24,8 +24,83 @@ local function surface(frame, r, g, b)
     texture:SetColorTexture(r, g, b, 0.96)
 end
 
+local function diagnosticWindow()
+    local dialog = CreateFrame("Frame", "WhatNowDiagnostic", UIParent)
+    dialog:SetPoint("CENTER", UIParent, "CENTER")
+    dialog:SetFrameStrata("FULLSCREEN_DIALOG")
+    dialog:SetClampedToScreen(true)
+    dialog:EnableMouse(true)
+    surface(dialog, 0.05, 0.075, 0.11)
+    dialog:Hide()
+    if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowDiagnostic") end
+
+    local title = dialog:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText("WhatNow diagnostic")
+    local close = button(dialog, "Close", 60, function() dialog:Hide() end)
+    close:SetPoint("TOPRIGHT", -10, -10)
+
+    local scroll = CreateFrame("ScrollFrame", nil, dialog, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 16, -51)
+    scroll:SetPoint("BOTTOMRIGHT", -33, 46)
+    local edit = CreateFrame("EditBox", nil, scroll)
+    edit:SetFontObject(GameFontHighlight)
+    edit:SetMultiLine(true)
+    edit:SetMaxLetters(0)
+    edit:SetAutoFocus(false)
+    edit:EnableMouse(true)
+    scroll:SetScrollChild(edit)
+
+    local report
+    local function selectAll()
+        edit:SetFocus()
+        edit:HighlightText(0, -1)
+    end
+    edit:SetScript("OnEscapePressed", function() dialog:Hide() end)
+    edit:SetScript("OnTextChanged", function(self, userInput)
+        if userInput and self:GetText() ~= report then
+            self:SetText(report)
+            self:HighlightText(0, -1)
+        end
+    end)
+    dialog:SetScript("OnHide", function() edit:ClearFocus() end)
+    local select = button(dialog, "Select all", 78, selectAll)
+    select:SetPoint("BOTTOMRIGHT", -12, 10)
+    local hint = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    hint:SetPoint("LEFT", dialog, "BOTTOMLEFT", 16, 22)
+    local shortcut = app.Forever.read(IsMacClient) == true and "Command+C" or "Ctrl+C"
+    hint:SetText("Press " .. shortcut .. " to copy the report.")
+
+    return function(text)
+        report = text
+        local width = math.min(465, UIParent:GetWidth() - 24)
+        dialog:SetSize(width, math.min(430, UIParent:GetHeight() - 24))
+        edit:SetWidth(width - 49)
+        local _, breaks = text:gsub("\n", "")
+        edit:SetHeight((breaks + 2) * 18)
+        edit:SetText(text)
+        edit:SetCursorPosition(0)
+        scroll:SetVerticalScroll(0)
+        dialog:Show()
+        if C_Timer and type(C_Timer.After) == "function" then
+            -- Let the chat command finish before taking edit focus.
+            C_Timer.After(0, function()
+                if dialog:IsShown() and report == text then selectAll() end
+            end)
+        else
+            selectAll()
+        end
+    end
+end
+
 function Guidance.create(dispatch, prefs)
     local view = {}
+    local showDiagnostic
+    function view.diagnose(text)
+        showDiagnostic = showDiagnostic or diagnosticWindow()
+        showDiagnostic(text)
+    end
+
     local hud = CreateFrame("Button", "WhatNowGuidance", UIParent)
     hud:SetSize(232, 59)
     local x = app.Evidence.finite(prefs.x) and prefs.x or 0

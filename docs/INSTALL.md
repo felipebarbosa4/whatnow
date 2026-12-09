@@ -12,8 +12,10 @@ interface 16001. The release notes identify the exact archive and test scope.
 3. Extract the archive's `WhatNow` folder directly under `AddOns`. Check for
    `Interface/AddOns/WhatNow/WhatNow.toc` and enable WhatNow in the AddOns list.
 4. Enter the world. For the first live smoke check, use a character with a
-   readable accepted quest and run `/whatnow diagnose`. The output reports
-   capabilities without character names, coordinates, quest IDs or balances.
+   readable accepted quest and run `/whatnow diagnose`. The diagnostic
+   window selects the complete report. Press Ctrl+C (Command+C on macOS) to
+   copy it. The report contains capability status and omits character names,
+   coordinates, quest IDs and balances.
 
 To roll back, close the game, move the current `WhatNow` folder out of AddOns,
 and restore its backup. The candidate keeps the earlier character envelope and
@@ -219,7 +221,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.54.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.55.zip
 python3 tests/run_addon.py
 ```
 
