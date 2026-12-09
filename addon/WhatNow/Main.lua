@@ -186,7 +186,7 @@ refresh = function()
         if economy then candidates[#candidates + 1] = economy end
         app.Gear.candidates(state, snapshot, candidates)
     end
-    plan = app.Planner.plan(state, snapshot, candidates)
+    plan = app.Planner.plan(state, snapshot, candidates, plan)
     app.Planner.commit(state, plan, revision)
     app.Routes.guidance(state, plan, snapshot, home)
     view.render(plan, state)

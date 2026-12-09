@@ -58,7 +58,7 @@ end
 local function questLocation(questID, api, mapPOIs)
     local map, x, y = read(api.GetNextWaypoint, questID)
     local label = mapLabel(map)
-    if label then return { name = label, point = mapPoint(map, x, y) } end
+    if label then return { name = label, point = mapPoint(map, x, y), questWaypoint = true } end
     local poi = mapPOIs[questID]
     label = poi and mapLabel(poi.map)
     if label then return { name = label, point = poi } end
@@ -181,6 +181,26 @@ local function objectiveRemaining(api, id, required)
     end
 end
 
+local function shareableQuestStop(api, quest)
+    local location = quest.location
+    if not location or not location.questWaypoint or not location.point or quest.failed ~= false
+        or quest.task ~= false or quest.elite ~= false or (quest.groupSize ~= 0 and quest.groupSize ~= 1)
+        or not (quest.ready == true or (quest.ready == false and quest.complete == false)) then return end
+    local rows = read(api.GetQuestObjectives, quest.id)
+    if type(rows) ~= "table" or #rows == 0 then return end
+    local finished = true
+    for index = 1, #rows do
+        local row = plain(rows[index])
+        local count = field(row, "numFulfilled", "number")
+        local required = field(row, "numRequired", "number")
+        if field(row, "type", "string") ~= "monster" or not E.integer(required) or required < 1
+            or not E.integer(count) or count > required
+            or field(row, "finished", "boolean") ~= (count == required) then return end
+        finished = finished and count == required
+    end
+    return finished == quest.ready and read(api.GetRequiredMoney, quest.id) == 0
+end
+
 local function questSnapshot(playerMap, prefs)
     local api = C_QuestLog
     local result = {}
@@ -219,7 +239,7 @@ local function questSnapshot(playerMap, prefs)
             local ready = read(api.ReadyForTurnIn, id)
             local entry = app.Quests.chainByID[id]
             local required = entry and entry.quest.objectiveCount
-            result[#result + 1] = {
+            local quest = {
                 id = id,
                 title = title,
                 ready = ready,
@@ -234,6 +254,8 @@ local function questSnapshot(playerMap, prefs)
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
             }
+            if not entry and not app.Quests.weeklyDungeon[id] then quest.shareable = shareableQuestStop(api, quest) end
+            result[#result + 1] = quest
         end
     end
     local coverage = #result == total and shown <= 300 and "visible log" or "partial log"

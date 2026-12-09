@@ -2,6 +2,7 @@ local _, app = ...
 local Routes = {}
 app.Routes = Routes
 local E = app.Evidence
+Routes.arrivalRange = 30
 
 local function positive(number)
     return E.finite(number) and number > 0
@@ -19,7 +20,7 @@ end
 local bearings = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 function Routes.direction(from, to)
     local yards, east, south = Routes.distance(from, to)
-    if yards and yards > 30 then
+    if yards and yards > Routes.arrivalRange then
         local radians = math.atan2(east, -south)
         return bearings[math.floor(radians * 4 / math.pi + 0.5) % 8 + 1]
     end
@@ -95,7 +96,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local position = E.value(snapshot, "position")
     local distance = Routes.distance(position, step.point)
     if distance then
-        if distance > 30 then
+        if distance > Routes.arrivalRange then
             step.direction = Routes.direction(position, step.point)
             step.label = "Go to destination"
         end
