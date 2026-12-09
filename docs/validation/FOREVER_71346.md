@@ -22,6 +22,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and `HEARTHSTONE_BOUND`. The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | Use a bind observed or deliberately located in the current session. Cached cooldown times never cross a reload. |
 | Recurrence | Blizzard's Pix Xizzix weekly reset notice, native `QuestInfo.frequency` and `C_DateAndTime.GetWeeklyResetStartTime` | Only the identified Titan Relics quest gets a weekly identity when the client reports its frequency and current window. No forecast of the next variant. |
 | Nearby chain offers | `C_GossipInfo.GetAvailableQuests`, character-scoped `C_QuestLog.IsQuestFlaggedCompleted`, and the client's log capacity | The Hyjal mail chain uses exact quest IDs. Only the currently offered step can be suggested for pickup. |
+| Attunement progression | Character quest flags, `IsOnQuest`, `GetQuestsOnMap`, `QUEST_DETAIL`, `GetQuestID`, and `C_Item.GetItemCount` | A named pickup may come from the reviewed quest record. A compass point requires a matching current-map start marker. An acceptance cue requires a current offer and confirmed log space. |
 | Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Bank, reagent bank and account bank are excluded. |
 | Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag candidates use ordinary bag capacity. A separate comparison shows readable single-slot primary-stat differences and leaves effects unmodeled. |
 | Gold | `GetQuestLogRewardMoney` in the authored QuestUtils consumer, `QUEST_TURNED_IN` cash and guarded purse reads | Expected quest rewards, observed quest cash, purse change, and unsold value are separate. Market prices are outside the bundled scope. |
@@ -54,9 +55,20 @@ documents weekly removal for Pix's dungeon quests and the subsequent one-time
 writ policy. WhatNow consumes current native offers, history, map points and
 reset observations before advising any action.
 
+Blizzard's [Forever raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9)
+lists the two Onyxia preparation routes and requires each player to carry a
+Drakefire Amulet. The [Forever quest chain guide](https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/raid-access/)
+and [march variants](https://wowfwiki.com/wiki/The_Great_Masquerade) identify the
+alternative Alliance march and the three parallel Horde skull quests. Current
+character history, active quest state, visible offers and available slots drive
+the next pickup. Possession completes the amulet preparation goal. A rewarded
+final quest with unreadable or absent possession calls for an inventory check
+when the user focuses on unlocks. Raid scheduling and group readiness require
+their own evidence.
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.4`, game interface 16001, data pack `forever-71346.4`.
+Package `0.1.0-alpha.5`, game interface 16001, data pack `forever-71346.5`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -64,6 +76,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | --- | --- | --- |
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
+| Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |

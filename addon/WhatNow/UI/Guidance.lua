@@ -125,7 +125,7 @@ function Guidance.create(dispatch, prefs)
         if settings then
             body:SetText(
                 "Auto plans from readable game evidence. Shift-drag to move the cue.\n\n"
-                .. "/whatnow goal auto|quests|dungeons|professions|gear|gold\n"
+                .. "/whatnow goal auto|quests|unlocks|dungeons|professions|gear|gold\n"
                 .. "/whatnow owner auto|whatnow|other\n"
                 .. "/whatnow scale 0.8–1.6\n"
                 .. "/whatnow resume on|off\n"

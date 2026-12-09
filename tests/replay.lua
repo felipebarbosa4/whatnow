@@ -478,3 +478,140 @@ WOW_PROJECT_ID = 2
 assert(app.Forever.compatibility() == false)
 WOW_PROJECT_ID = WOW_PROJECT_CAMELOT
 print("PASS manual-evidence conflict and incompatible game variant")
+
+do
+    local faction, level, visibleOffer, hidden = "Alliance", 60, false, nil
+    local history, offers, starts = {}, {}, {}
+    local actualOnQuest = C_QuestLog.IsOnQuest
+    local accountQuest
+    UnitLevel = function() return level end
+    UnitFactionGroup = function() return faction end
+    C_QuestLog.IsOnQuest = function(id) return hidden == id or actualOnQuest(id) end
+    C_QuestLog.IsAccountQuest = function(id) return id == accountQuest end
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) return history[id] end
+    C_QuestLog.GetQuestsOnMap = function() return starts end
+    C_GossipInfo.GetAvailableQuests = function() return offers end
+    QuestFrameDetailPanel = { IsVisible = function() return visibleOffer end }
+    GetQuestID = function() return 4264 end
+    GetTitleText = function() return "Synthetic item offer" end
+
+    quests = {}
+    state = app.State.open(nil)
+    local function options(context)
+        local snapshot = app.Forever.capture(45, state.prefs, context)
+        return app.Quests.candidates(state, snapshot), snapshot
+    end
+    for _, id in ipairs({4182, 4183, 4184, 4185, 4186, 4223, 4224, 4241}) do history[id] = true end
+    history[4242], history[4264], inventory[11446] = false, false, 1
+    local steps = options()
+    assert(steps[1].quest == 4242 and steps[1].label == "Check quest pickup" and not steps[1].point)
+    history[4242] = true
+    level = 49
+    assert(options()[1].label == "Gain levels")
+    level = 50
+    assert(options()[1].label == "Read quest item")
+    visibleOffer = true
+    assert(options({questDetail = true})[1].label == "Accept quest")
+    local actualCount = C_QuestLog.GetNumQuestLogEntries
+    C_QuestLog.GetNumQuestLogEntries = function() return 0, 35 end
+    assert(options({questDetail = true})[1].label == "Check quest log")
+    C_QuestLog.GetNumQuestLogEntries = actualCount
+    visibleOffer = false
+    assert(options({questDetail = true})[1].label == "Read quest item")
+    inventory[11446] = 0
+    starts = {{questID = 4264, mapID = 90002, x = 0.7, y = 0.5, isQuestStart = true, inProgress = false}}
+    assert(not options()[1].point)
+    starts[1].mapID = 90001
+    local markerSteps, marked = options()
+    plan = app.Planner.plan(state, marked, markerSteps)
+    app.Routes.guidance(state, plan, marked)
+    assert(plan.current.label == "Go to destination" and plan.current.point.map == 90001)
+    assert(options()[1].quest == 4264, "A map marker cannot progress the chain")
+    starts = {}
+    print("PASS attunement prerequisite recovery, pickup items, log capacity and native map scope")
+
+    history[4264], history[4282], history[4322] = true, true, false
+    offers = {{questID = 4322, title = "Synthetic escort"}}
+    assert(options({gossip = true})[1].label == "Prepare dungeon")
+    groups = 4
+    assert(options({gossip = true, groupQuest = 4322})[1].label == "Accept quest")
+    history[4322], history[6402], history[6403], history[99435], history[6501] = true, true, false, false, false
+    offers = {{questID = 99435, title = "Synthetic alternative"}}
+    assert(options({gossip = true})[1].quest == 99435 and options({gossip = true})[1].label == "Accept quest")
+    hidden = 6403
+    assert(options({gossip = true})[1].label == "Check quest log" and not options({gossip = true})[1].quest)
+    hidden = nil
+    history[6403] = secret
+    assert(options({gossip = true})[1].label == "Check quest log")
+    history[99435] = true
+    accountQuest = 99435
+    assert(options({gossip = true})[1].label == "Check quest log")
+    accountQuest = nil
+    assert(options({gossip = true})[1].quest == 6501)
+    state.prefs.goal = "unlocks"
+    history[6502], history[4182] = true, false
+    assert(options()[1].label == "Check inventory" and not options()[1].point)
+    inventory[16309] = 1
+    assert(#options() == 0)
+    inventory[16309], history[6502] = 0, nil
+    print("PASS exclusive attunement variants, escort readiness and final item evidence")
+
+    faction, level = "Horde", 54
+    history = {[4903] = false}
+    assert(#options() == 0)
+    level = 55
+    inventory[12563] = 1
+    assert(options()[1].quest == 4903 and options()[1].label == "Read quest item")
+    for _, id in ipairs({4903, 4941, 4974, 6566, 6567, 6568, 6569, 6570, 6582}) do history[id] = true end
+    history[6583], history[6584], history[6585] = false, false, false
+    offers = {
+        {questID = 6583, title = "Synthetic second skull"}, {questID = 6584, title = "Synthetic third skull"},
+        {questID = 6585, title = "Synthetic final skull"}, {questID = 4182, title = "Wrong faction"},
+    }
+    C_QuestLog.GetNumQuestLogEntries = function() return 0, 34 end
+    local parallel, withRoom = options({gossip = true})
+    assert(#parallel == 2 and parallel[1].quest == 6583 and parallel[2].quest == 6584)
+    plan = app.Planner.plan(state, withRoom, parallel)
+    assert(plan.current.quest == 6583 and not plan.next and plan.reservations.questSlots == 1)
+    C_QuestLog.GetNumQuestLogEntries = actualCount
+    history[6583] = true
+    quests = {{ id = 6584, title = "Synthetic third skull", ready = false }}
+    assert(options({gossip = true})[1].label == "Prepare group")
+    assert(options({gossip = true, groupQuest = 6584})[1].label == "Do quest objectives")
+    quests = {}
+    history[6584] = true
+    assert(options({gossip = true})[1].quest == 6585)
+    print("PASS parallel prerequisites, scoped faction guidance and a single reserved quest slot")
+
+    faction, level, quests, offers = "Alliance", 60, {}, {}
+    history = {[4264] = false, [4282] = false}
+    for _, id in ipairs({4182, 4183, 4184, 4185, 4186, 4223, 4224, 4241, 4242}) do history[id] = true end
+    inventory[11446], WhatNowCharacter = 1, nil
+    event = boot()
+    assert(hud() == "Read quest item" and not detailsShown())
+    SlashCmdList.WHATNOW("goal unlocks")
+    assert(WhatNowCharacter.prefs.goal == "unlocks")
+    visibleOffer = true
+    event("QUEST_DETAIL", 11446)
+    assert(hud() == "Accept quest")
+    event("QUEST_FINISHED")
+    assert(hud() == "Read quest item")
+    quests = {{ id = 4264, title = "Synthetic note", map = 90001, ready = true }}
+    event("QUEST_ACCEPTED", 4264)
+    assert(hud() == "Turn in quest")
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest")
+    quests, history[4264] = {}, true
+    event("QUEST_TURNED_IN", 4264, 1, 0)
+    assert(hud() == "Check quest pickup" and WhatNowCharacter.current == "pickup:4282")
+    assert(WhatNowCharacter.progress["quest:4264:1"].client)
+    history[4282], history[4322] = true, false
+    offers = {{questID = 4322, title = "Synthetic escort"}}
+    event("GOSSIP_SHOW")
+    assert(hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Accept quest")
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Prepare dungeon")
+    print("PASS native-shaped offer events and automatic attunement advance after reward")
+end

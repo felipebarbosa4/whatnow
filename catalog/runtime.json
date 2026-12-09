@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.4",
-  "predecessor": "forever-71346.3",
+  "revision": "forever-71346.5",
+  "predecessor": "forever-71346.4",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -15,8 +15,80 @@
       "id": "hyjal-mail",
       "minimumLevel": 56,
       "factions": ["Alliance", "Horde"],
-      "questIDs": [93197, 93406, 93269],
+      "stages": [
+        {"quests": [{"id": 93197}]},
+        {"quests": [{"id": 93406}]},
+        {"quests": [{"id": 93269}]}
+      ],
       "source": "https://www.method.gg/wow-forever/get-a-free-18-slot-bag-and-running-speed-trinket-in-wow-forever-hyjal-quest-chain"
+    },
+    {
+      "id": "onyxia-alliance",
+      "title": "Onyxia attunement",
+      "rewardItem": 16309,
+      "rewardName": "Drakefire Amulet",
+      "minimumLevel": 48,
+      "factions": ["Alliance"],
+      "source": "https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/raid-access/",
+      "stages": [
+        {"quests": [{"id": 4182, "pickup": "Morgan's Vigil", "group": "group", "objectives": "Burning Steppes", "handIn": "Morgan's Vigil"}]},
+        {"quests": [{"id": 4183, "pickup": "Morgan's Vigil", "handIn": "Lakeshire"}]},
+        {"quests": [{"id": 4184, "pickup": "Lakeshire", "handIn": "Stormwind Keep"}]},
+        {"quests": [{"id": 4185, "pickup": "Stormwind Keep", "objectives": "Stormwind Keep", "handIn": "Stormwind Keep"}]},
+        {"quests": [{"id": 4186, "pickup": "Stormwind Keep", "handIn": "Lakeshire"}]},
+        {"quests": [{"id": 4223, "pickup": "Lakeshire", "handIn": "Morgan's Vigil"}]},
+        {"quests": [{"id": 4224, "pickup": "Morgan's Vigil", "objectives": "Burning Steppes", "handIn": "Morgan's Vigil"}]},
+        {"quests": [{"id": 4241, "pickup": "Morgan's Vigil", "group": "dungeon", "objectives": "Blackrock Depths", "handIn": "Blackrock Depths",
+          "tip": "Ask your group how you will open the prison cell to reach Marshal Windsor."}]},
+        {"quests": [{"id": 4242, "pickup": "Blackrock Depths", "objectives": "Morgan's Vigil", "handIn": "Morgan's Vigil"}]},
+        {"quests": [{"id": 4264, "pickup": "Blackrock Depths", "startItem": 11446, "startName": "A Crumpled Up Note", "minimumLevel": 50,
+          "handIn": "Blackrock Depths", "tip": "The note starts the quest. Check with your group before searching Blackrock Depths for it."}]},
+        {"quests": [{"id": 4282, "pickup": "Blackrock Depths", "minimumLevel": 50, "group": "dungeon", "objectives": "Blackrock Depths", "handIn": "Blackrock Depths",
+          "tip": "This run needs both pieces of Windsor's information. Check both objectives before leaving."}]},
+        {"quests": [{"id": 4322, "pickup": "Blackrock Depths", "minimumLevel": 50, "group": "escort", "objectives": "Blackrock Depths", "handIn": "Morgan's Vigil",
+          "tip": "Agree on the escort with your group before accepting it."}]},
+        {"quests": [{"id": 6402, "pickup": "Morgan's Vigil", "minimumLevel": 50, "handIn": "Stormwind Gates"}]},
+        {"any": true, "quests": [
+          {"id": 6403, "pickup": "Stormwind Gates", "minimumLevel": 50, "objectives": "Stormwind City", "handIn": "Stormwind Keep",
+            "tip": "Speak to Squire Rowe if Windsor's march is already underway."},
+          {"id": 99435, "pickup": "Stormwind Gates", "minimumLevel": 50, "objectives": "Stormwind City", "handIn": "Stormwind Keep",
+            "tip": "Rowe can help you join the march that has already started."}
+        ]},
+        {"quests": [{"id": 6501, "pickup": "Stormwind Keep", "minimumLevel": 50, "objectives": "Mazthoril, Winterspring", "handIn": "Mazthoril, Winterspring",
+          "tip": "Haleh is on the ledge above Mazthoril. Plan for elites if you take the cave route."}]},
+        {"quests": [{"id": 6502, "pickup": "Mazthoril, Winterspring", "minimumLevel": 50, "group": "dungeon", "objectives": "Upper Blackrock Spire",
+          "handIn": "Mazthoril, Winterspring", "tip": "After the run, take the blood back to Haleh to obtain the amulet."}]}
+      ]
+    },
+    {
+      "id": "onyxia-horde",
+      "title": "Onyxia attunement",
+      "rewardItem": 16309,
+      "rewardName": "Drakefire Amulet",
+      "minimumLevel": 55,
+      "factions": ["Horde"],
+      "source": "https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/raid-access/",
+      "stages": [
+        {"quests": [{"id": 4903, "pickup": "Kargath", "startItem": 12563, "startName": "Warlord Goretooth's Command", "group": "dungeon",
+          "objectives": "Lower Blackrock Spire", "handIn": "Kargath", "tip": "Ask Goretooth for his orders. Check the documents objective before leaving the dungeon."}]},
+        {"quests": [{"id": 4941, "pickup": "Kargath", "objectives": "Orgrimmar", "handIn": "Orgrimmar"}]},
+        {"quests": [{"id": 4974, "pickup": "Orgrimmar", "group": "dungeon", "objectives": "Upper Blackrock Spire", "handIn": "Orgrimmar"}]},
+        {"quests": [{"id": 6566, "pickup": "Orgrimmar", "objectives": "Orgrimmar", "handIn": "Orgrimmar"}]},
+        {"quests": [{"id": 6567, "pickup": "Orgrimmar", "objectives": "Rexxar's patrol", "handIn": "Rexxar's patrol"}]},
+        {"quests": [{"id": 6568, "pickup": "Rexxar's patrol", "objectives": "Western Plaguelands", "handIn": "Western Plaguelands"}]},
+        {"quests": [{"id": 6569, "pickup": "Western Plaguelands", "group": "dungeon", "objectives": "Upper Blackrock Spire", "handIn": "Western Plaguelands"}]},
+        {"quests": [{"id": 6570, "pickup": "Western Plaguelands", "objectives": "Emberstrife's Den", "handIn": "Emberstrife's Den",
+          "tip": "Check your disguise before approaching Emberstrife."}]},
+        {"quests": [
+          {"id": 6582, "pickup": "Emberstrife's Den", "group": "group", "objectives": "Winterspring", "handIn": "Emberstrife's Den"},
+          {"id": 6583, "pickup": "Emberstrife's Den", "group": "group", "objectives": "Swamp of Sorrows", "handIn": "Emberstrife's Den"},
+          {"id": 6584, "pickup": "Emberstrife's Den", "group": "group", "objectives": "Tanaris", "handIn": "Emberstrife's Den"}
+        ]},
+        {"quests": [{"id": 6585, "pickup": "Emberstrife's Den", "group": "group", "objectives": "Wetlands", "handIn": "Emberstrife's Den"}]},
+        {"quests": [{"id": 6601, "pickup": "Emberstrife's Den", "objectives": "Rexxar's patrol", "handIn": "Rexxar's patrol"}]},
+        {"quests": [{"id": 6602, "pickup": "Rexxar's patrol", "group": "dungeon", "objectives": "Upper Blackrock Spire", "handIn": "Rexxar's patrol",
+          "tip": "After the run, take the blood back to Rexxar to obtain the amulet."}]}
+      ]
     }
   ],
   "weeklyDungeonQuests": [96088],
@@ -43,7 +115,7 @@
     "source": "https://foreverdb.net/item/2589-linen-cloth"
   },
   "coverage": [
-    "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation",
+    "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation", "Alliance and Horde Onyxia preparation",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "First Aid and tailoring material goals", "bag acquisitions", "quest cash and local purse measurements"
   ],
@@ -71,6 +143,48 @@
       "reviewed": "2026-12-08",
       "scope": "Quest 93406, preceding quest 93197 and follow-up 93269 on Forever",
       "reuse": "Quest identifiers and linkage facts only."
+    },
+    {
+      "url": "https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9",
+      "reviewed": "2026-12-08",
+      "scope": "Official Forever Onyxia access requirement and both faction progression outlines",
+      "reuse": "Factual paraphrases only."
+    },
+    {
+      "url": "https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/raid-access/",
+      "reviewed": "2026-12-08",
+      "scope": "Forever live attunement identities, prerequisites, contacts and destination areas after the December 4 march hotfix",
+      "reuse": "Quest identifiers, names and progression facts only. No macros, pins, route text or imagery redistributed."
+    },
+    {
+      "url": "https://www.method.gg/wow-forever/onyxias-lair-attunement-in-wow-forever-how-to-get-the-drakefire-amulet",
+      "reviewed": "2026-12-08",
+      "scope": "Forever faction level floors, item offers, objective destinations and parallel Horde skulls",
+      "reuse": "Factual paraphrases only."
+    },
+    {
+      "url": "https://wowfwiki.com/wiki/The_Great_Masquerade",
+      "reviewed": "2026-12-08",
+      "scope": "Forever alternative Alliance march starts, quest IDs 6403 and 99435",
+      "reuse": "Quest identity and branch relationship only."
+    },
+    {
+      "url": "https://questing.wiki/wow-forever/quests/4264/",
+      "reviewed": "2026-12-08",
+      "scope": "Forever Alliance quest 4264 starts from item 11446 after quest 4242",
+      "reuse": "Independently verified identities and linkage only."
+    },
+    {
+      "url": "https://wowfwiki.com/wiki/Warlord%27s_Command",
+      "reviewed": "2026-12-08",
+      "scope": "Forever Horde quest 4903 and its item start, 12563",
+      "reuse": "Item and quest identities only."
+    },
+    {
+      "url": "https://endgametools.com/en/wow-forever/items/16309",
+      "reviewed": "2026-12-08",
+      "scope": "Forever item 16309, Drakefire Amulet",
+      "reuse": "Item identity only."
     },
     {
       "url": "https://guide.wow4ever.se/uppdrag/96088",

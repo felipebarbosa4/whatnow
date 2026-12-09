@@ -55,15 +55,34 @@ def compile_pack(interface):
         if not source["url"].startswith("https://") or not source["scope"] or not source["reuse"]:
             raise ValueError("Each source needs a URL, review date, scope and reuse boundary.")
     seen = set()
+    chain_ids = set()
     urls = {source["url"] for source in pack["sources"]}
     for chain in pack["questChains"]:
-        ids = chain["questIDs"]
-        if len(ids) < 2 or len(ids) != len(set(ids)) or seen.intersection(ids):
-            raise ValueError("A quest chain repeats an identity or overlaps another chain.")
-        if (chain["source"] not in urls or chain["minimumLevel"] < 1
-                or not chain["factions"] or any(type(quest) is not int or quest <= 0 for quest in ids)):
+        level = chain["minimumLevel"]
+        stages = chain["stages"]
+        if (chain["id"] in chain_ids or chain["source"] not in urls or type(level) is not int or level < 1
+                or not chain["factions"] or set(chain["factions"]) - {"Alliance", "Horde"} or len(stages) < 2):
             raise ValueError("A quest chain needs sourced identifiers and applicability.")
-        seen.update(ids)
+        chain_ids.add(chain["id"])
+        if "rewardItem" in chain and (type(chain["rewardItem"]) is not int or chain["rewardItem"] <= 0
+                or not chain.get("title") or not chain.get("rewardName") or len(stages[-1]["quests"]) != 1):
+            raise ValueError(f"Invalid reward boundary for chain {chain['id']}.")
+        for stage in stages:
+            quests = stage["quests"]
+            if (not quests or type(stage.get("any", False)) is not bool or (stage.get("any") and len(quests) < 2)
+                    or ("rewardItem" not in chain and len(quests) != 1)):
+                raise ValueError(f"Invalid quest stage in chain {chain['id']}.")
+            for quest in quests:
+                quest_id = quest["id"]
+                minimum = quest.get("minimumLevel", level)
+                if (type(quest_id) is not int or quest_id <= 0 or quest_id in seen or type(minimum) is not int
+                        or minimum < level or quest.get("group") not in (None, "group", "dungeon", "escort")
+                        or ("startItem" in quest and (type(quest["startItem"]) is not int or quest["startItem"] <= 0
+                            or not quest.get("startName")))
+                        or any(not isinstance(quest[key], str) or not quest[key].strip()
+                               for key in ("pickup", "objectives", "handIn", "tip") if key in quest)):
+                    raise ValueError(f"Invalid or duplicate quest {quest_id} in chain {chain['id']}.")
+                seen.add(quest_id)
     if any(type(quest) is not int or quest <= 0 or quest in seen for quest in pack["weeklyDungeonQuests"]):
         raise ValueError("A weekly quest has an invalid or incompatible identity.")
     outputs = set()
