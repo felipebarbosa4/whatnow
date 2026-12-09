@@ -160,6 +160,28 @@ function Timing.flightEstimate(state, snapshot, origin, landing)
     return estimate(state.flightSamples, snapshot, function(sample) return sample.origin == origin and sample.landing == landing end)
 end
 
+function Timing.flightForecasts(state, snapshot)
+    local history, forecasts, seen = state.flightSamples, {}, {}
+    if type(history) ~= "table" then return forecasts end
+    for index = math.max(1, #history - historyLimit + 1), #history do
+        local sample = history[index]
+        if type(sample) == "table" then
+            local origin, landing = sample.origin, sample.landing
+            if E.integer(origin) and origin > 0 and E.integer(landing) and landing > 0 and origin ~= landing then
+                local key = origin .. ":" .. landing
+                if not seen[key] then
+                    seen[key] = true
+                    local timing = Timing.flightEstimate(state, snapshot, origin, landing)
+                    if timing and timing.count >= 2 and timing.fare then
+                        forecasts[#forecasts + 1] = { origin = origin, landing = landing, timing = timing }
+                    end
+                end
+            end
+        end
+    end
+    return forecasts
+end
+
 function Timing.hearthEstimate(state, snapshot, home, originMap)
     if type(state.hearthSamples) ~= "table" then return end
     local position = E.value(snapshot, "position")
