@@ -89,6 +89,11 @@ when they are marked with `/whatnow keep` or used by a readable saved equipment
 set. Check which copy the set uses. Use `/whatnow compare clear` to clear an
 explicit carried-item comparison.
 
+**Review carried gear** can appear when a usable item in your bags fits an
+empty equipment slot or offers a confirmed primary-stat gain. A carried
+option for an empty slot takes precedence over buying or starting an
+unplanned craft for the same slot. Open details for the comparison.
+
 While a merchant is open, Gear focus can suggest a usable item for a
 confirmed empty armor, cloak or neck slot. The cue checks a single-item
 coin offer, available bag space, your per-purchase gear cap and your cash
@@ -206,7 +211,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.51.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.52.zip
 python3 tests/run_addon.py
 ```
 

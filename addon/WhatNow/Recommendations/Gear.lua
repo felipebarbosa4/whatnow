@@ -73,7 +73,7 @@ local function combinedHands(main, off)
     return total
 end
 
-local function gainsInSlot(item, slot)
+local function gainsInSlot(item, slot, requireComparable)
     if slot.limitConflict or slot.limitUnknown then return end
     local gains = {}
     for _, stat in ipairs(stats) do
@@ -84,6 +84,8 @@ local function gainsInSlot(item, slot)
             if after > before then
                 gains[#gains + 1] = stat[2] .. " " .. string.format("%+g", after - before)
             end
+        elseif requireComparable and not slot.empty and (E.finite(before) or E.finite(after)) then
+            return
         end
     end
     if #gains > 0 then
@@ -210,7 +212,34 @@ local function dropBag(bag, observation, smallest)
     return step
 end
 
-local function vendorEquipment(state, snapshot, reservedSlot)
+local function carriedEquipment(state, snapshot, candidates, reservedSlot)
+    local filled = {}
+    local owned = snapshot.ownedVendorGear
+    for _, item in ipairs(snapshot.carriedEquipment or {}) do
+        local key = "carried-gear:" .. item.reference
+        local saved = state.progress[key]
+        if item.slot ~= reservedSlot and (not owned or owned.item.inventorySlot ~= item.inventorySlot)
+            and not state.later[key] and not (saved and (saved.client or saved.manual)) then
+            local worn = item.worn[1]
+            local gains = (worn.empty or worn.link) and gainsInSlot(item, worn, true)
+            if gains then
+                if worn.empty then filled[item.inventorySlot] = true end
+                local detail = worn.empty and "This carried item fits an empty slot. "
+                    or "Compare with " .. slotName(worn) .. ". "
+                local priority = state.prefs.goal == "gear" and (worn.empty and 4 or 2) or 1
+                candidates[#candidates + 1] = {
+                    key = key, goal = "gear", title = item.title, label = "Review carried gear", priority = priority,
+                    fallback = true, evidence = "Current carried variant and equipped slot",
+                    reason = detail .. gains .. ". Effects and role-specific value need review."
+                        .. retentionNotes(item.worn, snapshot, state.prefs),
+                }
+            end
+        end
+    end
+    return filled
+end
+
+local function vendorEquipment(state, snapshot, reservedSlot, filled)
     local owned = snapshot.ownedVendorGear
     local gains = owned and gainsInSlot(owned.item, owned.item.worn[1])
     if gains then
@@ -226,7 +255,8 @@ local function vendorEquipment(state, snapshot, reservedSlot)
     local protected = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
     local best, ready, bestGains
     for _, offer in ipairs(snapshot.vendorEquipment or {}) do
-        gains = offer.item.slot ~= reservedSlot and gainsInSlot(offer.item, offer.item.worn[1])
+        gains = offer.item.slot ~= reservedSlot and not filled[offer.item.inventorySlot]
+            and gainsInSlot(offer.item, offer.item.worn[1])
         if gains then
             local canBuy = prefs.goal == "gear" and offer.affordable == true
                 and snapshot.gearBagSpace == true and E.integer(cap) and offer.price <= cap
@@ -363,10 +393,11 @@ function Gear.candidates(state, snapshot, candidates)
             local recipe = app.Professions.stockRecipe(wanted)
             reservedSlot = recipe and recipe.equipmentSlot or reservedSlot
         end
+        local filled = carriedEquipment(state, snapshot, candidates, reservedSlot)
         local equipment = (snapshot.vendorEquipment or snapshot.ownedVendorGear)
-            and vendorEquipment(state, snapshot, reservedSlot)
+            and vendorEquipment(state, snapshot, reservedSlot, filled)
         if equipment then candidates[#candidates + 1] = equipment end
-        local craftStep = craftEquipment(state, snapshot)
+        local craftStep = craft and not filled[craft.item.inventorySlot] and craftEquipment(state, snapshot)
         if craftStep then candidates[#candidates + 1] = craftStep end
     end
     if state.prefs.goal ~= "gear" then return end

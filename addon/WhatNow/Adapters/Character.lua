@@ -424,7 +424,7 @@ local function handComparison(api, item, link, kind, mode, category)
     return item
 end
 
-local function compareEquipment(link, snapshot)
+local function compareEquipment(link, snapshot, slotCache)
     local api = C_Item
     if not api then return end
     local title, _, _, _, required, _, _, _, slot = read(api.GetItemInfo, link)
@@ -435,14 +435,19 @@ local function compareEquipment(link, snapshot)
         or read(api.IsEquippableItem, link) ~= true or read(api.IsUsableItem, link) ~= true then return end
     local stats = read(api.GetItemStats, link)
     if type(stats) ~= "table" then return end
-    local item = { title = F.name(title), stats = stats, slot = slot }
+    local item = { title = F.name(title), stats = stats, slot = slot, inventorySlot = singleSlots[slot] }
     local category, limit = read(api.GetItemUniqueness, link)
     item.limited = E.integer(category) and category > 0
     if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end
     if mode then return handComparison(api, item, link, slot, mode, category) end
     local worn = {}
     for _, native in ipairs(nativeSlots) do
-        worn[#worn + 1] = equipmentSlot(api, native)
+        local observation = slotCache and slotCache[native.key]
+        if not observation then
+            observation = equipmentSlot(api, native)
+            if slotCache then slotCache[native.key] = observation end
+        end
+        worn[#worn + 1] = observation
     end
     if #worn == 2 and category then
         worn[1].limitConflict = sharesItemLimit(api, category, worn[2])
@@ -459,6 +464,53 @@ local function carriedComparison(id, wanted, snapshot)
     local link, ambiguous = carriedLink(id, wanted)
     if ambiguous then return { ambiguous = true } end
     if link then return compareEquipment(link, snapshot) end
+end
+
+local function discoverCarriedEquipment(container, indexes)
+    local entries = {}
+    for _, key in ipairs(gearBags) do
+        local bag = F.plain(indexes[key])
+        local count = E.integer(bag) and read(container.GetContainerNumSlots, bag)
+        if E.integer(count) and count <= 100 then
+            for slot = 1, count do
+                local row = read(container.GetContainerItemInfo, bag, slot)
+                local link = field(row, "hyperlink", "string")
+                local reference, id = app.Gear.itemReference(link)
+                if id and field(row, "itemID", "number") == id then
+                    local itemID, _, _, kind = read(C_Item.GetItemInfoInstant, link)
+                    if itemID == id and singleSlots[kind] then
+                        entries[#entries + 1] = { bag = bag, slot = slot, link = link, id = id, reference = reference }
+                    end
+                end
+            end
+        end
+    end
+    return entries
+end
+
+local function captureCarriedEquipment(snapshot, context)
+    local container, indexes = C_Container, Enum and Enum.BagIndex
+    if not C_Item or type(C_Item.GetItemInfoInstant) ~= "function" or not container or not indexes
+        or type(container.GetContainerItemInfo) ~= "function" then return end
+    -- The cache locates potential items. The row and equipment checks below govern each new cue.
+    if not context.carriedGearLocations then context.carriedGearLocations = discoverCarriedEquipment(container, indexes) end
+    local items, seen, slots = {}, {}, {}
+    for _, entry in ipairs(context.carriedGearLocations) do
+        if not seen[entry.reference] then
+            local row = read(container.GetContainerItemInfo, entry.bag, entry.slot)
+            local quantity = field(row, "stackCount", "number")
+            if field(row, "itemID", "number") == entry.id and field(row, "hyperlink", "string") == entry.link
+                and field(row, "isLocked", "boolean") == false and E.integer(quantity) and quantity > 0 then
+                seen[entry.reference] = true
+                local item = compareEquipment(entry.link, snapshot, slots)
+                if item and item.title and item.inventorySlot and not item.limited then
+                    item.reference = entry.reference
+                    items[#items + 1] = item
+                end
+            end
+        end
+    end
+    if #items > 0 then snapshot.carriedEquipment = items end
 end
 
 local function coinPrice(row)
@@ -690,9 +742,10 @@ function Character.capture(snapshot, state, context)
         snapshot.gearComparison = carriedComparison(prefs.compareItem, prefs.compareRef, snapshot)
     elseif not prefs.goal or prefs.goal == "gear" then
         captureQuestEquipment(snapshot)
+        if not prefs.paused then captureCarriedEquipment(snapshot, context) end
     end
     local comparison = snapshot.gearComparison
-    if snapshot.questGear or (comparison and comparison.worn and not comparison.check) then
+    if snapshot.questGear or snapshot.carriedEquipment or (comparison and comparison.worn and not comparison.check) then
         snapshot.savedSetItems = savedSetItems()
     end
     if craft or prefs.goal == "professions" or context.craftRequest

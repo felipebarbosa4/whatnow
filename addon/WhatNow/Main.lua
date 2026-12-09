@@ -408,6 +408,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         local reload = ...
         if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then context.hearthTiming = nil end
         if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
+        context.carriedGearLocations = nil
         inWorld = true
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
@@ -417,6 +418,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         context.auction, context.mail = nil, nil
         context = { hearthTiming = context.hearthTiming }
     elseif state then
+        if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
+            context.carriedGearLocations = nil
+        end
         if context.farm then
             if farmComparisonEvents[event] then context.farm.comparisonBlocked = true end
             if app.Bank.opened(event, value) then context.farm.interrupted = true end
@@ -550,7 +554,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)
-        elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value) then
+        elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
+            and not (event == "ITEM_LOCK_CHANGED" and context.carriedGearLocations and #context.carriedGearLocations > 0) then
             return
         elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then
             context.farm.interrupted = true

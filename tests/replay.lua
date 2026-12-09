@@ -5934,6 +5934,7 @@ do
     local openSlot, space, carried, equipped = true, 2, nil, nil
     local cheap, costly, restricted, currency = 900501, 900502, 900503, 900504
     local cape = { id = 2584, title = "Woolen Cape", level = 11 }
+    local foundCape = { id = 900505, title = "Synthetic carried cape", stamina = 5 }
     local materialStock = {}
     local goods = {
         { id = costly, price = 85, title = "Synthetic sturdy cape", stamina = 4, usable = true },
@@ -5947,6 +5948,7 @@ do
     local function gearInfo(link)
         local _, id = app.Gear.itemReference(link)
         if id == cape.id then return cape end
+        if id == foundCape.id then return foundCape end
         for _, item in ipairs(goods) do if item.id == id then return item end end
     end
     Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
@@ -5987,7 +5989,7 @@ do
         GetItemStats = function(link)
             local item = gearInfo(link)
             if item == cape then return { ITEM_MOD_SPIRIT_SHORT = 1 } end
-            if item then return { ITEM_MOD_STAMINA_SHORT = item.stamina } end
+            if item then return { ITEM_MOD_STAMINA_SHORT = item.stamina, ITEM_MOD_AGILITY_SHORT = item.agility } end
         end,
         DoesItemExist = function(location)
             if location.index == 15 and openSlot then return equipped ~= nil end
@@ -6093,6 +6095,95 @@ do
     print("PASS merchant advice advances after observed carried gear across closing and reload")
 
     do
+        local itemLimit = C_Item.GetItemUniqueness
+        local locked, reportedID, limited, rowReads = false, nil, false, 0
+        C_Container.GetContainerItemInfo = function(bag, slot)
+            assert(bag >= 0 and bag <= 4, "Only ordinary carried bags are in scope")
+            rowReads = rowReads + 1
+            if bag == 0 and slot == 1 and carried then
+                local _, id = app.Gear.itemReference(carried)
+                return { itemID = reportedID or id, hyperlink = carried, stackCount = 1, isLocked = locked }
+            end
+        end
+        C_Item.GetItemUniqueness = function(link)
+            if limited and gearInfo(link) == foundCape then return 12, 1 end
+        end
+
+        WhatNowCharacter, equipped, carried = nil, nil, gearLink(foundCape.id, 7)
+        event = boot()
+        trackPlan()
+        SlashCmdList.WHATNOW("goal gear")
+        SlashCmdList.WHATNOW("gearbudget 90")
+        event("MERCHANT_SHOW")
+        assert(hud() == "Review carried gear" and currentPlan.current.title == foundCape.title
+            and not currentPlan.reservations.cash and not WhatNowCharacter.vendorGearItem and not detailsShown(),
+            "A usable cape already carried must take precedence over buying another for the same slot")
+        goods[#goods + 1] = { id = 4496, price = 35, title = "Synthetic small pouch", usable = true }
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Review carried gear" and currentPlan.next.label == "Buy larger bag"
+            and currentPlan.reservations.cash == 35, "A carried cape must leave an unrelated bag purchase available")
+        goods[#goods] = nil
+        event("MERCHANT_UPDATE")
+        SlashCmdList.WHATNOW("compare " .. carried)
+        assert(hud() == "Compare equipment" and not currentPlan.reservations.cash)
+        SlashCmdList.WHATNOW("compare clear")
+        assert(hud() == "Review carried gear")
+        local firstKey = currentPlan.current.key
+        assert(firstKey:find(tostring(foundCape.id) .. ":7", 1, true), "The cue must keep the observed item variant")
+        local beforeMotion = rowReads
+        event("PLAYER_STOPPED_MOVING")
+        assert(rowReads - beforeMotion <= 2 and currentPlan.current.key == firstKey,
+            "Movement can recheck the observed row without rescanning the bags")
+
+        locked = true
+        event("ITEM_LOCK_CHANGED", 0, 1)
+        assert(hud() == "Buy equipment" and currentPlan.reservations.cash == 40)
+        locked = secret
+        event("ITEM_LOCK_CHANGED", 0, 1)
+        assert(hud() == "Buy equipment")
+        locked, reportedID = false, cheap
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Buy equipment", "A conflicting item ID cannot suppress the live offer")
+        reportedID, limited = nil, true
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(hud() == "Buy equipment", "A known limited item needs the existing explicit comparison")
+        limited = false
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(hud() == "Review carried gear" and not currentPlan.reservations.cash)
+
+        equipped, goods[2].agility = gearLink(cheap), 4
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(hud() ~= "Review carried gear", "An occupied slot needs comparable data for its observed base stats")
+        foundCape.agility = 3
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(hud() ~= "Review carried gear", "A known loss with a different gain requires an explicit comparison")
+        foundCape.agility = 4
+        SlashCmdList.WHATNOW("keep " .. cheap .. " 1")
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(hud() == "Review carried gear" and not currentPlan.reservations.cash)
+        assert(currentPlan.current.reason:find("Stamina +3", 1, true), "Keep the verified stat difference in the details")
+        assert(currentPlan.current.reason:find("marked this item type to keep", 1, true))
+
+        event("MERCHANT_CLOSED")
+        SlashCmdList.WHATNOW("goal auto")
+        assert(hud() == "Review carried gear" and currentPlan.current.fallback and not detailsShown())
+        carried = gearLink(foundCape.id, 9)
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() ~= "Review carried gear", "An old exact link cannot authorize advice before the bag update")
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Review carried gear" and currentPlan.current.key ~= firstKey)
+        event = boot()
+        assert(hud() == "Review carried gear" and not detailsShown())
+        equipped, carried = carried, nil
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(hud() ~= "Review carried gear", "Observed equipment changes remove the carried cue")
+
+        C_Item.GetItemUniqueness = itemLimit
+        goods[2].agility, foundCape.agility = nil, nil
+        print("PASS usable carried gear precedes spending and rechecks exact variants, slot gains and later changes")
+    end
+
+    do
         local trade, getLevel = C_TradeSkillUI, UnitLevel
         local recipe, cloth, thread = 2402, 2997, 2321
         local learned, linked, outputID, level = false, false, cape.id, 11
@@ -6163,6 +6254,13 @@ do
         assert(hud() == "Check craft gear" and next(currentPlan.reservations) == nil)
         SlashCmdList.WHATNOW("keep 2997 0")
         assert(hud() == "Review craft option" and next(currentPlan.reservations) == nil)
+        carried = gearLink(foundCape.id)
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Review carried gear" and not currentPlan.next and next(currentPlan.reservations) == nil,
+            "An unplanned same-slot craft should yield to a usable item already in the bags")
+        carried = nil
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Review craft option")
         print("PASS crafted equipment uses an own learned recipe, exact current output, empty slot and accessible materials")
 
         SlashCmdList.WHATNOW("goal gear")
@@ -6177,6 +6275,12 @@ do
         assert(selected.gear and selected.target == 1 and WhatNowCharacter.prefs.goal == "gear")
         assert(hud() == "Craft equipment" and currentPlan.reservations["bag:2997"] == 1
             and currentPlan.reservations["bag:2321"] == 1 and not currentPlan.reservations.cash)
+        carried = gearLink(foundCape.id)
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Craft equipment" and currentPlan.reservations["bag:2997"] == 1,
+            "A passive comparison must respect a chosen equipment craft")
+        carried = nil
+        event("BAG_UPDATE_DELAYED")
         SlashCmdList.WHATNOW("gearbudget 60")
         assert(hud() == "Craft equipment" and not currentPlan.reservations.cash)
         SlashCmdList.WHATNOW("later")
