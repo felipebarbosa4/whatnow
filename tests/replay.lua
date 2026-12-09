@@ -5322,17 +5322,17 @@ do
         BuyDialog = dialog,
     }
     local function row(price, quantity, owned, account)
-        return { itemID = 2589, unitPrice = price, quantity = quantity, numOwnerItems = owned,
+        return { itemID = selected, unitPrice = price, quantity = quantity, numOwnerItems = owned,
             containsOwnerItem = owned > 0, containsAccountItem = account == true }
     end
     local rows = { row(5, 1, 1), row(10, 4, 2), row(20, 3, 0), row(30, 8, 0) }
     local reads, writes = 0, 0
     local function action() writes = writes + 1 end
     C_AuctionHouse = {
-        GetNumCommoditySearchResults = function(id) if id == 2589 then return #rows end end,
+        GetNumCommoditySearchResults = function(id) if id == selected then return #rows end end,
         GetCommoditySearchResultInfo = function(id, index)
             reads = reads + 1
-            if id == 2589 then return rows[index] end
+            if id == selected then return rows[index] end
         end,
         GetQuoteDurationRemaining = function() return math.max(0, quoteEnd - now) end,
         SendSearchQuery = action, RefreshCommoditySearchResults = action, RequestMoreCommoditySearchResults = action,
@@ -5345,7 +5345,7 @@ do
     end
     local function listing()
         display.resultsLoaded = true
-        run("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+        run("COMMODITY_SEARCH_RESULTS_UPDATED", selected)
     end
     local function openMarket()
         open = true
@@ -5356,6 +5356,7 @@ do
         run("AUCTION_HOUSE_CLOSED")
     end
     local function showQuote(quantity, total, shown, seconds)
+        dialog.itemID = selected
         dialogOpen, dialog.quantity, shownPrice, quoteEnd = true, quantity, shown, now + seconds
         run("COMMODITY_PRICE_UPDATED", math.ceil(total / quantity), total)
     end
@@ -5653,9 +5654,87 @@ do
     openMarket()
     listing()
     assert(hud() == "Check materials" and WhatNowCharacter.progress.testQuest.client)
+    print("PASS bounded intermediate crafting, transient market and recipe evidence, and player-only auction actions")
+
+    closeMarket()
+    planner = app.Planner.plan
+    app.Planner.plan = function(...)
+        currentPlan = planner(...)
+        return currentPlan
+    end
+    local alchemy, elementalFire, vial, dreamfoil, potion = 17574, 7068, 8925, 13463, 13457
+    C_TradeSkillUI.GetBaseProfessionInfo = function() return { professionID = 171 } end
+    stock[elementalFire], stock[vial], stock[dreamfoil], stock[potion], cash = 1, 2, 0, 0, 75
+    SlashCmdList.WHATNOW("keep " .. elementalFire .. " 1")
+    SlashCmdList.WHATNOW("craft " .. alchemy .. " 2")
+    local alchemyKey = WhatNowCharacter.craft.key
+    SlashCmdList.WHATNOW("materialbudget 59")
+    SlashCmdList.WHATNOW("reserve 5")
+    run("TRADE_SKILL_SHOW")
+    run("TRADE_SKILL_CLOSE")
+    selected = elementalFire
+    openMarket()
+    rows = { row(12, 2, 1), row(20, 9, 0) }
+    listing()
+    objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(hud() == "Review material prices" and objective.target.item == elementalFire
+        and not currentPlan.reservations.cash, "An exact non-linen shortage should have a current review")
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("lists 2 Synthetic item 7068 for 32 copper"))
+    SlashCmdList.WHATNOW("")
+    showQuote(1, 17, 17, 6)
+    assert(hud() == "Review material prices" and not currentPlan.reservations.cash)
+    showQuote(2, 55, 60, 6)
+    assert(hud() == "Review material cost" and not currentPlan.reservations.cash)
+    SlashCmdList.WHATNOW("materialbudget 60")
+    assert(hud() == "Buy materials" and currentPlan.reservations.cash == 60)
+    WhatNowCharacter.flight.pending = { fare = 11, cashBefore = 75, point = { map = 90001, x = 0.5, y = 0.5 } }
+    run("PLAYER_MONEY")
+    assert(hud() == "Review material cost" and not currentPlan.reservations.cash)
+    SlashCmdList.WHATNOW("fare release")
+    assert(hud() == "Buy materials")
+
+    selected, dialog.itemID = dreamfoil, dreamfoil
+    advance(1)
+    assert(hud() == "Review material prices" and objective.target.item == dreamfoil
+        and not currentPlan.reservations.cash, "A reused dialog with the same quantity needs its own item quote")
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("estimate is unavailable for 2 Synthetic item 13463") and not detailsHave("32 copper"))
+    SlashCmdList.WHATNOW("")
+    rows = { row(22, 2, 0) }
+    listing()
+    showQuote(2, 40, 42, 3)
+    assert(hud() == "Buy materials" and currentPlan.reservations.cash == 42)
+    advance(3)
+    assert(hud() == "Review material prices" and not currentPlan.reservations.cash)
+
+    selected = 2589
+    showQuote(2, 15, 15, 6)
+    assert(hud() == "Check materials" and not currentPlan.reservations.cash and objective.target.item ~= 2589)
+    selected = elementalFire
+    showQuote(2, 42, 42, 4)
+    assert(hud() == "Buy materials")
+    run("COMMODITY_PURCHASE_SUCCEEDED")
+    assert(not WhatNowCharacter.progress[alchemyKey] and not currentPlan.reservations.cash)
+    stock[elementalFire] = 3
+    run("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Buy materials" and not WhatNowCharacter.progress[alchemyKey])
+    selected = dreamfoil
+    showQuote(2, 12, 12, 4)
+    assert(hud() == "Buy materials" and objective.target.item == dreamfoil)
+    run("COMMODITY_PURCHASE_SUCCEEDED")
+    stock[dreamfoil] = 2
+    run("BAG_UPDATE_DELAYED")
+    closeMarket()
+    run("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft items" and currentPlan.reservations["bag:" .. elementalFire] == 2
+        and not WhatNowCharacter.progress[alchemyKey])
+    stock[potion] = 2
+    run("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[alchemyKey].client and WhatNowCharacter.prefs.materialReserve[elementalFire] == 1)
     assert(writes == 0, "Market observation cannot drive the auction UI or send queries")
     C_Timer, AuctionHouseFrame, C_AuctionHouse = nil, nil, nil
-    print("PASS bounded intermediate crafting, transient market and recipe evidence, and player-only auction actions")
+    print("PASS selected non-linen commodity identity, protected stock, scoped quotes and independent craft progress")
 end
 
 do
@@ -6932,7 +7011,7 @@ do
             facts = { cash = snapshot.facts.cash, ["bag:2589"] = E.observed(0, "Synthetic stock", snapshot.revision) },
             carried = { [2589] = 0, [2996] = 0 },
             materialRecipes = { [2963] = {} },
-            linenMarket = { quote = { quantity = 2, price = 600 } },
+            commodityMarket = { item = 2589, quote = { quantity = 2, price = 600 } },
         }
     end
     assert(app.Professions.request(purchaseState, boltInputs(shownSnapshot), 2963, 1))

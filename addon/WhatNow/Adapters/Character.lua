@@ -820,7 +820,7 @@ function Character.capture(snapshot, state, context)
     if (craft and craft.gear) or (snapshot.recipes and not prefs.compareItem and (not prefs.goal or prefs.goal == "gear")) then
         captureCraftEquipment(snapshot, craft)
     end
-    if snapshot.linenMarket then snapshot.materialRecipes = context.materialRecipes end
+    if snapshot.commodityMarket then snapshot.materialRecipes = context.materialRecipes end
     if prefs.goal == "gear" and not prefs.compareItem and E.integer(state.vendorGearItem) then
         local item = carriedComparison(state.vendorGearItem, nil, snapshot)
         if fillsEmptySlot(item) then snapshot.ownedVendorGear = { id = state.vendorGearItem, item = item } end
