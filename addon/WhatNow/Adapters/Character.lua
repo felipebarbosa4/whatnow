@@ -285,14 +285,14 @@ local handModes = {
     INVTYPE_WEAPONOFFHAND = "off", INVTYPE_SHIELD = "off", INVTYPE_HOLDABLE = "off",
     INVTYPE_RANGED = "ranged", INVTYPE_RANGEDRIGHT = "ranged", INVTYPE_THROWN = "ranged",
 }
-local gearBags = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
+local carriedBags = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
 
 local function carriedLink(id, wanted)
     local api = C_Container
     local indexes = Enum and Enum.BagIndex
     if not api or not indexes then return end
     local found, foundRef
-    for _, key in ipairs(gearBags) do
+    for _, key in ipairs(carriedBags) do
         local bag = F.plain(indexes[key])
         if not E.integer(bag) then return end
         local slots = read(api.GetContainerNumSlots, bag)
@@ -468,7 +468,7 @@ end
 
 local function discoverCarriedEquipment(container, indexes)
     local entries = {}
-    for _, key in ipairs(gearBags) do
+    for _, key in ipairs(carriedBags) do
         local bag = F.plain(indexes[key])
         local count = E.integer(bag) and read(container.GetContainerNumSlots, bag)
         if E.integer(count) and count <= 100 then
@@ -529,16 +529,59 @@ local function fillsEmptySlot(item)
     return slot and slot.empty == true and item.title and singleSlots[item.slot] and not item.limited
 end
 
-function Character.hasGeneralBagSpace()
+local function generalBags()
     local api, indexes = C_Container, Enum and Enum.BagIndex
     if not api or not indexes then return end
-    for _, key in ipairs(gearBags) do
+    local bags = {}
+    for _, key in ipairs(carriedBags) do
         local bag = F.plain(indexes[key])
         if E.integer(bag) then
             local free, family = read(api.GetContainerNumFreeSlots, bag)
-            if E.integer(free) and free > 0 and family == 0 then return true end
+            if family == 0 then
+                if E.integer(free) and free > 0 then return true end
+                bags[#bags + 1] = bag
+            end
         end
     end
+    return nil, bags
+end
+
+function Character.hasGeneralBagSpace()
+    local emptySlot = generalBags()
+    return emptySlot
+end
+
+local function reagentStack(row, materials, carried)
+    local id = field(row, "itemID", "number")
+    local count = field(row, "stackCount", "number")
+    if not materials[id] or not E.integer(count) or count == 0
+        or not E.integer(carried[id]) or count > carried[id]
+        or field(row, "isBound", "boolean") ~= false or field(row, "isLocked", "boolean") ~= false then return end
+    local link = field(row, "hyperlink", "string")
+    local reference, linkedID = app.Gear.itemReference(link)
+    if linkedID ~= id then return end
+    local limit = read(C_Item and C_Item.GetItemMaxStackSizeByID, link)
+    if E.integer(limit) and limit > count then return reference, limit - count, limit end
+end
+
+function Character.reagentBagRoom(materials, carried)
+    local emptySlot, bags = generalBags()
+    local partial = {}
+    if emptySlot or not bags or not carried then return emptySlot, partial end
+    local api = C_Container
+    for _, bag in ipairs(bags) do
+        local count = read(api.GetContainerNumSlots, bag)
+        if E.integer(count) and count <= 100 then
+            for slot = 1, count do
+                local row = read(api.GetContainerItemInfo, bag, slot)
+                local reference, room, limit = reagentStack(row, materials, carried)
+                if reference and (not partial[reference] or room > partial[reference].room) then
+                    partial[reference] = { room = room, limit = limit }
+                end
+            end
+        end
+    end
+    return nil, partial
 end
 
 local function captureCraftEquipment(snapshot, wanted)
@@ -578,17 +621,39 @@ local function captureCraftEquipment(snapshot, wanted)
     end
 end
 
-local function merchantMaterial(index, row, link, price, bundle, stock)
+local function itemStackAndBinding(link)
+    if not C_Item or type(C_Item.GetItemInfo) ~= "function" then return end
+    local _, _, _, _, _, _, _, stack, _, _, _, _, _, binding = C_Item.GetItemInfo(link)
+    return stack, binding
+end
+
+local function merchantMaterial(index, row, link, reference, price, bundle, stock)
     local title = F.name(field(row, "name", "string"))
     if not title or field(row, "isQuestStartItem", "boolean") ~= false then return end
     local maximum = read(GetMerchantItemMaxStack, index)
-    local _, _, _, _, _, _, _, stack = read(C_Item and C_Item.GetItemInfo, link)
+    local stack, binding = read(itemStackAndBinding, link)
     if not E.integer(maximum) or not E.integer(stack) then return end
     local limit = stock == -1 and math.min(maximum, stack) or math.min(maximum, stack, stock)
     local bundles = math.floor(limit / bundle)
     if bundles < 1 then return end
+    local unbound = Enum and Enum.ItemBind and F.plain(Enum.ItemBind.None)
     return { name = title, price = price, bundle = bundle, bundles = bundles,
+        reference = E.integer(unbound) and binding == unbound and reference or nil, stackLimit = stack,
         affordable = read(CanAffordMerchantItem, index) == true }
+end
+
+local function fitMerchantMaterials(materials, emptySlot, partial)
+    for _, offers in pairs(materials) do
+        for _, offer in ipairs(offers) do
+            local matching = partial[offer.reference]
+            if emptySlot then
+                offer.fittingBundles = offer.bundles
+            elseif matching and matching.limit == offer.stackLimit and matching.room >= offer.bundle then
+                offer.fittingBundles = math.min(offer.bundles, math.floor(matching.room / offer.bundle))
+                offer.usesCarriedStack = true
+            end
+        end
+    end
 end
 
 local function captureMerchant(snapshot, prefs, recipe)
@@ -598,7 +663,7 @@ local function captureMerchant(snapshot, prefs, recipe)
     local gear = not prefs.goal or prefs.goal == "gear"
     for index = 1, math.min(count, 80) do
         local link = read(GetMerchantItemLink, index)
-        local _, id = app.Gear.itemReference(link)
+        local reference, id = app.Gear.itemReference(link)
         local reagent = id and recipe and app.Professions.usesMaterial(recipe, id)
         local bag, piece = id and gear and app.Gear.vendorItem[id], false
         if id and gear and not bag and not prefs.compareItem then
@@ -609,7 +674,7 @@ local function captureMerchant(snapshot, prefs, recipe)
             local row = read(api.GetItemInfo, index)
             local price, bundle, stock = coinOffer(row)
             if price and reagent then
-                local offer = merchantMaterial(index, row, link, price, bundle, stock)
+                local offer = merchantMaterial(index, row, link, reference, price, bundle, stock)
                 if offer then
                     materials[id] = materials[id] or {}
                     table.insert(materials[id], offer)
@@ -628,11 +693,16 @@ local function captureMerchant(snapshot, prefs, recipe)
         end
     end
     snapshot.vendor, snapshot.vendorEquipment = bags, equipment
-    if #equipment > 0 or next(materials) then
-        local bagSpace = Character.hasGeneralBagSpace()
-        if #equipment > 0 then snapshot.gearBagSpace = bagSpace end
-        if next(materials) then snapshot.materialMerchant = { offers = materials, bagSpace = bagSpace } end
+    local emptySlot
+    if next(materials) then
+        local partial
+        emptySlot, partial = Character.reagentBagRoom(materials, snapshot.carried)
+        fitMerchantMaterials(materials, emptySlot, partial)
+        snapshot.materialMerchant = { offers = materials }
+    elseif #equipment > 0 then
+        emptySlot = Character.hasGeneralBagSpace()
     end
+    if #equipment > 0 then snapshot.gearBagSpace = emptySlot end
 end
 
 local function questEquipment(quest, snapshot, kind, countRewards, getReward)
