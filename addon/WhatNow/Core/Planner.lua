@@ -64,6 +64,33 @@ local function servesGoal(step, goal)
         or (goal == "quests" and step.quest ~= nil) or (goal == "dungeons" and step.dungeonQuest)
 end
 
+function Planner.servesContent(step, preference)
+    if not preference or preference == "both" or step.finish then return true end
+    if step.content then return step.content == preference end
+    return preference == "pve" and not step.quest
+end
+
+local battlegroundActions = {
+    active = { "Battleground active", "You are in a PvP match. Follow your team's objectives in the game.", 8 },
+    confirm = { "Review match invite", "The game has a match offer. Review it in the game's invite. Match duration is unknown.", 8 },
+    queued = { "PvP queue active", "Your PvP queue is active. Check the game for its status or to leave. Wait time is unknown.", 2 },
+    available = { "Review battleground", "The game lists this battleground as available. Review it in the PvP pane. "
+        .. "Battlegrounds can award Honor and Rank Points. Queue and match times are unknown.", 0 },
+}
+
+function Planner.battleground(snapshot)
+    local observed = snapshot.battleground
+    if not observed then return end
+    local action = battlegroundActions[observed.status]
+    return {
+        key = "pvp:" .. (observed.id or observed.status), goal = "pvp", content = "pvp",
+        title = observed.name or "Battlegrounds", destination = observed.name,
+        label = action[1], reason = action[2], priority = action[3],
+        evidence = "Current battleground or queue state", fallback = observed.status ~= "active",
+        matchInvite = observed.status == "confirm", sessionWork = observed.status == "available" and "match" or nil,
+    }
+end
+
 local function clockText(seconds)
     local minutes = math.floor(seconds / 60)
     if minutes == 0 then return seconds .. " sec" end
@@ -100,6 +127,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
         if step.finish then return 0 end
         if step.key == state.pinned then return 1 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
+        if step.matchInvite then return 3 end
         if deadlines[step] then return 3 end
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
@@ -119,7 +147,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
-        if (finishing or servesGoal(step, preference)) and step.key ~= waitingHandIn and not state.later[step.key]
+        if (finishing or servesGoal(step, preference)) and Planner.servesContent(step, state.prefs.content)
+            and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
             if limited and step.sessionWork then
@@ -188,7 +217,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference then
-            plan.status = status("No suitable task", "No covered task with current evidence advances your selected goal.")
+            local reason = state.prefs.content == "pvp"
+                and "No covered PvP step advances this goal. Choose Auto to review eligible battlegrounds and PvP quests."
+                or "No covered task with current evidence advances your selected goal."
+            plan.status = status("No suitable task", reason)
+        elseif state.prefs.content == "pvp" then
+            plan.status = status("Check PvP options", "Open the PvP pane to review your character's current eligibility.")
+        elseif state.prefs.content == "pve" then
+            plan.status = status("No verified task", "WhatNow has no verified PvE step for your current progress.")
         else
             plan.status = status("Check quest log", "No covered step with current evidence. You can review your quest log.")
         end

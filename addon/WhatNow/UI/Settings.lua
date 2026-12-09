@@ -19,6 +19,11 @@ local goalHelp = {
     gold = "Find verified coin rewards and supported ways to gather or sell materials.",
     raids = "Prepare the selected raid using current access requirements and lockout evidence.",
 }
+local contentHelp = {
+    both = "Consider both PvE progress and available PvP activities. Auto picks from the options the game confirms.",
+    pve = "Focus on PvE quests, dungeons, gear and other character progression.",
+    pvp = "Focus on flagged PvP quests and available battlegrounds. Choose the Auto goal to see eligible PvP options.",
+}
 local pages = { "Goals", "Travel", "Spending", "Commands" }
 
 local function setEnabled(widget, enabled)
@@ -162,6 +167,9 @@ function Settings.create(parent, dispatch, makeButton)
     local goals = controls.Goals
     choices(goals, "Goal", "goal", goalChoices, preference("goal", "auto"))
     local goalDescription = line(goals, "", 48, "GameFontHighlightSmall")
+    choices(goals, "Content", "content", { { "Both", "both" }, { "PvE", "pve" }, { "PvP", "pvp" } },
+        preference("content", "both"))
+    local contentDescription = line(goals, "", 45, "GameFontHighlightSmall")
     choices(goals, "Profession", "profession",
         { { "Any", "auto" }, { "Tailoring", "tailoring" }, { "First Aid", "firstaid" },
             { "Alchemy", "alchemy" }, { "Cooking", "cooking" } },
@@ -245,6 +253,8 @@ function Settings.create(parent, dispatch, makeButton)
         if page == goals then
             local focus = state and state.prefs.goal or "auto"
             goalDescription:SetText(goalHelp[focus])
+            local content = state and state.prefs.content or "both"
+            contentDescription:SetText(contentHelp[content] or contentHelp.both)
         elseif page == travel then
             sessionDescription:SetText(plan.sessionNote or "Open-ended planning.")
         end
