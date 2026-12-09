@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.16.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.17.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -36,6 +36,13 @@ Xizzix, then use `/whatnow group ready` with your current group to see the
 next dungeon whose item the quest log still needs. Details list the relevant
 encounters. The game confirms turn-in separately.
 
+With a supported craft goal, open your own recipe book once to verify the
+recipe. Open the Linen Cloth buy view in the Auction House to compare prices
+with gathering for a cloth shortage. For purchase guidance, set a material
+cap and open checkout for the exact amount. Buy and collect the cloth yourself.
+Open the recipe book again for current crafting guidance. Gold focus shows
+the current listing price and any readable vendor value in details.
+
 | Command | Purpose |
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` prioritizes Onyxia preparation. `reputation` focuses on the trade introduction. |
@@ -49,6 +56,7 @@ encounters. The game confirms turn-in separately.
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or compare an item in your bags. Use an item ID for a single readable variant, or shift-click its link. A two-handed comparison shows the effect of replacing both current hands. |
 | `/whatnow profession tailoring\|firstaid\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
 | `/whatnow trainingbudget copper\|auto` | Set a per-step training cap. Open the relevant trainer for a current quoted cost. `auto` returns to price review. |
+| `/whatnow materialbudget copper\|auto` | Set a per-purchase material cap in copper. `auto` uses review-only guidance. |
 | `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or protect materials. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
 | `/whatnow farm start\|stop` | Measure net linen and purse change on the current map. Death, leaving the area or taking a flight interrupt the sample. Unsold vendor value stays separate. |
 
@@ -58,7 +66,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.16.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.17.zip
 python3 tests/run_addon.py
 ```
 

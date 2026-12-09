@@ -16,6 +16,29 @@ function Economy.localLinenArea(snapshot)
     return linenArea(snapshot, true)
 end
 
+function Economy.eligibleLinenArea(snapshot)
+    return linenArea(snapshot, false)
+end
+
+function Economy.linenAsk(snapshot, quantity)
+    local market = snapshot.linenMarket
+    if not market or not market.rows then return end
+    local remaining, total = quantity, 0
+    for _, row in ipairs(market.rows) do
+        local covered = math.min(remaining, row.quantity)
+        total = total + covered * row.price
+        if total > 9007199254740991 then return end
+        remaining = remaining - covered
+        if remaining == 0 then return total end
+    end
+end
+
+local function unreservedLinen(state, quantity)
+    if state.craft and not state.progress[state.craft.key] then return 0 end
+    local protected = (state.prefs.materialReserve or {})[app.Pack.linen.item] or 0
+    return math.max(0, quantity - protected)
+end
+
 function Economy.readSample(snapshot)
     local position = E.value(snapshot, "position")
     local cash = E.value(snapshot, "cash")
@@ -35,11 +58,7 @@ function Economy.close(state, start, snapshot)
     local linen = finish.linen - start.linen
     local vendor
     if E.integer(snapshot.linenVendor) and linen > 0 then
-        local protected = (state.prefs.materialReserve or {})[app.Pack.linen.item] or 0
-        if state.craft and not state.progress[state.craft.key] then
-            protected = finish.linen
-        end
-        vendor = math.min(linen, math.max(0, finish.linen - protected)) * snapshot.linenVendor
+        vendor = math.min(linen, unreservedLinen(state, finish.linen)) * snapshot.linenVendor
     end
     local samples = state.samples or {}
     if #samples == 6 then table.remove(samples, 1) end
@@ -64,6 +83,22 @@ end
 function Economy.candidate(state, snapshot)
     local goal = state.prefs.goal
     if goal and goal ~= "gold" then return end
+    local price = goal == "gold" and not snapshot.farmActive and Economy.linenAsk(snapshot, 1)
+    if price then
+        local reason = "The open Auction House lists one buyable Linen Cloth at " .. price .. " copper."
+            .. " Sale fees, net sale proceeds and time to sell are unknown."
+        if E.integer(snapshot.linenStock) then
+            local held = unreservedLinen(state, snapshot.linenStock)
+            if held > 0 and E.integer(snapshot.linenVendor) then
+                reason = reason .. " Your " .. held .. " unreserved linen has "
+                    .. (held * snapshot.linenVendor) .. " copper in vendor value."
+            end
+        end
+        return {
+            key = "market:linen", goal = "gold", label = "Review linen prices", priority = 7,
+            reason = reason, evidence = "Current auction window and carried stock",
+        }
+    end
     local area = Economy.localLinenArea(snapshot)
     if not area then return end
     local position = E.value(snapshot, "position")

@@ -6,7 +6,7 @@ local observedSelection, home, bindEvent = false, nil, false
 local function within(value, low, high)
     return app.Evidence.integer(value) and value >= low and value <= high
 end
-local refresh
+local refresh, schedule
 
 local function line(message)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WhatNow: " .. message) end
@@ -41,6 +41,7 @@ local function dispatch(command, arg, extra)
             .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
             .. " | quest equipment=" .. (snapshot.questGear and "observed" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown")
+            .. " | linen market=" .. (snapshot.linenMarket and "observed" or "unknown")
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
                     .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or ""))
@@ -101,6 +102,8 @@ local function dispatch(command, arg, extra)
             state.prefs.gearBudget = tonumber(arg)
         elseif command == "trainingbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             state.prefs.trainingBudget = tonumber(arg)
+        elseif command == "materialbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
+            state.prefs.materialBudget = tonumber(arg)
         elseif command == "profession" and (arg == "auto" or app.Professions.choices[arg]) then
             state.prefs.goal = "professions"
             state.prefs.professionFocus = arg ~= "auto" and arg or nil
@@ -168,6 +171,7 @@ refresh = function()
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context)
     local candidates = {}
     if state then
+        app.Auction.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
         candidates = app.Quests.candidates(state, snapshot)
         local E = app.Evidence
@@ -196,7 +200,7 @@ refresh = function()
     view.render(plan, state)
 end
 
-local function schedule()
+schedule = function()
     if scheduled or not inWorld then return end
     scheduled = true
     if C_Timer and C_Timer.After then C_Timer.After(0, refresh) else refresh() end
@@ -247,6 +251,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             pcall(events.RegisterEvent, events, name)
         end
         if state then
+            for name in pairs(app.Auction.events) do pcall(events.RegisterEvent, events, name) end
             app.Forever.observeTaxiSelection(function(slot)
                 if snapshot then
                     local cash = app.Evidence.value(snapshot, "cash")
@@ -261,6 +266,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_LEAVING_WORLD" then
         inWorld = false
         scheduled = false
+        context.auction = nil
         context = {}
     elseif state then
         local id = app.Forever.eventQuestID(value)
@@ -319,13 +325,16 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trainer = false
         elseif event == "TRAINER_UPDATE" and state.prefs.goal ~= "professions" then
             return
-        elseif event == "SKILL_LINES_CHANGED" and state.prefs.goal
-            and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" then
-            return
+        elseif event == "SKILL_LINES_CHANGED" then
+            context.materialRecipes = nil
+            if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" then return end
         elseif event == "MERCHANT_SHOW" then
             context.merchant = true
         elseif event == "MERCHANT_CLOSED" then
             context.merchant = false
+        elseif app.Auction.events[event] then
+            app.Auction.observe(context, event, value, ...)
+            if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
         elseif (event == "PLAYER_DEAD" or event == "ZONE_CHANGED_NEW_AREA") and context.farm then
             context.farm.interrupted = true
         end

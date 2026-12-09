@@ -1791,6 +1791,279 @@ do
     print("PASS unreadable and changed weekly windows preserve group scope, reward receipts and the flight ledger")
 end
 
+do
+    quests, WhatNowCharacter, cash = {}, nil, 100
+    local now, timers = 500, {}
+    local function advance(seconds)
+        local untilTime = now + seconds
+        while true do
+            local first
+            for index, timer in ipairs(timers) do
+                if timer.at <= untilTime and (not first or timer.at < timers[first].at) then first = index end
+            end
+            if not first then break end
+            local timer = table.remove(timers, first)
+            now = timer.at
+            timer.callback()
+        end
+        now = untilTime
+    end
+    GetTime = function() return now end
+    C_Timer = { After = function(seconds, callback) timers[#timers + 1] = { at = now + seconds, callback = callback } end }
+    GetLocale = function() return "enUS" end
+    UnitFactionGroup = function() return "Alliance" end
+    local city = false
+    C_Map.GetBestMapForUnit = function() return city and 1453 or 90001 end
+    C_Map.GetMapInfo = function(id) return { name = id == 1453 and "Stormwind City" or "Westfall" } end
+    local stock = { [2589] = 3 }
+    C_Item.GetItemCount = function(id) return stock[id] or 0 end
+    C_Item.GetItemInfo = function(id)
+        return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, id == 2589 and 5 or nil
+    end
+    local selected, open, pane = 2589, false, true
+    local dialogOpen, buyEnabled, quoted, shownPrice, quoteEnd = false, true, 5, 80, 500
+    local display = { resultsLoaded = false }
+    local dialog = {
+        itemID = 2589, quantity = quoted,
+        IsVisible = function() return open and dialogOpen end,
+        BuyNowButton = {
+            IsVisible = function() return open and dialogOpen end,
+            IsEnabled = function() return buyEnabled end,
+        },
+        PriceFrame = { GetAmount = function() return shownPrice end },
+    }
+    AuctionHouseFrame = {
+        IsVisible = function() return open end,
+        CommoditiesBuyFrame = {
+            IsVisible = function() return open and pane end,
+            GetItemID = function() return selected end,
+            BuyDisplay = display,
+        },
+        BuyDialog = dialog,
+    }
+    local function row(price, quantity, owned, account)
+        return { itemID = 2589, unitPrice = price, quantity = quantity, numOwnerItems = owned,
+            containsOwnerItem = owned > 0, containsAccountItem = account == true }
+    end
+    local rows = { row(5, 1, 1), row(10, 4, 2), row(20, 3, 0), row(30, 8, 0) }
+    local reads, writes = 0, 0
+    local function action() writes = writes + 1 end
+    C_AuctionHouse = {
+        GetNumCommoditySearchResults = function(id) if id == 2589 then return #rows end end,
+        GetCommoditySearchResultInfo = function(id, index)
+            reads = reads + 1
+            if id == 2589 then return rows[index] end
+        end,
+        GetQuoteDurationRemaining = function() return math.max(0, quoteEnd - now) end,
+        SendSearchQuery = action, RefreshCommoditySearchResults = action, RequestMoreCommoditySearchResults = action,
+        StartCommoditiesPurchase = action, ConfirmCommoditiesPurchase = action, CancelCommoditiesPurchase = action,
+    }
+    local currentPlan
+    local function run(name, ...)
+        event(name, ...)
+        advance(0)
+    end
+    local function listing()
+        display.resultsLoaded = true
+        run("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+    end
+    local function openMarket()
+        open = true
+        run("AUCTION_HOUSE_SHOW")
+    end
+    local function closeMarket()
+        open, dialogOpen = false, false
+        run("AUCTION_HOUSE_CLOSED")
+    end
+    local function showQuote(quantity, total, shown, seconds)
+        dialogOpen, dialog.quantity, shownPrice, quoteEnd = true, quantity, shown, now + seconds
+        run("COMMODITY_PRICE_UPDATED", math.ceil(total / quantity), total)
+    end
+    local function detailsHave(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.parent and object.parent:IsShown()
+                and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+    end
+
+    event = boot()
+    openMarket()
+    listing()
+    assert(hud() == "Gather linen" and reads == 0, "Browsing prices cannot replace Auto guidance")
+    SlashCmdList.WHATNOW("goal gold")
+    run("COMMODITY_SEARCH_RESULTS_RECEIVED")
+    run("AUCTION_HOUSE_NEW_RESULTS_RECEIVED", { itemID = 2592 })
+    assert(hud() == "Gather linen" and reads == 0)
+    display.resultsLoaded = false
+    run("AUCTION_HOUSE_NEW_RESULTS_RECEIVED", { itemID = 2589 })
+    assert(hud() == "Gather linen" and reads == 0)
+    display.resultsLoaded = true
+    run("COMMODITY_SEARCH_RESULTS_RECEIVED")
+    assert(hud() == "Review linen prices" and reads == 4 and not detailsShown())
+    SlashCmdList.WHATNOW("keep 2589 2")
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("one buyable Linen Cloth at 10 copper"))
+    assert(detailsHave("1 unreserved linen has 5 copper in vendor value"))
+    assert(detailsHave("net sale proceeds and time to sell are unknown"))
+    SlashCmdList.WHATNOW("")
+    selected = 2592
+    advance(1)
+    assert(hud() == "Gather linen")
+    selected = 2589
+    run("COMMODITY_SEARCH_RESULTS_RECEIVED")
+    assert(hud() == "Gather linen")
+    listing()
+    advance(30)
+    assert(hud() == "Gather linen", "A quiet pane cannot retain a stale price")
+    listing()
+    closeMarket()
+    openMarket()
+    run("COMMODITY_SEARCH_RESULTS_RECEIVED")
+    assert(hud() == "Gather linen")
+    rows = { row(5, 4, 0, true), row(6, 8, 0) }
+    listing()
+    assert(hud() == "Gather linen", "A mixed account-owned tier cannot be priced reliably")
+    rows[1] = row(5, 4, 4)
+    rows[2].itemID = 2592
+    listing()
+    assert(hud() == "Gather linen", "A different item cannot fund a linen estimate")
+    rows[2].itemID = 2589
+    listing()
+    SlashCmdList.WHATNOW("farm start")
+    assert(hud() == "Gather linen")
+    run("COMMODITY_PURCHASE_SUCCEEDED")
+    advance(1)
+    SlashCmdList.WHATNOW("farm stop")
+    assert(not WhatNowCharacter.samples, "An observed auction purchase interrupts a farm sample")
+    print("PASS current pane, scoped and aged listings, sale and purse separation, and sample acquisition guards")
+
+    local learned = true
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 129 } end,
+        IsRecipeInSkillLine = function() return true end,
+        GetRecipeInfo = function()
+            return { learned = learned, disabled = false, craftable = true }
+        end,
+        GetRecipeSchematic = function(id)
+            local recipe = app.Professions.recipes[id]
+            if not recipe then return end
+            local slots = {}
+            for item, count in pairs(recipe.inputs) do
+                slots[#slots + 1] = { required = true, quantityRequired = count, reagents = { { itemID = tonumber(item) } } }
+            end
+            return { outputItemID = recipe.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = slots }
+        end,
+    }
+    local planner = app.Planner.plan
+    app.Planner.plan = function(...)
+        currentPlan = planner(...)
+        return currentPlan
+    end
+    SlashCmdList.WHATNOW("keep 2589 5")
+    SlashCmdList.WHATNOW("craft 3275 3")
+    local key = WhatNowCharacter.craft.key
+    closeMarket()
+    run("TRADE_SKILL_SHOW")
+    assert(hud() == "Gather linen")
+    run("TRADE_SKILL_CLOSE")
+    city = true
+    openMarket()
+    rows = { row(5, 1, 1), row(10, 4, 2) }
+    listing()
+    assert(hud() == "Check materials" and not currentPlan.reservations.cash, "Two prices cannot cover five missing linen")
+    rows[3] = row(20, 3, 0)
+    listing()
+    assert(hud() == "Review linen prices")
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("lists 5 linen for 80 copper in total"))
+    assert(detailsHave("Check Jangolode Mine in Westfall"))
+    SlashCmdList.WHATNOW("")
+    showQuote(4, 60, 60, 4)
+    assert(hud() == "Review linen prices" and not currentPlan.reservations.cash)
+    showQuote(5, 79, 80, 4)
+    assert(hud() == "Review linen purchase" and not currentPlan.reservations.cash)
+    SlashCmdList.WHATNOW("materialbudget 79")
+    assert(hud() == "Review linen purchase" and not currentPlan.reservations.cash)
+    SlashCmdList.WHATNOW("materialbudget 80")
+    assert(hud() == "Buy linen" and currentPlan.reservations.cash == 80 and not detailsShown())
+    run("COMMODITY_PRICE_UPDATED", 16, secret)
+    assert(hud() == "Review linen prices" and not currentPlan.reservations.cash)
+    showQuote(5, 80, 80, 4)
+    cash = secret
+    run("PLAYER_MONEY")
+    assert(hud() == "Review linen purchase" and not currentPlan.reservations.cash)
+    cash = 100
+    SlashCmdList.WHATNOW("reserve 21")
+    assert(hud() == "Review linen purchase")
+    SlashCmdList.WHATNOW("reserve 5")
+    WhatNowCharacter.flight.pending = { fare = 16, cashBefore = 100, point = { map = 90001, x = 0.5, y = 0.5 } }
+    run("PLAYER_MONEY")
+    assert(hud() == "Review linen purchase" and WhatNowCharacter.flight.pending.fare == 16)
+    SlashCmdList.WHATNOW("fare release")
+    assert(hud() == "Buy linen" and currentPlan.reservations.cash == 80)
+    advance(4)
+    assert(hud() == "Review linen prices" and not currentPlan.reservations.cash, "Expiration withdraws the reservation")
+    showQuote(5, 80, 80, 5)
+    assert(hud() == "Buy linen")
+    buyEnabled = false
+    advance(1)
+    assert(hud() == "Review linen prices")
+    buyEnabled = true
+    showQuote(5, 80, 80, 5)
+    run("COMMODITY_PRICE_UNAVAILABLE")
+    assert(hud() == "Check materials" and not currentPlan.reservations.cash)
+    listing()
+    showQuote(5, 80, 80, 5)
+    pane = false
+    advance(1)
+    assert(hud() == "Check materials" and not currentPlan.reservations.cash)
+    pane = true
+    showQuote(5, 80, 80, 5)
+    assert(hud() == "Buy linen")
+    learned = false
+    run("SKILL_LINES_CHANGED")
+    assert(hud() == "Check materials" and not currentPlan.reservations.cash)
+    closeMarket()
+    run("TRADE_SKILL_SHOW")
+    assert(hud() == "Check materials")
+    learned = true
+    run("TRADE_SKILL_LIST_UPDATE")
+    run("TRADE_SKILL_CLOSE")
+    openMarket()
+    showQuote(5, 80, 80, 5)
+    assert(hud() == "Buy linen")
+    run("COMMODITY_PURCHASE_SUCCEEDED")
+    assert(not WhatNowCharacter.progress[key] and not currentPlan.reservations.cash)
+    listing()
+    stock[2589] = 8
+    run("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check materials" and not WhatNowCharacter.progress[key], "Cached recipe never executes a craft")
+    closeMarket()
+    run("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft items" and currentPlan.reservations["bag:2589"] == 3)
+    stock[1251] = 3
+    run("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[key].client)
+    print("PASS exact linen shortage, checkout expiration, spending gates and observed stock advancement")
+
+    stock[2589], stock[2320] = 60, 30
+    SlashCmdList.WHATNOW("craft 3755 10")
+    assert(hud() == "Craft materials" and currentPlan.reservations["bag:2589"] == 20)
+    run("TRADE_SKILL_CLOSE")
+    WhatNowCharacter.progress.testQuest = { client = true }
+    event = boot()
+    assert(hud() == "Check materials" and WhatNowCharacter.prefs.materialBudget == 80)
+    openMarket()
+    listing()
+    assert(hud() == "Check materials" and WhatNowCharacter.progress.testQuest.client)
+    assert(writes == 0, "Market observation cannot drive the auction UI or send queries")
+    C_Timer, AuctionHouseFrame, C_AuctionHouse = nil, nil, nil
+    print("PASS bounded intermediate crafting, transient market and recipe evidence, and player-only auction actions")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])
@@ -1801,6 +2074,7 @@ if arg[2] then
     local upgraded = WhatNowCharacter
     assert(upgraded.packRevision == revision)
     upgraded.prefs.professionFocus, upgraded.prefs.trainingBudget = "firstaid", 30
+    upgraded.prefs.materialBudget = 80
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
     upgraded.flight = {
         intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
@@ -1810,6 +2084,7 @@ if arg[2] then
     local restored = WhatNowCharacter
     assert(restored.packRevision == previous and restored.prefs.paused)
     assert(restored.prefs.professionFocus == "firstaid" and restored.prefs.trainingBudget == 30)
+    assert(restored.prefs.materialBudget == 80)
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)

@@ -92,7 +92,7 @@ Before publication, verify schema compatibility, foreign keys, dependency cycles
 Build the candidate and review its bundled pack against the previous accepted ZIP. Use the checks from [AGENTS.md](../../AGENTS.md) and the focused replay for the changed facts. Set `predecessor` to the prior pack revision when the data changes. A packaging-only update can retain the same pack revision and digest.
 
 ```sh
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.16.zip --previous build/WhatNow-0.1.0-alpha.15.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.17.zip --previous build/WhatNow-0.1.0-alpha.16.zip
 python3 tests/run_addon.py --previous build/WhatNow-0.1.0-alpha.13.zip
 ```
 

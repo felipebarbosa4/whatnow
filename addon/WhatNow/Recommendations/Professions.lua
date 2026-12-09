@@ -25,14 +25,21 @@ function Professions.request(state, snapshot, id, quantity)
     return true
 end
 
-local function stockCosts(snapshot, recipe, quantity)
+local function stockCosts(state, snapshot, recipe, quantity)
     local costs, deficit = {}, {}
+    local protected = state.prefs.materialReserve or {}
     for id, input in pairs(recipe.inputs) do
         local key = Professions.resource(id)
         local available = E.value(snapshot, key)
         if not E.integer(available) then return end
         local count = input * quantity
-        if count > available then deficit[#deficit + 1] = { id = tonumber(id), count = count - available } end
+        if count > available then
+            local item = tonumber(id)
+            local carried = snapshot.carried and snapshot.carried[item]
+            if not E.integer(carried) then return end
+            local replenish = math.max(0, (protected[item] or 0) - carried)
+            deficit[#deficit + 1] = { id = item, count = count - available + replenish }
+        end
         costs[key] = count
     end
     table.sort(deficit, function(a, b) return a.id < b.id end)
@@ -114,7 +121,7 @@ local function assessment(state, snapshot)
         step.reason = step.reason .. "\nKeep " .. choice.name .. " and review " .. recipe.name .. " in your own recipe book."
         local observed = snapshot.recipes and snapshot.recipes[recipe.id]
         if observed and observed.ready then
-            local costs, deficits = stockCosts(snapshot, recipe, 1)
+            local costs, deficits = stockCosts(state, snapshot, recipe, 1)
             if costs and #deficits == 0 then
                 step.reason = step.reason .. " Current bag stock covers one craft after protected materials."
             end
@@ -125,6 +132,37 @@ local function assessment(state, snapshot)
         end
     end
     return step
+end
+
+local function describeLinenPurchase(step, state, snapshot, quantity)
+    local market = snapshot.linenMarket
+    if not market or state.prefs.goal ~= "professions" then return end
+    local ask = app.Economy.linenAsk(snapshot, quantity)
+    local quote = market.quote
+    if ask then
+        step.label, step.destination = "Review linen prices", nil
+        step.reason = step.reason .. "\nThe open Auction House lists " .. quantity .. " linen for " .. ask
+            .. " copper in total. Check the current checkout to confirm the price."
+    elseif market.rows then
+        step.reason = step.reason .. "\nA listing estimate is unavailable for " .. quantity .. " linen."
+    end
+    if not quote or quote.quantity ~= quantity then return end
+    local price, prefs = quote.price, state.prefs
+    step.label, step.destination = "Review linen purchase", nil
+    step.evidence = "Verified recipe, current bag stock and auction checkout"
+    step.reason = step.reason .. "\nCurrent checkout may cost up to " .. price .. " copper for " .. quantity .. " linen."
+    local cash = E.value(snapshot, "cash")
+    local protected = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    if not E.integer(cash) then
+        step.reason = step.reason .. " Check your current cash."
+    elseif price + protected > cash then
+        step.reason = step.reason .. " Your cash reserve and any outstanding fare leave too little to buy."
+    elseif not E.integer(prefs.materialBudget) or price > prefs.materialBudget then
+        step.reason = step.reason .. " Set or review your cap with /whatnow materialbudget copper."
+    else
+        step.label, step.costs = "Buy linen", { cash = price }
+        step.reason = step.reason .. " This fits your cap. Choose in the Auction House and collect the linen."
+    end
 end
 
 function Professions.candidate(state, snapshot)
@@ -143,29 +181,32 @@ function Professions.candidate(state, snapshot)
         key = wanted.key, goal = "professions", title = recipe.name, label = "Check materials",
         flightIntent = wanted.key,
         priority = 6, reason = "Open your own profession window to verify the recipe and accessible materials.",
-        evidence = "Current schematic, learned recipe and bag inventory",
+        evidence = "Verified recipe and current bag stock",
     }
-    if not E.integer(amount) or not (snapshot.recipes and snapshot.recipes[recipe.id]) then return goal end
+    local live = snapshot.recipes or {}
+    local planning = snapshot.recipes or snapshot.materialRecipes or {}
+    if not E.integer(amount) or not planning[recipe.id] then return goal end
     local quantity = math.min(10, wanted.target - amount)
-    local costs, deficit = stockCosts(snapshot, recipe, quantity)
+    local costs, deficit = stockCosts(state, snapshot, recipe, quantity)
     if not costs then return goal end
     if #deficit == 0 then
-        if snapshot.recipes[recipe.id].ready then
+        if live[recipe.id] and live[recipe.id].ready then
             goal.label, goal.costs = "Craft items", costs
             goal.reason = "Your current recipe and bag stock support " .. quantity .. " craft(s). "
                 .. "Reserved materials remain protected, and used stock has value."
-        else
+        elseif live[recipe.id] then
             goal.reason = "The materials are present. The current profession view still reports the recipe unavailable."
         end
         return goal
     end
     local first = deficit[1]
     local source = producers[first.id]
-    if #deficit == 1 and source and snapshot.recipes[source.id] then
-        local intermediate, missing = stockCosts(snapshot, source, first.count)
-        if intermediate and #missing == 0 and snapshot.recipes[source.id].ready and first.count <= 10 then
+    if #deficit == 1 and source and planning[source.id] then
+        local batch = math.min(10, first.count)
+        local intermediate, missing = stockCosts(state, snapshot, source, batch)
+        if intermediate and #missing == 0 and live[source.id] and live[source.id].ready then
             goal.label, goal.costs = "Craft materials", intermediate
-            goal.reason = "Prepare " .. first.count .. " " .. source.name
+            goal.reason = "Prepare " .. batch .. " " .. source.name
                 .. " before the final recipe. Output counts will be read again."
             return goal
         elseif missing and #missing == 1 then
@@ -180,6 +221,16 @@ function Professions.candidate(state, snapshot)
     else
         goal.reason = "The requested batch needs more accessible materials. First shortage: "
             .. first.count .. " × " .. ((snapshot.itemNames or {})[first.id] or ("item " .. first.id)) .. "."
+    end
+    if #deficit == 1 and first.id == app.Pack.linen.item then
+        if not area then
+            local alternate = app.Economy.eligibleLinenArea(snapshot)
+            if alternate then
+                goal.reason = goal.reason .. "\nCheck " .. alternate.destination .. " in " .. alternate.zone
+                    .. " for " .. alternate.targets .. ". Travel time and yield are unknown."
+            end
+        end
+        describeLinenPurchase(goal, state, snapshot, first.count)
     end
     return goal
 end

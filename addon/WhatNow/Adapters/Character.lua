@@ -401,7 +401,12 @@ function Character.capture(snapshot, state, context)
     end
     snapshot.smallestBag = smallestBag()
     if prefs.goal == "professions" then professionContext(snapshot, prefs, context) end
-    if context.trade then snapshot.recipes = activeRecipes() end
+    if context.trade then
+        snapshot.recipes = activeRecipes()
+        context.materialRecipes = {}
+        for id in pairs(snapshot.recipes) do context.materialRecipes[id] = true end
+    end
+    if snapshot.linenMarket then snapshot.materialRecipes = context.materialRecipes end
     if context.merchant and prefs.goal == "gear" then snapshot.vendor = merchantBags() end
     if prefs.compareItem and prefs.goal == "gear" then
         snapshot.gearComparison = carriedComparison(prefs.compareItem, prefs.compareRef, snapshot)
