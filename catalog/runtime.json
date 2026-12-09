@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.22",
-  "predecessor": "forever-71346.21",
+  "revision": "forever-71346.23",
+  "predecessor": "forever-71346.22",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -323,6 +323,7 @@
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
     "scoped flight approaches between Stormwind and Sentinel Hill and between Orgrimmar and the Crossroads",
+    "elapsed time from confirmed local taxi observations and recent flight estimates for the same directed connection",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals, profession choices and current English trainer steps",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
@@ -338,6 +339,18 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemTimeDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 session monotonic time for observations and current server time for the age of taxi duration observations",
+      "reuse": "Clock interface facts only. No player observations or game code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GameRulesDocumentation.lua#L45",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 active game mode interface for scoping character-local flight duration observations",
+      "reuse": "Interface facts only. No character data or game code redistributed."
+    },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EquipmentManagerDocumentation.lua",
       "reviewed": "2026-12-09",

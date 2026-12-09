@@ -21,6 +21,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Map and native destination | `C_Map.GetBestMapForUnit`, `GetPlayerMapPosition`, `GetMapInfo` and `C_QuestLog.GetNextWaypoint` | A quest log destination is guidance; topology and traversability require separate evidence. |
 | Currency and bind | `GetMoney`, `GetBindLocation` in `PlayerScriptDocumentation.lua` | Cash is observed in copper. The bind name alone cannot authorize a transport leg. |
 | Taxi offers | `C_TaxiMap.GetAllTaxiNodes`, `TAXIMAP_OPENED` and `TAXIMAP_CLOSED` in `TaxiMapDocumentation.lua`. `GetTaxiMapID` and `TaxiNodeCost` are used by the pinned Blizzard Flight Map UI. | Only the opened flight network and current node are observed. Special fares, map-layer transitions, absent nodes, and missing positions remain ineligible. Testing so far uses synthetic flight-map returns and receipts. |
+| Flight timing | Current selected native node, `UnitOnTaxi`, matching map arrival, observed fare, `GetTime` and `GetServerTime` | Completed matching trips can contribute elapsed time local to the character. This evidence estimates a flight leg where the landing matches the objective. It does not predict quest completion or a later return. |
 | Flight approaches | `C_TaxiMap.GetTaxiNodesForMap` returns node identities, faction, map-specific positions and discovery. | The two published corridors use matching native observations. The open taxi map still supplies the offered slot, reachable state and current fare. |
 | Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and `HEARTHSTONE_BOUND`. The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | Use a bind observed or deliberately located in the current session. Cached cooldown times never cross a reload. |
 | Astral Recall | `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook`, `GetShapeshiftForm`, `C_Spell.IsSpellUsable` and `GetSpellCooldown` | The Shaman must know the actual player-book spell and have readable current availability. The active bind and return reservation apply to this option. No fixed cooldown is used. |
@@ -58,6 +59,17 @@ map frame. Travel time remains unknown without a measurement. An isolated
 read of cash is insufficient to identify a flight payment. If the scoped
 selection, departure and expected debit cannot be corroborated, the quoted fare
 remains reserved until the player reconciles it.
+
+The character save can retain the last 24 confirmed flight durations. A
+sample starts at the observed native selection and includes the elapsed time
+to the matching landing. Current departure and observed payment must agree.
+Death, leaving the world, invalid time and wrong landings prevent a sample.
+Only the duration and its server observation date, build, faction, mode and
+public node IDs survive reload. Matching observations within seven days can
+inform a new flight. The high end of at least two observations can be compared
+with an explicit time cap if the planned destination is near the landing.
+Conditions can change, and the full work or return horizon remains unknown.
+[Native clocks](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemTimeDocumentation.lua) · [Taxi state](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L2570)
 
 The published candidate connections pair **Stormwind City and Sentinel
 Hill** for Alliance and **Orgrimmar and the Crossroads** for Horde. Each
@@ -324,7 +336,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.28`, game interface 16001, data pack `forever-71346.22`.
+Package `0.1.0-alpha.29`, game interface 16001, data pack `forever-71346.23`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -356,6 +368,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-T02–T03, WN-T11, WN-T15 | Six exact cross-map boat and zeppelin checks, faction and current scope, unknown timing, actual arrival, and no inferred boarding or reward |
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |
+| Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T11 | Confirmed selection, fare and arrival produce recent directed flight timings. Insufficient or stale observations, farther destinations and wrong landings preserve uncertainty or withhold the cue. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |

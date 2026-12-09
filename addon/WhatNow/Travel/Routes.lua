@@ -168,8 +168,15 @@ function Routes.guidance(state, plan, snapshot, home)
     local atHomeGoal = home and home.bind == E.value(snapshot, "bind")
         and Routes.distance(home.point, step.point)
     local edges = {}
+    local estimate, flightSeconds
     if taxi then
-        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare }
+        estimate = app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, taxi.id)
+        if prefs.sessionSeconds and estimate and estimate.count >= 2
+            and Routes.distance(taxi.point, step.point) <= Routes.arrivalRange then
+            flightSeconds = estimate.maximum
+        end
+        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare,
+            seconds = flightSeconds }
     end
     if returnLabel and atHomeGoal and position then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0 }
@@ -193,7 +200,8 @@ function Routes.guidance(state, plan, snapshot, home)
         plan.reservations[rune] = reservedRunes + mage.reagentCount
     elseif route and taxi then
         step.label, step.destination = "Take flight", taxi.name
-        step.reason = "This flight is offered here and fits the remaining fare allowance. Travel time is unknown."
+        step.reason = "This flight is offered here and fits the remaining fare allowance."
+        if not estimate then step.reason = step.reason .. " Travel time is unknown." end
         budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
     else
         local transport = transportOption(position, step.point, E.value(snapshot, "faction"))
@@ -203,6 +211,22 @@ function Routes.guidance(state, plan, snapshot, home)
                 .. ". Boarding availability, wait and travel time are unknown.\n\n" .. step.reason
         else
             flightVerification(step, position, snapshot)
+        end
+    end
+    if estimate then
+        local count, minimum, maximum = estimate.count, estimate.minimum, estimate.maximum
+        if count == 1 then
+            step.reason = step.reason .. "\nYour last matching flight took about " .. maximum .. " seconds."
+        else
+            local duration = minimum == maximum and tostring(maximum) or (minimum .. "–" .. maximum)
+            step.reason = step.reason .. "\nYour " .. count .. " recent matching flights took "
+                .. duration .. " seconds from selection to landing."
+        end
+        step.reason = step.reason .. " Travel conditions can change. Time beyond the landing is unknown."
+        if prefs.sessionSeconds and not flightSeconds then
+            step.reason = step.reason .. " The observations do not establish travel time to the current destination."
+        elseif prefs.sessionSeconds and flightSeconds > prefs.sessionSeconds then
+            step.reason = step.reason .. " The high end exceeds your time limit."
         end
     end
     if position and atHomeGoal and not returnLabel and not prefs.saveHearth and not prefs.sessionSeconds

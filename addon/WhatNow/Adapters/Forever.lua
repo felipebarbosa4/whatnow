@@ -566,6 +566,10 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
 
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
+    if context.taxi or context.flightTiming then
+        local serverTime = read(GetServerTime)
+        if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end
+    end
     local combat = read(InCombatLockdown)
     local dead = read(UnitIsDeadOrGhost, "player")
     local taxi = read(UnitOnTaxi, "player")
@@ -605,7 +609,9 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     observe("bind", name(read(GetBindLocation)), "GetBindLocation, name only")
     observe("hearth", hearthSnapshot(clock), "C_Item possession, usability and current-session cooldown")
     snapshot.taxiOpen = context.taxi == true
-    if snapshot.taxiOpen then snapshot.taxi = taxiSnapshot() end
+    if snapshot.taxiOpen then
+        snapshot.taxi, snapshot.taxiSession = taxiSnapshot(), context.taxiSession
+    end
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if E.integer(groups) and groups > 1 then
