@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.27",
-  "predecessor": "forever-71346.26",
+  "revision": "forever-71346.28",
+  "predecessor": "forever-71346.27",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -29,6 +29,16 @@
     "spell": 556,
     "class": "SHAMAN",
     "source": "https://bindonforever.com/spell/556"
+  },
+  "druidTeleport": {
+    "class": "DRUID",
+    "spell": 18960,
+    "map": 1450,
+    "level": 10,
+    "name": "Moonglade",
+    "spellName": "Teleport: Moonglade",
+    "source": "https://zephras.com/forever/enUS/spell/18960/",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346"
   },
   "mageTeleports": {
     "class": "MAGE",
@@ -356,6 +366,7 @@
     "In Demand entry preparation for Upper Blackrock Spire, Scholomance and Dire Maul North and West",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
+    "learned Druid Teleport: Moonglade with native form, usability and cooldown gates",
     "scoped flight approaches between Stormwind and Sentinel Hill and between Orgrimmar and the Crossroads",
     "elapsed time from confirmed local taxi observations and recent flight estimates for the same directed connection",
     "confirmed cross-map Hearthstone travel measurements and a scoped comparison with current offered flights",
@@ -376,6 +387,12 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://zephras.com/forever/enUS/spell/18960/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever level-10 Druid spell identity and self-teleport destination Moonglade; current readiness is read from the native client",
+      "reuse": "Exact spell name, identifier, class, level and destination only. No tooltip or artwork redistributed."
+    },
     {
       "url": "https://wowgoldscout.com/item/14256",
       "reviewed": "2026-12-09",

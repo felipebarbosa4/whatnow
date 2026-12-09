@@ -129,6 +129,13 @@ def compile_pack(interface):
     if (type(recall["spell"]) is not int or recall["spell"] <= 0
             or recall["class"] not in pack["classes"] or recall["source"] not in urls):
         raise ValueError("The return spell needs a sourced identifier and class scope.")
+    druid_teleport = pack["druidTeleport"]
+    if (druid_teleport["class"] not in pack["classes"]
+            or any(druid_teleport[key] not in urls for key in ("source", "mapSource"))
+            or any(type(druid_teleport[key]) is not int or druid_teleport[key] <= 0 for key in ("map", "spell", "level"))
+            or any(not isinstance(druid_teleport[key], str) or not druid_teleport[key].strip()
+                   for key in ("name", "spellName"))):
+        raise ValueError("Moonglade teleport needs a sourced map, class and spell.")
     teleports = pack["mageTeleports"]
     if (teleports["class"] not in pack["classes"] or not teleports["destinations"]
             or any(type(teleports[key]) is not int or teleports[key] <= 0 for key in ("reagent", "reagentCount"))

@@ -4064,6 +4064,108 @@ do
     print("PASS teleport resource arbitration, manual cast interruption, observed arrival and separate quest completion")
 end
 
+do
+    local initialSpells, initialBook, initialForm = C_Spell, C_SpellBook, GetShapeshiftForm
+    local initialCast, initialMap, initialPosition = UnitCastingInfo, C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition
+    local initialLevel, initialFaction, initialClass = UnitLevel, UnitFactionGroup, class
+    local level, faction, map, form = 10, "Alliance", 1457, 0
+    local playerX = 0.55
+    local spell, known, inBook, usable, shortMana = 18960, true, true, true, false
+    local casting, cooldown, writes = nil, false, 0
+    local quest = { id = 900208, title = "Synthetic Moonglade hand-in", map = 1450, x = 0.55, ready = true }
+    class, quests, WhatNowCharacter = "DRUID", { quest }, nil
+    UnitLevel = function() return level end
+    UnitFactionGroup = function() return faction end
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return playerX, 0.5 end } end
+    C_SpellBook = {
+        IsSpellKnown = function(id) return id == spell and known end,
+        IsSpellInSpellBook = function(id) return id == spell and inBook end,
+    }
+    C_Spell = {
+        IsSpellUsable = function(id) if id == spell then return usable, shortMana end end,
+        GetSpellCooldown = function(id)
+            if id == spell then
+                return { isEnabled = true, isActive = cooldown, startTime = cooldown and 10 or 0,
+                    duration = cooldown and 60 or 0 }
+            end
+        end,
+        CastSpell = function() writes = writes + 1 end,
+    }
+    GetShapeshiftForm = function() return form end
+    UnitCastingInfo = function()
+        if casting then return "Synthetic player cast", nil, nil, 88, 98, nil, "cast", false, casting end
+    end
+    event = boot()
+    local key = WhatNowCharacter.accepted[quest.id].key
+    assert(hud() == "Use Teleport" and not detailsShown())
+    faction = "Horde"
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Use Teleport")
+    level = 9
+    event("PLAYER_LEVEL_UP")
+    assert(hud() ~= "Use Teleport")
+    level, class = 10, "ROGUE"
+    event("PLAYER_TALENT_UPDATE")
+    assert(hud() ~= "Use Teleport")
+    class, quest.map = "DRUID", 1436
+    event("QUEST_POI_UPDATE")
+    assert(hud() ~= "Use Teleport")
+    quest.map = 1450
+    form = 1
+    event("UPDATE_SHAPESHIFT_FORM")
+    assert(hud() ~= "Use Teleport")
+    form, cooldown = secret, false
+    event("UPDATE_SHAPESHIFT_FORM")
+    assert(hud() ~= "Use Teleport")
+    form, cooldown = 0, true
+    event("SPELL_UPDATE_COOLDOWN")
+    assert(hud() ~= "Use Teleport")
+    cooldown, shortMana = false, true
+    event("SPELL_UPDATE_USABLE")
+    assert(hud() ~= "Use Teleport")
+    shortMana, known = false, secret
+    event("SPELLS_CHANGED")
+    assert(hud() ~= "Use Teleport")
+    known, inBook = true, false
+    event("SPELLS_CHANGED")
+    assert(hud() ~= "Use Teleport")
+    inBook = true
+    event("SPELLS_CHANGED")
+    assert(hud() == "Use Teleport")
+    SlashCmdList.WHATNOW("session 5")
+    assert(hud() ~= "Use Teleport", "Spell availability alone does not establish a travel duration")
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Use Teleport")
+    print("PASS Moonglade requires current learned Druid teleport, caster form, usability and the exact map")
+
+    casting = spell
+    event("UNIT_SPELLCAST_START", "target", "synthetic cast", spell)
+    assert(hud() == "Use Teleport")
+    event("UNIT_SPELLCAST_START", "player", "synthetic cast", spell)
+    assert(hud() == "Teleporting" and not WhatNowCharacter.progress[key])
+    casting = nil
+    event("UNIT_SPELLCAST_FAILED", "player", "synthetic cast", spell)
+    assert(hud() == "Use Teleport" and not WhatNowCharacter.progress[key])
+    map = 1436
+    event("PLAYER_ENTERING_WORLD", false, false)
+    assert(hud() == "Use Teleport" and not WhatNowCharacter.progress[key])
+    map = 1450
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Go to destination" and not WhatNowCharacter.progress[key])
+    playerX = 0.4
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+    quests = {}
+    event("QUEST_TURNED_IN", quest.id, 0, 0)
+    assert(WhatNowCharacter.progress[key].client and writes == 0)
+    print("PASS observed Druid cast, interruption and Moonglade arrival keep quest reward independent")
+
+    C_Spell, C_SpellBook, GetShapeshiftForm = initialSpells, initialBook, initialForm
+    UnitCastingInfo, C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition = initialCast, initialMap, initialPosition
+    UnitLevel, UnitFactionGroup, class = initialLevel, initialFaction, initialClass
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])

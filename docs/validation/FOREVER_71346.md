@@ -27,6 +27,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Hearthstone timing | `C_Item.GetItemSpell`, matching player cast start and success, current item cooldown, and observed bind position | Time is learned only after a verified cross-map arrival. A sample keeps the observed duration and its scope, without the cast identity or old cooldown timestamp. |
 | Astral Recall | `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook`, `GetShapeshiftForm`, `C_Spell.IsSpellUsable` and `GetSpellCooldown` | The Shaman must know the actual player-book spell and have readable current availability. The active bind and return reservation apply to this option. No fixed cooldown is used. |
 | Mage capital teleports | Player spellbook and flyout, `C_Spell.IsSpellUsable`, `GetSpellCastCount`, `GetSpellCooldown`, `UnitCastingInfo` and current carried item count | Match a supported city and faction. An unprotected rune and a ready player spell can support a new leg. Actual map observation determines whether to continue locally. |
+| Druid Teleport: Moonglade | Player spellbook, `GetShapeshiftForm`, current spell usability and cooldown, matching `UnitCastingInfo` and observed UI map | Requires the learned spell and a verified Moonglade goal. The current caster form gates a new cast cue. Observed position and the quest receipt drive separate transitions. |
 | Recurrence | Blizzard's Pix Xizzix weekly reset notice, native `QuestInfo.frequency` and `C_DateAndTime.GetWeeklyResetStartTime` | Each verified In Demand variant uses its current quest occurrence. Group confirmation and the native reward receipt are scoped to that occurrence. |
 | Weekly dungeon stops | Current `C_GossipInfo.GetAvailableQuests`, visible quest detail, `C_QuestLog.GetQuestObjectives` and `C_Item.GetItemNameByID` | Current offer or accepted quest establishes availability. The named dungeon requires matched objective rows. The UI withholds direction when the relevant point is unavailable. |
 | Weekly dungeon entry | `C_Item.GetItemCount` with bank and account-bank options disabled, or explicit group access confirmation | A current carried item or confirmation for the current entrance covers the access check if the group is ready for the same weekly occurrence. |
@@ -251,6 +252,14 @@ without the city or reagent count. Dalaran's landing remains unverified.
 [Rune requirements](https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346) ·
 [Build-pinned spellbook](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua)
 
+Both factions can receive a Teleport: Moonglade cue for a current point on
+UI map 1450. WhatNow requires a Druid of at least level 10 with the exact
+learned spell. A readable caster form, sufficient native power and clear
+cooldown gate the next cast. A matching player cast changes the cue while
+it is underway. Verified arrival allows local direction and the separate
+quest receipt still governs progress. Total travel time remains unknown.
+[Forever spell record](https://zephras.com/forever/enUS/spell/18960/) · [Build-pinned UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346)
+
 The pack identifies local linen sources in Westfall and Loch Modan for
 Alliance and in the Barrens and Tirisfal Glades for Horde. It matches the
 current English map name and faction, then applies a conservative character
@@ -401,7 +410,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.35`, game interface 16001, data pack `forever-71346.27`.
+Package `0.1.0-alpha.36`, game interface 16001, data pack `forever-71346.28`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -421,6 +430,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T08, WN-T11–T12 | Both faction flight approaches, node and map matching, current fare and arrival evidence, separate quest progress, and a usable return under the applicable preferences |
 | Packaged Lua 5.1 replay | WN-C06–C07, WN-P05, WN-T01, WN-T03, WN-T11, WN-T14 | Six capital spell and map pairs, current learned spell or flyout, faction and level, cooldown and reagent gates, competing fare and rune reservations, matching cast, interruption, wrong arrival and separate quest receipt |
+| Packaged Lua 5.1 replay | WN-C06–C07, WN-P05, WN-T11, WN-T14 | Druid's Moonglade option, both factions, exact spell and destination, current caster form, unknown spell or cooldown, matching player cast, interruption and independently observed arrival |
 | Packaged Lua 5.1 replay | WN-Q03, WN-T15, WN-T17–T18 | Shared attunement travel allowance, carried-amulet completion, passive cue handling, and preserved balances and receipts through legacy key migration |
 | Packaged Lua 5.1 replay | WN-A01–A02, WN-G05 | Observed profession slots and rank changes, exact open trainer step, separate training cap and cash/fare reserve, missing data and compatible rollback |
 | Packaged Lua 5.1 replay | WN-A02, WN-Q06 and REC-13 | Mooncloth's recipe cooldown survives a simulated daily boundary and triggers a fresh check. Current station requirements, craftability, stock protection and observed bag receipts gate progression. |
