@@ -44,7 +44,7 @@ function Planner.plan(state, snapshot, candidates)
     local function tier(step)
         if step.key == state.pinned then return 0 end
         if preference and preference == step.goal then return 1 end
-        if step.key == state.current then return 2 end
+        if step.key == state.current and not step.fallback then return 2 end
         return 3
     end
     for _, step in ipairs(candidates) do

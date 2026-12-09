@@ -737,3 +737,93 @@ do
     assert(hud() ~= "Use Astral Recall")
     print("PASS learned return spell, current bind and cooldown gates, and one-cue travel")
 end
+
+do
+    local faction, level, map = "Horde", 60, 90031
+    local zones = {[90031] = "The Barrens", [90032] = "Tirisfal Glades", [90033] = "Westfall", [90034] = "Loch Modan"}
+    GetLocale = function() return "enUS" end
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return level end
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetMapInfo = function(id) return {name = zones[id]} end
+    C_GossipInfo.GetAvailableQuests = function() return {} end
+    C_QuestLog.IsQuestFlaggedCompleted = function() return nil end
+    quests, inventory[2589] = {}, 0
+    state = app.State.open(nil)
+    local function localSnapshot(context)
+        local snapshot = app.Forever.capture(50, state.prefs, context)
+        app.Character.capture(snapshot, state, context or {})
+        return snapshot
+    end
+    local step = app.Economy.candidate(state, localSnapshot())
+    assert(step.label == "Gather linen" and step.destination == "The Merchant Coast" and not step.point)
+    level = 15
+    assert(not app.Economy.candidate(state, localSnapshot()))
+    map = 90032
+    assert(app.Economy.candidate(state, localSnapshot()).destination == "Garren's Haunt")
+    faction, level = "Alliance", 60
+    assert(not app.Economy.candidate(state, localSnapshot()))
+    map = 90033
+    assert(app.Economy.candidate(state, localSnapshot()).key == "farm:linen")
+    map = 90034
+    assert(app.Economy.candidate(state, localSnapshot()).destination == "Stonesplinter Valley")
+
+    faction, map = "Horde", 90031
+    fresh = localSnapshot({trade = true, craftRequest = true})
+    assert(app.Professions.request(state, fresh, 2963, 2))
+    step = app.Professions.candidate(state, fresh)
+    assert(step.label == "Gather linen" and step.destination == "The Merchant Coast" and not step.costs)
+    state.craft, state.prefs.goal, state.current = nil, nil, "farm:linen:barrens"
+    quests = {{id = 900030, title = "Synthetic cash quest", map = 90031, ready = false}}
+    fresh = localSnapshot()
+    local candidates = app.Quests.candidates(state, fresh)
+    candidates[#candidates + 1] = app.Economy.candidate(state, fresh)
+    assert(app.Planner.plan(state, fresh, candidates).current.quest == 900030)
+    quests = {}
+    print("PASS faction, level and current map scope for farming and recipe deficits")
+
+    state.craft, state.prefs.goal = nil, "gold"
+    state.samples = {{map = map, seconds = 28, linenDelta = 0, purseDelta = -10}}
+    step = app.Economy.candidate(state, localSnapshot())
+    assert(step.label == "Gather linen" and step.reason:find("older map sample", 1, true))
+    now, cash = 300, 5000
+    local start = app.Economy.readSample(localSnapshot())
+    now, cash, map = 345, 4500, 90032
+    assert(not app.Economy.close(state, start, localSnapshot()))
+    map = 90031
+    assert(app.Economy.close(state, start, localSnapshot()))
+    assert(state.samples[2].site == "farm:linen:barrens" and state.samples[2].purseDelta == -500)
+    step = app.Economy.candidate(state, localSnapshot())
+    assert(step.label == "Check linen source" and step.destination == "Garren's Haunt" and not step.point)
+    step = app.Economy.candidate(state, localSnapshot({farm = start}))
+    assert(step.label == "Gather linen")
+
+    quests = {{id = 900030, title = "Synthetic cash quest", map = 90031, ready = false}}
+    GetQuestLogRewardMoney = function(id) if id == 900030 then return 200 end end
+    fresh = localSnapshot()
+    local options = app.Quests.candidates(state, fresh)
+    options[#options + 1] = app.Economy.candidate(state, fresh)
+    assert(app.Planner.plan(state, fresh, options).current.label == "Earn quest gold")
+    state.samples[3] = {map = 90032, seconds = 45, linenDelta = -1, purseDelta = 20,
+        site = "farm:linen:tirisfal", build = 71346}
+    assert(app.Economy.candidate(state, localSnapshot()).label == "Review farm")
+    assert(app.State.open(state).samples[1].map == 90031)
+    print("PASS scoped sample fallback, alternate sources and current quest cash priority")
+
+    WhatNowCharacter, quests, now = nil, {}, 360
+    event = boot()
+    assert(hud() == "Gather linen" and not detailsShown())
+    assert(not WhatNowCharacter.flight, "A local farm suggestion must not bind the finite travel allowance")
+    SlashCmdList.WHATNOW("farm start")
+    now = 380
+    SlashCmdList.WHATNOW("farm start")
+    now, inventory[2589] = 410, 3
+    SlashCmdList.WHATNOW("farm stop")
+    assert(WhatNowCharacter.samples[1].seconds == 50 and WhatNowCharacter.samples[1].linenDelta == 3)
+    SlashCmdList.WHATNOW("farm start")
+    event("ZONE_CHANGED_NEW_AREA")
+    now = 470
+    SlashCmdList.WHATNOW("farm stop")
+    assert(#WhatNowCharacter.samples == 1)
+    print("PASS one-cue farming, duplicate start protection and interrupted sample rejection")
+end

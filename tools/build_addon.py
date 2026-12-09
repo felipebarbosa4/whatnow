@@ -89,6 +89,18 @@ def compile_pack(interface):
                 seen.add(quest_id)
     if any(type(quest) is not int or quest <= 0 or quest in seen for quest in pack["weeklyDungeonQuests"]):
         raise ValueError("A weekly quest has an invalid or incompatible identity.")
+    linen = pack["linen"]
+    if type(linen["item"]) is not int or linen["item"] <= 0 or not linen["areas"]:
+        raise ValueError("Linen sources need a scoped item identity.")
+    area_ids = set()
+    for area in linen["areas"]:
+        if (not re.fullmatch(r"farm:linen(?::[a-z-]+)?", area["id"]) or area["id"] in area_ids
+                or area["source"] not in urls or area["faction"] not in {"Alliance", "Horde"}
+                or type(area["minimumLevel"]) is not int or area["minimumLevel"] < 1
+                or any(not isinstance(area[key], str) or not area[key].strip()
+                       for key in ("zone", "destination", "targets"))):
+            raise ValueError("A linen area needs sourced targets and applicability.")
+        area_ids.add(area["id"])
     outputs = set()
     recipe_ids = set()
     for recipe in pack["recipes"]:

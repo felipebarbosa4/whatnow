@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.6",
-  "predecessor": "forever-71346.5",
+  "revision": "forever-71346.7",
+  "predecessor": "forever-71346.6",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -116,14 +116,24 @@
       "source": "https://outof.games/realms/forever/item/4496-small-brown-pouch/"}
   ],
   "linen": {
-    "item": 2589, "zone": "Westfall", "faction": "Alliance", "minimumLevel": 16,
-    "source": "https://foreverdb.net/item/2589-linen-cloth"
+    "item": 2589,
+    "areas": [
+      {"id": "farm:linen", "zone": "Westfall", "destination": "Jangolode Mine", "targets": "Defias Trappers", "faction": "Alliance", "minimumLevel": 16,
+        "source": "https://efficient.games/wowf/npcs/id504"},
+      {"id": "farm:linen:loch-modan", "zone": "Loch Modan", "destination": "Stonesplinter Valley", "targets": "Stonesplinter Scouts", "faction": "Alliance", "minimumLevel": 16,
+        "source": "https://efficient.games/wowf/npcs/id1162"},
+      {"id": "farm:linen:barrens", "zone": "The Barrens", "destination": "The Merchant Coast", "targets": "Southsea Brigands", "faction": "Horde", "minimumLevel": 16,
+        "source": "https://efficient.games/wowf/npcs/id3381"},
+      {"id": "farm:linen:tirisfal", "zone": "Tirisfal Glades", "destination": "Garren's Haunt", "targets": "Rot Hide Graverobbers", "faction": "Horde", "minimumLevel": 10,
+        "source": "https://efficient.games/wowf/npcs/id1941"}
+    ]
   },
   "coverage": [
     "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation", "Alliance and Horde Onyxia preparation",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
-    "First Aid and tailoring material goals", "bag acquisitions", "quest cash and local purse measurements"
+    "First Aid and tailoring material goals", "bag acquisitions", "quest cash and local purse measurements",
+    "four faction-scoped linen sources and measured fallback options"
   ],
   "sources": [
     {
@@ -253,10 +263,34 @@
       "reuse": "Item identifier and slot count only. The actual merchant offer supplies price and access."
     },
     {
-      "url": "https://foreverdb.net/item/2589-linen-cloth",
-      "reviewed": "2026-12-08",
-      "scope": "ForeverDB in-game Linen Cloth drop observations. Defias Trapper locations cross-checked with Forever Quest Log.",
-      "reuse": "Item and independently scoped source facts only. No published rates or coordinates bundled."
+      "url": "https://efficient.games/wowf/npcs/id504",
+      "reviewed": "2026-12-09",
+      "scope": "Forever EG Link observations of Defias Trappers and Linen Cloth in Westfall, with Jangolode Mine confirmed on the item page",
+      "reuse": "Efficient Games EG Link CC BY 4.0. Encounter, area and drop identity only."
+    },
+    {
+      "url": "https://efficient.games/wowf/npcs/id1162",
+      "reviewed": "2026-12-09",
+      "scope": "Forever EG Link observations of Stonesplinter Scouts and Linen Cloth in Loch Modan, with Stonesplinter Valley confirmed on the item page",
+      "reuse": "Efficient Games EG Link CC BY 4.0. Encounter, area and drop identity only."
+    },
+    {
+      "url": "https://efficient.games/wowf/npcs/id3381",
+      "reviewed": "2026-12-09",
+      "scope": "Forever EG Link observations of Southsea Brigands and Linen Cloth in the Barrens, with the Merchant Coast confirmed on the item page",
+      "reuse": "Efficient Games EG Link CC BY 4.0. Encounter, area and drop identity only."
+    },
+    {
+      "url": "https://efficient.games/wowf/npcs/id1941",
+      "reviewed": "2026-12-09",
+      "scope": "Forever EG Link observations of Rot Hide Graverobbers and Linen Cloth in Tirisfal Glades, with Garren's Haunt confirmed on the item page",
+      "reuse": "Efficient Games EG Link CC BY 4.0. Encounter, area and drop identity only."
+    },
+    {
+      "url": "https://efficient.games/wowf/items/id2589",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Linen Cloth identity and named areas for the four observed sources",
+      "reuse": "Efficient Games EG Link CC BY 4.0. No drop rates, positions or player records bundled."
     }
   ]
 }

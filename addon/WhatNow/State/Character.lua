@@ -41,7 +41,8 @@ local function domains(saved)
         for _, sample in ipairs(saved.samples) do
             if type(sample) ~= "table" or not E.integer(sample.map) or not E.finite(sample.seconds)
                 or not E.finite(sample.purseDelta) or not E.finite(sample.linenDelta)
-                or not count(sample.unsoldVendorValue) then return false end
+                or not count(sample.unsoldVendorValue) or not count(sample.build)
+                or (sample.site ~= nil and type(sample.site) ~= "string") then return false end
         end
     end
     return true

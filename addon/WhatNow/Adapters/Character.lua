@@ -208,7 +208,8 @@ function Character.capture(snapshot, state, context)
             for id in pairs(recipe.inputs) do item(tonumber(id)) end
         end
     end
-    if prefs.goal == "gold" or context.farm then
+    snapshot.farmActive = context.farm ~= nil
+    if prefs.goal == "gold" or context.farm or (not prefs.goal and app.Economy.localLinenArea(snapshot)) then
         local linen = app.Pack.linen.item
         snapshot.linenStock = bagCount(linen)
         local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, linen)

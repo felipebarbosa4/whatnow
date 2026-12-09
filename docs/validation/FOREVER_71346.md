@@ -75,9 +75,22 @@ the existing return reservation. It leaves future cooldown interactions
 unmodeled. Spell identity and destination semantics come from the [Forever
 client-table record for Astral Recall](https://bindonforever.com/spell/556).
 
+The pack identifies local linen sources in Westfall and Loch Modan for
+Alliance and in the Barrens and Tirisfal Glades for Horde. It matches the
+current English map name and faction, then applies a conservative character
+level floor. Named destinations use drop observations recorded by Efficient
+Games EG Link (CC BY 4.0). [Linen Cloth records](https://efficient.games/wowf/items/id2589)
+
+A measured session records elapsed time, net carried linen and actual purse
+change. A same-site sample with no net cloth gain can prompt a check of another
+eligible source without estimating travel or yield. Older map-only samples can
+be inspected as history. Current vendor value for unsold and unreserved stock
+does not fund spending. The candidate uses quantity goals and visible quest
+rewards while live auction prices and liquidation estimates remain unavailable.
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.6`, game interface 16001, data pack `forever-71346.6`.
+Package `0.1.0-alpha.7`, game interface 16001, data pack `forever-71346.7`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -89,6 +102,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
+| Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |
 | Authoring catalog | WN-C10, WN-S07 | Full Blizzard source review for the writ override, retired earlier rule, 26 schema/evidence regressions and zero runtime rows |
