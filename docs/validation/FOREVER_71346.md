@@ -644,9 +644,25 @@ unavailable, the cue indicates a goal check and details give the
 recovery options. The stored request, completion history and spent
 fare survive rollback and re-upgrade.
 
+## Objective icons and attunement view
+
+The cue reads item art through `C_Item.GetItemIconByID`. Hovering the icon
+uses `GameTooltip` with the exact observed variant link or the known item ID.
+When the item tooltip is unavailable, it uses a readable name or item ID.
+General quests and ready hand-ins use the client quest icons.
+[Item API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua) ·
+[Quest icons](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua)
+
+The attunement view shows the supported Upper Spire and faction-specific
+Onyxia chains on request. Quest log, character quest flags and receipts
+determine row state. A carried key confirms possession. Individual steps
+still require their own evidence. The selected chain can request missing
+titles from the client and update its rows as they arrive.
+[Quest log API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.60`, game interface 16001, data pack `forever-71346.34`.
+Package `0.1.0-alpha.61`, game interface 16001, data pack `forever-71346.34`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -718,6 +734,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-P05, WN-T06, WN-T08–T09, WN-T11 and WN-T16 | A measured Hearthstone itinerary can start with the taxi map closed or with an unaffordable or unmeasured first flight. The fixture checks the usable return plan, time cap, current purse, partial later measurements, explicit save and unchanged reward history. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
+| Packaged Lua 5.1 replay | WN-Q02–Q03, WN-Q09, WN-A09, WN-S01–S02 | Departure from a hovered icon, exact carried link, unavailable art and changed objective, collapsed default, manual timeline opening and track switching, asynchronous titles, faction scope, alternate and parallel prerequisites, observed turn-in, and key possession with separate quest history. |
 | Packaged Lua 5.1 replay | WN-S01, WN-S10–S12 | The request opens a single redacted diagnostic window, focuses the full report for the player's copy shortcut, and closes with Escape or Close. Reopening refreshes the values. The replay checks chat and protected clipboard use, scope and restored selection. [Native EditBox selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua#L435) · [Native clipboard restriction](https://warcraft.wiki.gg/wiki/API_CopyToClipboard) |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
 | Packaged Lua 5.1 replay | WN-S09 | Missing or restricted native waypoint reads preserve ordinary guidance and manual owner controls. A readable existing waypoint still suppresses competing guidance in Auto. No third-party adapter is claimed. |

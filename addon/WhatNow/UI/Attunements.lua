@@ -1,0 +1,226 @@
+local _, app = ...
+local Attunements = {}
+app.Attunements = Attunements
+local Icon, F = app.GoalIcon, app.Forever
+
+local groupNotes = {
+    group = "Group objective",
+    dungeon = "Dungeon objective",
+    escort = "Group escort",
+}
+
+local function questTooltip(entry)
+    local lines = { entry.status }
+    if entry.pickup then lines[#lines + 1] = "Pickup at " .. entry.pickup end
+    if entry.starter then lines[#lines + 1] = "Starts with " .. entry.starter end
+    if entry.objectives then lines[#lines + 1] = "Objectives in " .. entry.objectives end
+    if entry.handIn then lines[#lines + 1] = "Turn in at " .. entry.handIn end
+    if groupNotes[entry.group] then lines[#lines + 1] = groupNotes[entry.group] end
+    if entry.tip then lines[#lines + 1] = entry.tip end
+    return table.concat(lines, "\n")
+end
+
+local function font(parent, template)
+    local text = parent:CreateFontString(nil, "OVERLAY", template)
+    text:SetJustifyH("LEFT")
+    return text
+end
+
+local function fill(parent)
+    local texture = parent:CreateTexture(nil, "BACKGROUND")
+    texture:SetAllPoints(parent)
+    return texture
+end
+
+local function questTitle(id)
+    return F.name(F.read(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
+end
+
+function Attunements.create()
+    local panel = CreateFrame("Frame", "WhatNowAttunements", UIParent)
+    panel:SetPoint("CENTER", UIParent, "CENTER")
+    panel:SetFrameStrata("DIALOG")
+    panel:SetClampedToScreen(true)
+    panel:EnableMouse(true)
+    fill(panel):SetColorTexture(0.047, 0.069, 0.10, 0.98)
+    panel:Hide()
+    if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowAttunements") end
+
+    local heading = font(panel, "GameFontNormalLarge")
+    heading:SetPoint("TOPLEFT", 18, -15)
+    heading:SetText("Attunements")
+    local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -5, -5)
+    close:SetScript("OnClick", function() panel:Hide() end)
+
+    local summary = font(panel, "GameFontHighlight")
+    summary:SetPoint("TOPLEFT", 18, -100)
+    summary:SetPoint("TOPRIGHT", -18, -100)
+    summary:SetWordWrap(true)
+    summary:SetMaxLines(2)
+
+    local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 18, -137)
+    scroll:SetPoint("BOTTOMRIGHT", -36, 16)
+    local canvas = CreateFrame("Frame", nil, scroll)
+    scroll:SetScrollChild(canvas)
+    local connector = canvas:CreateTexture(nil, "BACKGROUND")
+    connector:SetColorTexture(0.20, 0.35, 0.43, 1)
+    connector:SetPoint("TOPLEFT", 14, -14)
+
+    local timeline, tabs, rows, headings = {}, {}, {}, {}
+    local requestedTitles, rowByQuest = {}, {}
+    local selected, lastRendered, tracks, notice, activeQuest
+    local render
+
+    local function choose(button)
+        selected = button.track
+        render()
+    end
+
+    local function addTab()
+        local button = CreateFrame("Button", nil, panel)
+        button.background = fill(button)
+        button.icon = Icon.create(button, nil, 32)
+        button.icon:SetPoint("LEFT", 6, 0)
+        button.icon:SetScript("OnClick", function() choose(button) end)
+        button.text = font(button, "GameFontHighlight")
+        button.text:SetPoint("LEFT", 46, 0)
+        button.text:SetPoint("RIGHT", -7, 0)
+        button.text:SetWordWrap(true)
+        button.text:SetMaxLines(2)
+        button:SetScript("OnClick", choose)
+        return button
+    end
+
+    local function addRow()
+        local row = CreateFrame("Frame", nil, canvas)
+        row.background = fill(row)
+        row.icon = Icon.create(row, nil, 30)
+        row.icon:SetPoint("LEFT", 0, 0)
+        row.title = font(row, "GameFontHighlight")
+        row.title:SetPoint("TOPLEFT", 42, -7)
+        row.title:SetPoint("TOPRIGHT", -8, -7)
+        row.title:SetMaxLines(1)
+        row.status = font(row, "GameFontHighlightSmall")
+        row.status:SetPoint("BOTTOMLEFT", 42, 7)
+        return row
+    end
+
+    render = function()
+        local width = math.min(552, UIParent:GetWidth() - 24)
+        panel:SetSize(width, math.min(520, UIParent:GetHeight() - 24))
+        canvas:SetWidth(width - 54)
+        local chosen
+        for _, track in ipairs(tracks) do
+            if track.id == selected then chosen = track end
+        end
+        chosen = chosen or tracks[1]
+        selected = chosen and chosen.id
+        if lastRendered ~= selected then scroll:SetVerticalScroll(0) end
+        lastRendered = selected
+        local tabWidth = (width - 36 - 8 * (#tracks - 1)) / math.max(1, #tracks)
+        for i, track in ipairs(tracks) do
+            local tab = tabs[i] or addTab()
+            tabs[i], tab.track = tab, track.id
+            tab:SetPoint("TOPLEFT", 18 + (i - 1) * (tabWidth + 8), -45)
+            tab:SetSize(tabWidth, 44)
+            if track == chosen then
+                tab.background:SetColorTexture(0.12, 0.26, 0.34, 1)
+            else
+                tab.background:SetColorTexture(0.08, 0.14, 0.20, 1)
+            end
+            tab.text:SetText(track.name)
+            Icon.render(tab.icon, { item = track.item, itemName = track.itemName, description = track.summary })
+            tab:Show()
+        end
+        for i = #tracks + 1, #tabs do
+            Icon.render(tabs[i].icon, nil)
+            tabs[i]:Hide()
+        end
+        summary:SetText(chosen and chosen.summary or notice)
+        local height, rowCount, headingCount = 0, 0, 0
+        rowByQuest = {}
+        for _, stage in ipairs(chosen and chosen.stages or {}) do
+            if stage.rule then
+                headingCount = headingCount + 1
+                local label = headings[headingCount] or font(canvas, "GameFontNormal")
+                headings[headingCount] = label
+                label:SetPoint("TOPLEFT", 42, -height - 4)
+                label:SetText(stage.rule)
+                label:Show()
+                height = height + 22
+            end
+            for _, entry in ipairs(stage.quests) do
+                rowCount = rowCount + 1
+                local row = rows[rowCount] or addRow()
+                rows[rowCount] = row
+                row:SetPoint("TOPLEFT", 0, -height)
+                row:SetPoint("TOPRIGHT", -1, -height)
+                row:SetHeight(39)
+                rowByQuest[entry.id] = row
+                if entry.id == activeQuest then
+                    row.background:SetColorTexture(0.09, 0.18, 0.24, 0.9)
+                else
+                    row.background:SetColorTexture(0.06, 0.10, 0.14, 0.6)
+                end
+                local title = entry.title or questTitle(entry.id)
+                row.title:SetText(title or ("Quest " .. entry.id))
+                row.status:SetText(entry.status)
+                if entry.status == "Completed" then
+                    row.status:SetTextColor(0.57, 0.85, 0.65)
+                else
+                    row.status:SetTextColor(0.70, 0.81, 0.90)
+                end
+                Icon.render(row.icon, { quest = true, title = row.title:GetText(), description = questTooltip(entry),
+                    turnIn = entry.status == "Ready to turn in" or entry.status == "Completed" })
+                row:Show()
+                if not title and not requestedTitles[entry.id] then
+                    requestedTitles[entry.id] = true
+                    F.read(C_QuestLog and C_QuestLog.RequestLoadQuestByID, entry.id)
+                end
+                height = height + 44
+            end
+        end
+        for i = rowCount + 1, #rows do
+            Icon.render(rows[i].icon, nil)
+            rows[i]:Hide()
+        end
+        for i = headingCount + 1, #headings do headings[i]:Hide() end
+        canvas:SetHeight(math.max(1, height))
+        connector:SetSize(2, math.max(1, height - 30))
+        if rowCount > 1 then connector:Show() else connector:Hide() end
+    end
+
+    pcall(panel.RegisterEvent, panel, "QUEST_DATA_LOAD_RESULT")
+    panel:SetScript("OnEvent", function(_, _, questID, success)
+        local id = F.eventQuestID(questID)
+        if not id or not panel:IsShown() or F.plain(success) ~= true or not requestedTitles[id] then return end
+        local row = rowByQuest[id]
+        local title = row and questTitle(id)
+        if title then
+            row.title:SetText(title)
+            row.icon.target.title = title
+            Icon.render(row.icon, row.icon.target)
+        end
+    end)
+    panel:SetScript("OnHide", function()
+        for _, tab in ipairs(tabs) do Icon.dismiss(tab.icon) end
+        for _, row in ipairs(rows) do Icon.dismiss(row.icon) end
+    end)
+    function timeline.visible() return panel:IsShown() end
+    function timeline.hide() panel:Hide() end
+    function timeline.toggle(track)
+        if panel:IsShown() and (not track or track == selected) then
+            panel:Hide()
+        else
+            selected, lastRendered = track or selected, nil
+            panel:Show()
+        end
+    end
+    function timeline.render(list, message, quest)
+        tracks, notice, activeQuest = list, message, quest
+        render()
+    end
+    return timeline
+end

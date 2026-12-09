@@ -40,6 +40,8 @@ function widget:Enable() self.enabled = true end
 function widget:Disable() self.enabled = false end
 function widget:SetText(text) self.text = text end
 function widget:GetText() return self.text end
+function widget:SetTexture(texture) self.texture = texture end
+function widget:SetTexCoord() end
 function widget:SetFocus() self.focused = true end
 function widget:ClearFocus() self.focused = false end
 function widget:HighlightText(start, stop) self.selection = {start or 0, stop or -1} end
@@ -107,11 +109,14 @@ local function boot(addonPath, editPack)
     return event
 end
 
-local function hud()
-    local cue
+local function namedFrame(name)
     for _, object in ipairs(frames) do
-        if object.name == "WhatNowGuidance" then cue = object end
+        if object.name == name then return object end
     end
+end
+
+local function hud()
+    local cue = namedFrame("WhatNowGuidance")
     local strings = {}
     for _, object in ipairs(frames) do
         if object.parent == cue and object.kind == "FontString" and object.text ~= "" then
@@ -754,6 +759,20 @@ do
         local snapshot = app.Forever.capture(45, state.prefs, context)
         return app.Quests.candidates(state, snapshot), snapshot
     end
+    local function chainProgress(snapshot, id)
+        local tracks = app.Quests.attunements(state, snapshot)
+        for _, track in ipairs(tracks) do
+            if track.id == id then
+                local rows = {}
+                for _, stage in ipairs(track.stages) do
+                    for _, quest in ipairs(stage.quests) do
+                        rows[quest.id] = { status = quest.status, rule = stage.rule }
+                    end
+                end
+                return track, rows
+            end
+        end
+    end
     for _, id in ipairs({4182, 4183, 4184, 4185, 4186, 4223, 4224, 4241}) do history[id] = true end
     history[4242], history[4264], inventory[11446] = false, false, 1
     local steps = options()
@@ -801,12 +820,19 @@ do
     accountQuest = 99435
     assert(options({gossip = true})[1].label == "Check quest log")
     accountQuest = nil
-    assert(options({gossip = true})[1].quest == 6501)
+    local nextSteps, branch = options({gossip = true})
+    assert(nextSteps[1].quest == 6501)
+    local _, alternateRows = chainProgress(branch, "onyxia-alliance")
+    assert(alternateRows[6403].rule == "Choose one quest" and alternateRows[6403].status == "Other path complete")
+    assert(alternateRows[99435].status == "Completed" and not chainProgress(branch, "onyxia-horde"))
     state.prefs.goal = "unlocks"
     history[6502], history[4182] = true, false
     assert(options()[1].label == "Check inventory" and not options()[1].point)
     inventory[16309] = 1
-    assert(#options() == 0 and state.progress["quest-chain:onyxia-alliance"].client)
+    local none, carried = options()
+    assert(#none == 0 and state.progress["quest-chain:onyxia-alliance"].client)
+    local track, keyRows = chainProgress(carried, "onyxia-alliance")
+    assert(track.summary == "Drakefire Amulet in your bags." and keyRows[4182].status == "Pending")
     inventory[16309], history[6502] = 0, nil
     assert(options()[1].label == "Check inventory")
     print("PASS exclusive attunement variants, escort readiness and final item evidence")
@@ -816,7 +842,10 @@ do
     assert(#options() == 0)
     level = 55
     inventory[12563] = 1
-    assert(options()[1].quest == 4903 and options()[1].label == "Read quest item")
+    local order, introduction = options()
+    assert(order[1].quest == 4903 and order[1].label == "Read quest item")
+    local _, hordeRows = chainProgress(introduction, "onyxia-horde")
+    assert(hordeRows[98325].status == "Next stage reached" and hordeRows[4903].status == "Starter in bags")
     for _, id in ipairs({4903, 4941, 4974, 6566, 6567, 6568, 6569, 6570, 6582}) do history[id] = true end
     history[6583], history[6584], history[6585] = false, false, false
     offers = {
@@ -826,6 +855,9 @@ do
     C_QuestLog.GetNumQuestLogEntries = function() return 0, 34 end
     local parallel, withRoom = options({gossip = true})
     assert(#parallel == 2 and parallel[1].quest == 6583 and parallel[2].quest == 6584)
+    local _, parallelRows = chainProgress(withRoom, "onyxia-horde")
+    assert(parallelRows[6582].rule == "Complete all quests" and parallelRows[6582].status == "Completed"
+        and parallelRows[6583].status == "Offered")
     plan = app.Planner.plan(state, withRoom, parallel)
     assert(plan.current.quest == 6583 and not plan.next and plan.reservations.questSlots == 1)
     C_QuestLog.GetNumQuestLogEntries = actualCount
@@ -842,9 +874,28 @@ do
     history = {[4264] = false, [4282] = false}
     for _, id in ipairs({4182, 4183, 4184, 4185, 4186, 4223, 4224, 4241, 4242}) do history[id] = true end
     inventory[11446], WhatNowCharacter = 1, nil
+    local titleRead, requestTitle = C_QuestLog.GetTitleForQuestID, C_QuestLog.RequestLoadQuestByID
+    local titles, requests = {}, {}
+    C_QuestLog.GetTitleForQuestID = function(id) return titles[id] end
+    C_QuestLog.RequestLoadQuestByID = function(id) requests[id] = (requests[id] or 0) + 1 end
     event = boot()
     assert(hud() == "Read quest item" and not detailsShown())
     assert(WhatNowCharacter.flight.intent == "quest-chain:onyxia-alliance")
+    local objective = namedFrame("WhatNowObjectiveIcon")
+    assert(objective:IsShown() and objective.target.item == 11446 and objective.target.attunement == "onyxia-alliance")
+    assert(not namedFrame("WhatNowAttunements") and not next(requests))
+    objective.scripts.OnClick(objective)
+    local panel = assert(namedFrame("WhatNowAttunements"))
+    assert(panel:IsShown() and not detailsShown() and requests[4264] == 1 and not requests[4742])
+    local function rowStatus(title)
+        for _, row in ipairs(frames) do
+            if row.title and row.status and row:IsShown() and row.title.text == title then return row.status.text end
+        end
+    end
+    assert(rowStatus("Quest 4264") == "Starter in bags" and rowStatus("Quest 6502") == "Requires prior stage")
+    titles[4264] = "Synthetic Windsor note"
+    panel.scripts.OnEvent(panel, "QUEST_DATA_LOAD_RESULT", 4264, true)
+    assert(rowStatus(titles[4264]) == "Starter in bags" and not rowStatus("Quest 4264"))
     SlashCmdList.WHATNOW("goal unlocks")
     assert(WhatNowCharacter.prefs.goal == "unlocks")
     visibleOffer = true
@@ -854,7 +905,7 @@ do
     assert(hud() == "Read quest item")
     quests = {{ id = 4264, title = "Synthetic note", map = 90001, ready = true }}
     event("QUEST_ACCEPTED", 4264)
-    assert(hud() == "Turn in quest")
+    assert(hud() == "Turn in quest" and rowStatus("Synthetic note") == "Ready to turn in")
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest")
     quests, history[4264] = {}, true
@@ -862,6 +913,20 @@ do
     assert(hud() == "Check quest pickup" and WhatNowCharacter.current == "pickup:4282")
     assert(WhatNowCharacter.progress["quest:4264:1"].client)
     assert(WhatNowCharacter.flight.intent == "quest-chain:onyxia-alliance")
+    assert(rowStatus(titles[4264]) == "Completed" and requests[4264] == 1)
+    for _, tab in ipairs(frames) do
+        if tab.track == "seal-of-ascension" then tab.scripts.OnClick(tab) end
+    end
+    assert(panel:IsShown() and rowStatus("Quest 4742") == "Unknown" and not rowStatus(titles[4264]))
+    SlashCmdList.WHATNOW("attune seal-of-ascension")
+    assert(not panel:IsShown() and not detailsShown())
+    SlashCmdList.WHATNOW("attune")
+    assert(panel:IsShown() and rowStatus(titles[4264]) == "Completed")
+    SlashCmdList.WHATNOW("")
+    assert(not panel:IsShown() and detailsShown())
+    SlashCmdList.WHATNOW("")
+    C_QuestLog.GetTitleForQuestID, C_QuestLog.RequestLoadQuestByID = titleRead, requestTitle
+    print("PASS attunement timeline uses scoped evidence, loaded titles and deliberate controls")
     history[4282], history[4322] = true, false
     offers = {{questID = 4322, title = "Synthetic escort"}}
     event("GOSSIP_SHOW")
@@ -4066,6 +4131,36 @@ do
     end
     selectItem(twoHand)
     assert(hud() == "Compare weapons" and not detailsShown())
+    local nativeTooltip, getIcon, getName = GameTooltip, C_Item.GetItemIconByID, C_Item.GetItemNameByID
+    local tooltip = frame("Tooltip")
+    function tooltip:SetOwner(owner) self.owner = owner end
+    function tooltip:GetOwner() return self.owner end
+    function tooltip:ClearLines() self.link, self.item, self.text = nil, nil, nil end
+    function tooltip:NumLines() return self.link and 1 or 0 end
+    function tooltip:SetHyperlink(link) self.link = link end
+    function tooltip:SetItemByID(item) self.item = item end
+    function tooltip:AddLine(text) self.lastLine = text end
+    GameTooltip = tooltip
+    C_Item.GetItemIconByID = function(reference) return reference == twoHand and 600103 or secret end
+    C_Item.GetItemNameByID = function() return nil end
+    event("ITEM_DATA_LOAD_RESULT")
+    local objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(objective.art.texture == 600103)
+    objective.scripts.OnEnter(objective)
+    assert(tooltip.shown and tooltip.owner == objective and tooltip.link == twoHand and not detailsShown())
+    SlashCmdList.WHATNOW("compare 89999")
+    assert(tooltip.shown and not tooltip.link and tooltip.text == "Item 89999"
+        and objective.art.texture == "Interface/Icons/INV_Misc_QuestionMark")
+    SlashCmdList.WHATNOW("pause")
+    assert(not objective:IsShown() and not tooltip.shown)
+    SlashCmdList.WHATNOW("pause")
+    tooltip.owner = UIParent
+    tooltip:Show()
+    objective.scripts.OnLeave(objective)
+    assert(tooltip.shown and tooltip.owner == UIParent)
+    GameTooltip, C_Item.GetItemIconByID, C_Item.GetItemNameByID = nativeTooltip, getIcon, getName
+    selectItem(twoHand)
+    print("PASS the single cue shows the exact carried item tooltip and clears a changed objective")
     SlashCmdList.WHATNOW("")
     local summary = assert(detailsWith("replacing both hands"))
     assert(summary:find("Strength +5", 1, true) and summary:find("Intellect 8 carried", 1, true))

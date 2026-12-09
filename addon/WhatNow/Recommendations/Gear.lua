@@ -22,6 +22,7 @@ local function decorateQuestBag(step, quest, snapshot)
     for _, bag in ipairs(app.Pack.bagOptions) do
         if bag.quest == quest.id and (quest.rewardItems or {})[bag.item] and bag.slots > snapshot.smallestBag then
             step.goal, step.priority = "gear", step.priority + 2
+            step.item, step.itemName = bag.item, bag.name
             step.reason = step.reason .. " The current reward offers a " .. bag.slots
                 .. "-slot general bag. Your smallest general-purpose slot holds " .. snapshot.smallestBag .. "."
             if step.label == "Do quest objectives" then step.label = "Earn bag space" end
@@ -124,7 +125,7 @@ local function firstRewardGain(comparisons, snapshot, prefs)
             local gains = gainsInSlot(item, slot)
             if gains then
                 local replaced = item.replaceBoth and item.worn or { slot }
-                return item.title .. "\n" .. gains .. retentionNotes(replaced, snapshot, prefs)
+                return item.title .. "\n" .. gains .. retentionNotes(replaced, snapshot, prefs), item
             end
         end
     end
@@ -132,11 +133,12 @@ end
 
 function Gear.decorateQuest(step, quest, snapshot, prefs)
     if decorateQuestBag(step, quest, snapshot) then return end
-    local fixed = firstRewardGain(quest.fixedGear, snapshot, prefs)
+    local fixed, reward = firstRewardGain(quest.fixedGear, snapshot, prefs)
     local choice = firstRewardGain(quest.choiceGear, snapshot, prefs)
     if not (fixed or choice) then return end
     step.goal, step.priority = "gear", step.priority + 1
     if step.label == "Do quest objectives" then step.label = fixed and "Earn quest gear" or "Seek quest gear" end
+    if reward then step.item, step.itemLink, step.itemName = reward.id, reward.link, reward.title end
     if fixed then step.reason = step.reason .. "\nFixed reward  " .. fixed end
     if choice then step.reason = step.reason .. "\nReward choice  " .. choice end
     step.reason = step.reason .. "\nReview reward choices and any other stats or effects in the game."
@@ -190,13 +192,14 @@ local function comparison(state, snapshot)
     end
     return {
         key = "comparison:" .. state.prefs.compareItem, goal = "gear", title = item and item.title,
+        item = state.prefs.compareItem, itemLink = item and item.link, itemName = item and item.title,
         label = label, priority = 4, reason = reason,
         evidence = "Current character, carried item and equipped slot",
     }
 end
 
 local function dropBag(bag, observation, smallest)
-    local step = { goal = "gear", title = bag.name }
+    local step = { goal = "gear", title = bag.name, item = bag.item, itemName = bag.name }
     if observation == "carried" then
         step.key, step.label, step.priority = "bag-upgrade:" .. bag.item, "Review bag upgrade", 3
         step.reason = bag.name .. " in your bags has " .. bag.slots .. " slots. Your smallest general bag slot holds "
@@ -229,6 +232,7 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
                 local priority = state.prefs.goal == "gear" and (worn.empty and 4 or 2) or 1
                 candidates[#candidates + 1] = {
                     key = key, goal = "gear", title = item.title, label = "Review carried gear", priority = priority,
+                    item = item.id, itemLink = item.link, itemName = item.title,
                     fallback = true, evidence = "Current carried variant and equipped slot",
                     reason = detail .. gains .. ". Effects and role-specific value need review."
                         .. retentionNotes(item.worn, snapshot, state.prefs),
@@ -245,6 +249,7 @@ local function vendorEquipment(state, snapshot, reservedSlot, filled)
     if gains then
         return {
             key = "carried-vendor-gear:" .. owned.id, goal = "gear", title = owned.item.title,
+            item = owned.id, itemLink = owned.item.link, itemName = owned.item.title,
             label = "Review carried gear", priority = 3,
             reason = "The item is in your bags and fits an empty slot. " .. gains .. ".",
             evidence = "Current carried variant and confirmed empty slot",
@@ -276,6 +281,7 @@ local function vendorEquipment(state, snapshot, reservedSlot, filled)
     end
     return {
         key = "vendor-gear:" .. best.id, goal = "gear", title = best.item.title,
+        item = best.id, itemLink = best.item.link, itemName = best.item.title,
         label = ready and "Buy equipment" or "Compare vendor gear", priority = ready and 3 or 1,
         costs = ready and { cash = best.price } or nil, fallback = not ready,
         vendorGearItem = ready and best.id or nil, reason = reason .. " Review other effects in the game.",
@@ -292,6 +298,7 @@ local function craftEquipment(state, snapshot)
     if offer.owned then
         return {
             key = "carried-craft-gear:" .. recipe.output, goal = "gear", title = item.title,
+            item = recipe.output, itemLink = item.link, itemName = item.title,
             label = "Review carried gear", priority = 3,
             reason = "The item is in your bags and fits an empty slot. " .. gains .. ".",
             evidence = "Current carried variant and confirmed empty slot",
@@ -315,6 +322,7 @@ local function craftEquipment(state, snapshot)
     end
     return {
         key = "craft-gear:" .. recipe.output, goal = "gear", title = item.title,
+        item = recipe.output, itemLink = item.link, itemName = item.title,
         label = ready and "Review craft option" or "Check craft gear", priority = ready and 2 or 0,
         fallback = true, reason = reason .. " Review other item effects in the game.",
         evidence = "Current learned recipe, exact output and confirmed empty slot",
@@ -353,6 +361,7 @@ local function dungeonLoot(state, snapshot, wanted)
     end
     local step = {
         key = wanted.key, title = profile.name, goal = "gear", priority = 9, flightIntent = wanted.key,
+        item = profile.item, itemName = profile.name,
         label = "Prepare dungeon", destination = profile.instance,
         reason = profile.boss .. " can drop the " .. profile.name
             .. ". Review the route and loot with your group. Drop chance and run time are unknown.",
@@ -419,6 +428,7 @@ function Gear.candidates(state, snapshot, candidates)
                 local overCap = E.integer(cap) and offer.price > cap
                 candidates[#candidates + 1] = {
                     key = "vendor:" .. bag.item, goal = "gear", title = bag.name,
+                    item = bag.item, itemName = bag.name,
                     label = withinCap and "Buy larger bag" or "Compare vendor bag",
                     costs = withinCap and { cash = offer.price } or nil, priority = overCap and -1 or 2,
                     reason = bag.slots .. " slots for " .. offer.price .. " copper at the open vendor. "
@@ -430,6 +440,7 @@ function Gear.candidates(state, snapshot, candidates)
             elseif bag.recipe and snapshot.recipes and snapshot.recipes[bag.recipe] then
                 candidates[#candidates + 1] = {
                     key = "craft-option:" .. bag.item, goal = "gear", title = bag.name,
+                    item = bag.item, itemName = bag.name,
                     label = "Review craft option", priority = 1,
                     reason = "Your learned " .. bag.name .. " recipe offers " .. bag.slots
                         .. " slots. Select the recipe goal to check and reserve its materials.",

@@ -41,6 +41,8 @@ function Raids.candidate(state, snapshot)
     for _, approach in ipairs(raid.approaches) do approaches[#approaches + 1] = approach.name end
     explain("Published approaches include " .. table.concat(approaches, ", ") .. ".")
     if raid.accessItem then
+        local chain = app.Quests.attunementFor(raid.accessItem, snapshot)
+        step.item, step.itemName, step.attunement = raid.accessItem, chain and chain.rewardName, chain and chain.id
         local carried = snapshot.chainItems and snapshot.chainItems[raid.accessItem]
         if not E.integer(carried) or carried == 0 then
             step.label, step.priority = "Check amulet", -1

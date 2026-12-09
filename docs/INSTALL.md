@@ -34,6 +34,11 @@ Click the cue or type `/whatnow` to open details and Next. Use
 `/whatnow settings` for optional settings and Shift-drag the cue to move it.
 The player makes every gameplay decision and performs every gameplay input.
 
+Hover over an objective icon to see the item's game tooltip or the quest's
+name. Click a covered attunement icon, choose **Attunements** in details, or
+type `/whatnow attune` to see the Upper Spire key and your faction's Onyxia
+chain. Hover over a step icon for its status and covered locations.
+
 When a ready quest costs coin to turn in, WhatNow sets that amount aside
 in the plan alongside your reserve and flight fare. You can open details
 to see the charge. **Check quest cost** appears if the game cannot confirm
@@ -237,7 +242,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.60.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.61.zip
 python3 tests/run_addon.py
 ```
 

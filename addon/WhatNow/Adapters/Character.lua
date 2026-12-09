@@ -435,7 +435,9 @@ local function compareEquipment(link, snapshot, slotCache)
         or read(api.IsEquippableItem, link) ~= true or read(api.IsUsableItem, link) ~= true then return end
     local stats = read(api.GetItemStats, link)
     if type(stats) ~= "table" then return end
-    local item = { title = F.name(title), stats = stats, slot = slot, inventorySlot = singleSlots[slot] }
+    local reference, id = app.Gear.itemReference(link)
+    local item = { title = F.name(title), stats = stats, slot = slot, inventorySlot = singleSlots[slot],
+        id = id, link = reference and link or nil }
     local category, limit = read(api.GetItemUniqueness, link)
     item.limited = E.integer(category) and category > 0
     if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end
@@ -637,7 +639,7 @@ local function merchantMaterial(index, row, link, reference, price, bundle, stoc
     local bundles = math.floor(limit / bundle)
     if bundles < 1 then return end
     local unbound = Enum and Enum.ItemBind and F.plain(Enum.ItemBind.None)
-    return { name = title, price = price, bundle = bundle, bundles = bundles,
+    return { name = title, link = link, price = price, bundle = bundle, bundles = bundles,
         reference = E.integer(unbound) and binding == unbound and reference or nil, stackLimit = stack,
         affordable = read(CanAffordMerchantItem, index) == true }
 end
