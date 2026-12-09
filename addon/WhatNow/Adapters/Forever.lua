@@ -9,8 +9,10 @@ end
 
 local function read(fn, ...)
     if type(fn) ~= "function" then return end
-    local ok, a, b, c, d, e, f = pcall(fn, ...)
-    if ok then return plain(a), plain(b), plain(c), plain(d), plain(e), plain(f) end
+    local ok, a, b, c, d, e, f, g, h, i, j, k = pcall(fn, ...)
+    if ok then
+        return plain(a), plain(b), plain(c), plain(d), plain(e), plain(f), plain(g), plain(h), plain(i), plain(j), plain(k)
+    end
 end
 
 local function field(record, key, kind)
@@ -24,6 +26,8 @@ local function name(value)
     value = value:gsub("|", ""):gsub("%c", " ")
     if value:match("%S") then return value end
 end
+
+Forever.read, Forever.field, Forever.name, Forever.plain = read, field, name, plain
 
 local function vector(point)
     if type(point) == "table" or type(point) == "userdata" then
@@ -126,7 +130,19 @@ local function hearthSnapshot(clock)
     return result
 end
 
-local function questSnapshot(playerMap)
+local function guaranteedRewards(id)
+    local rewards = {}
+    local count = read(GetNumQuestLogRewards, id)
+    if E.integer(count) then
+        for index = 1, math.min(count, 12) do
+            local _, _, _, _, usable, item = read(GetQuestLogRewardInfo, index, id)
+            if E.integer(item) and usable == true then rewards[item] = true end
+        end
+    end
+    return rewards
+end
+
+local function questSnapshot(playerMap, prefs)
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
@@ -167,6 +183,8 @@ local function questSnapshot(playerMap)
                 elite = read(api.IsEliteQuest, id),
                 weeklyWindow = isWeekly and E.integer(week) and week > 0 and week or nil,
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
+                money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
+                rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
             }
         end
     end
@@ -259,7 +277,8 @@ function Forever.capture(revision, prefs, context)
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if E.integer(groups) and groups > 1 then snapshot.groupQuest = context.groupQuest end
-    snapshot.quests, snapshot.questCoverage, count = questSnapshot(playerMap)
+    if read(GetLocale) == "enUS" then snapshot.zone = mapLabel(playerMap) end
+    snapshot.quests, snapshot.questCoverage, count = questSnapshot(playerMap, prefs)
     if context.gossip then
         snapshot.offers = offersFromGossip()
         snapshot.completedQuests = {}
@@ -290,4 +309,9 @@ end
 function Forever.eventQuestID(value)
     value = plain(value)
     if E.integer(value) and value > 0 then return value end
+end
+
+function Forever.eventCash(value)
+    value = plain(value)
+    if E.integer(value) then return value end
 end

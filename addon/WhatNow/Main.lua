@@ -3,6 +3,9 @@ local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
 local context = {}
 local observedSelection, home, bindEvent = false, nil, false
+local function within(value, low, high)
+    return app.Evidence.integer(value) and value >= low and value <= high
+end
 local refresh
 
 local function line(message)
@@ -41,7 +44,8 @@ local function dispatch(command, arg, extra)
             state.lastManual = step.key
         elseif command == "undo" then
             app.State.undo(state)
-        elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons") then
+        elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons"
+            or arg == "professions" or arg == "gear" or arg == "gold") then
             state.prefs.goal = arg ~= "auto" and arg or nil
         elseif command == "group" and arg == "ready" and step and step.quest
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
@@ -69,6 +73,47 @@ local function dispatch(command, arg, extra)
             state.prefs.flightPercent = tonumber(arg)
         elseif command == "reserve" and app.Evidence.integer(tonumber(arg)) then
             state.prefs.cashReserve = tonumber(arg)
+        elseif command == "session" and (arg == "auto" or within(tonumber(arg), 1, 600)) then
+            state.prefs.sessionSeconds = arg ~= "auto" and tonumber(arg) * 60 or nil
+        elseif command == "role" and (arg == "auto" or arg == "tank" or arg == "healer" or arg == "damage") then
+            state.prefs.role = arg ~= "auto" and arg or nil
+        elseif command == "gearbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
+            state.prefs.gearBudget = tonumber(arg)
+        elseif command == "compare" and within(tonumber(arg), 1, 99999999) then
+            state.prefs.compareItem = tonumber(arg)
+            state.prefs.goal = "gear"
+        elseif command == "compare" and arg == "clear" then
+            state.prefs.compareItem = nil
+        elseif command == "craft" and arg == "clear" then
+            state.craft = nil
+        elseif command == "craft" then
+            local spell, quantity = arg:match("^(%d+)%s+(%d+)$")
+            spell, quantity = tonumber(spell), tonumber(quantity)
+            if spell and within(quantity, 1, 10) and app.Professions.recipes[spell] then
+                context.craftRequest = true
+                refresh()
+                context.craftRequest = nil
+            end
+            if not app.Professions.request(state, snapshot, spell, quantity) then
+                line("Use a supported recipe ID, an amount of 1–10 and readable carried stock.")
+            end
+        elseif command == "keep" then
+            local item, quantity = arg:match("^(%d+)%s+(%d+)$")
+            item, quantity = tonumber(item), tonumber(quantity)
+            if within(item, 1, 99999999) and within(quantity, 0, 999999) then
+                state.prefs.materialReserve = state.prefs.materialReserve or {}
+                state.prefs.materialReserve[item] = quantity > 0 and quantity or nil
+            end
+        elseif command == "farm" and arg == "start" then
+            state.prefs.goal = "gold"
+            refresh()
+            context.farm = app.Economy.readSample(snapshot)
+            line(context.farm and "Started a local linen and purse measurement." or "Current data is unreadable.")
+        elseif command == "farm" and arg == "stop" then
+            refresh()
+            local finished = app.Economy.close(state, context.farm, snapshot)
+            context.farm = nil
+            line(finished and "Recorded the local sample." or "The sample could not be compared.")
         elseif command == "fare" and (arg == "paid" or arg == "release")
             and app.Evidence.value(snapshot, "flying") == false then
             app.Budget.reconcile(state, arg == "paid")
@@ -86,7 +131,10 @@ refresh = function()
     scheduled = false
     revision = revision + 1
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context)
+    local candidates = {}
     if state then
+        app.Character.capture(snapshot, state, context)
+        candidates = app.Quests.candidates(state, snapshot)
         local E = app.Evidence
         local position, bind = E.value(snapshot, "position"), E.value(snapshot, "bind")
         if bindEvent then
@@ -96,8 +144,17 @@ refresh = function()
         app.Budget.observe(state.flight, E.value(snapshot, "flying"), position,
             E.value(snapshot, "cash"), observedSelection)
         if not (state.flight and state.flight.pending) then observedSelection = false end
+        if context.farm and ((position and position.map ~= context.farm.map)
+            or E.value(snapshot, "flying") == true) then
+            context.farm.interrupted = true
+        end
+        local profession = app.Professions.candidate(state, snapshot)
+        if profession then candidates[#candidates + 1] = profession end
+        local economy = app.Economy.candidate(state, snapshot)
+        if economy then candidates[#candidates + 1] = economy end
+        app.Gear.candidates(state, snapshot, candidates)
     end
-    plan = app.Planner.plan(state, snapshot, app.Quests.candidates(state, snapshot))
+    plan = app.Planner.plan(state, snapshot, candidates)
     app.Planner.commit(state, plan, revision)
     app.Routes.guidance(state, plan, snapshot, home)
     view.render(plan, state)
@@ -139,6 +196,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
             "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
             "GOSSIP_SHOW", "GOSSIP_CLOSED", "GROUP_ROSTER_UPDATE",
+            "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
+            "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "ITEM_DATA_LOAD_RESULT",
         }
         for _, name in ipairs(observedEvents) do
             pcall(events.RegisterEvent, events, name)
@@ -167,7 +226,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif id and event == "QUEST_REMOVED" then
             app.State.removeQuest(state, id)
         elseif id and event == "QUEST_TURNED_IN" then
-            app.State.rewardQuest(state, id)
+            local _, money = ...
+            app.State.rewardQuest(state, id, app.Forever.eventCash(money))
         elseif event == "TAXIMAP_OPENED" then
             context.taxi = true
         elseif event == "TAXIMAP_CLOSED" then
@@ -180,6 +240,16 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.gossip = false
         elseif event == "GROUP_ROSTER_UPDATE" then
             context.groupQuest = nil
+        elseif event == "TRADE_SKILL_SHOW" then
+            context.trade = true
+        elseif event == "TRADE_SKILL_CLOSE" then
+            context.trade = false
+        elseif event == "MERCHANT_SHOW" then
+            context.merchant = true
+        elseif event == "MERCHANT_CLOSED" then
+            context.merchant = false
+        elseif event == "PLAYER_DEAD" and context.farm then
+            context.farm.interrupted = true
         end
         schedule()
     end

@@ -322,3 +322,83 @@ plan = app.Planner.plan(state, fresh, Q.candidates(state, fresh))
 Routes.guidance(state, plan, fresh)
 assert(plan.current.label == "Check route" and state.flight.reservation == nil)
 print("PASS adapter-shaped taxi offer, fare and scope loss")
+
+local inventory = { [2589] = 8, [2320] = 3, [2996] = 0, [4238] = 0 }
+C_Item = {
+    GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+        assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+        return inventory[id] or 0
+    end,
+    GetItemInfo = function()
+        return "Synthetic item", nil, nil, nil, nil, nil, nil, nil, nil, nil, 5
+    end,
+}
+C_TradeSkillUI = {
+    IsTradeSkillLinked = function() return false end,
+    IsTradeSkillGuild = function() return false end,
+    IsNPCCrafting = function() return false end,
+    GetBaseProfessionInfo = function() return {professionID = 123} end,
+    IsRecipeInSkillLine = function(id) return id == 2963 or id == 3755 end,
+    GetRecipeInfo = function(id) return {learned = true, disabled = false, craftable = id == 2963 or inventory[2996] >= 3} end,
+    GetRecipeSchematic = function(id)
+        local recipe = app.Professions.recipes[id]
+        local slots = {}
+        for item, count in pairs(recipe.inputs) do
+            slots[#slots + 1] = {reagents = {{itemID = tonumber(item)}}, quantityRequired = count, required = true}
+        end
+        return {outputItemID = recipe.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = slots}
+    end,
+}
+state = app.State.open(nil)
+state.prefs.materialReserve = { [2589] = 2 }
+fresh = capture(24, state.prefs)
+app.Character.capture(fresh, state, {trade = true, craftRequest = true})
+assert(app.Professions.request(state, fresh, 3755, 1))
+local craft = app.Professions.candidate(state, fresh)
+assert(craft.label == "Craft materials" and craft.costs["bag:2589"] == 6)
+inventory[2996], inventory[2589] = 3, 2
+fresh = capture(25, state.prefs)
+app.Character.capture(fresh, state, {trade = true})
+craft = app.Professions.candidate(state, fresh)
+assert(craft.label == "Craft items" and craft.costs["bag:2996"] == 3)
+fresh.revision = 26
+assert(app.Professions.candidate(state, fresh).costs == nil)
+inventory[4238] = 1
+fresh = capture(27, state.prefs)
+app.Character.capture(fresh, state, {trade = false})
+assert(app.Professions.candidate(state, fresh) == nil and state.progress[state.craft.key].client)
+print("PASS recipe chain, protected carried stock, and observed output goal")
+
+state = app.State.open(nil)
+state.prefs.goal = "gear"
+local gearSteps = {}
+fresh.smallestBag = 4
+fresh.vendor = { [4496] = {price = 300} }
+app.Gear.candidates(state, fresh, gearSteps)
+assert(gearSteps[1].label == "Compare vendor bag" and not gearSteps[1].costs)
+state.prefs.gearBudget = 350
+gearSteps = {}
+app.Gear.candidates(state, fresh, gearSteps)
+assert(gearSteps[1].label == "Buy larger bag" and gearSteps[1].costs.cash == 300)
+state.prefs.cashReserve = 4850
+gearSteps = {}
+app.Gear.candidates(state, fresh, gearSteps)
+assert(#gearSteps == 0)
+local upgrade = {label = "Do quest objectives", priority = 4, reason = "Accepted."}
+app.Gear.decorateQuest(upgrade, {id = 93269, rewardItems = {[260307] = true}}, fresh)
+assert(upgrade.goal == "gear" and upgrade.label == "Earn bag space")
+print("PASS deterministic bag reward, open vendor and explicit spending gate")
+
+local Economy = app.Economy
+state.prefs.cashReserve = nil
+state.prefs.materialReserve = {[2589] = 10}
+fresh.linenStock, fresh.observedAt = 8, 250
+local initial = Economy.readSample(fresh)
+fresh.linenStock, fresh.linenVendor, fresh.observedAt = 12, 5, 290
+fresh.facts.cash = E.observed(4800, "fixture", fresh.revision)
+assert(Economy.close(state, initial, fresh))
+local sample = state.samples[1]
+assert(sample.purseDelta == -200 and sample.linenDelta == 4 and sample.unsoldVendorValue == 10)
+initial.interrupted = true
+assert(not Economy.close(state, initial, fresh) and #state.samples == 1)
+print("PASS measured purse delta separated from protected and unsold stock")

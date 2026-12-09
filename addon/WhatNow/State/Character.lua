@@ -58,11 +58,12 @@ function State.record(state, key, origin)
     history[origin] = true
 end
 
-function State.rewardQuest(state, questID)
+function State.rewardQuest(state, questID, money)
     local occurrence = state.accepted[questID]
     if occurrence and not occurrence.rewarded then
         occurrence.rewarded = true
         State.record(state, occurrence.key, "client")
+        if app.Evidence.integer(money) then state.progress[occurrence.key].cashAward = money end
         return true
     end
     return false

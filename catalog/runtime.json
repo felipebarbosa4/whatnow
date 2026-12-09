@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.2",
-  "predecessor": "forever-71346.1",
+  "revision": "forever-71346.3",
+  "predecessor": "forever-71346.2",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -20,9 +20,32 @@
     }
   ],
   "weeklyDungeonQuests": [96088],
+  "recipes": [
+    {"id": 3275, "name": "Linen Bandage", "output": 1251, "inputs": {"2589": 1},
+      "source": "https://wow-forever.gg/db/spells/3275-linen-bandage/"},
+    {"id": 3276, "name": "Heavy Linen Bandage", "output": 2581, "inputs": {"2589": 2},
+      "source": "https://forevertome.com/professions/recipes/3276"},
+    {"id": 2963, "name": "Bolt of Linen Cloth", "output": 2996, "inputs": {"2589": 2},
+      "source": "https://zephras.com/forever/enUS/spell/2963/"},
+    {"id": 3755, "name": "Linen Bag", "output": 4238, "inputs": {"2996": 3, "2320": 3},
+      "source": "https://wow-forever.gg/db/spells/3755-linen-bag/"}
+  ],
+  "bagOptions": [
+    {"item": 260307, "slots": 18, "quest": 93269, "name": "Hyjal Postal Satchel",
+      "source": "https://www.foreverwiki.net/w/Hyjal_Postal_Satchel/"},
+    {"item": 4238, "slots": 6, "recipe": 3755, "name": "Linen Bag",
+      "source": "https://wowforever.ninja/items/4238-linen-bag/"},
+    {"item": 4496, "slots": 6, "vendor": true, "name": "Small Brown Pouch",
+      "source": "https://outof.games/realms/forever/item/4496-small-brown-pouch/"}
+  ],
+  "linen": {
+    "item": 2589, "zone": "Westfall", "faction": "Alliance", "minimumLevel": 16,
+    "source": "https://foreverdb.net/item/2589-linen-cloth"
+  },
   "coverage": [
     "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation",
-    "local coordinates", "open flight-map offers", "current-session Hearthstone observations"
+    "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
+    "First Aid and tailoring material goals", "bag acquisitions", "quest cash and local purse measurements"
   ],
   "sources": [
     {
@@ -60,6 +83,54 @@
       "reviewed": "2026-12-08",
       "scope": "Forever live Pix Xizzix weekly removal and December 8 writ recurrence override",
       "reuse": "Factual paraphrases only."
+    },
+    {
+      "url": "https://wow-forever.gg/db/spells/3275-linen-bandage/",
+      "reviewed": "2026-12-08",
+      "scope": "Forever recipe 3275, cross-checked with the publisher's item 1251 record",
+      "reuse": "Recipe and item identifiers, ingredient facts only; live schematic required."
+    },
+    {
+      "url": "https://forevertome.com/professions/recipes/3276",
+      "reviewed": "2026-12-08",
+      "scope": "Forever 70707 recipe 3276, item 2581 and material quantities",
+      "reuse": "Recipe and item identifiers, ingredient facts only; live schematic required."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/spell/2963/",
+      "reviewed": "2026-12-08",
+      "scope": "Forever tailoring recipe 2963 and the Linen Cloth to bolt relationship",
+      "reuse": "Recipe and item identifiers, ingredient facts only; live schematic required."
+    },
+    {
+      "url": "https://wow-forever.gg/db/spells/3755-linen-bag/",
+      "reviewed": "2026-12-08",
+      "scope": "Forever recipe 3755 and direct reagents, cross-checked with the linked item records",
+      "reuse": "Recipe and item identifiers, ingredient facts only; prices excluded."
+    },
+    {
+      "url": "https://www.foreverwiki.net/w/Hyjal_Postal_Satchel/",
+      "reviewed": "2026-12-08",
+      "scope": "Hyjal Postal Satchel item 260307 and ordinary bag capacity",
+      "reuse": "Item identifier and slot count only; read the actual character's reward."
+    },
+    {
+      "url": "https://wowforever.ninja/items/4238-linen-bag/",
+      "reviewed": "2026-12-08",
+      "scope": "Forever client snapshot 70755 confirms Linen Bag identity and capacity",
+      "reuse": "Item identifier and slot count only; no bulk database or inferred drop data."
+    },
+    {
+      "url": "https://outof.games/realms/forever/item/4496-small-brown-pouch/",
+      "reviewed": "2026-12-08",
+      "scope": "Forever Small Brown Pouch identity and capacity",
+      "reuse": "Item identifier and slot count only. The actual merchant offer supplies price and access."
+    },
+    {
+      "url": "https://foreverdb.net/item/2589-linen-cloth",
+      "reviewed": "2026-12-08",
+      "scope": "ForeverDB in-game Linen Cloth drop observations. Defias Trapper locations cross-checked with Forever Quest Log.",
+      "reuse": "Item and independently scoped source facts only. No published rates or coordinates bundled."
     }
   ]
 }
