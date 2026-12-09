@@ -317,11 +317,16 @@ For saved-instance guidance, the native response is scoped to the selected
 instance map and expires after two minutes or at the observed lockout
 expiry, whichever comes first. Missing response fields keep the associated
 state unknown. An empty readable list describes the player's own saves.
-Group compatibility and actual entry require current game evidence.
-Outside the raid, guidance can ask the player to check access and coordinate
-with the group. A native instance read can confirm the selected raid after
-entry.
-[Blizzard's raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9) · [Build-specific raid maps](https://wowforeverprogress.com/es/news/raid-haritalari-oyunda-hyjal-summit-barrow-deeps-build-71346) · [Pinned native saved-instance lookup](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua#L214)
+Group compatibility and actual entry require current game evidence. For a
+formed group within the raid size limit and a fresh personal save read,
+guidance can offer a local entrance check after the opening. Details include
+Mount Hyjal, Winterspring and Blackmaw Hold for Barrow Deeps, Nordrassil for
+Hyjal Summit and Dustwallow Marsh for Onyxia. The outdoor direction requires
+a unique current map marker linked to the exact raid through its game-map
+and journal IDs. A confirmed Blackmaw Hold party instance supplies a named
+approach. The group verifies passage and access. Only observing the selected
+raid instance advances to encounter review.
+[Blizzard's raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9) · [Build 71346 game maps](https://wago.tools/db2/Map/csv?build=1.60.1.71346) · [Build 71346 UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [Native entrance provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedMapDataProviders/DungeonEntranceDataProvider.lua) · [Native saved-instance lookup](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua#L214)
 
 When the current Hearthstone is unavailable, a Shaman with a readable and
 usable Astral Recall can use the same verified bind as a return option. The
@@ -641,7 +646,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.59`, game interface 16001, data pack `forever-71346.33`.
+Package `0.1.0-alpha.60`, game interface 16001, data pack `forever-71346.34`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -656,6 +661,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q09 | Both factions and level floor for Seal of Ascension, exact carried materials and gift, group readiness, resumed forging step, native-shaped hand-in and a separate carried-ring completion |
 | Packaged Lua 5.1 replay | WN-P04, WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence. An active or unreadable competing branch prevents a second exclusive pickup. |
 | Packaged Lua 5.1 replay | WN-P02, WN-P06, WN-Q01, WN-Q07–Q09 | Exact raid opening boundary, level and group size, fresh map-scoped personal lockout, independent entry and quest evidence, and the Horde introduction with valid downstream evidence |
+| Packaged Lua 5.1 replay | WN-P06, WN-Q08–Q09, WN-T01, WN-S01, WN-S12 | The three opening raids use current entrance identity in their verified map frames. The checks cover the Blackmaw Hold approach, an absent or conflicting marker, an observed entry, group size, navigation ownership, personal saves and the Onyxia amulet. The deliberate diagnostic reports the exact addon version and entrance availability. |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |

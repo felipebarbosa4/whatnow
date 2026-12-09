@@ -42,18 +42,35 @@ function RaidInfo.observe(context)
     context.raidReport = report
 end
 
+local function currentApproach(raid, snapshot, partyMap)
+    local position = E.value(snapshot, "position")
+    for _, approach in ipairs(raid.approaches) do
+        if position and position.map == approach.uiMap then
+            return { name = approach.name, point = app.Forever.raidEntrance(position, raid.map) }
+        elseif partyMap and partyMap == approach.instanceMap then
+            return { name = approach.name }
+        end
+    end
+end
+
 function RaidInfo.capture(state, snapshot, context)
     local raid = app.Raids.target(state)
     if not raid or state.prefs.paused or E.value(snapshot, "unsafe") ~= false then return end
     local inside, kind = read(IsInInstance)
-    if inside == true and kind == "raid" then
+    local partyMap
+    if inside == true and (kind == "raid" or kind == "party") then
         local _, _, _, _, _, _, _, map = read(GetInstanceInfo)
-        if map == raid.map then snapshot.raidInstance = map end
+        if kind == "party" then
+            partyMap = map
+        elseif map == raid.map then
+            snapshot.raidInstance = map
+        end
     end
     snapshot.inRaid = read(IsInRaid)
     local level, now, clock = E.value(snapshot, "level"), snapshot.serverTime, snapshot.observedAt
     if not E.integer(level) or level < release.minimumLevel or not E.integer(now)
         or now < release.opensAt or not E.finite(clock) then return end
+    snapshot.raidApproach = currentApproach(raid, snapshot, partyMap)
     local report = context.raidReport
     local active = report and report.active[raid.map]
     local previous = context.raidRequestedAt

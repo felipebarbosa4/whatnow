@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.33",
-  "predecessor": "forever-71346.32",
+  "revision": "forever-71346.34",
+  "predecessor": "forever-71346.33",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -16,13 +16,18 @@
     "openingLabel": "December 9 at 23:00 UTC",
     "minimumLevel": 60,
     "source": "https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9",
+    "approachUiMapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "raids": {
       "barrow": {"name": "The Barrow Deeps", "map": 3052, "size": 10, "area": "Mount Hyjal",
-        "mapSource": "https://wowforeverprogress.com/es/news/raid-haritalari-oyunda-hyjal-summit-barrow-deeps-build-71346"},
+        "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
+        "approaches": [{"name": "Mount Hyjal", "uiMap": 2482}, {"name": "Winterspring", "uiMap": 1452},
+          {"name": "Blackmaw Hold", "instanceMap": 2974}]},
       "hyjal": {"name": "Hyjal Summit", "map": 2981, "size": 20, "area": "Mount Hyjal",
-        "mapSource": "https://wowforeverprogress.com/es/news/raid-haritalari-oyunda-hyjal-summit-barrow-deeps-build-71346"},
+        "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
+        "approaches": [{"name": "Nordrassil, Mount Hyjal", "uiMap": 2482}]},
       "onyxia": {"name": "Onyxia's Lair", "map": 249, "size": 40, "area": "Dustwallow Marsh", "accessItem": 16309,
-        "mapSource": "https://www.foreverwiki.net/dungeons/onyxias-lair/"}
+        "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
+        "approaches": [{"name": "Dustwallow Marsh", "uiMap": 1445}]}
     }
   },
   "astralRecall": {
@@ -409,6 +414,7 @@
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
     "first-raid preparation, scheduled opening, and fresh personal saved-instance evidence for the three advertised raids",
+    "the three opening raids' announced approach areas, exact current-map entrance pins when readable and the observed Blackmaw Hold approach",
     "In Demand entry preparation for Upper Blackrock Spire, Scholomance and Dire Maul North and West",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
@@ -709,8 +715,14 @@
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Exact Forever 71346 UI map records for six capitals, the Barrens conversation, the six boat and zeppelin zone maps and the four Linen Cloth source zones",
+      "scope": "Forever 71346 UI map records for six capitals, the Barrens conversation, transport and Linen Cloth source zones, and the announced raid approach zones",
       "reuse": "Map identifiers and place names only. Landing coordinates are not asserted."
+    },
+    {
+      "url": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 game-map identity and instance types for Barrow Deeps, Hyjal Summit, Onyxia's Lair and Blackmaw Hold",
+      "reuse": "Instance names, identifiers and types only."
     },
     {
       "url": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346",
@@ -871,7 +883,7 @@
     {
       "url": "https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9",
       "reviewed": "2026-12-09",
-      "scope": "Official Forever global raid opening, level and groups for the first three raids, regional weekly resets, and both faction Onyxia progression outlines",
+      "scope": "Official Forever global opening, level, group size, approach areas and weekly resets for the first three raids, and both faction Onyxia progression outlines",
       "reuse": "Factual paraphrases only."
     },
     {

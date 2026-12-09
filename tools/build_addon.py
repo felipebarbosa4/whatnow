@@ -85,7 +85,7 @@ def compile_pack(interface):
     if (raid_release["source"] not in urls or type(raid_release["opensAt"]) is not int
             or raid_release["opensAt"] <= 0 or not valid_item_ids(raid_maps)
             or type(raid_release["minimumLevel"]) is not int or raid_release["minimumLevel"] < 1
-            or not raid_release["openingLabel"].strip()):
+            or not raid_release["openingLabel"].strip() or raid_release["approachUiMapSource"] not in urls):
         raise ValueError("Raid release needs a sourced opening time, level and distinct native maps.")
     for key, raid in raid_release["raids"].items():
         if (not re.fullmatch(r"[a-z]+", key) or raid["mapSource"] not in urls
@@ -93,6 +93,19 @@ def compile_pack(interface):
                 or any(not isinstance(raid[name], str) or not raid[name].strip() for name in ("name", "area"))
                 or ("accessItem" in raid and not valid_item_ids([raid["accessItem"]]))):
             raise ValueError(f"Invalid raid profile {key}.")
+        approaches = raid["approaches"]
+        if not isinstance(approaches, list) or not approaches:
+            raise ValueError(f"Raid {key} needs sourced approach areas.")
+        seen_approaches = set()
+        for approach in approaches:
+            map_kind = "uiMap" if "uiMap" in approach else "instanceMap"
+            map_id = approach.get(map_kind)
+            identity = map_kind, map_id
+            if (set(approach) != {"name", map_kind} or not valid_item_ids([map_id])
+                    or identity in seen_approaches or (map_kind == "instanceMap" and map_id in raid_maps)
+                    or not isinstance(approach["name"], str) or not approach["name"].strip()):
+                raise ValueError(f"Raid {key} needs distinct named UI or party instance maps for each approach.")
+            seen_approaches.add(identity)
     weapons = pack["weaponProficiencies"]
     if (weapons["source"] not in urls or not weapons["skills"]
             or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", family) or type(skill) is not int or skill <= 0
