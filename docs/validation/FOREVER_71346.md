@@ -14,12 +14,14 @@ generic profiles. The pack distributes interface and applicability facts.
 | Input | Source and implementation | Availability boundary |
 | --- | --- | --- |
 | Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. Role, specialization and character preferences are independent. |
+| Active talent loadout | Camelot's talent frame reads `C_SpecializationInfo.GetActiveSpecGroup` and `GetCombatConfigIDForSpecGroup`. `C_Traits.GetConfigInfo` confirms the config identity. | A readable group can have an unavailable config. The player's intended role is a separate preference. Active config edits and swaps recheck current group confirmation. |
 | Quest presence and status | `C_QuestLog.GetNumQuestLogEntries`, `GetInfo`, `IsOnQuest`, `IsFailed`, `IsEliteQuest`, `ReadyForTurnIn` in `QuestLogDocumentation.lua` | Partial or collapsed logs do not prove absence. Unreadable hard gates withhold execution. |
 | Quest completion | `QUEST_TURNED_IN` payload in `QuestLogDocumentation.lua` | Requires a matching observed acceptance occurrence. Removal, waypoint arrival and readiness leave rewards unconfirmed. |
 | Map and native destination | `C_Map.GetBestMapForUnit`, `GetPlayerMapPosition`, `GetMapInfo` and `C_QuestLog.GetNextWaypoint` | A quest log destination is guidance; topology and traversability require separate evidence. |
 | Currency and bind | `GetMoney`, `GetBindLocation` in `PlayerScriptDocumentation.lua` | Cash is observed in copper. The bind name alone cannot authorize a transport leg. |
 | Taxi offers | `C_TaxiMap.GetAllTaxiNodes`, `TAXIMAP_OPENED` and `TAXIMAP_CLOSED` in `TaxiMapDocumentation.lua`. `GetTaxiMapID` and `TaxiNodeCost` are used by the pinned Blizzard Flight Map UI. | Only the opened flight network and current node are observed. Special fares, map-layer transitions, absent nodes, and missing positions remain ineligible. Testing so far uses synthetic flight-map returns and receipts. |
 | Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and `HEARTHSTONE_BOUND`. The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | Use a bind observed or deliberately located in the current session. Cached cooldown times never cross a reload. |
+| Astral Recall | `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook`, `GetShapeshiftForm`, `C_Spell.IsSpellUsable` and `GetSpellCooldown` | The Shaman must know the actual player-book spell and have readable current availability. The active bind and return reservation apply to this option. No fixed cooldown is used. |
 | Recurrence | Blizzard's Pix Xizzix weekly reset notice, native `QuestInfo.frequency` and `C_DateAndTime.GetWeeklyResetStartTime` | Only the identified Titan Relics quest gets a weekly identity when the client reports its frequency and current window. No forecast of the next variant. |
 | Nearby chain offers | `C_GossipInfo.GetAvailableQuests`, character-scoped `C_QuestLog.IsQuestFlaggedCompleted`, and the client's log capacity | The Hyjal mail chain uses exact quest IDs. Only the currently offered step can be suggested for pickup. |
 | Attunement progression | Character quest flags, `IsOnQuest`, `GetQuestsOnMap`, `QUEST_DETAIL`, `GetQuestID`, and `C_Item.GetItemCount` | A named pickup may come from the reviewed quest record. A compass point requires a matching current-map start marker. An acceptance cue requires a current offer and confirmed log space. |
@@ -66,15 +68,23 @@ final quest with unreadable or absent possession calls for an inventory check
 when the user focuses on unlocks. Raid scheduling and group readiness require
 their own evidence.
 
+When the current Hearthstone is unavailable, a Shaman with a readable and
+usable Astral Recall can use the same verified bind as a return option. The
+planner rechecks readiness after spell, cooldown or form changes and respects
+the existing return reservation. It leaves future cooldown interactions
+unmodeled. Spell identity and destination semantics come from the [Forever
+client-table record for Astral Recall](https://bindonforever.com/spell/556).
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.5`, game interface 16001, data pack `forever-71346.5`.
+Package `0.1.0-alpha.6`, game interface 16001, data pack `forever-71346.6`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
 | Evidence | Exercised portions of the acceptance matrix | Scope |
 | --- | --- | --- |
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
+| Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |

@@ -124,7 +124,7 @@ function Guidance.create(dispatch, prefs)
         heading:SetText(settings and "Settings" or (step.title or step.label))
         if settings then
             body:SetText(
-                "Auto plans from readable game evidence. Shift-drag to move the cue.\n\n"
+                "Auto uses current game data. Shift-drag to move.\n"
                 .. "/whatnow goal auto|quests|unlocks|dungeons|professions|gear|gold\n"
                 .. "/whatnow owner auto|whatnow|other\n"
                 .. "/whatnow scale 0.8–1.6\n"
@@ -133,6 +133,7 @@ function Guidance.create(dispatch, prefs)
                 .. "/whatnow reserve copper\n"
                 .. "/whatnow hearth save|auto\n"
                 .. "/whatnow group ready|solo\n"
+                .. "/whatnow role auto|tank|healer|damage\n"
                 .. "/whatnow craft recipe amount\n"
                 .. "/whatnow compare item\n"
                 .. "/whatnow farm start|stop\n"

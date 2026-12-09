@@ -57,6 +57,10 @@ def compile_pack(interface):
     seen = set()
     chain_ids = set()
     urls = {source["url"] for source in pack["sources"]}
+    recall = pack["astralRecall"]
+    if (type(recall["spell"]) is not int or recall["spell"] <= 0
+            or recall["class"] not in pack["classes"] or recall["source"] not in urls):
+        raise ValueError("The return spell needs a sourced identifier and class scope.")
     for chain in pack["questChains"]:
         level = chain["minimumLevel"]
         stages = chain["stages"]

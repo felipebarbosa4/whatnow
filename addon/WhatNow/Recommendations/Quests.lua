@@ -69,6 +69,9 @@ local function candidate(quest, occurrence, snapshot, state)
         detail = detail .. " A usable destination is unavailable."
     end
     if authored.tip and not conflict then detail = detail .. " " .. authored.tip end
+    if group and snapshot.groupRole and (phase == "prepare" or phase == "objectives") then
+        detail = detail .. " Your planned role is " .. snapshot.groupRole .. "."
+    end
     local goal = weeklyDungeon[quest.id] and "dungeons" or "quests"
     local step = {
         key = occurrence.key, quest = quest.id, goal = goal, title = quest.title,
@@ -147,6 +150,7 @@ local function nextPickup(chain, quest, snapshot)
     elseif offer and quest.group == "escort" and snapshot.groupQuest ~= id then
         step.label, step.priority, step.destination = "Prepare dungeon", 3, quest.objectives
         step.reason = "The escort is offered. Confirm that your current group is ready before starting it."
+        if snapshot.groupRole then step.reason = step.reason .. " Your planned role is " .. snapshot.groupRole .. "." end
     elseif offer then
         step.label, step.priority, step.phase = "Accept quest", 5, "offer"
         step.reason, step.evidence = "The game is offering this required quest.", "Current quest offer and character history"

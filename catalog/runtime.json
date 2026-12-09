@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.5",
-  "predecessor": "forever-71346.4",
+  "revision": "forever-71346.6",
+  "predecessor": "forever-71346.5",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -10,6 +10,11 @@
     "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"
   ],
   "hearthstoneItem": 6948,
+  "astralRecall": {
+    "spell": 556,
+    "class": "SHAMAN",
+    "source": "https://bindonforever.com/spell/556"
+  },
   "questChains": [
     {
       "id": "hyjal-mail",
@@ -117,13 +122,14 @@
   "coverage": [
     "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation", "Alliance and Horde Onyxia preparation",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
+    "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals", "bag acquisitions", "quest cash and local purse measurements"
   ],
   "sources": [
     {
       "url": "https://github.com/Gethe/wow-ui-source/tree/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns",
       "reviewed": "2026-12-08",
-      "scope": "Forever 1.60.1 (71346), API declarations, taxi map and FrameXMLBase Hearthstone constant",
+      "scope": "Forever 1.60.1 (71346), API declarations, Camelot talent frame, spellbook, taxi map and FrameXMLBase Hearthstone constant",
       "reuse": "Interface facts only. No game UI code redistributed."
     },
     {
@@ -185,6 +191,12 @@
       "reviewed": "2026-12-08",
       "scope": "Forever item 16309, Drakefire Amulet",
       "reuse": "Item identity only."
+    },
+    {
+      "url": "https://bindonforever.com/spell/556",
+      "reviewed": "2026-12-08",
+      "scope": "Forever 1.60.1 (71139) client tables identify Astral Recall as a Shaman return to the current bind. Cross-checked with the Forever Wowhead spell record.",
+      "reuse": "Spell identity and destination semantics only. Current usability and cooldown come from the running 71346 client."
     },
     {
       "url": "https://guide.wow4ever.se/uppdrag/96088",
