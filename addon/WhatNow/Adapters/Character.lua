@@ -487,6 +487,43 @@ local function hasGearBagSpace()
     end
 end
 
+local function captureCraftEquipment(snapshot, wanted)
+    local selected = wanted and wanted.gear and app.Professions.recipes[wanted.id]
+    for _, recipe in ipairs(app.Pack.recipes) do
+        local slotKey = singleSlots[recipe.equipmentSlot]
+        local live = snapshot.recipes and snapshot.recipes[recipe.id]
+        if slotKey and (selected == recipe or live) then
+            if selected == recipe then
+                local slot = equipmentSlot(C_Item or {}, { key = slotKey })
+                local _, worn = app.Gear.itemReference(slot.link)
+                if worn == recipe.output then
+                    snapshot.equippedCraftEquipment = worn
+                    return
+                end
+            end
+            local count = bagCount(recipe.output)
+            local owned = E.integer(count) and count > 0
+            local item
+            if owned then
+                item = carriedComparison(recipe.output, nil, snapshot)
+            elseif count == 0 and live then
+                local output = read(C_TradeSkillUI.GetRecipeOutputItemData, recipe.id, nil, nil, nil, nil)
+                local link = field(output, "hyperlink", "string")
+                local _, id = app.Gear.itemReference(link)
+                local reportedID = field(output, "itemID", "number")
+                if id == recipe.output and (reportedID == nil or reportedID == id) then
+                    item = compareEquipment(link, snapshot)
+                end
+            end
+            if item and item.slot == recipe.equipmentSlot and fillsEmptySlot(item) then
+                snapshot.craftEquipment = { recipe = recipe, item = item, owned = owned,
+                    ready = live and live.ready, bagSpace = not owned and hasGearBagSpace() or nil }
+                return
+            end
+        end
+    end
+end
+
 local function captureMerchant(snapshot, prefs)
     local count, api = read(GetMerchantNumItems), C_MerchantFrame
     if not E.integer(count) or not api then return end
@@ -623,6 +660,10 @@ function Character.capture(snapshot, state, context)
         context.materialRecipes = {}
         for id in pairs(snapshot.recipes) do context.materialRecipes[id] = true end
     end
+    local craft = state.craft
+    if (craft and craft.gear) or (snapshot.recipes and not prefs.compareItem and (not prefs.goal or prefs.goal == "gear")) then
+        captureCraftEquipment(snapshot, craft)
+    end
     if snapshot.linenMarket then snapshot.materialRecipes = context.materialRecipes end
     if context.merchant and (not prefs.goal or prefs.goal == "gear") then captureMerchant(snapshot, prefs) end
     if prefs.goal == "gear" and not prefs.compareItem and E.integer(state.vendorGearItem) then
@@ -653,7 +694,8 @@ function Character.capture(snapshot, state, context)
     if snapshot.questGear or (comparison and comparison.worn and not comparison.check) then
         snapshot.savedSetItems = savedSetItems()
     end
-    if state.craft or prefs.goal == "professions" or context.craftRequest then
+    if craft or prefs.goal == "professions" or context.craftRequest
+        or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
         snapshot.carried = {}
         snapshot.itemNames = {}
         local protected = prefs.materialReserve or {}

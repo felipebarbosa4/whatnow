@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.29",
-  "predecessor": "forever-71346.28",
+  "revision": "forever-71346.30",
+  "predecessor": "forever-71346.29",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -306,6 +306,10 @@
       "source": "https://zephras.com/forever/enUS/spell/2963/"},
     {"id": 3755, "name": "Linen Bag", "output": 4238, "inputs": {"2996": 3, "2320": 3},
       "source": "https://wow-forever.gg/db/spells/3755-linen-bag/"},
+    {"id": 2402, "name": "Woolen Cape", "output": 2584, "inputs": {"2997": 1, "2321": 1},
+      "equipmentSlot": "INVTYPE_CLOAK", "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "itemSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346"},
     {"id": 18560, "name": "Mooncloth", "output": 14342, "inputs": {"14256": 2},
       "rollingCooldown": true, "station": "Moonwell", "source": "https://zephras.com/forever/enUS/spell/18560/"}
   ],
@@ -380,6 +384,7 @@
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals, profession choices and current English trainer steps",
     "Mooncloth stock with native moonwell requirements and a rolling recipe cooldown",
+    "Woolen Cape acquisition for a confirmed empty back slot from a current learned tailoring recipe and accessible materials",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
     "fixed and choice equipment rewards from current supported solo quests",
@@ -484,6 +489,24 @@
       "reviewed": "2026-12-09",
       "scope": "Forever 71346 native own-recipe data, schematic, requirements and update interfaces",
       "reuse": "Interface facts only. No game code redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 reagent item IDs and quantities for Woolen Cape recipe 2402",
+      "reuse": "Recipe identity and input facts only. Source tables are not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 created item 2584 and quantity for Woolen Cape recipe 2402",
+      "reuse": "Recipe output facts only. Source tables are not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 inventory type of Woolen Cape item 2584",
+      "reuse": "Item identity and slot facts only. Source tables are not redistributed."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua#L568",

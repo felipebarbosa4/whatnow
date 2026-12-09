@@ -487,7 +487,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trade = false
         elseif event == "TRADE_SKILL_DETAILS_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED"
             or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then
-            if not context.trade or not state.craft then return end
+            local goal = state.prefs.goal
+            if not context.trade or (not state.craft and goal and goal ~= "gear") then return end
         elseif event == "TRAINER_SHOW" then
             context.trainer = true
         elseif event == "TRAINER_CLOSED" then

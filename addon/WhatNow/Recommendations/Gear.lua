@@ -210,7 +210,7 @@ local function dropBag(bag, observation, smallest)
     return step
 end
 
-local function vendorEquipment(state, snapshot)
+local function vendorEquipment(state, snapshot, reservedSlot)
     local owned = snapshot.ownedVendorGear
     local gains = owned and gainsInSlot(owned.item, owned.item.worn[1])
     if gains then
@@ -226,7 +226,7 @@ local function vendorEquipment(state, snapshot)
     local protected = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
     local best, ready, bestGains
     for _, offer in ipairs(snapshot.vendorEquipment or {}) do
-        gains = gainsInSlot(offer.item, offer.item.worn[1])
+        gains = offer.item.slot ~= reservedSlot and gainsInSlot(offer.item, offer.item.worn[1])
         if gains then
             local canBuy = prefs.goal == "gear" and offer.affordable == true
                 and snapshot.gearBagSpace == true and E.integer(cap) and offer.price <= cap
@@ -250,6 +250,44 @@ local function vendorEquipment(state, snapshot)
         costs = ready and { cash = best.price } or nil, fallback = not ready,
         vendorGearItem = ready and best.id or nil, reason = reason .. " Review other effects in the game.",
         evidence = "Current merchant offer, usable item and confirmed empty slot",
+    }
+end
+
+local function craftEquipment(state, snapshot)
+    local offer = snapshot.craftEquipment
+    if not offer then return end
+    local item, recipe = offer.item, offer.recipe
+    local gains = gainsInSlot(item, item.worn[1])
+    if not gains then return end
+    if offer.owned then
+        return {
+            key = "carried-craft-gear:" .. recipe.output, goal = "gear", title = item.title,
+            label = "Review carried gear", priority = 3,
+            reason = "The item is in your bags and fits an empty slot. " .. gains .. ".",
+            evidence = "Current carried variant and confirmed empty slot",
+        }
+    end
+    local ownedVendor = snapshot.ownedVendorGear
+    if ownedVendor and ownedVendor.item.slot == item.slot then return end
+    local active = state.craft and state.progress[state.craft.key]
+    if state.craft and not (active and active.client) then return end
+    local _, missing = app.Professions.stockCosts(state, snapshot, recipe, 1)
+    local ready = offer.ready and offer.bagSpace == true and missing and #missing == 0
+    local reason = item.title .. " fits an empty slot. " .. gains .. ". Your learned recipe makes one."
+    if ready then
+        reason = reason .. " Your available materials cover the craft. Use /whatnow craft " .. recipe.id .. " 1 to plan it."
+    elseif offer.bagSpace ~= true then
+        reason = reason .. " Confirm space in a general bag."
+    elseif missing and #missing > 0 then
+        reason = reason .. " Check for more materials outside your reserved stock."
+    else
+        reason = reason .. " Check readiness and carried materials in your own recipe window."
+    end
+    return {
+        key = "craft-gear:" .. recipe.output, goal = "gear", title = item.title,
+        label = ready and "Review craft option" or "Check craft gear", priority = ready and 2 or 0,
+        fallback = true, reason = reason .. " Review other item effects in the game.",
+        evidence = "Current learned recipe, exact output and confirmed empty slot",
     }
 end
 
@@ -317,10 +355,19 @@ local function dungeonLoot(state, snapshot, wanted)
 end
 
 function Gear.candidates(state, snapshot, candidates)
-    if (snapshot.vendorEquipment or snapshot.ownedVendorGear) and not state.prefs.compareItem
-        and (not state.prefs.goal or state.prefs.goal == "gear") then
-        local equipment = vendorEquipment(state, snapshot)
+    if not state.prefs.compareItem and (not state.prefs.goal or state.prefs.goal == "gear") then
+        local craft = snapshot.craftEquipment
+        local reservedSlot = craft and craft.owned and craft.item.slot
+        local wanted = state.craft
+        if wanted and wanted.gear and not state.later[wanted.key] and not (state.progress[wanted.key] or {}).client then
+            local recipe = app.Professions.recipes[wanted.id]
+            reservedSlot = recipe and recipe.equipmentSlot or reservedSlot
+        end
+        local equipment = (snapshot.vendorEquipment or snapshot.ownedVendorGear)
+            and vendorEquipment(state, snapshot, reservedSlot)
         if equipment then candidates[#candidates + 1] = equipment end
+        local craftStep = craftEquipment(state, snapshot)
+        if craftStep then candidates[#candidates + 1] = craftStep end
     end
     if state.prefs.goal ~= "gear" then return end
     local wanted = Gear.lootGoal(state)

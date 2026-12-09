@@ -4803,6 +4803,8 @@ do
     local inventorySlot, inventoryLink, priorCash = GetInventorySlotInfo, GetInventoryItemLink, cash
     local openSlot, space, carried, equipped = true, 2, nil, nil
     local cheap, costly, restricted, currency = 900501, 900502, 900503, 900504
+    local cape = { id = 2584, title = "Woolen Cape", level = 11 }
+    local materialStock = {}
     local goods = {
         { id = costly, price = 85, title = "Synthetic sturdy cape", stamina = 4, usable = true },
         { id = cheap, price = 40, title = "Synthetic vendor cape", stamina = 2, usable = true },
@@ -4814,6 +4816,7 @@ do
     end
     local function gearInfo(link)
         local _, id = app.Gear.itemReference(link)
+        if id == cape.id then return cape end
         for _, item in ipairs(goods) do if item.id == id then return item end end
     end
     Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
@@ -4823,13 +4826,20 @@ do
     C_Container = {
         GetContainerNumSlots = function(bag) return bag == 1 and 4 or 12 end,
         GetContainerNumFreeSlots = function(bag) return bag == 0 and space or 0, 0 end,
-        GetContainerItemID = function(bag, index) if bag == 0 and index == 1 and carried then return cheap end end,
+        GetContainerItemID = function(bag, index)
+            if bag == 0 and index == 1 then
+                local _, id = app.Gear.itemReference(carried)
+                return id
+            end
+        end,
         GetContainerItemLink = function(bag, index) if bag == 0 and index == 1 then return carried end end,
     }
     C_Item = {
         GetItemCount = function(id, bank, uses, reagentBank, accountBank)
             assert(bank == false and uses == false and reagentBank == false and accountBank == false)
-            return id == cheap and carried and 1 or 0
+            local _, held = app.Gear.itemReference(carried)
+            if held and held == id then return 1 end
+            return materialStock[id] or 0
         end,
         GetItemInfoInstant = function(link)
             local item = gearInfo(link)
@@ -4837,7 +4847,7 @@ do
         end,
         GetItemInfo = function(link)
             local item = gearInfo(link)
-            if item then return item.title, link, nil, nil, 10, nil, nil, nil, "INVTYPE_CLOAK" end
+            if item then return item.title, link, nil, nil, item.level or 10, nil, nil, nil, "INVTYPE_CLOAK" end
         end,
         IsEquippableItem = function(link) return gearInfo(link) ~= nil end,
         IsUsableItem = function(link)
@@ -4846,6 +4856,7 @@ do
         end,
         GetItemStats = function(link)
             local item = gearInfo(link)
+            if item == cape then return { ITEM_MOD_SPIRIT_SHORT = 1 } end
             if item then return { ITEM_MOD_STAMINA_SHORT = item.stamina } end
         end,
         DoesItemExist = function(location)
@@ -4951,6 +4962,143 @@ do
     assert(hud() ~= "Review carried gear")
     print("PASS merchant advice advances after observed carried gear across closing and reload")
 
+    do
+        local trade, getLevel = C_TradeSkillUI, UnitLevel
+        local recipe, cloth, thread = 2402, 2997, 2321
+        local learned, linked, outputID, level = false, false, cape.id, 11
+        local threadQuantity, records = 1, true
+        local outputLink = gearLink(cape.id)
+        C_TradeSkillUI = {
+            IsTradeSkillLinked = function() return linked end,
+            IsTradeSkillGuild = function() return false end,
+            IsNPCCrafting = function() return false end,
+            GetBaseProfessionInfo = function() return { professionID = 197 } end,
+            IsRecipeInSkillLine = function(id, skill) return id == recipe and skill == 197 end,
+            GetRecipeInfo = function() return { learned = learned, disabled = false, craftable = true } end,
+            GetRecipeSchematic = function()
+                return { outputItemID = cape.id, quantityMin = 1, quantityMax = 1,
+                    reagentSlotSchematics = {
+                        { required = true, quantityRequired = 1, reagents = {{ itemID = cloth }} },
+                        { required = true, quantityRequired = threadQuantity, reagents = {{ itemID = thread }} },
+                    } }
+            end,
+            GetRecipeOutputItemData = function(id)
+                assert(id == recipe)
+                if records then return { itemID = outputID, hyperlink = outputLink } end
+            end,
+        }
+        UnitLevel = function() return level end
+        materialStock[cloth], materialStock[thread] = 1, 1
+        WhatNowCharacter, quests, equipped, carried = nil, {}, nil, nil
+        event = boot()
+        trackPlan()
+        event("TRADE_SKILL_SHOW")
+        assert(hud() ~= "Review craft option")
+        learned = true
+        event("TRADE_SKILL_DATA_SOURCE_CHANGED")
+        assert(hud() == "Review craft option" and currentPlan.current.title == cape.title and not detailsShown())
+        assert(currentPlan.current.fallback and next(currentPlan.reservations) == nil and not WhatNowCharacter.craft)
+        assert(currentPlan.current.reason:find("/whatnow craft 2402 1", 1, true))
+
+        linked = true
+        event("TRADE_SKILL_DATA_SOURCE_CHANGED")
+        assert(hud() ~= "Review craft option")
+        linked, threadQuantity = false, 2
+        event("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() ~= "Review craft option")
+        threadQuantity, outputID = 1, cheap
+        event("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() ~= "Review craft option")
+        outputID, records = cape.id, false
+        event("TRADE_SKILL_DETAILS_UPDATE")
+        assert(hud() ~= "Review craft option")
+        records, outputLink = true, gearLink(cheap)
+        event("TRADE_SKILL_DETAILS_UPDATE")
+        assert(hud() ~= "Review craft option")
+        outputLink, level = gearLink(cape.id), 10
+        event("PLAYER_LEVEL_UP")
+        assert(hud() ~= "Review craft option")
+        level, openSlot = 11, false
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(hud() ~= "Review craft option")
+        openSlot, space = true, 0
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check craft gear" and next(currentPlan.reservations) == nil)
+        space = 2
+        materialStock[thread] = secret
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check craft gear" and next(currentPlan.reservations) == nil)
+        materialStock[thread] = 1
+        SlashCmdList.WHATNOW("keep 2997 1")
+        assert(hud() == "Check craft gear" and next(currentPlan.reservations) == nil)
+        SlashCmdList.WHATNOW("keep 2997 0")
+        assert(hud() == "Review craft option" and next(currentPlan.reservations) == nil)
+        print("PASS crafted equipment uses an own learned recipe, exact current output, empty slot and accessible materials")
+
+        SlashCmdList.WHATNOW("goal gear")
+        SlashCmdList.WHATNOW("gearbudget 60")
+        event("MERCHANT_SHOW")
+        assert(hud() == "Buy equipment" and currentPlan.reservations.cash == 40)
+        assert(currentPlan.next and currentPlan.next.label == "Review craft option" and not detailsShown())
+        SlashCmdList.WHATNOW("gearbudget 39")
+        assert(hud() == "Review craft option" and next(currentPlan.reservations) == nil)
+        SlashCmdList.WHATNOW("craft 2402 1")
+        local selected = assert(WhatNowCharacter.craft)
+        assert(selected.gear and selected.target == 1 and WhatNowCharacter.prefs.goal == "gear")
+        assert(hud() == "Craft equipment" and currentPlan.reservations["bag:2997"] == 1
+            and currentPlan.reservations["bag:2321"] == 1 and not currentPlan.reservations.cash)
+        SlashCmdList.WHATNOW("gearbudget 60")
+        assert(hud() == "Craft equipment" and not currentPlan.reservations.cash)
+        SlashCmdList.WHATNOW("later")
+        assert(hud() == "Buy equipment" and WhatNowCharacter.later[selected.key]
+            and currentPlan.reservations.cash == 40 and not currentPlan.reservations["bag:2997"])
+        SlashCmdList.WHATNOW("restore")
+        assert(hud() == "Craft equipment" and not currentPlan.reservations.cash)
+        carried = gearLink(cheap)
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Review carried gear" and not WhatNowCharacter.progress[selected.key]
+            and not currentPlan.reservations["bag:2997"])
+        carried = nil
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Craft equipment")
+        SlashCmdList.WHATNOW("keep 2997 1")
+        assert(hud() == "Check materials" and not currentPlan.reservations["bag:2997"])
+        SlashCmdList.WHATNOW("keep 2997 0")
+        equipped = gearLink(cheap)
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(hud() == "Check craft gear" and not WhatNowCharacter.progress[selected.key]
+            and not currentPlan.reservations["bag:2997"])
+        equipped = nil
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(hud() == "Craft equipment")
+        print("PASS selected gear craft reserves only accessible materials and excludes a competing purchase for that slot")
+
+        event("TRADE_SKILL_CLOSE")
+        event = boot()
+        trackPlan()
+        assert(hud() == "Check craft gear" and WhatNowCharacter.craft.key == selected.key)
+        assert(not WhatNowCharacter.progress[selected.key] and next(currentPlan.reservations) == nil)
+        carried = gearLink(cape.id, 12)
+        event("BAG_UPDATE_DELAYED")
+        assert(WhatNowCharacter.progress[selected.key].client and hud() == "Review carried gear" and not detailsShown())
+        assert(next(currentPlan.reservations) == nil)
+        event("MERCHANT_SHOW")
+        assert(hud() == "Review carried gear" and not currentPlan.reservations.cash)
+
+        WhatNowCharacter, carried = nil, nil
+        event = boot()
+        event("TRADE_SKILL_SHOW")
+        SlashCmdList.WHATNOW("craft 2402 1")
+        selected = assert(WhatNowCharacter.craft)
+        assert(selected.gear and not WhatNowCharacter.progress[selected.key])
+        equipped = gearLink(cape.id)
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(WhatNowCharacter.progress[selected.key].client and hud() ~= "Review carried gear")
+        print("PASS gear craft resumes after reload and advances only when the output is carried or equipped")
+
+        C_TradeSkillUI, UnitLevel = trade, getLevel
+    end
+
     C_Item, C_Container, C_MerchantFrame = itemAPI, containerAPI, merchantAPI
     Enum.BagIndex, ItemLocation = bagIndices, itemLocation
     GetMerchantNumItems, GetMerchantItemLink, CanAffordMerchantItem = merchantCount, merchantLink, merchantAffordable
@@ -4974,6 +5122,7 @@ if arg[2] then
         observedAt = 1796600000, level = 60, cashIn = 10, cashOut = 0}}
     upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
     upgraded.vendorGearItem = 900501
+    upgraded.craft = { id = 2402, target = 1, key = "stock:100", gear = true }
     upgraded.finish = { kind = "bind", key = "finish:99", anchor = "finish:99:hand-ins",
         first = "quest:900001:1", second = "quest:900002:2", startedAt = 1796600000,
         handInHistory = { build = 71346, mode = 123, quests = { ["quest:900002:2"] = 900002 } } }
@@ -4993,6 +5142,7 @@ if arg[2] then
     assert(restored.felclothSamples[1].level == 60 and restored.felclothSamples[1].observedAt == 1796600000)
     assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
     assert(restored.vendorGearItem == 900501)
+    assert(restored.craft.id == 2402 and restored.craft.gear)
     local _, pendingOnRollback = app.Finish.candidate(restored, {}, nil)
     local expectedPending = app.Finish.hasPair and restored.finish.second or restored.finish.anchor
     assert(pendingOnRollback == expectedPending and not restored.progress[restored.finish.anchor])
@@ -5007,6 +5157,7 @@ if arg[2] then
     assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
     assert(WhatNowCharacter.felclothSamples[1].site == "farm:felcloth:legashi")
     assert(WhatNowCharacter.gearLoot.key == "loot:1" and not WhatNowCharacter.progress["loot:1"])
+    assert(WhatNowCharacter.craft.id == 2402 and WhatNowCharacter.craft.gear)
     local _, pendingOnUpgrade = app.Finish.candidate(WhatNowCharacter, {}, nil)
     assert(pendingOnUpgrade == WhatNowCharacter.finish.second
         and not WhatNowCharacter.progress[WhatNowCharacter.finish.anchor])
