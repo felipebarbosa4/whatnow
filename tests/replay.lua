@@ -111,7 +111,7 @@ local function hud()
     local _, words = phrase:gsub("%S+", "")
     assert(words <= 3 and #strings <= 2)
     assert(not cue.scripts.OnEnter, "Hover must not open a panel")
-    return phrase
+    return phrase, #strings == 2 and strings[1] or nil
 end
 
 local function detailsShown()
@@ -169,6 +169,79 @@ do
     C_Timer, C_QuestLog.GetInfo, C_QuestLog.GetNumQuestLogEntries = timerAPI, getInfo, getCounts
     WhatNowCharacter = nil
     print("PASS event bursts and superseded callbacks keep bounded quest reads and current progress")
+end
+
+do
+    local initialClass, supportedBuild = class, build
+    local initialQuests, initialMessages = quests, messages
+    local initialPosition = C_Map.GetPlayerMapPosition
+    local classes, first, second = app.Pack.classes, quests[1], quests[2]
+    local remaining = {
+        DRUID = true, HUNTER = true, MAGE = true, PALADIN = true, PRIEST = true,
+        ROGUE = true, SHAMAN = true, WARLOCK = true, WARRIOR = true,
+    }
+
+    for _, token in ipairs(classes) do
+        assert(remaining[token], "Unexpected or duplicate Forever class " .. token)
+        remaining[token] = nil
+        class, WhatNowCharacter, quests, messages = token, nil, initialQuests, {}
+        local playerX = 0.1
+        C_Map.GetPlayerMapPosition = function() return { GetXY = function() return playerX, 0.5 end } end
+
+        local event = boot()
+        local phrase, bearing = hud()
+        assert(phrase == "Go to destination" and bearing and bearing:match("^E  ")
+            and not detailsShown() and #messages == 0, token .. " quiet startup and direction")
+        local snapshot = app.Forever.capture(11, WhatNowCharacter.prefs, {})
+        assert(app.Evidence.value(snapshot, "class") == token, token .. " class observation")
+
+        class = secret
+        event("QUEST_LOG_UPDATE")
+        snapshot = app.Forever.capture(12, WhatNowCharacter.prefs, {})
+        assert(app.Evidence.value(snapshot, "class") == nil and hud() == "Go to destination",
+            token .. " unreadable class must retain generic guidance")
+        class = token
+
+        SlashCmdList.WHATNOW("settings")
+        assert(detailsShown(), token .. " chosen settings")
+        SlashCmdList.WHATNOW("")
+        SlashCmdList.WHATNOW("")
+        assert(not detailsShown(), token .. " dismiss details")
+
+        local firstKey = WhatNowCharacter.current
+        playerX = 0.4
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[firstKey], token .. " arrival")
+        quests = { second }
+        event("QUEST_TURNED_IN", first.id, 0, 0)
+        event("QUEST_TURNED_IN", first.id, 0, 0)
+        local secondKey = WhatNowCharacter.current
+        assert(hud() == "Do quest objectives" and firstKey ~= secondKey
+            and WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[secondKey],
+            token .. " confirmed completion and automatic continuation")
+
+        SlashCmdList.WHATNOW("pause")
+        event = boot()
+        assert(hud() == "Paused" and not detailsShown(), token .. " saved pause")
+        SlashCmdList.WHATNOW("pause")
+        assert(hud() == "Do quest objectives" and WhatNowCharacter.current == secondKey
+            and WhatNowCharacter.progress[firstKey].client and not detailsShown(), token .. " resume after reload")
+
+        local save = WhatNowCharacter
+        build = "99999"
+        event = boot()
+        event("QUEST_TURNED_IN", second.id, 0, 0)
+        assert(hud() == "Unsupported client" and not detailsShown() and WhatNowCharacter == save
+            and WhatNowCharacter.current == secondKey and WhatNowCharacter.progress[firstKey].client
+            and not WhatNowCharacter.progress[secondKey],
+            token .. " incompatible build must preserve progress")
+        build = supportedBuild
+    end
+
+    assert(not next(remaining), "The pack must cover all nine Forever classes")
+    class, quests, messages, WhatNowCharacter = initialClass, initialQuests, initialMessages, nil
+    C_Map.GetPlayerMapPosition = initialPosition
+    print("PASS all manifest classes through startup, quest progression, reload, restricted reads and incompatible builds")
 end
 
 local event = boot()
@@ -253,21 +326,10 @@ assert(E.value(fresh, "cash") == nil)
 assert(E.point(90001, -0.3, 0.4) == nil)
 print("PASS three-valued gates, stale revisions and secret values")
 
-for _, token in ipairs(app.Pack.classes) do
-    class = token
-    fresh = app.Forever.capture(11, {})
-    assert(E.value(fresh, "class") == class)
-    assert(#app.Quests.candidates(WhatNowCharacter, fresh) == 1)
-end
-local save = WhatNowCharacter
-build = "99999"
-event = boot()
-assert(hud() == "Unsupported client" and WhatNowCharacter == save)
-build = "71346"
 WhatNowCharacter = { schema = 99, untouched = true }
 event = boot()
 assert(hud() == "Needs check" and WhatNowCharacter.untouched)
-print("PASS generic classes, unsupported build and save preservation")
+print("PASS a future save schema is preserved")
 
 local state = app.State.open(nil)
 fresh = {
