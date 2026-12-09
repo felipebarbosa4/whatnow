@@ -34,7 +34,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Nearby chain offers | `C_GossipInfo.GetAvailableQuests`, character-scoped `C_QuestLog.IsQuestFlaggedCompleted`, and the client's log capacity | The Hyjal mail chain uses exact quest IDs. Only the currently offered step can be suggested for pickup. |
 | Attunement progression | Character quest flags, `IsOnQuest`, `GetQuestsOnMap`, `QUEST_DETAIL`, `GetQuestID`, and `C_Item.GetItemCount` | A named pickup may come from the reviewed quest record. A compass point requires a matching current-map start marker. An acceptance cue requires a current offer and confirmed log space. |
 | Trade progression | Character quest flags and reward events, `GetQuestObjectives`, `C_Reputation.GetFactionDataByID`, and `C_CurrencyInfo.GetCurrencyInfo` | Trade quest and item identities are faction-scoped. Client objective counts, current standing and current Favor are independent reads. Account-wide and restricted fields stay unknown. |
-| Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Bank, reagent bank and account bank are excluded. |
+| Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Only carried bags supply a craft. The current character bank can support a separate retrieval cue. |
 | Profession choice and training | Camelot's Professions Book identifies the primary and First Aid slots. `GetTrainerServiceStepIndex`, service info, skill line, price and trainer events are read while the trainer is open. | Tailoring and First Aid choices match English trainer records. Unknown slots, mismatched or unavailable offers, unknown cash and missing spending capacity keep the step at review. |
 | Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, `GetContainerItemID`, `GetContainerItemLink`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag acquisition uses ordinary capacity. Equipment comparisons use exact item links, current use requirements, and independent worn slot reads. Paired rings and trinkets keep both comparisons separate. |
 | Saved equipment sets | `C_EquipmentSet.CanUseEquipmentSets`, `GetEquipmentSetIDs`, `GetItemIDs` and `EQUIPMENT_SETS_CHANGED` | Readable membership identifies a type of item to retain when comparing a currently equipped slot. The player chooses the exact copy. An explicit keep preference still applies when set evidence is unavailable. |
@@ -546,9 +546,31 @@ spent to acquire ingredients and auction checkout. Item data completion
 can refresh the estimate without changing the cue or cash reservations.
 [Build-pinned item vendor value](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L626)
 
+A requested stock recipe or its verified intermediate can prompt a
+manual ingredient transfer while the character bank is open. The
+adapter reads the active bank type, current use permission, purchased
+character tabs and unlocked matching stacks. A post-hook rechecks
+selection changes and bank, slot and lock events refresh the evidence.
+The player moves up to one stack's worth of the remaining shortage if
+there is a readable free general bag slot. Opening another bank scope
+or losing current evidence withdraws the cue. WhatNow never reserves
+bank stock or sends a storage action. Current carried counts control
+the material reservation, and an open, ready own recipe is still
+required to suggest crafting. A rolling cooldown and a station
+requirement retain their own evidence. Bank observations are never
+saved across reloads.
+[Native bank view and tab selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua#L52) · [Camelot bank](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua#L215) · [Build-pinned bank access, tabs and events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/BankDocumentation.lua) · [Build-pinned stack and available bag data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua)
+
+The ordinary bank view also affects local farming measurements. A
+measurement starts after the displayed bank closes. An observed
+character or account bank opening invalidates an ongoing measurement,
+preserving earlier samples. The measurement path uses the bank view
+and opening event only, without reading stored items.
+[Build-pinned banker interaction types](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PlayerInteractionManagerConstantsDocumentation.lua)
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.47`, game interface 16001, data pack `forever-71346.31`.
+Package `0.1.0-alpha.48`, game interface 16001, data pack `forever-71346.31`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -584,6 +606,8 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-G05 | A current ordinary merchant offer fills a confirmed empty single slot. Equippability, base stats, quote, currency, live affordability, ordinary bag space, reserves and a per-purchase cap gate advice. A distinct carried variant can prompt review after reload. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-A07, WN-A09 | A matching own learned Woolen Cape recipe offers a passive alternative for the empty back slot. Selection reserves only accessible materials and excludes a competing purchase. Wrong output, linked recipes, missing space, protected stock and changed equipment recheck eligibility. Carried and equipped output each advance the request across reload or closed recipe view. |
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-G02, WN-G05, WN-S01, REC-14 | A ready own recipe can be reviewed with a current profession and protected stock. The selected batch and an intermediate batch have separate vendor quotes for only the used quantities. Missing price data stays unknown. Quotes remain in optional details and never become spendable cash or combine with a purchase price. |
+| Packaged Lua 5.1 replay | WN-A02–A04, WN-Q06, WN-S01, WN-S03, REC-11 | The exact open character bank supplies an unlocked stack for a direct or intermediate recipe shortage. Scope, locks, room, reserve, reload and actual bag counts are checked independently. The bank creates no reservation or completion, and rolling cooldown readiness still requires its own observation. |
+| Packaged Lua 5.1 replay | WN-G03, WN-G04, WN-G07 | A native-shaped bank opening or currently visible bank prevents stock transfers from becoming measured farm yield. Earlier samples and later clean measurements keep their original carried-stock results. |
 | Packaged Lua 5.1 replay | WN-G05, WN-T06 | Two individually eligible purchases use one reservation ledger. The combined amount protects the cash floor and unpaid fare. Confirmed payments keep their expense history, and current affordability uses the observed purse. |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-A11, WN-Q07 | Blackstone Ring goal keeps pending after a verified encounter without the item. Wrong instance, encounter and difficulty, reload and a carried or equipped acquisition receipt stay independent. |

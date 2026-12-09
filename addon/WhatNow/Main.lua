@@ -212,6 +212,8 @@ local function dispatch(command, arg, extra)
         elseif command == "farm" and arg == "start" then
             if context.farm then
                 line("A local linen and purse measurement is already running.")
+            elseif app.Bank.isOpen() then
+                line("Close the bank before measuring local stock.")
             else
                 state.prefs.goal = "gold"
                 refresh()
@@ -260,6 +262,7 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
+        app.Bank.capture(snapshot, state, context, schedule)
         app.RaidInfo.capture(state, snapshot, context)
         app.Quests.reconcileHandIns(state, snapshot)
         candidates = app.Quests.candidates(state, snapshot)
@@ -388,6 +391,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             for name in pairs(castEvents) do pcall(events.RegisterEvent, events, name) end
             for name in pairs(app.Auction.events) do pcall(events.RegisterEvent, events, name) end
             for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
+            for name in pairs(app.Bank.events) do pcall(events.RegisterEvent, events, name) end
             app.Forever.observeTaxiSelection(function(slot)
                 if snapshot then
                     local cash = app.Evidence.value(snapshot, "cash")
@@ -412,7 +416,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         context.auction, context.mail = nil, nil
         context = { hearthTiming = context.hearthTiming }
     elseif state then
-        if context.farm and farmComparisonEvents[event] then context.farm.comparisonBlocked = true end
+        if context.farm then
+            if farmComparisonEvents[event] then context.farm.comparisonBlocked = true end
+            if app.Bank.opened(event, value) then context.farm.interrupted = true end
+        end
         local id = app.Forever.eventQuestID(value)
         if id and event == "QUEST_ACCEPTED" then
             context.questDetail = false
@@ -542,6 +549,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)
+        elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value) then
+            return
         elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then
             context.farm.interrupted = true
         end
