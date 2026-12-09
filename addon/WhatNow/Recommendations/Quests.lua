@@ -316,12 +316,44 @@ local function candidate(quest, occurrence, snapshot, state)
     return step
 end
 
-function Quests.decorateCollection(step, snapshot)
+local function collectionOccurrence(state, id)
+    local occurrence = state.accepted[id]
+    if occurrence and not occurrence.removed and not occurrence.rewarded
+        and not occurrence.calendar and not occurrence.weeklyWindow then return occurrence end
+end
+
+function Quests.observeCollection(state, snapshot, context)
+    local observed = snapshot.collectionRequirements
+    if not observed and not context.questCollections then return end
+    local remembered = context.questCollections or {}
+    local visible
+    if next(remembered) and snapshot.questCoverage == "visible log" then
+        visible = {}
+        for _, quest in ipairs(snapshot.quests) do visible[quest.id] = true end
+    end
+    for id, profile in pairs(remembered) do
+        local occurrence = collectionOccurrence(state, id)
+        if not occurrence or occurrence.key ~= profile.key or (visible and not visible[id]) then
+            remembered[id] = nil
+        end
+    end
+    if observed then
+        local occurrence = collectionOccurrence(state, observed.id)
+        if occurrence then
+            remembered[observed.id] = { key = occurrence.key, items = observed.items }
+        end
+    end
+    context.questCollections = next(remembered) and remembered or nil
+end
+
+function Quests.decorateCollection(step, snapshot, remembered)
     if not step or step.phase ~= "objectives" or step.conflict or step.item or step.attunement
         or step.goal == "gear" or not step.quest or byID[step.quest] or step.tradeFollowUp then return end
-    local item = app.Forever.collectionItem(snapshot, step.quest)
+    local observed = remembered and remembered[step.quest]
+    local item = app.Forever.collectionItem(snapshot, step.quest, observed and observed.key == step.key and observed)
     if not item then return end
-    step.item, step.itemName = item.id, item.name
+    step.item, step.itemName, step.itemLink, step.itemTexture = item.id, item.name, item.link, item.texture
+    if item.link then step.evidence = "Client quest log and quest giver" end
     if step.label == "Do quest objectives" then step.label = "Collect quest items" end
     step.reason = step.reason .. "\nQuest progress  " .. item.name .. "  " .. item.count .. "/" .. item.required
 end

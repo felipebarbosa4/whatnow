@@ -309,6 +309,15 @@ Menace, Raptor Thieves and both first A Plague Upon Thee quests. The Empty
 Termite Jar is supplied by the quest and the collection cue uses the termites.
 [Collection issue and sources](https://github.com/felipebarbosa4/whatnow/issues/159)
 
+Other ordinary accepted quests can use exact item links from the visible
+quest giver progress pane. The adapter checks the current quest ID before
+and after reading the required items and respects the native visibility
+flags. The journal must confirm each linked item by name and quantity.
+The link stays scoped to that acceptance in the current world session.
+A new acceptance, hidden requirements or an inconsistent journal prevents
+the old link from giving collection guidance.
+[Native collection issue and sources](https://github.com/felipebarbosa4/whatnow/issues/163)
+
 A confirmed quest occurrence, deliberate stock target or recognized Onyxia
 preparation can anchor the ordinary-flight allowance. A passive cue leaves
 the current ledger in place. Foreground changes carry the allowance until the
@@ -916,6 +925,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |
 | Packaged Lua 5.1 replay | WN-Q03 and WN-S01–S03 | The first missing collection item supplies the icon and tooltip from known identity and matching progress. Equal quantities in a multi-item quest, inconsistent or duplicate rows, supplied items, reload and native turn-in have separate outcomes. |
+| Packaged Lua 5.1 replay | WN-Q03 and WN-S01–S03 | An ordinary quest outside the catalog uses the exact revealed item links. Equal-sized objectives and the item variant remain matched through travel and collection. Hidden rows, a replaced pane, an unrelated accepted quest, reacceptance and reload exercise the scope boundaries. |
 | Packaged Lua 5.1 replay | WN-C02–C03, WN-C07, WN-Q03, WN-S01–S03 | Each manifest class starts with quiet local guidance, opens settings on request and advances after a quest receipt. The replay covers pause and reload, unreadable class reads and preservation of progress on an incompatible client build. |
 | Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
