@@ -851,6 +851,219 @@ do
     print("PASS the native quest item follows the current journal entry through travel, hover, reload and completion")
 end
 
+do
+    local oldSave, oldQuests, oldLog = WhatNowCharacter, quests, C_QuestLog
+    local oldItem, oldRep, oldEnum, oldConstants = C_Item, C_Reputation, Enum, Constants
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldMap, oldPosition, oldFaction, oldLevel = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, UnitFactionGroup, UnitLevel
+    local oldGossip, oldGossipFrame, oldProgress, oldButton = C_GossipInfo, GossipFrame, QuestFrameProgressPanel, QuestFrameCompleteButton
+    local oldGUID, oldID, oldReady = UnitGUID, GetQuestID, IsQuestCompletable
+    local oldNumItems, oldNumCurrencies, oldMoney = GetNumQuestItems, GetNumQuestCurrencies, GetQuestMoneyToGet
+    local oldQuestItem, oldLink, oldComplete = GetQuestItemInfo, GetQuestItemLink, CompleteQuest
+    local introductions = { [8460] = false, [8461] = false, [8464] = false }
+    local batches = { [8466] = true, [8467] = true, [8469] = true }
+    local carried = { [21377] = 2, [21383] = 0 }
+    local map, x, y, faction, level = 1448, 0.51, 0.85, "Alliance", 60
+    local rank, standing, isShared = 3, -3400, false
+    local giver, openID, price, fee, count, itemID, writes = 11554, 8460, 0, 0, 5, 21377, 0
+    local marker, offered, requiredReady, enabled = true, false, true, true
+    quests, WhatNowCharacter = {}, nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
+    Constants = setmetatable({ QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } },
+        { __index = oldConstants or {} })
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return level end
+    C_Reputation = { GetFactionDataByID = function(id)
+        if id == 576 then
+            return { factionID = id, reaction = rank, isAccountWide = isShared, currentStanding = standing,
+                currentReactionThreshold = -6000, nextReactionThreshold = -3000 }
+        end
+    end }
+    C_Item = { GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+        assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+        return carried[id]
+    end }
+    C_QuestLog = setmetatable({}, { __index = oldLog })
+    C_QuestLog.GetInfo = function(index)
+        local info = oldLog.GetInfo(index)
+        info.frequency = 0
+        return info
+    end
+    C_QuestLog.GetNextWaypoint = function() return map, x, y end
+    C_QuestLog.GetQuestsOnMap = function()
+        if marker then
+            return {{ questID = 8460, mapID = 1448, x = 0.51, y = 0.85, isQuestStart = true, inProgress = false,
+                isDaily = false, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false }}
+        end
+    end
+    C_QuestLog.IsRepeatableQuest = function(id)
+        if batches[id] then return true end
+        if introductions[id] ~= nil then return false end
+    end
+    C_QuestLog.IsAccountQuest = function(id)
+        if batches[id] or introductions[id] ~= nil then return false end
+    end
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) return introductions[id] end
+    C_QuestLog.IsQuestDisabledForSession = function(id) if batches[id] then return false end end
+    C_QuestLog.GetRequiredMoney = function(id) return batches[id] and fee or 0 end
+    C_GossipInfo = { GetAvailableQuests = function()
+        if offered then return {{ questID = openID, title = "Observed offer", isIgnored = false }} end
+    end }
+    local function pane()
+        local box = frame("Frame")
+        function box:IsVisible() return self:IsShown() end
+        function box:HookScript(event, handler) self.scripts[event] = handler end
+        box:Hide()
+        return box
+    end
+    GossipFrame, QuestFrameProgressPanel = pane(), pane()
+    QuestFrameCompleteButton = {
+        IsVisible = function() return QuestFrameProgressPanel:IsVisible() end,
+        IsEnabled = function() return enabled end,
+        Click = function() writes = writes + 1 end,
+    }
+    UnitGUID = function(unit)
+        if unit == "npc" then return "Creature-0-0-0-0-" .. giver .. "-000001" end
+    end
+    GetQuestID = function() return openID end
+    IsQuestCompletable = function() return requiredReady end
+    GetNumQuestItems, GetNumQuestCurrencies = function() return 1 end, function() return 0 end
+    GetQuestMoneyToGet = function() return price end
+    GetQuestItemInfo = function() return "Shown item", nil, count end
+    GetQuestItemLink = function() return "item:" .. itemID end
+    CompleteQuest = function() writes = writes + 1 end
+    local update = boot()
+    SlashCmdList.WHATNOW("goal reputation")
+    assert(hud() == "Check quest giver" and not detailsShown(),
+        "Reputation focus should offer the current Timbermaw introduction")
+    local objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    local function samplePlan()
+        local previous = app.Planner.plan
+        local result
+        app.Planner.plan = function(...)
+            result = previous(...)
+            return result
+        end
+        update("UPDATE_FACTION")
+        app.Planner.plan = previous
+        return assert(result)
+    end
+    offered, marker = true, false
+    GossipFrame:Show()
+    update("GOSSIP_SHOW")
+    assert(hud() == "Review quest offer")
+    offered, quests = false, {{ id = 8460, title = "Timbermaw Ally", ready = false }}
+    GossipFrame:Hide()
+    update("QUEST_ACCEPTED", 8460)
+    assert(hud() == "Do quest objectives" and not objective.target.item)
+    quests[1].ready = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest")
+    quests = {}
+    update("QUEST_TURNED_IN", 8460)
+    local receipt = WhatNowCharacter.accepted[8460].key
+    local flightIntent = WhatNowCharacter.flight.intent
+    assert(WhatNowCharacter.progress[receipt].client and hud() == "Collect feathers"
+        and objective.target.item == 21377 and not detailsShown())
+    introductions[8460], introductions[8461] = true, true
+    carried[21377] = 6
+    SlashCmdList.WHATNOW("keep 21377 2")
+    assert(hud() == "Collect feathers", "Protected feathers are unavailable for the batch")
+    carried[21377] = 7
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check turn-in" and samplePlan().current.destination == "Grazle")
+    x, y = 0.69, 0.082
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Go to destination" and samplePlan().current.destination == "Nafien")
+    x, y = 0.51, 0.85
+    openID, offered = 8466, true
+    GossipFrame:Show()
+    update("GOSSIP_SHOW")
+    assert(hud() == "Review turn-in")
+    GossipFrame:Hide()
+    QuestFrameProgressPanel:Show()
+    update("QUEST_PROGRESS")
+    local ready = samplePlan()
+    assert(hud() == "Turn in materials" and ready.reservations["bag:21377"] == 5
+        and objective.target.itemLink == "item:21377")
+    count, itemID = 4, 21383
+    update("QUEST_ITEM_UPDATE")
+    assert(hud() == "Review turn-in" and not samplePlan().reservations["bag:21377"])
+    count, itemID, price = 5, 21377, 1
+    update("QUEST_ITEM_UPDATE")
+    assert(hud() == "Review turn-in")
+    price, enabled = 0, false
+    update("QUEST_ITEM_UPDATE")
+    assert(hud() == "Review turn-in")
+    enabled, giver = true, 15395
+    update("QUEST_ITEM_UPDATE")
+    assert(hud() == "Check quest log", "A different giver cannot confirm this turn-in")
+    giver, carried[21377] = 11554, 6
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check quest items")
+    QuestFrameProgressPanel:Hide()
+    assert(hud() == "Collect feathers")
+
+    -- A native log entry and a separate reward remain the accepted quest authority.
+    quests = {{ id = 8466, title = "Feathers for Grazle", ready = true }}
+    carried[21377], fee = 7, 5
+    update("QUEST_ACCEPTED", 8466)
+    assert(hud() == "Review turn-in" and not samplePlan().reservations["bag:21377"])
+    fee = 0
+    update("QUEST_LOG_UPDATE")
+    local firstBatch = WhatNowCharacter.accepted[8466].key
+    assert(hud() == "Turn in materials" and not WhatNowCharacter.progress[firstBatch])
+    carried[21377], standing, quests = 2, -3350, {}
+    update("QUEST_TURNED_IN", 8466)
+    update("QUEST_TURNED_IN", 8466)
+    assert(WhatNowCharacter.progress[firstBatch].client and hud() == "Collect feathers")
+    update = boot()
+    assert(hud() == "Collect feathers" and not detailsShown())
+    assert(WhatNowCharacter.progress[firstBatch].client)
+    carried[21377] = secret
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check quest log", "An unreadable count cannot be treated as a deficit")
+    carried[21377], quests = 7, {{ id = 8466, title = "Feathers for Grazle", ready = true }}
+    update("QUEST_ACCEPTED", 8466)
+    local secondBatch = WhatNowCharacter.accepted[8466].key
+    assert(secondBatch ~= firstBatch and not WhatNowCharacter.progress[secondBatch] and hud() == "Turn in materials")
+    quests, carried[21377] = {}, 2
+    update("QUEST_TURNED_IN", 8466)
+    assert(WhatNowCharacter.progress[firstBatch].client and WhatNowCharacter.progress[secondBatch].client)
+    assert(WhatNowCharacter.flight.intent == flightIntent, "Local batches do not reopen the flight allowance")
+    rank = 8
+    update("UPDATE_FACTION")
+    assert(hud() == "Check quest log")
+    rank, isShared = 3, true
+    update("UPDATE_FACTION")
+    assert(hud() == "Check quest log")
+    rank, isShared, faction, level = 3, false, "Horde", 49
+    map, x, y, introductions[8464] = 1452, 0.278, 0.345, true
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check quest log")
+    level = 50
+    update("PLAYER_LEVEL_UP")
+    objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(hud() == "Collect beads" and objective.target.item == 21383)
+    carried[21383] = 5
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check turn-in" and samplePlan().current.destination == "Salfa")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Paused" and not objective:IsShown() and writes == 0)
+
+    WhatNowCharacter, quests, C_QuestLog = oldSave, oldQuests, oldLog
+    C_Item, C_Reputation, Enum, Constants = oldItem, oldRep, oldEnum, oldConstants
+    C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, UnitFactionGroup, UnitLevel = oldMap, oldPosition, oldFaction, oldLevel
+    C_GossipInfo, GossipFrame, QuestFrameProgressPanel, QuestFrameCompleteButton = oldGossip, oldGossipFrame, oldProgress, oldButton
+    UnitGUID, GetQuestID, IsQuestCompletable = oldGUID, oldID, oldReady
+    GetNumQuestItems, GetNumQuestCurrencies, GetQuestMoneyToGet = oldNumItems, oldNumCurrencies, oldMoney
+    GetQuestItemInfo, GetQuestItemLink, CompleteQuest = oldQuestItem, oldLink, oldComplete
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS Timbermaw local introductions, both collection supplies, native turn-in gates and repeated progress")
+end
+
 event("QUEST_LOG_UPDATE")
 assert(hud() == "Turn in quest", "Position and log refresh cannot award a quest")
 event("QUEST_TURNED_IN", 900001)

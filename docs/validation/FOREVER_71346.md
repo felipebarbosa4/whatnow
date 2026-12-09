@@ -38,6 +38,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Attunement progression | Character quest flags, `IsOnQuest`, `GetQuestsOnMap`, `QUEST_DETAIL`, `GetQuestID`, and `C_Item.GetItemCount` | A named pickup may come from the reviewed quest record. A compass point requires a matching current-map start marker. An acceptance cue requires a current offer and confirmed log space. |
 | Crescent Key acquisition | `GetInstanceInfo` party map and optional dungeon ID, `UnitGUID`, `UnitIsDeadOrGhost` and `C_Item.GetItemCount` | The shared Dire Maul map prompts a wing check. The East listing or exact current Pusillin target can refine that step. The defeated target prompts a loot check. The key needs a current carried count. |
 | Trade progression | Character quest flags and reward events, `GetQuestObjectives`, `C_Reputation.GetFactionDataByID`, and `C_CurrencyInfo.GetCurrencyInfo` | Trade quest and item identities are faction-scoped. Client objective counts, current standing and current Favor are independent reads. Account-wide and restricted fields stay unknown. |
+| Timbermaw Hold | Character quest flags, repeatability, current faction reaction, carried item counts and matching native progress pane | Felwood and Winterspring only. The three introductions and their five-item batches apply to both factions at covered levels. An observed cap stops new batches. |
 | Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Only carried bags supply a craft. The current character bank can support a separate retrieval cue. |
 | Merchant materials | `C_MerchantFrame.GetItemInfo`, `GetMerchantItemLink`, `GetMerchantItemMaxStack` and `CanAffordMerchantItem` | An open merchant can supply an exact reagent for a stock goal with a verified recipe this session. Complete bundles must fit the current stock, transaction and bag limits. The cap, reserve and unpaid fare constrain the current purchase. [Merchant declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua#L125) · [Native bundle pricing and purchase limits](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L714) · [Item stack declaration](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L626) |
 | Profession choice and training | Camelot's Professions Book identifies the primary and First Aid slots. `GetTrainerServiceStepIndex`, service info, skill line, price and trainer events are read while the trainer is open. | Tailoring and First Aid choices match English trainer records. Unknown slots, mismatched or unavailable offers, unknown cash and missing spending capacity keep the step at review. |
@@ -736,6 +737,28 @@ unavailable, the cue indicates a goal check and details give the
 recovery options. The stored request, completion history and spent
 fare survive rollback and re-upgrade.
 
+## Local Timbermaw reputation
+
+The pack covers Timbermaw Ally, Deadwood of the North and Winterfall
+Activity. Within the current map, WhatNow can point to a qualified
+introductory offer. A matching accepted quest remains under native journal
+progression. The local exchange paths use five Deadwood Headdress Feathers
+at Grazle or Nafien in Felwood and five Winterfall Spirit Beads at Salfa
+in Winterspring. The current character must have confirmed the corresponding
+introduction and a readable eligible repeat. Collection displays a named
+source area and the exact item. A nearby giver can use a sourced local
+bearing. [Forever reputation and route sources](https://www.icy-veins.com/wow-forever/timbermaw-hold-reputation-guide) · [Build-pinned map identities](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346)
+
+A hand-in needs enough carried stock after the player's reserve. The accepted
+journal path requires readiness and zero coin charge for the Timbermaw cue.
+At an open exchange, verify the NPC and quest IDs, current Continue control,
+exact item link and count, and zero required coin and currency. A missing or
+conflicting pane read calls for review. The plan reserves one verified
+batch through the shared resource ledger. Changes in carried items and
+character standing select subsequent guidance. A recorded quest reward
+requires its own confirmation and remains attached to the accepted occurrence.
+[Character reaction data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ReputationInfoDocumentation.lua#L341) · [Native progress pane](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L205)
+
 ## Objective icons and attunement view
 
 The cue reads item art through `C_Item.GetItemIconByID`. Hovering the icon
@@ -839,6 +862,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P02, WN-P06, WN-Q01, WN-Q07–Q09 | Exact raid opening boundary, level and group size, fresh map-scoped personal lockout, independent entry and quest evidence, and the Horde introduction with valid downstream evidence |
 | Packaged Lua 5.1 replay | WN-P06, WN-Q08–Q09, WN-T01, WN-S01, WN-S12 | The three opening raids use current entrance identity in their verified map frames. The checks cover the Blackmaw Hold approach, an absent or conflicting marker, an observed entry, group size, navigation ownership, personal saves and the Onyxia amulet. The deliberate diagnostic reports the exact addon version and entrance availability. |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
+| Packaged Lua 5.1 replay | WN-A03, WN-Q01–Q03, WN-Q09–Q10, WN-S01–S03 | Timbermaw introduction through receipt, both factions and collection items, the two Felwood givers, local proximity, protected stock, exact pane and charge, separate repeat occurrences and the observed standing cap. |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |
 | Packaged Lua 5.1 replay | WN-P05, WN-P07, WN-P10, WN-Q03, WN-T01, WN-T06, WN-S01 | An unpaid same-frame solo quest supplies a single cue during an unresolved cross-map Auto route. A targeted flight check, ready or scheduled return, explicit choices, unreadable inputs and payment commitments retain their gates. A local reward leaves the original objective and flight history intact across reload. |

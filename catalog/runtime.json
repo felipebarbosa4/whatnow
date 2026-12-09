@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.40",
-  "predecessor": "forever-71346.39",
+  "revision": "forever-71346.41",
+  "predecessor": "forever-71346.40",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -11,6 +11,42 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "timbermaw": {
+    "faction": 576,
+    "name": "Timbermaw Hold",
+    "source": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "routeSource": "https://www.icy-veins.com/wow-forever/timbermaw-hold-reputation-guide",
+    "routes": [
+      {
+        "intro": 8460, "introName": "Timbermaw Ally", "introLevel": 45, "id": 8466, "minimumLevel": 45,
+        "item": 21377, "itemName": "Deadwood Headdress Feather", "quantity": 5, "label": "Collect feathers", "sourceArea": "Deadwood furbolgs",
+        "giverID": 11554, "giver": "Grazle", "map": 1448, "x": 0.510, "y": 0.850,
+        "introSource": "https://db.icy-veins.com/wow-forever/quests/8460",
+        "source": "https://db.icy-veins.com/wow-forever/quests/8466",
+        "itemSource": "https://db.icy-veins.com/wow-forever/items/21377",
+        "giverSource": "https://db.icy-veins.com/wow-forever/npcs/11554"
+      },
+      {
+        "intro": 8461, "introName": "Deadwood of the North", "introLevel": 45, "id": 8467, "minimumLevel": 45,
+        "item": 21377, "itemName": "Deadwood Headdress Feather", "quantity": 5, "label": "Collect feathers", "sourceArea": "Deadwood furbolgs",
+        "giverID": 15395, "giver": "Nafien", "map": 1448, "x": 0.648, "y": 0.082,
+        "introSource": "https://db.icy-veins.com/wow-forever/quests/8461",
+        "source": "https://db.icy-veins.com/wow-forever/quests/8467",
+        "itemSource": "https://db.icy-veins.com/wow-forever/items/21377",
+        "giverSource": "https://db.icy-veins.com/wow-forever/npcs/15395"
+      },
+      {
+        "intro": 8464, "introName": "Winterfall Activity", "introLevel": 45, "id": 8469, "minimumLevel": 50,
+        "item": 21383, "itemName": "Winterfall Spirit Beads", "quantity": 5, "label": "Collect beads", "sourceArea": "Winterfall furbolgs",
+        "giverID": 11556, "giver": "Salfa", "map": 1452, "x": 0.278, "y": 0.345,
+        "introSource": "https://db.icy-veins.com/wow-forever/quests/8464",
+        "source": "https://db.icy-veins.com/wow-forever/quests/8469",
+        "itemSource": "https://db.icy-veins.com/wow-forever/items/21383",
+        "giverSource": "https://db.icy-veins.com/wow-forever/npcs/11556"
+      }
+    ]
+  },
   "raidRelease": {
     "opensAt": 1796857200,
     "openingLabel": "December 9 at 23:00 UTC",
@@ -533,6 +569,7 @@
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "nearby ordinary quest start markers for a confirmed empty log and current native offer guidance through acceptance",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
+    "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
     "both-faction Scholomance Skeleton Key paths with counted quest inputs and native coin requirement checks",
     "Crescent Key route from Dire Maul East with matching party-map and creature evidence, and current carried key status",
@@ -566,6 +603,108 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Timbermaw Hold faction identity",
+      "reuse": "Faction identity only. No source records redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ReputationInfoDocumentation.lua#L341",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 character faction identity, reaction, and current and next thresholds",
+      "reuse": "Interface facts only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua#L5",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 maximum standard faction reaction",
+      "reuse": "Interface behavior only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L205",
+      "reviewed": "2026-12-09",
+      "scope": "Forever shared quest progress, required item quantity, coin charge and native continuation",
+      "reuse": "Interface behavior only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Vanilla/QuestFrame.xml#L116",
+      "reviewed": "2026-12-09",
+      "scope": "Forever compatible quest progress panel and Continue control",
+      "reuse": "Interface behavior only."
+    },
+    {
+      "url": "https://www.icy-veins.com/wow-forever/timbermaw-hold-reputation-guide",
+      "reviewed": "2026-12-09",
+      "scope": "Forever collection areas and the introductions to the three covered Timbermaw item turn-ins",
+      "reuse": "Individual applicability facts only. No text, maps, rates or reward estimates redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8460",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Timbermaw introduction quest 8460, eligible level and both-faction applicability",
+      "reuse": "Quest identity and applicability only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8461",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Timbermaw introduction quest 8461, eligible level and both-faction applicability",
+      "reuse": "Quest identity and applicability only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8464",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Timbermaw introduction quest 8464, eligible level and both-faction applicability",
+      "reuse": "Quest identity and applicability only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8466",
+      "reviewed": "2026-12-09",
+      "scope": "Forever repeatable Timbermaw exchange 8466, quest identity, eligibility and required item quantity",
+      "reuse": "Individual interface and quest facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8467",
+      "reviewed": "2026-12-09",
+      "scope": "Forever repeatable Timbermaw exchange 8467, quest identity, eligibility and required item quantity",
+      "reuse": "Individual interface and quest facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8469",
+      "reviewed": "2026-12-09",
+      "scope": "Forever repeatable Timbermaw exchange 8469, quest identity, eligibility and required item quantity",
+      "reuse": "Individual interface and quest facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/11554",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Timbermaw giver 11554 and the covered same-map NPC location",
+      "reuse": "Creature identity and one reported approach point only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/15395",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Timbermaw giver 15395 and the covered same-map NPC location",
+      "reuse": "Creature identity and one reported approach point only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/11556",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Timbermaw giver 11556 and the covered same-map NPC location",
+      "reuse": "Creature identity and one reported approach point only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/21377",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Timbermaw turn-in item 21377 and its outdoor creature family",
+      "reuse": "Item identity and qualitative sources only. No loot rates redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/21383",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Timbermaw turn-in item 21383 and its outdoor creature family",
+      "reuse": "Item identity and qualitative sources only. No loot rates redistributed."
+    },
     {
       "url": "https://foreverdb.net/item/17713-blackstone-ring",
       "reviewed": "2026-12-09",

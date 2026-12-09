@@ -910,6 +910,7 @@ function Quests.candidates(state, snapshot)
     end
     weeklyOffers(candidates, snapshot, state)
     ordinaryPickups(candidates, snapshot, state)
+    app.Reputation.candidates(state, snapshot, candidates, visible)
     local keyTarget = Quests.keyTarget(state.prefs)
     local key = keyTarget and keyCandidate(keyTarget, snapshot)
     if key then candidates[#candidates + 1] = key end

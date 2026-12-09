@@ -50,6 +50,14 @@ in the game to see **Accept quest** when the current offer is ready and
 you have space. After you accept, WhatNow follows the observed quest in
 your journal.
 
+In Felwood or Winterspring, choose **Reputation** to focus on the supported
+Timbermaw introductions and feather or bead exchanges. Once the introduction
+is confirmed, the cue can show which item to collect and where to look.
+Hover over its icon for the game tooltip. When you carry an unprotected batch
+of five, the cue can point you to the giver. **Turn in materials** follows
+current readiness. Check the next batch after the game updates your stock
+and standing.
+
 Hover over an objective icon to see the item's game tooltip or the quest's
 name. If the game lists an item in the tracker for the current ordinary quest,
 the cue can show that exact item while you travel or work on the quest.
@@ -272,7 +280,7 @@ available to spend still comes from the current purse.
 
 | Command | Purpose |
 | --- | --- |
-| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia, the Upper Spire key and the Scholomance key. `reputation` focuses on the trade quests. |
+| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia and supported dungeon keys. `reputation` includes trade quests and the local Timbermaw routes. |
 | `/whatnow key crescent\|clear` | Set or clear a personal Crescent Key goal. |
 | `/whatnow raid barrow\|hyjal\|onyxia\|auto` | Prepare for a chosen raid, check the current personal lockout or clear raid focus. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
@@ -298,7 +306,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.74.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.75.zip
 python3 tests/run_addon.py
 ```
 
