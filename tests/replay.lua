@@ -684,6 +684,176 @@ do
 end
 
 do
+    local getTime, getServer = GetTime, GetServerTime
+    local priorApp, priorFrames, priorEvent, priorSave = app, frames, event, WhatNowCharacter
+    local priorQuests, priorCommand = quests, SlashCmdList.WHATNOW
+    local getLevel, getFaction, getGroup, inRaid = UnitLevel, UnitFactionGroup, GetNumGroupMembers, IsInRaid
+    local getInstanceInfo, inInstance = GetInstanceInfo, IsInInstance
+    local countSaves, getSave, requestSaves = GetNumSavedInstances, GetSavedInstanceInfo, RequestRaidInfo
+    local getCount, timers = C_Item.GetItemCount, C_Timer
+    local completedQuest, accountQuest = C_QuestLog.IsQuestFlaggedCompleted, C_QuestLog.IsAccountQuest
+    local opening = 1796857200
+    local clock, serverTime, level = 100, opening - 1, 58
+    local size, raidGroup, inside, faction = 10, true, nil, "Alliance"
+    local amulets, orders, rows, requests, wake = 0, 0, {}, 0, nil
+    UnitLevel = function() return level end
+    UnitFactionGroup = function() return faction end
+    GetTime = function() return clock end
+    GetServerTime = function() return serverTime end
+    GetNumGroupMembers = function() return size end
+    IsInRaid = function() return raidGroup end
+    IsInInstance = function() return inside ~= nil, inside and "raid" or "none" end
+    GetInstanceInfo = function() return "Synthetic raid", "raid", 1, "", size, 0, false, inside end
+    GetNumSavedInstances = function() return #rows end
+    GetSavedInstanceInfo = function(index)
+        local row = rows[index]
+        return "Synthetic saved raid", 12345, row.reset, 1, row.locked, false,
+            0, true, size, "", row.total, row.completed, false, row.map
+    end
+    RequestRaidInfo = function() requests = requests + 1 end
+    C_Item.GetItemCount = function(id, includeBank)
+        if id == 16309 then assert(includeBank == false) return amulets end
+        if id == 12563 then return orders end
+        return 0
+    end
+    C_QuestLog.IsAccountQuest = function() return false end
+    C_QuestLog.IsQuestFlaggedCompleted = function() return false end
+    C_Timer = {
+        NewTimer = function(delay, callback)
+            wake = { at = clock + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+            return wake
+        end,
+    }
+    local function detailContains(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.parent and object.parent:IsShown()
+                and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+    end
+    WhatNowCharacter = nil
+    quests = {{ id = 900206, title = "Synthetic local goal", map = 90001, ready = true }}
+    event = boot()
+    assert(app.Pack.raidRelease.opensAt == opening)
+    assert(hud() == "Turn in quest" and requests == 0)
+    serverTime = opening
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and requests == 0, "The raid opening cannot displace unrelated work")
+    local ordinary = WhatNowCharacter.accepted[900206].key
+    serverTime = opening - 1
+    SlashCmdList.WHATNOW("raid barrow")
+    assert(hud() == "Prepare for raid" and not wake and requests == 0)
+    level, serverTime = 60, secret
+    event("PLAYER_LEVEL_UP")
+    assert(hud() == "Check raid opening" and requests == 0)
+    serverTime = opening - 1
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Prepare for raid" and wake.at == 101 and not detailsShown())
+    clock, serverTime = 101, opening
+    wake.callback()
+    assert(hud() == "Check raid access" and requests == 1, "The opening timer rechecks the native clock")
+    SlashCmdList.WHATNOW("")
+    assert(detailContains("Your current saved-instance state could not be confirmed."))
+    SlashCmdList.WHATNOW("")
+    print("PASS first-raid level and official opening gates preserve unrelated quest work")
+
+    rows = { { map = 249, locked = true, reset = 100, total = 1, completed = 1 } }
+    event("UPDATE_INSTANCE_INFO")
+    assert(hud() == "Check raid access" and requests == 1)
+    SlashCmdList.WHATNOW("")
+    assert(detailContains("no active personal save for this raid"))
+    SlashCmdList.WHATNOW("")
+    rows[2] = { map = secret, locked = true, reset = 100, total = 8, completed = 1 }
+    event("UPDATE_INSTANCE_INFO")
+    SlashCmdList.WHATNOW("")
+    assert(detailContains("state could not be confirmed") and not detailContains("no active personal save"))
+    SlashCmdList.WHATNOW("")
+    rows[2] = { map = 3052, locked = true, reset = 5, total = 8, completed = 2 }
+    event("UPDATE_INSTANCE_INFO")
+    assert(hud() == "Review lockout" and wake.at == 106)
+    SlashCmdList.WHATNOW("")
+    assert(detailContains("2 of 8 encounters completed"))
+    SlashCmdList.WHATNOW("")
+    assert(not WhatNowCharacter.progress[ordinary] and not WhatNowCharacter.progress["raid:barrow"])
+    clock = 106
+    wake.callback()
+    assert(hud() == "Check raid access" and requests == 2)
+    event("QUEST_LOG_UPDATE")
+    assert(requests == 2, "An expired observation asks for a fresh response once")
+    SlashCmdList.WHATNOW("")
+    assert(detailContains("state could not be confirmed") and not detailContains("no active personal save"))
+    SlashCmdList.WHATNOW("")
+    rows = {}
+    event("UPDATE_INSTANCE_INFO")
+    assert(wake.at == 226 and hud() == "Check raid access")
+    clock = 226
+    wake.callback()
+    assert(requests == 3 and hud() == "Check raid access" and not WhatNowCharacter.progress[ordinary])
+    print("PASS fresh map-scoped raid lockouts, restricted rows, expiry and bounded refresh")
+
+    rows = { { map = 2981, locked = true, reset = 200, total = 13, completed = 8 } }
+    event("UPDATE_INSTANCE_INFO")
+    SlashCmdList.WHATNOW("raid hyjal")
+    assert(hud() == "Review lockout" and not detailsShown())
+    size = 21
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Check raid size")
+    size, raidGroup, rows = 0, false, {}
+    event("UPDATE_INSTANCE_INFO")
+    assert(hud() == "Form raid group")
+    inside = 3052
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Form raid group", "A different raid cannot confirm entry")
+    inside = 2981
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Review encounters")
+    inside = nil
+    SlashCmdList.WHATNOW("raid onyxia")
+    assert(hud() == "Check quest pickup" and WhatNowCharacter.current == "pickup:4182")
+    faction = "Horde"
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest pickup" and WhatNowCharacter.current == "pickup:98325")
+    orders = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Read quest item" and WhatNowCharacter.current == "pickup:4903"
+        and not WhatNowCharacter.accepted[98325])
+    orders = 0
+    quests[2] = { id = 4903, title = "Synthetic accepted dungeon quest", map = 90001, ready = false }
+    event("QUEST_ACCEPTED", 4903)
+    assert(WhatNowCharacter.current == WhatNowCharacter.accepted[4903].key and not WhatNowCharacter.accepted[98325])
+    quests[2] = nil
+    event("QUEST_REMOVED", 4903)
+    quests[2] = { id = 98325, title = "Synthetic Horde introduction", map = 90001, ready = true }
+    event("QUEST_ACCEPTED", 98325)
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == WhatNowCharacter.accepted[98325].key)
+    local introduction = WhatNowCharacter.accepted[98325].key
+    quests[2] = nil
+    event("QUEST_TURNED_IN", 98325, 0, 0)
+    assert(hud() == "Check quest pickup" and WhatNowCharacter.current == "pickup:4903"
+        and WhatNowCharacter.progress[introduction].client)
+    amulets, size, raidGroup = 1, 40, true
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check raid access" and WhatNowCharacter.progress["quest-chain:onyxia-horde"].client)
+    amulets = 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check inventory" and WhatNowCharacter.progress["quest-chain:onyxia-horde"].client)
+    event("PLAYER_LEAVING_WORLD")
+    event = boot()
+    assert(hud() == "Check inventory")
+    SlashCmdList.WHATNOW("raid auto")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.prefs.raid and not WhatNowCharacter.progress[ordinary])
+    print("PASS alternate raid scope, native entry, group size and Horde and Alliance Onyxia prerequisites")
+
+    GetTime, GetServerTime = getTime, getServer
+    UnitLevel, UnitFactionGroup, GetNumGroupMembers, IsInRaid = getLevel, getFaction, getGroup, inRaid
+    GetInstanceInfo, IsInInstance = getInstanceInfo, inInstance
+    GetNumSavedInstances, GetSavedInstanceInfo, RequestRaidInfo = countSaves, getSave, requestSaves
+    C_Item.GetItemCount, C_Timer = getCount, timers
+    C_QuestLog.IsQuestFlaggedCompleted, C_QuestLog.IsAccountQuest = completedQuest, accountQuest
+    app, frames, event, WhatNowCharacter = priorApp, priorFrames, priorEvent, priorSave
+    quests, SlashCmdList.WHATNOW = priorQuests, priorCommand
+end
+
+do
     local group, configAvailable = 1, true
     C_SpecializationInfo = {
         GetActiveSpecGroup = function() return group end,

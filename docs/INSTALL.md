@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.32.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.33.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -88,6 +88,13 @@ current offer or accepted quest can put the chain in Auto. Check Vaelan's
 gemstones and forging supplies in the details, and confirm your group for
 each objective. The addon tracks the carried ring once acquired.
 
+Use `/whatnow raid barrow`, `/whatnow raid hyjal` or `/whatnow raid onyxia`
+to prepare for one of the first raids. Details distinguish the announced
+opening, your character's current saved-instance list and checks you need
+to make with your group. For Onyxia, follow your faction's attunement if
+you need the Drakefire Amulet. The Horde introduction starts with Blood
+and Thunder in Kargath. Use `/whatnow raid auto` to clear raid focus.
+
 After You're Hired!, Horde characters can check Special Deliveries with
 Dokimi at the Crossroads trade camp. The addon matches the current quest
 conversation on an English client and follows the game's writ counter after
@@ -116,6 +123,7 @@ available to spend still comes from the current purse.
 | Command | Purpose |
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia and the Upper Spire key. `reputation` focuses on the trade quests. |
+| `/whatnow raid barrow\|hyjal\|onyxia\|auto` | Prepare for a chosen raid, check the current personal lockout or clear raid focus. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
 | `/whatnow group ready\|access\|solo` | Confirm group readiness, confirm readiness and access for the displayed locked entrance, or clear the confirmation. A new weekly occurrence, roster, loadout or role calls for new confirmation. |
 | `/whatnow role auto\|tank\|healer\|damage` | Set the role you intend to bring. Auto leaves the role open. |
@@ -138,7 +146,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.32.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.33.zip
 python3 tests/run_addon.py
 ```
 

@@ -14,7 +14,7 @@ end
 local refresh, schedule
 local cooldownCheck
 
-local function watchCooldown(at)
+local function watchRecheck(at)
     if cooldownCheck then
         if cooldownCheck.at == at then return end
         cooldownCheck.timer:Cancel()
@@ -95,6 +95,12 @@ local function dispatch(command, arg, extra)
             or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold") then
             state.prefs.goal = arg ~= "auto" and arg or nil
             if app.Finish.completed(state) then state.finish = nil end
+        elseif command == "raid" then
+            if app.Raids.select(state, arg) then
+                if app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Use /whatnow raid barrow, hyjal, onyxia or auto.")
+            end
         elseif command == "group" and step and step.quest
             and (arg == "ready" or (arg == "access" and step.entranceTarget))
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
@@ -222,7 +228,10 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
+        app.RaidInfo.capture(state, snapshot, context)
         candidates = app.Quests.candidates(state, snapshot)
+        local raid = app.Raids.candidate(state, snapshot)
+        if raid then candidates[#candidates + 1] = raid end
         local E = app.Evidence
         local position, bind = E.value(snapshot, "position"), E.value(snapshot, "bind")
         if bindEvent then
@@ -264,7 +273,8 @@ refresh = function()
         app.Forever.captureFlightApproach(snapshot, plan.current.point)
     end
     app.Routes.guidance(state, plan, snapshot, home)
-    watchCooldown(plan.hearthRecheckAt or (plan.current and plan.current.recipeRecheckAt))
+    local current = plan.current
+    watchRecheck(plan.hearthRecheckAt or (current and (current.recipeRecheckAt or current.raidRecheckAt)))
     view.render(plan, state)
 end
 
@@ -315,6 +325,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
             "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
             "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
+            "UPDATE_INSTANCE_INFO",
             "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
             "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
             "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
@@ -351,7 +362,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_LEAVING_WORLD" then
         inWorld = false
         scheduled = false
-        watchCooldown(nil)
+        watchRecheck(nil)
         context.auction, context.mail = nil, nil
         context = { hearthTiming = context.hearthTiming }
     elseif state then
@@ -389,6 +400,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if context.farm then context.farm.interrupted = true end
         elseif event == "HEARTHSTONE_BOUND" then
             bindEvent = true
+        elseif event == "UPDATE_INSTANCE_INFO" then
+            if not inWorld or not app.Raids.target(state) then return end
+            app.RaidInfo.observe(context)
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true
             context.questDetail = false

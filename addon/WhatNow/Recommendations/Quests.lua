@@ -393,6 +393,10 @@ end
 local function progressionCandidates(candidates, chain, state, snapshot, visible)
     local intent = chainIntent(chain)
     local goal = chainGoal(chain)
+    local raid = app.Raids.target(state)
+    if raid and raid.accessItem and raid.accessItem == chain.rewardItem and snapshot.raidInstance ~= raid.map then
+        goal = "raids"
+    end
     local focused = state.prefs.goal == goal
     local carried = chain.rewardItem and snapshot.chainItems[chain.rewardItem]
     if carried and carried > 0 then
@@ -408,7 +412,7 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
         if followUp == "guiding" then return end
         if focused and chain.rewardItem then
             candidates[#candidates + 1] = {
-                key = "item:" .. chain.rewardItem, goal = "unlocks", title = chain.title,
+                key = "item:" .. chain.rewardItem, goal = goal, title = chain.title,
                 destination = chain.rewardName, label = "Check inventory", priority = 0,
                 reason = "Your earlier preparation is recorded. Check that you carry the " .. chain.rewardName .. ".",
                 evidence = "Character quest history and current carried item coverage", phase = "verify",
@@ -428,6 +432,15 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
     end
     for index, stage in ipairs(chain.stages) do
         local complete = stageComplete(stage, history)
+        if complete ~= true and stage.acceptNextStarter then
+            local nextQuest = chain.stages[index + 1].quests[1]
+            local starter = snapshot.chainItems[nextQuest.startItem]
+            -- Evidence of access to the next quest does not create a receipt for the introduction.
+            if visible[nextQuest.id] or active[nextQuest.id] == true or history[nextQuest.id] == true
+                or (starter and starter > 0) then
+                complete = true
+            end
+        end
         if complete ~= true then
             local competing, added, accepted = false, false, false
             for _, quest in ipairs(stage.quests) do
@@ -448,6 +461,7 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
                     if history[quest.id] == false and active[quest.id] == false
                         and (focused or observed or not (chain.reputation or chain.requiresPickupEvidence)) then
                         local step = nextPickup(chain, quest, snapshot)
+                        step.goal = goal
                         if chain.reputation then tradeDetails(step, snapshot) end
                         if stage.any then
                             if not alternate or step.priority > alternate.priority then alternate = step end
