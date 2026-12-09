@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.34",
-  "predecessor": "forever-71346.33",
+  "revision": "forever-71346.35",
+  "predecessor": "forever-71346.34",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -74,37 +74,44 @@
       "toMap": 1454, "toNode": "Orgrimmar, Durotar",
       "source": "https://metabot.gg/en/wow-forever/zones/the-barrens"}
   ],
+  "transportMapSource": "https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346",
   "transportRoutes": [
     {"mode": "boat", "faction": "Neutral", "path": 241,
       "fromMap": 1413, "fromStop": "Ratchet docks", "fromPathNode": 5047,
+      "fromPoint": {"x": 0.638, "y": 0.388, "assignment": 46723},
       "toMap": 1434, "toStop": "Booty Bay docks", "toPathNode": 5065,
       "fromFlightNodes": {"Alliance": 80, "Horde": 80},
       "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "source": "https://foreverwowmap.com/transport/"},
     {"mode": "boat", "faction": "Neutral", "path": 241,
       "fromMap": 1434, "fromStop": "Booty Bay docks", "fromPathNode": 5065,
+      "fromPoint": {"x": 0.257, "y": 0.731, "assignment": 46744},
       "toMap": 1413, "toStop": "Ratchet docks", "toPathNode": 5047,
       "fromFlightNodes": {"Alliance": 19, "Horde": 18},
       "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "source": "https://foreverwowmap.com/transport/"},
     {"mode": "boat", "faction": "Alliance", "path": 292,
       "fromMap": 1437, "fromStop": "Menethil Harbor", "fromPathNode": 6492,
+      "fromPoint": {"x": 0.047, "y": 0.638, "assignment": 46747},
       "toMap": 1445, "toStop": "Theramore docks", "toPathNode": 6505,
       "fromFlightNodes": {"Alliance": 7},
       "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "source": "https://foreverwowmap.com/transport/"},
     {"mode": "boat", "faction": "Alliance", "path": 292,
       "fromMap": 1445, "fromStop": "Theramore docks", "fromPathNode": 6505,
+      "fromPoint": {"x": 0.717, "y": 0.567, "assignment": 46755},
       "toMap": 1437, "toStop": "Menethil Harbor", "toPathNode": 6492,
       "fromFlightNodes": {"Alliance": 32},
       "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "source": "https://foreverwowmap.com/transport/"},
     {"mode": "zeppelin", "faction": "Horde", "path": 302,
       "fromMap": 1411, "fromStop": "Durotar zeppelin tower", "fromPathNode": 6747,
+      "fromPoint": {"x": 0.510, "y": 0.139, "assignment": 46721},
       "toMap": 1420, "toStop": "Tirisfal zeppelin tower", "toPathNode": 6768,
       "source": "https://foreverwowmap.com/transport/"},
     {"mode": "zeppelin", "faction": "Horde", "path": 302,
       "fromMap": 1420, "fromStop": "Tirisfal zeppelin tower", "fromPathNode": 6768,
+      "fromPoint": {"x": 0.606, "y": 0.589, "assignment": 46730},
       "toMap": 1411, "toStop": "Durotar zeppelin tower", "toPathNode": 6747,
       "source": "https://foreverwowmap.com/transport/"}
   ],
@@ -409,7 +416,7 @@
     ]
   },
   "coverage": [
-    "boat and zeppelin boarding checks in six directions with named stops and unknown service timing",
+    "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
@@ -619,8 +626,14 @@
     {
       "url": "https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 transport path 241 nodes 5047 and 5065, path 292 nodes 6492 and 6505, and path 302 nodes 6747 and 6768",
-      "reuse": "Client path and stop identifiers and continent facts. No copied geometry or timing claims."
+      "scope": "Forever 71346 stationary endpoints for transport path 241 nodes 5047 and 5065, path 292 nodes 6492 and 6505, and path 302 nodes 6747 and 6768",
+      "reuse": "Client path, stop and continent facts and six derived boarding-area points. Route geometry and service timing are omitted."
+    },
+    {
+      "url": "https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 zone rectangles for the six exact path stops. Assignment IDs 46723, 46744, 46747, 46755, 46721 and 46730.",
+      "reuse": "Map identities and six derived normalized boarding-area references. Client map assets and source tables are omitted."
     },
     {
       "url": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",

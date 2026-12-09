@@ -3868,13 +3868,17 @@ do
     local getItemCount, getCooldown, isUsable = C_Item.GetItemCount, C_Item.GetItemCooldown, C_Item.IsUsableItem
     local taxiMap, timer = C_TaxiMap, C_Timer
     local side, map, x, instanced, hearthReady = "Alliance", 1413, 0.4, false, false
+    local y, readable = 0.5, true
     local zones = {
         [1411] = "Durotar", [1413] = "The Barrens", [1420] = "Tirisfal Glades",
         [1434] = "Stranglethorn Vale", [1437] = "Wetlands", [1445] = "Dustwallow Marsh",
     }
     C_Timer, C_TaxiMap = nil, nil
     C_Map.GetBestMapForUnit = function() return map end
-    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
+    C_Map.GetPlayerMapPosition = function()
+        if readable then return { GetXY = function() return x, y end } end
+        return secret
+    end
     C_Map.GetMapInfo = function(id) return { name = zones[id] or "Synthetic off-course map" } end
     UnitFactionGroup = function() return side end
     IsInInstance = function() return instanced end
@@ -3903,22 +3907,29 @@ do
         return WhatNowCharacter.current
     end
     for _, leg in ipairs({
-        {1413, 1434, "Alliance", "Check boat", "Ratchet docks", "Booty Bay docks"},
-        {1434, 1413, "Horde", "Check boat", "Booty Bay docks", "Ratchet docks"},
-        {1437, 1445, "Alliance", "Check boat", "Menethil Harbor", "Theramore docks"},
-        {1445, 1437, "Alliance", "Check boat", "Theramore docks", "Menethil Harbor"},
-        {1411, 1420, "Horde", "Check zeppelin", "Durotar zeppelin tower", "Tirisfal zeppelin tower"},
-        {1420, 1411, "Horde", "Check zeppelin", "Tirisfal zeppelin tower", "Durotar zeppelin tower"},
+        {1413, 1434, "Alliance", "Check boat", "Ratchet docks", "Booty Bay docks", 0.638, 0.388},
+        {1434, 1413, "Horde", "Check boat", "Booty Bay docks", "Ratchet docks", 0.257, 0.731},
+        {1437, 1445, "Alliance", "Check boat", "Menethil Harbor", "Theramore docks", 0.047, 0.638},
+        {1445, 1437, "Alliance", "Check boat", "Theramore docks", "Menethil Harbor", 0.717, 0.567},
+        {1411, 1420, "Horde", "Check zeppelin", "Durotar zeppelin tower", "Tirisfal zeppelin tower", 0.510, 0.139},
+        {1420, 1411, "Horde", "Check zeppelin", "Tirisfal zeppelin tower", "Durotar zeppelin tower", 0.606, 0.589},
     }) do
-        local fromMap, toMap, faction, cue, fromStop, toStop = unpack(leg)
+        local fromMap, toMap, faction, cue, fromStop, toStop, dockX, dockY = unpack(leg)
+        x, y = dockX - 0.04, dockY
         local key = prepare(fromMap, toMap, faction)
-        assert(hud() == cue and destination() == fromStop and not detailsShown())
+        assert(hud() == cue and destination() == "E  " .. fromStop and not detailsShown(),
+            "A readable same-zone position should point toward the boarding area")
         SlashCmdList.WHATNOW("")
         assert(detailsHave(toStop) and detailsHave("Boarding availability, wait and travel time are unknown"))
+        assert(detailsHave("straight-line bearing"))
         SlashCmdList.WHATNOW("")
+        x = dockX - 0.01
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == cue and destination() == fromStop)
         assert(WhatNowCharacter.current == key and not WhatNowCharacter.progress[key])
         assert(not WhatNowCharacter.flight.reservation and WhatNowCharacter.flight.totalSpent == 0)
     end
+    x, y = 0.4, 0.5
     prepare(1413, 1434, "Horde")
     assert(hud() == "Check boat")
     prepare(1434, 1413, "Alliance")
@@ -3936,7 +3947,28 @@ do
     prepare(1413, 1434, "Alliance")
     assert(hud() == "Check route")
     instanced = false
-    print("PASS six directed mainland crossings, both-faction boat access and wrong-scope withholding")
+    print("PASS six mainland boarding bearings, nearby names, both-faction boat access and wrong-scope withholding")
+
+    do
+        local ticker
+        C_Timer = { NewTicker = function(_, sample)
+            ticker = { sample = sample, Cancel = function(self) self.cancelled = true end }
+            return ticker
+        end }
+        x, y = 0.5, 0.388
+        local key = prepare(1413, 1434, "Horde")
+        assert(hud() == "Check boat" and destination() == "E  Ratchet docks")
+        event("PLAYER_STARTED_MOVING")
+        x = 0.75
+        ticker.sample()
+        assert(hud() == "Check boat" and destination() == "W  Ratchet docks")
+        readable = false
+        ticker.sample()
+        assert(hud() == "Check boat" and destination() == "Ratchet docks" and ticker.cancelled)
+        assert(WhatNowCharacter.current == key and not WhatNowCharacter.progress[key])
+        readable, x, y, C_Timer = true, 0.4, 0.5, nil
+    end
+    print("PASS boarding bearing follows movement and falls back to the named stop without progress")
 
     local key = prepare(1413, 1434, "Alliance")
     local saved = WhatNowCharacter
@@ -4091,7 +4123,7 @@ do
         depart()
         map, x, onTaxi = departure, 0.55, false
         event("PLAYER_CONTROL_GAINED")
-        assert(hud() == "Check boat" and destination() == "Menethil Harbor")
+        assert(hud() == "Check boat" and destination() == "W  Menethil Harbor")
         assert(WhatNowCharacter.flight.lastArrival == "expected destination"
             and WhatNowCharacter.flight.intent == key and WhatNowCharacter.flight.spent == 62)
         event = boot()

@@ -93,18 +93,30 @@ The live reachable slot and fare within the active allowance remain required.
 The three verified mainland services support a named boarding check for both
 directions. Current origin and quest destination must match their exact UI
 map IDs, and faction must be readable. A supported available return or
-offered flight still takes priority. The planner uses the stop as a place to
-check. It keeps local access, current vessel, wait and whole-trip time
-unknown and draws no dock waypoint. Ordinary map observations restore local
-guidance after crossing. A quest receipt still governs reward progression.
+offered flight still takes priority. With readable same-zone position and
+map dimensions, the cue gives a straight-line bearing to the boarding area.
+Within 30 yards of the reference or when position is unavailable in the
+confirmed zone, it shows the name alone. The planner keeps walkable access,
+current vessel, wait and whole-trip time unknown. Ordinary map observations
+restore local guidance after crossing. A quest receipt still governs reward
+progression.
 
-| Service | UI maps | Path and stop records | Faction |
-| --- | --- | --- | --- |
-| Ratchet and Booty Bay | 1413 and 1434 | 241, 5047 and 5065 | Both |
-| Menethil Harbor and Theramore | 1437 and 1445 | 292, 6492 and 6505 | Alliance |
-| Durotar and Tirisfal towers | 1411 and 1420 | 302, 6747 and 6768 | Horde |
+| Departure | Zone UI map | Path / stop | Map assignment | Zone percentage x, y | Faction |
+| --- | --- | --- | --- | --- | --- |
+| Ratchet | 1413 | 241 / 5047 | 46723 | 63.8, 38.8 | Both |
+| Booty Bay | 1434 | 241 / 5065 | 46744 | 25.7, 73.1 | Both |
+| Menethil Harbor | 1437 | 292 / 6492 | 46747 | 4.7, 63.8 | Alliance |
+| Theramore | 1445 | 292 / 6505 | 46755 | 71.7, 56.7 | Alliance |
+| Durotar tower | 1411 | 302 / 6747 | 46721 | 51.0, 13.9 | Horde |
+| Tirisfal tower | 1420 | 302 / 6768 | 46730 | 60.6, 58.9 | Horde |
 
-[Build-pinned UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [Build-pinned path records](https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346) · [Directed boarding places](https://foreverwowmap.com/transport/) · [Forever route cross-check](https://gryphonatlas.com/forever/map)
+The six stops match the continent of the corresponding zone assignment,
+each with full-zone UI bounds. For these rectangles, normalize x with
+`(Region_4 - Loc_1) / (Region_4 - Region_1)` and y with
+`(Region_3 - Loc_0) / (Region_3 - Region_0)`. Rounded to one decimal place
+as percentages, all six match the published boarding references. The
+conversion supports a reference for the area around each station.
+[Build-pinned UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [Build-pinned path records](https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346) · [Build-pinned map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346) · [Directed boarding places](https://foreverwowmap.com/transport/)
 
 The current plan can guide a first flight into a covered ferry departure
 from another map. A reachable normal offer must match the terminal node,
@@ -701,7 +713,7 @@ disabled.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.65`, game interface 16001, data pack `forever-71346.34`.
+Package `0.1.0-alpha.66`, game interface 16001, data pack `forever-71346.35`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -759,7 +771,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G08, WN-S03 | Both faction pairs compare repeated Linen Cloth runs from exact maps and subzones. The replay exercises purse tradeoffs, smaller samples, legacy scope, stale or wrong-mode records, a group, a trade, a pin, a travel cap and history preservation after reload and rollback. |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
-| Packaged Lua 5.1 replay | WN-T02–T03, WN-T11, WN-T15 | Six exact cross-map boat and zeppelin checks, faction and current scope, unknown timing, actual arrival, and no inferred boarding or reward |
+| Packaged Lua 5.1 replay | WN-T01–T03, WN-T11, WN-T15, WN-S01 | Six exact cross-map boat and zeppelin checks, same-zone bearings while moving, named stops within range or after losing position, faction and current scope, unknown timing, actual arrival, and independent quest receipts |
 | Packaged Lua 5.1 replay | WN-T01, WN-T03, WN-T05–T09, WN-T11, WN-T15–T16 | Current normal flights into four ferry departures use exact terminal and faction matches, observed landing frames, current fare and the same goal allowance. A ready solo bind return can reach a covered crossing. Changed offers, a conflicting landing, group or return constraints and an explicit time cap recheck the choice. Port and quest arrival, the onward service check and the quest reward remain distinct. |
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |
 | Packaged Lua 5.1 replay | WN-T13 | Hearthstone and Astral Recall use current separate cooldown observations. A ready option grants no forecast for the other ability. |

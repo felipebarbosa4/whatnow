@@ -105,10 +105,12 @@ actual position to confirm the finish. Time to complete the activity
 stays unknown.
 
 When a current objective requires crossing between the covered zones, the
-cue can name the dock or tower. Both factions can check the Ratchet–Booty Bay
-boat. Alliance can check Menethil–Theramore, and Horde can check the Durotar
-and Tirisfal zeppelin. Confirm the vessel at the stop. Details identify the
-other end of the line and show that wait and travel time are unknown.
+cue can give a straight-line bearing to the dock or tower from the departure
+zone. Close to the boarding area it shows the name alone. Both factions can
+check the Ratchet–Booty Bay boat. Alliance can check Menethil–Theramore, and
+Horde can check the Durotar and Tirisfal zeppelin. Confirm the vessel at the
+stop. Details identify the other end of the line and show that wait and
+travel time are unknown.
 
 When an untimed solo Auto route needs confirmation, the cue can show a
 quest from your log in the current map. Details identify the quest waiting
@@ -258,7 +260,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.65.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.66.zip
 python3 tests/run_addon.py
 ```
 
