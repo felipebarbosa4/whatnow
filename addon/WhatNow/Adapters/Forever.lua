@@ -153,11 +153,11 @@ local function mapFlightNodes(map, faction)
     return nodes
 end
 
-local function matchingFlightNode(nodes, label)
-    local shortName = label:match("^([^,]+),")
+local function matchingFlightNode(nodes, label, id)
+    local shortName = label and label:match("^([^,]+),")
     local match
     for _, node in ipairs(nodes) do
-        if node.name == label or node.name == shortName then
+        if (id and node.id == id) or (label and (node.name == label or node.name == shortName)) then
             if match then return end
             match = node
         end
@@ -189,6 +189,22 @@ local function observedFlightNodes(snapshot, map, faction)
     return snapshot.flightNodes[map]
 end
 
+local function scopeCrossingLandings(snapshot, position, goal, faction)
+    local taxi = snapshot.taxi
+    if not taxi or not taxi.origin then return end
+    for _, route in ipairs(app.Routes.transportsTo(goal.map, faction)) do
+        local id = route.fromFlightNodes and route.fromFlightNodes[faction]
+        if id and position.map ~= route.fromMap then
+            for _, offer in ipairs(taxi.nodes) do
+                if offer.id == id and offer.state == "reachable" and offer.slot and not offer.point then
+                    local node = matchingFlightNode(observedFlightNodes(snapshot, route.fromMap, faction), nil, id)
+                    if node and node.undiscovered == false then offer.point = node.point end
+                end
+            end
+        end
+    end
+end
+
 function Forever.flightConnection(snapshot, from, to)
     local faction = E.value(snapshot, "faction")
     local corridor = flightCorridor(from.map, to.map, faction)
@@ -204,7 +220,10 @@ function Forever.captureFlightApproach(snapshot, goal)
     local faction = E.value(snapshot, "faction")
     if not goal or not position or goal.map == position.map or not faction then return end
     local corridor = flightCorridor(position.map, goal.map, faction)
-    if snapshot.taxiOpen and not corridor then return end
+    if snapshot.taxiOpen then
+        scopeCrossingLandings(snapshot, position, goal, faction)
+        if not corridor then return end
+    end
     local nodes = observedFlightNodes(snapshot, position.map, faction)
     if corridor then
         local origin = matchingFlightNode(nodes, corridor.fromNode)

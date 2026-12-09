@@ -113,12 +113,93 @@ local function flightVerification(step, position, snapshot)
     end
 end
 
-local function transportOption(position, goal, faction)
-    if not position or (faction ~= "Alliance" and faction ~= "Horde") then return end
+function Routes.transportsTo(map, faction)
+    local routes = {}
+    if faction ~= "Alliance" and faction ~= "Horde" then return routes end
     for _, route in ipairs(app.Pack.transportRoutes) do
-        if route.fromMap == position.map and route.toMap == goal.map
-            and (route.faction == "Neutral" or route.faction == faction) then return route end
+        if route.toMap == map and (route.faction == "Neutral" or route.faction == faction) then
+            routes[#routes + 1] = route
+        end
     end
+    return routes
+end
+
+local function crossingFrom(routes, point)
+    if not point then return end
+    for _, route in ipairs(routes) do
+        if route.fromMap == point.map then return route end
+    end
+end
+
+local function taxiToCrossing(snapshot, routes, faction, budget, prefs, protected)
+    local taxi = snapshot.taxi
+    if not taxi or not taxi.origin then return end
+    local cash = E.value(snapshot, "cash")
+    local picked, connection
+    for _, route in ipairs(routes) do
+        local id = route.fromFlightNodes and route.fromFlightNodes[faction]
+        if id then
+            for _, node in ipairs(taxi.nodes) do
+                if node.id == id and node.state == "reachable" and E.integer(node.slot) and node.slot > 0
+                    and node.point and node.point.map == route.fromMap and Routes.distance(node.point, node.point) == 0
+                    and app.Budget.canReserve(budget, prefs, node.fare, cash, protected)
+                    and (not picked or node.fare < picked.fare or (node.fare == picked.fare and node.id < picked.id)) then
+                    picked, connection = node, route
+                end
+            end
+        end
+    end
+    return picked, connection
+end
+
+local function reserveTaxi(budget, taxi)
+    budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
+end
+
+local function crossingDetails(route)
+    return "Check the " .. route.mode .. " to " .. route.toStop
+        .. ". Boarding availability, wait and travel time are unknown."
+end
+
+local function transportFallback(state, plan, snapshot, home, returnLabel, protected)
+    local step, prefs = plan.current, state.prefs
+    local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
+    local routes = Routes.transportsTo(step.point.map, faction)
+    local localCrossing = crossingFrom(routes, position)
+    if localCrossing then
+        step.label, step.destination = localCrossing.mode == "boat" and "Check boat" or "Check zeppelin", localCrossing.fromStop
+        step.reason = crossingDetails(localCrossing) .. "\n\n" .. step.reason
+        return
+    end
+    if position and position.map ~= step.point.map and not prefs.sessionSeconds then
+        local taxi, route = taxiToCrossing(snapshot, routes, faction, state.flight, prefs, protected)
+        if taxi then
+            reserveTaxi(state.flight, taxi)
+            step.label, step.destination = "Take flight", taxi.name
+            step.reason = "This current flight goes to the departure zone and fits the fare allowance. Continue at "
+                .. route.fromStop .. ". " .. crossingDetails(route) .. "\n\n" .. step.reason
+            return
+        end
+        local boundCrossing
+        if home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, home.point) == 0
+            and not (prefs.saveHearth or plan.reserveHearth) and E.value(snapshot, "groupSize") == 0 then
+            boundCrossing = crossingFrom(routes, home.point)
+        end
+        if boundCrossing and returnLabel then
+            step.label, step.destination = returnLabel, home.bind
+            step.reason = "Your confirmed bind is in the departure zone. Continue at " .. boundCrossing.fromStop .. ". "
+                .. crossingDetails(boundCrossing) .. "\n\n" .. step.reason
+            return
+        end
+        local hearth = boundCrossing and E.value(snapshot, "hearth")
+        if hearth and hearth.recheckAt then
+            plan.hearthRecheckAt = hearth.recheckAt
+            flightVerification(step, position, snapshot)
+            step.reason = step.reason .. "\nYour bind is in the departure zone. The game must confirm when Hearthstone is ready."
+            return
+        end
+    end
+    flightVerification(step, position, snapshot)
 end
 
 local function travelSeconds(estimate, distance)
@@ -258,16 +339,9 @@ function Routes.guidance(state, plan, snapshot, home)
                 plan.finishNote = plan.finishNote .. " Hearthstone is expected to be ready after the flight."
             end
         end
-        budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
+        reserveTaxi(budget, taxi)
     else
-        local transport = transportOption(position, step.point, E.value(snapshot, "faction"))
-        if transport then
-            step.label, step.destination = transport.mode == "boat" and "Check boat" or "Check zeppelin", transport.fromStop
-            step.reason = "Check the " .. transport.mode .. " to " .. transport.toStop
-                .. ". Boarding availability, wait and travel time are unknown.\n\n" .. step.reason
-        else
-            flightVerification(step, position, snapshot)
-        end
+        transportFallback(state, plan, snapshot, home, returnLabel, protected)
     end
     if flightEstimate or hearthEstimate then
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
