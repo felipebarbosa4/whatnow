@@ -301,7 +301,7 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     local atHomeGoal = home and home.bind == E.value(snapshot, "bind")
         and Routes.distance(home.point, step.point)
-    local cap, unknownLimit = app.Finish.travelCap(state, snapshot)
+    local cap, unknownLimit = app.State.sessionRemaining(state, snapshot.serverTime)
     local possibleReturn = returnLabel and atHomeGoal and position and not prefs.saveHearth
     local flightEstimate = taxi and app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, taxi.id)
     local hearthEstimate = possibleReturn and (not plan.reserveHearth or plan.itinerary)
@@ -339,6 +339,10 @@ function Routes.guidance(state, plan, snapshot, home)
     local route = not (unknownLimit or lacksReturnTime or returnMissesLimit) and Routes.find(edges, "here", "goal", {
         cash = cash, saveHearth = prefs.saveHearth, seconds = cap,
     })
+    if plan.sessionRecheckAt and route and route.seconds then
+        local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
+        if required > 1 then plan.sessionRecheckAt = plan.sessionRecheckAt - required + 1 end
+    end
     local unconfirmed
     if route and route.edges[1].mode == "hearth" then
         step.label, step.destination = returnLabel, home.bind
@@ -381,14 +385,8 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     if returnMissesLimit then
         step.reason = step.reason .. "\nThe measured Hearthstone return and its cooldown exceed your travel limit."
-        if flightSeconds and flightSeconds <= cap and E.finite(plan.returnRecheckAt) then
-            plan.hearthRecheckAt = plan.returnRecheckAt - cap
-        end
     end
-    if unknownLimit then
-        step.reason = step.reason .. "\nThe remaining time for the chosen finish could not be confirmed."
-    end
-    local waitingForReturn = (not cap and not returnLabel) or (step.finish and cap and not route)
+    local waitingForReturn = (not prefs.sessionSeconds and not returnLabel) or (step.finish and not route)
     if position and atHomeGoal and waitingForReturn and not (prefs.saveHearth or plan.reserveHearth)
         and hearth and hearth.recheckAt then
         plan.hearthRecheckAt = hearth.recheckAt

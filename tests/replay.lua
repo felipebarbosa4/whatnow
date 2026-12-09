@@ -450,6 +450,22 @@ do
     SlashCmdList.WHATNOW("settings")
     assert(panel:IsShown() and flight:GetText() == "120" and saved.prefs.flightBudget == 120)
     tab("Travel")
+    local readServer, now = GetServerTime, 1800000000
+    GetServerTime = function() return now end
+    local minutes = assert(control("session"))
+    assert(minutes:GetText() == "Auto")
+    minutes:SetText("30")
+    minutes.scripts.OnEnterPressed(minutes)
+    assert(saved.prefs.sessionSeconds == 1800 and saved.playWindow and saved.playWindow.start == now,
+        "The minutes field must start a confirmed play window")
+    now = now + 120
+    event("PLAYER_MONEY")
+    minutes.scripts.OnEnterPressed(minutes)
+    assert(saved.playWindow.start == now, "Starting the same length opens a new play window")
+    minutes:SetText("Auto")
+    minutes.scripts.OnEnterPressed(minutes)
+    GetServerTime = readServer
+    assert(not saved.prefs.sessionSeconds and not saved.playWindow and ledger.spent == 4)
     SlashCmdList.WHATNOW("pause")
     choose("resume", "off")
     choose("resume", "on")
@@ -3957,10 +3973,24 @@ do
 
     event = boot()
     openAtOrigin()
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+        "Reload does not restore time already used by the observed flight")
+    SlashCmdList.WHATNOW("session 2")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == fare and not detailsShown())
     SlashCmdList.WHATNOW("")
     assert(detailHas("2 recent matching flights took 72–84 seconds") and detailHas("Time beyond the landing is unknown"))
     SlashCmdList.WHATNOW("")
+    local timerAPI, cutoff = C_Timer, nil
+    C_Timer = { NewTimer = function(delay, callback)
+        cutoff = { at = clock + delay, callback = callback, Cancel = function() end }
+        return cutoff
+    end }
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(cutoff and cutoff.at == clock + 37, "An open flight offer must be rechecked before the session ends")
+    clock = cutoff.at
+    cutoff.callback()
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    C_Timer = timerAPI
     SlashCmdList.WHATNOW("session 1")
     assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("session 2")
@@ -3972,6 +4002,7 @@ do
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check route", "The sample was taken in a different mode")
     mode, epoch = 123, epoch + 7 * 86400
+    SlashCmdList.WHATNOW("session 2")
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check route", "Stale flights cannot establish a time budget")
     epoch = epoch - 7 * 86400
@@ -3982,7 +4013,7 @@ do
     crossing.build = 71346
     crossing.facts.faction = app.Evidence.observed(wrongFaction, "fixture", crossing.revision)
     assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, liveOrigin, listedLanding))
-    event("TAXI_NODE_STATUS_CHANGED")
+    SlashCmdList.WHATNOW("session auto")
     assert(hud() == "Take flight")
     print("PASS observed directed taxi timing, manual flights, recent range, reload and time decisions")
 
@@ -4031,10 +4062,11 @@ do
     event("ZONE_CHANGED_NEW_AREA")
     SlashCmdList.WHATNOW("bind")
     SlashCmdList.WHATNOW("session auto")
-    local function hearthOrigin()
+    local function hearthOrigin(renew)
         clock = clock + 3700
         playerMap, playerX = corridor.fromMap, 0.4
         event("ZONE_CHANGED_NEW_AREA")
+        if renew then SlashCmdList.WHATNOW("session 2") end
         assert(hud() == "Use Hearthstone")
     end
     local function hearthStarted(id, spellID)
@@ -4119,7 +4151,7 @@ do
     hearthSucceeded("overlapping usable observation", spell)
     hearthLanded(80, corridor.toMap)
     assert(#WhatNowCharacter.hearthSamples == 3)
-    hearthOrigin()
+    hearthOrigin(true)
     event("TAXIMAP_OPENED")
     assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
         "Overlapping timing ranges preserve the free option")
@@ -4137,7 +4169,7 @@ do
     assert(hud() ~= "Use Hearthstone")
     mode = 123
     epoch = epoch + 7 * 86400
-    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("session 2")
     assert(hud() ~= "Use Hearthstone")
 
     local outboundSamples = WhatNowCharacter.flightSamples
@@ -4192,14 +4224,15 @@ do
         end,
     }
     event("BAG_UPDATE_COOLDOWN")
-    assert(hud() == "Check route" and due.at == clock + 15, "A remaining wait can still exceed the combined limit")
-    local withdrawn = due
+    assert(hud() == "Check route" and due.at == clock + 180, "The combined wait misses the confirmed play window")
+    local windowEnd = due
     event("TAXIMAP_CLOSED")
-    assert(withdrawn.cancelled)
     event("TAXIMAP_OPENED")
-    assert(hud() == "Check route" and due ~= withdrawn and due.at == clock + 15)
+    assert(hud() == "Check route" and due == windowEnd and not windowEnd.cancelled)
     clock = clock + 15
-    due.callback()
+    event("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Check route", "The play window shrinks while the cooldown ticks")
+    SlashCmdList.WHATNOW("session 3")
     assert(hud() == "Take flight")
     SlashCmdList.WHATNOW("")
     assert(detailHas("Allow about 180 seconds") and not detailHas("expected to be ready after the flight"))
@@ -4319,6 +4352,7 @@ do
     assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("finish here")
     markedBind = WhatNowCharacter.finish.key
+    SlashCmdList.WHATNOW("session 3")
     assert(hud() == "Take flight" and WhatNowCharacter.finish.anchor == markedGoal)
     depart(fare)
     land(81, corridor.toMap, 0.65)
@@ -5207,6 +5241,99 @@ do
         event("QUEST_ACCEPTED", first.id)
         assert(WhatNowCharacter.accepted[first.id].key ~= ordinary.key and hud() == "Turn in quest")
         print("PASS a fresh acceptance can establish a changed calendar while older unscoped rewards remain intact")
+    end
+
+    do
+        local clock, timerAPI, itemName, objectives = GetTime, C_Timer, C_Item.GetItemNameByID, C_QuestLog.GetQuestObjectives
+        local level = UnitLevel
+        UnitLevel = function() return 60 end
+        local uptime, wake = 400, nil
+        GetTime = function() return uptime end
+        C_Timer = { NewTimer = function(delay, callback)
+            wake = { at = uptime + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+            return wake
+        end }
+        local definition = app.Pack.weeklyDungeons.quests[1]
+        local weekly = { id = definition.id, title = "Synthetic dungeon weekly", frequency = 2, x = first.x, ready = false }
+        known[weekly.id] = weekly
+        C_Item.GetItemNameByID = function(id) return "Synthetic requirement " .. id end
+        C_QuestLog.GetQuestObjectives = function(id)
+            if id ~= weekly.id then return objectives(id) end
+            local rows = {}
+            for _, target in ipairs(definition.targets) do
+                rows[#rows + 1] = { type = "item", text = C_Item.GetItemNameByID(target.item) .. ": 0/1",
+                    numFulfilled = 0, numRequired = 1, finished = false }
+            end
+            return rows
+        end
+        local function detailContains(phrase)
+            for _, object in ipairs(frames) do
+                if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then return true end
+            end
+        end
+
+        epoch, map, x = 1800900000, app.Pack.weeklyDungeons.handInMap, first.x
+        weekStart, nextWeek, dailyBoundary = epoch - 604000, epoch + 20, epoch + 45
+        first.frequency, second.frequency, second.x = 1, 0, first.x
+        quests, WhatNowCharacter = { weekly }, nil
+        event = boot()
+        assert(hud() == "Prepare dungeon" and not WhatNowCharacter.prefs.goal and not detailsShown(),
+            "Expected open-ended Auto dungeon preparation, got " .. hud())
+        local weeklyKey = WhatNowCharacter.current
+        WhatNowCharacter.flight.spent, WhatNowCharacter.flight.totalSpent = 17, 27
+        SlashCmdList.WHATNOW("session 1")
+        assert(hud() == "Check dungeon time" and WhatNowCharacter.current == weeklyKey)
+        quests = { weekly, first, second }
+        event("QUEST_LOG_UPDATE")
+        local dailyKey = WhatNowCharacter.accepted[first.id].key
+        assert(hud() == "Turn in quest" and WhatNowCharacter.current == dailyKey and not detailsShown())
+        SlashCmdList.WHATNOW("details")
+        assert(detailContains("daily window resets in 45 sec") and detailContains("1 min remaining"))
+        SlashCmdList.WHATNOW("details")
+
+        weekly.ready = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and WhatNowCharacter.current == weeklyKey)
+        SlashCmdList.WHATNOW("details")
+        assert(detailContains("weekly window resets in 20 sec"))
+        SlashCmdList.WHATNOW("details")
+        local nextReset = nextWeek
+        nextWeek = nil
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.current == dailyKey, "An unknown weekly deadline cannot displace a confirmed one")
+        SlashCmdList.WHATNOW("pin")
+        nextWeek = nextReset
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.current == dailyKey, "A ready pinned hand-in remains the player's choice")
+        SlashCmdList.WHATNOW("later")
+        assert(WhatNowCharacter.current == weeklyKey and WhatNowCharacter.later[dailyKey])
+        quests = { first, second }
+        event("QUEST_TURNED_IN", weekly.id, 0, 22)
+        assert(WhatNowCharacter.progress[weeklyKey].cashAward == 22 and not WhatNowCharacter.progress[dailyKey])
+        assert(WhatNowCharacter.flight.totalSpent == 27 and not detailsShown())
+
+        epoch, uptime = epoch + 29, uptime + 29
+        event = boot()
+        assert(wake.at == 460 and hud() == "Turn in quest")
+        SlashCmdList.WHATNOW("details")
+        assert(detailContains("31 sec remaining"))
+        epoch = epoch - 1
+        event("QUEST_LOG_UPDATE")
+        assert(detailContains("remaining play time is unavailable") and not detailContains("31 sec remaining"))
+        epoch = epoch + 1
+        event("QUEST_LOG_UPDATE")
+        epoch, uptime = epoch + 31, wake.at
+        wake.callback()
+        assert(hud() == "Session time elapsed" and not WhatNowCharacter.progress[WhatNowCharacter.accepted[second.id].key])
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("session 1")
+        assert(hud() == "Turn in quest" and wake.at == uptime + 60 and WhatNowCharacter.later[dailyKey])
+        SlashCmdList.WHATNOW("session auto")
+        assert(not WhatNowCharacter.playWindow and wake.cancelled and WhatNowCharacter.flight.totalSpent == 27)
+        print("PASS Auto play windows prefer eligible nearby resets, preserve choices and expire through reload")
+
+        GetTime, C_Timer, C_Item.GetItemNameByID, C_QuestLog.GetQuestObjectives = clock, timerAPI, itemName, objectives
+        UnitLevel = level
     end
 
     cash = priorCash

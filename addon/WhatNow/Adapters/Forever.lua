@@ -423,8 +423,9 @@ local function calendarPeriod(kind, build, mode, clock)
         if read(GetServerTime) ~= now or not week or week > now then return period end
         if not E.integer(remaining) or remaining > margin then period.boundary, period.observedAt = week, now end
     end
-    if E.finite(clock) and E.integer(remaining) and remaining > 0 then
-        period.recheckAt = clock + remaining + margin + 1
+    if E.integer(remaining) and remaining > 0 then
+        if period.observedAt and remaining > margin then period.resetIn = remaining end
+        if E.finite(clock) then period.recheckAt = clock + remaining + margin + 1 end
     end
     return period
 end
@@ -655,6 +656,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit)
             local weekly = app.Quests.weeklyDungeon[id]
             local window = weekly and frequency and recurs == frequency and week or nil
             local calendar = not weekly and calendarKind(recurs, daily, frequency)
+            if window then calendar = "weekly" end
             if calendar and not periods[calendar] then
                 periods[calendar] = calendarPeriod(calendar, snapshot.build, E.value(snapshot, "gameMode"),
                     snapshot.observedAt)
@@ -699,7 +701,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit)
                 groupSize = field(info, "suggestedGroup", "number"),
                 elite = read(api.IsEliteQuest, id),
                 ordinaryFrequency = E.integer(ordinary) and recurs == ordinary or nil,
-                calendar = calendar and periods[calendar] or nil,
+                calendar = not weekly and calendar and periods[calendar] or nil,
+                weeklyDeadline = window and periods.weekly or nil,
                 weeklyWindow = window,
                 weeklyObjectives = currentObjectives,
                 weeklyKeyCount = weeklyKeyCount,
@@ -1148,7 +1151,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
     if context.taxi or context.flightTiming or context.hearthTiming or context.hearthHistory or context.finishTiming
-        or context.farm or prefs.goal == "raids" or prefs.goal == "gold" then
+        or context.farm or prefs.sessionSeconds or prefs.goal == "raids" or prefs.goal == "gold" then
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end
     end

@@ -9,7 +9,7 @@ local goalChoices = {
     { "Gear", "gear" }, { "Gold", "gold" },
 }
 local goalHelp = {
-    auto = "Choose a useful next step from your current progress and the options the game confirms.",
+    auto = "WhatNow chooses useful progress from your character and the time you have. Picking a goal is optional.",
     quests = "Follow eligible quests and turn-ins confirmed by the journal or quest giver.",
     unlocks = "Work toward keys and attunements. Details shows the access granted and the current requirements.",
     dungeons = "Prepare supported dungeon objectives and confirm access with your group.",
@@ -132,7 +132,7 @@ function Settings.create(parent, dispatch, makeButton)
             field.dirty = false
             edit:ClearFocus()
             page.error:SetText("")
-            if value ~= inputValue(field, field.saved) then
+            if command == "session" or value ~= inputValue(field, field.saved) then
                 dispatch(command, value)
             else
                 edit:SetText(field.saved)
@@ -154,7 +154,7 @@ function Settings.create(parent, dispatch, makeButton)
             local nextField = page.fields[(index - 1 + direction) % #page.fields + 1]
             nextField.edit:SetFocus()
         end)
-        field.apply = makeButton(page.frame, "Apply", 46, apply)
+        field.apply = makeButton(page.frame, command == "session" and "Start" or "Apply", 46, apply)
         field.apply:SetPoint("TOPRIGHT", 0, -offset + 1)
         page.fields[#page.fields + 1] = field
     end
@@ -187,9 +187,10 @@ function Settings.create(parent, dispatch, makeButton)
         nil, availableForGroup)
     choices(travel, "Session finish", "finish",
         { { "Use bind", "bind" }, { "Finish here", "here" }, { "Clear finish", "auto" } })
-    numberField(travel, "Session (minutes)", "session", "sessionSeconds", "Auto", 1, 600, 60)
-    line(travel, "Session minutes checks travel and return plans. Pick a finish location to include the trip back.", 43,
-        "GameFontHighlightSmall")
+    numberField(travel, "Play time (minutes)", "session", "sessionSeconds", "Auto", 1, 600, 60)
+    local sessionDescription = line(travel, "", 35, "GameFontHighlightSmall")
+    line(travel, "Start counts down through reloads. Enter Auto for open-ended planning. Choose a finish to include the trip back.",
+        43, "GameFontHighlightSmall")
     travel.error = line(travel, "", 29, "GameFontHighlightSmall")
 
     local spending = controls.Spending
@@ -244,6 +245,8 @@ function Settings.create(parent, dispatch, makeButton)
         if page == goals then
             local focus = state and state.prefs.goal or "auto"
             goalDescription:SetText(goalHelp[focus])
+        elseif page == travel then
+            sessionDescription:SetText(plan.sessionNote or "Open-ended planning.")
         end
         for _, group in ipairs(page.groups) do
             local active, current = selectedGroup(group, state)

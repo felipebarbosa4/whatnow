@@ -63,6 +63,7 @@ function Raids.candidate(state, snapshot)
         end
     else
         step.label = "Check raid access"
+        step.sessionWork = "raid"
         step.raidRecheckAt = snapshot.raidSaveRecheckAt
         explain("The announced opening time has passed. Confirm entry with your group.")
         local size = E.value(snapshot, "groupSize")

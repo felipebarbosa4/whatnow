@@ -23,6 +23,45 @@ function State.togglePause(state)
     if loginHold == state then loginHold = nil end
 end
 
+local function serverClock(value)
+    return E.integer(value) and value > 0
+end
+
+local function sessionWindow(state)
+    local window = state.playWindow
+    if type(window) == "table" and window.seconds == state.prefs.sessionSeconds then return window end
+end
+
+function State.setSessionTime(state, seconds, now)
+    state.prefs.sessionSeconds = seconds
+    local start = serverClock(now) and now or nil
+    state.playWindow = seconds and { seconds = seconds, start = start, latest = start } or nil
+end
+
+function State.observeSessionTime(state, now, legacyStart)
+    local seconds = state.prefs.sessionSeconds
+    if not seconds or not serverClock(now) then return end
+    local window = sessionWindow(state)
+    if not window then
+        local start = serverClock(legacyStart) and legacyStart <= now and legacyStart or now
+        state.playWindow = { seconds = seconds, start = start, latest = now }
+    elseif not serverClock(window.start) then
+        window.start, window.latest = now, now
+    elseif not serverClock(window.latest) or now > window.latest then
+        window.latest = now
+    end
+end
+
+function State.sessionRemaining(state, now)
+    local window = sessionWindow(state)
+    if not state.prefs.sessionSeconds then return end
+    if not window or not serverClock(window.start) or not serverClock(window.latest)
+        or window.latest < window.start then return nil, true end
+    if window.latest - window.start >= window.seconds then return 0 end
+    if not serverClock(now) or now < window.latest then return nil, true end
+    return math.max(0, window.seconds - (now - window.start))
+end
+
 local function count(value)
     return value == nil or E.integer(value)
 end
