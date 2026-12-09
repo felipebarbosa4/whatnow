@@ -2,7 +2,7 @@
 
 An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
 
-Auto starts from the character's verified options. Optional controls set a play window, choose PvE or PvP scope, or pursue an item. A ready nearby recurring hand-in can gain priority before a confirmed reset. Details shows the reason or a covered acquisition path, such as the Seal of Ascension route to Beaststalker's Tunic. The build evidence describes covered quest, travel, gear, profession and gold behavior and the outstanding client checks.
+Auto starts from the character's verified options. Below level 60, mapped solo quests with readable XP can advance leveling. The HUD shows an arrow for the current mapped leg. Optional controls set a play window, choose PvE or PvP scope, or pursue an item. A ready nearby recurring hand-in can gain priority before a confirmed reset. Open Details to see the reason or a covered acquisition path, such as the Seal of Ascension route to Beaststalker's Tunic. See the build evidence for covered behavior and outstanding client checks.
 
 Download a candidate for WoW: Forever 1.60.1 build 71346 and check its current coverage before installing. [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [Installation](docs/INSTALL.md) · [Build evidence](docs/validation/FOREVER_71346.md)
 

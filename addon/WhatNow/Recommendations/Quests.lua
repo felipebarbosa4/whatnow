@@ -215,6 +215,11 @@ local function candidate(quest, occurrence, snapshot, state)
         and (not occurrence.calendar or snapshot.groupOccurrence == occurrence.key)
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
     local location = quest.location
+    local collectionItem
+    if not entry and not weeklyQuest then
+        local reviewed, item = app.Forever.collectionRoute(snapshot, quest)
+        location, collectionItem = reviewed or location, item
+    end
     local requiredItem, requiredName
     local labelCount = trade and authored.startItem and (snapshot.chainItems or {})[authored.startItem]
     if weeklyQuest then
@@ -325,10 +330,12 @@ local function candidate(quest, occurrence, snapshot, state)
     local step = {
         key = occurrence.key, quest = quest.id, goal = weeklyQuest and "dungeons" or "quests", title = quest.title,
         destination = location and location.name, point = location and location.point,
+        road = location and location.road, collectionItem = collectionItem,
         item = location and location.item, itemName = location and location.itemName,
         attunement = location and location.attunement,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
-        evidence = "Client quest log", phase = phase, manual = not conflict and not fallback, conflict = conflict,
+        evidence = location and (location.reviewed or location.road) and "Client quest log and reviewed Forever route"
+            or "Client quest log", phase = phase, manual = not conflict and not fallback, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow,
         entranceTarget = location and location.entranceTarget,
@@ -338,6 +345,7 @@ local function candidate(quest, occurrence, snapshot, state)
         shareable = quest.shareable and not conflict,
         soloQuest = solo and questAction,
         questCheck = not conflict and (ordinaryCheck or groupCheck),
+        experience = quest.experience,
     }
     if questAction then
         app.Gear.decorateQuest(step, quest, snapshot, state.prefs)
@@ -393,7 +401,8 @@ function Quests.decorateCollection(step, snapshot, remembered)
     if not step or step.phase ~= "objectives" or step.conflict or step.item or step.attunement
         or step.goal == "gear" or not step.quest or byID[step.quest] or step.tradeFollowUp then return end
     local observed = remembered and remembered[step.quest]
-    local item = app.Forever.collectionItem(snapshot, step.quest, observed and observed.key == step.key and observed)
+    local item = step.collectionItem
+        or app.Forever.collectionItem(snapshot, step.quest, observed and observed.key == step.key and observed)
     if not item then return end
     step.item, step.itemName, step.itemLink, step.itemTexture = item.id, item.name, item.link, item.texture
     if item.link then step.evidence = "Client quest log and quest giver" end
