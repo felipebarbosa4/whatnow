@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.21.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.22.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -42,9 +42,12 @@ quest, craft or affordable vendor option takes priority. The cue updates when
 the bag is actually in your inventory and still adds general bag space.
 
 Dungeon focus supports the four In Demand quests. Check the offer with Pix
-Xizzix, then use `/whatnow group ready` with your current group to see the
-next dungeon whose item the quest log still needs. Details list the relevant
-encounters. The game confirms turn-in separately.
+Xizzix to see the next dungeon whose item the quest log still needs. Confirm
+readiness with `/whatnow group ready`. For Upper Blackrock Spire, Scholomance
+and Dire Maul North or West, the planner checks your character's carried key.
+If the cue asks you to check entry, use `/whatnow group access` after your group
+confirms who can open that entrance. Details list the encounters and current
+entry requirement. The game confirms turn-in separately.
 
 After You're Hired!, Horde characters can check Special Deliveries with
 Dokimi at the Crossroads trade camp. The addon matches the current quest
@@ -62,7 +65,7 @@ the current listing price and any readable vendor value in details.
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` prioritizes Onyxia preparation. `reputation` focuses on the trade quests. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
-| `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. A new weekly occurrence, roster change, active-loadout change or intended-role change calls for new confirmation. |
+| `/whatnow group ready\|access\|solo` | Confirm group readiness, confirm readiness and access for the displayed locked entrance, or clear the confirmation. A new weekly occurrence, roster, loadout or role calls for new confirmation. |
 | `/whatnow role auto\|tank\|healer\|damage` | Set the role you intend to bring. Auto leaves the role open. |
 | `/whatnow owner auto\|whatnow\|other` | Choose where navigation belongs. Auto yields to a readable active game waypoint. |
 | `/whatnow bind`, `/whatnow hearth save\|auto` | Confirm your bind position while standing at it, or reserve your return to that bind. The bind location is session-scoped. Shamans can use a ready, learned Astral Recall when appropriate. |
@@ -81,7 +84,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.21.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.22.zip
 python3 tests/run_addon.py
 ```
 

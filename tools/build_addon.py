@@ -159,6 +159,7 @@ def compile_pack(interface):
             or any(not isinstance(weekly[key], str) or not weekly[key].strip() for key in ("giver", "destination"))):
         raise ValueError("Weekly dungeon guidance needs a sourced quest giver, destination and level scope.")
     weekly_items = set()
+    weekly_dungeons = set()
     for quest in weekly["quests"]:
         quest_id = quest["id"]
         if (type(quest_id) is not int or quest_id <= 0 or quest_id in seen
@@ -171,6 +172,18 @@ def compile_pack(interface):
                     or any(not isinstance(target[key], str) or not target[key].strip() for key in ("dungeon", "boss"))):
                 raise ValueError(f"Invalid or duplicate weekly dungeon target for quest {quest_id}.")
             weekly_items.add(item)
+            weekly_dungeons.add(target["dungeon"])
+    entrance_items, covered_entrances = set(), set()
+    for entrance in weekly["entrances"]:
+        item, dungeons = entrance["item"], entrance["dungeons"]
+        if (type(item) is not int or item <= 0 or item in weekly_items or item in entrance_items
+                or not isinstance(entrance["name"], str) or not entrance["name"].strip()
+                or entrance["source"] not in urls or entrance["itemSource"] not in urls
+                or not dungeons or len(set(dungeons)) != len(dungeons)
+                or set(dungeons) - weekly_dungeons or set(dungeons) & covered_entrances):
+            raise ValueError("A weekly entrance needs a unique sourced key and known dungeon targets.")
+        entrance_items.add(item)
+        covered_entrances.update(dungeons)
     linen = pack["linen"]
     if type(linen["item"]) is not int or linen["item"] <= 0 or not linen["areas"]:
         raise ValueError("Linen sources need a scoped item identity.")

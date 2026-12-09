@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.17",
-  "predecessor": "forever-71346.16",
+  "revision": "forever-71346.18",
+  "predecessor": "forever-71346.17",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -171,6 +171,17 @@
     "handInMap": 1434,
     "minimumLevel": 60,
     "source": "https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua",
+    "entrances": [
+      {"item": 12344, "name": "Seal of Ascension", "dungeons": ["Upper Blackrock Spire"],
+        "source": "https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever",
+        "itemSource": "https://db.icy-veins.com/wow-forever/items/12344"},
+      {"item": 13704, "name": "Skeleton Key", "dungeons": ["Scholomance"],
+        "source": "https://wowfwiki.com/index.php?title=Scholomance&oldid=131978",
+        "itemSource": "https://db.icy-veins.com/wow-forever/items/13704"},
+      {"item": 18249, "name": "Crescent Key", "dungeons": ["Dire Maul North", "Dire Maul West"],
+        "source": "https://www.warcrafttavern.com/forever/guides/dire-maul",
+        "itemSource": "https://db.icy-veins.com/wow-forever/items/18249"}
+    ],
     "quests": [
       {
         "id": 96075,
@@ -259,6 +270,7 @@
   },
   "coverage": [
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
+    "In Demand entry preparation for Upper Blackrock Spire, Scholomance and Dire Maul North and West",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
     "scoped flight approaches between Stormwind and Sentinel Hill and between Orgrimmar and the Crossroads",
@@ -275,6 +287,48 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever",
+      "reviewed": "2026-12-09",
+      "scope": "Forever live Seal of Ascension used to open Upper Blackrock Spire for the group",
+      "reuse": "Entrance and item relationship only. No guide prose or media reused."
+    },
+    {
+      "url": "https://wowfwiki.com/index.php?title=Scholomance&oldid=131978",
+      "reviewed": "2026-12-09",
+      "scope": "Forever live Skeleton Key opens the Scholomance gate for the group",
+      "reuse": "Entrance and item relationship only. No wiki text or media reused."
+    },
+    {
+      "url": "https://www.warcrafttavern.com/forever/guides/dire-maul",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Dire Maul North and West entrance doors can be opened with the Crescent Key",
+      "reuse": "Entrance and item relationship only. No guide prose or media reused."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/12344",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Seal of Ascension item identifier and name",
+      "reuse": "Item identity only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/13704",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Skeleton Key item identifier and name",
+      "reuse": "Item identity only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/18249",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Crescent Key item identifier and name",
+      "reuse": "Item identity only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 item counting and the native bank, reagent bank and account bank options",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
