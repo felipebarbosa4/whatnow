@@ -252,6 +252,7 @@ function Economy.linenReview(state, snapshot)
     end
     return {
         key = "market:linen", goal = "gold", destination = "Auction House", label = "Review linen prices", priority = -2,
+        item = linen.item, itemName = "Linen Cloth",
         reason = reason, evidence = "Current auction window and carried stock", fallback = true,
     }
 end
@@ -297,6 +298,7 @@ function Economy.candidate(state, snapshot)
     end
     local step = {
         key = area.id, goal = "gold", label = "Gather " .. material, priority = 0, destination = area.destination,
+        item = isFelcloth and felcloth.item or linen.item, itemName = isFelcloth and "Felcloth" or "Linen Cloth",
         fallback = true,
         reason = area.targets .. " in " .. area.zone .. " can drop " .. material .. ". Measure what you collect before comparing sources.",
         evidence = "Forever drop observations and current character",

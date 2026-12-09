@@ -51,6 +51,8 @@ local function dispatch(command, arg, extra)
         view.toggle("details")
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
+    elseif command == "attune" then
+        view.toggleAttunements(arg and arg ~= "" and arg or (step and step.attunement))
     elseif command == "diagnose" then
         local loadout = app.Evidence.value(snapshot, "loadout")
         local recall = app.Evidence.value(snapshot, "astralRecall")
@@ -258,7 +260,7 @@ local function dispatch(command, arg, extra)
         refresh()
         return
     end
-    view.render(plan, state)
+    view.render(plan, state, snapshot)
 end
 
 refresh = function()
@@ -350,7 +352,7 @@ refresh = function()
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
     watchRecheck(recheck)
-    view.render(plan, state)
+    view.render(plan, state, snapshot)
 end
 
 schedule = function()

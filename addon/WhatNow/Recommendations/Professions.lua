@@ -197,6 +197,7 @@ local function describeLinenPurchase(step, state, snapshot, quantity)
     local ask = app.Economy.linenAsk(snapshot, quantity)
     local quote = market.quote
     step.label, step.destination = "Review linen prices", nil
+    step.item, step.itemName = app.Pack.linen.item, "Linen Cloth"
     if ask then
         step.reason = step.reason .. "\nThe open Auction House lists " .. quantity .. " linen for " .. ask
             .. " copper in total. Check the current checkout to confirm the price."
@@ -240,6 +241,7 @@ local function bestMaterialOffer(merchant, missing, spending)
         if price <= 9007199254740991 then
             local candidate = {
                 name = offer.name, quantity = quantity, price = price, coverage = math.min(quantity, missing.count),
+                item = missing.id, itemLink = offer.link,
                 ready = affordable > 0, required = missing.count, fits = fits, usesCarriedStack = offer.usesCarriedStack,
             }
             if betterMaterialOffer(candidate, best) then best = candidate end
@@ -263,6 +265,7 @@ local function describeMerchantMaterials(step, state, snapshot, deficits)
         if candidate and (not offer or (candidate.fits and not offer.fits)) then offer = candidate end
     end
     if not offer then return false end
+    step.item, step.itemLink, step.itemName = offer.item, offer.itemLink, offer.name
     step.evidence = "Verified recipe, current bag stock and open merchant offer"
     step.reason = "The open merchant offers " .. offer.quantity .. " " .. offer.name .. " for " .. offer.price .. " copper."
     if offer.quantity < offer.required then
@@ -293,6 +296,7 @@ local function describeBank(step, snapshot, deficits)
         local stack = bank.stacks[missing.id]
         if stack and stack.quantity then
             local item = (snapshot.itemNames or {})[missing.id] or ("item " .. missing.id)
+            step.item, step.itemName = missing.id, item
             step.flightIntent = nil
             step.evidence = "Open character bank and current bag stock"
             step.label = "Retrieve materials"
@@ -308,6 +312,7 @@ end
 
 local function checkBankRoom(step, snapshot, id)
     local item = (snapshot.itemNames or {})[id] or ("item " .. id)
+    step.item, step.itemName = id, item
     step.flightIntent = nil
     step.evidence = "Open character bank and current bag stock"
     step.label = "Check bag space"
@@ -325,6 +330,7 @@ function Professions.candidate(state, snapshot)
     if not recipe then
         return {
             key = wanted.key, goal = wanted.gear and "gear" or "professions",
+            item = wanted.output,
             label = "Check craft goal", priority = 0, fallback = true,
             reason = "The saved recipe or its output is unavailable in the current data pack."
                 .. " Keep it for a compatible pack, choose another recipe with /whatnow craft, or use /whatnow craft clear.",
@@ -338,6 +344,7 @@ function Professions.candidate(state, snapshot)
     end
     local goal = {
         key = wanted.key, goal = wanted.gear and "gear" or "professions", title = recipe.name, label = "Check materials",
+        item = recipe.output, itemName = (snapshot.itemNames or {})[recipe.output],
         flightIntent = wanted.key,
         priority = 6, reason = "Open your own profession window to verify the recipe and accessible materials.",
         evidence = "Verified recipe and current bag stock",
@@ -414,6 +421,7 @@ function Professions.candidate(state, snapshot)
         end
         if intermediate and #missing == 0 and live[source.id] and live[source.id].ready then
             goal.label, goal.costs = "Craft materials", intermediate
+            goal.item, goal.itemName = source.output, source.name
             goal.reason = "Prepare " .. batch .. " " .. source.name
                 .. " before the final recipe. Output counts will be read again." .. inputValue(snapshot, source, batch)
             return goal
@@ -425,6 +433,7 @@ function Professions.candidate(state, snapshot)
     end
     if bankBlocked then return checkBankRoom(goal, snapshot, bankBlocked) end
     if describeMerchantMaterials(goal, state, snapshot, merchantDeficits) then return goal end
+    goal.item, goal.itemName = first.id, (snapshot.itemNames or {})[first.id]
     local area = first.id == app.Pack.linen.item and app.Economy.localLinenArea(snapshot)
     if area then
         goal.label, goal.destination = "Gather linen", area.destination

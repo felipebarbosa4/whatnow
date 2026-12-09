@@ -28,6 +28,14 @@ local function chainGoal(chain)
     return chain.reputation and "reputation" or "unlocks"
 end
 
+local function attunementTarget(step, chain)
+    if chain and chain.rewardItem then
+        step.attunement = chain.id
+        if not step.item then step.item, step.itemName = chain.rewardItem, chain.rewardName end
+    end
+    return step
+end
+
 function Quests.scopedFlightIntent(legacy)
     local pickup = tonumber(legacy:match("^pickup:(%d+)$"))
     local entry = pickup and byID[pickup]
@@ -40,13 +48,23 @@ function Quests.scopedFlightIntent(legacy)
     end
 end
 
-function Quests.applies(chain, snapshot)
-    local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
-    if not E.integer(level) or level < chain.minimumLevel then return false end
+local function appliesToFaction(chain, faction)
     for _, allowed in ipairs(chain.factions) do
         if allowed == faction then return true end
     end
     return false
+end
+
+function Quests.applies(chain, snapshot)
+    local level = E.value(snapshot, "level")
+    return E.integer(level) and level >= chain.minimumLevel and appliesToFaction(chain, E.value(snapshot, "faction"))
+end
+
+function Quests.attunementFor(item, snapshot)
+    local faction = E.value(snapshot, "faction")
+    for _, chain in ipairs(app.Pack.questChains) do
+        if chain.rewardItem and chain.rewardItem == item and appliesToFaction(chain, faction) then return chain end
+    end
 end
 
 local function locationNamed(location, destination)
@@ -90,7 +108,7 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
     if not remaining then
         return "completeObjectives", "Check turn-in", "Check readiness to hand in the collected items.\n" .. details, 3
     end
-    local location = { name = remaining.dungeon }
+    local location = { name = remaining.dungeon, item = remaining.item }
     local groupReady = snapshot.groupQuest == quest.id and snapshot.groupOccurrence == occurrence.key
     local entrance = weeklyEntrances[remaining.dungeon]
     if entrance then
@@ -232,6 +250,7 @@ local function candidate(quest, occurrence, snapshot, state)
     local step = {
         key = occurrence.key, quest = quest.id, goal = weeklyQuest and "dungeons" or "quests", title = quest.title,
         destination = location and location.name, point = location and location.point,
+        item = location and location.item,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
         evidence = "Client quest log", phase = phase, manual = not conflict and not fallback, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
@@ -245,6 +264,7 @@ local function candidate(quest, occurrence, snapshot, state)
         app.Gear.decorateQuest(step, quest, snapshot, state.prefs)
         app.Economy.decorateQuest(step, quest, state.prefs)
     end
+    if entry and Quests.applies(entry.chain, snapshot) then attunementTarget(step, entry.chain) end
     return step
 end
 
@@ -350,6 +370,7 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
         if not currentFollowUp then step.flightIntent = chainIntent(chain) end
     elseif count and count > 0 then
         step.label, step.destination, step.priority = "Read quest item", quest.startName, 3
+        step.item, step.itemName = quest.startItem, quest.startName
         step.reason = "You are carrying the item that opens this quest. Inspect it to see the offer."
         step.evidence = "Carried item and verified quest start"
         step.flightIntent = chainIntent(chain)
@@ -359,7 +380,7 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
         if marker then step.point, step.priority, step.flightIntent = marker.point, 2, chainIntent(chain) end
     end
     if quest.tip then step.reason = step.reason .. " " .. quest.tip end
-    return step
+    return attunementTarget(step, chain)
 end
 
 local function tradeDetails(step, snapshot)
@@ -377,16 +398,106 @@ end
 
 local function progressionHistory(chain, state, snapshot)
     local history = {}
+    local flags = snapshot.completedQuests or {}
     for _, stage in ipairs(chain.stages) do
         for _, quest in ipairs(stage.quests) do
             if rewarded(state, quest.id) then
                 history[quest.id] = true
             else
-                history[quest.id] = snapshot.completedQuests[quest.id]
+                history[quest.id] = flags[quest.id]
             end
         end
     end
     return history
+end
+
+local function stageProgress(chain, index, history, active, visible, items)
+    local stage = chain.stages[index]
+    local complete = stageComplete(stage, history)
+    if complete ~= true and stage.acceptNextStarter then
+        local following = chain.stages[index + 1].quests[1]
+        local starter = items[following.startItem]
+        -- Reaching the next stage satisfies the prerequisite without a receipt for the introduction.
+        if visible[following.id] or active[following.id] == true or history[following.id] == true
+            or (starter and starter > 0) then return true, true end
+    end
+    return complete
+end
+
+local function attunementStatus(quest, snapshot, history, live, stageDone, bypassed, ready)
+    local id = quest.id
+    if history[id] == true then return "Completed" end
+    if bypassed then return "Next stage reached" end
+    if stageDone then return "Other path complete" end
+    if live then
+        if live.failed == true then return "Check failed quest" end
+        if live.ready == true then return "Ready to turn in" end
+        if live.complete == true then return "Objectives complete" end
+        return "In progress"
+    end
+    local active = (snapshot.activeChainQuests or {})[id]
+    if active == true then return "In progress" end
+    if (snapshot.offers or {})[id] then return "Offered" end
+    local level = E.value(snapshot, "level")
+    if quest.minimumLevel and E.integer(level) and level < quest.minimumLevel then
+        return "Requires level " .. quest.minimumLevel
+    end
+    if ready == false then return "Requires prior stage" end
+    if ready == nil or history[id] == nil or active == nil then return "Unknown" end
+    local starter = (snapshot.chainItems or {})[quest.startItem]
+    if starter and starter > 0 then return "Starter in bags" end
+    return "Pending"
+end
+
+function Quests.attunements(state, snapshot)
+    if not snapshot.compatible then return {}, "This client is outside the current pack's coverage." end
+    if not state then return {}, "Saved progress is unavailable." end
+    local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
+    local tracks, visible = {}, {}
+    for _, quest in ipairs(snapshot.quests) do visible[quest.id] = quest end
+    local active, offers, items = snapshot.activeChainQuests or {}, snapshot.offers or {}, snapshot.chainItems or {}
+    local titles = snapshot.chainTitles or {}
+    for _, chain in ipairs(app.Pack.questChains) do
+        if chain.rewardItem and appliesToFaction(chain, faction) then
+            local history = progressionHistory(chain, state, snapshot)
+            local track = { id = chain.id, name = chain.title, item = chain.rewardItem,
+                itemName = chain.rewardName, stages = {} }
+            local carried = items[chain.rewardItem]
+            if E.integer(carried) and carried > 0 then
+                track.summary = chain.rewardName .. " in your bags."
+            elseif not E.integer(level) then
+                track.summary = "Check your character level."
+            elseif level < chain.minimumLevel then
+                track.summary = "Requires level " .. chain.minimumLevel .. "."
+            elseif stageComplete(chain.stages[#chain.stages], history) == true then
+                track.summary = "Final quest recorded. Check for " .. chain.rewardName .. "."
+            elseif not E.integer(carried) then
+                track.summary = "Check carried " .. chain.rewardName .. "."
+            else
+                track.summary = "Earn " .. chain.rewardName .. "."
+            end
+            local ready = true
+            for index, stage in ipairs(chain.stages) do
+                local done, bypassed = stageProgress(chain, index, history, active, visible, items)
+                local row = { quests = {}, rule = stage.any and "Choose one quest"
+                    or (#stage.quests > 1 and "Complete all quests" or nil) }
+                for _, quest in ipairs(stage.quests) do
+                    local id = quest.id
+                    local record = visible[id] or offers[id]
+                    row.quests[#row.quests + 1] = {
+                        id = id, title = (record and record.title) or titles[id],
+                        status = attunementStatus(quest, snapshot, history, visible[id], done, bypassed, ready),
+                        pickup = quest.pickup, objectives = quest.objectives, handIn = quest.handIn,
+                        group = quest.group, tip = quest.tip, starter = quest.startName,
+                    }
+                end
+                if ready ~= false and done ~= true then ready = done end
+                track.stages[#track.stages + 1] = row
+            end
+            tracks[#tracks + 1] = track
+        end
+    end
+    return tracks, "Confirm your character's faction to view its attunements."
 end
 
 local function tradeFollowUpCandidate(candidates, chain, state, snapshot, visible)
@@ -436,12 +547,12 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
         local followUp = chain.followUp and tradeFollowUpCandidate(candidates, chain, state, snapshot, visible)
         if followUp == "guiding" then return end
         if focused and chain.rewardItem then
-            candidates[#candidates + 1] = {
+            candidates[#candidates + 1] = attunementTarget({
                 key = "item:" .. chain.rewardItem, goal = goal, title = chain.title,
                 destination = chain.rewardName, label = "Check inventory", priority = 0,
                 reason = "Your earlier preparation is recorded. Check that you carry the " .. chain.rewardName .. ".",
                 evidence = "Character quest history and current carried item coverage", phase = "verify",
-            }
+            }, chain)
         elseif focused then
             local checkCamp = chain.followUp and followUp ~= "complete"
             candidates[#candidates + 1] = tradeDetails({
@@ -456,16 +567,7 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
         return
     end
     for index, stage in ipairs(chain.stages) do
-        local complete = stageComplete(stage, history)
-        if complete ~= true and stage.acceptNextStarter then
-            local nextQuest = chain.stages[index + 1].quests[1]
-            local starter = snapshot.chainItems[nextQuest.startItem]
-            -- Evidence of access to the next quest does not create a receipt for the introduction.
-            if visible[nextQuest.id] or active[nextQuest.id] == true or history[nextQuest.id] == true
-                or (starter and starter > 0) then
-                complete = true
-            end
-        end
+        local complete = stageProgress(chain, index, history, active, visible, snapshot.chainItems)
         if complete ~= true then
             local competing, added, accepted = false, false, false
             for _, quest in ipairs(stage.quests) do
@@ -499,11 +601,11 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
                 if alternate then candidates[#candidates + 1] = alternate end
             end
             if not added and not accepted and (focused or (chain.rewardItem and index > 1)) then
-                candidates[#candidates + 1] = {
+                candidates[#candidates + 1] = attunementTarget({
                     key = "history:" .. chain.id .. ":" .. index, goal = goal, title = chain.title,
                     label = "Check quest log", priority = 0, phase = "verify",
                     reason = "The log or character history could not confirm the next required quest.",
-                }
+                }, chain)
             end
             return
         end

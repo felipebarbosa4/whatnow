@@ -1,12 +1,23 @@
 local _, app = ...
 local Guidance = {}
 app.Guidance = Guidance
+local Icon = app.GoalIcon
 
 function Guidance.model(plan)
     local step = plan.current or plan.status
+    local item = app.Evidence.integer(step.item) and step.item > 0 and step.item or nil
+    local icon
+    if plan.current and (item or step.quest or step.attunement) then
+        icon = {
+            item = item, itemLink = step.itemLink, itemName = step.itemName,
+            title = step.title or step.label, description = step.label,
+            quest = step.quest ~= nil, turnIn = step.phase == "turnIn", attunement = step.attunement,
+        }
+    end
     return {
         label = step.label,
         destination = step.direction and (step.direction .. "  " .. step.destination) or step.destination,
+        icon = icon,
     }
 end
 
@@ -95,7 +106,7 @@ end
 
 function Guidance.create(dispatch, prefs)
     local view = {}
-    local showDiagnostic
+    local showDiagnostic, timeline
     function view.diagnose(text)
         showDiagnostic = showDiagnostic or diagnosticWindow()
         showDiagnostic(text)
@@ -110,18 +121,20 @@ function Guidance.create(dispatch, prefs)
     hud:SetMovable(true)
     hud:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     hud:RegisterForDrag("LeftButton")
-    hud:SetScript("OnDragStart", function(self)
-        if IsShiftKeyDown() then self:StartMoving() end
-    end)
-    hud:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local x, y = self:GetCenter()
+    local function startDrag()
+        if IsShiftKeyDown() then hud:StartMoving() end
+    end
+    local function stopDrag()
+        hud:StopMovingOrSizing()
+        local x, y = hud:GetCenter()
         local cx, cy = UIParent:GetCenter()
         if x and y and cx and cy then
-            local parentUnits = UIParent:GetEffectiveScale() / self:GetEffectiveScale()
+            local parentUnits = UIParent:GetEffectiveScale() / hud:GetEffectiveScale()
             dispatch("position", x - cx * parentUnits, y - cy * parentUnits)
         end
-    end)
+    end
+    hud:SetScript("OnDragStart", startDrag)
+    hud:SetScript("OnDragStop", stopDrag)
     surface(hud, 0.051, 0.075, 0.11)
     local accent = hud:CreateTexture(nil, "ARTWORK")
     accent:SetColorTexture(0.34, 0.76, 0.93, 1)
@@ -129,14 +142,24 @@ function Guidance.create(dispatch, prefs)
     accent:SetPoint("BOTTOMLEFT", 0, 0)
     accent:SetWidth(3)
 
+    local objective = Icon.create(hud, "WhatNowObjectiveIcon", 36)
+    objective:SetPoint("LEFT", 10, 0)
+    objective:RegisterForDrag("LeftButton")
+    objective:SetScript("OnDragStart", startDrag)
+    objective:SetScript("OnDragStop", stopDrag)
+    objective:SetScript("OnClick", function(self)
+        Icon.dismiss(self)
+        local track = self.target and self.target.attunement
+        if track then dispatch("attune", track) else dispatch("details") end
+    end)
+    objective:Hide()
+
     local destination = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    destination:SetPoint("TOPLEFT", 12, -8)
     destination:SetPoint("TOPRIGHT", -12, -8)
     destination:SetJustifyH("LEFT")
     destination:SetWordWrap(true)
     destination:SetMaxLines(2)
     local label = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    label:SetPoint("BOTTOMLEFT", 12, 8)
     label:SetPoint("BOTTOMRIGHT", -12, 8)
     label:SetJustifyH("LEFT")
     label:SetTextColor(0.73, 0.91, 1)
@@ -167,6 +190,7 @@ function Guidance.create(dispatch, prefs)
         { "Settings", "settings", 75 }, { "Later", "later", 57 },
         { "Pin", "pin", 60 }, { "Pause", "pause", 68 },
         { "Mark done", "done", 88 }, { "Undo done", "undo", 88 },
+        { "Attunements", "attune", 108 },
     }
     local controls = {}
     for index, spec in ipairs(actions) do
@@ -186,13 +210,21 @@ function Guidance.create(dispatch, prefs)
         if enabled then control:Enable() else control:Disable() end
     end
 
-    function view.render(plan, state)
+    function view.render(plan, state, snapshot)
         local model = Guidance.model(plan)
         local size = state and state.prefs.scale
         hud:SetScale(type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1)
-        hud:SetHeight(model.destination and 63 or 38)
+        hud:SetSize(model.icon and 258 or 232, model.destination and 63 or (model.icon and 48 or 38))
+        local inset = model.icon and 54 or 12
+        destination:SetPoint("TOPLEFT", inset, -8)
+        label:SetPoint("BOTTOMLEFT", inset, 8)
         destination:SetText(model.destination or "")
         label:SetText(model.label)
+        Icon.render(objective, model.icon)
+        if timeline and timeline.visible() then
+            local tracks, notice = app.Quests.attunements(state, snapshot)
+            timeline.render(tracks, notice, plan.current and plan.current.quest)
+        end
         if not details:IsShown() then return end
         local step = plan.current or plan.status
         local settings = view.mode == "settings"
@@ -215,7 +247,7 @@ function Guidance.create(dispatch, prefs)
                 .. "/whatnow craft name or ID amount\n"
                 .. "/whatnow compare item ID or link\n"
                 .. "/whatnow farm start|stop\n"
-                .. "/whatnow diagnose"
+                .. "/whatnow attune  ·  /whatnow diagnose"
             )
         else
             local text = step.reason
@@ -241,12 +273,18 @@ function Guidance.create(dispatch, prefs)
     end
 
     function view.toggle(mode)
+        if timeline then timeline.hide() end
         if details:IsShown() and view.mode == mode then
             details:Hide()
         else
             view.mode = mode
             details:Show()
         end
+    end
+    function view.toggleAttunements(track)
+        details:Hide()
+        timeline = timeline or app.Attunements.create()
+        timeline.toggle(track)
     end
     return view
 end
