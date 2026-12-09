@@ -136,6 +136,44 @@ local function line(message)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WhatNow: " .. message) end
 end
 
+local function startFarm(target, minutes)
+    if context.farm then
+        line("A local farm measurement is already running.")
+        return
+    elseif app.Bank.isOpen() then
+        line("Close the bank before measuring local stock.")
+        return
+    elseif not inWorld then
+        return
+    end
+    if target and (context.merchant or context.auction or context.mail or context.playerTrade) then
+        line("Close the trade, merchant, mail or auction pane before starting a timed farm.")
+        return
+    elseif target and state.prefs.content == "pvp" then
+        line("Choose PvE or Both under Content to start a timed outdoor farm.")
+        return
+    end
+    state.prefs.goal = "gold"
+    refresh()
+    local sample, reason = app.Economy.readSample(snapshot)
+    if not sample then
+        line(reason or "Current data is unreadable.")
+        return
+    end
+    if target and (not sample.subzone or sample.groupSize ~= 0 or not app.Evidence.integer(sample.level)) then
+        line("Start a timed target solo at a covered cloth source with readable stock and location.")
+        return
+    end
+    if target then
+        sample.target, sample.endsAt = target, sample.monotonic + minutes * 60
+    elseif context.merchant or context.auction or context.mail or context.playerTrade then
+        sample.comparisonBlocked = true
+    end
+    context.farm, context.farmReview = sample, nil
+    local material = sample.item == app.Pack.felcloth.item and "Felcloth" or "linen"
+    line("Started a local " .. material .. " and purse measurement.")
+end
+
 local function dispatch(command, arg, extra)
     if not view or not plan then return end
     local step = plan.current
@@ -341,31 +379,22 @@ local function dispatch(command, arg, extra)
                 state.prefs.materialReserve = state.prefs.materialReserve or {}
                 state.prefs.materialReserve[item] = quantity > 0 and quantity or nil
             end
-        elseif command == "farm" and arg == "start" then
-            if context.farm then
-                line("A local linen and purse measurement is already running.")
-            elseif app.Bank.isOpen() then
-                line("Close the bank before measuring local stock.")
-            else
-                state.prefs.goal = "gold"
+        elseif command == "farm" then
+            local target, minutes = arg:match("^start%s+(%d+)%s+(%d+)$")
+            target, minutes = tonumber(target), tonumber(minutes)
+            if arg == "start" or (within(target, 1, 999999) and within(minutes, 1, 600)) then
+                startFarm(target, minutes)
+            elseif arg == "clear" then
+                context.farmReview = nil
+            elseif arg == "stop" then
                 refresh()
-                local sample, reason = app.Economy.readSample(snapshot)
-                context.farm = sample
-                if sample then
-                    if context.merchant or context.auction or context.mail or context.playerTrade then
-                        sample.comparisonBlocked = true
-                    end
-                    local material = sample.item == app.Pack.felcloth.item and "Felcloth" or "linen"
-                    line("Started a local " .. material .. " and purse measurement.")
-                else
-                    line(reason or "Current data is unreadable.")
-                end
+                local finished = app.Economy.close(state, context.farm, snapshot)
+                context.farm = nil
+                line(finished and "Recorded the local sample."
+                    or context.farmReview and "The timed run has ended." or "The sample could not be compared.")
+            else
+                line("Use /whatnow farm start, /whatnow farm start 12 5 for a timed target, or /whatnow farm stop.")
             end
-        elseif command == "farm" and arg == "stop" then
-            refresh()
-            local finished = app.Economy.close(state, context.farm, snapshot)
-            context.farm = nil
-            line(finished and "Recorded the local sample." or "The sample could not be compared.")
         elseif command == "fare" and (arg == "paid" or arg == "release")
             and app.Evidence.value(snapshot, "flying") == false then
             app.Budget.reconcile(state, arg == "paid")
@@ -433,7 +462,18 @@ refresh = function()
                 (snapshot.subzone ~= farm.subzone or E.value(snapshot, "gameMode") ~= farm.mode
                     or E.value(snapshot, "faction") ~= farm.faction)))
             if leftSite or E.value(snapshot, "flying") == true then farm.interrupted = true end
+            if farm.target then
+                if state.prefs.goal ~= "gold" or state.prefs.content == "pvp" then
+                    context.farm = nil
+                else
+                    context.farmReview, snapshot.farmGain = app.Economy.checkFarm(state, snapshot, farm)
+                    if context.farmReview then context.farm = nil end
+                end
+                snapshot.farmActive = context.farm ~= nil
+                snapshot.timedFarm = context.farm
+            end
         end
+        if state.prefs.goal == "gold" then snapshot.farmReview = context.farmReview end
         local profession = app.Professions.candidate(state, snapshot)
         if profession then candidates[#candidates + 1] = profession end
         local economy = app.Economy.candidate(state, snapshot)
@@ -477,6 +517,7 @@ refresh = function()
         end
     end
     local current = plan.current
+    if snapshot.farmReview and not (current and current.farmReview) then plan.farmNote = snapshot.farmReview.reason end
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
@@ -484,6 +525,8 @@ refresh = function()
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
     local endOfSession = plan.sessionRecheckAt
     if endOfSession and (not recheck or endOfSession < recheck) then recheck = endOfSession end
+    local endOfFarm = snapshot.timedFarm and snapshot.timedFarm.endsAt
+    if endOfFarm and (not recheck or endOfFarm < recheck) then recheck = endOfFarm end
     watchRecheck(recheck)
     view.render(plan, state, snapshot)
     watchMovement()
