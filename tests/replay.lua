@@ -1625,6 +1625,108 @@ do
     SlashCmdList.WHATNOW("hearth save")
     assert(hud() == "Check flight")
     print("PASS live-offer-shaped landing scope, fare ledger, independent quest evidence and bind return")
+
+    local originalClock, originalServer, originalMode = GetTime, GetServerTime, C_GameRules.GetActiveGameMode
+    local clock, epoch, mode = 1000, 1785000000, 123
+    GetTime = function() return clock end
+    GetServerTime = function() return epoch + clock end
+    C_GameRules.GetActiveGameMode = function() return mode end
+    quests = {{ id = 900111, title = "Synthetic timed destination", map = corridor.toMap, x = 0.65 }}
+    playerMap, playerX, WhatNowCharacter = corridor.fromMap, 0.4, nil
+    event = boot()
+    local function openAtOrigin()
+        playerMap, playerX = corridor.fromMap, 0.4
+        clock = clock + 30
+        event("ZONE_CHANGED_NEW_AREA")
+        event("TAXIMAP_OPENED")
+    end
+    local function depart(debit)
+        TakeTaxiNode(3)
+        event("TAXIMAP_CLOSED")
+        cash, onTaxi = cash - debit, true
+        event("PLAYER_CONTROL_LOST")
+        assert(hud() == "In transit" and not detailsShown())
+    end
+    local function land(seconds, map, x)
+        playerMap, playerX, onTaxi = map, x, false
+        clock = clock + seconds
+        event("PLAYER_CONTROL_GAINED")
+    end
+    local function detailHas(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.parent and object.parent:IsShown()
+                and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+    end
+    SlashCmdList.WHATNOW("session 1")
+    openAtOrigin()
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    depart(fare) -- The player can take a native flight while WhatNow has no timing yet.
+    land(72, corridor.toMap, 0.65)
+    local first = WhatNowCharacter.flightSamples[1]
+    assert(first.seconds == 72 and first.origin == liveOrigin and first.landing == listedLanding)
+    assert(first.observedAt == epoch + clock and first.mode == mode and not first.startedAt)
+    assert(WhatNowCharacter.flight.totalSpent == 0, "A manual timing must not change the plan's flight ledger")
+    openAtOrigin()
+    SlashCmdList.WHATNOW("session 2")
+    assert(hud() == "Check route", "One timed flight does not establish a range")
+    depart(fare)
+    land(84, corridor.toMap, 0.65)
+    event("PLAYER_CONTROL_GAINED")
+    assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flightSamples[2].seconds == 84)
+
+    event = boot()
+    openAtOrigin()
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == fare and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("2 recent matching flights took 72–84 seconds") and detailHas("Time beyond the landing is unknown"))
+    SlashCmdList.WHATNOW("")
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("session 2")
+    quests[1].x = 0.86
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Check route", "The timed flight does not cover a further walking leg")
+    quests[1].x = 0.65
+    mode = 124
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route", "The sample was taken in a different mode")
+    mode, epoch = 123, epoch + 7 * 86400
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route", "Stale flights cannot establish a time budget")
+    epoch = epoch - 7 * 86400
+    local crossing = app.Forever.capture(500, WhatNowCharacter.prefs, { taxi = true })
+    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, listedLanding, liveOrigin))
+    crossing.build = 71345
+    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, liveOrigin, listedLanding))
+    crossing.build = 71346
+    crossing.facts.faction = app.Evidence.observed(wrongFaction, "fixture", crossing.revision)
+    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, liveOrigin, listedLanding))
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight")
+    print("PASS observed directed taxi timing, manual flights, recent range, reload and time decisions")
+
+    depart(fare)
+    land(44, corridor.toMap, 0.25)
+    assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.totalSpent == fare)
+    openAtOrigin()
+    depart(0)
+    land(78, corridor.toMap, 0.65)
+    assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.pending)
+    SlashCmdList.WHATNOW("fare release")
+    openAtOrigin()
+    depart(fare)
+    event("PLAYER_LEAVING_WORLD")
+    event = boot()
+    land(79, corridor.toMap, 0.65)
+    assert(#WhatNowCharacter.flightSamples == 2 and not WhatNowCharacter.flight.pending)
+    openAtOrigin()
+    depart(fare)
+    GetServerTime = function() return secret end
+    land(76, corridor.toMap, 0.65)
+    assert(#WhatNowCharacter.flightSamples == 2)
+    GetTime, GetServerTime, C_GameRules.GetActiveGameMode = originalClock, originalServer, originalMode
+    print("PASS taxi timing excludes diverted, unpaid, interrupted and restricted observations")
 end
 
 do

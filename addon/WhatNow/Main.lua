@@ -215,6 +215,7 @@ refresh = function()
         end
         app.Budget.observe(state.flight, E.value(snapshot, "flying"), position,
             E.value(snapshot, "cash"), observedSelection)
+        app.Timing.observeFlight(state, context, snapshot)
         if not (state.flight and state.flight.pending) then observedSelection = false end
         if context.farm and ((position and position.map ~= context.farm.map)
             or E.value(snapshot, "flying") == true) then
@@ -307,7 +308,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.Forever.observeTaxiSelection(function(slot)
                 if snapshot then
                     local cash = app.Evidence.value(snapshot, "cash")
-                    observedSelection = app.Budget.book(state.flight, slot, cash) or observedSelection
+                    app.Timing.beginFlight(context, snapshot, slot, app.Forever.read(GetTime))
+                    if app.Budget.book(state.flight, slot, cash) then
+                        observedSelection = true
+                    end
                     schedule()
                 end
             end)
@@ -347,9 +351,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "PLAYER_MONEY" and context.farm then
             app.Economy.observePurse(context.farm, app.Forever.read(GetMoney), context.mail ~= nil)
         elseif event == "TAXIMAP_OPENED" then
-            context.taxi = true
+            context.taxi, context.taxiSession = true, {}
+            context.flightTiming = nil
         elseif event == "TAXIMAP_CLOSED" then
             context.taxi = false
+        elseif event == "PLAYER_DEAD" then
+            context.flightTiming = nil
+            if context.farm then context.farm.interrupted = true end
         elseif event == "HEARTHSTONE_BOUND" then
             bindEvent = true
         elseif event == "GOSSIP_SHOW" then
@@ -405,7 +413,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)
-        elseif (event == "PLAYER_DEAD" or event == "ZONE_CHANGED_NEW_AREA") and context.farm then
+        elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then
             context.farm.interrupted = true
         end
         schedule()

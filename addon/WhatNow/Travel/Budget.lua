@@ -62,20 +62,30 @@ function Budget.book(budget, slot, cash)
     return true
 end
 
-function Budget.observe(budget, flying, position, cash, observedSelection)
-    local trip = budget and budget.pending
-    if not trip then return end
+function Budget.observeTrip(trip, flying, position, cash, observedSelection)
     if flying == true then
         trip.departed = true
         if not trip.paid and observedSelection and E.integer(cash) and trip.cashBefore - cash == trip.fare then
-            budget.spent = budget.spent + trip.fare
-            budget.totalSpent = budget.totalSpent + trip.fare
             trip.paid = true
+            return true
         end
     elseif flying == false and trip.departed and not trip.arrived and position then
         local yards = app.Routes.distance(position, trip.point)
-        budget.lastArrival = yards and yards <= 80 and "expected destination" or "different or unreadable destination"
         trip.arrived = true
+        return nil, yards ~= nil and yards <= 80
+    end
+end
+
+function Budget.observe(budget, flying, position, cash, observedSelection)
+    local trip = budget and budget.pending
+    if not trip then return end
+    local paid, arrived = Budget.observeTrip(trip, flying, position, cash, observedSelection)
+    if paid then
+        budget.spent = budget.spent + trip.fare
+        budget.totalSpent = budget.totalSpent + trip.fare
+    end
+    if arrived ~= nil then
+        budget.lastArrival = arrived and "expected destination" or "different or unreadable destination"
         if trip.paid then budget.pending = nil end
     end
 end
