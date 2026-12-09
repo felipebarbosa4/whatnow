@@ -2209,7 +2209,7 @@ do
     C_Item.GetItemInfo = function(id)
         return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, id == 2589 and 5 or nil
     end
-    local selected, open, pane = 2589, false, true
+    local selected, open, pane, visibilityReads = 2589, false, true, 0
     local dialogOpen, buyEnabled, quoted, shownPrice, quoteEnd = false, true, 5, 80, 500
     local display = { resultsLoaded = false }
     local dialog = {
@@ -2222,7 +2222,7 @@ do
         PriceFrame = { GetAmount = function() return shownPrice end },
     }
     AuctionHouseFrame = {
-        IsVisible = function() return open end,
+        IsVisible = function() visibilityReads = visibilityReads + 1 return open end,
         CommoditiesBuyFrame = {
             IsVisible = function() return open and pane end,
             GetItemID = function() return selected end,
@@ -2286,9 +2286,29 @@ do
     display.resultsLoaded = false
     run("AUCTION_HOUSE_NEW_RESULTS_RECEIVED", { itemID = 2589 })
     assert(hud() == "Gather linen" and reads == 0)
-    display.resultsLoaded = true
     run("COMMODITY_SEARCH_RESULTS_RECEIVED")
-    assert(hud() == "Review linen prices" and reads == 4 and not detailsShown())
+    local priorReward = GetQuestLogRewardMoney
+    quests = {{ id = 900052, title = "Synthetic gold goal", map = 90001, x = 0.4, ready = false }}
+    GetQuestLogRewardMoney = function(id) if id == 900052 then return 200 end end
+    run("QUEST_LOG_UPDATE")
+    local questKey = WhatNowCharacter.current
+    assert(hud() == "Earn quest gold")
+    listing()
+    assert(hud() == "Earn quest gold" and WhatNowCharacter.current == questKey,
+        "A passive ask displaced an accepted cash quest")
+    assert(reads == 4 and not detailsShown())
+    advance(30)
+    assert(hud() == "Earn quest gold" and WhatNowCharacter.current == questKey and not detailsShown())
+    listing()
+    quests[1].ready = true
+    run("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == questKey)
+    quests = {}
+    run("QUEST_TURNED_IN", 900052, 0, 200)
+    assert(WhatNowCharacter.progress[questKey].client)
+    GetQuestLogRewardMoney = priorReward
+    local farmKey = WhatNowCharacter.current
+    assert(hud() == "Gather linen" and reads == 8 and not detailsShown())
     SlashCmdList.WHATNOW("keep 2589 2")
     SlashCmdList.WHATNOW("")
     assert(detailsHave("one buyable Linen Cloth at 10 copper"))
@@ -2298,24 +2318,59 @@ do
     selected = 2592
     advance(1)
     assert(hud() == "Gather linen")
+    SlashCmdList.WHATNOW("")
+    assert(not detailsHave("one buyable Linen Cloth") and not detailsHave("listing estimate is available"))
+    SlashCmdList.WHATNOW("")
     selected = 2589
     run("COMMODITY_SEARCH_RESULTS_RECEIVED")
     assert(hud() == "Gather linen")
     listing()
     advance(30)
-    assert(hud() == "Gather linen", "A quiet pane cannot retain a stale price")
+    assert(hud() == "Gather linen" and WhatNowCharacter.current == farmKey)
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("No current Linen Cloth listing estimate") and not detailsHave("one buyable Linen Cloth"))
+    SlashCmdList.WHATNOW("")
+    city = true
+    run("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Review linen prices", "The current purchase pane supports a price check without a local route")
+    local reviewKey = WhatNowCharacter.current
+    SlashCmdList.WHATNOW("later")
+    assert(hud() ~= "Review linen prices")
+    WhatNowCharacter.later[reviewKey] = nil
+    listing()
+    assert(hud() == "Review linen prices" and WhatNowCharacter.current == reviewKey)
+    advance(30)
+    assert(hud() == "Review linen prices" and WhatNowCharacter.current == reviewKey and not detailsShown())
+    SlashCmdList.WHATNOW("pause")
+    local readsWhilePaused = visibilityReads
+    advance(2)
+    assert(hud() == "Paused" and visibilityReads == readsWhilePaused)
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Review linen prices")
+    selected = 2592
+    advance(1)
+    assert(hud() ~= "Review linen prices", "Leaving a price-less linen pane must withdraw the review")
+    selected, city = 2589, false
+    run("ZONE_CHANGED_NEW_AREA")
     listing()
     closeMarket()
+    local readsAtClose = visibilityReads
+    advance(2)
+    assert(visibilityReads == readsAtClose, "Closing the native session stops its watch")
     openMarket()
     run("COMMODITY_SEARCH_RESULTS_RECEIVED")
     assert(hud() == "Gather linen")
     rows = { row(5, 4, 0, true), row(6, 8, 0) }
     listing()
-    assert(hud() == "Gather linen", "A mixed account-owned tier cannot be priced reliably")
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("No current Linen Cloth listing estimate"), "A mixed account-owned tier cannot be priced reliably")
+    SlashCmdList.WHATNOW("")
     rows[1] = row(5, 4, 4)
     rows[2].itemID = 2592
     listing()
-    assert(hud() == "Gather linen", "A different item cannot fund a linen estimate")
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("No current Linen Cloth listing estimate"), "A different item cannot fund a linen estimate")
+    SlashCmdList.WHATNOW("")
     rows[2].itemID = 2589
     listing()
     SlashCmdList.WHATNOW("farm start")
@@ -2324,7 +2379,7 @@ do
     advance(1)
     SlashCmdList.WHATNOW("farm stop")
     assert(not WhatNowCharacter.samples, "An observed auction purchase interrupts a farm sample")
-    print("PASS current pane, scoped and aged listings, sale and purse separation, and sample acquisition guards")
+    print("PASS stable cash quest and farm guidance through price updates, price expiry and current pane changes")
 
     local learned = true
     C_TradeSkillUI = {
@@ -2362,7 +2417,10 @@ do
     openMarket()
     rows = { row(5, 1, 1), row(10, 4, 2) }
     listing()
-    assert(hud() == "Check materials" and not currentPlan.reservations.cash, "Two prices cannot cover five missing linen")
+    assert(hud() == "Review linen prices" and not currentPlan.reservations.cash and WhatNowCharacter.current == key)
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("estimate is unavailable for 5 linen"), "The returned tiers cannot cover five missing linen")
+    SlashCmdList.WHATNOW("")
     rows[3] = row(20, 3, 0)
     listing()
     assert(hud() == "Review linen prices")
@@ -2403,7 +2461,7 @@ do
     buyEnabled = true
     showQuote(5, 80, 80, 5)
     run("COMMODITY_PRICE_UNAVAILABLE")
-    assert(hud() == "Check materials" and not currentPlan.reservations.cash)
+    assert(hud() == "Review linen prices" and not currentPlan.reservations.cash)
     listing()
     showQuote(5, 80, 80, 5)
     pane = false

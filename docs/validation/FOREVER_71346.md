@@ -195,9 +195,14 @@ native commodity buy view. For an exact quantity, the estimate needs enough
 eligible stock in the first 32 returned tiers, with self-owned units excluded.
 Unreadable tiers end the estimate where coverage becomes uncertain. Use is
 scoped to the current connection and view. WhatNow expires a listing 30 seconds
-after an item-specific result and keeps observations in memory. A listing
-leaves realized proceeds and sale time unknown. Quantity goals and visible
-quest rewards serve as fallbacks when there is no current estimate.
+after an item-specific result and keeps observations in memory. Gold focus
+keeps its current quest or local farm when an asking price changes. The
+current price or its absence appears in details while the linen buy view is
+open. That view can serve as the review cue if there is no stronger Gold step.
+In Profession focus the review remains available while viewing the exact
+shortage. The purchase cue and cash reservation still require a ready,
+quantity-matched checkout and current spending room. Realized proceeds and
+sale time remain unknown from listings.
 [Auction interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) ·
 [Native commodity aggregation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseUtil.lua#L193)
 
@@ -294,7 +299,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.24`, game interface 16001, data pack `forever-71346.20`.
+Package `0.1.0-alpha.25`, game interface 16001, data pack `forever-71346.20`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -323,6 +328,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
+| Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |
