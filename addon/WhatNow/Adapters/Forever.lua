@@ -175,22 +175,40 @@ local function scopeLanding(taxi, origin, landing)
     end
 end
 
+local function flightCorridor(fromMap, toMap, faction)
+    for _, candidate in ipairs(app.Pack.flightCorridors) do
+        if candidate.faction == faction and candidate.fromMap == fromMap and candidate.toMap == toMap then
+            return candidate
+        end
+    end
+end
+
+local function observedFlightNodes(snapshot, map, faction)
+    snapshot.flightNodes = snapshot.flightNodes or {}
+    if not snapshot.flightNodes[map] then snapshot.flightNodes[map] = mapFlightNodes(map, faction) end
+    return snapshot.flightNodes[map]
+end
+
+function Forever.flightConnection(snapshot, from, to)
+    local faction = E.value(snapshot, "faction")
+    local corridor = flightCorridor(from.map, to.map, faction)
+    if not corridor then return end
+    local origin = matchingFlightNode(observedFlightNodes(snapshot, from.map, faction), corridor.fromNode)
+    local landing = matchingFlightNode(observedFlightNodes(snapshot, to.map, faction), corridor.toNode)
+    if origin and origin.id and origin.undiscovered == false and landing and landing.id
+        and landing.undiscovered == false then return origin, landing end
+end
+
 function Forever.captureFlightApproach(snapshot, goal)
     local position = E.value(snapshot, "position")
     local faction = E.value(snapshot, "faction")
     if not goal or not position or goal.map == position.map or not faction then return end
-    local corridor
-    for _, candidate in ipairs(app.Pack.flightCorridors) do
-        if candidate.faction == faction and candidate.fromMap == position.map and candidate.toMap == goal.map then
-            corridor = candidate
-            break
-        end
-    end
+    local corridor = flightCorridor(position.map, goal.map, faction)
     if snapshot.taxiOpen and not corridor then return end
-    local nodes = mapFlightNodes(position.map, faction)
+    local nodes = observedFlightNodes(snapshot, position.map, faction)
     if corridor then
         local origin = matchingFlightNode(nodes, corridor.fromNode)
-        local landing = matchingFlightNode(mapFlightNodes(goal.map, faction), corridor.toNode)
+        local landing = matchingFlightNode(observedFlightNodes(snapshot, goal.map, faction), corridor.toNode)
         snapshot.flightCorridor = { origin = origin, landing = landing, destination = corridor.toNode }
         scopeLanding(snapshot.taxi, origin, landing)
     end
@@ -573,7 +591,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
 
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
-    if context.taxi or context.flightTiming or context.hearthTiming or context.hearthHistory
+    if context.taxi or context.flightTiming or context.hearthTiming or context.hearthHistory or context.finishTiming
         or context.farm or prefs.goal == "raids" or prefs.goal == "gold" then
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end

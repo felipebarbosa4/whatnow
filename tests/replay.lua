@@ -1886,7 +1886,7 @@ do
     depart(fare) -- The player can take a native flight while WhatNow has no timing yet.
     land(72, corridor.toMap, 0.65)
     local first = WhatNowCharacter.flightSamples[1]
-    assert(first.seconds == 72 and first.origin == liveOrigin and first.landing == listedLanding)
+    assert(first.seconds == 72 and first.origin == liveOrigin and first.landing == listedLanding and first.fare == fare)
     assert(first.observedAt == epoch + clock and first.mode == mode and not first.startedAt)
     assert(WhatNowCharacter.flight.totalSpent == 0, "A manual timing must not change the plan's flight ledger")
     openAtOrigin()
@@ -2018,7 +2018,8 @@ do
     hearthSucceeded("first usable observation", spell)
     hearthLanded(94, corridor.toMap)
     local firstHearth = WhatNowCharacter.hearthSamples[1]
-    assert(firstHearth.seconds == 94 and firstHearth.spell == spell and not firstHearth.id and not firstHearth.startedAt)
+    assert(firstHearth.seconds == 94 and firstHearth.spell == spell and not firstHearth.id and not firstHearth.startedAt
+        and firstHearth.cooldownAfterArrival == 3516)
     hearthOrigin()
     hearthStarted("second usable observation", spell)
     hearthSucceeded("second usable observation", spell)
@@ -2262,6 +2263,197 @@ do
     assert(hud() == "Session complete" and WhatNowCharacter.progress[markedBind].client)
     assert(WhatNowCharacter.flight.allowance == markedAllowance and WhatNowCharacter.flight.spent == fare)
     print("PASS a marked bind uses matched return timing and requires its own arrival")
+
+    local oldOffer, oldTaxiMap, oldMapAt = C_TaxiMap.GetAllTaxiNodes, GetTaxiMapID, C_Map.GetMapInfoAtPosition
+    local oldGroup, oldObjectives, oldRequiredMoney = GetNumGroupMembers, C_QuestLog.GetQuestObjectives, C_QuestLog.GetRequiredMoney
+    local startMap = 900062
+    local city, field = corridor.toMap, corridor.fromMap
+    local cityQuest = { id = 900552, title = "Synthetic city hand-in", map = city, x = 0.65, ready = true }
+    local fieldQuest = { id = 900553, title = "Synthetic field hand-in", map = field, x = 0.52, ready = true }
+    GetNumGroupMembers = function() return 0 end
+    C_QuestLog.GetQuestObjectives = function()
+        return {{ type = "monster", numFulfilled = 1, numRequired = 1, finished = true }}
+    end
+    C_QuestLog.GetRequiredMoney = function() return 0 end
+    GetTaxiMapID = function() return playerMap == city and field or city end
+    C_Map.GetMapInfoAtPosition = function(map) return { mapID = map, mapType = Enum.UIMapType.Zone } end
+    C_TaxiMap.GetAllTaxiNodes = function()
+        local from, to, x = 7111, 7102, 0.65
+        if playerMap == city then from, to, x = 7102, 7101, 0.52 end
+        if playerMap == field then from = 7101 end
+        return {
+            { nodeID = from, name = "Synthetic current master", state = 0 },
+            { nodeID = to, name = "Synthetic offered master", state = 1, slotIndex = 3, position = vectorAt(x),
+                useSpecialIcon = false, isMapLayerTransition = false },
+        }
+    end
+    playerMap, playerX, WhatNowCharacter, cooldownStart, cash = city, 0.65, nil, nil, 10000
+    quests = { cityQuest, fieldQuest }
+    event = boot()
+    SlashCmdList.WHATNOW("bind")
+    SlashCmdList.WHATNOW("flightbudget 180")
+    local hub = app.Evidence.value(app.Forever.capture(700, WhatNowCharacter.prefs, {}), "position")
+    local function flightSample(origin, landing, seconds, cost)
+        return { origin = origin, landing = landing, seconds = seconds, fare = cost,
+            mode = mode, faction = side, build = 71346, observedAt = epoch + clock }
+    end
+    local function hearthSample(origin, seconds, cooldown)
+        return { origin = origin, bind = bindName, point = hub, spell = spell, seconds = seconds,
+            cooldownAfterArrival = cooldown, mode = mode, faction = side, build = 71346, observedAt = epoch + clock }
+    end
+    local forwardA, forwardB = flightSample(7102, 7101, 60, 30), flightSample(7102, 7101, 70, 30)
+    local firstHearthA, firstHearthB = hearthSample(startMap, 20, 1770), hearthSample(startMap, 25, 1790)
+    WhatNowCharacter.flightSamples = {
+        flightSample(7111, 7102, 90, 50), flightSample(7111, 7102, 100, 50),
+        forwardA, forwardB, flightSample(7101, 7102, 210, 35), flightSample(7101, 7102, 220, 35),
+    }
+    WhatNowCharacter.hearthSamples = { firstHearthA, firstHearthB, hearthSample(field, 12, 1790), hearthSample(field, 15, 1786) }
+    playerMap, playerX, fare = startMap, 0.4, 50
+    event("ZONE_CHANGED_NEW_AREA")
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Use Hearthstone", "Without a later stop the cheaper measured return is ready")
+    SlashCmdList.WHATNOW("finish bind next")
+    local sequence = WhatNowCharacter.finish
+    assert(sequence and sequence.first == WhatNowCharacter.accepted[cityQuest.id].key)
+    assert(sequence.second == WhatNowCharacter.accepted[fieldQuest.id].key and not detailsShown())
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.intent == sequence.anchor)
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Keep Hearthstone for later. 162 to 185") and detailHas("Use Hearthstone first. 290 to 315")
+        and detailHas(fieldQuest.title) and detailHas("The forecast ends with Hearthstone"))
+    SlashCmdList.WHATNOW("")
+
+    firstHearthA.cooldownAfterArrival, firstHearthB.cooldownAfterArrival = 125, 150
+    event("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Take flight", "Overlapping whole-itinerary ranges preserve Hearthstone")
+    firstHearthA.cooldownAfterArrival, firstHearthB.cooldownAfterArrival = 40, 45
+    event("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Use Hearthstone first. 92 to 110") and detailHas("Hearthstone is expected to be ready at the last hand-in"))
+    SlashCmdList.WHATNOW("")
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() == "Take flight")
+    firstHearthA.cooldownAfterArrival, firstHearthB.cooldownAfterArrival = 1770, 1790
+    SlashCmdList.WHATNOW("hearth auto")
+    assert(hud() == "Take flight")
+    print("PASS actual paired hand-in guidance compares the same future legs before using Hearthstone")
+
+    SlashCmdList.WHATNOW("session 3")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("session 4")
+    assert(hud() == "Take flight")
+    forwardB.fare = nil
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route", "Historical timing alone cannot price a future paid leg")
+    forwardB.fare = 30
+    fieldQuest.x = 0.58
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Check route", "The cap must allow for any unmeasured approach to the later hand-in")
+    fieldQuest.x = 0.52
+    local readServer = GetServerTime
+    GetServerTime = function() return secret end
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    GetServerTime = readServer
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight")
+    depart(fare)
+    land(95, city, 0.65)
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[sequence.first])
+    SlashCmdList.WHATNOW("done")
+    assert(hud() == "Check quest log" and not WhatNowCharacter.progress[sequence.anchor])
+    SlashCmdList.WHATNOW("undo")
+    assert(hud() == "Turn in quest")
+    quests = { fieldQuest }
+    event("QUEST_TURNED_IN", cityQuest.id, 0, 0)
+    assert(WhatNowCharacter.progress[sequence.first].client and not WhatNowCharacter.progress[sequence.anchor])
+    assert(WhatNowCharacter.flight.spent == 50 and WhatNowCharacter.flight.allowance == 180)
+    event = boot()
+    assert(WhatNowCharacter.current == sequence.second and WhatNowCharacter.finish.second == sequence.second)
+    SlashCmdList.WHATNOW("bind")
+    fare = 200
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    fare = 30
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 30)
+    clock = clock + 65
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+        "The same later offer can exceed the remaining time after a confirmed leg and a delay")
+    SlashCmdList.WHATNOW("session 5")
+    assert(hud() == "Take flight")
+    depart(fare)
+    land(65, field, 0.52)
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[sequence.second])
+    quests = {}
+    cooldownStart = clock - 3580
+    event("QUEST_TURNED_IN", fieldQuest.id, 0, 0)
+    assert(WhatNowCharacter.progress[sequence.anchor].client and not WhatNowCharacter.progress[sequence.key])
+    assert(hud() ~= "Use Hearthstone")
+    clock = clock + 20
+    event("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.progress[sequence.key])
+    playerMap, playerX = city, 0.65
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Session complete" and WhatNowCharacter.progress[sequence.key].client)
+    assert(WhatNowCharacter.flight.intent == sequence.anchor and WhatNowCharacter.flight.allowance == 180
+        and WhatNowCharacter.flight.spent == 80 and WhatNowCharacter.flight.totalSpent == 80)
+    print("PASS paired itinerary rechecks successive quotes and cooldowns, reloads and confirms the two rewards and return separately")
+
+    playerMap, playerX, WhatNowCharacter, cooldownStart, cash = city, 0.65, nil, nil, 10000
+    quests = { cityQuest, fieldQuest }
+    event = boot()
+    SlashCmdList.WHATNOW("bind")
+    SlashCmdList.WHATNOW("flightbudget 180")
+    WhatNowCharacter.flightSamples = {
+        flightSample(7111, 7102, 90, 50), flightSample(7111, 7102, 100, 50),
+        flightSample(7102, 7101, 60, 30), flightSample(7102, 7101, 70, 30),
+        flightSample(7101, 7102, 35, 35), flightSample(7101, 7102, 40, 35),
+    }
+    WhatNowCharacter.hearthSamples = {
+        hearthSample(startMap, 20, 1770), hearthSample(startMap, 25, 1790),
+        hearthSample(field, 12, 1790), hearthSample(field, 15, 1786),
+    }
+    playerMap, playerX, fare = startMap, 0.4, 50
+    event("ZONE_CHANGED_NEW_AREA")
+    event("TAXIMAP_OPENED")
+    SlashCmdList.WHATNOW("session 4")
+    SlashCmdList.WHATNOW("finish bind next")
+    local fastSequence = WhatNowCharacter.finish
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
+    event("TAXIMAP_CLOSED")
+    hearthStarted("paired first Hearthstone", spell)
+    hearthSucceeded("paired first Hearthstone", spell)
+    hearthLanded(24, city)
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[fastSequence.first])
+    quests = { fieldQuest }
+    event("QUEST_TURNED_IN", cityQuest.id, 0, 0)
+    fare = 30
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight", "The second leg can use the measured non-Hearthstone return alternative")
+    depart(fare)
+    land(65, field, 0.52)
+    assert(hud() == "Turn in quest")
+    quests = {}
+    event("QUEST_TURNED_IN", fieldQuest.id, 0, 0)
+    assert(hud() == "Check flight" and not WhatNowCharacter.flight.reservation)
+    fare = 151
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+        "A future fare estimate cannot authorise the changed live quote")
+    fare = 35
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 35)
+    depart(fare)
+    land(39, city, 0.65)
+    assert(hud() == "Session complete" and WhatNowCharacter.progress[fastSequence.key].client)
+    assert(WhatNowCharacter.flight.intent == fastSequence.anchor and WhatNowCharacter.flight.allowance == 180
+        and WhatNowCharacter.flight.spent == 65 and WhatNowCharacter.flight.totalSpent == 65)
+    print("PASS using Hearthstone first can lead to a verified paid return without relaxing the actual fare checks")
+
+    C_TaxiMap.GetAllTaxiNodes, GetTaxiMapID, C_Map.GetMapInfoAtPosition = oldOffer, oldTaxiMap, oldMapAt
+    GetNumGroupMembers, C_QuestLog.GetQuestObjectives, C_QuestLog.GetRequiredMoney = oldGroup, oldObjectives, oldRequiredMoney
 
     GetBindLocation, C_Item.GetItemSpell, C_Item.GetItemCooldown = originalBind, itemSpell, hearthCooldown
     GetTime, GetServerTime, C_GameRules.GetActiveGameMode = originalClock, originalServer, originalMode
@@ -4651,6 +4843,8 @@ if arg[2] then
         observedAt = 1796600000, level = 60, cashIn = 10, cashOut = 0}}
     upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
     upgraded.vendorGearItem = 900501
+    upgraded.finish = { kind = "bind", key = "finish:99", anchor = "finish:99:hand-ins",
+        first = "quest:900001:1", second = "quest:900002:2", startedAt = 1796600000 }
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
     upgraded.flight = {
         intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
@@ -4666,6 +4860,8 @@ if arg[2] then
     assert(restored.felclothSamples[1].level == 60 and restored.felclothSamples[1].observedAt == 1796600000)
     assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
     assert(restored.vendorGearItem == 900501)
+    local _, pendingOnRollback = app.Finish.candidate(restored, {}, nil)
+    assert(pendingOnRollback == restored.finish.anchor and not restored.progress[restored.finish.anchor])
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)
@@ -4675,5 +4871,8 @@ if arg[2] then
     assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
     assert(WhatNowCharacter.felclothSamples[1].site == "farm:felcloth:legashi")
     assert(WhatNowCharacter.gearLoot.key == "loot:1" and not WhatNowCharacter.progress["loot:1"])
+    local _, pendingOnUpgrade = app.Finish.candidate(WhatNowCharacter, {}, nil)
+    assert(pendingOnUpgrade == WhatNowCharacter.finish.second
+        and not WhatNowCharacter.progress[WhatNowCharacter.finish.anchor])
     print("PASS upgrade and rollback with both packaged runtimes")
 end

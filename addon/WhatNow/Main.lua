@@ -135,15 +135,21 @@ local function dispatch(command, arg, extra)
             if point and bind then home = { point = point, bind = bind, origin = "manual" } end
         elseif command == "hearth" and (arg == "save" or arg == "auto") then
             state.prefs.saveHearth = arg == "save"
-        elseif command == "finish" and (arg == "bind" or arg == "here" or arg == "now" or arg == "auto") then
-            if arg == "bind" or arg == "here" then
+        elseif command == "finish" and (arg == "bind" or arg == "bind next" or arg == "here" or arg == "now" or arg == "auto") then
+            if arg == "bind" or arg == "bind next" or arg == "here" then
                 if not inWorld then return end
+                context.finishChoosing = arg == "bind next"
                 refresh()
+                context.finishChoosing = nil
                 step = plan.current
             end
-            if not app.Finish.choose(state, snapshot, step, arg) then
-                line(arg == "here" and "Choose a finish at a readable outdoor location."
-                    or "Choose a finish with /whatnow finish bind or /whatnow finish here first.")
+            if not app.Finish.choose(state, snapshot, step, arg, plan.next) then
+                if arg == "bind next" then
+                    line("Choose two solo quests with readable, ready hand-ins in your current plan.")
+                else
+                    line(arg == "here" and "Choose a finish at a readable outdoor location."
+                        or "Choose a finish with /whatnow finish bind or /whatnow finish here first.")
+                end
             end
         elseif command == "flightbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             app.Budget.replace(state, tonumber(arg))
@@ -243,6 +249,7 @@ refresh = function()
     scheduled = false
     revision = revision + 1
     context.hearthHistory = state and state.hearthSamples and home ~= nil
+    context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
     local candidates, linenReview, pendingFinish = {}, nil, nil
     if state then
@@ -290,7 +297,7 @@ refresh = function()
     if app.Finish.arrive(state, snapshot, plan.current) then
         plan = app.Planner.plan(state, snapshot, {})
     elseif pendingFinish then
-        app.Finish.update(state, snapshot, plan, pendingFinish, home)
+        app.Finish.update(state, snapshot, plan, pendingFinish, home, candidates)
     end
     if linenReview and plan.current and plan.current.goal == "gold" and plan.current ~= linenReview then
         plan.linenComparison = linenReview.reason

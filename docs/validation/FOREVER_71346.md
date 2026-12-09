@@ -66,8 +66,8 @@ The character save can retain the last 24 confirmed flight durations. A
 sample starts at the observed native selection and includes the elapsed time
 to the matching landing. Current departure and observed payment must agree.
 Death, leaving the world, invalid time and wrong landings prevent a sample.
-Only the duration and its server observation date, build, faction, mode and
-public node IDs survive reload. Matching observations within seven days can
+The duration, observed fare, server observation date, build, faction, mode
+and public node IDs survive reload. Matching observations within seven days can
 inform a new flight. The high end of at least two observations can be compared
 with an explicit time cap if the planned destination is near the landing.
 Conditions can change, and the full work or return horizon remains unknown.
@@ -142,6 +142,25 @@ only time blocker for a current offer, WhatNow schedules a fresh check
 and evaluates the route and fare again. The return still needs its own
 item check. Activity time, unrelated routes and unreadable or incompatible
 positions stay unknown.
+
+A paired bind finish commits the current and next ready solo hand-ins with
+distinct native quest occurrences. Reward receipts move the sequence forward.
+The same fare ledger covers both hand-ins and the final return. A server
+observation at selection anchors the optional time cap through reload.
+The older saved-state reader can preserve the paired request. The bundle
+confirmation is written only after both client receipts are recorded.
+
+When the first hand-in is near the confirmed bind, WhatNow can compare
+the live flight and Hearthstone through the same later hand-in and finish.
+Current discovery establishes the covered directed corridor. Repeated
+confirmed trips supply bounds for travel time and previously paid fares.
+Matched successful casts retain the remaining cooldown at bound arrival.
+The comparison includes possible cooldown wait, observes current money and
+reserves, and uses later quotes as forecasts. Overlapping choices preserve
+Hearthstone. An elapsed cap needs timing coverage for every proposed travel
+leg. The game rechecks the current offer and readiness before each action.
+Hand-in duration and unmeasured local approaches can add time.
+[Pinned flight-map interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Pinned item cooldown](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L434)
 
 Two accepted quests can share a stop when their current phase and native
 waypoint agree. The planner keeps the selected action and groups a comparable
@@ -452,7 +471,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.40`, game interface 16001, data pack `forever-71346.29`.
+Package `0.1.0-alpha.41`, game interface 16001, data pack `forever-71346.29`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -499,6 +518,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Synthetic bounded graph in the packaged Lua replay | Numerical WN-T08 | The travel contract's fixture spends one return on the more valuable later leg. With only the first stop committed, it uses the return now. The graph uses illustrative times. |
 | Packaged Lua 5.1 replay | WN-P05 and WN-T16 | An explicit finish waits for game-confirmed goal progress. Measured flight time can overlap a return cooldown, with an automatic recheck of the current offer and native item readiness. Verified arrival, reload, early return and the original flight ledger are exercised. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T08 and WN-T16 | A marked location at the current confirmed bind uses the measured return. A distinct mark, reservation, reload or changed bind withholds the forecast. The timed flight preserves the original ledger, and the marked point still needs its own observed arrival. |
+| Packaged Lua 5.1 replay | WN-P05, WN-Q03, WN-T06, WN-T08–T11 and WN-T16 | Two committed hand-ins exercise current flight versus Hearthstone over the same future legs. Early use, preservation, cooldown overlap, the paid-return alternative, an elapsed cap, changed fare, scoped forecasts, per-quest rewards, prior-package rollback and verified finish are separate cases. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
