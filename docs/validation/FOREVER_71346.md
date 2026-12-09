@@ -535,9 +535,20 @@ Bolts of Linen Cloth per batch.
 [Selected commodity view](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseCommoditiesBuyFrame.lua) ·
 [Native checkout](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua)
 
+An own ready recipe uses the current carried-stock check in the
+keep-current profession review, without reserving items for the review.
+For that reviewed craft, a selected final recipe or a bounded
+intermediate batch, the optional details show the value of the
+ingredients used at the client's vendor sell price. The total requires
+readable prices for all inputs and only uses the quantity in the current
+batch. This value stays separate from an actual purse change, the cash
+spent to acquire ingredients and auction checkout. Item data completion
+can refresh the estimate without changing the cue or cash reservations.
+[Build-pinned item vendor value](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L626)
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.46`, game interface 16001, data pack `forever-71346.31`.
+Package `0.1.0-alpha.47`, game interface 16001, data pack `forever-71346.31`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -572,6 +583,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-G05 | A current ordinary merchant offer fills a confirmed empty single slot. Equippability, base stats, quote, currency, live affordability, ordinary bag space, reserves and a per-purchase cap gate advice. A distinct carried variant can prompt review after reload. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-A07, WN-A09 | A matching own learned Woolen Cape recipe offers a passive alternative for the empty back slot. Selection reserves only accessible materials and excludes a competing purchase. Wrong output, linked recipes, missing space, protected stock and changed equipment recheck eligibility. Carried and equipped output each advance the request across reload or closed recipe view. |
+| Packaged Lua 5.1 replay | WN-A01–A04, WN-G02, WN-G05, WN-S01, REC-14 | A ready own recipe can be reviewed with a current profession and protected stock. The selected batch and an intermediate batch have separate vendor quotes for only the used quantities. Missing price data stays unknown. Quotes remain in optional details and never become spendable cash or combine with a purchase price. |
 | Packaged Lua 5.1 replay | WN-G05, WN-T06 | Two individually eligible purchases use one reservation ledger. The combined amount protects the cash floor and unpaid fare. Confirmed payments keep their expense history, and current affordability uses the observed purse. |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-A11, WN-Q07 | Blackstone Ring goal keeps pending after a verified encounter without the item. Wrong instance, encounter and difficulty, reload and a carried or equipped acquisition receipt stay independent. |

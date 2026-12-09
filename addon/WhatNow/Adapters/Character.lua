@@ -698,6 +698,7 @@ function Character.capture(snapshot, state, context)
         or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
         snapshot.carried = {}
         snapshot.itemNames = {}
+        snapshot.materialVendor = {}
         local protected = prefs.materialReserve or {}
         local function item(id)
             local key = app.Professions.resource(id)
@@ -706,7 +707,9 @@ function Character.capture(snapshot, state, context)
             local available = count and math.max(0, count - (protected[id] or 0))
             snapshot.carried[id] = count
             snapshot.facts[key] = E.observed(available, "Accessible carried items after protected reserve", snapshot.revision)
-            snapshot.itemNames[id] = F.name(read(C_Item and C_Item.GetItemInfo, id))
+            local title, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, id)
+            snapshot.itemNames[id] = F.name(title)
+            if E.integer(vendor) then snapshot.materialVendor[id] = vendor end
         end
         for _, recipe in ipairs(app.Pack.recipes) do
             item(recipe.output)

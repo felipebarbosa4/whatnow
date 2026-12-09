@@ -482,6 +482,7 @@ fresh = capture(25, state.prefs)
 app.Character.capture(fresh, state, {trade = true})
 craft = app.Professions.candidate(state, fresh)
 assert(craft.label == "Craft items" and craft.costs["bag:2996"] == 3)
+assert(craft.reason:find("Vendor value of the ingredients used is 30 copper.", 1, true) and not craft.costs.cash)
 fresh.revision = 26
 assert(app.Professions.candidate(state, fresh).costs == nil)
 inventory[4238] = 1
@@ -1634,6 +1635,50 @@ do
     SlashCmdList.WHATNOW("profession auto")
     assert(WhatNowCharacter.craft == stock and WhatNowCharacter.current == stock.key)
     print("PASS live-shaped training offer, rank refresh, spending and reload gates")
+
+    local originalTrade, originalItem = C_TradeSkillUI, C_Item
+    local linked, carried = false, 3
+    C_Item = {
+        GetItemCount = function(id) return id == 2589 and carried or 0 end,
+        GetItemInfo = function() return "Synthetic linen", nil, nil, nil, nil, nil, nil, nil, nil, nil, 6 end,
+    }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 129 } end,
+        IsRecipeInSkillLine = function(id) return id == 3275 end,
+        GetRecipeInfo = function() return { learned = true, disabled = false, craftable = true } end,
+        GetRecipeSchematic = function()
+            return { outputItemID = 1251, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
+                { required = true, quantityRequired = 1, reagents = { { itemID = 2589 } } },
+            } }
+        end,
+    }
+    local planner, plan = app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = planner(...)
+        return plan
+    end
+    event("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("keep 2589 2")
+    SlashCmdList.WHATNOW("profession firstaid")
+    assert(hud() == "Review professions" and not detailsShown() and WhatNowCharacter.craft == stock)
+    assert(not plan.current.costs and not plan.reservations["bag:2589"])
+    assert(plan.current.reason:find("Current bag stock covers one craft", 1, true))
+    assert(plan.current.reason:find("Vendor value of the ingredients used is 6 copper.", 1, true))
+    SlashCmdList.WHATNOW("keep 2589 3")
+    assert(not plan.current.reason:find("Current bag stock covers one craft", 1, true))
+    assert(not plan.current.reason:find("Vendor value", 1, true))
+    SlashCmdList.WHATNOW("keep 2589 2")
+    carried = secret
+    event("BAG_UPDATE_DELAYED")
+    assert(not plan.current.reason:find("Current bag stock covers one craft", 1, true))
+    carried, linked = 3, true
+    event("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(not plan.current.reason:find("Current bag stock covers one craft", 1, true))
+    app.Planner.plan, C_TradeSkillUI, C_Item = planner, originalTrade, originalItem
+    print("PASS current profession review with a ready own recipe, reserve, unknown and linked views")
 end
 
 do
@@ -3843,8 +3888,9 @@ do
     C_Map.GetMapInfo = function(id) return { name = id == 1453 and "Stormwind City" or "Westfall" } end
     local stock = { [2589] = 3 }
     C_Item.GetItemCount = function(id) return stock[id] or 0 end
+    local linenVendor = 5
     C_Item.GetItemInfo = function(id)
-        return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, id == 2589 and 5 or nil
+        return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, id == 2589 and linenVendor or nil
     end
     local selected, open, pane, visibilityReads = 2589, false, true, 0
     local dialogOpen, buyEnabled, quoted, shownPrice, quoteEnd = false, true, 5, 80, 500
@@ -4128,6 +4174,20 @@ do
     closeMarket()
     run("TRADE_SKILL_SHOW")
     assert(hud() == "Craft items" and currentPlan.reservations["bag:2589"] == 3)
+    assert(not currentPlan.reservations.cash and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("Vendor value of the ingredients used is 15 copper.") and not detailsHave("80 copper"))
+    linenVendor = secret
+    run("ITEM_DATA_LOAD_RESULT", 2589, true)
+    assert(detailsHave("Vendor value for this batch is unavailable.") and not detailsHave("15 copper"))
+    assert(hud() == "Craft items" and currentPlan.reservations["bag:2589"] == 3 and not currentPlan.reservations.cash)
+    linenVendor = 0
+    run("ITEM_DATA_LOAD_RESULT", 2589, true)
+    assert(detailsHave("Vendor value of the ingredients used is 0 copper."))
+    linenVendor = 5
+    run("ITEM_DATA_LOAD_RESULT", 2589, true)
+    assert(detailsHave("Vendor value of the ingredients used is 15 copper."))
+    SlashCmdList.WHATNOW("")
     maxOutput = 2
     run("TRADE_SKILL_LIST_UPDATE")
     assert(hud() == "Check materials" and not currentPlan.reservations["bag:2589"])
@@ -4144,6 +4204,11 @@ do
     stock[2589], stock[2320] = 60, 30
     SlashCmdList.WHATNOW("craft 3755 10")
     assert(hud() == "Craft materials" and currentPlan.reservations["bag:2589"] == 20)
+    assert(not detailsShown() and not currentPlan.reservations.cash)
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("Vendor value of the ingredients used is 100 copper."))
+    SlashCmdList.WHATNOW("")
+    print("PASS current vendor value counts only the planned stock and stays separate from cash and checkout")
     run("TRADE_SKILL_CLOSE")
     WhatNowCharacter.progress.testQuest = { client = true }
     event = boot()

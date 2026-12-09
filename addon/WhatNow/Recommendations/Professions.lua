@@ -48,6 +48,18 @@ function Professions.stockCosts(state, snapshot, recipe, quantity)
     return costs, deficit
 end
 
+local function inputValue(snapshot, recipe, quantity)
+    local prices = snapshot.materialVendor or {}
+    local total = 0
+    for id, perCraft in pairs(recipe.inputs) do
+        local price = prices[tonumber(id)]
+        if price == nil then return "\nVendor value for this batch is unavailable." end
+        total = total + price * perCraft * quantity
+    end
+    if total > 9007199254740991 then return "\nVendor value for this batch is unavailable." end
+    return "\nVendor value of the ingredients used is " .. total .. " copper."
+end
+
 local function skillForChoice(choice, slots, english)
     if not choice.primary then return slots[choice.rosterSlot] end
     if not english then return end
@@ -123,9 +135,10 @@ local function assessment(state, snapshot)
         step.reason = step.reason .. "\nKeep " .. choice.name .. " and review " .. recipe.name .. " in your own recipe book."
         local observed = snapshot.recipes and snapshot.recipes[recipe.id]
         if observed and observed.ready then
-            local costs, deficits = stockCosts(state, snapshot, recipe, 1)
+            local costs, deficits = Professions.stockCosts(state, snapshot, recipe, 1)
             if costs and #deficits == 0 then
                 step.reason = step.reason .. " Current bag stock covers one craft after protected materials."
+                    .. inputValue(snapshot, recipe, 1)
             end
         end
         if skill.rank == skill.cap then
@@ -231,7 +244,7 @@ function Professions.candidate(state, snapshot)
         elseif observed and observed.ready then
             goal.label, goal.costs = wanted.gear and "Craft equipment" or "Craft items", costs
             goal.reason = "Your current recipe and bag stock support " .. quantity .. " craft(s). "
-                .. "Reserved materials remain protected, and used stock has value."
+                .. "Reserved materials remain protected." .. inputValue(snapshot, recipe, quantity)
         elseif observed then
             goal.reason = "The materials are present. The current profession view still reports the recipe unavailable."
         end
@@ -245,7 +258,7 @@ function Professions.candidate(state, snapshot)
         if intermediate and #missing == 0 and live[source.id] and live[source.id].ready then
             goal.label, goal.costs = "Craft materials", intermediate
             goal.reason = "Prepare " .. batch .. " " .. source.name
-                .. " before the final recipe. Output counts will be read again."
+                .. " before the final recipe. Output counts will be read again." .. inputValue(snapshot, source, batch)
             return goal
         elseif missing and #missing == 1 then
             first = missing[1]
