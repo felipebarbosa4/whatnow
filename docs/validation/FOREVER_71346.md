@@ -634,7 +634,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.57`, game interface 16001, data pack `forever-71346.33`.
+Package `0.1.0-alpha.58`, game interface 16001, data pack `forever-71346.33`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -652,6 +652,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |
+| Packaged Lua 5.1 replay | WN-P05, WN-P07, WN-P10, WN-Q03, WN-T01, WN-T06, WN-S01 | An unpaid same-frame solo quest supplies a single cue during an unresolved cross-map Auto route. A targeted flight check, ready or scheduled return, explicit choices, unreadable inputs and payment commitments retain their gates. A local reward leaves the original objective and flight history intact across reload. |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-G05, WN-T06 | Separate charges for two ready hand-ins, pin and independent continuation, unreadable charge and purse, explicit reserve, unpaid fare and changed flight quote, Auto allowance from unreserved cash, and separate reward confirmation |
 | Packaged Lua 5.1 replay | WN-Q03, WN-Q07, WN-Q09–Q10, WN-T17 | Current character history recovers single or paired selected one-time quest hand-ins after reload. Partial logs, a different occurrence or mode, account-only history, uncertain reads and recurring frequencies preserve pending progress. An actual later event supplies cash and reaching the final bind requires a separate observation. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-Q07, WN-Q09–Q10, WN-T06, WN-S04 | Auto tracks an ordinary accepted quest during objectives and keeps the original flight intent through a plan change and reload. A matching positive character flag confirms the old reward and permits the allowance to renew once, keeping total spending. A replacement occurrence and a later actual cash event retain separate identity and evidence. |

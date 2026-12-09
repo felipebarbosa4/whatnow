@@ -329,7 +329,15 @@ refresh = function()
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
         app.Forever.captureFlightApproach(snapshot, plan.current.point)
     end
-    app.Routes.guidance(state, plan, snapshot, currentHome)
+    local routeUnconfirmed = app.Routes.guidance(state, plan, snapshot, currentHome)
+    if routeUnconfirmed then
+        local localPlan = app.Planner.localQuest(state, snapshot, candidates, plan)
+        if localPlan then
+            -- The original quest remains the saved focus and keeps its flight intent.
+            plan = localPlan
+            if committed then app.Quests.trackCurrentHandIn(state, snapshot, plan.current) end
+        end
+    end
     local current = plan.current
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
     local recheck = plan.hearthRecheckAt

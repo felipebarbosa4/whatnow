@@ -27,6 +27,16 @@ function Routes.direction(from, to)
     end
 end
 
+function Routes.localGuidance(step, position)
+    local distance = Routes.distance(position, step.point)
+    if not distance then return false end
+    if distance > Routes.arrivalRange then
+        step.direction = Routes.direction(position, step.point)
+        step.label = "Go to destination"
+    end
+    return true
+end
+
 -- Compare complete alternatives inside a small reviewed graph. An unknown travel time
 -- is carried to the result and cannot satisfy an explicit time limit.
 function Routes.find(edges, origin, goal, limits)
@@ -99,14 +109,17 @@ local function flightVerification(step, position, snapshot)
     elseif origin and origin.undiscovered == true and landing and landing.undiscovered == false then
         flightMasterCue(step, position, origin, "Learn flight path",
             "This flight master can be discovered here. Check a current offer after you speak to them.")
+        return true
     elseif origin and origin.undiscovered == false then
         local detail = landing and landing.undiscovered == false
             and ("Both flight points are discovered. Check the current offer to " .. corridor.destination .. ".")
             or ("Check discovery, availability and fare for " .. corridor.destination .. ".")
         flightMasterCue(step, position, origin, "Check flight", detail)
+        return true
     elseif snapshot.flightMaster then
         flightMasterCue(step, position, snapshot.flightMaster, "Check flight",
             "A discovered flight master is nearby. Open the flight map to check for a usable connection.")
+        return true
     else
         step.label = "Check route"
         step.reason = "Confirm a local direction or an available transport for this destination."
@@ -169,7 +182,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
     if localCrossing then
         step.label, step.destination = localCrossing.mode == "boat" and "Check boat" or "Check zeppelin", localCrossing.fromStop
         step.reason = crossingDetails(localCrossing) .. "\n\n" .. step.reason
-        return
+        return true
     end
     if position and position.map ~= step.point.map and not prefs.sessionSeconds then
         local taxi, route = taxiToCrossing(snapshot, routes, faction, state.flight, prefs, protected)
@@ -178,7 +191,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             step.label, step.destination = "Take flight", taxi.name
             step.reason = "This current flight goes to the departure zone and fits the fare allowance. Continue at "
                 .. route.fromStop .. ". " .. crossingDetails(route) .. "\n\n" .. step.reason
-            return
+            return true
         end
         local boundCrossing
         if home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, home.point) == 0
@@ -189,17 +202,17 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             step.label, step.destination = returnLabel, home.bind
             step.reason = "Your confirmed bind is in the departure zone. Continue at " .. boundCrossing.fromStop .. ". "
                 .. crossingDetails(boundCrossing) .. "\n\n" .. step.reason
-            return
+            return true
         end
         local hearth = boundCrossing and E.value(snapshot, "hearth")
         if hearth and hearth.recheckAt then
             plan.hearthRecheckAt = hearth.recheckAt
             flightVerification(step, position, snapshot)
             step.reason = step.reason .. "\nYour bind is in the departure zone. The game must confirm when Hearthstone is ready."
-            return
+            return true
         end
     end
-    flightVerification(step, position, snapshot)
+    return flightVerification(step, position, snapshot)
 end
 
 local function travelSeconds(estimate, distance)
@@ -242,14 +255,7 @@ function Routes.guidance(state, plan, snapshot, home)
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
     if not step.point then return end
     local position = E.value(snapshot, "position")
-    local distance = Routes.distance(position, step.point)
-    if distance then
-        if distance > Routes.arrivalRange then
-            step.direction = Routes.direction(position, step.point)
-            step.label = "Go to destination"
-        end
-        return
-    end
+    if Routes.localGuidance(step, position) then return end
 
     local teleport = snapshot.mageTeleport or snapshot.druidTeleport
     local stop = teleport and (teleport.destination or teleport.city)
@@ -310,6 +316,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local route = not (unknownLimit or lacksReturnTime or returnMissesLimit) and Routes.find(edges, "here", "goal", {
         cash = cash, saveHearth = prefs.saveHearth, seconds = cap,
     })
+    local unconfirmed
     if route and route.edges[1].mode == "hearth" then
         step.label, step.destination = returnLabel, home.bind
         step.reason = "Your observed bind is in the destination map. This is an available return option."
@@ -342,7 +349,7 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         reserveTaxi(budget, taxi)
     else
-        transportFallback(state, plan, snapshot, home, returnLabel, protected)
+        unconfirmed = not transportFallback(state, plan, snapshot, home, returnLabel, protected)
     end
     if flightEstimate or hearthEstimate then
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
@@ -364,4 +371,5 @@ function Routes.guidance(state, plan, snapshot, home)
         plan.hearthRecheckAt = hearth.recheckAt
         step.reason = step.reason .. "\n\nYour Hearthstone is on cooldown. The game must confirm when it can be used."
     end
+    return unconfirmed
 end

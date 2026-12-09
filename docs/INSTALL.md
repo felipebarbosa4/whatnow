@@ -93,6 +93,11 @@ boat. Alliance can check Menethil–Theramore, and Horde can check the Durotar
 and Tirisfal zeppelin. Confirm the vessel at the stop. Details identify the
 other end of the line and show that wait and travel time are unknown.
 
+When an untimed solo Auto route needs confirmation, the cue can show a
+quest from your log in the current map. Details identify the quest waiting
+for a route. A usable route or a specific travel check brings it back, and
+its flight allowance stays with it while you work locally.
+
 Auto and Gear focus can highlight equipment from a supported quest you have
 accepted. Details show the observed base-stat gains and distinguish a fixed
 reward from a reward choice. A comparison can also identify items to keep
@@ -232,7 +237,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.57.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.58.zip
 python3 tests/run_addon.py
 ```
 
