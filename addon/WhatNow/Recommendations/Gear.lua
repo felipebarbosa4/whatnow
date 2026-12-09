@@ -48,20 +48,20 @@ local stats = {
     { "RESISTANCE6_NAME", "Arcane Resistance", defensive = true },
 }
 
-local function baseStats(carried, worn)
+local function baseStats(candidate, worn, subject)
     if type(worn) ~= "table" then return "Worn stats are unavailable." end
     local summary = {}
     local paired = false
     for _, stat in ipairs(stats) do
         local before = app.Forever.plain(worn[stat[1]])
-        local after = app.Forever.plain(carried[stat[1]])
+        local after = app.Forever.plain(candidate[stat[1]])
         if E.finite(before) and E.finite(after) then
             paired = true
             if before ~= after then
                 summary[#summary + 1] = stat[2] .. " " .. string.format("%+g", after - before)
             end
         elseif E.finite(after) then
-            summary[#summary + 1] = stat[2] .. " " .. after .. " carried"
+            summary[#summary + 1] = stat[2] .. " " .. after .. " " .. (subject or "carried")
         elseif E.finite(before) then
             summary[#summary + 1] = stat[2] .. " " .. before .. " worn"
         end
@@ -181,7 +181,8 @@ local function setChanges(item, slots, snapshot)
     return #lines > 0 and ("\n" .. table.concat(lines, "\n")) or "", reviewLoss, gain
 end
 
-local function firstRewardGain(comparisons, snapshot, prefs)
+local function rewardGains(comparisons, snapshot, prefs)
+    local first, description
     for _, item in ipairs(comparisons or {}) do
         local slots = item.worn
         if item.replaceBoth then
@@ -194,25 +195,37 @@ local function firstRewardGain(comparisons, snapshot, prefs)
                 local replaced = item.replaceBoth and item.worn or { slot }
                 local sets, reviewLoss = setChanges(item, replaced, snapshot)
                 if not reviewLoss then
-                    return item.title .. "\n" .. gains .. sets .. retentionNotes(replaced, snapshot, prefs), item
+                    if first and first.link ~= item.link then return description, first, true end
+                    if not first then
+                        first = item
+                        description = item.title .. "\n" .. gains .. sets .. retentionNotes(replaced, snapshot, prefs)
+                    end
+                    break
                 end
             end
         end
     end
+    return description, first
 end
 
 function Gear.decorateQuest(step, quest, snapshot, prefs)
+    if quest.fixedGear or quest.choiceGear then
+        step.questRewards = { fixed = quest.fixedGear, choices = quest.choiceGear }
+    end
     if decorateQuestBag(step, quest, snapshot) then return end
-    local fixed, fixedReward = firstRewardGain(quest.fixedGear, snapshot, prefs)
-    local choice, choiceReward = firstRewardGain(quest.choiceGear, snapshot, prefs)
+    local fixed, fixedReward = rewardGains(quest.fixedGear, snapshot, prefs)
+    local choice, choiceReward, multipleChoices = rewardGains(quest.choiceGear, snapshot, prefs)
     if not (fixed or choice) then return end
     step.goal, step.priority = "gear", step.priority + 1
     if step.label == "Do quest objectives" then step.label = fixed and "Earn quest gear" or "Seek quest gear" end
-    local reward = fixedReward or choiceReward
-    step.item, step.itemLink, step.itemName = reward.id, reward.link, reward.title
+    local reward = fixedReward or (not multipleChoices and choiceReward)
+    if reward then step.item, step.itemLink, step.itemName = reward.id, reward.link, reward.title end
     if fixed then step.reason = step.reason .. "\nFixed reward  " .. fixed end
-    if choice then step.reason = step.reason .. "\nReward choice  " .. choice end
-    step.reason = step.reason .. "\nReview reward choices and any other stats or effects in the game."
+    if multipleChoices then
+        step.reason = step.reason .. "\nMore than one reward choice has a readable stat gain."
+    elseif choice then
+        step.reason = step.reason .. "\nReward choice  " .. choice
+    end
 end
 
 local equipmentChecks = {
@@ -222,6 +235,46 @@ local equipmentChecks = {
     mainHand = { "Check weapon setup", "Check the current off hand and whether it can stay in the new setup." },
     itemLimit = { "Check item limit", "This setup would keep another item in the same one-item category." },
 }
+
+function Gear.equipmentDetails(item, snapshot, prefs, subject)
+    local reason
+    if item.replaceBoth then
+        local main, off = item.worn[1], item.worn[2]
+        local total, partialDefense = combinedHands(main, off)
+        reason = "Compare replacing both hands.\nMain hand  " .. slotName(main)
+            .. "\nOff hand  " .. slotName(off)
+            .. "\nReported stats  " .. baseStats(item.stats, total, subject)
+        if #partialDefense > 0 then
+            reason = reason .. "\nWorn defensive totals are incomplete. " .. table.concat(partialDefense, ", ") .. "."
+        end
+        reason = reason .. setChanges(item, item.worn, snapshot)
+    else
+        local lines = {}
+        for _, current in ipairs(item.worn) do
+            local summary
+            if current.limitConflict then
+                summary = "Check the one-item limit before retaining the other item."
+            elseif current.empty then
+                summary = "This slot is empty. " .. baseStats(item.stats, {}, subject)
+            else
+                summary = baseStats(item.stats, current.stats, subject)
+            end
+            if current.limitUnknown then
+                summary = summary .. " Check the retained item's limit before equipping."
+            elseif not current.limitConflict then
+                summary = summary .. setChanges(item, { current }, snapshot)
+            end
+            lines[#lines + 1] = current.label and (current.label .. "\n" .. summary) or summary
+        end
+        reason = table.concat(lines, "\n\n")
+        if item.retained then reason = reason .. "\nRetained " .. item.retained.label:lower() .. "  " .. slotName(item.retained) end
+    end
+    reason = reason .. retentionNotes(item.worn, snapshot, prefs)
+    if item.weaponSkill then
+        reason = reason .. "\n" .. (item.weaponSkill.name or "Weapon skill") .. "  " .. item.weaponSkill.rank
+    end
+    return reason
+end
 
 local function comparison(state, snapshot)
     local item = snapshot.gearComparison
@@ -233,40 +286,7 @@ local function comparison(state, snapshot)
         label, reason = unpack(equipmentChecks[item.check])
     elseif item then
         label = item.weaponSkill and "Compare weapons" or "Compare equipment"
-        if item.replaceBoth then
-            local main, off = item.worn[1], item.worn[2]
-            local total, partialDefense = combinedHands(main, off)
-            reason = "Compare replacing both hands.\nMain hand  " .. slotName(main)
-                .. "\nOff hand  " .. slotName(off)
-                .. "\nReported stats  " .. baseStats(item.stats, total)
-            if #partialDefense > 0 then
-                reason = reason .. "\nWorn defensive totals are incomplete. " .. table.concat(partialDefense, ", ") .. "."
-            end
-            reason = reason .. setChanges(item, item.worn, snapshot)
-        else
-            local lines = {}
-            for _, current in ipairs(item.worn) do
-                local summary
-                if current.limitConflict then
-                    summary = "Check the one-item limit before retaining the other item."
-                elseif current.empty then
-                    summary = "This slot is empty. " .. baseStats(item.stats, {})
-                else
-                    summary = baseStats(item.stats, current.stats)
-                end
-                if not current.limitConflict and not current.limitUnknown then
-                    summary = summary .. setChanges(item, { current }, snapshot)
-                end
-                lines[#lines + 1] = current.label and (current.label .. "\n" .. summary) or summary
-            end
-            reason = table.concat(lines, "\n\n")
-            if item.retained then reason = reason .. "\nRetained " .. item.retained.label:lower() .. "  " .. slotName(item.retained) end
-        end
-        reason = reason .. retentionNotes(item.worn, snapshot, state.prefs)
-        if item.weaponSkill then
-            reason = reason .. "\n" .. (item.weaponSkill.name or "Weapon skill") .. "  " .. item.weaponSkill.rank
-        end
-        reason = reason .. "\nEffect strength and role-specific value are unmodeled."
+        reason = Gear.equipmentDetails(item, snapshot, state.prefs) .. "\nEffect strength and role-specific value are unmodeled."
         if snapshot.groupRole then reason = reason .. "\nYour planned role is " .. snapshot.groupRole .. "." end
     end
     return {

@@ -17,10 +17,9 @@ local function frame(kind, name, parent)
 end
 for _, method in ipairs({
     "SetSize", "SetPoint", "SetClampedToScreen", "SetMovable", "RegisterForClicks", "RegisterForDrag",
-    "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture", "SetWidth", "SetHeight",
-    "SetJustifyH", "SetWordWrap", "SetMaxLines", "SetTextColor", "SetFrameStrata", "EnableMouse", "SetScale",
-    "SetMultiLine", "SetMaxLetters", "SetAutoFocus", "SetFontObject", "SetScrollChild", "SetCursorPosition",
-    "SetVerticalScroll",
+    "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture",
+    "SetJustifyH", "SetJustifyV", "SetWordWrap", "SetMaxLines", "SetTextColor", "SetFrameStrata", "EnableMouse", "SetScale",
+    "SetMultiLine", "SetMaxLetters", "SetAutoFocus", "SetFontObject", "SetCursorPosition",
 }) do
     widget[method] = function() end
 end
@@ -30,6 +29,10 @@ function widget:UnregisterEvent(event) self.events[event] = nil end
 function widget:CreateTexture() return frame("Texture", nil, self) end
 function widget:CreateFontString() return frame("FontString", nil, self) end
 function widget:SetSize(width, height) self.width, self.height = width, height end
+function widget:SetWidth(width) self.width = width end
+function widget:SetHeight(height) self.height = height end
+function widget:SetScrollChild(child) self.child = child end
+function widget:SetVerticalScroll(offset) self.scrollOffset = offset end
 function widget:SetPoint(anchor, ...)
     self.points = self.points or {}
     self.points[anchor] = {...}
@@ -45,6 +48,10 @@ function widget:Enable() self.enabled = true end
 function widget:Disable() self.enabled = false end
 function widget:SetText(text) self.text = text end
 function widget:GetText() return self.text end
+function widget:GetStringHeight()
+    local _, breaks = (self.text or ""):gsub("\n", "")
+    return 12 * (breaks + 1)
+end
 function widget:SetTexture(texture) self.texture = texture end
 function widget:SetTexCoord() end
 function widget:SetFocus() self.focused = true end
@@ -5378,8 +5385,10 @@ do
         SlashCmdList.WHATNOW("compare " .. item)
     end
     local function detailsWith(phrase)
-        for _, frame in ipairs(frames) do
-            if frame.kind == "FontString" and frame.text and frame.text:find(phrase, 1, true) then return frame.text end
+        local details = namedFrame("WhatNowDetails")
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.parent == details
+                and object.text and object.text:find(phrase, 1, true) then return object.text end
         end
     end
     selectItem(twoHand)
@@ -5502,6 +5511,10 @@ do
     local rawWeapon = assert(app.Gear.itemReference(twoHand))
     itemData[rawWeapon] = itemData[twoHand]
     local weaponID, ringID = id(twoHand), id(ring)
+    local alternative = link(81125, "Synthetic thoughtful ring")
+    local alternateStats = { [standardStrength] = 2, [intellect] = 11 }
+    itemData[alternative] = { "Synthetic thoughtful ring", "INVTYPE_FINGER", 4, 0, alternateStats }
+    local extraChoice, alternateTooltipID = false, id(alternative)
     local fixedLink, tooltipID, choiceUsable = rawWeapon, weaponID, true
     local showRewards, playerMap = true, 90001
     C_Map.GetBestMapForUnit = function() return playerMap end
@@ -5510,20 +5523,25 @@ do
     C_Item.IsUsableItem = function(item) return itemData[item] ~= nil end
     C_QuestLog.ShouldShowQuestRewards = function(questID) return questID == reward.id and showRewards end
     GetNumQuestLogRewards = function(questID) return questID == reward.id and 1 or 0 end
-    GetNumQuestLogChoices = GetNumQuestLogRewards
+    GetNumQuestLogChoices = function(questID) return questID == reward.id and (extraChoice and 2 or 1) or 0 end
     GetQuestLogRewardInfo = function(index, questID)
         assert(index == 1 and questID == reward.id)
         return "Synthetic fixed reward", nil, 1, 2, true, weaponID
     end
     GetQuestLogChoiceInfo = function(index, questID)
-        assert(index == 1 and questID == reward.id)
+        assert(questID == reward.id)
+        if index == 2 and extraChoice then return "Synthetic thoughtful ring", nil, 1, 2, true, id(alternative) end
+        assert(index == 1)
         return "Synthetic choice", nil, 1, 2, choiceUsable, ringID
     end
     Enum.TooltipDataType = { Item = 0, Currency = 5 }
     C_TooltipInfo = { GetQuestLogItem = function(kind, index, questID, allowCollectionText)
-        assert(index == 1 and questID == reward.id and allowCollectionText == false)
-        if kind == "reward" then return { type = 0, id = tooltipID, hyperlink = fixedLink } end
-        if kind == "choice" then return { type = 0, id = ringID, hyperlink = ring } end
+        assert(questID == reward.id and allowCollectionText == false)
+        if kind == "reward" and index == 1 then return { type = 0, id = tooltipID, hyperlink = fixedLink } end
+        if kind == "choice" and index == 1 then return { type = 0, id = ringID, hyperlink = ring } end
+        if kind == "choice" and index == 2 and extraChoice then
+            return { type = 0, id = alternateTooltipID, hyperlink = alternative }
+        end
     end }
     savedSlots = { [17] = id(off), [12] = id(otherRing) }
     quests, WhatNowCharacter = {ordinary, reward}, nil
@@ -5537,6 +5555,81 @@ do
     assert(detailsWith("Reward choice  Synthetic limited ring\nSecond ring  Strength +7"))
     assert(detailsWith("Second ring  Strength +7\nKeep Synthetic other limited ring"))
     assert(detailsWith("Both hands  Strength +5\nKeep Synthetic shield"))
+    extraChoice = true
+    event("QUEST_ITEM_UPDATE")
+    local rewardsButton
+    for _, object in ipairs(frames) do
+        if object.kind == "Button" and object.parent == namedFrame("WhatNowDetails") and object.text == "Rewards" then
+            rewardsButton = object
+        end
+    end
+    assert(rewardsButton and rewardsButton:IsShown(), "The current quest details need an entry for every comparable reward")
+    do
+        local uiWidth, uiHeight, nativeTooltip = UIParent.GetWidth, UIParent.GetHeight, GameTooltip
+        UIParent.GetWidth, UIParent.GetHeight = function() return 320 end, function() return 260 end
+        local tooltip = frame("Tooltip")
+        function tooltip:SetOwner(owner) self.owner = owner end
+        function tooltip:GetOwner() return self.owner end
+        function tooltip:ClearLines() self.link = nil end
+        function tooltip:NumLines() return self.link and 1 or 0 end
+        function tooltip:SetHyperlink(itemLink) self.link = itemLink end
+        function tooltip:AddLine() end
+        GameTooltip = tooltip
+        itemData[plainRing][5][intellect] = 4
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(namedFrame("WhatNowDetails").width == 300)
+        rewardsButton.scripts.OnClick(rewardsButton)
+        local list = assert(namedFrame("WhatNowQuestRewards"))
+        local function visibleInList(object)
+            while object and object ~= UIParent and object ~= list and object:IsShown() do object = object.parent end
+            return object == list and list:IsShown()
+        end
+        local function listText(phrase)
+            for _, object in ipairs(frames) do
+                if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true)
+                    and visibleInList(object) then return object.text end
+            end
+        end
+        local function listIcon(itemLink)
+            for _, object in ipairs(frames) do
+                if object.target and object.target.itemLink == itemLink and visibleInList(object) then return object end
+            end
+        end
+        assert(list:IsShown() and list.child.width == 247 and list.child.height > 160)
+        assert(listText("Fixed rewards") and listText("Choose one"))
+        assert(listIcon(rawWeapon) and listIcon(ring) and listIcon(alternative))
+        local alternateComparison = assert(listText("Strength -1"))
+        assert(alternateComparison:find("Intellect +7", 1, true))
+        local alternateIcon = listIcon(alternative)
+        alternateIcon.scripts.OnEnter(alternateIcon)
+        assert(tooltip.shown and tooltip.link == alternative and rewardIcon.target.itemLink == rawWeapon)
+        alternateTooltipID = ringID
+        event("QUEST_ITEM_UPDATE")
+        assert(not listIcon(alternative) and not tooltip.shown)
+
+        alternateTooltipID = id(alternative)
+        alternateStats[standardStrength] = 10
+        ranks[172] = secret
+        event("SKILL_LINES_CHANGED")
+        assert(hud() == "Seek quest gear" and rewardIcon.target.quest and not rewardIcon.target.itemLink)
+        assert(listIcon(ring) and listIcon(alternative) and not listIcon(rawWeapon))
+        extraChoice = false
+        event("QUEST_ITEM_UPDATE")
+        assert(hud() == "Seek quest gear" and rewardIcon.target.itemLink == ring and not listIcon(alternative))
+        showRewards = false
+        event("QUEST_ITEM_UPDATE")
+        assert(not list:IsShown() and not rewardsButton:IsShown() and not WhatNowCharacter.progress[rewardKey])
+
+        UIParent.GetWidth, UIParent.GetHeight, GameTooltip = uiWidth, uiHeight, nativeTooltip
+        itemData[plainRing][5][intellect] = nil
+        showRewards, ranks[172] = true, 225
+        event("QUEST_ITEM_UPDATE")
+        SlashCmdList.WHATNOW("rewards")
+        assert(list:IsShown() and rewardsButton:GetText() == "Details")
+        rewardsButton.scripts.OnClick(rewardsButton)
+        assert(not list:IsShown() and detailsShown() and rewardsButton:GetText() == "Rewards")
+        print("PASS optional exact quest reward choices, observed tradeoffs, fallback cue, hover cleanup and narrow layout")
+    end
     local report = readDiagnostic()
     assert(report:find("quest equipment=observed", 1, true))
     assert(not report:find(tostring(reward.id), 1, true) and not report:find("Synthetic axe", 1, true))
