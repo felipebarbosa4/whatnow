@@ -48,6 +48,12 @@ read of cash is insufficient to identify a flight payment. If the scoped
 selection, departure and expected debit cannot be corroborated, the quoted fare
 remains reserved until the player reconciles it.
 
+A confirmed quest occurrence, deliberate stock target or recognized Onyxia
+preparation can anchor the ordinary-flight allowance. A passive cue leaves
+the current ledger in place. Foreground changes carry the allowance until the
+bounded goal has matching completion evidence. Legacy pickup or verification
+keys can move to a scoped intent with their original balance and expense history.
+
 The [Hyjal mail route report](https://www.method.gg/wow-forever/get-a-free-18-slot-bag-and-running-speed-trinket-in-wow-forever-hyjal-quest-chain)
 and [quest-ID cross-reference](https://pd.zroot.it/forever/quests/93406)
 cover the level-56 chain for Alliance and Horde. The [Efficient Games observation
@@ -90,7 +96,7 @@ rewards while live auction prices and liquidation estimates remain unavailable.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.7`, game interface 16001, data pack `forever-71346.7`.
+Package `0.1.0-alpha.8`, game interface 16001, data pack `forever-71346.7`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -101,6 +107,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
+| Packaged Lua 5.1 replay | WN-Q03, WN-T15, WN-T17–T18 | Shared attunement travel allowance, carried-amulet completion, passive cue handling, and preserved balances and receipts through legacy key migration |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |

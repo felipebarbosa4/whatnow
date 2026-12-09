@@ -3,11 +3,27 @@ local Budget = {}
 app.Budget = Budget
 local E = app.Evidence
 
-function Budget.open(state, step, snapshot, protected)
+local function passiveLegacyIntent(intent)
+    return intent == "profession:assessment" or intent:match("^comparison:%d+$")
+        or intent:match("^vendor:%d+$") or intent:match("^craft%-option:%d+$")
+        or intent:match("^item:%d+$") or intent:match("^farm:") or intent:match("^review:farm:")
+end
+
+function Budget.open(state, intent, snapshot, protected)
     local budget = state.flight
-    if not step or (budget and (budget.pending or budget.reservation)) then return budget end
-    local history = budget and state.progress[budget.intent]
-    if budget and (budget.intent == step.key or not (history and history.client)) then return budget end
+    if not intent or (budget and (budget.pending or budget.reservation)) then return budget end
+    local completion = state.progress[intent]
+    if completion and completion.client then return budget end
+    if budget then
+        budget.intent = app.Quests.scopedFlightIntent(budget.intent) or budget.intent
+        if budget.intent == intent then return budget end
+        local history = state.progress[budget.intent]
+        if not (history and history.client) then
+            -- Older passive cues have no completion receipt. Adopt the new identity with the existing funds.
+            if passiveLegacyIntent(budget.intent) then budget.intent = intent end
+            return budget
+        end
+    end
     local prefs = state.prefs
     local cash = E.value(snapshot, "cash")
     local reserve = prefs.cashReserve or 0
@@ -17,7 +33,7 @@ function Budget.open(state, step, snapshot, protected)
         allowance = math.floor(unreserved * (prefs.flightPercent or 10) / 100)
     end
     budget = {
-        intent = step.key, allowance = allowance, spent = 0,
+        intent = intent, allowance = allowance, spent = 0,
         totalSpent = budget and budget.totalSpent or 0,
     }
     state.flight = budget

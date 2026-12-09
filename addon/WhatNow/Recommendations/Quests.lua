@@ -13,6 +13,22 @@ end
 for _, id in ipairs(app.Pack.weeklyDungeonQuests) do weeklyDungeon[id] = true end
 Quests.chainByID, Quests.weeklyDungeon = byID, weeklyDungeon
 
+local function chainIntent(chain)
+    return "quest-chain:" .. chain.id
+end
+
+function Quests.scopedFlightIntent(legacy)
+    local pickup = tonumber(legacy:match("^pickup:(%d+)$"))
+    local entry = pickup and byID[pickup]
+    if entry and entry.chain.rewardItem then return chainIntent(entry.chain) end
+    local oldID = legacy:match("^history:([a-z-]+):%d+$")
+    if oldID then
+        for _, chain in ipairs(app.Pack.questChains) do
+            if chain.id == oldID and chain.rewardItem then return chainIntent(chain) end
+        end
+    end
+end
+
 function Quests.applies(chain, snapshot)
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
     if not E.integer(level) or level < chain.minimumLevel then return false end
@@ -78,6 +94,7 @@ local function candidate(quest, occurrence, snapshot, state)
         destination = location and location.name, point = location and location.point,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
         evidence = "Client quest log", phase = phase, manual = not conflict, conflict = conflict,
+        flightIntent = occurrence.key,
         weekly = occurrence.weeklyWindow,
     }
     if phase == "objectives" or phase == "turnIn" then
@@ -112,7 +129,7 @@ local function mailOffers(candidates, snapshot)
                 key = "offer:" .. id, title = offer.title, goal = "quests",
                 label = ready and "Accept quest" or "Check quest log", priority = ready and 5 or 0,
                 reason = reason, evidence = "Current quest offer and character history", phase = "offer",
-                costs = ready and { questSlots = 1 } or nil,
+                costs = ready and { questSlots = 1 } or nil, flightIntent = ready and ("offer:" .. id) or nil,
             }
         end
     end
@@ -155,30 +172,37 @@ local function nextPickup(chain, quest, snapshot)
         step.label, step.priority, step.phase = "Accept quest", 5, "offer"
         step.reason, step.evidence = "The game is offering this required quest.", "Current quest offer and character history"
         step.costs = { questSlots = 1 }
+        step.flightIntent = chainIntent(chain)
     elseif count and count > 0 then
         step.label, step.destination, step.priority = "Read quest item", quest.startName, 3
         step.reason = "You are carrying the item that opens this quest. Inspect it to see the offer."
         step.evidence = "Carried item and verified quest start"
+        step.flightIntent = chainIntent(chain)
     else
         local marker = snapshot.questStarts[id]
         step.destination = marker and marker.name or quest.pickup
-        if marker then step.point, step.priority = marker.point, 2 end
+        if marker then step.point, step.priority, step.flightIntent = marker.point, 2, chainIntent(chain) end
     end
     if quest.tip then step.reason = step.reason .. " " .. quest.tip end
     return step
 end
 
 local function unlockCandidates(candidates, chain, state, snapshot, visible)
+    local intent = chainIntent(chain)
     local carried = snapshot.chainItems[chain.rewardItem]
-    if carried and carried > 0 then return end
+    if carried and carried > 0 then
+        app.State.record(state, intent, "client")
+        return
+    end
     local history, active = snapshot.completedQuests, snapshot.activeChainQuests
     local final = chain.stages[#chain.stages].quests[1].id
-    if history[final] == true then
+    local prior = state.progress[intent]
+    if history[final] == true or (prior and prior.client) then
         if state.prefs.goal == "unlocks" then
             candidates[#candidates + 1] = {
                 key = "item:" .. chain.rewardItem, goal = "unlocks", title = chain.title,
                 destination = chain.rewardName, label = "Check inventory", priority = 0,
-                reason = "The last quest is recorded as rewarded. Confirm that you are carrying the finished amulet.",
+                reason = "Your earlier preparation is recorded. Check that you are carrying the finished amulet.",
                 evidence = "Character quest history and current carried item coverage", phase = "verify",
             }
         end
@@ -194,6 +218,7 @@ local function unlockCandidates(candidates, chain, state, snapshot, visible)
                 if step then
                     accepted = true
                     if step.goal == "quests" then step.goal = "unlocks" end
+                    step.flightIntent = intent
                 end
             end
             if complete == false and not competing then

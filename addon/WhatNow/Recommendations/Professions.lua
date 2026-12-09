@@ -57,6 +57,7 @@ function Professions.candidate(state, snapshot)
     end
     local goal = {
         key = wanted.key, goal = "professions", title = recipe.name, label = "Check materials",
+        flightIntent = wanted.key,
         priority = 6, reason = "Open your own profession window to verify the recipe and accessible materials.",
         evidence = "Current schematic, learned recipe and bag inventory",
     }
