@@ -157,6 +157,12 @@ local function dispatch(command, arg, extra)
             else
                 line("Use /whatnow raid barrow, hyjal, onyxia or auto.")
             end
+        elseif command == "key" then
+            if app.Quests.selectKey(state, arg) then
+                if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Use /whatnow key crescent or /whatnow key clear.")
+            end
         elseif command == "group" and step and step.quest
             and (arg == "ready" or (arg == "access" and step.entranceTarget))
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
@@ -614,10 +620,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.merchant = false
         elseif event == "TRADE_SHOW" or event == "TRADE_CLOSED" then
             context.playerTrade = event == "TRADE_SHOW"
-        elseif event == "PLAYER_TARGET_CHANGED" and state.prefs.goal ~= "gear" then
-            return
-        elseif event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
-            if state.prefs.goal ~= "gear" or app.Forever.plain(value) ~= "target" then return end
+        elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
+            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) then return end
+            if event ~= "PLAYER_TARGET_CHANGED" and app.Forever.plain(value) ~= "target" then return end
             if event == "UNIT_HEALTH" and app.Forever.read(UnitIsDeadOrGhost, "target") == false then return end
         elseif app.Auction.events[event] then
             app.Auction.observe(context, event, value, ...)

@@ -264,7 +264,7 @@ def compile_pack(interface):
                 raise ValueError(f"Invalid or duplicate weekly dungeon target for quest {quest_id}.")
             weekly_items.add(item)
             weekly_dungeons.add(target["dungeon"])
-    entrance_items, covered_entrances = set(), set()
+    entrance_items, covered_entrances, key_tracks = set(), set(), set(chain_ids)
     for entrance in weekly["entrances"]:
         item, dungeons = entrance["item"], entrance["dungeons"]
         if (type(item) is not int or item <= 0 or item in weekly_items or item in entrance_items
@@ -275,6 +275,21 @@ def compile_pack(interface):
             raise ValueError("A weekly entrance needs a unique sourced key and known dungeon targets.")
         entrance_items.add(item)
         covered_entrances.update(dungeons)
+        if "acquisition" in entrance:
+            acquisition = entrance["acquisition"]
+            names = ("id", "dungeon", "area", "boss")
+            identifiers = ("creature", "map", "dungeonID", "recommendedLevel")
+            sources = ("source", "creatureSource", "mapSource", "dungeonSource", "levelSource")
+            if (not isinstance(acquisition, dict) or set(acquisition) != {*names, *identifiers, *sources}
+                    or any(not isinstance(acquisition[key], str) or not acquisition[key].strip()
+                           for key in names + sources)
+                    or not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", acquisition["id"])
+                    or acquisition["id"] in key_tracks
+                    or acquisition["dungeon"] not in weekly_dungeons or acquisition["dungeon"] in dungeons
+                    or any(type(acquisition[key]) is not int or acquisition[key] < 1 for key in identifiers)
+                    or any(acquisition[key] not in urls for key in sources)):
+                raise ValueError(f"Invalid sourced dungeon key acquisition for {entrance['name']}.")
+            key_tracks.add(acquisition["id"])
     linen = pack["linen"]
     linen_maps = [area["measurementMap"] for area in linen["areas"]]
     if (not valid_item_ids([linen["item"]]) or not valid_item_ids(linen_maps)

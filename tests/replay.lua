@@ -4807,12 +4807,13 @@ do
     local visibleGossip, visibleDetail, listedFrequency = true, false, 2
     local fullLog, level, playerX = false, 60, 0.4
     local keyItems, carried = { [12344] = true, [13704] = true, [18249] = true }, {}
-    local checkedItem, includedBank
+    local checkedItem, includedBank, crescentReads = nil, false, 0
     local originalItemCount = C_Item.GetItemCount
     C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
         if keyItems[id] then
             checkedItem = id
-            includedBank = bank ~= false or uses ~= false or reagentBank ~= false or accountBank ~= false
+            includedBank = includedBank or bank ~= false or uses ~= false or reagentBank ~= false or accountBank ~= false
+            if id == 18249 then crescentReads = crescentReads + 1 end
             return carried[id]
         end
         if originalItemCount then return originalItemCount(id, bank, uses, reagentBank, accountBank) end
@@ -4888,10 +4889,11 @@ do
         end
         assert(hud() == "Collect quest item" and cueDestination(variant.first))
         counts[1] = 1
+        local earlierReads = crescentReads
         event("QUEST_LOG_UPDATE")
         if variant.id == 96076 then
             assert(hud() == "Check dungeon entry" and cueDestination(variant.second))
-            assert(checkedItem == 18249 and not includedBank)
+            assert(crescentReads > earlierReads and not includedBank)
             SlashCmdList.WHATNOW("group access")
         end
         assert(hud() == "Collect quest item" and cueDestination(variant.second))
@@ -4977,13 +4979,20 @@ do
     event = boot()
     local wingKey = WhatNowCharacter.accepted[offered.id].key
     assert(hud() == "Prepare dungeon" and cueDestination("Dire Maul North"))
+    local earlierReads = crescentReads
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Collect quest item" and checkedItem == 18249 and not includedBank)
+    assert(hud() == "Collect quest item" and crescentReads > earlierReads and not includedBank)
     carried[18249], carried[13704] = 0, 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul North") and not detailsShown())
     local objective = assert(namedFrame("WhatNowObjectiveIcon"))
     assert(objective.target.item == 18249, "An entry check should identify the key for this wing")
+    assert(objective.target.attunement == "crescent", "The missing Crescent Key should open its acquisition track")
+    objective.scripts.OnClick(objective)
+    local keyPanel = assert(namedFrame("WhatNowAttunements"))
+    assert(keyPanel:IsShown() and not WhatNowCharacter.prefs.dungeonKey)
+    SlashCmdList.WHATNOW("attune crescent")
+    assert(not keyPanel:IsShown())
     carried[18249] = secret
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check dungeon entry")
@@ -4994,6 +5003,7 @@ do
     counts[2] = 1
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul West") and objective.target.item == 18249)
+    assert(objective.target.attunement == "crescent")
     SlashCmdList.WHATNOW("group access")
     assert(hud() == "Collect quest item")
     event("GROUP_ROSTER_UPDATE")
@@ -5006,6 +5016,137 @@ do
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[wingKey])
     C_Item.GetItemCount = originalItemCount
     print("PASS weekly entry shows the current key and resumes loot guidance for the confirmed wing")
+end
+
+do
+    local getFaction, getLevel, getGUID = UnitFactionGroup, UnitLevel, UnitGUID
+    local getInstance, isInside, isDead = GetInstanceInfo, IsInInstance, UnitIsDeadOrGhost
+    local itemCount, itemIcon, originalTooltip = C_Item.GetItemCount, C_Item.GetItemIconByID, GameTooltip
+    local getWidth, previousGroups = UIParent.GetWidth, groups
+    local faction, level, map, dungeon, target, targetDead, carried
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return level end
+    UnitGUID = function(unit) if unit == "target" then return target end end
+    UnitIsDeadOrGhost = function(unit)
+        if unit == "target" then return targetDead end
+        return isDead(unit)
+    end
+    IsInInstance = function() return map ~= nil end
+    GetInstanceInfo = function() return "Synthetic shared dungeon", "party", 1, "", 5, nil, nil, map, 5, dungeon end
+    C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+        if id == 18249 then
+            assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+            return carried
+        end
+        return itemCount(id, bank, uses, reagentBank, accountBank)
+    end
+    C_Item.GetItemIconByID = function(id) if id == 18249 then return 610049 end end
+    UIParent.GetWidth = function() return 320 end
+
+    local function shownRow(title)
+        for _, row in ipairs(frames) do
+            if row.title and row.title.text == title and row:IsShown() then return row end
+        end
+    end
+
+    for _, token in ipairs({"Alliance", "Horde"}) do
+        faction, level, map, dungeon, target, targetDead, carried, groups = token, 53, nil, nil, nil, false, 0, 1
+        quests, WhatNowCharacter = {}, nil
+        local event = boot()
+        assert(not namedFrame("WhatNowAttunements"))
+        SlashCmdList.WHATNOW("attune crescent")
+        assert(not WhatNowCharacter.prefs.goal and not WhatNowCharacter.prefs.dungeonKey and not detailsShown())
+        local panel = assert(namedFrame("WhatNowAttunements"))
+        assert(panel:IsShown() and shownRow("Reach Dire Maul East") and shownRow("Find Pusillin"))
+        local row = assert(shownRow("Collect Crescent Key"))
+        assert(row.status.text == "Pending" and row.icon.art.texture == 610049)
+        local tab, sealTab
+        for _, control in ipairs(frames) do
+            if control.track == "crescent" then tab = control end
+            if control.track == "seal-of-ascension" then sealTab = control end
+        end
+        assert(tab.points.TOPLEFT[2] < sealTab.points.TOPLEFT[2], "The Crescent Key tab wraps on a narrow screen")
+
+        local tooltip = frame("Tooltip")
+        function tooltip:SetOwner(owner) self.owner = owner end
+        function tooltip:GetOwner() return self.owner end
+        function tooltip:ClearLines() self.item, self.note = nil, nil end
+        function tooltip:NumLines() return self.item and 1 or 0 end
+        function tooltip:SetItemByID(item) self.item = item end
+        function tooltip:AddLine(text) self.note = text end
+        GameTooltip = tooltip
+        row.icon.scripts.OnEnter(row.icon)
+        assert(tooltip.item == 18249 and tooltip.note:find("optional book quest", 1, true))
+        SlashCmdList.WHATNOW("attune crescent")
+        assert(not panel:IsShown() and not tooltip:IsShown())
+
+        SlashCmdList.WHATNOW("key crescent")
+        assert(hud() == "Review level" and WhatNowCharacter.prefs.dungeonKey == "crescent")
+        level, faction = 54, secret
+        event("PLAYER_LEVEL_UP")
+        assert(hud() == "Check character")
+        faction = token
+        event("UPDATE_FACTION")
+        assert(hud() == "Prepare group")
+        groups = 5
+        event("GROUP_ROSTER_UPDATE")
+        assert(hud() == "Reach Dire Maul")
+        map, target, targetDead = 90001, "Creature-0-1-429-2-14354-1234", true
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Reach Dire Maul", "A matching target in another instance cannot supply evidence")
+        map, dungeon = 429, 35
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Check dungeon wing", "A contradictory native wing withholds the target cue")
+        dungeon, target = 33, "Creature-0-1-429-2-14355-1234"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Find boss")
+        target = secret
+        event("PLAYER_TARGET_CHANGED")
+        assert(hud() == "Find boss")
+        dungeon = secret
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Check dungeon wing")
+        target, targetDead = "Creature-0-X.1-429-2-14354-X.1234", false
+        event("PLAYER_TARGET_CHANGED")
+        assert(hud() == "Check target")
+        targetDead = true
+        event("UNIT_HEALTH", "target")
+        assert(hud() == "Check loot")
+        SlashCmdList.WHATNOW("attune crescent")
+        assert(shownRow("Find Pusillin").status.text == "Check loot")
+        assert(shownRow("Collect Crescent Key").status.text == "Pending")
+
+        quests = {{ id = 7441, title = "Synthetic book quest", ready = true }}
+        event("QUEST_ACCEPTED", 7441)
+        local book = WhatNowCharacter.accepted[7441].key
+        quests = {}
+        event("QUEST_TURNED_IN", 7441)
+        assert(WhatNowCharacter.progress[book].client and hud() == "Check loot")
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.prefs.dungeonKey == "crescent" and WhatNowCharacter.progress[book].client)
+        end
+        event = boot()
+        assert(hud() == "Check loot" and WhatNowCharacter.progress[book].client and not namedFrame("WhatNowAttunements"))
+        local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+        assert(icon.target.item == 18249 and icon.target.attunement == "crescent")
+        carried = secret
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check inventory")
+        icon.scripts.OnClick(icon)
+        assert(shownRow("Collect Crescent Key").status.text == "Check carried key")
+        carried = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() ~= "Check loot" and hud() ~= "Check inventory")
+        assert(shownRow("Collect Crescent Key").status.text == "Completed")
+        SlashCmdList.WHATNOW("key clear")
+        assert(not WhatNowCharacter.prefs.dungeonKey and WhatNowCharacter.progress[book].client)
+    end
+    UnitFactionGroup, UnitLevel, UnitGUID = getFaction, getLevel, getGUID
+    GetInstanceInfo, IsInInstance, UnitIsDeadOrGhost = getInstance, isInside, isDead
+    C_Item.GetItemCount, C_Item.GetItemIconByID, GameTooltip = itemCount, itemIcon, originalTooltip
+    UIParent.GetWidth, groups = getWidth, previousGroups
+    print("PASS both-faction Crescent Key track, exact target and item evidence, and a reloadable personal goal")
 end
 
 do
