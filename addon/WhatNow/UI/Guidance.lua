@@ -14,7 +14,7 @@ function Guidance.model(plan)
     local icon
     if plan.current and (item or step.quest or step.attunement) then
         icon = {
-            item = item, itemLink = step.itemLink, itemName = step.itemName,
+            item = item, itemLink = step.itemLink, itemName = step.itemName, itemTexture = step.itemTexture,
             title = step.title or step.label, description = step.label,
             quest = step.quest ~= nil, turnIn = step.phase == "turnIn", attunement = step.attunement,
         }

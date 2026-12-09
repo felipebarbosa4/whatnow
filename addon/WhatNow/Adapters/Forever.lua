@@ -347,6 +347,18 @@ local function shareableQuestStop(api, quest)
     return finished == quest.ready and quest.requiredMoney == 0
 end
 
+local function questTrackerItem(api, index, quest)
+    if not quest.ordinaryFrequency or quest.failed ~= false or quest.task ~= false then return end
+    local active = quest.ready == false and quest.complete == false
+    local complete = quest.ready == true or quest.complete == true
+    if not active and not complete then return end
+    local link, icon, _, showWhenComplete = read(GetQuestLogSpecialItemInfo, index)
+    if complete and showWhenComplete ~= true then return end
+    local _, id = app.Gear.itemReference(link)
+    if not E.integer(id) or id == 0 or read(api.GetLogIndexForQuestID, quest.id) ~= index then return end
+    return { id = id, link = link, texture = E.integer(icon) and icon > 0 and icon or nil }
+end
+
 function Forever.weeklyWindow()
     local start = read(C_DateAndTime and C_DateAndTime.GetWeeklyResetStartTime)
     if E.integer(start) and start > 0 then return start end
@@ -582,7 +594,10 @@ local function questSnapshot(playerMap, prefs, snapshot)
                 supplyContainerCount = supplyContainerCount,
                 tradeFollowUp = tradeFollowUp,
             }
-            if not entry and not weekly then quest.shareable = shareableQuestStop(api, quest) end
+            if not entry and not weekly then
+                quest.shareable = shareableQuestStop(api, quest)
+                quest.trackerItem = questTrackerItem(api, index, quest)
+            end
             result[#result + 1] = quest
         end
     end

@@ -21,6 +21,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Quest completion | `QUEST_TURNED_IN` payload in `QuestLogDocumentation.lua` | Requires a matching observed acceptance occurrence. Removal, waypoint arrival and readiness leave rewards unconfirmed. |
 | Map and native destination | `C_Map.GetBestMapForUnit`, `GetPlayerMapPosition`, `GetMapInfo` and `C_QuestLog.GetNextWaypoint` | A quest log destination is guidance; topology and traversability require separate evidence. |
 | Ordinary quest pickup | `C_QuestLog.GetQuestsOnMap`, character quest flags and tags, `C_GossipInfo.GetAvailableQuests` and the current `QuestFrameAcceptButton` | A nearby exact start marker supports a visit. The open native quest details, ready Accept control and a readable free log slot support acceptance guidance. |
+| Current quest tracker item | [`GetQuestLogSpecialItemInfo(index)`](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerShared.lua#L106) and [`C_QuestLog.GetLogIndexForQuestID`](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L206) | A valid item link at the same visible ordinary quest index supplies the icon and tooltip. Generic objective text carries no exact item ID. Authored requirements and selected reward items keep their existing priority. |
 | Currency and bind | `GetMoney`, `GetBindLocation` in `PlayerScriptDocumentation.lua` | Cash is observed in copper. The bind name alone cannot authorize a transport leg. |
 | Taxi offers | `C_TaxiMap.GetAllTaxiNodes`, `TAXIMAP_OPENED` and `TAXIMAP_CLOSED` in `TaxiMapDocumentation.lua`. `GetTaxiMapID` and `TaxiNodeCost` are used by the pinned Blizzard Flight Map UI. | Only the opened flight network and current node are observed. Special fares, map-layer transitions, absent nodes, and missing positions remain ineligible. Testing so far uses synthetic flight-map returns and receipts. |
 | Flight timing | Current selected native node, `UnitOnTaxi`, matching map arrival, observed fare, `GetTime` and `GetServerTime` | Completed trips provide character-local timing and fare forecasts for the same directed nodes when current endpoints qualify. Each new leg still needs a live offer. Quest completion needs separate evidence. |
@@ -273,6 +274,13 @@ quest can carry the player's pickup pin into the current objective.
 [Start marker fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua#L27) ·
 [Current gossip rows](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua#L33) ·
 [Accept control and PvP confirmation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L622)
+
+The current visible ordinary quest can show its tracker item when the exact
+link matches the current journal entry. A native visibility flag can keep the
+icon after objective completion. A stale or restricted link returns the cue
+to its quest icon. This item is informational. Item loss, tooltips and icon
+clicks leave readiness and the reward ledger to their own observations.
+[Tracker item visibility](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua#L366)
 
 A confirmed quest occurrence, deliberate stock target or recognized Onyxia
 preparation can anchor the ordinary-flight allowance. A passive cue leaves
@@ -818,6 +826,7 @@ layouts and gameplay are recorded separately by version and scope.
 | --- | --- | --- |
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
+| Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |
 | Packaged Lua 5.1 replay | WN-C02–C03, WN-C07, WN-Q03, WN-S01–S03 | Each manifest class starts with quiet local guidance, opens settings on request and advances after a quest receipt. The replay covers pause and reload, unreadable class reads and preservation of progress on an incompatible client build. |
 | Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |

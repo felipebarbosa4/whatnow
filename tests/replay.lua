@@ -749,6 +749,108 @@ do
     print("PASS ordinary quest start, current offer and button readiness through acceptance and reward")
 end
 
+do
+    local previousLog, previousQuests, previousSave = C_QuestLog, quests, WhatNowCharacter
+    local previousEnum, previousItem, previousTooltip = Enum, C_Item, GameTooltip
+    local previousApp, previousFrames, previousSlash = app, frames, SlashCmdList.WHATNOW
+    local previousPosition = C_Map.GetPlayerMapPosition
+    local previousRead, previousUse = GetQuestLogSpecialItemInfo, UseQuestLogSpecialItem
+    local toolQuest = { id = 900137, title = "Synthetic quest with a tool", map = 90001, ready = false }
+    local otherQuest = { id = 900138, title = "Synthetic other quest", map = 90001, ready = false }
+    local first = "|cff9d9d9d|Hitem:91801:1:0|h[Synthetic tool]|h|r"
+    local second = "|cff9d9d9d|Hitem:91801:2:0|h[Synthetic tool]|h|r"
+    local x, link, texture, complete = 0.4, first, 61801, false
+    local wrongIndex, keep, uses = nil, false, 0
+    quests, WhatNowCharacter = {toolQuest}, nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = previousEnum or {} })
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
+    C_Item = { GetItemIconByID = function(item) if item == second then return 61803 end end }
+    C_QuestLog = setmetatable({}, { __index = previousLog })
+    C_QuestLog.GetInfo = function(index)
+        local row = previousLog.GetInfo(index)
+        row.frequency = 0
+        return row
+    end
+    C_QuestLog.GetLogIndexForQuestID = function(id)
+        if wrongIndex and id == toolQuest.id then return wrongIndex end
+        for index, quest in ipairs(quests) do if quest.id == id then return index end end
+    end
+    C_QuestLog.GetNextWaypoint = function(id) return 90001, id == toolQuest.id and 0.5 or 0.7, 0.5 end
+    C_QuestLog.IsComplete = function(id) return id == toolQuest.id and complete end
+    GetQuestLogSpecialItemInfo = function(index)
+        if quests[index] == toolQuest then return link, texture, 1, keep end
+    end
+    UseQuestLogSpecialItem = function() uses = uses + 1 end
+    local tooltip = frame("Tooltip")
+    function tooltip:SetOwner(owner) self.owner = owner end
+    function tooltip:GetOwner() return self.owner end
+    function tooltip:ClearLines() self.link = nil end
+    function tooltip:NumLines() return self.link and 1 or 0 end
+    function tooltip:SetHyperlink(itemLink) self.link = itemLink end
+    function tooltip:AddLine() end
+    GameTooltip = tooltip
+    local update = boot()
+    local objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(hud() == "Go to destination" and not detailsShown())
+    assert(objective.target.item == 91801 and objective.art.texture == 61801,
+        "The current ordinary quest should show the item confirmed by its journal index")
+    objective.scripts.OnEnter(objective)
+    assert(tooltip.link == first and not detailsShown())
+    objective.scripts.OnClick(objective)
+    assert(detailsShown() and uses == 0)
+    SlashCmdList.WHATNOW("")
+    SlashCmdList.WHATNOW("pin")
+    objective.scripts.OnEnter(objective)
+    x, link, texture = 0.5, second, nil
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Do quest objectives" and objective.art.texture == 61803 and tooltip.link == second)
+    quests = { otherQuest, toolQuest }
+    update("QUEST_LOG_UPDATE")
+    assert(objective.target.itemLink == second and tooltip.link == second)
+    wrongIndex = 1
+    update("QUEST_LOG_UPDATE")
+    assert(not objective.target.item and not tooltip.link and tooltip.text == toolQuest.title)
+    wrongIndex, link = nil, secret
+    update("ITEM_DATA_LOAD_RESULT")
+    assert(not objective.target.item and not tooltip.link)
+    link = "spell:91801"
+    update("BAG_UPDATE_DELAYED")
+    assert(not objective.target.item and not tooltip.link)
+    link = nil
+    update("BAG_UPDATE_DELAYED")
+    assert(not objective.target.item and not tooltip.link)
+    link = second
+    update = boot()
+    objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(objective.target.itemLink == second and not detailsShown())
+    toolQuest.ready = secret
+    update("QUEST_LOG_UPDATE")
+    assert(not objective.target.item)
+    toolQuest.ready, complete = false, true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Check turn-in" and not objective.target.item)
+    keep = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Check turn-in" and objective.target.itemLink == second)
+    toolQuest.ready = true
+    update("QUEST_LOG_UPDATE")
+    local occurrence = assert(WhatNowCharacter.accepted[toolQuest.id].key)
+    assert(hud() == "Turn in quest" and objective.target.itemLink == second and not WhatNowCharacter.progress[occurrence])
+    keep = false
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and objective.target.turnIn and not objective.target.item)
+    quests = {}
+    update("QUEST_TURNED_IN", toolQuest.id)
+    assert(WhatNowCharacter.progress[occurrence].client and not objective:IsShown() and uses == 0)
+
+    C_QuestLog, quests, WhatNowCharacter = previousLog, previousQuests, previousSave
+    Enum, C_Item, GameTooltip = previousEnum, previousItem, previousTooltip
+    C_Map.GetPlayerMapPosition = previousPosition
+    GetQuestLogSpecialItemInfo, UseQuestLogSpecialItem = previousRead, previousUse
+    app, frames, SlashCmdList.WHATNOW = previousApp, previousFrames, previousSlash
+    print("PASS the native quest item follows the current journal entry through travel, hover, reload and completion")
+end
+
 event("QUEST_LOG_UPDATE")
 assert(hud() == "Turn in quest", "Position and log refresh cannot award a quest")
 event("QUEST_TURNED_IN", 900001)
