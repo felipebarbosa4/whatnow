@@ -138,14 +138,15 @@ end
 
 function Planner.localQuest(state, snapshot, candidates, waiting)
     local current, prefs = waiting.current, state.prefs
-    if not current.soloQuest or current.costs or prefs.goal or prefs.sessionSeconds or state.pinned
+    if not (current.soloQuest or current.questCheck) or current.costs or prefs.goal or prefs.sessionSeconds or state.pinned
         or state.finish or waiting.hearthRecheckAt or (state.flight and state.flight.pending)
         or Evidence.value(snapshot, "groupSize") ~= 0 then return end
     local position = Evidence.value(snapshot, "position")
-    if not position or position.map == current.point.map then return end
+    if not position or (not current.questCheck and (not current.point or position.map == current.point.map)) then return end
     local nearby = {}
     for _, step in ipairs(candidates) do
-        if step.soloQuest and not step.costs and app.Routes.distance(position, step.point) then
+        if step.key ~= current.key and step.soloQuest and not step.questCheck and not step.costs
+            and app.Routes.distance(position, step.point) then
             nearby[#nearby + 1] = step
         end
     end
@@ -153,7 +154,9 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
     local plan = Planner.plan(state, snapshot, nearby)
     local step = plan.current
     if not step then return end
-    step.reason = step.reason .. "\n\nThis quest is available here while the route to " .. current.title .. " is unconfirmed."
+    local reason = current.questCheck and (current.title .. " needs a check.\n" .. current.reason)
+        or ("the route to " .. current.title .. " is unconfirmed.")
+    step.reason = step.reason .. "\n\nThis quest is available here while " .. reason
     app.Routes.localGuidance(step, position)
     return plan
 end

@@ -57,6 +57,12 @@ in the game to see **Accept quest** when the current offer is ready and
 you have space. After you accept, WhatNow follows the observed quest in
 your journal.
 
+In Solo Auto, if your current quest needs a location or readiness check,
+the cue can temporarily follow another confirmed solo quest in your current
+map. It can also do this when a group quest is waiting for a party. Open
+Details to see the reason. Auto resumes the original quest when its evidence
+returns. Your current flight allowance and expenses carry through the change.
+
 In Felwood, Winterspring or Azshara, choose **Reputation** to focus on the
 supported Timbermaw introductions and material exchanges. Once the
 introduction is confirmed, the cue can show which item to collect and where
@@ -343,7 +349,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.85.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.86.zip
 python3 tests/run_addon.py
 ```
 

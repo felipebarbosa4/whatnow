@@ -9816,6 +9816,110 @@ do
     print("PASS same-frame solo progress during an unconfirmed Auto route preserves explicit choices and flight history")
 end
 
+do
+    local oldState, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
+    local oldGroup, oldEnum, oldCash = GetNumGroupMembers, Enum, cash
+    local nearMap, groupSize, primaryFee = 93060, 0, 0
+    local primary = { id = 930061, title = "Synthetic current quest", map = nearMap, ready = false }
+    local nearby = { id = 930062, title = "Synthetic available quest", map = nearMap, ready = false }
+    quests, cash, WhatNowCharacter = {primary}, 800, nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
+    GetNumGroupMembers = function() return groupSize end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return nearMap end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+    }, { __index = oldMap })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = oldLog.GetInfo(index)
+            info.frequency = Enum.QuestFrequency.Default
+            return info
+        end,
+        GetRequiredMoney = function(id) return id == primary.id and primaryFee or 0 end,
+        ReadyForTurnIn = function(id) return questByID(id).ready end,
+        IsComplete = function(id) return questByID(id).ready end,
+    }, { __index = oldLog })
+    local function title()
+        local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+        return icon.target and icon.target.title
+    end
+
+    local run = boot()
+    assert(title() == primary.title and hud() == "Do quest objectives")
+    local saved = WhatNowCharacter
+    local primaryKey = saved.accepted[primary.id].key
+    saved.flight.spent, saved.flight.totalSpent = 20, 35
+    quests, primary.map = {primary, nearby}, nil
+    run("QUEST_LOG_UPDATE")
+    assert(title() == nearby.title and hud() == "Do quest objectives",
+        "Auto should offer a confirmed local quest while the current destination is unavailable")
+    assert(saved.current == primaryKey and saved.flight.intent == primaryKey and saved.flight.allowance == 80
+        and saved.flight.spent == 20 and saved.flight.totalSpent == 35 and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    local explainsCheck
+    for _, object in ipairs(frames) do
+        if object.text and object.text:find(primary.title .. " needs a check", 1, true) then
+            explainsCheck = true
+        end
+    end
+    assert(explainsCheck and detailsShown())
+    SlashCmdList.WHATNOW("details")
+
+    primary.map, primary.ready = nearMap, secret
+    run("QUEST_LOG_UPDATE")
+    assert(title() == nearby.title and hud() == "Do quest objectives" and not saved.progress[primaryKey],
+        "Unreadable readiness should show local work. Got " .. tostring(title()) .. " / " .. hud())
+    primary.ready = false
+    run("QUEST_LOG_UPDATE")
+    assert(title() == primary.title and hud() == "Do quest objectives")
+    SlashCmdList.WHATNOW("pin")
+    primary.map = nil
+    run("QUEST_LOG_UPDATE")
+    assert(title() == primary.title and hud() == "Check quest log" and saved.pinned == primaryKey)
+    SlashCmdList.WHATNOW("pin")
+    assert(title() == nearby.title)
+    primary.ready, primaryFee = true, 3
+    run("QUEST_LOG_UPDATE")
+    assert(title() == primary.title and hud() == "Check quest log", "An unresolved paid hand-in retains its check")
+    primary.ready, primaryFee = false, 0
+    run = boot()
+    saved = WhatNowCharacter
+    assert(title() == nearby.title and saved.current == primaryKey and saved.flight.allowance == 80)
+    nearby.ready = true
+    run("QUEST_LOG_UPDATE")
+    local nearbyKey = saved.accepted[nearby.id].key
+    assert(hud() == "Turn in quest" and not saved.progress[nearbyKey])
+    run("QUEST_TURNED_IN", nearby.id)
+    assert(title() == primary.title and hud() == "Check quest log" and saved.progress[nearbyKey].client
+        and not saved.progress[primaryKey] and saved.flight.spent == 20 and saved.flight.totalSpent == 35)
+
+    quests, WhatNowCharacter, groupSize, primary.map, nearby.ready = {primary}, nil, 2, nearMap, false
+    run = boot(nil, function(pack)
+        pack.questChains[#pack.questChains + 1] = {
+            id = "synthetic-group", title = "Synthetic group", minimumLevel = 1, factions = {"Alliance", "Horde"},
+            stages = {{ quests = {{ id = primary.id, group = "group" }} }},
+        }
+    end)
+    assert(hud() == "Prepare group")
+    SlashCmdList.WHATNOW("group ready")
+    assert(title() == primary.title and hud() == "Do quest objectives")
+    quests = {primary, nearby}
+    groupSize = 0
+    run("GROUP_ROSTER_UPDATE")
+    assert(title() == nearby.title and hud() == "Do quest objectives",
+        "Leaving a party should keep confirmed local solo guidance available")
+    assert(WhatNowCharacter.current == WhatNowCharacter.accepted[primary.id].key)
+    groupSize = 2
+    run("GROUP_ROSTER_UPDATE")
+    assert(title() == primary.title and hud() == "Prepare group")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Do quest objectives")
+
+    WhatNowCharacter, quests, C_QuestLog, C_Map = oldState, oldQuests, oldLog, oldMap
+    GetNumGroupMembers, Enum, cash = oldGroup, oldEnum, oldCash
+    print("PASS confirmed local Auto work during quest verification and party loss preserves the active quest")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])

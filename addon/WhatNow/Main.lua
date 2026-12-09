@@ -453,10 +453,10 @@ refresh = function()
         app.Forever.captureFlightApproach(snapshot, plan.current.point)
     end
     local routeUnconfirmed = app.Routes.guidance(state, plan, snapshot, currentHome)
-    if routeUnconfirmed then
+    if routeUnconfirmed or (plan.current and plan.current.questCheck) then
         local localPlan = app.Planner.localQuest(state, snapshot, candidates, plan)
         if localPlan then
-            -- The original quest remains the saved focus and keeps its flight intent.
+            -- Keep the saved focus and flight intent during a temporary local step.
             plan = localPlan
             if committed then app.Quests.trackCurrentHandIn(state, snapshot, plan.current) end
         end

@@ -282,6 +282,11 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     local weeklyCheck = weeklyQuest and phase == "verify" and not costCheck
     local fallback = weeklyCheck or costCheck ~= nil
+    local questAction = phase == "objectives" or phase == "turnIn"
+    local ordinaryCheck = solo and quest.ordinaryFrequency and not entry and not costCheck
+        and (not ready or quest.requiredMoney == 0)
+        and (phase == "verify" or phase == "completeObjectives" or (questAction and not (location and location.point)))
+    local groupCheck = group and phase == "prepare" and not groupReady
     local step = {
         key = occurrence.key, quest = quest.id, goal = weeklyQuest and "dungeons" or "quests", title = quest.title,
         destination = location and location.name, point = location and location.point,
@@ -294,9 +299,10 @@ local function candidate(quest, occurrence, snapshot, state)
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         shareable = quest.shareable and not conflict,
-        soloQuest = solo and (phase == "objectives" or phase == "turnIn"),
+        soloQuest = solo and questAction,
+        questCheck = not conflict and (ordinaryCheck or groupCheck),
     }
-    if phase == "objectives" or phase == "turnIn" then
+    if questAction then
         app.Gear.decorateQuest(step, quest, snapshot, state.prefs)
         app.Economy.decorateQuest(step, quest, state.prefs)
     end
