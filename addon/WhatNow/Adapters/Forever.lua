@@ -324,6 +324,63 @@ local function weeklyFrequency()
     if E.integer(frequency) then return frequency end
 end
 
+local function dailyFrequency()
+    local frequency = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Daily)
+    if E.integer(frequency) then return frequency end
+end
+
+local function calendarKind(frequency, daily, weekly)
+    if frequency ~= nil and frequency == daily then return "daily" end
+    if frequency ~= nil and frequency == weekly then return "weekly" end
+end
+
+local function calendarPeriod(kind, build, mode, clock)
+    local period = { kind = kind, build = build, mode = mode }
+    local api = C_DateAndTime
+    if not api or not E.integer(build) or not E.integer(mode) then return period end
+    local now = read(GetServerTime)
+    if not E.integer(now) or now == 0 then return period end
+    local remaining
+    local margin = app.QuestCalendar.dailyClockMargin
+    if kind == "daily" then
+        remaining = read(api.GetSecondsUntilDailyReset)
+        if read(GetServerTime) ~= now or not E.integer(remaining) then return period end
+        if remaining > margin and E.integer(now + remaining) then
+            period.boundary, period.observedAt = now + remaining, now
+        end
+    else
+        local week = Forever.weeklyWindow()
+        remaining = read(api.GetSecondsUntilWeeklyReset)
+        if read(GetServerTime) ~= now or not week or week > now then return period end
+        if not E.integer(remaining) or remaining > margin then period.boundary, period.observedAt = week, now end
+    end
+    if E.finite(clock) and E.integer(remaining) and remaining > 0 then
+        period.recheckAt = clock + remaining + margin + 1
+    end
+    return period
+end
+
+function Forever.eventQuestCalendar(id, previous, accepting)
+    local api = C_QuestLog
+    local index = api and read(api.GetLogIndexForQuestID, id)
+    local info = E.integer(index) and index > 0 and read(api.GetInfo, index)
+    local frequency
+    if field(info, "questID", "number") == id then frequency = field(info, "frequency", "number") end
+    local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
+    if E.integer(ordinary) and frequency == ordinary then return nil, true end
+    local kind = calendarKind(frequency, dailyFrequency(), weeklyFrequency())
+    if not kind then
+        local saved = previous and previous.calendar
+        if type(saved) ~= "table" or (saved.kind ~= "daily" and saved.kind ~= "weekly") then return end
+        kind = saved.kind
+        if accepting or frequency ~= nil then return { kind = kind } end
+    end
+    local compatible, build = Forever.compatibility()
+    if not compatible then return { kind = kind } end
+    local mode = read(C_GameRules and C_GameRules.GetActiveGameMode)
+    return calendarPeriod(kind, build, mode)
+end
+
 local function oneTimeFrequency(row)
     local frequency = row.frequency
     local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
@@ -364,13 +421,15 @@ local function weeklyObjectives(api, id, targets)
     return completion
 end
 
-local function questSnapshot(playerMap, prefs, week, followUp)
+local function questSnapshot(playerMap, prefs, snapshot)
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
     local shown, total = read(api.GetNumQuestLogEntries)
     if not E.integer(shown) or not E.integer(total) then return result, "unknown" end
-    local frequency = weeklyFrequency()
+    local frequency, daily = weeklyFrequency(), dailyFrequency()
+    local week, followUp = snapshot.weeklyWindow, snapshot.tradeFollowUp
+    local periods = {}
     local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
     local mapPOIs, questStarts = {}, {}
     local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
@@ -400,6 +459,11 @@ local function questSnapshot(playerMap, prefs, week, followUp)
             local recurs = field(info, "frequency", "number")
             local weekly = app.Quests.weeklyDungeon[id]
             local window = weekly and frequency and recurs == frequency and week or nil
+            local calendar = not weekly and calendarKind(recurs, daily, frequency)
+            if calendar and not periods[calendar] then
+                periods[calendar] = calendarPeriod(calendar, snapshot.build, E.value(snapshot, "gameMode"),
+                    snapshot.observedAt)
+            end
             local ready = read(api.ReadyForTurnIn, id)
             local currentObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil
             local nextTarget = currentObjectives and app.Quests.nextWeeklyTarget(weekly, currentObjectives)
@@ -426,6 +490,7 @@ local function questSnapshot(playerMap, prefs, week, followUp)
                 groupSize = field(info, "suggestedGroup", "number"),
                 elite = read(api.IsEliteQuest, id),
                 ordinaryFrequency = E.integer(ordinary) and recurs == ordinary or nil,
+                calendar = calendar and periods[calendar] or nil,
                 weeklyWindow = window,
                 weeklyObjectives = currentObjectives,
                 weeklyKeyCount = entrance and Forever.itemCount(entrance.item) or nil,
@@ -684,7 +749,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         snapshot.tradeFollowUp = tradeFollowUp(snapshot, playerMap, locale, savedFollowUp, gossipVisible, gossipRows, detail)
         local count
         snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
-            questSnapshot(playerMap, prefs, snapshot.weeklyWindow, snapshot.tradeFollowUp)
+            questSnapshot(playerMap, prefs, snapshot)
         snapshot.questStarts = snapshot.questStarts or {}
         local limit = Constants and Constants.QuestLogConsts
             and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)

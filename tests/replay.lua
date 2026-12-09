@@ -355,7 +355,7 @@ quests = {{ id = 96088, title = "Synthetic weekly", map = 90001, ready = false }
 local info = C_QuestLog.GetInfo
 C_QuestLog.GetInfo = function(index)
     local record = info(index)
-    record.frequency = 2
+    if app.Quests.weeklyDungeon[record.questID] then record.frequency = 2 end
     return record
 end
 C_Item = { GetItemNameByID = function(id) return "Synthetic item " .. id end }
@@ -2464,7 +2464,10 @@ do
     local questLog, frequencies = C_QuestLog, Enum.QuestFrequency
     local getMap, getPosition = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition
     local getBind, getGroup, getMode = GetBindLocation, GetNumGroupMembers, C_GameRules.GetActiveGameMode
+    local oldCalendar, oldServerTime = C_DateAndTime, GetServerTime
     local map, x, mode = 90001, 0.35, 123
+    local epoch, dailyBoundary, weekStart, nextWeek = 1800000000, 1800000060, 1799900000, 1800504800
+    local dailyRounding = 0
     local first = { id = 900554, title = "Synthetic first hand-in", x = 0.45, frequency = 0, account = false,
         repeatable = false, complete = false }
     local second = { id = 900555, title = "Synthetic second hand-in", x = 0.62, frequency = 0, account = false,
@@ -2472,6 +2475,12 @@ do
     local known = { [first.id] = first, [second.id] = second }
     local active = {}
     Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2, ResetByScheduler = 3 }
+    GetServerTime = function() return epoch end
+    C_DateAndTime = {
+        GetSecondsUntilDailyReset = function() return dailyBoundary and dailyBoundary - epoch + dailyRounding end,
+        GetWeeklyResetStartTime = function() return weekStart end,
+        GetSecondsUntilWeeklyReset = function() return nextWeek and nextWeek - epoch end,
+    }
     C_Map.GetBestMapForUnit = function() return map end
     C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
     GetBindLocation = function() return "Synthetic finish inn" end
@@ -2483,6 +2492,11 @@ do
         local quest = quests[index]
         return { questID = quest.id, title = quest.title, isHeader = false, isHidden = false,
             isTask = false, suggestedGroup = 0, frequency = quest.frequency }
+    end
+    C_QuestLog.GetLogIndexForQuestID = function(id)
+        for index, quest in ipairs(quests) do
+            if quest.id == id then return index end
+        end
     end
     C_QuestLog.IsOnQuest = function(id)
         if active[id] ~= nil then return active[id] end
@@ -2635,8 +2649,115 @@ do
     assert(WhatNowCharacter.flight.intent == previousKey)
     print("PASS Auto history cannot renew an abandoned occurrence from later character history")
 
+    do
+        local clock, timerAPI = GetTime, C_Timer
+        local uptime, wake = 100, nil
+        GetTime = function() return uptime end
+        C_Timer = { NewTimer = function(delay, callback)
+            local timer = { at = uptime + delay, callback = callback }
+            function timer:Cancel() self.cancelled = true end
+            wake = timer
+            return timer
+        end }
+        cash, x, first.frequency, first.ready = 1000, first.x, 1, true
+        quests, WhatNowCharacter = { first }, nil
+        event = boot()
+        local oldDaily = WhatNowCharacter.accepted[first.id]
+        assert(hud() == "Turn in quest" and oldDaily.calendar.kind == "daily" and wake.at == 163)
+        assert(not detailsShown())
+        WhatNowCharacter.flight.spent, WhatNowCharacter.flight.totalSpent = 21, 41
+
+        epoch, uptime, dailyRounding = epoch + 1, uptime + 1, 1
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.accepted[first.id] == oldDaily and hud() == "Turn in quest")
+        epoch, uptime, dailyRounding = dailyBoundary - 1, 159, 0
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest reset" and wake.at == 163)
+        event("QUEST_TURNED_IN", first.id, 0, 70)
+        assert(not WhatNowCharacter.progress[oldDaily.key] and WhatNowCharacter.flight.intent == oldDaily.key)
+
+        epoch, uptime = dailyBoundary + 3, wake.at
+        dailyBoundary = epoch + 82800
+        wake.callback()
+        local newDaily = WhatNowCharacter.accepted[first.id]
+        assert(newDaily.key ~= oldDaily.key and newDaily.calendar.boundary == dailyBoundary and hud() == "Turn in quest")
+        assert(WhatNowCharacter.flight.intent == oldDaily.key and WhatNowCharacter.flight.totalSpent == 41)
+        quests = {}
+        event("QUEST_TURNED_IN", first.id, 0, 80)
+        event("QUEST_TURNED_IN", first.id, 0, 90)
+        assert(WhatNowCharacter.progress[newDaily.key].cashAward == 80 and not WhatNowCharacter.progress[oldDaily.key])
+
+        quests = { first }
+        event("QUEST_ACCEPTED", first.id)
+        assert(WhatNowCharacter.accepted[first.id] == newDaily and hud() ~= "Turn in quest")
+        epoch, dailyBoundary = dailyBoundary + 10, dailyBoundary + 90000
+        event = boot()
+        assert(WhatNowCharacter.accepted[first.id].key ~= newDaily.key and hud() == "Turn in quest")
+        assert(WhatNowCharacter.progress[newDaily.key].cashAward == 80 and not detailsShown())
+        print("PASS current daily reset evidence handles rounding, boundary rechecks, changed interval and reload")
+
+        GetTime, C_Timer = clock, timerAPI
+    end
+
+    do
+        epoch, weekStart, nextWeek = 1800100000, 1800099900, 1800704700
+        first.frequency, second.frequency, first.ready, second.ready = 2, nil, true, true
+        cash, x, quests, WhatNowCharacter = 1000, first.x, { first }, nil
+        event = boot()
+        local firstWeek = WhatNowCharacter.accepted[first.id]
+        assert(firstWeek.weeklyWindow == weekStart and firstWeek.calendar.kind == "weekly" and hud() == "Turn in quest")
+        WhatNowCharacter.flight.spent, WhatNowCharacter.flight.totalSpent = 17, 22
+        quests = {}
+        event("QUEST_TURNED_IN", first.id, 0, 32)
+        assert(WhatNowCharacter.progress[firstWeek.key].cashAward == 32)
+
+        quests = { first }
+        event("QUEST_ACCEPTED", first.id)
+        assert(WhatNowCharacter.accepted[first.id].key == firstWeek.key and hud() ~= "Turn in quest")
+        mode = 124
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest reset" and WhatNowCharacter.accepted[first.id].key == firstWeek.key)
+        mode, cash = 123, 800
+        weekStart, epoch, nextWeek = nextWeek, nextWeek + 50, nextWeek + 604800
+        event = boot()
+        local secondWeek = WhatNowCharacter.accepted[first.id]
+        assert(secondWeek.key ~= firstWeek.key and secondWeek.calendar.kind == "weekly" and hud() == "Turn in quest")
+        assert(WhatNowCharacter.flight.intent == secondWeek.key and WhatNowCharacter.flight.totalSpent == 22
+            and WhatNowCharacter.flight.spent == 0 and WhatNowCharacter.flight.allowance == 80)
+
+        local currentStart = weekStart
+        weekStart, quests = secret, { first, second }
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.current == WhatNowCharacter.accepted[second.id].key)
+        event("QUEST_TURNED_IN", first.id, 0, 70)
+        assert(not WhatNowCharacter.progress[secondWeek.key])
+        weekStart, quests = currentStart, {}
+        event("QUEST_TURNED_IN", first.id, 0, 72)
+        assert(WhatNowCharacter.progress[firstWeek.key].cashAward == 32
+            and WhatNowCharacter.progress[secondWeek.key].cashAward == 72)
+        print("PASS current weekly window separates generic quests and retains observed lifetime spending")
+
+        first.frequency, first.complete, quests = 0, false, { first }
+        event("QUEST_ACCEPTED", first.id)
+        local ordinary = WhatNowCharacter.accepted[first.id]
+        assert(ordinary.key ~= secondWeek.key and ordinary.calendar == nil and hud() == "Turn in quest")
+        quests = {}
+        event("QUEST_TURNED_IN", first.id, 0, 12)
+        assert(WhatNowCharacter.progress[ordinary.key].cashAward == 12
+            and WhatNowCharacter.progress[secondWeek.key].cashAward == 72)
+
+        first.frequency, quests = 2, { first }
+        event = boot()
+        assert(WhatNowCharacter.accepted[first.id].key == ordinary.key and not ordinary.calendar
+            and hud() == "Check quest reset")
+        event("QUEST_ACCEPTED", first.id)
+        assert(WhatNowCharacter.accepted[first.id].key ~= ordinary.key and hud() == "Turn in quest")
+        print("PASS a fresh acceptance can establish a changed calendar while older unscoped rewards remain intact")
+    end
+
     cash = priorCash
     C_QuestLog, Enum.QuestFrequency = questLog, frequencies
+    C_DateAndTime, GetServerTime = oldCalendar, oldServerTime
     C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition = getMap, getPosition
     GetBindLocation, GetNumGroupMembers, C_GameRules.GetActiveGameMode = getBind, getGroup, getMode
 end
@@ -5371,6 +5492,8 @@ if arg[2] then
     upgraded.craft = { id = 2402, target = 1, key = "stock:100", gear = true }
     upgraded.currentHandIn = { key = "quest:900004:4", id = 900004, build = 71346, mode = 999 }
     upgraded.accepted[900004] = { key = upgraded.currentHandIn.key }
+    upgraded.accepted[900005] = { key = "quest:900005:5", weeklyWindow = 1796700000,
+        calendar = { kind = "weekly", boundary = 1796700000, observedAt = 1796800000, build = 71346, mode = 123 } }
     upgraded.finish = { kind = "bind", key = "finish:99", anchor = "finish:99:hand-ins",
         first = "quest:900001:1", second = "quest:900002:2", startedAt = 1796600000,
         handInHistory = { build = 71346, mode = 123, quests = { ["quest:900002:2"] = 900002 } } }
@@ -5392,6 +5515,7 @@ if arg[2] then
     assert(restored.vendorGearItem == 900501)
     assert(restored.craft.id == 2402 and restored.craft.gear)
     assert(restored.currentHandIn.key == "quest:900004:4" and restored.currentHandIn.mode == 999)
+    assert(restored.accepted[900005].calendar.boundary == 1796700000)
     local _, pendingOnRollback = app.Finish.candidate(restored, {}, nil)
     local expectedPending = app.Finish.hasPair and restored.finish.second or restored.finish.anchor
     assert(pendingOnRollback == expectedPending and not restored.progress[restored.finish.anchor])
@@ -5408,6 +5532,7 @@ if arg[2] then
     assert(WhatNowCharacter.gearLoot.key == "loot:1" and not WhatNowCharacter.progress["loot:1"])
     assert(WhatNowCharacter.craft.id == 2402 and WhatNowCharacter.craft.gear)
     assert(WhatNowCharacter.currentHandIn.key == "quest:900004:4")
+    assert(WhatNowCharacter.accepted[900005].calendar.kind == "weekly")
     local _, pendingOnUpgrade = app.Finish.candidate(WhatNowCharacter, {}, nil)
     assert(pendingOnUpgrade == WhatNowCharacter.finish.second
         and not WhatNowCharacter.progress[WhatNowCharacter.finish.anchor])
