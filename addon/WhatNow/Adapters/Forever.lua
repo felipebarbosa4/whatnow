@@ -307,7 +307,7 @@ local function shareableQuestStop(api, quest)
             or field(row, "finished", "boolean") ~= (count == required) then return end
         finished = finished and count == required
     end
-    return finished == quest.ready and read(api.GetRequiredMoney, quest.id) == 0
+    return finished == quest.ready and quest.requiredMoney == 0
 end
 
 function Forever.weeklyWindow()
@@ -461,6 +461,7 @@ local function questSnapshot(playerMap, prefs, snapshot)
                     snapshot.observedAt)
             end
             local ready = read(api.ReadyForTurnIn, id)
+            local requiredMoney = read(api.GetRequiredMoney, id)
             local currentObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil
             local nextTarget = currentObjectives and app.Quests.nextWeeklyTarget(weekly, currentObjectives)
             local entrance = nextTarget and app.Quests.weeklyEntrances[nextTarget.dungeon]
@@ -491,6 +492,7 @@ local function questSnapshot(playerMap, prefs, snapshot)
                 weeklyObjectives = currentObjectives,
                 weeklyKeyCount = entrance and Forever.itemCount(entrance.item) or nil,
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
+                requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,

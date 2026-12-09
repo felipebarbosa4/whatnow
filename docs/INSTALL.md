@@ -32,6 +32,11 @@ Click the cue or type `/whatnow` to open details and Next. Use
 `/whatnow settings` for optional settings and Shift-drag the cue to move it.
 The player makes every gameplay decision and performs every gameplay input.
 
+When a ready quest costs coin to turn in, WhatNow sets that amount aside
+in the plan alongside your reserve and flight fare. You can open details
+to see the charge. **Check quest cost** appears if the game cannot confirm
+the charge or there is too little unreserved coin.
+
 When your next stop is in one of the six faction capitals, a Mage can get a
 teleport cue if the spell is learned and ready and a Rune of Teleportation is
 available in your bags. Use `/whatnow keep 17031 amount` to protect runes.
@@ -214,7 +219,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.53.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.54.zip
 python3 tests/run_addon.py
 ```
 

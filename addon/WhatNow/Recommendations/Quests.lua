@@ -195,10 +195,31 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     local saved = state.progress[occurrence.key]
     local conflict = saved and saved.manual and saved.manualPhase and saved.manualPhase ~= phase
+    local costs, costCheck
     if conflict then
         label, detail, location = "Check quest status",
             "The current quest state differs from the manual confirmation. Undo it to resume guidance.", nil
-    elseif not location and (phase == "turnIn" or (phase == "objectives" and not quest.tradeFollowUp)) then
+    elseif phase == "turnIn" then
+        local fee = quest.requiredMoney
+        if fee == nil then
+            costCheck = "Confirm the coin requirement for this hand-in in the quest log."
+        elseif fee > 0 then
+            local cash = E.value(snapshot, "cash")
+            local protected = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+            local charge = "The hand-in costs " .. fee .. " copper."
+            if not E.integer(cash) or fee > cash - protected then
+                costCheck = charge .. " Check how much coin remains after your reserve and any outstanding fare."
+            elseif location then
+                costs = { cash = fee }
+            else
+                detail = detail .. " " .. charge
+            end
+        end
+        if costCheck then
+            phase, label, detail, priority, location = "verify", "Check quest cost", costCheck, 0, nil
+        end
+    end
+    if not conflict and not location and (phase == "turnIn" or (phase == "objectives" and not quest.tradeFollowUp)) then
         label = "Check quest log"
         detail = detail .. " A usable destination is unavailable."
     end
@@ -206,13 +227,14 @@ local function candidate(quest, occurrence, snapshot, state)
     if group and snapshot.groupRole and (phase == "prepare" or phase == "objectives") then
         detail = detail .. " Your planned role is " .. snapshot.groupRole .. "."
     end
-    local weeklyCheck = weeklyQuest and phase == "verify"
+    local weeklyCheck = weeklyQuest and phase == "verify" and not costCheck
+    local fallback = weeklyCheck or costCheck ~= nil
     local step = {
         key = occurrence.key, quest = quest.id, goal = weeklyQuest and "dungeons" or "quests", title = quest.title,
         destination = location and location.name, point = location and location.point,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
-        evidence = "Client quest log", phase = phase, manual = not conflict and not weeklyCheck, conflict = conflict,
-        flightIntent = not weeklyCheck and occurrence.key or nil, fallback = weeklyCheck,
+        evidence = "Client quest log", phase = phase, manual = not conflict and not fallback, conflict = conflict,
+        flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow,
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
