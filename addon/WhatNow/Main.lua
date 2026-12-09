@@ -193,8 +193,14 @@ local function dispatch(command, arg, extra)
             else
                 state.prefs.goal = "gold"
                 refresh()
-                context.farm = app.Economy.readSample(snapshot)
-                line(context.farm and "Started a local linen and purse measurement." or "Current data is unreadable.")
+                local sample, reason = app.Economy.readSample(snapshot)
+                context.farm = sample
+                if sample then
+                    local material = sample.item == app.Pack.felcloth.item and "Felcloth" or "linen"
+                    line("Started a local " .. material .. " and purse measurement.")
+                else
+                    line(reason or "Current data is unreadable.")
+                end
             end
         elseif command == "farm" and arg == "stop" then
             refresh()
@@ -243,9 +249,12 @@ refresh = function()
         app.Timing.observeFlight(state, context, snapshot)
         app.Timing.observeHearth(state, context, snapshot, home)
         if not (state.flight and state.flight.pending) then observedSelection = false end
-        if context.farm and ((position and position.map ~= context.farm.map)
-            or E.value(snapshot, "flying") == true) then
-            context.farm.interrupted = true
+        local farm = context.farm
+        if farm then
+            local leftSite = position and (position.map ~= farm.map or (farm.subzone and
+                (snapshot.subzone ~= farm.subzone or E.value(snapshot, "gameMode") ~= farm.mode
+                    or E.value(snapshot, "faction") ~= farm.faction)))
+            if leftSite or E.value(snapshot, "flying") == true then farm.interrupted = true end
         end
         local profession = app.Professions.candidate(state, snapshot)
         if profession then candidates[#candidates + 1] = profession end

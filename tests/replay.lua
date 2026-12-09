@@ -3332,6 +3332,9 @@ end
 do
     local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
     local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType
+    local originalMap, originalInfo, originalSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText
+    local originalLocale, originalFaction, originalLevel = GetLocale, UnitFactionGroup, UnitLevel
+    local originalItemInfo, originalMode = C_Item.GetItemInfo, C_GameRules.GetActiveGameMode
     local recipe, item, reagent = 18560, 14342, 14256
     local clock, recipeReadyAt, dailyResetAt = 100, 120, 110
     local felcloth, mooncloth, focus = 4, 0, true
@@ -3464,10 +3467,96 @@ do
     mooncloth, felcloth = 2, 0
     event("BAG_UPDATE_DELAYED")
     assert(WhatNowCharacter.progress[key].client and not currentPlan.reservations["bag:14256"] and writes == 0)
+    print("PASS Mooncloth stock receipts, closed and reloaded windows, and read-only guidance")
+
+    local map, subzone, faction, level, mode = 1448, "Ruins of Constellas", "Alliance", 60, 123
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetMapInfo = function() return { name = "Felwood" } end
+    GetSubZoneText = function() return subzone end
+    GetLocale = function() return "enUS" end
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return level end
+    C_GameRules.GetActiveGameMode = function() return mode end
+    C_Item.GetItemInfo = function(id)
+        if id == reagent then return "Synthetic Felcloth", nil, nil, nil, nil, nil, nil, nil, nil, nil, 10 end
+    end
+    focus = false
+    SlashCmdList.WHATNOW("craft 18560 2")
+    local gathering = WhatNowCharacter.craft.key
+    assert(hud() == "Gather Felcloth" and currentPlan.current.destination == "Ruins of Constellas")
+    level = 54
+    event("PLAYER_LEVEL_UP")
+    assert(hud() == "Check materials" and not currentPlan.current.destination)
+    map, level = 90008, 60
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check materials", "The native map ID controls the site, independent of the display label")
+    map, subzone, faction = 1447, "Legashi Stronghold", "Horde"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Gather Felcloth" and currentPlan.current.destination == "Legashi Stronghold")
+    SlashCmdList.WHATNOW("keep 14256 3")
+    felcloth = 3
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Gather Felcloth" and not currentPlan.reservations["bag:14256"])
+    felcloth = 5
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check requirements" and currentPlan.current.destination == "Moonwell")
+    focus = true
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Craft items" and currentPlan.reservations["bag:14256"] == 2
+        and not WhatNowCharacter.progress[gathering])
+    print("PASS verified Felcloth sourcing, protected stock and the separate moonwell check")
+
+    local linenHistory = { {map = 1436, seconds = 60, linenDelta = 2, purseDelta = 5} }
+    WhatNowCharacter.samples = linenHistory
+    cash, subzone = 500, "Valormok"
+    SlashCmdList.WHATNOW("farm start")
+    assert(messages[#messages]:find("named outdoor source", 1, true)
+        and not WhatNowCharacter.felclothSamples)
+    subzone = "Legashi Stronghold"
+    event("ZONE_CHANGED")
+    SlashCmdList.WHATNOW("farm start")
+    assert(messages[#messages]:find("Felcloth and purse", 1, true))
+    clock, felcloth, cash = clock + 20, 7, 470
+    event("PLAYER_MONEY")
+    SlashCmdList.WHATNOW("farm stop")
+    local sample = WhatNowCharacter.felclothSamples[1]
+    assert(sample.felclothDelta == 2 and sample.purseDelta == -30 and sample.cashOut == 30
+        and sample.mode == mode and sample.faction == faction and sample.unsoldVendorValue == 0
+        and WhatNowCharacter.samples == linenHistory and #linenHistory == 1)
+    assert(hud() == "Check Felcloth source" and currentPlan.current.destination == "Ruins of Constellas")
+    mode = 124
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Gather Felcloth" and not currentPlan.current.reason:find("latest local sample", 1, true))
+    SlashCmdList.WHATNOW("craft clear")
+    SlashCmdList.WHATNOW("farm start")
+    clock, felcloth = clock + 20, 8
+    subzone = "Valormok"
+    event("ZONE_CHANGED")
+    subzone = "Legashi Stronghold"
+    event("ZONE_CHANGED")
+    SlashCmdList.WHATNOW("farm stop")
+    assert(#WhatNowCharacter.felclothSamples == 1, "Returning to the subzone does not restore an interrupted sample")
+    SlashCmdList.WHATNOW("farm start")
+    clock, felcloth, cash = clock + 20, 9, 480
+    event("PLAYER_MONEY")
+    SlashCmdList.WHATNOW("farm stop")
+    sample = WhatNowCharacter.felclothSamples[2]
+    assert(sample.felclothDelta == 1 and sample.purseDelta == 10 and sample.unsoldVendorValue == 10)
+    assert(hud() == "Gather Felcloth" and currentPlan.current.reason:find("wallet decreases", 1, true))
+    local rewardMoney = GetQuestLogRewardMoney
+    GetQuestLogRewardMoney = function(id) if id == 900207 then return 75 end end
+    quests = {{ id = 900207, title = "Synthetic cash quest", map = 1447, ready = true }}
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest", "A current cash quest keeps priority over an optional Felcloth farm")
+    quests, GetQuestLogRewardMoney = {}, rewardMoney
+    print("PASS Felcloth sessions preserve linen history and separate reserves, game mode, purse and stock")
+
     event("PLAYER_LEAVING_WORLD")
     C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime = originalTrade, originalTimer, originalDate, originalClock
     C_Item.GetItemCount, Enum.RecipeRequirementType = originalItemCount, originalRequirementType
-    print("PASS Mooncloth stock receipts, closed and reloaded windows, and read-only guidance")
+    C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText = originalMap, originalInfo, originalSubzone
+    GetLocale, UnitFactionGroup, UnitLevel = originalLocale, originalFaction, originalLevel
+    C_Item.GetItemInfo, C_GameRules.GetActiveGameMode = originalItemInfo, originalMode
 end
 
 do
@@ -3965,6 +4054,8 @@ if arg[2] then
     upgraded.prefs.professionFocus, upgraded.prefs.trainingBudget = "firstaid", 30
     upgraded.prefs.materialBudget = 80
     upgraded.tradeFollowUp = { id = 900901, build = 71346 }
+    upgraded.felclothSamples = {{map = 1447, seconds = 20, purseDelta = 10, felclothDelta = 1,
+        site = "farm:felcloth:legashi", mode = 123, faction = "Horde", build = 71346}}
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
     upgraded.flight = {
         intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
@@ -3976,6 +4067,7 @@ if arg[2] then
     assert(restored.prefs.professionFocus == "firstaid" and restored.prefs.trainingBudget == 30)
     assert(restored.prefs.materialBudget == 80)
     assert(restored.tradeFollowUp.id == 900901 and restored.tradeFollowUp.build == 71346)
+    assert(restored.felclothSamples[1].felclothDelta == 1 and restored.felclothSamples[1].purseDelta == 10)
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)
@@ -3983,5 +4075,6 @@ if arg[2] then
     assert(WhatNowCharacter.packRevision == revision and WhatNowCharacter.progress["quest:900001:1"].client)
     assert(WhatNowCharacter.flight.pending.fare == 15 and WhatNowCharacter.flight.totalSpent == 32)
     assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
+    assert(WhatNowCharacter.felclothSamples[1].site == "farm:felcloth:legashi")
     print("PASS upgrade and rollback with both packaged runtimes")
 end
