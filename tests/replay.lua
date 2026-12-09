@@ -399,9 +399,25 @@ do
     assert(gear.width >= 74 and gear.points.TOPLEFT[1] + gear.width <= 244)
     choose("goal", "gear")
     assert(saved.prefs.goal == "gear" and control("goal", "gear").enabled == false)
+    local goalExplained
+    for _, object in ipairs(frames) do
+        if object.text and object.text:find("Compare usable equipment", 1, true) and visibleInSettings(object) then
+            goalExplained = true
+        end
+    end
+    assert(goalExplained, "The selected goal should explain what the addon will look for")
     choose("goal", "auto")
     assert(saved.prefs.goal == nil and (hud() == "Turn in quest" or hud() == "Go to destination"))
     tab("Spending")
+    local spendingPurpose, units
+    for _, object in ipairs(frames) do
+        local purposeLine = object.text and object.text:find("which purchases WhatNow can suggest", 1, true)
+        local unitsLine = object.text and object.text:find("10,000 copper equals 1 gold", 1, true)
+        if (purposeLine or unitsLine) and visibleInSettings(object) then
+            spendingPurpose, units = spendingPurpose or purposeLine, units or unitsLine
+        end
+    end
+    assert(spendingPurpose and units, "Spending should explain its controls in the narrow Settings panel")
     local flight = assert(control("flightbudget"))
     local function typeAmount(value)
         flight:SetText(value)
@@ -718,6 +734,54 @@ do
     questID, QuestFrameDetailPanel.shown = marker, true
     event("QUEST_DETAIL")
     assert(hud() == "Do quest objectives", "An accepted quest retains priority over an ordinary offer")
+
+    local oldRewardMoney = GetQuestLogRewardMoney
+    local saved = WhatNowCharacter
+    local unrelated = saved.accepted[alternate].key
+    local originalIntent = saved.flight.intent
+    SlashCmdList.WHATNOW("pin")
+    GetQuestLogRewardMoney = function() return 0 end
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "No suitable task" and not icon:IsShown() and saved.pinned == unrelated,
+        "An accepted quest that does not serve Gold must not replace the selected goal")
+    assert(saved.flight.intent == originalIntent)
+    quests = {
+        quests[1],
+        { id = 900422, title = "Synthetic cash quest", map = 90001, ready = false },
+    }
+    GetQuestLogRewardMoney = function(id) return id == 900422 and 250 or 0 end
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Earn quest gold" and icon.target.title == "Synthetic cash quest")
+    SlashCmdList.WHATNOW("details")
+    local detailContent = assert(namedFrame("WhatNowDetailsText")).child
+    for _, object in ipairs(frames) do
+        if object.parent == detailContent and object.text then
+            assert(not object.text:find("\n\nNext  ", 1, true), "Next must also exclude the unrelated quest")
+        end
+    end
+    SlashCmdList.WHATNOW("details")
+    local scope = {compatible = true, revision = 17, facts = {}}
+    scope.facts.unsafe = app.Evidence.observed(false, "Synthetic", scope.revision)
+    scope.facts.cash = app.Evidence.observed(1000, "Synthetic", scope.revision)
+    local selected = app.Planner.plan(saved, scope, {
+        {key = unrelated, goal = "quests", priority = 6, costs = {cash = 20}},
+        {key = "synthetic-income", goal = "gold", priority = 2},
+    })
+    assert(selected.current.key == "synthetic-income" and not selected.next and not selected.reservations.cash)
+    assert(saved.flight.intent == originalIntent and not saved.progress[unrelated])
+    GetQuestLogRewardMoney = oldRewardMoney
+    quests[2] = nil
+    SlashCmdList.WHATNOW("goal quests")
+    assert(hud() == "Do quest objectives" and icon.target.title == otherTitle)
+    SlashCmdList.WHATNOW("pin")
+    QuestFrameDetailPanel:Hide()
+    mapRows = {pin(marker, 0.55)}
+    SlashCmdList.WHATNOW("later")
+    assert(WhatNowCharacter.current == "quest-offer:" .. marker and icon.target.title == title,
+        "A verified new solo offer must be available with free slots in a nonempty quest log")
+    SlashCmdList.WHATNOW("restore")
+    QuestFrameDetailPanel.shown = true
+    event("QUEST_DETAIL")
     quests = {}
     event("QUEST_LOG_UPDATE")
     SlashCmdList.WHATNOW("goal gear")
@@ -3533,10 +3597,11 @@ do
     cash = 1000
     event("PLAYER_MONEY")
     SlashCmdList.WHATNOW("goal gold")
-    assert(plan.current.goal == "quests" and plan.current.reason:find("40%-copper reward"))
+    assert(not plan.current and hud() == "No suitable task" and not plan.reservations.cash,
+        "A quest with a confirmed net loss does not serve Gold")
     reward = 700
     event("QUEST_LOG_UPDATE")
-    assert(plan.current.goal == "quests")
+    assert(not plan.current and not plan.reservations.cash, "A break-even quest also needs a different goal")
     reward = 701
     event("QUEST_LOG_UPDATE")
     assert(plan.current.goal == "gold" and plan.reservations.cash == first.fee)
@@ -5743,9 +5808,9 @@ do
         SlashCmdList.WHATNOW("compare " .. item)
     end
     local function detailsWith(phrase)
-        local details = namedFrame("WhatNowDetails")
+        local content = namedFrame("WhatNowDetailsText").child
         for _, object in ipairs(frames) do
-            if object.kind == "FontString" and object.parent == details
+            if object.kind == "FontString" and object.parent == content
                 and object.text and object.text:find(phrase, 1, true) then return object.text end
         end
     end
@@ -6102,7 +6167,7 @@ do
     assert(hud() == "Seek quest gear" and not detailsWith("Fixed reward"))
     hiddenSlot = 11
     event("PLAYER_EQUIPMENT_CHANGED")
-    assert(hud() == "Do quest objectives" and not detailsWith("Reward choice"))
+    assert(hud() == "Check equipment" and not detailsWith("Reward choice"))
     hiddenSlot = nil
     ranks[172], tooltipID = 225, ringID
     event("QUEST_ITEM_UPDATE")
@@ -6112,16 +6177,16 @@ do
     assert(hud() == "Seek quest gear" and not detailsWith("Fixed reward"))
     fixedLink, choiceUsable = secret, false
     event("QUEST_ITEM_UPDATE")
-    assert(hud() == "Do quest objectives" and not detailsWith("Reward choice"))
+    assert(hud() == "Check equipment" and not detailsWith("Reward choice"))
     fixedLink = rawWeapon
     worn[17] = nil
     unknownExistence = true
     event("PLAYER_EQUIPMENT_CHANGED")
-    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    assert(hud() == "Check equipment" and not detailsWith("Fixed reward"))
     worn[17], unknownExistence = off, false
     itemData[main][5][intellect] = 3
     event("PLAYER_EQUIPMENT_CHANGED")
-    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    assert(hud() == "Check equipment" and not detailsWith("Fixed reward"))
     itemData[main][5][intellect] = nil
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(hud() == "Earn quest gear")
@@ -6129,13 +6194,13 @@ do
 
     reward.fee = secret
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    assert(hud() == "Check equipment" and not detailsWith("Fixed reward"))
     reward.fee, reward.kind = 0, "item"
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    assert(hud() == "Check equipment" and not detailsWith("Fixed reward"))
     reward.kind, showRewards = nil, secret
     event("QUEST_ITEM_UPDATE")
-    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    assert(hud() == "Check equipment" and not detailsWith("Fixed reward"))
     showRewards = true
     SlashCmdList.WHATNOW("goal gear")
     assert(hud() == "Earn quest gear")
@@ -6152,7 +6217,7 @@ do
         and rewardIcon.target.itemLink == ring)
     quests = {ordinary}
     event("QUEST_TURNED_IN", reward.id)
-    assert(WhatNowCharacter.progress[rewardKey].client and hud() == "Do quest objectives")
+    assert(WhatNowCharacter.progress[rewardKey].client and hud() == "Check equipment")
     assert(mutations == 0)
     print("PASS exact quest reward choice icon through travel and turn-in")
     C_EquipmentSet = nil
@@ -6659,6 +6724,32 @@ do
     offer = first
     event("GOSSIP_OPTIONS_REFRESHED")
     assert(hud() == "Accept quest")
+    carried[12219], carried[12336] = 1, secret
+    SlashCmdList.WHATNOW("goal unlocks")
+    assert(hud() == "Accept quest" and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    local explanation
+    for _, object in ipairs(frames) do
+        if object.text and object.text:find("Opens Upper Blackrock Spire.", 1, true) then explanation = object.text end
+    end
+    assert(explanation and explanation:find("Stage 1 of 2", 1, true)
+        and explanation:find("Gemstone of Spirestone  Count unknown", 1, true)
+        and explanation:find("Gemstone of Smolderthorn  0/1", 1, true)
+        and not explanation:find("Unadorned Seal of Ascension  0/1", 1, true) and not includesBank,
+        "The access Details should distinguish carried items and unreadable counts before accepting the quest")
+    local detailsScroll = assert(namedFrame("WhatNowDetailsText"))
+    assert(detailsScroll:IsShown() and detailsScroll.child.height > 0)
+    local unlockSnapshot = { compatible = true, revision = 17, facts = {} }
+    unlockSnapshot.facts.unsafe = app.Evidence.observed(false, "Synthetic", unlockSnapshot.revision)
+    local currentAccess = app.Planner.plan(WhatNowCharacter, unlockSnapshot, {
+        { key = "first", goal = "unlocks", attunement = "seal-of-ascension", priority = 5 },
+        { key = "another", goal = "unlocks", attunement = "scholomance", priority = 4 },
+        { key = "follow", goal = "unlocks", attunement = "seal-of-ascension", priority = 3 },
+    })
+    assert(currentAccess.current.key == "first" and currentAccess.next.key == "follow")
+    SlashCmdList.WHATNOW("details")
+    carried[12219], carried[12336] = 0, 0
+    SlashCmdList.WHATNOW("goal auto")
     quests = {{ id = first, title = "Synthetic seal gems", ready = false }}
     event("QUEST_ACCEPTED", first)
     local gems = WhatNowCharacter.accepted[first].key

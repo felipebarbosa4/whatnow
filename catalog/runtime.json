@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.45",
-  "predecessor": "forever-71346.44",
+  "revision": "forever-71346.46",
+  "predecessor": "forever-71346.45",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -221,8 +221,10 @@
       "stages": [
         {"quests": [{"id": 4742, "source": "https://db.icy-veins.com/wow-forever/quests/4742",
           "pickup": "Lower Blackrock Spire", "objectives": "Lower Blackrock Spire", "handIn": "Lower Blackrock Spire",
-          "group": "dungeon", "handInItems": [{"id": 12336, "quantity": 1}, {"id": 12335, "quantity": 1},
-            {"id": 12337, "quantity": 1}, {"id": 12219, "quantity": 1}],
+          "group": "dungeon", "handInItems": [{"id": 12336, "quantity": 1, "name": "Gemstone of Spirestone"},
+            {"id": 12335, "quantity": 1, "name": "Gemstone of Smolderthorn"},
+            {"id": 12337, "quantity": 1, "name": "Gemstone of Bloodaxe"},
+            {"id": 12219, "quantity": 1, "name": "Unadorned Seal of Ascension"}],
           "tip": "Vaelan needs the Unadorned Seal and the three gems from Highlord Omokk, War Master Voone and Overlord Wyrmthalak."}]},
         {"quests": [{"id": 4743, "source": "https://db.icy-veins.com/wow-forever/quests/4743",
           "pickup": "Lower Blackrock Spire", "objectives": "Wyrmbog, Dustwallow", "handIn": "Lower Blackrock Spire",
@@ -1105,7 +1107,7 @@
     {
       "url": "https://db.icy-veins.com/wow-forever/quests/4742",
       "reviewed": "2026-12-09",
-      "scope": "Forever level-57 Seal of Ascension part one for both factions, quest and four material identities, Vaelan and Lower Blackrock Spire objectives",
+      "scope": "Forever level-57 Seal of Ascension part one for both factions, four material IDs and names, Vaelan and Lower Blackrock Spire objectives",
       "reuse": "Quest, item, destination and encounter facts only. No guide text or media reused."
     },
     {

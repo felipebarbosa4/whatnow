@@ -8,6 +8,17 @@ local goalChoices = {
     { "Dungeons", "dungeons" }, { "Reputation", "reputation" }, { "Professions", "professions" },
     { "Gear", "gear" }, { "Gold", "gold" },
 }
+local goalHelp = {
+    auto = "Choose a useful next step from your current progress and the options the game confirms.",
+    quests = "Follow eligible quests and turn-ins confirmed by the journal or quest giver.",
+    unlocks = "Work toward keys and attunements. Details shows the access granted and the current requirements.",
+    dungeons = "Prepare supported dungeon objectives and confirm access with your group.",
+    reputation = "Advance a supported faction through available introductions and repeatable exchanges.",
+    professions = "Review your skills, learned recipes and ways to get the materials you need.",
+    gear = "Compare usable equipment and find a supported way to get an upgrade.",
+    gold = "Find verified coin rewards and supported ways to gather or sell materials.",
+    raids = "Prepare the selected raid using current access requirements and lockout evidence.",
+}
 local pages = { "Goals", "Travel", "Spending", "Commands" }
 
 local function setEnabled(widget, enabled)
@@ -150,6 +161,7 @@ function Settings.create(parent, dispatch, makeButton)
 
     local goals = controls.Goals
     choices(goals, "Goal", "goal", goalChoices, preference("goal", "auto"))
+    local goalDescription = line(goals, "", 48, "GameFontHighlightSmall")
     choices(goals, "Profession", "profession",
         { { "Any", "auto" }, { "Tailoring", "tailoring" }, { "First Aid", "firstaid" },
             { "Alchemy", "alchemy" }, { "Cooking", "cooking" } },
@@ -161,6 +173,7 @@ function Settings.create(parent, dispatch, makeButton)
         function(state) return state.prefs.goal == "raids" and state.prefs.raid or "auto" end)
 
     local travel = controls.Travel
+    line(travel, "Set who guides your route and how WhatNow uses your return options.", 32, "GameFontHighlightSmall")
     choices(travel, "Navigation", "owner",
         { { "Auto", "auto" }, { "WhatNow", "whatnow" }, { "Other guide", "other" } }, preference("owner", "auto"))
     choices(travel, "Hearthstone", "hearth", { { "Auto", "auto" }, { "Save", "save" } },
@@ -175,28 +188,34 @@ function Settings.create(parent, dispatch, makeButton)
     choices(travel, "Session finish", "finish",
         { { "Use bind", "bind" }, { "Finish here", "here" }, { "Clear finish", "auto" } })
     numberField(travel, "Session (minutes)", "session", "sessionSeconds", "Auto", 1, 600, 60)
+    line(travel, "Session minutes checks travel and return plans. Pick a finish location to include the trip back.", 43,
+        "GameFontHighlightSmall")
     travel.error = line(travel, "", 29, "GameFontHighlightSmall")
 
     local spending = controls.Spending
+    line(spending, "Choose how much coin to keep and which purchases WhatNow can suggest.", 33, "GameFontHighlightSmall")
     numberField(spending, "Cash reserve (copper)", "reserve", "cashReserve")
     numberField(spending, "Flight cap (copper)", "flightbudget", "flightBudget", "Auto")
     numberField(spending, "Material cap (copper)", "materialbudget", "materialBudget", "Unset")
     numberField(spending, "Equipment cap (copper)", "gearbudget", "gearBudget", "Unset")
     numberField(spending, "Training cap (copper)", "trainingbudget", "trainingBudget", "Unset")
-    line(spending, "Use Auto for future flight allowances. Use Unset to clear another cap.", 35, "GameFontHighlightSmall")
+    line(spending, "Flight cap applies to the active goal. Auto starts at 10% of unreserved coin by default.", 43,
+        "GameFontHighlightSmall")
+    line(spending, "The other caps apply to one purchase. Unset keeps offers at review. 10,000 copper equals 1 gold.", 43,
+        "GameFontHighlightSmall")
     spending.error = line(spending, "", 29, "GameFontHighlightSmall")
 
     local commands = controls.Commands
     line(commands,
         "Shift-drag to move the cue.\n"
-        .. "/whatnow scale 0.8–1.6\n"
-        .. "/whatnow flightpercent 0–100\n"
-        .. "/whatnow finish bind next\n"
-        .. "/whatnow finish now\n"
-        .. "/whatnow craft name or ID amount\n"
-        .. "/whatnow keep item ID amount\n"
-        .. "/whatnow compare item ID or link\n"
-        .. "/whatnow farm start or stop", 160)
+        .. "Resize the cue  /whatnow scale 0.8–1.6\n"
+        .. "Set Auto flight percent  /whatnow flightpercent 0–100\n"
+        .. "Finish after two hand-ins  /whatnow finish bind next\n"
+        .. "Start the planned return  /whatnow finish now\n"
+        .. "Set a stock goal  /whatnow craft name or ID amount\n"
+        .. "Protect carried stock  /whatnow keep item ID amount\n"
+        .. "Review gear  /whatnow compare item ID or link\n"
+        .. "Measure gathering  /whatnow farm start or stop", 270)
     local diagnostic = makeButton(commands.frame, "Diagnostics", 104, function() dispatch("diagnose") end)
     diagnostic:SetPoint("TOPLEFT", 0, -commands.offset)
     commands.offset = commands.offset + 28
@@ -222,6 +241,10 @@ function Settings.create(parent, dispatch, makeButton)
         end
         local contentWidth = width - 24
         canvas:SetSize(contentWidth, page.offset)
+        if page == goals then
+            local focus = state and state.prefs.goal or "auto"
+            goalDescription:SetText(goalHelp[focus])
+        end
         for _, group in ipairs(page.groups) do
             local active, current = selectedGroup(group, state)
             group.label:SetText(current and (group.title .. "  " .. current) or group.title)

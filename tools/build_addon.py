@@ -59,8 +59,10 @@ def valid_item_ids(items):
 
 
 def valid_quest_items(items):
-    return (isinstance(items, list) and all(isinstance(item, dict) and set(item) == {"id", "quantity"}
-            and type(item["quantity"]) is int and item["quantity"] > 0 for item in items)
+    return (isinstance(items, list) and all(isinstance(item, dict)
+            and set(item) in ({"id", "quantity"}, {"id", "quantity", "name"})
+            and type(item["quantity"]) is int and item["quantity"] > 0
+            and ("name" not in item or (isinstance(item["name"], str) and item["name"].strip())) for item in items)
             and valid_item_ids([item["id"] for item in items]))
 
 

@@ -42,17 +42,22 @@ Click the cue or type `/whatnow` to open details and Next. Use
 The player makes every gameplay decision and performs every gameplay input.
 
 In Settings, use **Goals** for routine, profession and raid focus.
+The selected goal governs the current suggestion and Next. An accepted
+quest can help when its verified reward or prerequisite serves this goal.
+Use **Auto** for the default choice among qualified tasks.
 **Travel** exposes navigation ownership, Hearthstone, group choices,
 session minutes and finish options. Enter whole copper in **Spending** and
-press **Apply** or Enter. **Commands** includes the diagnostic button.
+press **Apply** or Enter. Your reserve protects coin. Flight cap applies to
+the active goal. Other caps apply to one purchase. **Commands** includes
+the diagnostic button.
 Turning login resume off applies to the next load. Use **Pause** or
 **Resume** to control current guidance.
 
 For a covered local destination, the direction updates as you move. Upon
 arrival, the cue shows the current action if the game confirms it.
 
-In Auto or Quest focus, an empty journal can point to a nearby ordinary
-quest start. Check the giver when you arrive. Open the quest's details
+In Auto or Quest focus, a verified nearby quest start can appear when your
+journal has space. Check the giver when you arrive. Open the quest's details
 in the game to see **Accept quest** when the current offer is ready and
 you have space. After you accept, WhatNow follows the observed quest in
 your journal.
@@ -98,6 +103,9 @@ faction's Onyxia and Scholomance chains. Hover over a step icon for its status a
 locations. For steps with verified materials or a starter item, hover those
 icons for the item tooltip. Counts compare the current carried quantity
 with the required amount when multiple items are needed.
+The current unlock's Details name the access it grants, the current stage
+and any turn-in materials still missing or unreadable. Next in Unlocks
+focus continues the same access chain when another step is supported.
 
 When a ready quest costs coin to turn in, WhatNow sets that amount aside
 in the plan alongside your reserve and flight fare. You can open details
@@ -349,7 +357,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.86.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.87.zip
 python3 tests/run_addon.py
 ```
 
