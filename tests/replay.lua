@@ -3688,12 +3688,107 @@ do
     quests, GetQuestLogRewardMoney = {}, rewardMoney
     print("PASS Felcloth sessions preserve linen history and separate reserves, game mode, purse and stock")
 
+    local originalServer, originalGroup = GetServerTime, GetNumGroupMembers
+    local epoch, group = 1796600000, 0
+    GetServerTime = function() return epoch + clock end
+    GetNumGroupMembers = function() return group end
+    WhatNowCharacter = nil
+    event = boot()
+    trackPlan()
+    local function visit(nextMap, nextZone)
+        map, subzone = nextMap, nextZone
+        event("ZONE_CHANGED_NEW_AREA")
+    end
+    local function finishFarm(amount, copper, seconds)
+        clock, felcloth, cash = clock + seconds, felcloth + amount, cash + copper
+        event("PLAYER_MONEY")
+        SlashCmdList.WHATNOW("farm stop")
+        local samples = WhatNowCharacter.felclothSamples
+        return samples[#samples]
+    end
+    local function measure(amount, copper, seconds)
+        SlashCmdList.WHATNOW("farm start")
+        return finishFarm(amount, copper, seconds)
+    end
+    local first = measure(1, 12, 120)
+    local second = measure(2, 16, 120)
+    assert(first.observedAt and second.observedAt and second.level == 60)
+    visit(1448, "Ruins of Constellas")
+    group = 2
+    event("GROUP_ROSTER_UPDATE")
+    local grouped = measure(8, 140, 120)
+    assert(grouped.felclothDelta == 8 and not grouped.observedAt)
+    group = 0
+    event("GROUP_ROSTER_UPDATE")
+    local alternative = measure(4, 65, 120)
+    visit(1447, "Legashi Stronghold")
+    assert(hud() == "Gather Felcloth", "A grouped run cannot supply the second comparable result")
+    visit(1448, "Ruins of Constellas")
+    local repeatRun = measure(6, 110, 240)
+    assert(hud() == "Gather Felcloth", "The already stronger site stays current")
+    visit(1447, "Legashi Stronghold")
+    assert(hud() == "Check Felcloth source" and currentPlan.current.destination == "Ruins of Constellas")
+    assert(currentPlan.current.reason:find("Legashi Stronghold (2 runs), 5 to 10 Felcloth and 60 to 80 copper", 1, true))
+    assert(currentPlan.current.reason:find("Ruins of Constellas (2 runs), 15 to 20 Felcloth and 275 to 325 copper", 1, true))
+    assert(not detailsShown() and not currentPlan.current.point and not currentPlan.reservations.cash)
+    print("PASS repeated scoped Felcloth comparison keeps measured cloth, purse and travel separate")
+
+    SlashCmdList.WHATNOW("session 5")
+    assert(hud() == "Gather Felcloth" and currentPlan.current.reason:find("Recent solo runs", 1, true))
+    SlashCmdList.WHATNOW("pin")
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Gather Felcloth")
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "Check Felcloth source")
+    repeatRun.felclothDelta = 2
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Gather Felcloth", "Overlapping cloth ranges keep the current site")
+    repeatRun.felclothDelta = 6
+    repeatRun.purseDelta, repeatRun.cashIn = 0, 0
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Gather Felcloth", "More cloth alone cannot outweigh a worse observed purse range")
+    repeatRun.purseDelta, repeatRun.cashIn = 110, 110
+    repeatRun.seconds = 59
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Gather Felcloth")
+    repeatRun.seconds = 240
+    mode = mode + 1
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Gather Felcloth")
+    mode = mode - 1
+    epoch = epoch + 7 * 86400
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Gather Felcloth" and not currentPlan.current.reason:find("Recent solo runs", 1, true))
+    epoch = epoch - 7 * 86400
+    local serverTime = GetServerTime
+    GetServerTime = function() return secret end
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Gather Felcloth" and not currentPlan.current.reason:find("Recent solo runs", 1, true))
+    GetServerTime = serverTime
+    SlashCmdList.WHATNOW("farm start")
+    assert(hud() == "Gather Felcloth")
+    event("TRADE_SHOW")
+    event("TRADE_CLOSED")
+    local traded = finishFarm(100, 0, 120)
+    assert(traded.felclothDelta == 100 and not traded.observedAt and hud() == "Check Felcloth source")
+    assert(alternative.observedAt and repeatRun.observedAt)
+    event = boot()
+    trackPlan()
+    assert(hud() == "Check Felcloth source" and not detailsShown())
+    GetQuestLogRewardMoney = function(id) if id == 900207 then return 75 end end
+    quests = {{ id = 900207, title = "Synthetic cash quest", map = 1447, ready = true }}
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not detailsShown())
+    quests, GetQuestLogRewardMoney = {}, rewardMoney
+    print("PASS farm comparison respects clock, scope, trade, pin and time limit across reload")
+
     event("PLAYER_LEAVING_WORLD")
     C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime = originalTrade, originalTimer, originalDate, originalClock
     C_Item.GetItemCount, Enum.RecipeRequirementType = originalItemCount, originalRequirementType
     C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText = originalMap, originalInfo, originalSubzone
     GetLocale, UnitFactionGroup, UnitLevel = originalLocale, originalFaction, originalLevel
     C_Item.GetItemInfo, C_GameRules.GetActiveGameMode = originalItemInfo, originalMode
+    GetServerTime, GetNumGroupMembers = originalServer, originalGroup
 end
 
 do
@@ -4390,8 +4485,9 @@ if arg[2] then
     upgraded.prefs.professionFocus, upgraded.prefs.trainingBudget = "firstaid", 30
     upgraded.prefs.materialBudget = 80
     upgraded.tradeFollowUp = { id = 900901, build = 71346 }
-    upgraded.felclothSamples = {{map = 1447, seconds = 20, purseDelta = 10, felclothDelta = 1,
-        site = "farm:felcloth:legashi", mode = 123, faction = "Horde", build = 71346}}
+    upgraded.felclothSamples = {{map = 1447, seconds = 120, purseDelta = 10, felclothDelta = 1,
+        site = "farm:felcloth:legashi", mode = 123, faction = "Horde", build = 71346,
+        observedAt = 1796600000, level = 60, cashIn = 10, cashOut = 0}}
     upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
     upgraded.flight = {
@@ -4405,6 +4501,7 @@ if arg[2] then
     assert(restored.prefs.materialBudget == 80)
     assert(restored.tradeFollowUp.id == 900901 and restored.tradeFollowUp.build == 71346)
     assert(restored.felclothSamples[1].felclothDelta == 1 and restored.felclothSamples[1].purseDelta == 10)
+    assert(restored.felclothSamples[1].level == 60 and restored.felclothSamples[1].observedAt == 1796600000)
     assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)

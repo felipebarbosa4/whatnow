@@ -8,6 +8,13 @@ local castEvents = {
     UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true,
     UNIT_SPELLCAST_FAILED = false, UNIT_SPELLCAST_FAILED_QUIET = false, UNIT_SPELLCAST_SUCCEEDED = false,
 }
+local farmComparisonEvents = {
+    QUEST_TURNED_IN = true, GROUP_ROSTER_UPDATE = true, PLAYER_LEVEL_UP = true,
+    ACTIVE_TALENT_GROUP_CHANGED = true, TRAIT_CONFIG_UPDATED = true, PLAYER_TALENT_UPDATE = true,
+    PLAYER_EQUIPMENT_CHANGED = true, TRADE_SKILL_ITEM_CRAFTED_RESULT = true,
+    MERCHANT_SHOW = true, AUCTION_HOUSE_SHOW = true, MAIL_SHOW = true, TRADE_SHOW = true,
+    ZONE_CHANGED = true, ZONE_CHANGED_INDOORS = true,
+}
 local function within(value, low, high)
     return app.Evidence.integer(value) and value >= low and value <= high
 end
@@ -205,6 +212,9 @@ local function dispatch(command, arg, extra)
                 local sample, reason = app.Economy.readSample(snapshot)
                 context.farm = sample
                 if sample then
+                    if context.merchant or context.auction or context.mail or context.playerTrade then
+                        sample.comparisonBlocked = true
+                    end
                     local material = sample.item == app.Pack.felcloth.item and "Felcloth" or "linen"
                     line("Started a local " .. material .. " and purse measurement.")
                 else
@@ -350,6 +360,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
             "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
             "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
+            "TRADE_SHOW", "TRADE_CLOSED",
             "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
             "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
             "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED", "ITEM_DATA_LOAD_RESULT",
@@ -386,6 +397,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         context.auction, context.mail = nil, nil
         context = { hearthTiming = context.hearthTiming }
     elseif state then
+        if context.farm and farmComparisonEvents[event] then context.farm.comparisonBlocked = true end
         local id = app.Forever.eventQuestID(value)
         if id and event == "QUEST_ACCEPTED" then
             context.questDetail = false
@@ -481,6 +493,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.merchant = true
         elseif event == "MERCHANT_CLOSED" then
             context.merchant = false
+        elseif event == "TRADE_SHOW" or event == "TRADE_CLOSED" then
+            context.playerTrade = event == "TRADE_SHOW"
         elseif event == "PLAYER_TARGET_CHANGED" and state.prefs.goal ~= "gear" then
             return
         elseif event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then

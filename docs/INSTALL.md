@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.38.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.39.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -131,6 +131,13 @@ same farms from level 55 when they apply to your current map.
 `/whatnow farm start` measures Felcloth inside the matching named area.
 Details keep the change in your purse separate from cloth you still hold.
 Leaving the area or changing game mode interrupts the measurement.
+
+Record at least two solo visits of one minute or more at each site to compare
+them in Gold focus. Details show the last seven days of matching sample ranges
+on a common ten-minute scale. WhatNow can suggest checking the other source
+when its cloth range is higher and its purse range holds up. An explicit time
+limit or a pinned local farm keeps the current guidance. The comparison covers
+time spent at the site. Travel time and future sale proceeds remain unknown.
 
 With Gold focus, open an Auction House seller invoice at the mailbox. The
 cue can guide collection when the attached coins match the invoice. The
