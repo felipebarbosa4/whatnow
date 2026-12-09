@@ -270,6 +270,9 @@ def compile_pack(interface):
                 or route["introLevel"] > route["minimumLevel"]
                 or any(type(route[axis]) not in (int, float) or not 0 <= route[axis] <= 1 for axis in ("x", "y"))
                 or any(route[key] not in urls for key in ("introSource", "source", "itemSource", "giverSource"))
+                or any(type(route.get(key, False)) is not bool for key in ("introExchange", "dungeonSupply"))
+                or ((route.get("introExchange") or "sequenceSource" in route) and route.get("sequenceSource") not in urls)
+                or (route.get("dungeonSupply") and route.get("supplySource") not in urls)
                 or any(not isinstance(route[key], str) or not route[key].strip()
                        for key in ("introName", "itemName", "label", "sourceArea", "giver"))
                 or not 1 <= len(route["label"].split()) <= 3):
