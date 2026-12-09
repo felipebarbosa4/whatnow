@@ -3439,6 +3439,75 @@ do
                 and object.text and object.text:find(phrase, 1, true) then return true end
         end
     end
+
+    do
+        local originalErrors, originalTimer = GetGameMessageInfo, C_Timer
+        local refusal, unrelated = 990010, 990011
+        GetGameMessageInfo = function(id)
+            if id == refusal then return "ERR_TAXINOTSTANDING" end
+            if id == unrelated then return "ERR_TAXIUNSPECIFIEDSERVERERROR" end
+        end
+        openAtOrigin()
+        local ledger, originalCash = WhatNowCharacter.flight, cash
+        local allowance = ledger.allowance
+        assert(hud() == "Take flight" and ledger.reservation)
+        local queued
+        C_Timer = { After = function(delay, callback)
+            assert(delay == 0 and not queued)
+            queued = callback
+        end }
+        local function flush()
+            local refresh = queued
+            queued = nil
+            if refresh then refresh() end
+        end
+        TakeTaxiNode(3)
+        event("UI_ERROR_MESSAGE", unrelated, "Synthetic refusal text")
+        flush()
+        assert(ledger.pending and not ledger.pending.departed)
+        event("UI_ERROR_MESSAGE", refusal, "Synthetic refusal text")
+        flush()
+        assert(not ledger.pending and hud() == "Take flight", "A confirmed refusal should release the unused fare")
+        assert(ledger.spent == 0 and ledger.totalSpent == 0 and ledger.allowance == allowance)
+
+        event("TAXIMAP_CLOSED")
+        event("UI_ERROR_MESSAGE", refusal, "Synthetic refusal before selection callback")
+        TakeTaxiNode(3)
+        flush()
+        assert(not ledger.pending and ledger.spent == 0, "The same native action can refuse before its post-hook")
+        event("TAXIMAP_OPENED")
+        flush()
+        assert(ledger.reservation and hud() == "Take flight")
+
+        TakeTaxiNode(3)
+        event("UI_ERROR_MESSAGE", refusal, "Synthetic refusal from a different selection")
+        TakeTaxiNode(6)
+        flush()
+        assert(ledger.pending and not ledger.pending.paid)
+        SlashCmdList.WHATNOW("fare release")
+
+        TakeTaxiNode(3)
+        cash = secret
+        event("UI_ERROR_MESSAGE", refusal, "Synthetic refusal with restricted cash")
+        flush()
+        assert(ledger.pending and not ledger.pending.paid)
+        cash = originalCash
+        SlashCmdList.WHATNOW("fare release")
+
+        TakeTaxiNode(3)
+        event("TAXI_NODE_STATUS_CHANGED")
+        event("UI_ERROR_MESSAGE", refusal, "Synthetic refusal after the offer changed")
+        flush()
+        assert(ledger.pending and not ledger.pending.paid)
+        assert(ledger.spent == 0 and ledger.totalSpent == 0 and not WhatNowCharacter.flightSamples)
+        local questKey = WhatNowCharacter.accepted[900111].key
+        assert(not WhatNowCharacter.progress[questKey])
+        GetGameMessageInfo, C_Timer = originalErrors, originalTimer
+        WhatNowCharacter = nil
+        event = boot()
+        print("PASS scoped native taxi refusal, both event orders, unchanged allowance and ambiguous payment holds")
+    end
+
     SlashCmdList.WHATNOW("session 1")
     openAtOrigin()
     assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
@@ -3494,9 +3563,19 @@ do
     depart(0)
     land(78, corridor.toMap, 0.65)
     assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.pending)
-    SlashCmdList.WHATNOW("fare release")
+    local originalPending = WhatNowCharacter.flight.pending
     openAtOrigin()
     depart(fare)
+    assert(WhatNowCharacter.flight.pending == originalPending and not originalPending.paid,
+        "A later flight debit must not settle the earlier unresolved fare")
+    land(70, corridor.toMap, 0.25)
+    SlashCmdList.WHATNOW("fare release")
+    openAtOrigin()
+    depart(0)
+    event("PLAYER_LEAVING_WORLD")
+    cash = cash - fare
+    event("PLAYER_ENTERING_WORLD")
+    assert(WhatNowCharacter.flight.pending.paid, "A confirmed in-flight attempt can settle after same-session world entry")
     event("PLAYER_LEAVING_WORLD")
     event = boot()
     land(79, corridor.toMap, 0.65)

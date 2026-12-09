@@ -2,7 +2,7 @@ local addon, app = ...
 local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
 local context = {}
-local observedSelection, home = false, nil
+local home
 -- These three events can also change the active Mage teleport cue.
 local castEvents = {
     UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true,
@@ -327,15 +327,21 @@ refresh = function()
         app.Quests.reconcileHandIns(state, snapshot)
         local E = app.Evidence
         local position = E.value(snapshot, "position")
-        if state.flight and not snapshot.taxiOpen then state.flight.reservation = nil end
-        app.Budget.observe(state.flight, E.value(snapshot, "flying"), position,
-            E.value(snapshot, "cash"), observedSelection)
+        local flight, attempt = state.flight, context.flightAttempt
+        if flight and not snapshot.taxiOpen then flight.reservation = nil end
+        local pending = flight and flight.pending
+        local selected = pending and attempt and attempt.trip == pending
+        local refused = selected and context.taxiRefusal == pending and attempt.session == context.taxiSession
+        context.taxiRefusal = nil
+        if app.Budget.observe(flight, E.value(snapshot, "flying"), position, E.value(snapshot, "cash"), selected, refused) then
+            context.flightTiming = nil
+        end
+        if not (selected and flight.pending == pending) then context.flightAttempt = nil end
         app.Timing.observeFlight(state, context, snapshot)
         home = app.Timing.observeHearth(state, context, snapshot, home) or home
         local changed
         currentHome, changed = app.Timing.currentHearthHome(home, snapshot)
         if changed then home = nil end
-        if not (state.flight and state.flight.pending) then observedSelection = false end
         candidates = app.Quests.candidates(state, snapshot)
         local raid = app.Raids.candidate(state, snapshot)
         if raid then candidates[#candidates + 1] = raid end
@@ -407,6 +413,23 @@ schedule = function()
     end
 end
 
+local function observeTaxiRefusal(errorIndex)
+    local flight, session = state.flight, context.taxiSession
+    if not (inWorld and flight and session) then return end
+    local quote = flight.pending or flight.reservation
+    if not quote or quote.departed or quote.paid then return end
+    if flight.pending then
+        local attempt = context.flightAttempt
+        if not (attempt and attempt.trip == quote and attempt.session == session) then return end
+    elseif not (snapshot and snapshot.taxiSession == session) then
+        return
+    end
+    if app.Forever.isTaxiRefusal(errorIndex) then
+        context.taxiRefusal = quote
+        return true
+    end
+end
+
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -438,6 +461,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
             "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED", "PLAYER_LEVEL_UP",
             "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
+            "UI_ERROR_MESSAGE",
             "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
             "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
             "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
@@ -463,12 +487,20 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
             for name in pairs(app.Bank.events) do pcall(events.RegisterEvent, events, name) end
             app.Forever.observeTaxiSelection(function(slot)
-                local offer = inWorld and app.Forever.selectedTaxiOffer(snapshot, context.taxiSession, slot)
-                if not offer then return end
+                if not inWorld then return end
+                local flight = state.flight
+                if flight and flight.pending then context.flightAttempt, context.taxiRefusal = nil, nil end
+                local offer = app.Forever.selectedTaxiOffer(snapshot, context.taxiSession, slot)
+                if not offer then
+                    context.taxiRefusal = nil
+                    return
+                end
                 local cash = app.Evidence.value(snapshot, "cash")
                 app.Timing.beginFlight(context, snapshot, offer, app.Forever.read(GetTime))
-                if app.Budget.book(state.flight, offer, cash) then
-                    observedSelection = true
+                if app.Budget.book(flight, offer, cash) then
+                    context.flightAttempt = { trip = flight.pending, session = context.taxiSession }
+                else
+                    context.taxiRefusal = nil
                 end
                 schedule()
             end)
@@ -492,7 +524,15 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         watchMovement()
         watchRecheck(nil)
         context.auction, context.mail = nil, nil
-        context = { hearthTiming = context.hearthTiming }
+        local attempt = context.flightAttempt
+        local pending = state and state.flight and state.flight.pending
+        if attempt and attempt.trip == pending and not pending.arrived
+            and (pending.departed or app.Forever.read(UnitOnTaxi, "player") == true) then
+            pending.departed = true
+        else
+            attempt = nil
+        end
+        context = { hearthTiming = context.hearthTiming, flightAttempt = attempt }
     elseif event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STOPPED_MOVING" then
         playerMoving = event == "PLAYER_STARTED_MOVING"
         watchMovement()
@@ -550,10 +590,12 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "PLAYER_MONEY" and context.farm then
             app.Economy.observePurse(context.farm, app.Forever.read(GetMoney), context.mail ~= nil)
+        elseif event == "UI_ERROR_MESSAGE" then
+            if not observeTaxiRefusal(value) then return end
         elseif event == "TAXIMAP_OPENED" or event == "TAXI_NODE_STATUS_CHANGED" then
             if event == "TAXIMAP_OPENED" then context.taxi, context.flightTiming = true, nil end
             if context.taxi then
-                context.taxiSession = {}
+                context.taxiSession, context.taxiRefusal = {}, nil
                 if state.flight then state.flight.reservation = nil end
             end
         elseif event == "TAXIMAP_CLOSED" then
@@ -561,6 +603,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.taxi = false
         elseif event == "PLAYER_DEAD" then
             context.flightTiming, context.hearthTiming = nil, nil
+            context.flightAttempt, context.taxiRefusal = nil, nil
             if context.farm then context.farm.interrupted = true end
         elseif event == "HEARTHSTONE_BOUND" then
             -- Use the event's position before the next refresh can observe another zone.
