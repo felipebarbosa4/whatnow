@@ -15,6 +15,33 @@ local function occurred(state, key)
     return history and history.client == true
 end
 
+local function paired(saved)
+    return saved and saved.anchor == saved.key .. ":hand-ins" and type(saved.first) == "string"
+        and type(saved.second) == "string" and saved.first ~= saved.second
+end
+
+function Finish.hasPair(state)
+    return paired(request(state))
+end
+
+function Finish.waitingHandIn(state, pending)
+    local saved = request(state)
+    if paired(saved) and pending == saved.first then return saved.second end
+end
+
+function Finish.travelCap(state, snapshot)
+    local cap, saved = state.prefs.sessionSeconds, request(state)
+    if not cap or not paired(saved) then return cap end
+    local now, began = snapshot.serverTime, saved.startedAt
+    if not E.integer(began) or began == 0 or not E.integer(now) or now < began then return nil, true end
+    return math.max(0, cap - (now - began))
+end
+
+local function readyHandIn(step)
+    return step and step.phase == "turnIn" and step.shareable and step.flightIntent == step.key
+        and not step.costs and app.Routes.distance(step.point, step.point) == 0
+end
+
 function Finish.completed(state)
     local saved = request(state)
     return saved and occurred(state, saved.key)
@@ -36,7 +63,7 @@ local function target(saved, snapshot, home)
     end
 end
 
-function Finish.choose(state, snapshot, step, option)
+function Finish.choose(state, snapshot, step, option, nextStep)
     if option == "auto" then
         state.finish = nil
         return true
@@ -48,6 +75,9 @@ function Finish.choose(state, snapshot, step, option)
     end
 
     local point, mode
+    local pair = option == "bind next"
+    if pair and (not readyHandIn(step) or not readyHandIn(nextStep) or step.key == nextStep.key
+        or E.value(snapshot, "groupSize") ~= 0) then return false end
     if option == "here" then
         point, mode = E.value(snapshot, "position"), E.value(snapshot, "gameMode")
         if not point or not E.integer(mode) then return false end
@@ -56,18 +86,31 @@ function Finish.choose(state, snapshot, step, option)
     local anchor = step and step.flightIntent
     if step and step.finish then anchor = nil end
     state.serial = state.serial + 1
-    state.finish = {
-        kind = option, key = "finish:" .. state.serial, anchor = anchor,
+    local saved = {
+        kind = pair and "bind" or option, key = "finish:" .. state.serial, anchor = anchor,
         point = point, build = point and snapshot.build, mode = mode,
         destination = point and (snapshot.zone or "Marked location"),
     }
+    if pair then
+        saved.anchor, saved.first, saved.second = saved.key .. ":hand-ins", step.key, nextStep.key
+        saved.startedAt = snapshot.serverTime
+        local flight = state.flight
+        if flight and flight.intent == saved.first then flight.intent = saved.anchor end
+    end
+    state.finish = saved
     return true
 end
 
 function Finish.candidate(state, snapshot, home)
     local saved = request(state)
     if not saved or occurred(state, saved.key) then return end
-    if saved.anchor and not occurred(state, saved.anchor) then return nil, saved.anchor end
+    if paired(saved) then
+        if not occurred(state, saved.first) then return nil, saved.first end
+        if not occurred(state, saved.second) then return nil, saved.second end
+        if not occurred(state, saved.anchor) then app.State.record(state, saved.anchor, "client") end
+    elseif saved.anchor and not occurred(state, saved.anchor) then
+        return nil, saved.anchor
+    end
     local point, destination = target(saved, snapshot, home)
     local label, reason
     if point then
@@ -83,7 +126,7 @@ function Finish.candidate(state, snapshot, home)
     }
 end
 
-function Finish.update(state, snapshot, plan, pending, home)
+function Finish.update(state, snapshot, plan, pending, home, candidates)
     if not pending then return end
     local saved, step = request(state), plan.current
     local point, name = target(saved, snapshot, home)
@@ -93,6 +136,31 @@ function Finish.update(state, snapshot, plan, pending, home)
     local distanceToBind = app.Routes.distance(point, bindPoint(snapshot, home))
     local returnsToBind = saved.kind == "bind" or (distanceToBind ~= nil and distanceToBind <= app.Routes.arrivalRange)
     plan.reserveHearth = returnsToBind
+    if paired(saved) then
+        plan.budgetIntent = saved.anchor
+        if not step or step.key ~= pending then return end
+        plan.finishTravelPending = true
+        if not readyHandIn(step) or not point or E.value(snapshot, "groupSize") ~= 0 then return end
+        if pending == saved.first then
+            for _, nextStep in ipairs(candidates) do
+                local receipt = state.progress[nextStep.key]
+                if nextStep.key == saved.second and readyHandIn(nextStep) and not state.later[nextStep.key]
+                    and not (receipt and (receipt.client or receipt.manual)) then
+                    plan.next, plan.queue[2] = nextStep, nextStep
+                    plan.itinerary = { second = nextStep.point, finish = point }
+                    return
+                end
+            end
+            return
+        end
+        plan.itinerary = { finish = point }
+        if app.Routes.distance(step.point, point) then
+            -- The ordinary finish model still handles an on-map or already reached return.
+            plan.itinerary = nil
+        else
+            return
+        end
+    end
     if not step or step.flightIntent ~= pending then return end
     -- Only a single, ready quest occurrence establishes the final action point.
     local origin = step.key == pending and step.phase == "turnIn" and step.point

@@ -69,6 +69,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     end
     local eligible = {}
     local preference = state.prefs.goal
+    local waitingHandIn = app.Finish.waitingHandIn(state, pendingFinish)
     local companion = resumeAtQuestStop(previous, state, snapshot, candidates)
     local function tier(step)
         if step.finish then return 0 end
@@ -81,7 +82,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     end
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
-        if not state.later[step.key] and not (saved and (saved.client or (saved.manual and not step.conflict)))
+        if step.key ~= waitingHandIn and not state.later[step.key]
+            and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
             eligible[#eligible + 1] = step
         end

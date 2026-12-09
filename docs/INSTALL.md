@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.40.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.41.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -52,6 +52,14 @@ goal with a tracked completion. With no such goal, the return starts right
 away. `/whatnow finish now` starts the return early and `/whatnow finish auto`
 clears it. Guidance pauses at the verified finish until you choose a new
 goal, clear the finish, or log in again.
+
+Use `/whatnow finish bind next` when the current step and Next are two
+ready solo quest hand-ins with readable destinations. Finish keeps that
+order across reload and waits for each reward before guiding the return.
+When the stops match covered routes, details compare using Hearthstone
+for the first trip with keeping it for later. Later flights and readiness
+are checked again at departure. An explicit time limit counts from
+selecting the pair and requires timing evidence for the proposed travel.
 
 For a covered quest hand-in, the travel cap can include a finish already
 within reach or a repeatedly measured Hearthstone return. Time on a

@@ -62,7 +62,7 @@ function Timing.observeFlight(state, context, snapshot)
 
     state.flightSamples = append(state.flightSamples, {
         origin = timing.origin, landing = timing.landing, faction = timing.faction, mode = timing.mode, build = timing.build,
-        seconds = seconds, observedAt = observedAt,
+        seconds = seconds, fare = timing.trip.fare, observedAt = observedAt,
     })
 end
 
@@ -116,7 +116,7 @@ function Timing.observeHearth(state, context, snapshot, home)
     state.hearthSamples = append(state.hearthSamples, {
         spell = timing.spell, origin = timing.origin, bind = home.bind, point = home.point,
         faction = timing.faction, mode = timing.mode, build = timing.build,
-        seconds = clock - timing.startedAt, observedAt = observedAt,
+        seconds = clock - timing.startedAt, observedAt = observedAt, cooldownAfterArrival = hearth.remaining,
     })
 end
 
@@ -125,18 +125,35 @@ local function estimate(history, snapshot, matches)
     local mode = E.value(snapshot, "gameMode")
     if type(history) ~= "table" or not E.integer(now) or now == 0 or not E.integer(mode)
         or (faction ~= "Alliance" and faction ~= "Horde") then return end
-    local count, minimum, maximum = 0, math.huge, 0
+    local result = { count = 0, minimum = math.huge, maximum = 0 }
+    local fareCount, highFare = 0, 0
+    local cooldownCount, lowCooldown, highCooldown = 0, math.huge, 0
     for index = math.max(1, #history - historyLimit + 1), #history do
         local sample = history[index]
         if type(sample) == "table" and sample.build == snapshot.build and sample.faction == faction and sample.mode == mode
             and E.integer(sample.observedAt) and sample.observedAt > 0 and now >= sample.observedAt
             and now - sample.observedAt < freshness and E.finite(sample.seconds) and sample.seconds > 0
             and matches(sample) then
-            count = count + 1
-            minimum, maximum = math.min(minimum, sample.seconds), math.max(maximum, sample.seconds)
+            result.count = result.count + 1
+            result.minimum = math.min(result.minimum, sample.seconds)
+            result.maximum = math.max(result.maximum, sample.seconds)
+            if E.integer(sample.fare) then
+                fareCount, highFare = fareCount + 1, math.max(highFare, sample.fare)
+            end
+            local cooldown = sample.cooldownAfterArrival
+            if E.finite(cooldown) and cooldown > 0 then
+                cooldownCount = cooldownCount + 1
+                lowCooldown, highCooldown = math.min(lowCooldown, cooldown), math.max(highCooldown, cooldown)
+            end
         end
     end
-    if count > 0 then return { count = count, minimum = math.floor(minimum), maximum = math.ceil(maximum) } end
+    if result.count == 0 then return end
+    result.minimum, result.maximum = math.floor(result.minimum), math.ceil(result.maximum)
+    if fareCount >= 2 then result.fare = highFare end
+    if cooldownCount >= 2 then
+        result.cooldown = { minimum = math.floor(lowCooldown), maximum = math.ceil(highCooldown) }
+    end
+    return result
 end
 
 function Timing.flightEstimate(state, snapshot, origin, landing)
