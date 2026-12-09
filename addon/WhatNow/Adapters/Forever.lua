@@ -1122,6 +1122,28 @@ function Forever.selectedTaxiOffer(snapshot, session, slot)
         and selected.point and E.integer(selected.fare) then return selected end
 end
 
+local taxiRefusals = {
+    ERR_TAXINOSUCHPATH = true,
+    ERR_TAXINOTENOUGHMONEY = true,
+    ERR_TAXITOOFARAWAY = true,
+    ERR_TAXINOVENDORNEARBY = true,
+    ERR_TAXINOTVISITED = true,
+    ERR_TAXIPLAYERBUSY = true,
+    ERR_TAXIPLAYERALREADYMOUNTED = true,
+    ERR_TAXIPLAYERSHAPESHIFTED = true,
+    ERR_TAXIPLAYERMOVING = true,
+    ERR_TAXINOTELIGIBLE = true,
+    ERR_TAXINOTSTANDING = true,
+}
+
+function Forever.isTaxiRefusal(index)
+    index = plain(index)
+    if E.integer(index) and index > 0 then
+        return taxiRefusals[read(GetGameMessageInfo, index)] == true
+    end
+    return false
+end
+
 function Forever.observeTaxiSelection(callback)
     if type(hooksecurefunc) == "function" and type(TakeTaxiNode) == "function" then
         return pcall(hooksecurefunc, "TakeTaxiNode", function(slot)

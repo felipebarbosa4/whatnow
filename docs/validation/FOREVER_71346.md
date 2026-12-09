@@ -76,6 +76,16 @@ reservation. A matched selection with an unresolved departure or debit stays
 pending for further observation or player reconciliation.
 [Native offer fields and lifecycle](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Native flight selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua#L233)
 
+A recognized taxi refusal can release an unused reservation after a matching
+native selection, observed ground state and unchanged readable purse. WhatNow
+looks up the native error name and keeps the pending selection association in
+memory. An unrelated or ambiguous error, another selection, a changed offer
+scope or an uncertain debit leaves the pending fare for reconciliation. A
+later trip's debit cannot settle an earlier fare after its landing observation.
+A still-active attempt with observed departure can settle during same-session
+world entry. Reload requires the preserved evidence in the saved ledger.
+[Native error consumer](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.lua) · [Native error lookup](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GameErrorDocumentation.lua) · [Build 71346 taxi error names](https://wago.tools/db2/GlobalStrings?build=1.60.1.71346)
+
 The character save can retain the last 24 confirmed flight durations. A
 sample starts at the observed native selection and includes the elapsed time
 to the matching landing. Current departure and observed payment must agree.
@@ -951,6 +961,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-T13 | Hearthstone and Astral Recall use current separate cooldown observations. A ready option grants no forecast for the other ability. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T11 | Confirmed selection, fare and arrival produce recent directed flight timings. Insufficient or stale observations, farther destinations and wrong landings preserve uncertainty or withhold the cue. |
 | Packaged Lua 5.1 replay | WN-T05–T06, WN-T11, WN-T15 | A reopened flight map and node-status changes invalidate the old offer before the deferred refresh. The same-pane selection still matches after a synchronous close. Exact node and fare prevent stale bookings, with departure, debit, arrival and quest completion observed separately. |
+| Packaged Lua 5.1 replay | WN-T05–T06, WN-T11, WN-S04 | Native-shaped refusal before or after the selection callback releases an unpaid fare on matching evidence and preserves the allowance. Generic or replaced-scope results, competing selections, an unreadable purse and a later trip's debit keep ambiguous older fares separate. |
 | Packaged Lua 5.1 replay | WN-T08 and WN-T11 | A successful matched Hearthstone and bound arrival produce a trip observation. Repeated scoped taxi and return times compare the same current destination. Overlap, time, cash and the explicit return reservation affect the decision. |
 | Synthetic bounded graph in the packaged Lua replay | Numerical WN-T08 | The travel contract's fixture spends one return on the more valuable later leg. With only the first stop committed, it uses the return now. The graph uses illustrative times. |
 | Packaged Lua 5.1 replay | WN-P05 and WN-T16 | An explicit finish waits for game-confirmed goal progress. Measured flight time can overlap a return cooldown, with an automatic recheck of the current offer and native item readiness. Verified arrival, reload, early return and the original flight ledger are exercised. |

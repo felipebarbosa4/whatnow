@@ -305,7 +305,7 @@ available to spend still comes from the current purse.
 | `/whatnow session minutes\|auto` | Set or clear a prospective travel limit. Details identify which travel and activity durations remain unknown. |
 | `/whatnow finish bind\|here\|now\|auto` | Finish at your confirmed bind or current outdoor location, start the chosen return now, or clear it. |
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
-| `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
+| `/whatnow fare paid\|release` | Reconcile a pending fare when the payment remains uncertain. Check the payment first. A confirmed refusal before departure can release the fare automatically. |
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or compare an item in your bags. Use an item ID for a single readable variant, or shift-click its link. A two-handed comparison shows the effect of replacing both current hands. |
 | `/whatnow seek 17713\|clear` | Track the Blackstone Ring from Maraudon or clear the pending request. |
 | `/whatnow profession tailoring\|firstaid\|alchemy\|cooking\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
@@ -320,7 +320,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.79.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.80.zip
 python3 tests/run_addon.py
 ```
 
