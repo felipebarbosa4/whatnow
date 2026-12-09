@@ -151,8 +151,10 @@ its flight allowance stays with it while you work locally.
 
 Auto and Gear focus can highlight equipment from a supported quest you have
 accepted. The cue uses the icon of the qualifying reward, including a reward
-choice. Details show the observed gains and losses for primary stats, armor,
-block value and resistances. A comparison can also identify items to keep
+choice. Details show observed gains and losses for primary stats, armor,
+block value, resistances and readable attack, spell and healing bonuses.
+The item and worn values stay separate when a difference is unavailable.
+A comparison can also identify items to keep
 when they are marked with `/whatnow keep` or used by a readable saved equipment
 set. Check which copy the set uses. Use `/whatnow compare clear` to clear an
 explicit carried-item comparison.
@@ -327,7 +329,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.81.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.82.zip
 python3 tests/run_addon.py
 ```
 
