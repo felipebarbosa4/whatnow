@@ -217,7 +217,7 @@ local function candidate(quest, occurrence, snapshot, state)
         shareable = quest.shareable and not conflict,
     }
     if phase == "objectives" or phase == "turnIn" then
-        app.Gear.decorateQuest(step, quest, snapshot)
+        app.Gear.decorateQuest(step, quest, snapshot, state.prefs)
         app.Economy.decorateQuest(step, quest, state.prefs)
     end
     return step

@@ -92,7 +92,27 @@ local function gainsInSlot(item, slot)
     end
 end
 
-local function firstRewardGain(comparisons)
+local function slotName(slot)
+    return slot.title or (slot.empty and "empty") or (slot.link and "equipped item") or "unreadable"
+end
+
+local function retentionNotes(slots, snapshot, prefs)
+    local reserved, saved = prefs.materialReserve or {}, snapshot.savedSetItems or {}
+    local lines = {}
+    for _, slot in ipairs(slots) do
+        local _, id = Gear.itemReference(slot.link)
+        local note
+        if E.integer(reserved[id]) and reserved[id] > 0 then
+            note = "You marked this item type to keep."
+        elseif saved[id] then
+            note = "A saved equipment set uses this item type. Check which copy it uses."
+        end
+        if note then lines[#lines + 1] = "\nKeep " .. slotName(slot) .. " if replaced. " .. note end
+    end
+    return table.concat(lines)
+end
+
+local function firstRewardGain(comparisons, snapshot, prefs)
     for _, item in ipairs(comparisons or {}) do
         local slots = item.worn
         if item.replaceBoth then
@@ -100,25 +120,24 @@ local function firstRewardGain(comparisons)
         end
         for _, slot in ipairs(slots) do
             local gains = gainsInSlot(item, slot)
-            if gains then return item.title .. "\n" .. gains end
+            if gains then
+                local replaced = item.replaceBoth and item.worn or { slot }
+                return item.title .. "\n" .. gains .. retentionNotes(replaced, snapshot, prefs)
+            end
         end
     end
 end
 
-function Gear.decorateQuest(step, quest, snapshot)
+function Gear.decorateQuest(step, quest, snapshot, prefs)
     if decorateQuestBag(step, quest, snapshot) then return end
-    local fixed = firstRewardGain(quest.fixedGear)
-    local choice = firstRewardGain(quest.choiceGear)
+    local fixed = firstRewardGain(quest.fixedGear, snapshot, prefs)
+    local choice = firstRewardGain(quest.choiceGear, snapshot, prefs)
     if not (fixed or choice) then return end
     step.goal, step.priority = "gear", step.priority + 1
     if step.label == "Do quest objectives" then step.label = fixed and "Earn quest gear" or "Seek quest gear" end
     if fixed then step.reason = step.reason .. "\nFixed reward  " .. fixed end
     if choice then step.reason = step.reason .. "\nReward choice  " .. choice end
     step.reason = step.reason .. "\nReview reward choices and any other stats or effects in the game."
-end
-
-local function slotName(slot)
-    return slot.title or (slot.empty and "empty") or (slot.link and "equipped item") or "unreadable"
 end
 
 local equipmentChecks = {
@@ -160,6 +179,7 @@ local function comparison(state, snapshot)
             reason = table.concat(lines, "\n\n")
             if item.retained then reason = reason .. "\nRetained " .. item.retained.label:lower() .. "  " .. slotName(item.retained) end
         end
+        reason = reason .. retentionNotes(item.worn, snapshot, state.prefs)
         if item.weaponSkill then
             reason = reason .. "\n" .. (item.weaponSkill.name or "Weapon skill") .. "  " .. item.weaponSkill.rank
         end

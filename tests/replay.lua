@@ -1951,8 +1951,21 @@ do
     GetInventoryItemLink = function(_, slot) if slot ~= hiddenSlot then return worn[slot] end end
     CanDualWield = function() return dual end
     C_PaperDollInfo = { IsRangedSlotShown = function() return showRanged end }
+    local allowSets, savedSlots, setReads, mutations = true, { [17] = id(off), [16] = secret }, 0, 0
+    local function mutation() mutations = mutations + 1 end
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return allowSets end,
+        GetEquipmentSetIDs = function() return {0} end,
+        GetItemIDs = function(setID)
+            assert(setID == 0)
+            setReads = setReads + 1
+            return savedSlots
+        end,
+        GetEquipmentSetInfo = mutation, SaveEquipmentSet = mutation, UseEquipmentSet = mutation,
+    }
     quests, WhatNowCharacter = {}, nil
     event = boot()
+    assert(setReads == 0, "Without a comparison there is no need to inspect sets")
     local function selectItem(item)
         carried = item
         SlashCmdList.WHATNOW("compare " .. item)
@@ -1968,9 +1981,24 @@ do
     local summary = assert(detailsWith("replacing both hands"))
     assert(summary:find("Strength +5", 1, true) and summary:find("Intellect 8 carried", 1, true))
     assert(summary:find("Synthetic weapon skill  225", 1, true))
+    assert(detailsWith("Keep Synthetic shield if replaced. A saved equipment set uses this item type"))
+    assert(not detailsWith("Keep Synthetic sword"))
+    SlashCmdList.WHATNOW("keep 81101 1")
+    assert(detailsWith("Keep Synthetic sword if replaced. You marked this item type to keep"))
+    savedSlots = secret
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(not detailsWith("Keep Synthetic shield") and detailsWith("Keep Synthetic sword"))
+    savedSlots, allowSets = { [17] = id(off) }, secret
+    local lastSetReads = setReads
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(setReads == lastSetReads and not detailsWith("Keep Synthetic shield"))
+    allowSets = true
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(detailsWith("Keep Synthetic shield"))
     worn[17] = nil
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(detailsWith("Strength +9") and detailsWith("Off hand  empty"))
+    assert(not detailsWith("Keep Synthetic shield") and detailsWith("Keep Synthetic sword"))
     unknownExistence = true
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(detailsWith("Strength 17 carried") and detailsWith("Off hand  unreadable") and not detailsWith("Strength +9"))
@@ -2018,7 +2046,19 @@ do
     selectItem(ring)
     summary = assert(detailsWith("one-item limit"))
     assert(summary:find("First ring\nCheck", 1, true) and summary:find("Second ring\nStrength +7", 1, true))
+    savedSlots = { [12] = id(otherRing) }
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(hud() == "Compare equipment" and detailsWith("Keep Synthetic other limited ring"))
+    assert(not detailsWith("Keep Synthetic plain ring"))
+    SlashCmdList.WHATNOW("")
+    event = boot()
+    assert(hud() == "Compare equipment" and not detailsShown() and WhatNowCharacter.prefs.materialReserve[81101] == 1)
+    selectItem(twoHand)
+    SlashCmdList.WHATNOW("")
+    assert(detailsWith("Keep Synthetic sword") and not detailsWith("Keep Synthetic shield"))
+    assert(mutations == 0)
     print("PASS one-hand compatibility, ranged visibility and a known paired item-limit conflict")
+    print("PASS saved equipment and manual retention across paired slots, changed sets and reload")
 
     local ordinary = { id = 900121, title = "Synthetic ordinary quest", map = 90001, x = 0.4 }
     local reward = { id = 900122, title = "Synthetic equipment quest", map = 90001, x = 0.4 }
@@ -2048,6 +2088,7 @@ do
         if kind == "reward" then return { type = 0, id = tooltipID, hyperlink = fixedLink } end
         if kind == "choice" then return { type = 0, id = ringID, hyperlink = ring } end
     end }
+    savedSlots = { [17] = id(off), [12] = id(otherRing) }
     quests, WhatNowCharacter = {ordinary, reward}, nil
     event = boot()
     local rewardKey = WhatNowCharacter.accepted[reward.id].key
@@ -2055,9 +2096,12 @@ do
     SlashCmdList.WHATNOW("")
     assert(detailsWith("Fixed reward  Synthetic axe\nBoth hands  Strength +5"))
     assert(detailsWith("Reward choice  Synthetic limited ring\nSecond ring  Strength +7"))
+    assert(detailsWith("Second ring  Strength +7\nKeep Synthetic other limited ring"))
+    assert(detailsWith("Both hands  Strength +5\nKeep Synthetic shield"))
     SlashCmdList.WHATNOW("diagnose")
     assert(messages[#messages]:find("quest equipment=observed", 1, true))
     assert(not messages[#messages]:find(tostring(reward.id), 1, true) and not messages[#messages]:find("Synthetic axe", 1, true))
+    assert(not messages[#messages]:find("81102", 1, true) and not messages[#messages]:find("Synthetic shield", 1, true))
 
     ranks[172] = secret
     event("SKILL_LINES_CHANGED")
@@ -2113,6 +2157,8 @@ do
     quests = {ordinary}
     event("QUEST_TURNED_IN", reward.id)
     assert(WhatNowCharacter.progress[rewardKey].client and hud() == "Do quest objectives")
+    assert(mutations == 0)
+    C_EquipmentSet = nil
     print("PASS quest gear safety gates, explicit comparison and reward-event progression")
 end
 

@@ -459,6 +459,26 @@ local function captureQuestEquipment(snapshot)
     end
 end
 
+local function savedSetItems()
+    local api = C_EquipmentSet
+    if read(api and api.CanUseEquipmentSets) ~= true then return end
+    local sets = read(api.GetEquipmentSetIDs)
+    if type(sets) ~= "table" then return end
+    local result = {}
+    -- The 71346 Equipment Manager allows ten saved sets.
+    for index = 1, math.min(#sets, 10) do
+        local id = F.plain(sets[index])
+        local items = E.integer(id) and read(api.GetItemIDs, id)
+        if type(items) == "table" then
+            for _, item in pairs(items) do
+                item = F.plain(item)
+                if E.integer(item) and item > 0 then result[item] = true end
+            end
+        end
+    end
+    return result
+end
+
 function Character.capture(snapshot, state, context)
     if E.value(snapshot, "unsafe") ~= false then return end
     local prefs = state.prefs
@@ -489,6 +509,10 @@ function Character.capture(snapshot, state, context)
         snapshot.gearComparison = carriedComparison(prefs.compareItem, prefs.compareRef, snapshot)
     elseif not prefs.goal or prefs.goal == "gear" then
         captureQuestEquipment(snapshot)
+    end
+    local comparison = snapshot.gearComparison
+    if snapshot.questGear or (comparison and comparison.worn and not comparison.check) then
+        snapshot.savedSetItems = savedSetItems()
     end
     if state.craft or prefs.goal == "professions" or context.craftRequest then
         snapshot.carried = {}

@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.27.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.28.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -41,8 +41,10 @@ other end of the line and show that wait and travel time are unknown.
 
 Auto and Gear focus can highlight equipment from a supported quest you have
 accepted. Details show the observed base-stat gains and distinguish a fixed
-reward from a reward choice. Use `/whatnow compare clear` to clear an explicit
-carried-item comparison.
+reward from a reward choice. A comparison can also identify items to keep
+when they are marked with `/whatnow keep` or used by a readable saved equipment
+set. Check which copy the set uses. Use `/whatnow compare clear` to clear an
+explicit carried-item comparison.
 
 In Gear focus, targeting Foe Reaper 4000 in Westfall can show a possible
 Large Rucksack upgrade. Check the details for the possible drop. An available
@@ -94,7 +96,7 @@ available to spend still comes from the current purse.
 | `/whatnow profession tailoring\|firstaid\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
 | `/whatnow trainingbudget copper\|auto` | Set a per-step training cap. Open the relevant trainer for a current quoted cost. `auto` returns to price review. |
 | `/whatnow materialbudget copper\|auto` | Set a per-purchase material cap in copper. `auto` uses review-only guidance. |
-| `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or protect materials. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
+| `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or mark an item type to keep. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
 | `/whatnow farm start\|stop` | Measure net linen and purse change on the current map. Details show observed wallet movements and a separate vendor estimate when available. Death, leaving the area or taking a flight interrupt the sample. |
 
 ## Build and verify
@@ -103,7 +105,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.27.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.28.zip
 python3 tests/run_addon.py
 ```
 

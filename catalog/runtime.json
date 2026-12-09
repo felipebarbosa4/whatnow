@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.21",
-  "predecessor": "forever-71346.20",
+  "revision": "forever-71346.22",
+  "predecessor": "forever-71346.21",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -328,6 +328,7 @@
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
     "fixed and choice equipment rewards from current supported solo quests",
+    "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "quest cash, local wallet movement and separate measured vendor outcomes",
     "open auction seller invoice, exact commission and deposit treatment, and scoped mailbox collection guidance",
@@ -337,6 +338,18 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EquipmentManagerDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 saved set permission, current set IDs, item type membership and the equipment set change event",
+      "reuse": "Public interface facts. No set names, character equipment or Blizzard UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua#L3217",
+      "reviewed": "2026-12-09",
+      "scope": "Camelot's Equipment Manager uses the current set list and its change event",
+      "reuse": "Runtime interface facts only. No game assets or UI code reused."
+    },
     {
       "url": "https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
