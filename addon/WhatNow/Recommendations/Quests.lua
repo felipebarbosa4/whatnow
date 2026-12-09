@@ -829,6 +829,8 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
     if raid and raid.accessItem and raid.accessItem == chain.rewardItem and snapshot.raidInstance ~= raid.map then
         goal = "raids"
     end
+    local gear = snapshot.gearLoot
+    if gear and gear.needsAccess and gear.accessItem == chain.rewardItem then goal = "gear" end
     local focused = state.prefs.goal == goal
     local carried = chain.rewardItem and snapshot.chainItems[chain.rewardItem]
     if carried and carried > 0 then

@@ -237,6 +237,9 @@ local function dispatch(command, arg, extra)
             else
                 line("Use /whatnow key crescent or /whatnow key clear.")
             end
+        elseif command == "group" and arg == "access" and step and step.groupAccessKey
+            and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
+            context.gearGroupAccess = step.groupAccessKey
         elseif command == "group" and step and step.quest
             and (arg == "ready" or (arg == "access" and step.entranceTarget))
             and step.groupConfirmation ~= false
@@ -247,7 +250,7 @@ local function dispatch(command, arg, extra)
             context.groupLoadout = app.Evidence.value(snapshot, "loadout")
             context.confirmedGroupSize = app.Evidence.value(snapshot, "groupSize")
         elseif command == "group" and arg == "solo" then
-            context.groupQuest = nil
+            context.groupQuest, context.gearGroupAccess = nil, nil
         elseif command == "owner" and (arg == "auto" or arg == "whatnow" or arg == "other") then
             state.prefs.owner = arg ~= "auto" and arg or nil
         elseif command == "scale" and app.Evidence.finite(tonumber(arg)) then
@@ -315,7 +318,7 @@ local function dispatch(command, arg, extra)
             if app.Gear.chooseLoot(state, arg) then
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
             else
-                line("Use /whatnow seek 17713 for Blackstone Ring, or seek clear.")
+                line("Choose a Gear target in Settings, or use /whatnow seek followed by its item ID.")
             end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
@@ -612,6 +615,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         watchMovement()
         watchRecheck(nil)
         context.auction, context.mail = nil, nil
+        context.lootEncounter = nil
         local attempt = context.flightAttempt
         local pending = state and state.flight and state.flight.pending
         if attempt and attempt.trip == pending and not pending.arrived
@@ -716,6 +720,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.questDetail = false
         elseif event == "GROUP_ROSTER_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
             context.groupQuest = nil
+            if event == "GROUP_ROSTER_UPDATE" then context.gearGroupAccess = nil end
         elseif event == "TRAIT_CONFIG_UPDATED" then
             local config = context.groupLoadout and context.groupLoadout.config
             if not id or not config or config == id then context.groupQuest = nil end

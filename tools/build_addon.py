@@ -404,12 +404,22 @@ def compile_pack(interface):
                 or not re.fullmatch(r"[A-Za-z ]+", choice["name"])):
             raise ValueError(f"Invalid profession choice {key}.")
     dungeon_gear = pack["dungeonGear"]
-    if (any(dungeon_gear[key] not in urls for key in ("source", "mapSource", "encounterSource"))
-            or any(type(dungeon_gear[key]) is not int or dungeon_gear[key] < 1
-                   for key in ("item", "minimumLevel", "map", "encounter"))
-            or any(not isinstance(dungeon_gear[key], str) or not dungeon_gear[key].strip()
-                   for key in ("name", "instance", "boss"))):
-        raise ValueError("Dungeon gear needs sourced item, instance and encounter identities.")
+    loot_items = set()
+    for gear in (dungeon_gear, *dungeon_gear.get("accessTargets", [])):
+        if (any(gear[key] not in urls for key in ("source", "mapSource", "encounterSource"))
+                or any(type(gear[key]) is not int or gear[key] < 1 for key in ("item", "minimumLevel", "map", "encounter"))
+                or any(not isinstance(gear[key], str) or not gear[key].strip() for key in ("name", "instance", "boss"))
+                or gear["item"] in loot_items):
+            raise ValueError("Dungeon gear needs unique sourced item, instance and encounter identities.")
+        loot_items.add(gear["item"])
+        if gear is not dungeon_gear and (gear.get("class") not in pack["classes"]
+                or not isinstance(gear.get("slot"), str) or not re.fullmatch(r"INVTYPE_[A-Z0-9]+", gear["slot"])
+                or any(gear.get(key) not in urls for key in ("wingSource", "creatureSource"))
+                or any(type(gear.get(key)) is not int or gear[key] < 1 for key in ("accessItem", "creature", "dungeonID"))
+                or not any(chain.get("rewardItem") == gear["accessItem"] for chain in pack["questChains"])
+                or not any(entrance["item"] == gear["accessItem"] and gear["instance"] in entrance["dungeons"]
+                           for entrance in pack["weeklyDungeons"]["entrances"])):
+            raise ValueError("An access target needs a supported class, equipment slot, verified wing and key.")
     for bag in pack["bagOptions"]:
         if (bag["source"] not in urls or not 0 < bag["slots"] <= 100
                 or ("quest" in bag and bag["quest"] not in seen)

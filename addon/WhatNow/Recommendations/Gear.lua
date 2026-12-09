@@ -468,12 +468,20 @@ local function craftEquipment(state, snapshot)
     }
 end
 
+local dungeonGear = app.Pack.dungeonGear
+local lootProfiles = { [dungeonGear.item] = dungeonGear }
+for _, profile in ipairs(dungeonGear.accessTargets or {}) do lootProfiles[profile.item] = profile end
+
 function Gear.lootGoal(state)
     local goal = state.gearLoot
-    if state.prefs.goal == "gear" and type(goal) == "table" and goal.item == app.Pack.dungeonGear.item
+    local profile = type(goal) == "table" and lootProfiles[goal.item]
+    if state.prefs.goal == "gear" and profile and (not profile.accessItem or not state.prefs.compareItem)
         and type(goal.key) == "string" and goal.key:match("^loot:%d+$") then
-        local record = state.progress[goal.key]
-        if not (record and record.client) then return goal end
+        local received = state.progress[goal.key]
+        local equipped = state.progress[goal.key .. ":equip"]
+        if not (received and received.client) or (profile.accessItem and not (equipped and equipped.client)) then
+            return goal, profile
+        end
     end
 end
 
@@ -482,52 +490,102 @@ function Gear.chooseLoot(state, option)
         state.gearLoot = nil
         return true
     end
-    local item = app.Pack.dungeonGear.item
-    if tonumber(option) ~= item then return false end
+    local item = tonumber(option)
+    local profile = lootProfiles[item]
+    if not profile then return false end
     state.prefs.goal = "gear"
-    if not Gear.lootGoal(state) then
+    if profile.accessItem then state.prefs.compareItem, state.prefs.compareRef = nil, nil end
+    local current = Gear.lootGoal(state)
+    if not current or current.item ~= item then
         state.serial = state.serial + 1
         state.gearLoot = { item = item, key = "loot:" .. state.serial }
     end
     return true
 end
 
-local function dungeonLoot(state, snapshot, wanted)
-    local profile, observed = app.Pack.dungeonGear, snapshot.gearLoot
+local function dungeonLoot(state, snapshot, wanted, profile)
+    local observed = snapshot.gearLoot
+    local access = profile.accessItem and app.Quests.weeklyEntrances[profile.instance]
+    local path = access and table.concat({ access.name, profile.instance, profile.boss, profile.name }, " > ")
     if observed and observed.owned then
         app.State.record(state, wanted.key, "client")
-        return
+        if not access then return end
+        if observed.equipped then
+            app.State.record(state, wanted.key .. ":equip", "client")
+            return
+        end
+        return {
+            key = wanted.key .. ":equip", lootTarget = wanted.key, goal = "gear", priority = 9,
+            title = profile.name, item = profile.item, itemName = profile.name,
+            label = "Compare chest gear", reason = "You have " .. profile.name .. ". Compare it with your equipped chest item.",
+            evidence = "Observed carried item", lootPath = path,
+        }
     end
     local step = {
         key = wanted.key, title = profile.name, goal = "gear", priority = 9, flightIntent = wanted.key,
         item = profile.item, itemName = profile.name,
+        lootTarget = access and wanted.key, lootPath = path,
         label = "Prepare dungeon", destination = profile.instance,
         reason = profile.boss .. " can drop the " .. profile.name
             .. ". Review the route and loot with your group. Drop chance and run time are unknown.",
         evidence = "Forever encounter and current character observations",
     }
     local level = E.value(snapshot, "level")
-    if not E.integer(level) then
+    if profile.class and E.value(snapshot, "class") ~= profile.class then
+        step.label = "Check item class"
+        step.destination, step.flightIntent = nil, nil
+        step.reason = "This route covers the Hunter set objective. Check your character and selected target."
+    elseif not E.integer(level) then
         step.label = "Check level"
     elseif level < profile.minimumLevel then
         step.label = "Gain levels"
         step.reason = "The " .. profile.name .. " requires level " .. profile.minimumLevel .. "."
+    elseif access and (state.progress[wanted.key] or {}).client then
+        step.key, step.flightIntent = wanted.key .. ":equip", nil
+        step.label = "Check carried gear"
+        step.reason = "You previously acquired " .. profile.name .. ". Check your current carried and equipped items."
     elseif not (observed and observed.stockReadable) then
         step.label = "Check bag stock"
         step.reason = "Check your carried and equipped items for the " .. profile.name .. "."
+    elseif access and not observed.hasAccess then
+        step.label, step.priority, step.fallback = "Check Spire access", -1, true
+        step.item, step.itemName = access.item, access.name
+        step.groupAccessKey = wanted.key
+        local chain = app.Quests.attunementFor(access.item, snapshot)
+        step.attunement = chain and chain.id
+        step.reason = "Carry the " .. access.name .. " or enter with a group that can open the Upper Spire gate. "
+            .. "If someone in this group can open it, use /whatnow group access."
+        if observed.needsAccess then
+            step.reason = "The key is missing from your carried and equipped items. " .. step.reason
+        else
+            step.reason = "Your key or group access could not be confirmed. " .. step.reason
+        end
     elseif observed.instance then
         step.destination = profile.boss
-        if observed.encounter and observed.encounter.defeated then
+        if observed.targetDead == true or (observed.encounter and observed.encounter.defeated) then
             step.label = "Check loot"
-            step.reason = profile.boss .. " was defeated. Check the loot. The goal stays open until you have the ring."
+            step.reason = profile.boss .. " is defeated in this visit. Check the loot for " .. profile.name
+                .. ". Obtaining it needs its own confirmation."
         elseif wanted.encounterSeen and not observed.encounter then
             step.label = "Check encounter"
             step.reason = "An earlier defeat is recorded. Check the encounter and loot for this visit."
+        elseif access and not (observed.inWing or observed.encounter or observed.targetDead == false) then
+            step.label, step.destination = "Check dungeon wing", profile.instance
+            step.reason = "Blackrock Spire has two wings. Continue toward the Upper Spire and confirm your route with the group."
+            step.sessionWork = "dungeon"
         else
             step.label = "Find dungeon boss"
+            step.sessionWork = "dungeon"
         end
-    elseif wanted.encounterSeen then
-        step.reason = step.reason .. " A previous defeat is recorded. The ring remains a separate goal."
+    else
+        step.sessionWork = "dungeon"
+        if access then
+            step.reason = (observed.groupAccess and "You confirmed that your current group can open the gate. "
+                or "You have the Seal of Ascension. ") .. step.reason
+        end
+        if wanted.encounterSeen then
+            step.reason = step.reason .. " A previous defeat is recorded. The item remains a separate goal."
+        end
     end
     return step
 end
@@ -549,9 +607,19 @@ function Gear.candidates(state, snapshot, candidates)
         if craftStep then candidates[#candidates + 1] = craftStep end
     end
     if state.prefs.goal ~= "gear" then return end
-    local wanted = Gear.lootGoal(state)
-    local loot = wanted and dungeonLoot(state, snapshot, wanted)
-    if loot then candidates[#candidates + 1] = loot end
+    local wanted, profile = Gear.lootGoal(state)
+    local loot = wanted and dungeonLoot(state, snapshot, wanted, profile)
+    if loot then
+        local observed = snapshot.gearLoot
+        if profile.accessItem and observed and observed.needsAccess and loot.attunement then
+            for _, step in ipairs(candidates) do
+                if step.goal == "gear" and step.attunement == loot.attunement then
+                    step.lootTarget, step.lootPath, step.groupAccessKey = wanted.key, loot.lootPath, wanted.key
+                end
+            end
+        end
+        candidates[#candidates + 1] = loot
+    end
     if state.prefs.compareItem then candidates[#candidates + 1] = comparison(state, snapshot) end
     if not E.integer(snapshot.smallestBag) then return end
     local cash = E.value(snapshot, "cash")

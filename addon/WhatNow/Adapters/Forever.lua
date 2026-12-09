@@ -871,6 +871,7 @@ local function creatureID(unit)
         return tonumber(guid:match("^Creature%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-[^-]+$"))
     end
 end
+Forever.creatureID = creatureID
 
 local function currentOffer(gossip, rows, detail, id)
     if detail then return detail.id == id and name(detail.title) ~= nil end

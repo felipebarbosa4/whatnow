@@ -291,6 +291,7 @@ function Guidance.create(dispatch, prefs)
             bodyScroll:Show()
             local text = step.reason
             if step.unlockSummary then text = step.unlockSummary .. "\n\n" .. text end
+            if step.lootPath then text = step.lootPath .. "\n\n" .. text end
             if step.unlockStock then text = text .. "\n\n" .. step.unlockStock end
             local handInCost = step.phase == "turnIn" and step.costs and step.costs.cash
             if handInCost then text = text .. "\n\nThe hand-in costs " .. handInCost .. " copper." end
