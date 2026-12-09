@@ -2,7 +2,7 @@ local addon, app = ...
 local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
 local context = {}
-local observedSelection, home, bindEvent = false, nil, false
+local observedSelection, home = false, nil
 -- These three events can also change the active Mage teleport cue.
 local castEvents = {
     UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true,
@@ -312,12 +312,8 @@ refresh = function()
         app.RaidInfo.capture(state, snapshot, context)
         app.Quests.reconcileHandIns(state, snapshot)
         local E = app.Evidence
-        local position, bind = E.value(snapshot, "position"), E.value(snapshot, "bind")
+        local position = E.value(snapshot, "position")
         if state.flight and not snapshot.taxiOpen then state.flight.reservation = nil end
-        if bindEvent then
-            home = position and bind and { point = position, bind = bind, origin = "client" } or nil
-            bindEvent = false
-        end
         app.Budget.observe(state.flight, E.value(snapshot, "flying"), position,
             E.value(snapshot, "cash"), observedSelection)
         app.Timing.observeFlight(state, context, snapshot)
@@ -549,7 +545,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.flightTiming, context.hearthTiming = nil, nil
             if context.farm then context.farm.interrupted = true end
         elseif event == "HEARTHSTONE_BOUND" then
-            bindEvent = true
+            -- Use the event's position before the next refresh can observe another zone.
+            home = inWorld and app.Forever.boundHome() or nil
             context.hearthTiming = nil
         elseif event == "UPDATE_INSTANCE_INFO" then
             if not inWorld or not app.Raids.target(state) then return end

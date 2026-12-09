@@ -2813,6 +2813,7 @@ do
     assert(not WhatNowCharacter.hearthSamples)
     bindName = "Synthetic confirmed inn"
     event("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("bind")
     hearthOrigin()
     hearthStarted("first usable observation", spell)
     hearthSucceeded("first usable observation", spell)
@@ -3040,6 +3041,8 @@ do
     assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
     bindName = priorBind
     event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("bind")
     assert(hud() == "Take flight")
     playerX = 0.58
     event("PLAYER_STOPPED_MOVING")
@@ -3475,12 +3478,95 @@ do
         leaveBind(session)
         assert(hud() == "Check route" and not WhatNowCharacter.hearthSamples and not detailsShown())
     end
+    print("PASS automatic Hearthstone bind from an independently confirmed player arrival and live scope")
+
+    local originalTimer = C_Timer
+    local pending
+    C_Timer = { After = function(_, callback)
+        assert(not pending, "Bind and zone events should share the next refresh")
+        pending = callback
+    end }
+    local function runNextFrame()
+        local callback = assert(pending)
+        pending = nil
+        callback()
+    end
+    local function changeZone(nextMap)
+        map = nextMap
+        session("ZONE_CHANGED_NEW_AREA")
+        runNextFrame()
+    end
+
+    clock, mode, map, bind, cooldown = 1000, 123, startMap, "Other synthetic inn", nil
+    quests, WhatNowCharacter = {{ id = 900756, title = "Synthetic bind quest", map = bindMap, x = 0.4, ready = true }}, nil
+    session = boot()
+    quest = WhatNowCharacter.current
+    assert(hud() == "Check route")
+
+    bind, map = bindLabel, bindMap
+    session("HEARTHSTONE_BOUND")
+    changeZone(startMap)
+    local label, destination = hud()
+    assert(label == "Use Hearthstone" and destination == bindLabel,
+        "The event-time bind must survive a destination change before the coalesced refresh")
+    local report = readDiagnostic()
+    assert(report:find("bind position=observed binding", 1, true) and not report:find(bindLabel, 1, true))
+    runNextFrame()
+    assert(WhatNowCharacter.current == quest and WhatNowCharacter.flight.totalSpent == 0
+        and not WhatNowCharacter.progress[quest])
+
+    bind = secret
+    changeZone(startMap)
+    assert(hud() == "Check route")
+    bind = bindLabel
+    changeZone(startMap)
+    assert(hud() == "Use Hearthstone", "A transient unreadable name can be checked again")
+    bind = "Other confirmed inn"
+    changeZone(startMap)
+    assert(hud() == "Check route")
+    bind = bindLabel
+    changeZone(startMap)
+    assert(hud() == "Check route", "An observed different bind invalidates the original event point")
+
+    map = secret
+    session("HEARTHSTONE_BOUND")
+    changeZone(bindMap)
+    assert(hud() == "Turn in quest")
+    changeZone(startMap)
+    assert(hud() == "Check route", "A readable later position cannot fill a restricted bind event")
+    map, bind = bindMap, secret
+    session("HEARTHSTONE_BOUND")
+    bind = bindLabel
+    changeZone(startMap)
+    assert(hud() == "Check route", "A later name cannot establish the bind from an unreadable event")
+
+    changeZone(bindMap)
+    SlashCmdList.WHATNOW("bind")
+    changeZone(startMap)
+    assert(hud() == "Use Hearthstone")
+    bind = "Other confirmed inn"
+    changeZone(startMap)
+    bind = bindLabel
+    changeZone(startMap)
+    assert(hud() == "Check route", "A changed bind invalidates an older manual mark as well")
+
+    changeZone(bindMap)
+    session("HEARTHSTONE_BOUND")
+    changeZone(startMap)
+    assert(hud() == "Use Hearthstone")
+    SlashCmdList.WHATNOW("finish bind")
+    SlashCmdList.WHATNOW("finish now")
+    local returnKey = WhatNowCharacter.finish.key
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.progress[returnKey])
+    session = boot()
+    assert(hud() == "Check bind" and not WhatNowCharacter.progress[returnKey] and not WhatNowCharacter.progress[quest])
+    C_Timer = originalTimer
+    print("PASS synchronous bind location, fresh names, safe finish and session-only reload")
 
     C_Map, C_TaxiMap, C_Item = originalMap, originalTaxi, originalItem
     GetTime, GetServerTime = originalTime, originalServer
     GetBindLocation, GetSubZoneText, C_GameRules.GetActiveGameMode = originalBind, originalSubzone, originalMode
     quests, WhatNowCharacter, combat = originalQuests, originalCharacter, originalCombat
-    print("PASS automatic Hearthstone bind from an independently confirmed player arrival and live scope")
 end
 
 do
@@ -4314,6 +4400,14 @@ do
     advance(0)
     assert(cancelled == 4 and hud() == "Check boat")
     GetBindLocation = function() return "Synthetic bind" end
+    event("ZONE_CHANGED_NEW_AREA")
+    advance(0)
+    assert(created == 7 and hud() == "Check boat")
+    map = 1434
+    event("ZONE_CHANGED_NEW_AREA")
+    advance(0)
+    SlashCmdList.WHATNOW("bind")
+    map = 1413
     event("ZONE_CHANGED_NEW_AREA")
     advance(0)
     assert(created == 8)

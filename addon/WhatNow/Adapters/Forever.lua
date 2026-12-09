@@ -728,6 +728,13 @@ function Forever.travelState()
     return unsafe, combat, taxi
 end
 
+function Forever.boundHome()
+    if Forever.travelState() ~= false then return end
+    local bind = name(read(GetBindLocation))
+    local point = Forever.playerPosition(Forever.playerMap())
+    if bind and point then return { bind = bind, point = point, origin = "client" } end
+end
+
 function Forever.otherWaypoint(prefs)
     return prefs.owner ~= "whatnow" and read(C_Map and C_Map.HasUserWaypoint) == true
 end

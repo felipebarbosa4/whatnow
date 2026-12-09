@@ -139,9 +139,12 @@ function Timing.observeHearth(state, context, snapshot, home)
 end
 
 function Timing.currentHearthHome(home, snapshot)
-    if not home or home.origin ~= "arrival" then return home end
-    local bind, mode, faction = E.value(snapshot, "bind"), E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
-    if snapshot.build ~= home.build or (bind and bind ~= home.bind)
+    if not home then return end
+    local bind = E.value(snapshot, "bind")
+    if bind and bind ~= home.bind then return nil, true end
+    if home.origin ~= "arrival" then return bind == home.bind and home or nil end
+    local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
+    if snapshot.build ~= home.build
         or (E.integer(mode) and mode ~= home.mode) or (faction and faction ~= home.faction) then
         return nil, true
     end
