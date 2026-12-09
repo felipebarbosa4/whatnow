@@ -111,7 +111,7 @@ end
 
 function Guidance.create(dispatch, prefs)
     local view = {}
-    local showDiagnostic, timeline, preferences
+    local showDiagnostic, timeline, preferences, rewards
     function view.diagnose(text)
         showDiagnostic = showDiagnostic or diagnosticWindow()
         showDiagnostic(text)
@@ -180,6 +180,7 @@ function Guidance.create(dispatch, prefs)
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowDetails") end
     details:SetScript("OnHide", function()
         if preferences then preferences.hide() end
+        if rewards then rewards.hide() end
         view.mode = nil
     end)
     local heading = details:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -189,10 +190,17 @@ function Guidance.create(dispatch, prefs)
     heading:SetMaxLines(1)
     local close = button(details, "Close", 60, function() details:Hide() end)
     close:SetPoint("TOPRIGHT", -10, -10)
+    local rewardsButton = button(details, "Rewards", 72, function()
+        dispatch(view.mode == "rewards" and "details" or "rewards")
+    end)
+    rewardsButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    rewardsButton:Hide()
     local body = details:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     body:SetPoint("TOPLEFT", 17, -49)
     body:SetPoint("TOPRIGHT", -17, -49)
+    body:SetPoint("BOTTOMLEFT", 17, 82)
     body:SetJustifyH("LEFT")
+    body:SetJustifyV("TOP")
     body:SetWordWrap(true)
     body:SetMaxLines(16)
 
@@ -241,8 +249,20 @@ function Guidance.create(dispatch, prefs)
         end
         if not details:IsShown() then return end
         local step = plan.current or plan.status
+        if view.mode == "rewards" and not step.questRewards then view.mode = "details" end
         local settings = view.mode == "settings"
-        heading:SetText(settings and "Settings" or (step.title or step.label))
+        local comparing = view.mode == "rewards"
+        local showRewardsButton = not settings and step.questRewards ~= nil
+        heading:SetPoint("TOPRIGHT", showRewardsButton and -160 or -82, -16)
+        heading:SetText(settings and "Settings" or comparing and "Quest rewards" or (step.title or step.label))
+        if showRewardsButton then
+            rewardsButton:SetText(comparing and "Details" or "Rewards")
+            rewardsButton:Show()
+        else
+            rewardsButton:Hide()
+        end
+        if not comparing and rewards then rewards.hide() end
+        local controlScale = 1
         if settings then
             local width = math.min(460, UIParent:GetWidth() - 20)
             details:SetSize(width, math.min(480, UIParent:GetHeight() - 20))
@@ -250,9 +270,19 @@ function Guidance.create(dispatch, prefs)
             body:Hide()
             preferences = preferences or app.Settings.create(details, dispatch, button)
             preferences.render(width - 32, plan, state, snapshot)
+        elseif comparing then
+            if preferences then preferences.hide() end
+            local width = math.min(440, UIParent:GetWidth() - 20)
+            details:SetSize(width, math.min(425, UIParent:GetHeight() - 20))
+            body:SetText("")
+            body:Hide()
+            rewards = rewards or app.QuestRewards.create(details)
+            rewards.render(step, width - 53, state, snapshot)
         else
             if preferences then preferences.hide() end
-            details:SetSize(394, 365)
+            local width = math.min(394, UIParent:GetWidth() - 20)
+            details:SetSize(width, math.min(365, UIParent:GetHeight() - 20))
+            controlScale = math.min(1, (width - 44) / (88 + 88 + 108))
             body:Show()
             local text = step.reason
             local handInCost = step.phase == "turnIn" and step.costs and step.costs.cash
@@ -266,8 +296,15 @@ function Guidance.create(dispatch, prefs)
             end
             body:SetText(text)
         end
-        for _, action in ipairs({"later", "pin", "done", "undo", "attune"}) do
-            if settings then controls[action]:Hide() else controls[action]:Show() end
+        for _, spec in ipairs(actions) do
+            local action = spec[2]
+            local control = controls[action]
+            control:SetWidth(spec[3] * controlScale)
+            if comparing or (settings and action ~= "settings" and action ~= "pause") then
+                control:Hide()
+            else
+                control:Show()
+            end
         end
         controls.settings:SetText(settings and "Details" or "Settings")
         controls.pause:SetText(app.State.isPaused(state) and "Resume" or "Pause")

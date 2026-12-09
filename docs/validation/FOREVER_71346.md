@@ -527,13 +527,18 @@ a confirmed zero quest-money requirement. The reward must meet the current
 level and slot checks. The cue favors a positive comparison when the observed
 stats show a gain without a loss and the relevant defensive values can be
 compared. Qualifying fixed and choice rewards can supply the exact item icon.
-Another eligible reward can still be compared if a fixed or choice reward
-would affect a worn set bonus. The usual reward event records the quest
-turn-in. Optional details identify fixed and choice rewards.
+When several choices show qualifying gains and no fixed item qualifies, the
+current quest or required objective supplies the cue icon. The on-demand
+**Rewards** view shows each comparable native row and its exact tooltip, with
+fixed rewards and choose-one alternatives grouped separately. The same slot
+comparison can show a mixed change, a retained item and a set threshold.
+Other effects and role-specific performance stay open for review. The usual
+reward event records the quest turn-in independently.
 The player chooses the reward and any equipment changes. The diagnostic reports
 whether a quest equipment comparison was observed and omits quest and item
 identities.
 [Quest reward lookups](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua#L922) ·
+[Native fixed and choice display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Vanilla/QuestInfo.lua) ·
 [Quest tooltip API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua#L751) ·
 [Item tooltip data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua#L7)
 
@@ -933,6 +938,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
+| Packaged Lua 5.1 replay | WN-A07–A10, WN-Q03, WN-S01 and REC-19 | On-demand fixed and choose-one reward rows carry exact tooltips and observed slot tradeoffs. Multiple qualifying choices use one quest cue. Restricted or withdrawn rows clear hover, and a narrow widget fixture exercises the scrollable list and return to details. |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-G05 | A current ordinary merchant offer fills a confirmed empty single slot. Equippability, base stats, quote, currency, live affordability, ordinary bag space, reserves and a per-purchase cap gate advice. A distinct carried variant can prompt review after reload. |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09–A10, WN-G05, WN-S01–S03 | An exact current usable carried variant takes precedence over same-slot spending. Locks, conflicting or stale identities, known limits, incomplete stat pairs and worn changes are rechecked. Explicit comparison, a chosen craft and an unrelated purchase remain available. |
 | Packaged Lua 5.1 replay | WN-A07–A10, WN-Q03, WN-S01–S02 | A carried resistance loss or displaced shield armor calls for a deliberate comparison. The replay covers partial defense reads and the exact fixed or choice reward link across travel and ready turn-in. |

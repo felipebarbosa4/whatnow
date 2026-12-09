@@ -78,6 +78,8 @@ local function dispatch(command, arg, extra)
     local step = plan.current
     if command == "details" then
         view.toggle("details")
+    elseif command == "rewards" then
+        if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
     elseif command == "attune" then
