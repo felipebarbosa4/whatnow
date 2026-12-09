@@ -7,6 +7,8 @@ for _, bag in ipairs(app.Pack.bagOptions) do
     if bag.vendor then Gear.vendorItem[bag.item] = true end
     if bag.quest then Gear.questReward[bag.quest] = true end
 end
+Gear.dungeonSets = {}
+for _, profile in ipairs(app.Pack.dungeonSets.sets) do Gear.dungeonSets[profile.id] = profile end
 
 function Gear.itemReference(link)
     if type(link) ~= "string" then return end
@@ -133,6 +135,52 @@ local function retentionNotes(slots, snapshot, prefs)
     return table.concat(lines)
 end
 
+local function setChanges(item, slots, snapshot)
+    local changes, unknownWorn = {}, false
+    if item.setID then changes[item.setID] = 1 end
+    for _, slot in ipairs(slots) do
+        if slot.setID then
+            changes[slot.setID] = (changes[slot.setID] or 0) - 1
+        elseif not slot.empty and slot.setID == nil then
+            unknownWorn = true
+        end
+    end
+    local affected = {}
+    for id, delta in pairs(changes) do
+        if delta ~= 0 then affected[#affected + 1] = id end
+    end
+    table.sort(affected)
+
+    local lines, reviewLoss, gain = {}, false, false
+    local counts = snapshot.wornDungeonSets
+    for _, id in ipairs(affected) do
+        local delta, profile = changes[id], Gear.dungeonSets[id]
+        if profile then
+            local before = type(counts) == "table" and (counts[id] or 0)
+            local after = before and before + delta
+            if not after or after < 0 or after > 8 or item.setID == nil or unknownWorn then
+                lines[#lines + 1] = "Check current " .. profile.name .. " pieces and set bonuses."
+                reviewLoss = reviewLoss or delta < 0 or unknownWorn
+            else
+                for _, threshold in ipairs(profile.thresholds) do
+                    local bonus = " the " .. threshold .. "-piece " .. profile.name .. " bonus."
+                    if before >= threshold and after < threshold then
+                        lines[#lines + 1] = "Loses" .. bonus
+                        reviewLoss = true
+                    elseif before < threshold and after >= threshold then
+                        lines[#lines + 1] = "Reaches" .. bonus
+                        gain = true
+                    end
+                end
+            end
+        elseif delta < 0 then
+            lines[#lines + 1] = "Check the worn item's set bonus."
+            reviewLoss = true
+        end
+    end
+    return #lines > 0 and ("\n" .. table.concat(lines, "\n")) or "", reviewLoss, gain
+end
+
 local function firstRewardGain(comparisons, snapshot, prefs)
     for _, item in ipairs(comparisons or {}) do
         local slots = item.worn
@@ -144,7 +192,10 @@ local function firstRewardGain(comparisons, snapshot, prefs)
             local gains = gainsInSlot(item, slot)
             if gains then
                 local replaced = item.replaceBoth and item.worn or { slot }
-                return item.title .. "\n" .. gains .. retentionNotes(replaced, snapshot, prefs), item
+                local sets, reviewLoss = setChanges(item, replaced, snapshot)
+                if not reviewLoss then
+                    return item.title .. "\n" .. gains .. sets .. retentionNotes(replaced, snapshot, prefs), item
+                end
             end
         end
     end
@@ -191,6 +242,7 @@ local function comparison(state, snapshot)
             if #partialDefense > 0 then
                 reason = reason .. "\nWorn defensive totals are incomplete. " .. table.concat(partialDefense, ", ") .. "."
             end
+            reason = reason .. setChanges(item, item.worn, snapshot)
         else
             local lines = {}
             for _, current in ipairs(item.worn) do
@@ -202,6 +254,9 @@ local function comparison(state, snapshot)
                 else
                     summary = baseStats(item.stats, current.stats)
                 end
+                if not current.limitConflict and not current.limitUnknown then
+                    summary = summary .. setChanges(item, { current }, snapshot)
+                end
                 lines[#lines + 1] = current.label and (current.label .. "\n" .. summary) or summary
             end
             reason = table.concat(lines, "\n\n")
@@ -211,7 +266,7 @@ local function comparison(state, snapshot)
         if item.weaponSkill then
             reason = reason .. "\n" .. (item.weaponSkill.name or "Weapon skill") .. "  " .. item.weaponSkill.rank
         end
-        reason = reason .. "\nEffects, set bonuses and role-specific value are unmodeled."
+        reason = reason .. "\nEffect strength and role-specific value are unmodeled."
         if snapshot.groupRole then reason = reason .. "\nYour planned role is " .. snapshot.groupRole .. "." end
     end
     return {
@@ -249,16 +304,20 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
             and not state.later[key] and not (saved and (saved.client or saved.manual)) then
             local worn = item.worn[1]
             local gains = (worn.empty or worn.link) and gainsInSlot(item, worn, true)
-            if gains then
+            local sets, reviewLoss, setGain = setChanges(item, { worn }, snapshot)
+            local review = reviewLoss or not gains
+            if (gains or setGain) and (not review or state.prefs.goal == "gear") then
                 if worn.empty then filled[item.inventorySlot] = true end
                 local detail = worn.empty and "This carried item fits an empty slot. "
                     or "Compare with " .. slotName(worn) .. ". "
                 local priority = state.prefs.goal == "gear" and (worn.empty and 4 or 2) or 1
                 candidates[#candidates + 1] = {
-                    key = key, goal = "gear", title = item.title, label = "Review carried gear", priority = priority,
+                    key = key, goal = "gear", title = item.title,
+                    label = review and "Review set bonus" or "Review carried gear", priority = review and 1 or priority,
                     item = item.id, itemLink = item.link, itemName = item.title,
                     fallback = true, evidence = "Current carried variant and equipped slot",
-                    reason = detail .. gains .. ". Effects and role-specific value need review."
+                    reason = detail .. (gains and (gains .. ".") or "Compare the item stats.") .. sets
+                        .. "\nEffects and role-specific value need review."
                         .. retentionNotes(item.worn, snapshot, state.prefs),
                 }
             end
@@ -275,7 +334,8 @@ local function vendorEquipment(state, snapshot, reservedSlot, filled)
             key = "carried-vendor-gear:" .. owned.id, goal = "gear", title = owned.item.title,
             item = owned.id, itemLink = owned.item.link, itemName = owned.item.title,
             label = "Review carried gear", priority = 3,
-            reason = "The item is in your bags and fits an empty slot. " .. gains .. ".",
+            reason = "The item is in your bags and fits an empty slot. " .. gains .. "."
+                .. setChanges(owned.item, owned.item.worn, snapshot),
             evidence = "Current carried variant and confirmed empty slot",
         }
     end
@@ -308,7 +368,8 @@ local function vendorEquipment(state, snapshot, reservedSlot, filled)
         item = best.id, itemLink = best.item.link, itemName = best.item.title,
         label = ready and "Buy equipment" or "Compare vendor gear", priority = ready and 3 or 1,
         costs = ready and { cash = best.price } or nil, fallback = not ready,
-        vendorGearItem = ready and best.id or nil, reason = reason .. " Review other effects in the game.",
+        vendorGearItem = ready and best.id or nil, reason = reason .. " Review other effects in the game."
+            .. setChanges(best.item, best.item.worn, snapshot),
         evidence = "Current merchant offer, usable item and confirmed empty slot",
     }
 end
@@ -324,7 +385,8 @@ local function craftEquipment(state, snapshot)
             key = "carried-craft-gear:" .. recipe.output, goal = "gear", title = item.title,
             item = recipe.output, itemLink = item.link, itemName = item.title,
             label = "Review carried gear", priority = 3,
-            reason = "The item is in your bags and fits an empty slot. " .. gains .. ".",
+            reason = "The item is in your bags and fits an empty slot. " .. gains .. "."
+                .. setChanges(item, item.worn, snapshot),
             evidence = "Current carried variant and confirmed empty slot",
         }
     end
@@ -348,7 +410,8 @@ local function craftEquipment(state, snapshot)
         key = "craft-gear:" .. recipe.output, goal = "gear", title = item.title,
         item = recipe.output, itemLink = item.link, itemName = item.title,
         label = ready and "Review craft option" or "Check craft gear", priority = ready and 2 or 0,
-        fallback = true, reason = reason .. " Review other item effects in the game.",
+        fallback = true, reason = reason .. " Review other item effects in the game."
+            .. setChanges(item, item.worn, snapshot),
         evidence = "Current learned recipe, exact output and confirmed empty slot",
     }
 end

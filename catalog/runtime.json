@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.37",
-  "predecessor": "forever-71346.36",
+  "revision": "forever-71346.38",
+  "predecessor": "forever-71346.37",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -386,6 +386,49 @@
       }
     ]
   },
+  "dungeonSets": {
+    "membershipSource": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
+    "thresholdSource": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
+    "slotSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
+    "sets": [
+      {"id": 181, "name": "Magister's Regalia", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 182, "name": "Vestments of the Devout", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 183, "name": "Dreadmist Raiment", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 184, "name": "Shadowcraft Armor", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 185, "name": "Wildheart Raiment", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 186, "name": "Beaststalker Armor", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 187, "name": "The Elements", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 188, "name": "Lightforge Armor", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 189, "name": "Battlegear of Valor", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 511, "name": "Battlegear of Heroism", "thresholds": [2, 4, 6, 8]},
+      {"id": 512, "name": "Darkmantle Armor", "thresholds": [2, 4, 6, 8]},
+      {"id": 513, "name": "Feralheart Raiment", "thresholds": [2, 4, 6, 8]},
+      {"id": 514, "name": "Vestments of the Virtuous", "thresholds": [2, 4, 6, 8]},
+      {"id": 515, "name": "Beastmaster Armor", "thresholds": [2, 4, 6, 8]},
+      {"id": 516, "name": "Soulforge Armor", "thresholds": [2, 4, 6, 8]},
+      {"id": 517, "name": "Sorcerer's Regalia", "thresholds": [2, 4, 6, 8]},
+      {"id": 518, "name": "Deathmist Raiment", "thresholds": [2, 4, 6, 8]},
+      {"id": 519, "name": "The Five Thunders", "thresholds": [2, 4, 6, 8]},
+      {"id": 1666, "name": "Wildheart Raiment", "thresholds": [2, 4, 6, 8]},
+      {"id": 1667, "name": "Feralheart Raiment", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 1668, "name": "Beaststalker Armor", "thresholds": [2, 4, 6, 8]},
+      {"id": 1669, "name": "Beastmaster Armor", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 1670, "name": "Magister's Regalia", "thresholds": [2, 4, 6, 8]},
+      {"id": 1671, "name": "Sorcerer's Regalia", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 1672, "name": "Lightforge Armor", "thresholds": [2, 4, 6, 8]},
+      {"id": 1673, "name": "Soulforge Armor", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 1674, "name": "Vestments of the Devout", "thresholds": [2, 4, 6, 8]},
+      {"id": 1675, "name": "Vestments of the Virtuous", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 1676, "name": "Darkmantle Armor", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 1677, "name": "Shadowcraft Armor", "thresholds": [2, 4, 6, 8]},
+      {"id": 1678, "name": "The Elements", "thresholds": [2, 4, 6, 8]},
+      {"id": 1679, "name": "The Five Thunders", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 1680, "name": "Dreadmist Raiment", "thresholds": [2, 4, 6, 8]},
+      {"id": 1681, "name": "Deathmist Raiment", "thresholds": [2, 3, 4, 5, 6]},
+      {"id": 1682, "name": "Battlegear of Valor", "thresholds": [2, 4, 6, 8]},
+      {"id": 1778, "name": "Battlegear of Heroism", "thresholds": [2, 3, 4, 5, 6]}
+    ]
+  },
   "recipes": [
     {"id": 3275, "name": "Linen Bandage", "output": 1251, "inputs": {"2589": 1},
       "source": "https://wow-forever.gg/db/spells/3275-linen-bandage/"},
@@ -508,6 +551,7 @@
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
     "fixed and choice equipment rewards from current supported solo quests",
+    "worn piece thresholds for the verified build 71346 Dungeon Set 1 and 2 records across the nine classes",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
@@ -647,9 +691,21 @@
       "reuse": "Focus identification only. Source tables are not redistributed."
     },
     {
+      "url": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Build 71346 identity, name and member references for 36 records of the nine Dungeon Set 1 and 2 class pairs, with no skill requirement",
+      "reuse": "Set identity and name facts only. Runtime reads the current item's ID. No complete item list redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Build 71346 distinct visible piece thresholds for the reviewed dungeon set IDs, with zero spec and trait conditions on those rows",
+      "reuse": "Threshold facts only. No effect text, media, spell list or performance values reused."
+    },
+    {
       "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 inventory type of Woolen Cape item 2584",
+      "scope": "Forever 71346 inventory type of Woolen Cape item 2584 and the eight armor slots used by the reviewed dungeon sets",
       "reuse": "Item identity and slot facts only. Source tables are not redistributed."
     },
     {

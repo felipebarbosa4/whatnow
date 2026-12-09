@@ -340,20 +340,71 @@ local function captureBagAcquisitions(snapshot)
     snapshot.bagAcquisitions = options
 end
 
-local function equipmentSlot(api, native)
-    local observed = { label = native.label }
-    local index = read(GetInventorySlotInfo, native.key)
-    if not E.integer(index) or index < 1 then return observed end
+local function equipmentInfo(api, link)
+    return read(function()
+        local title, returned, _, _, level, _, _, _, kind, _, _, _, _, _, _, set, reagent = api.GetItemInfo(link)
+        local setID, reagentFlag = F.plain(set), F.plain(reagent)
+        local _, expectedID = app.Gear.itemReference(link)
+        local _, returnedID = app.Gear.itemReference(F.plain(returned))
+        if expectedID and returnedID == expectedID then
+            if E.integer(setID) and setID > 0 then return title, level, kind, setID end
+            if (type(set) == "nil" or setID == 0) and type(reagentFlag) == "boolean"
+                and not (issecretvalue and issecretvalue(set)) then
+                return title, level, kind, false
+            end
+        end
+        return title, level, kind
+    end)
+end
+
+local function equipmentLink(api, key)
+    local index = read(GetInventorySlotInfo, key)
+    if not E.integer(index) or index < 1 then return end
     local link = read(GetInventoryItemLink, "player", index)
-    if app.Gear.itemReference(link) then
-        local title, _, _, _, _, _, _, _, kind = read(api.GetItemInfo, link)
-        observed.link, observed.title, observed.kind = link, F.name(title), kind
+    if app.Gear.itemReference(link) then return link end
+    local location = read(ItemLocation and ItemLocation.CreateFromEquipmentSlot, ItemLocation, index)
+    if location and read(api.DoesItemExist, location) == false then return nil, true end
+end
+
+local function equipmentSlot(api, native)
+    local link, empty = equipmentLink(api, native.key)
+    local observed = { label = native.label, empty = empty }
+    if link then
+        local title, _, kind, setID = equipmentInfo(api, link)
+        observed.link, observed.title, observed.kind, observed.setID = link, F.name(title), kind, setID
         observed.stats = read(api.GetItemStats, link)
-    else
-        local location = read(ItemLocation and ItemLocation.CreateFromEquipmentSlot, ItemLocation, index)
-        observed.empty = location and read(api.DoesItemExist, location) == false or nil
     end
     return observed
+end
+
+local dungeonSetSlots = {
+    "HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot",
+}
+
+local function wornDungeonSets(api)
+    local counts = {}
+    for _, key in ipairs(dungeonSetSlots) do
+        local link, empty = equipmentLink(api, key)
+        if link then
+            local _, _, _, setID = equipmentInfo(api, link)
+            if setID == nil then return end
+            if app.Gear.dungeonSets[setID] then counts[setID] = (counts[setID] or 0) + 1 end
+        elseif not empty then
+            return
+        end
+    end
+    return counts
+end
+
+local function observeDungeonSets(api, item, snapshot)
+    if snapshot.wornDungeonSets == nil and item.worn and not item.check then
+        local relevant = app.Gear.dungeonSets[item.setID] ~= nil
+        for _, worn in ipairs(item.worn) do
+            relevant = relevant or app.Gear.dungeonSets[worn.setID] ~= nil
+        end
+        if relevant then snapshot.wornDungeonSets = wornDungeonSets(api) or false end
+    end
+    return item
 end
 
 local function learnedWeaponSkill(api, link, kind)
@@ -427,7 +478,7 @@ end
 local function compareEquipment(link, snapshot, slotCache)
     local api = C_Item
     if not api then return end
-    local title, _, _, _, required, _, _, _, slot = read(api.GetItemInfo, link)
+    local title, required, slot, setID = equipmentInfo(api, link)
     local level = E.value(snapshot, "level")
     local mode = handModes[slot]
     local nativeSlots = pairedSlots[slot] or (singleSlots[slot] and {{ key = singleSlots[slot] }})
@@ -437,11 +488,13 @@ local function compareEquipment(link, snapshot, slotCache)
     if type(stats) ~= "table" then return end
     local reference, id = app.Gear.itemReference(link)
     local item = { title = F.name(title), stats = stats, slot = slot, inventorySlot = singleSlots[slot],
-        id = id, link = reference and link or nil }
+        id = id, link = reference and link or nil, setID = setID }
     local category, limit = read(api.GetItemUniqueness, link)
     item.limited = E.integer(category) and category > 0
     if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end
-    if mode then return handComparison(api, item, link, slot, mode, category) end
+    if mode then
+        return observeDungeonSets(api, handComparison(api, item, link, slot, mode, category), snapshot)
+    end
     local worn = {}
     for _, native in ipairs(nativeSlots) do
         local observation = slotCache and slotCache[native.key]
@@ -458,7 +511,7 @@ local function compareEquipment(link, snapshot, slotCache)
         worn[2].limitUnknown = not worn[1].empty and not worn[1].link
     end
     item.worn = worn
-    return item
+    return observeDungeonSets(api, item, snapshot)
 end
 
 local function carriedComparison(id, wanted, snapshot)

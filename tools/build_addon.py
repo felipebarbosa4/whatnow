@@ -86,6 +86,19 @@ def compile_pack(interface):
     chain_ids = set()
     has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
+    dungeon_sets = pack["dungeonSets"]
+    if not dungeon_sets["sets"] or any(
+        dungeon_sets[key] not in urls for key in ("membershipSource", "thresholdSource", "slotSource")
+    ):
+        raise ValueError("Dungeon set comparisons need sourced identity, thresholds and equipment slots.")
+    set_ids = set()
+    for profile in dungeon_sets["sets"]:
+        thresholds = profile["thresholds"]
+        if (type(profile["id"]) is not int or profile["id"] <= 0 or profile["id"] in set_ids
+                or not isinstance(profile["name"], str) or not profile["name"].strip() or not valid_item_ids(thresholds)
+                or thresholds != sorted(thresholds) or thresholds[0] < 2 or thresholds[-1] > 8):
+            raise ValueError("Each dungeon set comparison needs a distinct ID and ordered piece thresholds.")
+        set_ids.add(profile["id"])
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]
     if (raid_release["source"] not in urls or type(raid_release["opensAt"]) is not int
