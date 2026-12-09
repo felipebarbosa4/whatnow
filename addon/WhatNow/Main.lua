@@ -581,7 +581,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)
         elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
-            and not (event == "ITEM_LOCK_CHANGED" and context.carriedGearLocations and #context.carriedGearLocations > 0) then
+            and not (event == "ITEM_LOCK_CHANGED" and ((context.merchant and state.craft)
+                or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
             return
         elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then
             context.farm.interrupted = true

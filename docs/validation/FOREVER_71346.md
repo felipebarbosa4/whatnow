@@ -597,15 +597,22 @@ manual ingredient transfer while the character bank is open. The
 adapter reads the active bank type, current use permission, purchased
 character tabs and unlocked matching stacks. A post-hook rechecks
 selection changes and bank, slot and lock events refresh the evidence.
-The player moves up to one stack's worth of the remaining shortage if
-there is a readable free general bag slot. Opening another bank scope
-or losing current evidence withdraws the cue. WhatNow never reserves
-bank stock or sends a storage action. Current carried counts control
-the material reservation, and an open, ready own recipe is still
-required to suggest crafting. A rolling cooldown and a station
-requirement retain their own evidence. Bank observations are never
-saved across reloads.
+The suggested quantity fits one unlocked source stack and one general
+bag slot or matching carried stack. A partial stack requires readable
+unbound items with the exact item reference. Opening another bank scope
+or losing current evidence withdraws the cue. The player moves the
+ingredients. Current carried counts control the material reservation,
+and an open, ready own recipe is still required to suggest crafting.
+A rolling cooldown and a station requirement retain their own evidence.
+Bank observations expire at reload.
 [Native bank view and tab selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua#L52) · [Camelot bank](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua#L215) · [Build-pinned bank access, tabs and events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/BankDocumentation.lua) · [Build-pinned stack and available bag data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua)
+
+A merchant proposal that depends on a carried stack fits whole bundles
+into its observed room, within the current offer, budget and purse. The
+adapter compares the exact offered and carried references and stack limits.
+An unreadable binding, count, lock or capacity calls for a bag check when
+no free general slot is visible. The player chooses the purchase.
+[Container item fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua#L766) · [Item metadata](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L626) · [Binding enum](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemConstantsDocumentation.lua)
 
 The ordinary bank view also affects local farming measurements. A
 measurement starts after the displayed bank closes. An observed
@@ -634,7 +641,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.58`, game interface 16001, data pack `forever-71346.33`.
+Package `0.1.0-alpha.59`, game interface 16001, data pack `forever-71346.33`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -677,6 +684,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-G02, WN-G05, WN-S01, REC-14 | A ready own recipe can be reviewed with a current profession and protected stock. The selected batch and an intermediate batch have separate vendor quotes for only the used quantities. Missing price data stays unknown. Quotes remain in optional details and never become spendable cash or combine with a purchase price. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-Q06, WN-S01, WN-S03, REC-11 | The exact open character bank supplies an unlocked stack for a direct or intermediate recipe shortage. Scope, locks, room, reserve, reload and actual bag counts are checked independently. The bank creates no reservation or completion, and rolling cooldown readiness still requires its own observation. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G05–G06, WN-S01, WN-S03 | An open merchant supplies a verified direct or intermediate ingredient shortage with complete bundles. Changed or unreadable stock, other currencies, linked recipes, space, cap, pending fare, a competing quest charge and pane closure govern the reservation. Updated bag stock, craft readiness and confirmed output advance separate steps. |
+| Packaged Lua 5.1 replay | WN-A02–A04, WN-G05, WN-S01 | A matching unlocked, unbound stack in a full general bag supports one manual bank transfer or a whole merchant bundle. Lock, binding, variant, size, budget and specialty bag checks restrict the quantity. A feasible bank ingredient for an intermediate can advance the goal when the direct ingredient has no room. |
 | Packaged Lua 5.1 replay | WN-G03, WN-G04, WN-G07 | A native-shaped bank opening or currently visible bank prevents stock transfers from becoming measured farm yield. Earlier samples and later clean measurements keep their original carried-stock results. |
 | Packaged Lua 5.1 replay | WN-A01–A05, WN-G05, WN-S01 | The three consumable goals use exact learned profession and material checks. An unavailable station, wrong profession window and unaffordable training remain separate. Confirmed output changes advance the requested target. An unrelated craft leaves the measured Linen Cloth vendor estimate available. |
 | Packaged Lua 5.1 replay | WN-S03, WN-S05, WN-T06 | A saved stock goal retains recipe and output identity, history and travel spending across withdrawal, renamed data, changed requirements, rollback and re-upgrade. A valid current schematic gates reservations and the matched output gates completion. |

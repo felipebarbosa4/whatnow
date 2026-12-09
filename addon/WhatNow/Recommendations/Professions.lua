@@ -220,6 +220,7 @@ end
 local function betterMaterialOffer(candidate, previous)
     if not previous then return true end
     if candidate.ready ~= previous.ready then return candidate.ready end
+    if candidate.fits ~= previous.fits then return candidate.fits end
     if candidate.coverage ~= previous.coverage then return candidate.coverage > previous.coverage end
     if candidate.price ~= previous.price then return candidate.price < previous.price end
     return candidate.quantity < previous.quantity
@@ -228,9 +229,10 @@ end
 local function bestMaterialOffer(merchant, missing, spending)
     local best
     for _, offer in ipairs(merchant.offers[missing.id] or {}) do
-        local wanted = math.min(offer.bundles, math.ceil(missing.count / offer.bundle))
+        local fits = offer.fittingBundles ~= nil
+        local wanted = math.min(offer.fittingBundles or offer.bundles, math.ceil(missing.count / offer.bundle))
         local affordable = 0
-        if merchant.bagSpace and offer.affordable and spending and spending >= 0 then
+        if fits and offer.affordable and spending and spending >= 0 then
             affordable = offer.price == 0 and wanted or math.min(wanted, math.floor(spending / offer.price))
         end
         local bundles = affordable > 0 and affordable or wanted
@@ -238,7 +240,7 @@ local function bestMaterialOffer(merchant, missing, spending)
         if price <= 9007199254740991 then
             local candidate = {
                 name = offer.name, quantity = quantity, price = price, coverage = math.min(quantity, missing.count),
-                ready = affordable > 0, required = missing.count,
+                ready = affordable > 0, required = missing.count, fits = fits, usesCarriedStack = offer.usesCarriedStack,
             }
             if betterMaterialOffer(candidate, best) then best = candidate end
         end
@@ -258,7 +260,7 @@ local function describeMerchantMaterials(step, state, snapshot, deficits)
             offer = candidate
             break
         end
-        offer = offer or candidate
+        if candidate and (not offer or (candidate.fits and not offer.fits)) then offer = candidate end
     end
     if not offer then return false end
     step.evidence = "Verified recipe, current bag stock and open merchant offer"
@@ -266,12 +268,15 @@ local function describeMerchantMaterials(step, state, snapshot, deficits)
     if offer.quantity < offer.required then
         step.reason = step.reason .. " This covers part of the shortage."
     end
+    if offer.usesCarriedStack then
+        step.reason = step.reason .. " This amount fits the matching stack in your bags."
+    end
     if offer.ready then
         step.label, step.costs = "Buy materials", { cash = offer.price }
         step.reason = step.reason .. " Buy it from the merchant if you choose. Your carried count will update the plan."
-    elseif not merchant.bagSpace then
+    elseif not offer.fits then
         step.label = "Check bag space"
-        step.reason = step.reason .. " Confirm a free general bag slot for this purchase."
+        step.reason = step.reason .. " Check for room for a complete bundle in a matching stack or a free general bag slot."
     else
         step.label = "Review vendor materials"
         local reason = spendingCheck(cash, cap, offer.price)
@@ -283,24 +288,31 @@ end
 local function describeBank(step, snapshot, deficits)
     local bank = snapshot.materialBank
     if not bank then return false end
+    local blocked
     for _, missing in ipairs(deficits) do
         local stack = bank.stacks[missing.id]
-        if stack then
+        if stack and stack.quantity then
             local item = (snapshot.itemNames or {})[missing.id] or ("item " .. missing.id)
             step.flightIntent = nil
             step.evidence = "Open character bank and current bag stock"
-            if bank.bagSpace then
-                step.label = "Retrieve materials"
-                step.reason = "Move " .. math.min(stack, missing.count) .. " " .. item
-                    .. " from your character bank to your bags. Any remaining shortage will be checked again."
-            else
-                step.label = "Check bag space"
-                step.reason = "Your character bank has " .. item .. ". Check for a free general bag slot before you transfer it."
-            end
+            step.label = "Retrieve materials"
+            local destination = bank.emptySlot and "to your bags" or "into its matching carried stack"
+            step.reason = "Move " .. math.min(stack.quantity, missing.count) .. " " .. item
+                .. " from your character bank " .. destination .. ". Any remaining shortage will be checked again."
             return true
         end
+        if stack and not blocked then blocked = missing.id end
     end
-    return false
+    return false, blocked
+end
+
+local function checkBankRoom(step, snapshot, id)
+    local item = (snapshot.itemNames or {})[id] or ("item " .. id)
+    step.flightIntent = nil
+    step.evidence = "Open character bank and current bag stock"
+    step.label = "Check bag space"
+    step.reason = "Your character bank has " .. item .. ". Check for room in a matching stack or a free general bag slot."
+    return step
 end
 
 function Professions.candidate(state, snapshot)
@@ -346,8 +358,14 @@ function Professions.candidate(state, snapshot)
     local observed = live[recipe.id]
     local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
     local costs, deficit = Professions.stockCosts(state, snapshot, recipe, quantity)
-    if deficit and describeBank(goal, snapshot, deficit) then return goal end
+    local bankBlocked
+    if deficit then
+        local retrieve
+        retrieve, bankBlocked = describeBank(goal, snapshot, deficit)
+        if retrieve then return goal end
+    end
     if recipe.rollingCooldown then
+        if bankBlocked then return checkBankRoom(goal, snapshot, bankBlocked) end
         if not observed then return goal end
         local seconds = observed.cooldown
         if seconds == nil then
@@ -389,7 +407,11 @@ function Professions.candidate(state, snapshot)
     if #deficit == 1 and source and planning[source.id] then
         local batch = math.min(10, first.count)
         local intermediate, missing = Professions.stockCosts(state, snapshot, source, batch)
-        if missing and describeBank(goal, snapshot, missing) then return goal end
+        if missing then
+            local retrieve, blocked = describeBank(goal, snapshot, missing)
+            if retrieve then return goal end
+            bankBlocked = bankBlocked or blocked
+        end
         if intermediate and #missing == 0 and live[source.id] and live[source.id].ready then
             goal.label, goal.costs = "Craft materials", intermediate
             goal.reason = "Prepare " .. batch .. " " .. source.name
@@ -401,6 +423,7 @@ function Professions.candidate(state, snapshot)
             if #missing == 1 then first = missing[1] end
         end
     end
+    if bankBlocked then return checkBankRoom(goal, snapshot, bankBlocked) end
     if describeMerchantMaterials(goal, state, snapshot, merchantDeficits) then return goal end
     local area = first.id == app.Pack.linen.item and app.Economy.localLinenArea(snapshot)
     if area then

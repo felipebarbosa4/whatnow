@@ -57,7 +57,15 @@ local function observeTabs(frame, refresh)
     return frame == observedFrame
 end
 
-local function bankStacks(container, tabs, bankType, carried)
+local function transferQuantity(item, id, count, emptySlot, partial)
+    if emptySlot then return count end
+    if field(item, "isBound", "boolean") ~= false then return end
+    local reference, linkedID = app.Gear.itemReference(field(item, "hyperlink", "string"))
+    local stack = linkedID == id and partial[reference]
+    if stack and count <= stack.limit then return math.min(count, stack.room) end
+end
+
+local function bankStacks(container, tabs, bankType, materials, emptySlot, partial)
     local stacks, seen = {}, {}
     -- A bounded scan only supplies positive evidence for the stacks it reads.
     local readsLeft = 512
@@ -73,9 +81,12 @@ local function bankStacks(container, tabs, bankType, carried)
                 for slot = 1, count do
                     local item = read(container.GetContainerItemInfo, bag, slot)
                     local id, amount = field(item, "itemID", "number"), field(item, "stackCount", "number")
-                    if E.integer(id) and carried[id] ~= nil and E.integer(amount)
-                        and field(item, "isLocked", "boolean") == false and amount > (stacks[id] or 0) then
-                        stacks[id] = amount
+                    if E.integer(id) and materials[id] and E.integer(amount) and amount > 0
+                        and field(item, "isLocked", "boolean") == false then
+                        local stack = stacks[id] or {}
+                        local quantity = transferQuantity(item, id, amount, emptySlot, partial)
+                        if quantity and (not stack.quantity or quantity > stack.quantity) then stack.quantity = quantity end
+                        stacks[id] = stack
                     end
                 end
                 readsLeft = readsLeft - count
@@ -103,8 +114,13 @@ function Bank.capture(snapshot, state, context, refresh)
     local tabs = read(api.FetchPurchasedBankTabData, bankType)
     if type(tabs) ~= "table" then return end
     snapshot.materialRecipes = recipes
-    local stacks = bankStacks(container, tabs, bankType, snapshot.carried)
+    local materials = {}
+    for id in pairs(snapshot.carried) do
+        if app.Professions.usesMaterial(recipe, id) then materials[id] = true end
+    end
+    local emptySlot, partial = app.Character.reagentBagRoom(materials, snapshot.carried)
+    local stacks = bankStacks(container, tabs, bankType, materials, emptySlot, partial)
     if next(stacks) then
-        snapshot.materialBank = { stacks = stacks, bagSpace = app.Character.hasGeneralBagSpace() }
+        snapshot.materialBank = { stacks = stacks, emptySlot = emptySlot }
     end
 end

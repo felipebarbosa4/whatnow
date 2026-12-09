@@ -4796,13 +4796,16 @@ do
     local originalBank, originalFrame, originalContainer, originalItem = C_Bank, BankFrame, C_Container, C_Item
     local originalTrade, originalHook = C_TradeSkillUI, hooksecurefunc
     local originalBankTypes, originalBags, originalInteraction = Enum.BankType, Enum.BagIndex, Enum.PlayerInteractionType
+    local originalBinding = Enum.ItemBind
     local character, account = 0, 2
     local open, bankType, allowed, slots, family = false, character, true, 1, 0
     local tailors, linked, hook, bankReads, slotReads = false, false, nil, 0, 0
     local forbiddenCalls = 0
     local bags = { [2589] = 2, [2320] = 3 }
+    local carriedRows, stackLimits = {}, { [2589] = 4 }
     local function stack(id, count, locked)
-        return { itemID = id, stackCount = count, isLocked = locked or false }
+        return { itemID = id, stackCount = count, isLocked = locked or false, isBound = false,
+            hyperlink = "|Hitem:" .. id .. ":0|h[Synthetic " .. id .. "]|h" }
     end
     local tabs = {
         [6] = { stack(2589, 40, true), stack(2589, 3), stack(2589, secret) },
@@ -4810,6 +4813,7 @@ do
     }
     Enum.BankType = { Character = character, Account = account }
     Enum.BagIndex = { Backpack = 0, Bag_1 = 1 }
+    Enum.ItemBind = { None = 0, OnAcquire = 1 }
     Enum.PlayerInteractionType = { Banker = 8, CharacterBanker = 67, AccountBanker = 68 }
     local function forbidden()
         forbiddenCalls = forbiddenCalls + 1
@@ -4850,6 +4854,8 @@ do
             return #tabs[id]
         end,
         GetContainerItemInfo = function(id, slot)
+            if id == 0 then return carriedRows[slot] end
+            if id == 1 then return end
             if not tabs[id] then forbidden() end
             slotReads = slotReads + 1
             return tabs[id][slot]
@@ -4866,6 +4872,7 @@ do
             return bags[id] or 0
         end,
         GetItemInfo = function(id) return "Synthetic " .. id end,
+        GetItemMaxStackSizeByID = function(link) return stackLimits[tonumber(link:match("item:(%d+)"))] end,
     }
     C_TradeSkillUI = {
         IsTradeSkillLinked = function() return linked end,
@@ -4934,6 +4941,33 @@ do
     family = 0
     event("BAG_UPDATE_DELAYED")
     transfer("3 Synthetic 2589")
+    slots, carriedRows[1] = 0, stack(2589, 2)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Retrieve materials", "An observed carried stack should fit a partial bank withdrawal. Got " .. hud())
+    transfer("2 Synthetic 2589")
+    assert(current.current.reason:find("matching carried stack", 1, true))
+    carriedRows[1].isLocked = true
+    event("ITEM_LOCK_CHANGED", 0, 1)
+    assert(hud() == "Check bag space")
+    carriedRows[1].isLocked, carriedRows[1].isBound = false, secret
+    event("ITEM_LOCK_CHANGED", 0, 1)
+    assert(hud() == "Check bag space")
+    carriedRows[1].isBound = false
+    tabs[6][2].hyperlink = "|Hitem:2589:1|h[Synthetic variant]|h"
+    event("PLAYERBANKSLOTS_CHANGED", 2)
+    transfer("2 Synthetic 2589")
+    tabs[7][1].isBound = true
+    event("PLAYERBANKSLOTS_CHANGED", 1)
+    assert(hud() == "Check bag space")
+    tabs[6][2], tabs[7][1] = stack(2589, 3), stack(2589, 2)
+    stackLimits[2589] = secret
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space" and next(current.reservations) == nil)
+    stackLimits[2589] = 4
+    event("BAG_UPDATE_DELAYED")
+    transfer("2 Synthetic 2589")
+    slots, carriedRows[1] = 1, nil
+    event("BAG_UPDATE_DELAYED")
     tabs[6][2].isLocked = true
     event("ITEM_LOCK_CHANGED", 6, 2)
     transfer("2 Synthetic 2589")
@@ -4988,6 +5022,11 @@ do
     open = true
     event("BANKFRAME_OPENED")
     transfer("4 Synthetic 2589")
+    slots, carriedRows[1], tabs[6] = 0, stack(2589, 2), { stack(2996, 2), stack(2589, 3) }
+    event("BAG_UPDATE_DELAYED")
+    transfer("2 Synthetic 2589")
+    slots, carriedRows[1] = 1, nil
+    print("PASS exact bank transfer space, lock and binding changes, and a feasible intermediate in full bags")
     assert(not WhatNowCharacter.progress[WhatNowCharacter.craft.key])
     open = false
     event("BANKFRAME_CLOSED")
@@ -5073,7 +5112,10 @@ do
         GetMerchantItemMaxStack = function() return maximum end
         CanAffordMerchantItem = function(index) return offers[index].affordable end
         BuyMerchantItem = forbidden
-        C_Item.GetItemInfo = function(id) return savedInfo(id), nil, nil, nil, nil, nil, nil, stackLimit end
+        local binding = Enum.ItemBind.None
+        C_Item.GetItemInfo = function(id)
+            return savedInfo(id), nil, nil, nil, nil, nil, nil, stackLimit, nil, nil, nil, nil, nil, binding
+        end
         C_Map.GetBestMapForUnit = function() return 90001 end
         C_QuestLog.GetRequiredMoney = function(id) return id == 900212 and 480 or savedRequiredMoney(id) end
 
@@ -5167,6 +5209,44 @@ do
         stackLimit, slots = 20, 0
         event("BAG_UPDATE_DELAYED")
         assert(hud() == "Check bag space" and not current.reservations.cash)
+        stackLimit, stackLimits[thread.id], carriedRows[1] = 7, 7, stack(thread.id, 1)
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Buy materials", "A confirmed matching carried stack should fit one merchant bundle. Got " .. hud())
+        purchase(5, 20, thread.name)
+        assert(current.current.reason:find("matching stack in your bags", 1, true))
+        local carriedThread = carriedRows[1]
+        local function needsRoom()
+            assert(hud() == "Check bag space" and not current.reservations.cash)
+        end
+        carriedThread.isLocked = true
+        event("ITEM_LOCK_CHANGED", 0, 1)
+        needsRoom()
+        carriedThread.isLocked, carriedThread.isBound = false, true
+        event("ITEM_LOCK_CHANGED", 0, 1)
+        needsRoom()
+        carriedThread.isBound, carriedThread.hyperlink = false, "|Hitem:2320:1|h[Synthetic variant]|h"
+        event("BAG_UPDATE_DELAYED")
+        needsRoom()
+        carriedRows[1], binding = stack(thread.id, 1), Enum.ItemBind.OnAcquire
+        event("MERCHANT_UPDATE")
+        needsRoom()
+        binding, stackLimits[thread.id] = Enum.ItemBind.None, 8
+        event("MERCHANT_UPDATE")
+        needsRoom()
+        stackLimits[thread.id], family = 7, 8
+        event("BAG_UPDATE_DELAYED")
+        needsRoom()
+        family, bags[thread.id] = 0, 8
+        carriedRows[1], carriedRows[2] = stack(thread.id, 4), stack(thread.id, 4)
+        event("BAG_UPDATE_DELAYED")
+        needsRoom()
+        bags[thread.id], carriedRows[1], carriedRows[2] = 1, stack(thread.id, 1), nil
+        SlashCmdList.WHATNOW("materialbudget 19")
+        assert(hud() == "Review vendor materials" and not current.reservations.cash)
+        SlashCmdList.WHATNOW("materialbudget 100")
+        purchase(5, 20, thread.name)
+        stackLimit, stackLimits[thread.id], carriedRows[1] = 20, nil, nil
+        print("PASS one matching merchant stack limits whole bundles and rechecks lock, binding, size and spending")
         slots, cash = 1, secret
         event("PLAYER_MONEY")
         assert(hud() == "Review vendor materials" and not current.reservations.cash)
@@ -5244,6 +5324,7 @@ do
     C_Bank, BankFrame, C_Container, C_Item = originalBank, originalFrame, originalContainer, originalItem
     C_TradeSkillUI, hooksecurefunc = originalTrade, originalHook
     Enum.BankType, Enum.BagIndex, Enum.PlayerInteractionType = originalBankTypes, originalBags, originalInteraction
+    Enum.ItemBind = originalBinding
 end
 
 do
