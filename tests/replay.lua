@@ -5639,12 +5639,86 @@ do
     event("SKILL_LINES_CHANGED")
     assert(hud() == "Seek quest gear" and rewardIcon.target.item == ringID and rewardIcon.target.itemLink == ring,
         "A qualifying choice needs the exact observed item link on its cue")
+    do
+        local attackPower = "ITEM_MOD_ATTACK_POWER_SHORT"
+        local rangedPower = "ITEM_MOD_RANGED_ATTACK_POWER_SHORT"
+        local spellPower = "ITEM_MOD_SPELL_POWER_SHORT"
+        local healing = "ITEM_MOD_SPELL_HEALING_DONE_SHORT"
+        local fireDamage = "ITEM_MOD_FIRE_DAMAGE_DONE_SHORT"
+        local offered, current = itemData[ring][5], itemData[otherRing][5]
+        SlashCmdList.WHATNOW("pin")
+        offered[attackPower], current[attackPower] = 12, 28
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(hud() ~= "Seek quest gear" and not detailsWith("Reward choice"),
+            "A readable attack power loss must withhold the passive quest gear gain")
+
+        offered[rangedPower], current[rangedPower] = 19, 7
+        offered[spellPower], current[spellPower] = 4, 8
+        offered[healing], current[healing] = 20, 15
+        offered[fireDamage], current[fireDamage] = 10, 0
+        event("PLAYER_EQUIPMENT_CHANGED")
+        SlashCmdList.WHATNOW("rewards")
+        local panel = assert(namedFrame("WhatNowQuestRewards"))
+        local function ringComparison(phrase)
+            for _, object in ipairs(frames) do
+                if object.kind == "FontString" and object.parent and object.parent.parent == panel.child
+                    and object.parent:IsShown() and object.text and object.text:find(phrase, 1, true) then
+                    return object.text
+                end
+            end
+        end
+        local observed = assert(ringComparison("Attack Power -16"))
+        assert(observed:find("Ranged Attack Power +12", 1, true) and observed:find("Spell Power -4", 1, true)
+            and observed:find("Spell Healing +5", 1, true) and observed:find("Fire Damage +10", 1, true))
+        offered[attackPower] = 40
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(hud() ~= "Seek quest gear", "A direct spell power loss still needs review")
+        offered[spellPower] = 10
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(hud() == "Seek quest gear")
+
+        offered[attackPower], current[attackPower] = secret, secret
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(hud() ~= "Seek quest gear" and ringComparison("Attack Power unavailable"))
+        offered[attackPower], current[attackPower] = nil, 28
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(hud() ~= "Seek quest gear" and ringComparison("Attack Power 28 worn"))
+        for _, key in ipairs({attackPower, rangedPower, spellPower, healing, fireDamage}) do
+            offered[key], current[key] = nil, nil
+        end
+        event("PLAYER_EQUIPMENT_CHANGED")
+        SlashCmdList.WHATNOW("")
+        SlashCmdList.WHATNOW("pin")
+    end
     playerMap = 90021
     event("ZONE_CHANGED_NEW_AREA")
     assert(WhatNowCharacter.current == rewardKey and rewardIcon.target.itemLink == ring)
     playerMap, ranks[172] = 90001, 225
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Earn quest gear" and rewardIcon.target.itemLink == rawWeapon)
+
+    do
+        local spellPower = "ITEM_MOD_SPELL_POWER_SHORT"
+        local healing = "ITEM_MOD_SPELL_HEALING_DONE_SHORT"
+        itemData[main][5][spellPower], itemData[off][5][spellPower], itemData[twoHand][5][spellPower] = 21, 20, 30
+        itemData[twoHand][5][healing] = 9
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(hud() == "Seek quest gear" and not detailsWith("Fixed reward"))
+        selectItem(twoHand)
+        assert(detailsWith("Spell Power -11") and detailsWith("Spell Healing 9 carried"))
+        itemData[off][5][spellPower] = nil
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(detailsWith("Spell Power 21 main hand") and not detailsWith("Spell Power +9"))
+
+        worn[16], worn[17], choiceUsable = nil, nil, false
+        SlashCmdList.WHATNOW("compare clear")
+        assert(hud() == "Earn quest gear" and detailsWith("Spell Power +30"),
+            "A confirmed empty weapon setup can support a direct gain")
+        worn[16], worn[17], choiceUsable = main, off, true
+        itemData[main][5][spellPower], itemData[twoHand][5][spellPower], itemData[twoHand][5][healing] = nil, nil, nil
+        event("PLAYER_EQUIPMENT_CHANGED")
+        print("PASS reported attack and spell bonuses, guarded unknowns, mixed quest choices and both hands")
+    end
 
     local armor = "RESISTANCE0_NAME"
     itemData[main][5][armor], itemData[off][5][armor], itemData[twoHand][5][armor] = 0, 120, 75

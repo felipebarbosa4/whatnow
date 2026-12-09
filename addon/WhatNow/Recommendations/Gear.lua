@@ -37,75 +37,103 @@ local stats = {
     { "ITEM_MOD_STRENGTH_SHORT", "Strength" }, { "ITEM_MOD_AGILITY_SHORT", "Agility" },
     { "ITEM_MOD_STAMINA_SHORT", "Stamina" }, { "ITEM_MOD_INTELLECT_SHORT", "Intellect" },
     { "ITEM_MOD_SPIRIT_SHORT", "Spirit" },
-    { "RESISTANCE0_NAME", "Armor", defensive = true },
-    { "ITEM_MOD_EXTRA_ARMOR_SHORT", "Bonus Armor", defensive = true },
-    { "ITEM_MOD_BLOCK_VALUE_SHORT", "Block Value", defensive = true },
-    { "RESISTANCE1_NAME", "Holy Resistance", defensive = true },
-    { "RESISTANCE2_NAME", "Fire Resistance", defensive = true },
-    { "RESISTANCE3_NAME", "Nature Resistance", defensive = true },
-    { "RESISTANCE4_NAME", "Frost Resistance", defensive = true },
-    { "RESISTANCE5_NAME", "Shadow Resistance", defensive = true },
-    { "RESISTANCE6_NAME", "Arcane Resistance", defensive = true },
+    { "ITEM_MOD_ATTACK_POWER_SHORT", "Attack Power", guarded = true },
+    { "ITEM_MOD_MELEE_ATTACK_POWER_SHORT", "Melee Attack Power", guarded = true },
+    { "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", "Ranged Attack Power", guarded = true },
+    { "ITEM_MOD_SPELL_POWER_SHORT", "Spell Power", guarded = true },
+    { "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT", "Spell Damage", guarded = true },
+    { "ITEM_MOD_SPELL_HEALING_DONE_SHORT", "Spell Healing", guarded = true },
+    { "ITEM_MOD_HOLY_DAMAGE_DONE_SHORT", "Holy Damage", guarded = true },
+    { "ITEM_MOD_FIRE_DAMAGE_DONE_SHORT", "Fire Damage", guarded = true },
+    { "ITEM_MOD_NATURE_DAMAGE_DONE_SHORT", "Nature Damage", guarded = true },
+    { "ITEM_MOD_FROST_DAMAGE_DONE_SHORT", "Frost Damage", guarded = true },
+    { "ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT", "Shadow Damage", guarded = true },
+    { "ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT", "Arcane Damage", guarded = true },
+    { "RESISTANCE0_NAME", "Armor", guarded = true },
+    { "ITEM_MOD_EXTRA_ARMOR_SHORT", "Bonus Armor", guarded = true },
+    { "ITEM_MOD_BLOCK_VALUE_SHORT", "Block Value", guarded = true },
+    { "RESISTANCE1_NAME", "Holy Resistance", guarded = true },
+    { "RESISTANCE2_NAME", "Fire Resistance", guarded = true },
+    { "RESISTANCE3_NAME", "Nature Resistance", guarded = true },
+    { "RESISTANCE4_NAME", "Frost Resistance", guarded = true },
+    { "RESISTANCE5_NAME", "Shadow Resistance", guarded = true },
+    { "RESISTANCE6_NAME", "Arcane Resistance", guarded = true },
 }
 
+local function statValue(attributes, key)
+    if type(attributes) ~= "table" then return end
+    local raw = attributes[key]
+    local number = app.Forever.plain(raw)
+    if E.finite(number) then return number end
+    return nil, type(raw) ~= "nil"
+end
+
 local function baseStats(candidate, worn, subject)
-    if type(worn) ~= "table" then return "Worn stats are unavailable." end
+    local wornUnavailable = type(worn) ~= "table" and "Worn stats are unavailable."
     local summary = {}
     local paired = false
     for _, stat in ipairs(stats) do
-        local before = app.Forever.plain(worn[stat[1]])
-        local after = app.Forever.plain(candidate[stat[1]])
-        if E.finite(before) and E.finite(after) then
+        local before, beforeUnknown = statValue(worn, stat[1])
+        local after, afterUnknown = statValue(candidate, stat[1])
+        if before ~= nil and after ~= nil then
             paired = true
             if before ~= after then
                 summary[#summary + 1] = stat[2] .. " " .. string.format("%+g", after - before)
             end
-        elseif E.finite(after) then
+        elseif after ~= nil then
             summary[#summary + 1] = stat[2] .. " " .. after .. " " .. (subject or "carried")
-        elseif E.finite(before) then
+        elseif before ~= nil then
             summary[#summary + 1] = stat[2] .. " " .. before .. " worn"
+        elseif stat.guarded and (beforeUnknown or afterUnknown) then
+            summary[#summary + 1] = stat[2] .. " unavailable"
         end
     end
-    if #summary > 0 then return table.concat(summary, ", ") .. "." end
-    return paired and "Compared item stats are equal." or "Item stat comparison is unavailable."
+    if #summary > 0 then
+        local prefix = wornUnavailable and (wornUnavailable .. " ") or ""
+        return prefix .. table.concat(summary, ", ") .. "."
+    end
+    return wornUnavailable or (paired and "Compared item stats are equal." or "Item stat comparison is unavailable.")
 end
 
 local function observedStat(slot, key)
     if slot.empty then return 0 end
-    local value = type(slot.stats) == "table" and app.Forever.plain(slot.stats[key])
-    if E.finite(value) then return value end
+    return statValue(slot.stats, key)
 end
 
 local function combinedHands(main, off)
-    local total, partialDefense = {}, {}
+    local total, partial = {}, {}
     for _, stat in ipairs(stats) do
         local key = stat[1]
-        local mainValue, offValue = observedStat(main, key), observedStat(off, key)
+        local mainValue, mainUnknown = observedStat(main, key)
+        local offValue, offUnknown = observedStat(off, key)
         if mainValue ~= nil and offValue ~= nil then
             total[key] = mainValue + offValue
-        elseif stat.defensive then
+        elseif stat.guarded then
             local knownValue = mainValue or offValue
             if knownValue and knownValue ~= 0 then
                 local hand = mainValue and "main hand" or "off hand"
-                partialDefense[#partialDefense + 1] = stat[2] .. " " .. knownValue .. " " .. hand
+                partial[#partial + 1] = stat[2] .. " " .. knownValue .. " " .. hand
+            elseif mainUnknown or offUnknown then
+                partial[#partial + 1] = stat[2] .. " unavailable"
             end
         end
     end
-    return total, partialDefense
+    return total, partial
 end
 
 local function gainsInSlot(item, slot, requireComparable)
-    if slot.limitConflict or slot.limitUnknown or slot.incompleteDefense then return end
+    if slot.limitConflict or slot.limitUnknown or slot.incompleteStats then return end
     local gains = {}
     for _, stat in ipairs(stats) do
-        local before = observedStat(slot, stat[1])
-        local after = app.Forever.plain(item.stats[stat[1]])
-        if before ~= nil and E.finite(after) then
+        local before, beforeUnknown = observedStat(slot, stat[1])
+        local after, afterUnknown = statValue(item.stats, stat[1])
+        if before ~= nil and after ~= nil then
             if after < before then return end
             if after > before then
                 gains[#gains + 1] = stat[2] .. " " .. string.format("%+g", after - before)
             end
-        elseif (requireComparable or stat.defensive) and not slot.empty and (before ~= nil or E.finite(after)) then
+        elseif (requireComparable or stat.guarded)
+            and (beforeUnknown or afterUnknown or (not slot.empty and (before ~= nil or after ~= nil))) then
             return
         end
     end
@@ -186,8 +214,10 @@ local function rewardGains(comparisons, snapshot, prefs)
     for _, item in ipairs(comparisons or {}) do
         local slots = item.worn
         if item.replaceBoth then
-            local total, partialDefense = combinedHands(slots[1], slots[2])
-            slots = { { label = "Both hands", stats = total, incompleteDefense = #partialDefense > 0 } }
+            local main, off = slots[1], slots[2]
+            local total, partial = combinedHands(main, off)
+            slots = { { label = "Both hands", stats = total, empty = main.empty and off.empty,
+                incompleteStats = #partial > 0 } }
         end
         for _, slot in ipairs(slots) do
             local gains = gainsInSlot(item, slot)
@@ -240,12 +270,12 @@ function Gear.equipmentDetails(item, snapshot, prefs, subject)
     local reason
     if item.replaceBoth then
         local main, off = item.worn[1], item.worn[2]
-        local total, partialDefense = combinedHands(main, off)
+        local total, partial = combinedHands(main, off)
         reason = "Compare replacing both hands.\nMain hand  " .. slotName(main)
             .. "\nOff hand  " .. slotName(off)
             .. "\nReported stats  " .. baseStats(item.stats, total, subject)
-        if #partialDefense > 0 then
-            reason = reason .. "\nWorn defensive totals are incomplete. " .. table.concat(partialDefense, ", ") .. "."
+        if #partial > 0 then
+            reason = reason .. "\nSome worn totals are incomplete. " .. table.concat(partial, ", ") .. "."
         end
         reason = reason .. setChanges(item, item.worn, snapshot)
     else
