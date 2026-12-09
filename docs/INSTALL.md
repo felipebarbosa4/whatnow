@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.29.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.30.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -38,6 +38,11 @@ long your flight took. Check details for the range from recent trips on the
 same connection. With `/whatnow session minutes`, repeated observations can
 help compare the flight leg to your time limit. It leaves time beyond the
 landing unknown.
+
+For the same cross-map destination, WhatNow can compare those flights with
+your measured Hearthstone trips from the current map. Matching the cast and
+the landing at your confirmed bind provides that timing. Overlapping
+observations preserve the ready, non-paying return when it fits your limits.
 
 When a current objective requires crossing between the covered zones, the
 cue can name the dock or tower. Both factions can check the Ratchet–Booty Bay
@@ -111,7 +116,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.29.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.30.zip
 python3 tests/run_addon.py
 ```
 

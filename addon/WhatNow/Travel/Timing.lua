@@ -5,6 +5,17 @@ local E = app.Evidence
 
 local historyLimit = 24
 local freshness = 7 * 24 * 60 * 60
+local hearthArrivalWindow = 120
+
+local function append(prior, sample)
+    local history = type(prior) == "table" and prior or {}
+    local retained = {}
+    for index = math.max(1, #history - historyLimit + 2), #history do
+        retained[#retained + 1] = history[index]
+    end
+    retained[#retained + 1] = sample
+    return retained
+end
 
 function Timing.beginFlight(context, snapshot, slot, startedAt)
     context.flightTiming = nil
@@ -49,20 +60,67 @@ function Timing.observeFlight(state, context, snapshot)
     if not arrived or not timing.trip.paid or seconds <= 0
         or not E.integer(observedAt) or observedAt == 0 then return end
 
-    local history = type(state.flightSamples) == "table" and state.flightSamples or {}
-    local retained = {}
-    for index = math.max(1, #history - historyLimit + 2), #history do
-        retained[#retained + 1] = history[index]
-    end
-    retained[#retained + 1] = {
+    state.flightSamples = append(state.flightSamples, {
         origin = timing.origin, landing = timing.landing, faction = timing.faction, mode = timing.mode, build = timing.build,
         seconds = seconds, observedAt = observedAt,
-    }
-    state.flightSamples = retained
+    })
 end
 
-function Timing.flightEstimate(state, snapshot, origin, landing)
-    local history = state.flightSamples
+function Timing.hearthCast(context, snapshot, home, event, castID, spell)
+    if event == "UNIT_SPELLCAST_START" then
+        context.hearthTiming = nil
+        local position = E.value(snapshot, "position")
+        local hearth = E.value(snapshot, "hearth")
+        local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
+        if not home or not position or home.point.map == position.map or E.value(snapshot, "bind") ~= home.bind
+            or not hearth or not hearth.present or not E.integer(mode) or (faction ~= "Alliance" and faction ~= "Horde")
+            or type(castID) ~= "string" or not E.integer(spell) or spell ~= app.Forever.hearthSpell() then return end
+        local now = app.Forever.read(GetTime)
+        if not E.finite(now) or now < 0 then return end
+        context.hearthTiming = {
+            id = castID, spell = spell, home = home, origin = position.map, startedAt = now, lastAt = now,
+            build = snapshot.build, faction = faction, mode = mode,
+        }
+        return true
+    end
+    local timing = context.hearthTiming
+    if not timing or timing.id ~= castID or timing.spell ~= spell then return end
+    if event == "UNIT_SPELLCAST_SUCCEEDED" then
+        local now = app.Forever.read(GetTime)
+        if E.finite(now) and now >= timing.lastAt then timing.succeededAt = now else context.hearthTiming = nil end
+    elseif event ~= "UNIT_SPELLCAST_STOP" then
+        context.hearthTiming = nil
+    end
+    return true
+end
+
+function Timing.observeHearth(state, context, snapshot, home)
+    local timing = context.hearthTiming
+    if not timing then return end
+    local clock = snapshot.observedAt
+    if snapshot.build ~= timing.build or E.value(snapshot, "faction") ~= timing.faction
+        or E.value(snapshot, "gameMode") ~= timing.mode or not E.finite(clock) or clock < timing.lastAt
+        or home ~= timing.home or clock - (timing.succeededAt or timing.startedAt) > hearthArrivalWindow then
+        context.hearthTiming = nil
+        return
+    end
+    timing.lastAt = clock
+    local position = E.value(snapshot, "position")
+    if not timing.succeededAt or not position or position.map == timing.origin then return end
+    context.hearthTiming = nil
+    local distance = app.Routes.distance(position, home.point)
+    local hearth, observedAt = E.value(snapshot, "hearth"), snapshot.serverTime
+    if not distance or distance > app.Routes.arrivalRange or E.value(snapshot, "bind") ~= home.bind
+        or not hearth or not hearth.startedAt or hearth.startedAt < timing.startedAt
+        or not E.integer(observedAt) or observedAt == 0 or clock <= timing.startedAt then return end
+    state.hearthSamples = append(state.hearthSamples, {
+        spell = timing.spell, origin = timing.origin, bind = home.bind, point = home.point,
+        faction = timing.faction, mode = timing.mode, build = timing.build,
+        seconds = clock - timing.startedAt, observedAt = observedAt,
+    })
+end
+
+local function estimate(history, snapshot, matches)
     local now, faction = snapshot.serverTime, E.value(snapshot, "faction")
     local mode = E.value(snapshot, "gameMode")
     if type(history) ~= "table" or not E.integer(now) or now == 0 or not E.integer(mode)
@@ -71,12 +129,29 @@ function Timing.flightEstimate(state, snapshot, origin, landing)
     for index = math.max(1, #history - historyLimit + 1), #history do
         local sample = history[index]
         if type(sample) == "table" and sample.build == snapshot.build and sample.faction == faction and sample.mode == mode
-            and sample.origin == origin and sample.landing == landing and E.integer(sample.observedAt)
-            and sample.observedAt > 0 and now >= sample.observedAt and now - sample.observedAt < freshness
-            and E.finite(sample.seconds) and sample.seconds > 0 then
+            and E.integer(sample.observedAt) and sample.observedAt > 0 and now >= sample.observedAt
+            and now - sample.observedAt < freshness and E.finite(sample.seconds) and sample.seconds > 0
+            and matches(sample) then
             count = count + 1
             minimum, maximum = math.min(minimum, sample.seconds), math.max(maximum, sample.seconds)
         end
     end
     if count > 0 then return { count = count, minimum = math.floor(minimum), maximum = math.ceil(maximum) } end
+end
+
+function Timing.flightEstimate(state, snapshot, origin, landing)
+    return estimate(state.flightSamples, snapshot, function(sample) return sample.origin == origin and sample.landing == landing end)
+end
+
+function Timing.hearthEstimate(state, snapshot, home)
+    if type(state.hearthSamples) ~= "table" then return end
+    local position = E.value(snapshot, "position")
+    local spell = app.Forever.hearthSpell()
+    if not spell or not position then return end
+    return estimate(state.hearthSamples, snapshot, function(sample)
+        if sample.origin ~= position.map or sample.spell ~= spell or sample.bind ~= home.bind
+            or type(sample.point) ~= "table" then return false end
+        local distance = app.Routes.distance(home.point, sample.point)
+        return distance and distance <= app.Routes.arrivalRange
+    end)
 end

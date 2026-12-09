@@ -121,6 +121,28 @@ local function transportOption(position, goal, faction)
     end
 end
 
+local function travelSeconds(estimate, distance)
+    if estimate and estimate.count >= 2 and distance and distance <= Routes.arrivalRange then return estimate.maximum end
+end
+
+local function timingDetails(estimate, seconds, cap, singular, plural)
+    if not estimate then return "" end
+    local count, minimum, maximum = estimate.count, estimate.minimum, estimate.maximum
+    local line
+    if count == 1 then
+        line = "\nYour last matching " .. singular .. " took about " .. maximum .. " seconds."
+    else
+        local duration = minimum == maximum and tostring(maximum) or (minimum .. "–" .. maximum)
+        line = "\nYour " .. count .. " recent matching " .. plural .. " took " .. duration .. " seconds."
+    end
+    if cap and not seconds then
+        return line .. " The observations do not establish travel time to this destination."
+    elseif cap and seconds > cap then
+        return line .. " The high end exceeds your time limit."
+    end
+    return line
+end
+
 function Routes.guidance(state, plan, snapshot, home)
     if not state then return end
     local step = plan.current
@@ -167,19 +189,22 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     local atHomeGoal = home and home.bind == E.value(snapshot, "bind")
         and Routes.distance(home.point, step.point)
+    local cap = prefs.sessionSeconds
+    local canReturn = returnLabel and atHomeGoal and position and not prefs.saveHearth
+    local flightEstimate = taxi and app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, taxi.id)
+    local hearthEstimate = canReturn and returnLabel == "Use Hearthstone" and app.Timing.hearthEstimate(state, snapshot, home)
+    local flightSeconds = travelSeconds(flightEstimate, taxi and Routes.distance(taxi.point, step.point))
+    local hearthSeconds = travelSeconds(hearthEstimate, atHomeGoal)
+    local clearlyFasterFlight = hearthSeconds and flightSeconds and flightSeconds < hearthEstimate.minimum
+    local preferFreeReturn = cap and hearthSeconds and hearthSeconds <= cap and not clearlyFasterFlight
     local edges = {}
-    local estimate, flightSeconds
-    if taxi then
-        estimate = app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, taxi.id)
-        if prefs.sessionSeconds and estimate and estimate.count >= 2
-            and Routes.distance(taxi.point, step.point) <= Routes.arrivalRange then
-            flightSeconds = estimate.maximum
-        end
+    if taxi and not preferFreeReturn then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare,
-            seconds = flightSeconds }
+            seconds = (cap or clearlyFasterFlight) and flightSeconds or nil }
     end
-    if returnLabel and atHomeGoal and position then
-        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0 }
+    if canReturn then
+        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0,
+            seconds = (cap or clearlyFasterFlight) and hearthSeconds or nil }
     end
     local mage = app.Pack.mageTeleports
     local rune = app.Professions.resource(mage.reagent)
@@ -188,7 +213,7 @@ function Routes.guidance(state, plan, snapshot, home)
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "teleport", fare = 0 }
     end
     local route = Routes.find(edges, "here", "goal", {
-        cash = cash, saveHearth = prefs.saveHearth, seconds = prefs.sessionSeconds,
+        cash = cash, saveHearth = prefs.saveHearth, seconds = cap,
     })
     if route and route.edges[1].mode == "hearth" then
         step.label, step.destination = returnLabel, home.bind
@@ -201,7 +226,11 @@ function Routes.guidance(state, plan, snapshot, home)
     elseif route and taxi then
         step.label, step.destination = "Take flight", taxi.name
         step.reason = "This flight is offered here and fits the remaining fare allowance."
-        if not estimate then step.reason = step.reason .. " Travel time is unknown." end
+        if clearlyFasterFlight then
+            step.reason = step.reason .. " Your matching flights took less time than your Hearthstone trips."
+        elseif not flightEstimate then
+            step.reason = step.reason .. " Travel time is unknown."
+        end
         budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
     else
         local transport = transportOption(position, step.point, E.value(snapshot, "faction"))
@@ -213,23 +242,12 @@ function Routes.guidance(state, plan, snapshot, home)
             flightVerification(step, position, snapshot)
         end
     end
-    if estimate then
-        local count, minimum, maximum = estimate.count, estimate.minimum, estimate.maximum
-        if count == 1 then
-            step.reason = step.reason .. "\nYour last matching flight took about " .. maximum .. " seconds."
-        else
-            local duration = minimum == maximum and tostring(maximum) or (minimum .. "–" .. maximum)
-            step.reason = step.reason .. "\nYour " .. count .. " recent matching flights took "
-                .. duration .. " seconds from selection to landing."
-        end
-        step.reason = step.reason .. " Travel conditions can change. Time beyond the landing is unknown."
-        if prefs.sessionSeconds and not flightSeconds then
-            step.reason = step.reason .. " The observations do not establish travel time to the current destination."
-        elseif prefs.sessionSeconds and flightSeconds > prefs.sessionSeconds then
-            step.reason = step.reason .. " The high end exceeds your time limit."
-        end
+    if flightEstimate or hearthEstimate then
+        step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
+            .. timingDetails(hearthEstimate, hearthSeconds, cap, "Hearthstone trip", "Hearthstone trips")
+            .. "\nTravel conditions can change. Time beyond the landing is unknown."
     end
-    if position and atHomeGoal and not returnLabel and not prefs.saveHearth and not prefs.sessionSeconds
+    if position and atHomeGoal and not returnLabel and not prefs.saveHearth and not cap
         and hearth and hearth.recheckAt then
         plan.hearthRecheckAt = hearth.recheckAt
         step.reason = step.reason .. "\n\nYour Hearthstone is on cooldown. The game must confirm when it can be used."

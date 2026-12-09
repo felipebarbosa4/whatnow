@@ -221,10 +221,17 @@ local function hearthSnapshot(clock)
         if E.finite(ends) then
             result.remaining = math.max(0, ends - clock)
             result.ready = result.remaining == 0 and usable == true
-            if result.remaining > 0 then result.recheckAt = ends end
+            if result.remaining > 0 and start <= clock then
+                result.recheckAt, result.startedAt = ends, start
+            end
         end
     end
     return result
+end
+
+function Forever.hearthSpell()
+    local _, id = read(C_Item and C_Item.GetItemSpell, app.Pack.hearthstoneItem)
+    if E.integer(id) and id > 0 then return id end
 end
 
 local function guaranteedRewards(id)
@@ -566,7 +573,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
 
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
-    if context.taxi or context.flightTiming then
+    if context.taxi or context.flightTiming or context.hearthTiming or context.hearthHistory then
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end
     end

@@ -1725,8 +1725,132 @@ do
     GetServerTime = function() return secret end
     land(76, corridor.toMap, 0.65)
     assert(#WhatNowCharacter.flightSamples == 2)
-    GetTime, GetServerTime, C_GameRules.GetActiveGameMode = originalClock, originalServer, originalMode
     print("PASS taxi timing excludes diverted, unpaid, interrupted and restricted observations")
+
+    local originalBind, itemSpell, hearthCooldown = GetBindLocation, C_Item.GetItemSpell, C_Item.GetItemCooldown
+    local bindName, cooldownStart, spell = "Synthetic confirmed inn", nil, 900700
+    GetBindLocation = function() return bindName end
+    GetServerTime = function() return epoch + clock end
+    C_Item.GetItemSpell = function(item)
+        if item == 6948 then return "Synthetic hearth spell", spell end
+    end
+    C_Item.GetItemCooldown = function()
+        if cooldownStart and clock < cooldownStart + 3600 then return cooldownStart, 3600, true end
+        return 0, 0, true
+    end
+    event("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("bind")
+    SlashCmdList.WHATNOW("session auto")
+    local function hearthOrigin()
+        clock = clock + 3700
+        playerMap, playerX = corridor.fromMap, 0.4
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Use Hearthstone")
+    end
+    local function hearthStarted(id, spellID)
+        event("UNIT_SPELLCAST_START", "player", id, spellID)
+        clock = clock + 10
+    end
+    local function hearthSucceeded(id, spellID)
+        cooldownStart = clock
+        event("UNIT_SPELLCAST_SUCCEEDED", "player", id, spellID)
+    end
+    local function hearthLanded(totalSeconds, destinationMap, reload)
+        event("PLAYER_LEAVING_WORLD")
+        clock = clock + totalSeconds - 10
+        playerMap, playerX = destinationMap, 0.65
+        event("PLAYER_ENTERING_WORLD", false, reload == true)
+    end
+    hearthOrigin()
+    hearthStarted("interrupted hearth", spell)
+    event("UNIT_SPELLCAST_INTERRUPTED", "player", "interrupted hearth", spell)
+    hearthLanded(45, corridor.toMap)
+    assert(not WhatNowCharacter.hearthSamples)
+    hearthOrigin()
+    hearthStarted("other spell", spell + 1)
+    hearthSucceeded("other spell", spell + 1)
+    hearthLanded(38, corridor.toMap)
+    assert(not WhatNowCharacter.hearthSamples)
+    hearthOrigin()
+    hearthStarted("wrong map", spell)
+    hearthSucceeded("wrong map", spell)
+    hearthLanded(35, 90006)
+    playerMap = corridor.toMap
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(not WhatNowCharacter.hearthSamples)
+    hearthOrigin()
+    hearthStarted("cast reloaded", spell)
+    hearthSucceeded("cast reloaded", spell)
+    hearthLanded(39, corridor.toMap, true)
+    assert(not WhatNowCharacter.hearthSamples)
+    hearthOrigin()
+    hearthStarted("other bind", spell)
+    hearthSucceeded("other bind", spell)
+    bindName = "Different synthetic inn"
+    hearthLanded(35, corridor.toMap)
+    assert(not WhatNowCharacter.hearthSamples)
+    bindName = "Synthetic confirmed inn"
+    event("ZONE_CHANGED_NEW_AREA")
+    hearthOrigin()
+    hearthStarted("first usable observation", spell)
+    hearthSucceeded("first usable observation", spell)
+    hearthLanded(94, corridor.toMap)
+    local firstHearth = WhatNowCharacter.hearthSamples[1]
+    assert(firstHearth.seconds == 94 and firstHearth.spell == spell and not firstHearth.id and not firstHearth.startedAt)
+    hearthOrigin()
+    hearthStarted("second usable observation", spell)
+    hearthSucceeded("second usable observation", spell)
+    hearthLanded(102, corridor.toMap)
+    assert(#WhatNowCharacter.hearthSamples == 2 and not WhatNowCharacter.progress[WhatNowCharacter.accepted[900111].key])
+    print("PASS matched Hearthstone cast, verified landing and rejection of interrupted or wrong-scope travel")
+
+    hearthOrigin()
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("72–84 seconds") and detailHas("94–102 seconds") and detailHas("took less time"))
+    SlashCmdList.WHATNOW("")
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("session 2")
+    assert(hud() == "Take flight")
+    SlashCmdList.WHATNOW("reserve " .. cash)
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() == "Check route")
+    SlashCmdList.WHATNOW("reserve 0")
+    assert(hud() == "Take flight")
+    SlashCmdList.WHATNOW("hearth auto")
+    event("TAXIMAP_CLOSED")
+    assert(hud() == "Use Hearthstone")
+    hearthStarted("overlapping usable observation", spell)
+    hearthSucceeded("overlapping usable observation", spell)
+    hearthLanded(80, corridor.toMap)
+    assert(#WhatNowCharacter.hearthSamples == 3)
+    hearthOrigin()
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+        "Overlapping timing ranges preserve the free option")
+    event("TAXIMAP_CLOSED")
+    quests[1].x = 0.86
+    event("QUEST_POI_UPDATE")
+    assert(hud() ~= "Use Hearthstone", "A time estimate cannot cover an unmeasured approach to the objective")
+    quests[1].x = 0.65
+    playerMap = 90006
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Use Hearthstone", "A timing from another origin must stay out of the time decision")
+    playerMap = corridor.fromMap
+    mode = 124
+    event("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Use Hearthstone")
+    mode = 123
+    epoch = epoch + 7 * 86400
+    event("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Use Hearthstone")
+
+    GetBindLocation, C_Item.GetItemSpell, C_Item.GetItemCooldown = originalBind, itemSpell, hearthCooldown
+    GetTime, GetServerTime, C_GameRules.GetActiveGameMode = originalClock, originalServer, originalMode
+    print("PASS measured alternatives, overlapping timings, fare protection and a capped bind return")
 end
 
 do

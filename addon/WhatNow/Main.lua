@@ -3,7 +3,11 @@ local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
 local context = {}
 local observedSelection, home, bindEvent = false, nil, false
-local mageCastEvents = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true }
+-- These three events can also change the active Mage teleport cue.
+local castEvents = {
+    UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true,
+    UNIT_SPELLCAST_FAILED = false, UNIT_SPELLCAST_FAILED_QUIET = false, UNIT_SPELLCAST_SUCCEEDED = false,
+}
 local function within(value, low, high)
     return app.Evidence.integer(value) and value >= low and value <= high
 end
@@ -196,6 +200,7 @@ refresh = function()
     if not inWorld then return end
     scheduled = false
     revision = revision + 1
+    context.hearthHistory = state and state.hearthSamples and home ~= nil
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
     local candidates, linenReview = {}, nil
     if state then
@@ -216,6 +221,7 @@ refresh = function()
         app.Budget.observe(state.flight, E.value(snapshot, "flying"), position,
             E.value(snapshot, "cash"), observedSelection)
         app.Timing.observeFlight(state, context, snapshot)
+        app.Timing.observeHearth(state, context, snapshot, home)
         if not (state.flight and state.flight.pending) then observedSelection = false end
         if context.farm and ((position and position.map ~= context.farm.map)
             or E.value(snapshot, "flying") == true) then
@@ -302,7 +308,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             pcall(events.RegisterEvent, events, name)
         end
         if state then
-            for name in pairs(mageCastEvents) do pcall(events.RegisterEvent, events, name) end
+            for name in pairs(castEvents) do pcall(events.RegisterEvent, events, name) end
             for name in pairs(app.Auction.events) do pcall(events.RegisterEvent, events, name) end
             for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
             app.Forever.observeTaxiSelection(function(slot)
@@ -317,6 +323,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             end)
         end
     elseif event == "PLAYER_ENTERING_WORLD" and view then
+        local reload = ...
+        if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then context.hearthTiming = nil end
         inWorld = true
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
@@ -324,7 +332,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         scheduled = false
         watchHearthstone(nil)
         context.auction, context.mail = nil, nil
-        context = {}
+        context = { hearthTiming = context.hearthTiming }
     elseif state then
         local id = app.Forever.eventQuestID(value)
         if id and event == "QUEST_ACCEPTED" then
@@ -356,7 +364,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TAXIMAP_CLOSED" then
             context.taxi = false
         elseif event == "PLAYER_DEAD" then
-            context.flightTiming = nil
+            context.flightTiming, context.hearthTiming = nil, nil
             if context.farm then context.farm.interrupted = true end
         elseif event == "HEARTHSTONE_BOUND" then
             bindEvent = true
@@ -376,9 +384,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRAIT_CONFIG_UPDATED" then
             local config = context.groupLoadout and context.groupLoadout.config
             if not id or not config or config == id then context.groupQuest = nil end
-        elseif mageCastEvents[event] then
-            if not snapshot or app.Forever.plain(value) ~= "player"
-                or app.Evidence.value(snapshot, "class") ~= app.Pack.mageTeleports.class then return end
+        elseif castEvents[event] ~= nil then
+            if not snapshot or app.Forever.plain(value) ~= "player" then return end
+            local castID, spell = ...
+            local tracked = app.Timing.hearthCast(context, snapshot, home, event,
+                app.Forever.plain(castID), app.Forever.plain(spell))
+            if not tracked and (not castEvents[event]
+                or app.Evidence.value(snapshot, "class") ~= app.Pack.mageTeleports.class) then return end
         elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" then
             local class = snapshot and app.Evidence.value(snapshot, "class")
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.mageTeleports.class then return end
