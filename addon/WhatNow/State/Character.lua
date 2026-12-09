@@ -37,8 +37,14 @@ function State.accept(state, questID)
     return previous
 end
 
-function State.syncQuest(state, questID)
-    return state.accepted[questID] or State.accept(state, questID)
+function State.syncQuest(state, questID, weeklyWindow)
+    local entry = state.accepted[questID] or State.accept(state, questID)
+    if weeklyWindow and entry.weeklyWindow and weeklyWindow > entry.weeklyWindow then
+        entry.removed = true
+        entry = State.accept(state, questID)
+    end
+    if weeklyWindow and not entry.weeklyWindow then entry.weeklyWindow = weeklyWindow end
+    return entry
 end
 
 function State.removeQuest(state, questID)
@@ -67,6 +73,7 @@ function State.undo(state)
     local entry = key and state.progress[key]
     if entry then
         entry.manual = nil
+        entry.manualPhase = nil
         if not entry.client then state.progress[key] = nil end
     end
     state.lastManual = nil

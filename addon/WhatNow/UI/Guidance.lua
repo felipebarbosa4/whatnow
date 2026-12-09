@@ -6,7 +6,7 @@ function Guidance.model(plan)
     local step = plan.current or plan.status
     return {
         label = step.label,
-        destination = step.destination,
+        destination = step.direction and (step.direction .. "  " .. step.destination) or step.destination,
     }
 end
 
@@ -122,10 +122,14 @@ function Guidance.create(dispatch, prefs)
         if settings then
             body:SetText(
                 "Auto plans from readable game evidence. Shift-drag to move the cue.\n\n"
-                .. "/whatnow goal auto|quests\n"
+                .. "/whatnow goal auto|quests|dungeons\n"
                 .. "/whatnow owner auto|whatnow|other\n"
                 .. "/whatnow scale 0.8–1.6\n"
                 .. "/whatnow resume on|off\n"
+                .. "/whatnow flightbudget copper|auto\n"
+                .. "/whatnow reserve copper\n"
+                .. "/whatnow hearth save|auto\n"
+                .. "/whatnow group ready|solo\n"
                 .. "/whatnow diagnose"
             )
         else

@@ -49,7 +49,7 @@ function Planner.plan(state, snapshot, candidates)
     end
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
-        if not state.later[step.key] and not (saved and (saved.client or saved.manual))
+        if not state.later[step.key] and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
             eligible[#eligible + 1] = step
         end

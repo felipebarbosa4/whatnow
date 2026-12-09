@@ -18,7 +18,7 @@ Conflicts are resolved per field and applicability, not by blindly preferring wh
 
 | Source | Exact URL | Role and limits |
 | --- | --- | --- |
-| Blizzard — WoW: Forever Hotfixes | https://worldofwarcraft.blizzard.com/en-us/news/24315281 | Rolling first-party change article, retrieved as “WoW: Forever Hotfixes — December 7, 2026.” Suitable for change detection and reviewed overrides; not a complete machine-readable quest feed. |
+| Blizzard — WoW: Forever Hotfixes | https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026 | Full article retrieved on December 8. The professions entry changes Craftsman's Writs to one-time completions. The earlier daily classification remains historical evidence in the catalog. |
 | Blizzard developer forum — community API observations | https://us.forums.blizzard.com/en/blizzard/t/wow-forever-api-what-works-so-far-plus-a-ts-client/60334 | A developer's report hosted on Blizzard's forum. The author explicitly describes the Forever web API as undocumented. This is not a Blizzard support announcement. |
 
 An important current example: the hotfix article identifies the repeatable **Encrypted Twilight Texts** reputation turn-in as intentionally unavailable and separately discusses **Still Believing**. Classic reputation loops must therefore not be imported as confirmed Forever activities merely because their names or item IDs match.
@@ -72,7 +72,7 @@ These are the publishers' own pages, not Blizzard-owned sources. Use links and i
 
 | Reference | Exact URL | What it can inform |
 | --- | --- | --- |
-| Wowhead — Craftsman's Writs | https://www.wowhead.com/forever/guide/professions/craftsmans-writs-overview-recipes-rewards | Candidate daily writ activities, faction reputation and delivery research. Guide identifies itself as Forever, patch 1.60.1, updated November 26. Missing delivery data and comments remain unconfirmed. |
+| Wowhead — Craftsman's Writs | https://www.wowhead.com/forever/guide/professions/craftsmans-writs-overview-recipes-rewards | Historical November 26 Forever guide for faction reputation and delivery research. Use the December 8 Blizzard override for recurrence. Individual eligibility still requires current evidence. |
 | Wowhead — Tarnished Undermine Reals | https://www.wowhead.com/forever/guide/currency/tarnished-undermine-real-overview | Eligible dungeon-boss currency research and vendor rewards. Forever guide updated November 26. Do not import the similarly named Season of Discovery guide. |
 | Wowhead — weekly max-level gold quest variants | https://www.wowhead.com/forever/news/same-weekly-max-level-gold-quest-as-last-week-in-wow-forever-384030 | Reports four observed `In Demand` variants and shows that a variant can repeat. It does not establish a predictable rotation or the active quest for the user's region today. |
 | Mobalytics — What to Do at Level 60 | https://mobalytics.gg/wow-forever/guides/what-to-do-at-level-60 | Broad goals: character setup, professions, gear, dungeons, attunement, reputation, PvP and gold. Updated November 30. Suggested priorities are editorial, character-dependent and optional. |
