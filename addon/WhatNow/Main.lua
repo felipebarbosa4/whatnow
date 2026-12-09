@@ -214,7 +214,14 @@ end
 schedule = function()
     if scheduled or not inWorld then return end
     scheduled = true
-    if C_Timer and C_Timer.After then C_Timer.After(0, refresh) else refresh() end
+    if C_Timer and C_Timer.After then
+        local queuedRevision = revision
+        C_Timer.After(0, function()
+            if scheduled and revision == queuedRevision then refresh() end
+        end)
+    else
+        refresh()
+    end
 end
 
 local events = CreateFrame("Frame")
