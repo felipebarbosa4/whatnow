@@ -227,6 +227,32 @@ local function carriedLink(id, wanted)
     return found
 end
 
+local function currentBagDrop(drop, snapshot)
+    local position = E.value(snapshot, "position")
+    local level = E.value(snapshot, "level")
+    return position and position.map == drop.map and E.integer(level) and level >= drop.level
+        and read(UnitName, "target") == drop.creature and read(UnitLevel, "target") == drop.level
+        and read(UnitIsPlayer, "target") == false and read(UnitIsVisible, "target") == true
+        and read(UnitIsDeadOrGhost, "target") == false and read(UnitCanAttack, "player", "target") == true
+        and read(UnitIsTapDenied, "target") == false
+end
+
+local function captureBagAcquisitions(snapshot)
+    if not E.integer(snapshot.smallestBag) then return end
+    local options = {}
+    for _, bag in ipairs(app.Pack.bagOptions) do
+        if bag.drop and bag.slots > snapshot.smallestBag then
+            local count = bagCount(bag.item)
+            if E.integer(count) and count > 0 and carriedLink(bag.item) then
+                options[bag.item] = "carried"
+            elseif count == 0 and currentBagDrop(bag.drop, snapshot) then
+                options[bag.item] = "target"
+            end
+        end
+    end
+    snapshot.bagAcquisitions = options
+end
+
 local function equipmentSlot(api, native)
     local observed = { label = native.label }
     local index = read(GetInventorySlotInfo, native.key)
@@ -408,6 +434,7 @@ function Character.capture(snapshot, state, context)
     end
     if snapshot.linenMarket then snapshot.materialRecipes = context.materialRecipes end
     if context.merchant and prefs.goal == "gear" then snapshot.vendor = merchantBags() end
+    if prefs.goal == "gear" then captureBagAcquisitions(snapshot) end
     if prefs.compareItem and prefs.goal == "gear" then
         snapshot.gearComparison = carriedComparison(prefs.compareItem, prefs.compareRef, snapshot)
     elseif not prefs.goal or prefs.goal == "gear" then

@@ -176,6 +176,19 @@ identities.
 [Quest tooltip API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua#L751) ·
 [Item tooltip data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua#L7)
 
+Gear focus can offer the 10-slot Large Rucksack when it would improve a
+general-purpose bag slot and the player has targeted the living, attackable
+Foe Reaper 4000 in Westfall. The client must report that the target's tap is
+available, and the character must be level 20 or higher. This level floor is a planning
+policy. The gear recommendation uses a current vendor offer inside the
+player's budget, a supported learned craft or an attainable quest reward
+ahead of the drop. Drop probability, respawn time, location and combat costs
+remain unknown. A matching item link in an ordinary carried bag can prompt a
+bag upgrade review. Current bag capacity controls the following recommendation.
+[Westfall creature observations](https://foreverdb.net/rare/573) ·
+[Forever loot and capacity](https://foreverdb.net/item/933-large-rucksack) ·
+[Build-pinned unit APIs](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua)
+
 Both faction Shipping Label quests and both versions of You're Hired! are
 covered. The Alliance Special Deliveries quest uses observed writ counts and
 current turn-in readiness, including when the client credits earlier work.
@@ -213,7 +226,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.17`, game interface 16001, data pack `forever-71346.14`.
+Package `0.1.0-alpha.18`, game interface 16001, data pack `forever-71346.15`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -235,11 +248,12 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
+| Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |
 | Authoring catalog | WN-C10, WN-S07 | Full Blizzard source review for the writ override, retired earlier rule, 26 schema/evidence regressions and zero runtime rows |
-| Installed client | Build identity and verified AddOns target | Native HUD behavior, class/role matrix, player-controlled full travel corridor, live recipe and auction behavior and performance timings still require an authenticated run |
+| Installed client | Build identity and verified AddOns target | Native HUD behavior, class/role matrix, player-controlled travel, current loot and bag acquisition, recipe and auction behavior and performance timings require an authenticated run |
 
 These entries identify the parts exercised by each check. A case with an
 additional live-client, performance or wider content requirement remains open.

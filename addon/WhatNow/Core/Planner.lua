@@ -112,7 +112,11 @@ function Planner.plan(state, snapshot, candidates, previous)
         end
     end
     if not plan.current then
-        plan.status = status("Check quest log", "No covered step with current evidence. You can review your quest log.")
+        if preference == "gear" then
+            plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
+        else
+            plan.status = status("Check quest log", "No covered step with current evidence. You can review your quest log.")
+        end
     end
     return plan
 end

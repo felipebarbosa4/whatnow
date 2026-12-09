@@ -173,6 +173,23 @@ local function comparison(state, snapshot)
     }
 end
 
+local function dropBag(bag, observation, smallest)
+    local step = { goal = "gear", title = bag.name }
+    if observation == "carried" then
+        step.key, step.label, step.priority = "bag-upgrade:" .. bag.item, "Review bag upgrade", 3
+        step.reason = bag.name .. " in your bags has " .. bag.slots .. " slots. Your smallest general bag slot holds "
+            .. smallest .. ". Choose where to equip it."
+        step.evidence = "Verified item and current bags"
+    else
+        step.key, step.label, step.priority = "bag-drop:" .. bag.item, "Check bag drop", 0
+        step.destination, step.fallback = bag.drop.creature, true
+        step.reason = "Your current target can drop the " .. bag.slots .. "-slot " .. bag.name
+            .. ". Drop chance and encounter time are unknown."
+        step.evidence = "Recorded Forever drop and current target"
+    end
+    return step
+end
+
 function Gear.candidates(state, snapshot, candidates)
     if state.prefs.goal ~= "gear" then return end
     if state.prefs.compareItem then candidates[#candidates + 1] = comparison(state, snapshot) end
@@ -183,15 +200,18 @@ function Gear.candidates(state, snapshot, candidates)
     for _, bag in ipairs(app.Pack.bagOptions) do
         if bag.slots > snapshot.smallestBag then
             local offer = snapshot.vendor and snapshot.vendor[bag.item]
+            local acquisition = (snapshot.bagAcquisitions or {})[bag.item]
             if bag.vendor and offer and E.integer(cash) and offer.price + protected + reserve <= cash then
                 local cap = state.prefs.gearBudget
-                local affordable = E.integer(cap) and offer.price <= cap
+                local withinCap = E.integer(cap) and offer.price <= cap
+                local overCap = E.integer(cap) and offer.price > cap
                 candidates[#candidates + 1] = {
                     key = "vendor:" .. bag.item, goal = "gear", title = bag.name,
-                    label = affordable and "Buy larger bag" or "Compare vendor bag",
-                    costs = affordable and { cash = offer.price } or nil, priority = 2,
+                    label = withinCap and "Buy larger bag" or "Compare vendor bag",
+                    costs = withinCap and { cash = offer.price } or nil, priority = overCap and -1 or 2,
                     reason = bag.slots .. " slots for " .. offer.price .. " copper at the open vendor. "
-                        .. (affordable and "This fits your selected gear budget."
+                        .. (withinCap and "This fits your selected gear budget."
+                            or overCap and "This exceeds your selected gear budget."
                             or "Set a gear budget to consider a purchase."),
                     evidence = "Current merchant offer and bag capacity",
                 }
@@ -203,6 +223,8 @@ function Gear.candidates(state, snapshot, candidates)
                         .. " slots. Select the recipe goal to check and reserve its materials.",
                     evidence = "Current recipe and bag capacity",
                 }
+            elseif acquisition then
+                candidates[#candidates + 1] = dropBag(bag, acquisition, snapshot.smallestBag)
             end
         end
     end
