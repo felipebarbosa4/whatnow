@@ -51,8 +51,11 @@ you have space. After you accept, WhatNow follows the observed quest in
 your journal.
 
 Hover over an objective icon to see the item's game tooltip or the quest's
-name. Click a covered attunement icon, choose **Attunements** in details, or
-type `/whatnow attune` to see the Upper Spire key, Crescent Key and your
+name. If the game lists an item in the tracker for the current ordinary quest,
+the cue can show that exact item while you travel or work on the quest.
+Click an ordinary objective icon to open Details. For a covered attunement,
+click its icon, choose **Attunements** in details, or type `/whatnow attune`
+to see the Upper Spire key, Crescent Key and your
 faction's Onyxia and Scholomance chains. Hover over a step icon for its status and covered
 locations. For steps with verified materials or a starter item, hover those
 icons for the item tooltip. Counts compare the current carried quantity
@@ -295,7 +298,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.73.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.74.zip
 python3 tests/run_addon.py
 ```
 

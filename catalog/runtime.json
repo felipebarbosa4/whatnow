@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.39",
-  "predecessor": "forever-71346.38",
+  "revision": "forever-71346.40",
+  "predecessor": "forever-71346.39",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -532,6 +532,7 @@
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "nearby ordinary quest start markers for a confirmed empty log and current native offer guidance through acceptance",
+    "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
     "both-faction Scholomance Skeleton Key paths with counted quest inputs and native coin requirement checks",
     "Crescent Key route from Dire Maul East with matching party-map and creature evidence, and current carried key status",
@@ -946,7 +947,7 @@
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 quest identity, character and repeatability queries, current-map pins, quest tags, native objective counters and turn-in readiness",
+      "scope": "Forever 71346 quest identity and journal index matching, character and repeatability queries, current-map pins, quest tags, native objective counters and turn-in readiness",
       "reuse": "Interface facts only. No game UI code redistributed."
     },
     {
@@ -960,6 +961,18 @@
       "reviewed": "2026-12-09",
       "scope": "Build-pinned shared quest detail lifecycle, delayed native Accept control and conditional PvP confirmation",
       "reuse": "UI lifecycle and interface facts only. No game UI text or code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerShared.lua#L88",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 current quest tracker item link, icon and journal index association",
+      "reuse": "Interface facts only. No game UI code or item records redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua#L366",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 tracker item visibility for ongoing and completed quests",
+      "reuse": "Interface behavior only. No game UI code redistributed."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua",

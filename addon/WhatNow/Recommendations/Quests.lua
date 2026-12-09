@@ -306,6 +306,12 @@ local function candidate(quest, occurrence, snapshot, state)
     if requiredItem and not conflict then
         step.item, step.itemName, step.itemLink = requiredItem, requiredName, nil
     end
+    local trackerItem = quest.trackerItem
+    if trackerItem and not step.item and not conflict
+        and (phase == "objectives" or phase == "completeObjectives" or phase == "turnIn") then
+        step.item, step.itemLink, step.itemTexture = trackerItem.id, trackerItem.link, trackerItem.texture
+        step.reason = step.reason .. " The quest tracker shows this item for the current quest."
+    end
     if entry and Quests.applies(entry.chain, snapshot) then attunementTarget(step, entry.chain) end
     return step
 end

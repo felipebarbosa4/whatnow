@@ -12,6 +12,8 @@ The destination identifies where to go. Its proper name is a separate field, so 
 
 When the objective identifies a specific item or quest, the cue includes one 36 UI pixel icon inside the same HUD. It scales with the HUD. Prefer the native item icon and exact observed item link when available. Use the quest icon for general quest work and the turn-in icon for a ready hand-in. When the item art is unavailable, use readable item text in the tooltip with a fallback icon. Keep the cue's text to its destination and short action. Open details to see **Next**, reasons or settings.
 
+A confirmed item in the native tracker can supply the current quest's icon during travel and objectives. An observed flag can keep it visible when objectives are complete. An authored objective item or selected gear reward takes priority when it supplies the cue's item. Clicking a normal objective icon opens details.
+
 At a verified arrival, replace the travel cue with the relevant action cue. Reaching an NPC is not proof of training, purchase, quest turn-in or reward receipt. Advance automatically only after appropriate completion evidence. A manual **Mark done** action is available on demand when supported observation cannot establish completion; it records manual provenance and supports undo.
 
 Status replaces the current phrase instead of adding another explanation line: **Paused**, **Needs check**, **Route unavailable** or **Other guide active**. A pending or blocked state must not retain a misleading executable arrow. Icons and words carry meaning as well as color. Time, distance, quantities and a detected key binding are optional additions, off by default, and require appropriate current evidence. A timer reaching zero does not itself prove an action is usable.
