@@ -5011,6 +5011,137 @@ do
 end
 
 do
+    local questLog, gossipInfo, gossipFrame, timer = C_QuestLog, C_GossipInfo, GossipFrame, C_Timer
+    local getFaction, getLevel, getItemCount = UnitFactionGroup, UnitLevel, C_Item.GetItemCount
+    local getMap, getPosition = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition
+    local getWidth, oldCash = UIParent.GetWidth, cash
+    local faction, offer, history, carried, feeQuest, fee
+    C_Timer = nil
+    C_QuestLog = setmetatable({}, { __index = questLog })
+    C_QuestLog.IsAccountQuest = function() return false end
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) return history[id] end
+    C_QuestLog.GetRequiredMoney = function(id) if id == feeQuest then return fee end return 0 end
+    C_GossipInfo = { GetAvailableQuests = function()
+        return offer and {{ questID = offer, title = "Synthetic key offer" }} or {}
+    end }
+    GossipFrame = { IsVisible = function() return true end }
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return 60 end
+    C_Item.GetItemCount = function(id) return carried[id] or 0 end
+    C_Map.GetBestMapForUnit = function() return 90001 end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end
+    UIParent.GetWidth = function() return 320 end
+
+    for _, path in ipairs({
+        { "Alliance", "scholomance-alliance", 5092, 5097, 5533, 5537, 5538, 5801, 5803, 5505 },
+        { "Horde", "scholomance-horde", 5096, 5098, 838, 964, 5514, 5802, 5804, 5511 },
+    }) do
+        local track, starter, towers, introduction, fragments, payment, forge, scarab, final
+        faction, track, starter, towers, introduction, fragments, payment, forge, scarab, final = unpack(path)
+        history, carried, cash, feeQuest, fee = {}, { [14619] = 14 }, 150000, payment, 150000
+        for index = 3, #path do history[path[index]] = false end
+        quests, WhatNowCharacter, offer = {}, nil, starter
+        local event = boot()
+        event("GOSSIP_SHOW")
+        assert(hud() == "Accept quest" and not detailsShown(), "A current faction key starter should be offered")
+        local objective = assert(namedFrame("WhatNowObjectiveIcon"))
+        assert(objective.target.item == 13704 and objective.target.attunement == track)
+        objective.scripts.OnClick(objective)
+        local panel = assert(namedFrame("WhatNowAttunements"))
+        assert(panel:IsShown())
+        local selectedTab, otherTab
+        for _, object in ipairs(frames) do
+            if object.track == track then selectedTab = object end
+            if object.track == "onyxia-" .. faction:lower() then otherTab = object end
+            if object.track and object.track:match("^scholomance%-") then assert(object.track == track) end
+        end
+        assert(selectedTab.points.TOPLEFT[2] < otherTab.points.TOPLEFT[2], "The third tab should wrap in a narrow panel")
+
+        local function accept(id, ready)
+            quests, offer = {{ id = id, title = "Synthetic key quest " .. id, map = 90001, ready = ready }}, nil
+            event("QUEST_ACCEPTED", id)
+            return WhatNowCharacter.accepted[id].key
+        end
+        local function turnIn(id, nextOffer)
+            quests, history[id], offer = {}, true, nextOffer
+            event("QUEST_TURNED_IN", id)
+        end
+        local function material(id)
+            for _, row in ipairs(frames) do
+                if row.title and row.title.text == quests[1].title and row:IsShown() then
+                    for _, control in ipairs(row.materials) do
+                        if control.icon.target and control.icon.target.item == id then return control end
+                    end
+                end
+            end
+        end
+
+        history[starter], history[towers], history[introduction] = true, true, true
+        local fragmentKey = accept(fragments, false)
+        assert(hud() == "Do quest objectives" and objective.target.item == 14619)
+        assert(material(14619).quantity.text == "14/15")
+        carried[14619] = 15
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[fragmentKey])
+        quests[1].ready = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest")
+        turnIn(fragments, payment)
+        assert(WhatNowCharacter.progress[fragmentKey].client)
+
+        carried[14628] = 1
+        WhatNowCharacter.prefs.cashReserve = 50
+        accept(payment, true)
+        assert(hud() == "Check quest cost")
+        cash, fee = 150050, secret
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest cost")
+        fee = 150000
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest")
+        turnIn(payment, forge)
+
+        carried[14644], carried[12359] = 1, 1
+        local forgeKey = accept(forge, false)
+        assert(hud() == "Check quest supplies" and objective.target.item == 12359)
+        assert(material(12359).quantity.text == "1/2")
+        carried[12359] = secret
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check quest supplies" and objective.target.item == 13704 and material(12359).quantity.text == "?/2")
+        carried[12359] = 2
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Do quest objectives" and objective.target.item == 14645)
+        event = boot()
+        objective = assert(namedFrame("WhatNowObjectiveIcon"))
+        assert(hud() == "Do quest objectives" and objective.target.item == 14645 and not detailsShown())
+        assert(WhatNowCharacter.progress[fragmentKey].client and not WhatNowCharacter.progress[forgeKey])
+        carried[14644], carried[12359], carried[14645], quests[1].ready = 0, 0, 1, true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest")
+        turnIn(forge, scarab)
+        local scarabKey = accept(scarab, false)
+        assert(hud() == "Prepare group" and objective.target.item == 14610)
+        carried[14610], quests[1].ready = 1, true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[scarabKey])
+        turnIn(scarab, final)
+        local finalKey = accept(final, true)
+        assert(hud() == "Turn in quest")
+        turnIn(final)
+        local goal = "quest-chain:" .. track
+        assert(WhatNowCharacter.progress[finalKey].client and not WhatNowCharacter.progress[goal])
+        carried[13704] = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(WhatNowCharacter.progress[goal].client)
+    end
+    C_QuestLog, C_GossipInfo, GossipFrame, C_Timer = questLog, gossipInfo, gossipFrame, timer
+    UnitFactionGroup, UnitLevel, C_Item.GetItemCount = getFaction, getLevel, getItemCount
+    C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition = getMap, getPosition
+    UIParent.GetWidth, cash = getWidth, oldCash
+    print("PASS both Scholomance paths, counted materials, confirmed fee, responsive track selection and separate key receipt")
+end
+
+do
     quests, WhatNowCharacter, cash = {}, nil, 100
     local now, timers = 500, {}
     local function advance(seconds)

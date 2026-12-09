@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.35",
-  "predecessor": "forever-71346.34",
+  "revision": "forever-71346.36",
+  "predecessor": "forever-71346.35",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -128,12 +128,14 @@
       "stages": [
         {"quests": [{"id": 4742, "source": "https://db.icy-veins.com/wow-forever/quests/4742",
           "pickup": "Lower Blackrock Spire", "objectives": "Lower Blackrock Spire", "handIn": "Lower Blackrock Spire",
-          "group": "dungeon", "handInItems": [12336, 12335, 12337, 12219],
+          "group": "dungeon", "handInItems": [{"id": 12336, "quantity": 1}, {"id": 12335, "quantity": 1},
+            {"id": 12337, "quantity": 1}, {"id": 12219, "quantity": 1}],
           "tip": "Vaelan needs the Unadorned Seal and the three gems from Highlord Omokk, War Master Voone and Overlord Wyrmthalak."}]},
         {"quests": [{"id": 4743, "source": "https://db.icy-veins.com/wow-forever/quests/4743",
           "pickup": "Lower Blackrock Spire", "objectives": "Wyrmbog, Dustwallow", "handIn": "Lower Blackrock Spire",
-          "group": "group", "handInItems": [12324],
-          "objectiveSupplies": {"items": [12323, 12300], "container": 12339, "name": "Vaelan's Gift"},
+          "group": "group", "handInItems": [{"id": 12324, "quantity": 1}],
+          "objectiveSupplies": {"items": [{"id": 12323, "quantity": 1}, {"id": 12300, "quantity": 1}],
+            "container": 12339, "name": "Vaelan's Gift"},
           "tip": "Plan the forge with your group at Emberstrife, then return the forged seal to Vaelan."}]}
       ]
     },
@@ -258,6 +260,64 @@
         {"quests": [{"id": 6601, "pickup": "Emberstrife's Den", "objectives": "Rexxar's patrol", "handIn": "Rexxar's patrol"}]},
         {"quests": [{"id": 6602, "pickup": "Rexxar's patrol", "group": "dungeon", "objectives": "Upper Blackrock Spire", "handIn": "Rexxar's patrol",
           "tip": "After the run, take the blood back to Rexxar to obtain the amulet."}]}
+      ]
+    },
+    {
+      "id": "scholomance-alliance",
+      "title": "Scholomance key",
+      "rewardItem": 13704,
+      "rewardName": "Skeleton Key",
+      "minimumLevel": 50,
+      "factions": ["Alliance"],
+      "requiresPickupEvidence": true,
+      "source": "https://www.wowhead.com/forever/guide/scholomance-dungeon-overview-location-rewards#the-key-to-scholomance-questline",
+      "stages": [
+        {"quests": [{"id": 5092, "pickup": "Chillwind Camp", "objectives": "Sorrow Hill", "handIn": "Chillwind Camp"}]},
+        {"quests": [{"id": 5097, "pickup": "Chillwind Camp", "objectives": "Andorhal", "handIn": "Chillwind Camp",
+          "source": "https://www.wowhead.com/forever/guide/scholomance-dungeon-overview-location-rewards#the-key-to-scholomance-questline",
+          "objectiveSupplies": {"items": [{"id": 12815, "quantity": 1}]}}]},
+        {"quests": [{"id": 5533, "minimumLevel": 55, "pickup": "Chillwind Camp", "handIn": "Chillwind Camp"}]},
+        {"quests": [{"id": 5537, "minimumLevel": 55, "pickup": "Chillwind Camp", "objectives": "Andorhal or Sorrow Hill", "handIn": "Chillwind Camp",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5537", "handInItems": [{"id": 14619, "quantity": 15}]}]},
+        {"quests": [{"id": 5538, "minimumLevel": 55, "pickup": "Chillwind Camp", "handIn": "Gadgetzan",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5538", "handInItems": [{"id": 14628, "quantity": 1}],
+          "tip": "Check the mold's coin cost with Krinkle Goodsteel."}]},
+        {"quests": [{"id": 5801, "minimumLevel": 55, "pickup": "Gadgetzan", "objectives": "Fire Plume Ridge", "handIn": "Chillwind Camp",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5801", "handInItems": [{"id": 14645, "quantity": 1}],
+          "objectiveSupplies": {"items": [{"id": 14644, "quantity": 1}, {"id": 12359, "quantity": 2}]},
+          "tip": "Use the mold near the lava at Fire Plume Ridge with both bars in your bags."}]},
+        {"quests": [{"id": 5803, "minimumLevel": 55, "pickup": "Chillwind Camp", "objectives": "Andorhal", "handIn": "Chillwind Camp",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5803", "group": "group", "handInItems": [{"id": 14610, "quantity": 1}]}]},
+        {"quests": [{"id": 5505, "minimumLevel": 55, "pickup": "Chillwind Camp", "handIn": "Chillwind Camp"}]}
+      ]
+    },
+    {
+      "id": "scholomance-horde",
+      "title": "Scholomance key",
+      "rewardItem": 13704,
+      "rewardName": "Skeleton Key",
+      "minimumLevel": 50,
+      "factions": ["Horde"],
+      "requiresPickupEvidence": true,
+      "source": "https://www.wowhead.com/forever/guide/scholomance-dungeon-overview-location-rewards#the-key-to-scholomance-questline",
+      "stages": [
+        {"quests": [{"id": 5096, "pickup": "The Bulwark", "objectives": "Scarlet Crusade camp", "handIn": "The Bulwark"}]},
+        {"quests": [{"id": 5098, "pickup": "The Bulwark", "objectives": "Andorhal", "handIn": "The Bulwark",
+          "source": "https://www.wowhead.com/forever/guide/scholomance-dungeon-overview-location-rewards#the-key-to-scholomance-questline",
+          "objectiveSupplies": {"items": [{"id": 12815, "quantity": 1}]}}]},
+        {"quests": [{"id": 838, "minimumLevel": 55, "pickup": "The Bulwark", "handIn": "The Bulwark"}]},
+        {"quests": [{"id": 964, "minimumLevel": 55, "pickup": "The Bulwark", "objectives": "Andorhal or Sorrow Hill", "handIn": "The Bulwark",
+          "source": "https://db.icy-veins.com/wow-forever/quests/964", "handInItems": [{"id": 14619, "quantity": 15}]}]},
+        {"quests": [{"id": 5514, "minimumLevel": 55, "pickup": "The Bulwark", "handIn": "Gadgetzan",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5514", "handInItems": [{"id": 14628, "quantity": 1}],
+          "tip": "Check the mold's coin cost with Krinkle Goodsteel."}]},
+        {"quests": [{"id": 5802, "minimumLevel": 55, "pickup": "Gadgetzan", "objectives": "Fire Plume Ridge", "handIn": "The Bulwark",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5802", "handInItems": [{"id": 14645, "quantity": 1}],
+          "objectiveSupplies": {"items": [{"id": 14644, "quantity": 1}, {"id": 12359, "quantity": 2}]},
+          "tip": "Use the mold near the lava at Fire Plume Ridge with both bars in your bags."}]},
+        {"quests": [{"id": 5804, "minimumLevel": 55, "pickup": "The Bulwark", "objectives": "Andorhal", "handIn": "The Bulwark",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5804", "group": "group", "handInItems": [{"id": 14610, "quantity": 1}]}]},
+        {"quests": [{"id": 5511, "minimumLevel": 55, "pickup": "The Bulwark", "handIn": "The Bulwark"}]}
       ]
     }
   ],
@@ -420,6 +480,7 @@
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
+    "both-faction Scholomance Skeleton Key paths with counted quest inputs and native coin requirement checks",
     "first-raid preparation, scheduled opening, and fresh personal saved-instance evidence for the three advertised raids",
     "the three opening raids' announced approach areas, exact current-map entrance pins when readable and the observed Blackmaw Hold approach",
     "In Demand entry preparation for Upper Blackrock Spire, Scholomance and Dire Maul North and West",
@@ -898,6 +959,66 @@
       "reviewed": "2026-12-09",
       "scope": "Official Forever global opening, level, group size, approach areas and weekly resets for the first three raids, and both faction Onyxia progression outlines",
       "reuse": "Factual paraphrases only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/scholomance-dungeon-overview-location-rewards#the-key-to-scholomance-questline",
+      "reviewed": "2026-12-09",
+      "scope": "Alliance and Horde Skeleton Key quest order, starting areas, Beacon Torch and group access on Forever",
+      "reuse": "Factual quest and item references. Source text, maps and artwork are omitted."
+    },
+    {
+      "url": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Client identity cross-check for the sixteen authored Scholomance key quests on Forever 71346",
+      "reuse": "Quest identities only. Source tables and completion flags are omitted."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5537",
+      "reviewed": "2026-12-09",
+      "scope": "Alliance fragment quest level and count of 15",
+      "reuse": "Quest and carried item requirements only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/964",
+      "reviewed": "2026-12-09",
+      "scope": "Horde fragment quest level and count of 15",
+      "reuse": "Quest and carried item requirements only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5538",
+      "reviewed": "2026-12-09",
+      "scope": "Alliance delivery of the imbued fragments and a coin hand-in to Gadgetzan",
+      "reuse": "Quest and item requirements. Current coin amount requires the client."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5514",
+      "reviewed": "2026-12-09",
+      "scope": "Horde delivery of the imbued fragments and a coin hand-in to Gadgetzan",
+      "reuse": "Quest and item requirements. Current coin amount requires the client."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5801",
+      "reviewed": "2026-12-09",
+      "scope": "Alliance mold, two Thorium Bars, forge area and finished quest item",
+      "reuse": "Quest, materials, named area and item identity facts."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5802",
+      "reviewed": "2026-12-09",
+      "scope": "Horde mold, two Thorium Bars, forge area and finished quest item",
+      "reuse": "Quest, materials, named area and item identity facts."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5803",
+      "reviewed": "2026-12-09",
+      "scope": "Alliance return of Araj's Scarab and its Andorhal objective",
+      "reuse": "Quest, item and area facts."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5804",
+      "reviewed": "2026-12-09",
+      "scope": "Horde return of Araj's Scarab and its Andorhal objective",
+      "reuse": "Quest, item and area facts."
     },
     {
       "url": "https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/raid-access/",

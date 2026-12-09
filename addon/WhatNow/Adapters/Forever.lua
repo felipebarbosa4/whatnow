@@ -36,10 +36,10 @@ end
 
 local function carriedQuestItems(items)
     local allCarried, counts = true, {}
-    for _, id in ipairs(items) do
-        local count = Forever.itemCount(id)
-        counts[id] = count
-        if count == 0 then
+    for _, item in ipairs(items) do
+        local count = Forever.itemCount(item.id)
+        counts[item.id] = count
+        if count and count < item.quantity then
             allCarried = false
         elseif count == nil and allCarried == true then
             allCarried = nil
@@ -515,7 +515,9 @@ local function questSnapshot(playerMap, prefs, snapshot)
             local suppliesReady, supplyCounts, supplyContainerCount
             if supplies and ready == false and handInReady ~= true then
                 suppliesReady, supplyCounts = carriedQuestItems(supplies.items)
-                if suppliesReady ~= true then supplyContainerCount = Forever.itemCount(supplies.container) end
+                if supplies.container and suppliesReady ~= true then
+                    supplyContainerCount = Forever.itemCount(supplies.container)
+                end
             end
             local quest = {
                 id = id,
