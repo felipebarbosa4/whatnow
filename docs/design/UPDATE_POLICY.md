@@ -6,9 +6,9 @@
 
 ## 1. What exists now
 
-The repository contains a reproducible seed, SQL schema and validation tools that generate a real SQLite authoring database and a portable JSON catalog in the ignored `build/` directory. It is a curated foundation, not a complete copy of the game world. It contains no live character records, market scan, game adapter or running updater.
+The authoring catalog generates a SQLite database and a portable JSON export in the ignored `build/` directory. The installable addon uses a separate, curated runtime pack generated from `catalog/runtime.json`. The pack records the covered build, class tokens, content and source reviews. Character observations and market data stay outside the catalog.
 
-The maintenance schedule below is defined policy. No recurring background job, server, external account integration or addon update has been activated. A human maintainer can follow it immediately. An automated source checker can be implemented later without changing the evidence model.
+A maintainer follows the review cadence below. The addon runs offline with its bundled pack and current character observations.
 
 ## 2. Where each kind of information belongs
 
@@ -17,14 +17,14 @@ The maintenance schedule below is defined policy. No recurring background job, s
 | Source registry, reviewed world facts and activity templates | Versioned authoring catalog; generated locally as `build/whatnow_catalog.sqlite` | Accepted source review or corrected in-client evidence |
 | Source downloads and proposed changes | A separate future staging area, never the live catalog | An external maintainer or approved downloader |
 | Product rules and English labels | Versioned project specification and catalog | Reviewed product change |
-| Current character, inventory, quest progress and preferences | Character-specific local state in the future addon | Public game observations or explicit manual confirmation |
+| Current character, inventory, quest progress and preferences | Character-specific local addon state | Public game observations or explicit manual confirmation |
 | Price quotes and measured farm results | Local timestamped observations for the correct market | A supported scan, integration or manual entry |
 | Current route and material reservations | A plan tied to a catalog revision and character | The planner, after checking affected observations |
 | Installation package | A validated, immutable data release | An explicit publishing step after review |
 
 The source catalog must never contain private character observations from all players. The runtime tables in this SQLite file document the local-state contract and are deliberately empty. They are not a cloud account database.
 
-The future game addon will consume an exported data format appropriate to the verified client. It will not execute SQLite or Python. The generated JSON export is for inspection and later conversion; no Lua runtime or installable addon is included.
+The authoring export is for inspection. The installed addon loads the generated Lua pack from its TOC. The addon version, pack revision, and character and domain save schemas are recorded separately in `Package.json`.
 
 ## 3. Where updates come from and when they are reviewed
 
@@ -89,11 +89,18 @@ Compare changes by field: identifiers, prerequisites, costs, quantities, coordin
 
 Before publication, verify schema compatibility, foreign keys, dependency cycles, evidence coverage, source scope, reset subjects and timestamp boundaries. Confirm that an unknown, stale or hidden hard requirement cannot be converted into an actionable recommendation. Review the changes that affect actual routes or spending.
 
-Publish an immutable release with catalog version, schema version, compatible scope, local file hashes, changelog and predecessor. The release number is independent from the WoW build and dependency versions. Do not call a structurally valid draft a gameplay-tested release.
+Build the candidate and review its bundled pack against the previous accepted ZIP. Use the checks from [AGENTS.md](../../AGENTS.md) and the focused replay for the changed facts. Set `predecessor` to the prior pack revision when the data changes. A packaging-only update can retain the same pack revision and digest.
 
-The future addon should apply a compatible pack outside combat at a safe UI boundary. A reload may be required depending on its implementation. It must preserve player preferences, completion evidence and rollback capability. A data update may invalidate a planned step, but it must not erase completed quest history.
+```sh
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.10.zip --previous build/WhatNow-0.1.0-alpha.9.zip
+python3 tests/run_addon.py --previous build/WhatNow-0.1.0-alpha.9.zip
+```
 
-A previous catalog remains usable only for facts whose applicability and freshness still permit it. A known-invalid record must not keep directing a player merely because the new pack is unavailable.
+The first command verifies the TOC, all packaged files, and the manifest's canonical data against the generated Lua. It then prints the field diff and the candidate ZIP digest. Confirm the archive digest against the release or CI record for each input. Review the diff for changes in scope, requirements, licenses and recurrence before publishing. The alpha.9 → alpha.10 diff, for example, adds two faction-specific trade chains, their reviewed source records and scoped currency data. The Horde follow-up lacks an exact quest ID, so the pack stops at a camp check. The earlier Writ correction retires an inapplicable recurrence rule. [Trade update #35](https://github.com/felipebarbosa4/whatnow/pull/35) · [Writ correction #23](https://github.com/felipebarbosa4/whatnow/issues/23)
+
+The second command replays a synthetic character across the predecessor and candidate runtimes. It checks progress earned after the upgrade, the remaining allowance and a pending fare through rollback and re-upgrade. A stale flight quote is rechecked. Record local and CI results, the immutable ZIP digest, and native acceptance separately. [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
+Publish the archive from the reviewed integration commit with its coverage, source/reuse record, schema revisions and predecessor. Install or restore it with the client closed and keep the character's SavedVariables. The pack is checked against the client's current build, and activity decisions depend on current readable prerequisites and offers. A superseded rule should be retired through a reviewed data correction. [Installation and rollback](../INSTALL.md)
 
 ## 7. Important integration limits
 
@@ -101,7 +108,7 @@ Polestar separates data releases from addon and library releases. Its November d
 
 QuestieDB and Attune are not bundled in this package. Their reuse conditions need separate review. No generic scraper or undocumented Blizzard Web API is a v1 dependency. This phase uses concise curated facts and links, not copied guide articles.
 
-No exact current weekly variant is seeded. No route coordinates are marked usable. No price, drop chance, profit rate, duration or personal profession rank is invented to make a card look complete.
+The authoring snapshot keeps unresolved identities and locations in draft. The separately reviewed runtime pack declares its own supported recurrence and location inputs. Use its released manifest and build evidence to determine applicable coverage. [Runtime evidence](../validation/FOREVER_71346.md)
 
 ## 8. Correction and rollback procedure
 

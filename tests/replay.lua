@@ -78,11 +78,12 @@ C_QuestLog = {
     GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
 }
 
-local function boot()
+local function boot(addonPath)
+    addonPath = addonPath or root
     frames, app = {}, {}
-    for path in io.lines(root .. "/WhatNow.toc") do
+    for path in io.lines(addonPath .. "/WhatNow.toc") do
         if path:match("%.lua$") then
-            assert(loadfile(root .. "/" .. path))("WhatNow", app)
+            assert(loadfile(addonPath .. "/" .. path))("WhatNow", app)
         end
     end
     local listener = frames[1]
@@ -1048,4 +1049,30 @@ do
     SlashCmdList.WHATNOW("diagnose")
     assert(messages[#messages]:find("trade standing=readable", 1, true) and not messages[#messages]:find("15", 1, true))
     print("PASS one-time trade progression, delayed flags and server-confirmed writ objectives")
+end
+
+if arg[2] then
+    quests, WhatNowCharacter, onTaxi = {}, nil, false
+    boot(arg[2])
+    local previous = app.Pack.revision
+    WhatNowCharacter.prefs.paused = true
+    boot()
+    local revision = app.Pack.revision
+    local upgraded = WhatNowCharacter
+    assert(upgraded.packRevision == revision)
+    upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
+    upgraded.flight = {
+        intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
+        pending = { fare = 15, cashBefore = 123, point = { map = 90001, x = 0.4, y = 0.5 } },
+    }
+    boot(arg[2])
+    local restored = WhatNowCharacter
+    assert(restored.packRevision == previous and restored.prefs.paused)
+    assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
+    assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
+    assert(restored.flight.pending.fare == 15)
+    boot()
+    assert(WhatNowCharacter.packRevision == revision and WhatNowCharacter.progress["quest:900001:1"].client)
+    assert(WhatNowCharacter.flight.pending.fare == 15 and WhatNowCharacter.flight.totalSpent == 32)
+    print("PASS upgrade and rollback with both packaged runtimes")
 end
