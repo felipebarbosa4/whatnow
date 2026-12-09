@@ -2494,11 +2494,15 @@ do
     C_QuestLog.IsRepeatableQuest = function(id) if known[id] then return known[id].repeatable end end
     C_QuestLog.IsEliteQuest = function() return false end
     C_QuestLog.IsFailed = function() return false end
-    C_QuestLog.IsComplete = function() return true end
-    C_QuestLog.ReadyForTurnIn = function(id) return questByID(id) ~= nil end
+    C_QuestLog.ReadyForTurnIn = function(id)
+        local quest = questByID(id)
+        return quest ~= nil and quest.ready ~= false
+    end
+    C_QuestLog.IsComplete = C_QuestLog.ReadyForTurnIn
     C_QuestLog.GetNextWaypoint = function(id) return map, known[id].x, 0.5 end
-    C_QuestLog.GetQuestObjectives = function()
-        return {{ type = "monster", numFulfilled = 1, numRequired = 1, finished = true }}
+    C_QuestLog.GetQuestObjectives = function(id)
+        local ready = C_QuestLog.ReadyForTurnIn(id)
+        return {{ type = "monster", numFulfilled = ready and 1 or 0, numRequired = 1, finished = ready }}
     end
     C_QuestLog.GetRequiredMoney = function() return 0 end
 
@@ -2574,8 +2578,6 @@ do
     quests, first.complete = {}, true
     event("QUEST_LOG_UPDATE")
     assert(not WhatNowCharacter.progress[finish.anchor] and not WhatNowCharacter.progress[finish.key])
-    local replacement = WhatNowCharacter.accepted[first.id].key
-    assert(not WhatNowCharacter.progress[replacement])
 
     quests, WhatNowCharacter, first.complete = { first }, nil, false
     event = boot()
@@ -2586,6 +2588,54 @@ do
     assert(WhatNowCharacter.progress[finish.anchor].questFlag and hud() == "Session complete" and not detailsShown())
     print("PASS single finish recovery requires an ordinary, incomplete baseline and its original occurrence")
 
+    local priorCash = cash
+    cash, first.ready, first.complete, second.complete = 1000, false, false, false
+    quests, WhatNowCharacter = { first }, nil
+    event = boot()
+    local previousKey = WhatNowCharacter.accepted[first.id].key
+    assert(WhatNowCharacter.current == previousKey and WhatNowCharacter.flight.intent == previousKey)
+    assert(WhatNowCharacter.flight.allowance == 100 and not WhatNowCharacter.finish)
+    -- Start from a saved allowance with previously observed travel spending.
+    WhatNowCharacter.flight.spent, WhatNowCharacter.flight.totalSpent = 30, 50
+    quests, first.complete = { second }, secret
+    event("QUEST_REMOVED", first.id)
+    local currentKey = WhatNowCharacter.accepted[second.id].key
+    assert(WhatNowCharacter.current == currentKey and not WhatNowCharacter.progress[previousKey])
+    assert(WhatNowCharacter.flight.intent == previousKey and WhatNowCharacter.flight.spent == 30)
+    first.complete, mode, cash = true, 124, 760
+    event = boot()
+    assert(not WhatNowCharacter.progress[previousKey] and WhatNowCharacter.flight.allowance == 100)
+    mode = 123
+    event("QUEST_LOG_UPDATE")
+    receipt = assert(WhatNowCharacter.progress[previousKey], "Auto must recover the original hand-in from current history")
+    assert(receipt.client and receipt.questFlag and receipt.cashAward == nil and not WhatNowCharacter.finish)
+    assert(WhatNowCharacter.current == currentKey and not detailsShown())
+    assert(WhatNowCharacter.flight.intent == currentKey and WhatNowCharacter.flight.allowance == 76
+        and WhatNowCharacter.flight.spent == 0 and WhatNowCharacter.flight.totalSpent == 50)
+    event("QUEST_TURNED_IN", first.id, 0, 59)
+    event("QUEST_TURNED_IN", first.id, 0, 88)
+    assert(receipt.client and not receipt.questFlag and receipt.cashAward == 59)
+    print("PASS default Auto recovers the old fare intent across reload after another quest becomes current")
+
+    quests, WhatNowCharacter, first.complete = { first }, nil, false
+    event = boot()
+    previousKey = WhatNowCharacter.accepted[first.id].key
+    quests = {}
+    event("QUEST_REMOVED", first.id)
+    quests = { first }
+    event("QUEST_ACCEPTED", first.id)
+    currentKey = WhatNowCharacter.accepted[first.id].key
+    assert(previousKey ~= currentKey)
+    quests, first.complete, first.account = {}, true, true
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[previousKey] and not WhatNowCharacter.progress[currentKey])
+    first.account = false
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[previousKey] and WhatNowCharacter.progress[currentKey].questFlag)
+    assert(WhatNowCharacter.flight.intent == previousKey)
+    print("PASS Auto history cannot renew an abandoned occurrence from later character history")
+
+    cash = priorCash
     C_QuestLog, Enum.QuestFrequency = questLog, frequencies
     C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition = getMap, getPosition
     GetBindLocation, GetNumGroupMembers, C_GameRules.GetActiveGameMode = getBind, getGroup, getMode
@@ -5319,6 +5369,8 @@ if arg[2] then
     upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
     upgraded.vendorGearItem = 900501
     upgraded.craft = { id = 2402, target = 1, key = "stock:100", gear = true }
+    upgraded.currentHandIn = { key = "quest:900004:4", id = 900004, build = 71346, mode = 999 }
+    upgraded.accepted[900004] = { key = upgraded.currentHandIn.key }
     upgraded.finish = { kind = "bind", key = "finish:99", anchor = "finish:99:hand-ins",
         first = "quest:900001:1", second = "quest:900002:2", startedAt = 1796600000,
         handInHistory = { build = 71346, mode = 123, quests = { ["quest:900002:2"] = 900002 } } }
@@ -5339,6 +5391,7 @@ if arg[2] then
     assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
     assert(restored.vendorGearItem == 900501)
     assert(restored.craft.id == 2402 and restored.craft.gear)
+    assert(restored.currentHandIn.key == "quest:900004:4" and restored.currentHandIn.mode == 999)
     local _, pendingOnRollback = app.Finish.candidate(restored, {}, nil)
     local expectedPending = app.Finish.hasPair and restored.finish.second or restored.finish.anchor
     assert(pendingOnRollback == expectedPending and not restored.progress[restored.finish.anchor])
@@ -5354,6 +5407,7 @@ if arg[2] then
     assert(WhatNowCharacter.felclothSamples[1].site == "farm:felcloth:legashi")
     assert(WhatNowCharacter.gearLoot.key == "loot:1" and not WhatNowCharacter.progress["loot:1"])
     assert(WhatNowCharacter.craft.id == 2402 and WhatNowCharacter.craft.gear)
+    assert(WhatNowCharacter.currentHandIn.key == "quest:900004:4")
     local _, pendingOnUpgrade = app.Finish.candidate(WhatNowCharacter, {}, nil)
     assert(pendingOnUpgrade == WhatNowCharacter.finish.second
         and not WhatNowCharacter.progress[WhatNowCharacter.finish.anchor])
