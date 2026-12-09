@@ -134,10 +134,20 @@ Games EG Link (CC BY 4.0). [Linen Cloth records](https://efficient.games/wowf/it
 
 A measured session records elapsed time, net carried linen and actual purse
 change. A same-site sample with no net cloth gain can prompt a check of another
-eligible source without estimating travel or yield. Older map-only samples can
-be inspected as history. Current vendor value for unsold and unreserved stock
-does not fund spending. The candidate uses quantity goals and visible quest
-rewards while live auction prices and liquidation estimates remain unavailable.
+eligible source without estimating travel or yield. Older map-only samples are
+available as history. A confirmed Auction House purchase interrupts the farm
+sample. Spending uses liquid cash. Unsold vendor value has separate evidence.
+
+Gold and Profession focus can read Linen Cloth asking prices from the open
+native commodity buy view. For an exact quantity, the estimate needs enough
+eligible stock in the first 32 returned tiers, with self-owned units excluded.
+Unreadable tiers end the estimate where coverage becomes uncertain. Use is
+scoped to the current connection and view. WhatNow expires a listing 30 seconds
+after an item-specific result and keeps observations in memory. Fees, sale time
+and net proceeds remain unknown. Quantity goals and visible quest rewards serve
+as fallbacks when there is no current estimate.
+[Auction interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) ·
+[Native commodity aggregation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseUtil.lua#L193)
 
 An item ID can refer to more than one carried variant. An explicit item link
 can select the wanted variant as long as it stays in an ordinary bag. The
@@ -188,9 +198,22 @@ comparison keeps future recipe costs and availability explicit when unknown.
 [Camelot profession book](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBook.lua) ·
 [Build-pinned trainer](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua)
 
+Material planning can use the most recent verified own recipe schematic in the
+current world session, until profession skill lines change. Crafting guidance
+still requires the open, ready recipe view and current carried quantities.
+When Linen Cloth is the sole shortage, the player can compare gathering with the
+current listing estimate. A buy cue needs a ready native confirmation for that
+quantity. The larger of the displayed total and event total must fit the explicit
+material cap and current cash after the reserve and any outstanding fare. The
+player searches, confirms and collects the cloth. The next craft decision uses
+the new carried counts. A final Linen Bag goal can queue up to 10 intermediate
+Bolts of Linen Cloth per batch.
+[Selected commodity view](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseCommoditiesBuyFrame.lua) ·
+[Native checkout](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua)
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.16`, game interface 16001, data pack `forever-71346.13`.
+Package `0.1.0-alpha.17`, game interface 16001, data pack `forever-71346.14`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -208,6 +231,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q03, WN-T15, WN-T17–T18 | Shared attunement travel allowance, carried-amulet completion, passive cue handling, and preserved balances and receipts through legacy key migration |
 | Packaged Lua 5.1 replay | WN-A01–A02, WN-G05 | Observed profession slots and rank changes, exact open trainer step, separate training cap and cash/fare reserve, missing data and compatible rollback |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
+| Packaged Lua 5.1 replay | WN-C07–C08, WN-A02–A04, WN-G01–G02, WN-G05–G07 | Scoped and expiring Linen Cloth observations, verified listing depth and ownership, protected stock, quantity-matched checkout, pending fare, carried progress and saved cap rollback |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
@@ -215,11 +239,11 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |
 | Authoring catalog | WN-C10, WN-S07 | Full Blizzard source review for the writ override, retired earlier rule, 26 schema/evidence regressions and zero runtime rows |
-| Installed client | Build identity and verified AddOns target | Native HUD behavior, class/role matrix, player-controlled full travel corridor and performance timings still require an authenticated run |
+| Installed client | Build identity and verified AddOns target | Native HUD behavior, class/role matrix, player-controlled full travel corridor, live recipe and auction behavior and performance timings still require an authenticated run |
 
 These entries identify the parts exercised by each check. A case with an
 additional live-client, performance or wider content requirement remains open.
 The candidate does not advertise a verified realm-wide routine, combat stat
-model, third-party waypoint integration, live market feed or fastest-route
+model, third-party waypoint integration, a realm-wide market feed or fastest-route
 coverage. The [installation guide](../INSTALL.md) gives the candidate smoke
 procedure and compatible rollback.

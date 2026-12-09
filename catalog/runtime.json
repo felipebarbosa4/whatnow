@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.13",
-  "predecessor": "forever-71346.12",
+  "revision": "forever-71346.14",
+  "predecessor": "forever-71346.13",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -238,9 +238,28 @@
     "fixed and choice equipment rewards from current supported solo quests",
     "quest cash and local purse measurements",
     "four faction-scoped linen sources and measured fallback options",
+    "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
   ],
   "sources": [
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 auction events, commodity row identity, quantities and prices, and quote expiration",
+      "reuse": "Interface facts only. Current observations stay in memory and carry no seller identities."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseCommoditiesBuyFrame.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 native selected commodity identity and result loading",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 native confirmation item, quantity, displayed total, enabled action and quote lifetime",
+      "reuse": "Interface facts only. No game UI code redistributed or prices bundled."
+    },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua",
       "reviewed": "2026-12-09",
