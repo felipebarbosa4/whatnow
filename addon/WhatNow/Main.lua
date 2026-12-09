@@ -57,7 +57,7 @@ local function dispatch(command, arg, extra)
         local teleport = snapshot.mageTeleport
         local moonglade = snapshot.druidTeleport
         local market = snapshot.linenMarket
-        line("build=" .. tostring(snapshot.build or "outside coverage")
+        local report = "build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
@@ -84,7 +84,8 @@ local function dispatch(command, arg, extra)
             .. " | sale invoice=" .. (snapshot.saleInvoice and "observed" or "unknown")
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
-                    .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or ""))
+                    .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or "")
+        view.diagnose("WhatNow diagnostic\n" .. (report:gsub(" | ", "\n")))
     elseif state then
         if command == "pause" then
             state.prefs.paused = not state.prefs.paused

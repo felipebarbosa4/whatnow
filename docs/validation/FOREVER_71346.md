@@ -44,7 +44,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Gold | `GetQuestLogRewardMoney` in the authored QuestUtils consumer, `QUEST_TURNED_IN` cash, `PLAYER_MONEY` and guarded purse reads | Expected quest rewards, quest cash, observed wallet movements, and unsold value have separate evidence. |
 | Auction seller mail | `GetInboxInvoiceInfo` and attached money in the build-pinned Mail Frame, with `C_Mail.HasInboxMoney` and command state | Only the open seller invoice is observed. A final invoice needs matching attached money before the collection cue can appear. |
 | Restricted context | `issecretvalue` in `FrameScriptDocumentation.lua`, `InCombatLockdown`, `UnitIsDeadOrGhost`, `UnitOnTaxi` | Unreadable values remain unknown. Combat, death, taxi and loading suspend ordinary recommendations. |
-| Identity and persistence | TOC `SavedVariablesPerCharacter`, scoped installation and save schema 1 | The diagnostic prints capability categories and omits raw character names, IDs, positions and money. |
+| Identity and persistence | TOC `SavedVariablesPerCharacter`, scoped installation and save schema 1 | The diagnostic shows capability categories and omits raw character names, IDs, positions and money. |
 
 The packaged TOC and Lua chunks run in the [synthetic replay](../../tests/replay.lua).
 The replay covers all nine generic class tokens, one-cue rendering, default
@@ -627,7 +627,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.54`, game interface 16001, data pack `forever-71346.33`.
+Package `0.1.0-alpha.55`, game interface 16001, data pack `forever-71346.33`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -694,6 +694,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-P05, WN-T06, WN-T08–T09, WN-T11 and WN-T16 | A measured Hearthstone itinerary can start with the taxi map closed or with an unaffordable or unmeasured first flight. The fixture checks the usable return plan, time cap, current purse, partial later measurements, explicit save and unchanged reward history. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
+| Packaged Lua 5.1 replay | WN-S01, WN-S10–S12 | The request opens a single redacted diagnostic window, focuses the full report for the player's copy shortcut, and closes with Escape or Close. Reopening refreshes the values. The replay checks chat and protected clipboard use, scope and restored selection. [Native EditBox selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua#L435) · [Native clipboard restriction](https://warcraft.wiki.gg/wiki/API_CopyToClipboard) |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
 | Packaged Lua 5.1 replay | WN-S09 | Missing or restricted native waypoint reads preserve ordinary guidance and manual owner controls. A readable existing waypoint still suppresses competing guidance in Auto. No third-party adapter is claimed. |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |
