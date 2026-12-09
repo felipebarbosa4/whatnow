@@ -1848,6 +1848,122 @@ do
     event("QUEST_LOG_UPDATE")
     assert(hud() ~= "Use Hearthstone")
 
+    local outboundSamples = WhatNowCharacter.flightSamples
+    epoch, cooldownStart = epoch - 7 * 86400, nil
+    playerMap, playerX, WhatNowCharacter = corridor.fromMap, 0.4, nil
+    quests = {
+        { id = 900117, title = "Synthetic quest before return", map = corridor.toMap, x = 0.65, ready = true },
+        { id = 900118, title = "Synthetic later quest", map = corridor.toMap, x = 0.8 },
+    }
+    event = boot()
+    WhatNowCharacter.flightSamples = outboundSamples
+    SlashCmdList.WHATNOW("bind")
+    openAtOrigin()
+    SlashCmdList.WHATNOW("session 2")
+    assert(hud() == "Take flight")
+    local questReturn = WhatNowCharacter.accepted[900117].key
+    local initialAllowance = WhatNowCharacter.flight.allowance
+    SlashCmdList.WHATNOW("finish bind")
+    local finishKey = WhatNowCharacter.finish.key
+    assert(WhatNowCharacter.finish.anchor == questReturn and hud() == "Check route" and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Travel time through your finish is unknown.") and not detailHas("Synthetic later quest"))
+    SlashCmdList.WHATNOW("")
+    event = boot()
+    assert(WhatNowCharacter.finish.key == finishKey and WhatNowCharacter.finish.anchor == questReturn)
+    SlashCmdList.WHATNOW("bind")
+    local bound = app.Evidence.value(app.Forever.capture(600, WhatNowCharacter.prefs, {}), "position")
+    WhatNowCharacter.hearthSamples = {
+        { origin = corridor.toMap, bind = bindName, spell = spell, point = bound, build = 71346,
+            mode = mode, faction = side, observedAt = epoch + clock, seconds = 54 },
+        { origin = corridor.toMap, bind = bindName, spell = spell, point = bound, build = 71346,
+            mode = mode, faction = side, observedAt = epoch + clock, seconds = 65 },
+    }
+    openAtOrigin()
+    assert(hud() == "Check route", "An individually affordable flight can exceed the cap with the return")
+    SlashCmdList.WHATNOW("session 3")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == fare)
+    cooldownStart = clock - 3560
+    event("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Check route", "The current cooldown may exhaust the return allowance")
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Allow up to 105 seconds") and detailHas("40 seconds of possible waiting")
+        and detailHas("Time to finish the activity is unknown"))
+    SlashCmdList.WHATNOW("")
+    clock = clock + 20
+    event("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Take flight")
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() == "Check route")
+    SlashCmdList.WHATNOW("hearth auto")
+    assert(hud() == "Take flight")
+    SlashCmdList.WHATNOW("done")
+    assert(WhatNowCharacter.progress[questReturn].manual and not WhatNowCharacter.progress[finishKey]
+        and WhatNowCharacter.finish.anchor == questReturn)
+    SlashCmdList.WHATNOW("undo")
+    assert(hud() == "Take flight")
+    print("PASS a confirmed finish anchor budgets the observed return and remaining cooldown")
+
+    depart(fare)
+    land(81, corridor.toMap, 0.65)
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[finishKey])
+    quests = { quests[2] }
+    event("QUEST_TURNED_IN", 900117, 0, 0)
+    assert(hud() == "Use Hearthstone" and WhatNowCharacter.progress[questReturn].client
+        and not WhatNowCharacter.progress[finishKey])
+    assert(WhatNowCharacter.flight.intent == questReturn and WhatNowCharacter.flight.spent == fare
+        and WhatNowCharacter.flight.allowance == initialAllowance)
+    playerMap, playerX = corridor.fromMap, 0.58
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Go to destination" and not WhatNowCharacter.progress[finishKey])
+    playerX = 0.4
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Session complete" and WhatNowCharacter.progress[finishKey].client
+        and not detailsShown() and not WhatNowCharacter.flight.reservation)
+    event = boot()
+    event("PLAYER_ENTERING_WORLD", false, true)
+    assert(hud() == "Session complete")
+    event("PLAYER_ENTERING_WORLD", true, false)
+    assert(hud() ~= "Session complete" and WhatNowCharacter.progress[finishKey].client)
+    print("PASS native goal completion and separate return arrival preserve the active ledger and resume on login")
+
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("finish here")
+    local marked = WhatNowCharacter.finish.key
+    assert(WhatNowCharacter.finish.anchor == WhatNowCharacter.accepted[900118].key)
+    playerMap, playerX = corridor.toMap, 0.8
+    event("ZONE_CHANGED_NEW_AREA")
+    event = boot()
+    mode = 124
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("finish now")
+    assert(hud() == "Check finish" and not WhatNowCharacter.progress[marked])
+    mode = 123
+    event("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Session complete")
+    SlashCmdList.WHATNOW("finish auto")
+    assert(not WhatNowCharacter.finish and not WhatNowCharacter.progress[marked])
+    SlashCmdList.WHATNOW("finish bind")
+    SlashCmdList.WHATNOW("finish now")
+    local rebound = WhatNowCharacter.finish.key
+    assert(hud() == "Check bind" and not WhatNowCharacter.progress[rebound])
+    SlashCmdList.WHATNOW("bind")
+    assert(hud() == "Session complete" and WhatNowCharacter.progress[rebound].client
+        and not WhatNowCharacter.progress[WhatNowCharacter.accepted[900118].key])
+    SlashCmdList.WHATNOW("goal auto")
+    assert(not WhatNowCharacter.finish and hud() ~= "Session complete")
+    playerX = 0.65
+    quests = {{ id = 900119, title = "Synthetic hand-in at the finish", map = corridor.toMap, x = playerX, ready = true }}
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("bind")
+    SlashCmdList.WHATNOW("finish bind")
+    SlashCmdList.WHATNOW("session 2")
+    openAtOrigin()
+    assert(hud() == "Take flight", "A verified nearby hand-in needs no additional return travel")
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("The confirmed hand-in is already near your chosen finish."))
+    print("PASS marked finish survives reload with game-mode checks, explicit early return and cancellation")
+
     GetBindLocation, C_Item.GetItemSpell, C_Item.GetItemCooldown = originalBind, itemSpell, hearthCooldown
     GetTime, GetServerTime, C_GameRules.GetActiveGameMode = originalClock, originalServer, originalMode
     print("PASS measured alternatives, overlapping timings, fare protection and a capped bind return")
@@ -2092,6 +2208,18 @@ do
     readsBefore = reads
     advance(20)
     assert(cancelled == 6 and reads == readsBefore and not WhatNowCharacter.progress[key])
+    start, duration = clock, 5
+    event("PLAYER_ENTERING_WORLD", false, false)
+    SlashCmdList.WHATNOW("session 10")
+    SlashCmdList.WHATNOW("finish bind")
+    SlashCmdList.WHATNOW("finish now")
+    local finishWake = created
+    readsBefore = reads
+    assert(hud() == "Check boat")
+    advance(5)
+    assert(created == finishWake and reads > readsBefore and hud() == "Check boat",
+        "A capped finish rechecks readiness without assigning a duration to an unmeasured return")
+    SlashCmdList.WHATNOW("finish auto")
     print("PASS automatic Hearthstone recheck, withheld readiness, rescheduled and cancelled cooldown watches")
 
     GetTime = getTime

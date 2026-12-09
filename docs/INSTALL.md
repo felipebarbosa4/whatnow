@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.30.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.31.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -43,6 +43,19 @@ For the same cross-map destination, WhatNow can compare those flights with
 your measured Hearthstone trips from the current map. Matching the cast and
 the landing at your confirmed bind provides that timing. Overlapping
 observations preserve the ready, non-paying return when it fits your limits.
+
+Use `/whatnow finish bind` or stand at a readable outdoor spot and use
+`/whatnow finish here` to return there after your current quest or other
+goal with a tracked completion. With no such goal, the return starts right
+away. `/whatnow finish now` starts the return early and `/whatnow finish auto`
+clears it. Guidance pauses at the verified finish until you choose a new
+goal, clear the finish, or log in again.
+
+For a covered quest hand-in, the travel cap can include a finish already
+within reach or a repeatedly measured Hearthstone return and its current
+cooldown. Details show when travel through the finish is unknown. The game
+rechecks the return before use. Time to complete the activity remains
+unknown.
 
 When a current objective requires crossing between the covered zones, the
 cue can name the dock or tower. Both factions can check the Ratchet–Booty Bay
@@ -101,6 +114,8 @@ available to spend still comes from the current purse.
 | `/whatnow role auto\|tank\|healer\|damage` | Set the role you intend to bring. Auto leaves the role open. |
 | `/whatnow owner auto\|whatnow\|other` | Choose where navigation belongs. Auto yields to a readable active game waypoint. |
 | `/whatnow bind`, `/whatnow hearth save\|auto` | Confirm your bind position while standing at it, or reserve your return to that bind. The bind location is session-scoped. Shamans can use a ready, learned Astral Recall when appropriate. |
+| `/whatnow session minutes\|auto` | Set or clear a prospective travel limit. Details identify which travel and activity durations remain unknown. |
+| `/whatnow finish bind\|here\|now\|auto` | Finish at your confirmed bind or current outdoor location, start the chosen return now, or clear it. |
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
 | `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or compare an item in your bags. Use an item ID for a single readable variant, or shift-click its link. A two-handed comparison shows the effect of replacing both current hands. |
@@ -116,7 +131,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.30.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.31.zip
 python3 tests/run_addon.py
 ```
 

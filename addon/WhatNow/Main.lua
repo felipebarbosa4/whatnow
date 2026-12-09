@@ -78,12 +78,12 @@ local function dispatch(command, arg, extra)
     elseif state then
         if command == "pause" then
             state.prefs.paused = not state.prefs.paused
-        elseif command == "later" and step then
+        elseif command == "later" and step and not step.finish then
             state.later[step.key] = true
             if state.pinned == step.key then state.pinned = nil end
         elseif command == "restore" then
             state.later = {}
-        elseif command == "pin" and step then
+        elseif command == "pin" and step and not step.finish then
             if state.pinned == step.key then state.pinned = nil else state.pinned = step.key end
         elseif command == "done" and step and step.manual then
             app.State.record(state, step.key, "manual")
@@ -94,6 +94,7 @@ local function dispatch(command, arg, extra)
         elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons" or arg == "unlocks"
             or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold") then
             state.prefs.goal = arg ~= "auto" and arg or nil
+            if app.Finish.completed(state) then state.finish = nil end
         elseif command == "group" and step and step.quest
             and (arg == "ready" or (arg == "access" and step.entranceTarget))
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
@@ -118,6 +119,16 @@ local function dispatch(command, arg, extra)
             if point and bind then home = { point = point, bind = bind, origin = "manual" } end
         elseif command == "hearth" and (arg == "save" or arg == "auto") then
             state.prefs.saveHearth = arg == "save"
+        elseif command == "finish" and (arg == "bind" or arg == "here" or arg == "now" or arg == "auto") then
+            if arg == "bind" or arg == "here" then
+                if not inWorld then return end
+                refresh()
+                step = plan.current
+            end
+            if not app.Finish.choose(state, snapshot, step, arg) then
+                line(arg == "here" and "Choose a finish at a readable outdoor location."
+                    or "Choose a finish with /whatnow finish bind or /whatnow finish here first.")
+            end
         elseif command == "flightbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             app.Budget.replace(state, tonumber(arg))
         elseif command == "flightpercent" and app.Evidence.integer(tonumber(arg)) and tonumber(arg) <= 100 then
@@ -202,7 +213,7 @@ refresh = function()
     revision = revision + 1
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
-    local candidates, linenReview = {}, nil
+    local candidates, linenReview, pendingFinish = {}, nil, nil
     if state then
         local followUp = snapshot.tradeFollowUp
         if followUp and followUp.observed then
@@ -234,8 +245,16 @@ refresh = function()
         linenReview = app.Economy.linenReview(state, snapshot)
         if linenReview then candidates[#candidates + 1] = linenReview end
         app.Gear.candidates(state, snapshot, candidates)
+        local finish
+        finish, pendingFinish = app.Finish.candidate(state, snapshot, home)
+        if finish then candidates[#candidates + 1] = finish end
     end
-    plan = app.Planner.plan(state, snapshot, candidates, plan)
+    plan = app.Planner.plan(state, snapshot, candidates, plan, pendingFinish)
+    if app.Finish.arrive(state, snapshot, plan.current) then
+        plan = app.Planner.plan(state, snapshot, {})
+    elseif pendingFinish then
+        app.Finish.update(state, snapshot, plan, pendingFinish, home)
+    end
     if linenReview and plan.current and plan.current.goal == "gold" and plan.current ~= linenReview then
         plan.linenComparison = linenReview.reason
     end
@@ -325,6 +344,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_ENTERING_WORLD" and view then
         local reload = ...
         if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then context.hearthTiming = nil end
+        if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
         inWorld = true
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
