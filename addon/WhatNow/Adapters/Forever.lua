@@ -118,27 +118,82 @@ local function taxiSnapshot()
     return { map = map, nodes = nodes, origin = not ambiguous and origin or nil, coverage = "open flight map" }
 end
 
-local function nearFlightMaster(position, faction)
+local function mapFlightNodes(map, faction)
     local types = Enum and Enum.FlightPathFaction
-    if not types or not position or not types[faction] then return end
-    local rows = read(C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap, position.map)
-    if type(rows) ~= "table" then return end
-    local nearest, range
+    local side = types and plain(types[faction])
+    if not E.integer(side) then return {} end
+    local neutral = plain(types.Neutral)
+    local rows = read(C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap, map)
+    local nodes = {}
+    if type(rows) ~= "table" then return nodes end
     for index = 1, math.min(#rows, 80) do
         local row = plain(rows[index])
-        local side = field(row, "faction", "number")
+        local owner = field(row, "faction", "number")
         local label = name(field(row, "name", "string"))
-        if label and (side == types[faction] or side == types.Neutral)
-            and field(row, "isUndiscovered", "boolean") == false then
+        if label and E.integer(owner) and (owner == side or owner == neutral) then
+            local id = field(row, "nodeID", "number")
             local x, y = vector(plain(row.position))
-            local point = mapPoint(position.map, x, y)
-            local distance = app.Routes.distance(position, point)
-            if distance and distance <= 250 and (not range or distance < range) then
-                nearest, range = { name = label, point = point }, distance
-            end
+            nodes[#nodes + 1] = {
+                id = E.integer(id) and id > 0 and id or nil,
+                name = label, point = mapPoint(map, x, y),
+                undiscovered = field(row, "isUndiscovered", "boolean"),
+            }
         end
     end
-    return nearest
+    return nodes
+end
+
+local function matchingFlightNode(nodes, label)
+    local shortName = label:match("^([^,]+),")
+    local match
+    for _, node in ipairs(nodes) do
+        if node.name == label or node.name == shortName then
+            if match then return end
+            match = node
+        end
+    end
+    return match
+end
+
+local function scopeLanding(taxi, origin, landing)
+    if not taxi or not origin or origin.undiscovered ~= false or not origin.id or taxi.origin ~= origin.id or not landing
+        or landing.undiscovered ~= false or not landing.id or not landing.point then return end
+    for _, offer in ipairs(taxi.nodes) do
+        if offer.id == landing.id and offer.state == "reachable" and offer.slot then
+            offer.point = landing.point
+        end
+    end
+end
+
+function Forever.captureFlightApproach(snapshot, goal)
+    local position = E.value(snapshot, "position")
+    local faction = E.value(snapshot, "faction")
+    if not goal or not position or goal.map == position.map or not faction then return end
+    local corridor
+    for _, candidate in ipairs(app.Pack.flightCorridors) do
+        if candidate.faction == faction and candidate.fromMap == position.map and candidate.toMap == goal.map then
+            corridor = candidate
+            break
+        end
+    end
+    if snapshot.taxiOpen and not corridor then return end
+    local nodes = mapFlightNodes(position.map, faction)
+    if corridor then
+        local origin = matchingFlightNode(nodes, corridor.fromNode)
+        local landing = matchingFlightNode(mapFlightNodes(goal.map, faction), corridor.toNode)
+        snapshot.flightCorridor = { origin = origin, landing = landing, destination = corridor.toNode }
+        scopeLanding(snapshot.taxi, origin, landing)
+    end
+    if snapshot.taxiOpen then return end
+    local nearest, range
+    for _, node in ipairs(nodes) do
+        local distance = app.Routes.distance(position, node.point)
+        if node.undiscovered == false and distance and distance <= app.Routes.flightMasterRange
+            and (not range or distance < range) then
+            nearest, range = node, distance
+        end
+    end
+    snapshot.flightMaster = nearest
 end
 
 local function hearthSnapshot(clock)
@@ -401,21 +456,14 @@ function Forever.capture(revision, prefs, context)
     end
     observe("bind", name(read(GetBindLocation)), "GetBindLocation, name only")
     observe("hearth", hearthSnapshot(clock), "C_Item possession, usability and current-session cooldown")
-    if context.taxi then snapshot.taxi = taxiSnapshot() end
+    snapshot.taxiOpen = context.taxi == true
+    if snapshot.taxiOpen then snapshot.taxi = taxiSnapshot() end
     local count
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if E.integer(groups) and groups > 1 then snapshot.groupQuest = context.groupQuest end
     if read(GetLocale) == "enUS" then snapshot.zone = mapLabel(playerMap) end
     snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts = questSnapshot(playerMap, prefs)
-    if playerMap and not context.taxi then
-        for _, quest in ipairs(snapshot.quests) do
-            if quest.location and quest.location.point and quest.location.point.map ~= playerMap then
-                snapshot.flightMaster = nearFlightMaster(E.value(snapshot, "position"), E.value(snapshot, "faction"))
-                break
-            end
-        end
-    end
     if C_QuestLog then
         snapshot.questStarts = snapshot.questStarts or {}
         chainSnapshot(snapshot, context)

@@ -334,6 +334,7 @@ C_TaxiMap.GetTaxiNodesForMap = function()
 end
 fresh = capture(24, {}, {})
 plan = app.Planner.plan(state, fresh, Q.candidates(state, fresh))
+app.Forever.captureFlightApproach(fresh, plan.current.point)
 Routes.guidance(state, plan, fresh)
 assert(plan.current.label == "Check flight" and plan.current.destination == "Nearby discovered master"
     and plan.current.direction == "E")
@@ -694,22 +695,25 @@ do
     quests = {{id = 900020, title = "Synthetic return quest", map = 90002, ready = true}}
     state = app.State.open(nil)
     local bind = {bind = "Synthetic inn", point = point(90002, 0.2)}
-    local function route(home, saveForNext)
+    local function route(home, closeNext)
         local snapshot = app.Forever.capture(49, state.prefs, {})
         app.Character.capture(snapshot, state, {})
         local result = app.Planner.plan(state, snapshot, app.Quests.candidates(state, snapshot))
-        if saveForNext then result.next = {point = home.point} end
+        if closeNext then result.next = {point = home.point} end
         app.Routes.guidance(state, result, snapshot, home)
         return result.current.label, E.value(snapshot, "astralRecall")
     end
     assert(route(bind) == "Use Astral Recall")
     assert(route(nil) ~= "Use Astral Recall")
     assert(route({bind = "Another inn", point = bind.point}) ~= "Use Astral Recall")
-    assert(route(bind, true) ~= "Use Astral Recall")
+    assert(route(bind, true) == "Use Astral Recall")
     state.prefs.saveHearth = true
-    assert(route(bind) ~= "Use Astral Recall")
+    assert(route(bind, true) ~= "Use Astral Recall")
     state.prefs.saveHearth, hearthReady = false, true
-    assert(route(bind) == "Use Hearthstone")
+    assert(route(bind, true) == "Use Hearthstone")
+    state.prefs.sessionSeconds = 30
+    assert(route(bind, true) ~= "Use Hearthstone")
+    state.prefs.sessionSeconds = nil
     hearthReady, known, inBook = false, false, true
     local label, recall = route(bind)
     assert(label ~= "Use Astral Recall" and recall.learned == false)
@@ -1258,6 +1262,127 @@ do
     event("QUEST_TURNED_IN", first.id, 0, 0)
     assert(current(detour))
     print("PASS same-stop quest rewards, changed requirements, duplicates and remote continuation")
+end
+
+do
+    local corridor, playerMap, playerX = nil, nil, 0.4
+    local side, sourceUnknown, landingUnknown = "Alliance", false, false
+    local liveOrigin, listedLanding, fare, hook = 7101, 7102, 126, nil
+    local function vectorAt(x)
+        return { GetXY = function() return x, 0.5 end }
+    end
+    Enum.FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 }
+    C_Map.GetBestMapForUnit = function() return playerMap end
+    C_Map.GetPlayerMapPosition = function() return vectorAt(playerX) end
+    C_Map.GetMapInfoAtPosition = function() return { mapID = 90006, mapType = Enum.UIMapType.Zone } end
+    UnitFactionGroup = function() return side end
+    C_TaxiMap.GetTaxiNodesForMap = function(map)
+        local owner = Enum.FlightPathFaction[corridor.faction]
+        if map == corridor.fromMap then
+            return {
+                { nodeID = 7109, name = "Unrelated close master", faction = owner,
+                    isUndiscovered = false, position = vectorAt(0.41) },
+                { nodeID = 7101, name = corridor.fromNode:match("^([^,]+),"),
+                    faction = owner, isUndiscovered = sourceUnknown, position = vectorAt(0.52) },
+            }
+        elseif map == corridor.toMap then
+            return {
+                { nodeID = 7102, name = corridor.toNode, faction = owner,
+                    isUndiscovered = landingUnknown, position = vectorAt(0.65) },
+            }
+        end
+    end
+    C_TaxiMap.GetAllTaxiNodes = function()
+        return {
+            { nodeID = liveOrigin, name = corridor.fromNode, state = 0 },
+            { nodeID = listedLanding, name = corridor.toNode, state = 1, slotIndex = 3,
+                position = vectorAt(0.6), useSpecialIcon = false, isMapLayerTransition = false },
+        }
+    end
+    TaxiNodeCost = function(slot) if slot == 3 then return fare end end
+    TakeTaxiNode = function(slot) hook(slot) end
+    hooksecurefunc = function(method, callback)
+        assert(method == "TakeTaxiNode")
+        hook = callback
+    end
+    C_Item.GetItemCount = function(id) if id == app.Pack.hearthstoneItem then return 1 end end
+    C_Item.GetItemCooldown = function() return 0, 0, true end
+    C_Item.IsUsableItem = function() return true end
+    class, cash, onTaxi = "MAGE", 10000, false
+    local function destination()
+        for _, frame in ipairs(frames) do
+            if frame.name == "WhatNowGuidance" then
+                for _, child in ipairs(frames) do
+                    if child.parent == frame and child.kind == "FontString"
+                        and child.text and child.text:find(corridor.fromNode:match("^([^,]+),"), 1, true) then
+                        return child.text
+                    end
+                end
+            end
+        end
+    end
+    local corridors = app.Pack.flightCorridors
+    for _, entry in ipairs(corridors) do
+        corridor, side, playerMap = entry, entry.faction, entry.fromMap
+        quests = {{ id = 900105, title = "Synthetic corridor objective", map = entry.toMap, x = 0.65 }}
+        WhatNowCharacter = nil
+        event = boot()
+        assert(hud() == "Check flight" and destination():match("^E"))
+        playerX = 0.1
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Check flight" and destination() == entry.fromNode:match("^([^,]+),"))
+        playerX = 0.4
+    end
+    local wrongFaction = side == "Alliance" and "Horde" or "Alliance"
+    side = wrongFaction
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route" and not destination())
+    side, landingUnknown = corridor.faction, true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route")
+    sourceUnknown, landingUnknown = true, false
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Learn flight path" and destination())
+    sourceUnknown, landingUnknown = false, secret
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check flight" and not WhatNowCharacter.flight.reservation)
+    landingUnknown = false
+    event("TAXI_NODE_STATUS_CHANGED")
+    print("PASS four directed faction approaches, local bearing, unknown and learned flight points")
+
+    SlashCmdList.WHATNOW("bind")
+    local outboundMap = playerMap
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.point.map == corridor.toMap)
+    liveOrigin = 7991
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and WhatNowCharacter.flight.reservation == nil)
+    liveOrigin, listedLanding = 7101, 7992
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and WhatNowCharacter.flight.reservation == nil)
+    listedLanding, fare = 7102, 1100
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and WhatNowCharacter.flight.reservation == nil)
+    fare = 126
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 126)
+    TakeTaxiNode(3)
+    cash, onTaxi = cash - fare, true
+    event("PLAYER_CONTROL_LOST")
+    assert(hud() == "In transit" and WhatNowCharacter.flight.spent == 126)
+    event("TAXIMAP_CLOSED")
+    playerMap, playerX, onTaxi = corridor.toMap, 0.65, false
+    local questKey = WhatNowCharacter.accepted[900105].key
+    event("PLAYER_CONTROL_GAINED")
+    assert(WhatNowCharacter.flight.lastArrival == "expected destination")
+    assert(not WhatNowCharacter.progress[questKey] and not WhatNowCharacter.flight.pending)
+    quests = {{ id = 900106, title = "Synthetic return objective", map = outboundMap, x = 0.4 }}
+    event("QUEST_TURNED_IN", 900105, 0, 0)
+    assert(hud() == "Use Hearthstone" and WhatNowCharacter.progress[questKey].client)
+    assert(WhatNowCharacter.flight.totalSpent == 126)
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() == "Check flight")
+    print("PASS live-offer-shaped landing scope, fare ledger, independent quest evidence and bind return")
 end
 
 if arg[2] then

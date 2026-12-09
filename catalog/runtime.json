@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.10",
-  "predecessor": "forever-71346.9",
+  "revision": "forever-71346.11",
+  "predecessor": "forever-71346.10",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -16,6 +16,20 @@
     "class": "SHAMAN",
     "source": "https://bindonforever.com/spell/556"
   },
+  "flightCorridors": [
+    {"faction": "Alliance", "fromMap": 1453, "fromNode": "Stormwind, Elwynn",
+      "toMap": 1436, "toNode": "Sentinel Hill, Westfall",
+      "source": "https://metabot.gg/en/wow-forever/zones/stormwind-city"},
+    {"faction": "Alliance", "fromMap": 1436, "fromNode": "Sentinel Hill, Westfall",
+      "toMap": 1453, "toNode": "Stormwind, Elwynn",
+      "source": "https://metabot.gg/en/wow-forever/zones/westfall"},
+    {"faction": "Horde", "fromMap": 1454, "fromNode": "Orgrimmar, Durotar",
+      "toMap": 1413, "toNode": "Crossroads, The Barrens",
+      "source": "https://metabot.gg/en/wow-forever/zones/orgrimmar"},
+    {"faction": "Horde", "fromMap": 1413, "fromNode": "Crossroads, The Barrens",
+      "toMap": 1454, "toNode": "Orgrimmar, Durotar",
+      "source": "https://metabot.gg/en/wow-forever/zones/the-barrens"}
+  ],
   "questChains": [
     {
       "id": "hyjal-mail",
@@ -166,6 +180,7 @@
   "coverage": [
     "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation", "Alliance and Horde Onyxia preparation",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
+    "scoped flight approaches between Stormwind and Sentinel Hill and between Orgrimmar and the Crossroads",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals, profession choices and current English trainer steps",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
@@ -174,6 +189,36 @@
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
   ],
   "sources": [
+    {
+      "url": "https://foreverwowmap.com/flight-paths/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever flight master names, factions and city/zone UI map IDs for the four corridor endpoints",
+      "reuse": "Endpoint identities and map IDs only. Positions use current client observations."
+    },
+    {
+      "url": "https://metabot.gg/en/wow-forever/zones/stormwind-city",
+      "reviewed": "2026-12-09",
+      "scope": "Forever client 1.60.1.71037, Stormwind City to Sentinel Hill candidate connection",
+      "reuse": "Directed connection fact only. Current discovery and flight offer must be observed."
+    },
+    {
+      "url": "https://metabot.gg/en/wow-forever/zones/westfall",
+      "reviewed": "2026-12-09",
+      "scope": "Forever client 1.60.1.71037, Sentinel Hill to Stormwind City candidate connection",
+      "reuse": "Directed connection fact only. Current discovery and flight offer must be observed."
+    },
+    {
+      "url": "https://metabot.gg/en/wow-forever/zones/orgrimmar",
+      "reviewed": "2026-12-09",
+      "scope": "Forever client 1.60.1.71037, Orgrimmar to the Crossroads candidate connection",
+      "reuse": "Directed connection fact only. Current discovery and flight offer must be observed."
+    },
+    {
+      "url": "https://metabot.gg/en/wow-forever/zones/the-barrens",
+      "reviewed": "2026-12-09",
+      "scope": "Forever client 1.60.1.71037, the Crossroads to Orgrimmar candidate connection",
+      "reuse": "Directed connection fact only. Current discovery and flight offer must be observed."
+    },
     {
       "url": "https://github.com/Gethe/wow-ui-source/tree/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns",
       "reviewed": "2026-12-08",
