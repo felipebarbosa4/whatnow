@@ -142,9 +142,11 @@ end
 
 function Economy.decorateQuest(step, quest, prefs)
     if prefs.goal == "gold" and E.integer(quest.money) and quest.money > 0 then
-        step.goal = "gold"
         step.reason = step.reason .. " The quest log shows a " .. quest.money .. "-copper reward."
-        if step.label == "Do quest objectives" then step.label = "Earn quest gold" end
+        if E.integer(quest.requiredMoney) and quest.money > quest.requiredMoney then
+            step.goal = "gold"
+            if step.label == "Do quest objectives" then step.label = "Earn quest gold" end
+        end
     end
 end
 

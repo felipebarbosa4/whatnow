@@ -17,6 +17,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Active talent loadout | Camelot's talent frame reads `C_SpecializationInfo.GetActiveSpecGroup` and `GetCombatConfigIDForSpecGroup`. `C_Traits.GetConfigInfo` confirms the config identity. | A readable group can have an unavailable config. The player's intended role is a separate preference. Active config edits and swaps recheck current group confirmation. |
 | Quest presence and status | `C_QuestLog.GetNumQuestLogEntries`, `GetInfo`, `IsOnQuest`, `IsFailed`, `IsEliteQuest`, `ReadyForTurnIn` in `QuestLogDocumentation.lua` | Partial or collapsed logs do not prove absence. Unreadable hard gates withhold execution. |
 | Shared quest destination | `GetNextWaypoint`, `GetQuestObjectives` and `GetRequiredMoney` | Two comparable solo quests can share Next when their current native waypoint and phase match, the objectives are monster counts, and the client reports zero required money. |
+| Quest hand-in charge | [`C_QuestLog.GetRequiredMoney(questID)`](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L595) and the [Vanilla quest money panel](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Vanilla/QuestInfo.lua#L282) | A verified positive coin charge for a ready hand-in uses the same cash balance as the reserve, outstanding fare and queued expenses. An unreadable charge or insufficient unreserved coin pauses that hand-in. Gold focus requires a visible reward greater than the verified charge. |
 | Quest completion | `QUEST_TURNED_IN` payload in `QuestLogDocumentation.lua` | Requires a matching observed acceptance occurrence. Removal, waypoint arrival and readiness leave rewards unconfirmed. |
 | Map and native destination | `C_Map.GetBestMapForUnit`, `GetPlayerMapPosition`, `GetMapInfo` and `C_QuestLog.GetNextWaypoint` | A quest log destination is guidance; topology and traversability require separate evidence. |
 | Currency and bind | `GetMoney`, `GetBindLocation` in `PlayerScriptDocumentation.lua` | Cash is observed in copper. The bind name alone cannot authorize a transport leg. |
@@ -626,7 +627,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.53`, game interface 16001, data pack `forever-71346.33`.
+Package `0.1.0-alpha.54`, game interface 16001, data pack `forever-71346.33`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -644,6 +645,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |
+| Packaged Lua 5.1 replay | WN-Q03–Q04, WN-G05, WN-T06 | Separate charges for two ready hand-ins, pin and independent continuation, unreadable charge and purse, explicit reserve, unpaid fare and changed flight quote, Auto allowance from unreserved cash, and separate reward confirmation |
 | Packaged Lua 5.1 replay | WN-Q03, WN-Q07, WN-Q09–Q10, WN-T17 | Current character history recovers single or paired selected one-time quest hand-ins after reload. Partial logs, a different occurrence or mode, account-only history, uncertain reads and recurring frequencies preserve pending progress. An actual later event supplies cash and reaching the final bind requires a separate observation. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-Q07, WN-Q09–Q10, WN-T06, WN-S04 | Auto tracks an ordinary accepted quest during objectives and keeps the original flight intent through a plan change and reload. A matching positive character flag confirms the old reward and permits the allowance to renew once, keeping total spending. A replacement occurrence and a later actual cash event retain separate identity and evidence. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-Q05–Q07, WN-T06, WN-S03–S04 | Accepted native-shaped daily and weekly quests use their own confirmed windows. The replay covers boundary rounding, a shifted period length, a hidden recheck, reload, missing scope, a new one-time acceptance, repeated rewards and preserved flight spending. Rolling recipe cooldown coverage remains separate. |

@@ -266,11 +266,9 @@ refresh = function()
         app.Bank.capture(snapshot, state, context, schedule)
         app.RaidInfo.capture(state, snapshot, context)
         app.Quests.reconcileHandIns(state, snapshot)
-        candidates = app.Quests.candidates(state, snapshot)
-        local raid = app.Raids.candidate(state, snapshot)
-        if raid then candidates[#candidates + 1] = raid end
         local E = app.Evidence
         local position, bind = E.value(snapshot, "position"), E.value(snapshot, "bind")
+        if state.flight and not snapshot.taxiOpen then state.flight.reservation = nil end
         if bindEvent then
             home = position and bind and { point = position, bind = bind, origin = "client" } or nil
             bindEvent = false
@@ -280,6 +278,9 @@ refresh = function()
         app.Timing.observeFlight(state, context, snapshot)
         app.Timing.observeHearth(state, context, snapshot, home)
         if not (state.flight and state.flight.pending) then observedSelection = false end
+        candidates = app.Quests.candidates(state, snapshot)
+        local raid = app.Raids.candidate(state, snapshot)
+        if raid then candidates[#candidates + 1] = raid end
         local farm = context.farm
         if farm then
             local leftSite = position and (position.map ~= farm.map or (farm.subzone and

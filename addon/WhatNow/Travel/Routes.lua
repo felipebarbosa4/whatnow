@@ -238,6 +238,7 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
     local protected = plan.reservations.cash or 0
+    if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
     if not step.point then return end
     local position = E.value(snapshot, "position")

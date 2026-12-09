@@ -74,6 +74,7 @@ C_QuestLog = {
     IsFailed = function() return false end,
     IsEliteQuest = function() return false end,
     ReadyForTurnIn = function(id) return questByID(id).ready end,
+    GetRequiredMoney = function() return 0 end,
     IsComplete = function(id) return questByID(id).ready end,
     GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
 }
@@ -1834,6 +1835,127 @@ do
     event("QUEST_TURNED_IN", first.id, 0, 0)
     assert(current(detour))
     print("PASS same-stop quest rewards, changed requirements, duplicates and remote continuation")
+end
+
+do
+    local savedQuests, savedCash, savedClass, savedOnTaxi = quests, cash, class, onTaxi
+    local savedCharacter, savedReward = WhatNowCharacter, GetQuestLogRewardMoney
+    local savedMap, savedTaxi, savedTaxiMap, savedFare = C_Map, C_TaxiMap, GetTaxiMapID, TaxiNodeCost
+    local origin, destination = 90001, 90002
+    local playerMap, fare, reward = origin, 101, 40
+    local first = { id = 900210, title = "Synthetic first paid quest", map = origin,
+        x = 0.4, fee = 700, ready = true, complete = true }
+    local independent = { id = 900211, title = "Synthetic second paid quest", map = origin,
+        x = 0.4, fee = 150, ready = true, complete = true }
+    local function position() return { GetXY = function() return 0.4, 0.5 end } end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return playerMap end,
+        GetPlayerMapPosition = position,
+        GetMapInfoAtPosition = function() return { mapID = destination, mapType = Enum.UIMapType.Zone } end,
+    }, { __index = savedMap })
+    C_TaxiMap = { GetAllTaxiNodes = function()
+        return {
+            { nodeID = 9011, name = "Current flight point", state = Enum.FlightPathState.Current },
+            { nodeID = 9012, name = "Quest flight point", state = Enum.FlightPathState.Reachable, slotIndex = 3,
+                isMapLayerTransition = false, useSpecialIcon = false, position = position() },
+        }
+    end }
+    GetTaxiMapID = function() return destination end
+    TaxiNodeCost = function(slot) if slot == 3 then return fare end end
+    GetQuestLogRewardMoney = function(id) if id == first.id then return reward end end
+
+    quests, cash, class, onTaxi, WhatNowCharacter = { first, independent }, 1000, "WARRIOR", false, nil
+    local event, plan = boot(), nil
+    local planner = app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = planner(...)
+        return plan
+    end
+    local ledger = WhatNowCharacter.flight
+    ledger.pending = { fare = 75, cashBefore = cash, point = { map = destination, x = 0.4, y = 0.5 } }
+    SlashCmdList.WHATNOW("reserve 200")
+    local key = WhatNowCharacter.accepted[first.id].key
+    assert(plan.current.quest == first.id and plan.reservations.cash == first.fee,
+        "A paid hand-in must reserve its verified charge before the next expense")
+    assert(not plan.next or plan.next.quest ~= independent.id)
+    assert(hud() == "Turn in quest" and not detailsShown())
+
+    SlashCmdList.WHATNOW("pin")
+    cash = 970
+    event("PLAYER_MONEY")
+    assert(hud() == "Check quest cost" and plan.current.quest == first.id and not plan.current.point)
+    assert(plan.next.quest == independent.id and plan.reservations.cash == independent.fee)
+    SlashCmdList.WHATNOW("done")
+    assert(not WhatNowCharacter.progress[key] and ledger.pending.fare == 75)
+    SlashCmdList.WHATNOW("pin")
+    assert(plan.current.quest == independent.id)
+
+    quests, cash, first.fee = { first }, 1000, secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest cost" and not plan.current.point and not plan.reservations.cash)
+    first.fee = 0
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not plan.reservations.cash)
+
+    first.fee = 700
+    cash = secret
+    event("PLAYER_MONEY")
+    assert(hud() == "Check quest cost" and not plan.reservations.cash)
+    cash = 1000
+    event("PLAYER_MONEY")
+    SlashCmdList.WHATNOW("goal gold")
+    assert(plan.current.goal == "quests" and plan.current.reason:find("40%-copper reward"))
+    reward = 700
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.goal == "quests")
+    reward = 701
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.goal == "gold" and plan.reservations.cash == first.fee)
+    SlashCmdList.WHATNOW("goal quests")
+
+    first.map = destination
+    SlashCmdList.WHATNOW("fare release")
+    SlashCmdList.WHATNOW("flightbudget 200")
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Check route" and not ledger.reservation)
+    fare = 100
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and ledger.reservation.fare == fare
+        and plan.reservations.cash == first.fee and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    local chargeShown = false
+    for _, object in ipairs(frames) do
+        if object.kind == "FontString" and object.text and object.text:find("The hand-in costs 700 copper.", 1, true) then
+            chargeShown = true
+        end
+    end
+    assert(detailsShown() and chargeShown)
+    SlashCmdList.WHATNOW("")
+    cash = 900
+    event("TAXIMAP_CLOSED")
+    assert(hud() == "Check route" and plan.reservations.cash == first.fee
+        and not ledger.reservation and ledger.spent == 0)
+
+    playerMap = destination
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+    quests, cash = {}, cash - first.fee + 40
+    event("QUEST_TURNED_IN", first.id, 0, 40)
+    event("QUEST_TURNED_IN", first.id, 0, 90)
+    local receipt = WhatNowCharacter.progress[key]
+    assert(receipt.client and receipt.cashAward == 40 and not plan.reservations.cash and ledger.spent == 0)
+
+    quests, cash, WhatNowCharacter, first.fee = { first }, 1000, nil, secret
+    event = boot()
+    assert(hud() == "Check quest cost" and not WhatNowCharacter.flight)
+    first.fee = 700
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and WhatNowCharacter.flight.allowance == 30)
+
+    quests, cash, class, onTaxi, WhatNowCharacter = savedQuests, savedCash, savedClass, savedOnTaxi, savedCharacter
+    C_Map, C_TaxiMap, GetTaxiMapID, TaxiNodeCost = savedMap, savedTaxi, savedTaxiMap, savedFare
+    GetQuestLogRewardMoney = savedReward
+    print("PASS exact quest charge, cash and fare protection, Gold focus and independent reward")
 end
 
 do
