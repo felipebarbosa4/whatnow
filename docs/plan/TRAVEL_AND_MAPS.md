@@ -223,7 +223,7 @@ Document estimates as ranges with their source. Do not substitute zero for unkno
 
 Recompute after a material event: bind change, transport discovery, cooldown update affecting a planned leg, movement to another map, manual detour beyond the corridor, confirmed completion, unexpected arrival, group change, money/resource change, session deadline change or catalog correction.
 
-Ordinary movement should update direction/progress without constantly replacing the task. Use a bounded update cadence and route-switch threshold chosen during later performance/UX validation. Route estimates use current position; queue priority remains stable unless a real change warrants replacement.
+Ordinary movement updates the bearing of an active same-frame approach with a position sample every 0.4 seconds while moving. Quest, budget and route decisions still use the event-driven planner. Entering or leaving the arrival range of a local goal revalidates the action. A movement stop, unsafe state, other navigation owner or lost approach ends sampling. Validate timing and responsiveness in the target client.
 
 The leg state machine is:
 

@@ -96,6 +96,12 @@ function Forever.playerMap()
     if E.integer(map) and map > 0 then return map end
 end
 
+function Forever.playerPosition(map)
+    if not map then return end
+    local x, y = vector(read(C_Map and C_Map.GetPlayerMapPosition, map, "player"))
+    return mapPoint(map, x, y)
+end
+
 local function questLocation(questID, api, mapPOIs)
     local map, x, y = read(api.GetNextWaypoint, questID)
     local label = mapLabel(map)
@@ -707,6 +713,23 @@ function Forever.compatibility()
     return false
 end
 
+function Forever.travelState()
+    local combat = read(InCombatLockdown)
+    local dead = read(UnitIsDeadOrGhost, "player")
+    local taxi = read(UnitOnTaxi, "player")
+    local unsafe
+    if combat == true or dead == true or taxi == true then
+        unsafe = true
+    elseif combat == false and dead == false and taxi == false then
+        unsafe = false
+    end
+    return unsafe, combat, taxi
+end
+
+function Forever.otherWaypoint(prefs)
+    return prefs.owner ~= "whatnow" and read(C_Map and C_Map.HasUserWaypoint) == true
+end
+
 function Forever.capture(revision, prefs, context, savedFollowUp)
     context = context or {}
     local compatible, build = Forever.compatibility()
@@ -724,15 +747,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end
     end
-    local combat = read(InCombatLockdown)
-    local dead = read(UnitIsDeadOrGhost, "player")
-    local taxi = read(UnitOnTaxi, "player")
-    local unsafe
-    if combat == true or dead == true or taxi == true then
-        unsafe = true
-    elseif combat == false and dead == false and taxi == false then
-        unsafe = false
-    end
+    local unsafe, combat, taxi = Forever.travelState()
     observe("unsafe", unsafe, "combat, life and taxi state")
     observe("flying", taxi, "UnitOnTaxi")
 
@@ -742,8 +757,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     observe("level", E.integer(level) and level > 0 and level or nil, "UnitLevel")
     observe("faction", name(read(UnitFactionGroup, "player")), "UnitFactionGroup")
     observe("gameMode", read(C_GameRules and C_GameRules.GetActiveGameMode), "C_GameRules.GetActiveGameMode")
-    observe("otherOwner", prefs.owner ~= "whatnow" and read(C_Map and C_Map.HasUserWaypoint) == true,
-        "C_Map.HasUserWaypoint and local navigation preference")
+    observe("otherOwner", Forever.otherWaypoint(prefs), "C_Map.HasUserWaypoint and local navigation preference")
 
     if combat == false then
         local cash = read(GetMoney)
@@ -752,9 +766,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     if unsafe ~= false then return snapshot end
     local playerMap = Forever.playerMap()
     if playerMap then
-        local pos = read(C_Map.GetPlayerMapPosition, playerMap, "player")
-        local x, y = vector(pos)
-        observe("position", mapPoint(playerMap, x, y), "C_Map.GetPlayerMapPosition")
+        observe("position", Forever.playerPosition(playerMap), "C_Map.GetPlayerMapPosition")
     end
     observe("bind", name(read(GetBindLocation)), "GetBindLocation, name only")
     observe("hearth", hearthSnapshot(clock), "C_Item possession, usability and current-session cooldown")

@@ -19,22 +19,35 @@ function Routes.distance(from, to)
 end
 
 local bearings = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
-function Routes.direction(from, to)
-    local yards, east, south = Routes.distance(from, to)
-    if yards and yards > Routes.arrivalRange then
+local function bearing(distance, east, south, limit)
+    if distance and distance > Routes.arrivalRange and (not limit or distance <= limit) then
         local radians = math.atan2(east, -south)
         return bearings[math.floor(radians * 4 / math.pi + 0.5) % 8 + 1]
     end
 end
 
+function Routes.direction(from, to)
+    return bearing(Routes.distance(from, to))
+end
+
 function Routes.localGuidance(step, position)
-    local distance = Routes.distance(position, step.point)
+    local distance, east, south = Routes.distance(position, step.point)
     if not distance then return false end
-    if distance > Routes.arrivalRange then
-        step.direction = Routes.direction(position, step.point)
-        step.label = "Go to destination"
-    end
+    step.approachPoint, step.approachLimit = step.point, nil
+    step.direction = bearing(distance, east, south)
+    if step.direction then step.label = "Go to destination" end
     return true
+end
+
+function Routes.updateBearing(step, position)
+    local distance, east, south = Routes.distance(position, step.approachPoint)
+    if not distance then return end
+    local direction = bearing(distance, east, south, step.approachLimit)
+    -- Local arrival changes the action. Let the planner revalidate the whole step.
+    if not step.approachLimit and (direction == nil) ~= (step.direction == nil) then return end
+    local changed = direction ~= step.direction
+    step.direction = direction
+    return changed
 end
 
 -- Compare complete alternatives inside a small reviewed graph. An unknown travel time
@@ -90,9 +103,10 @@ end
 
 local function flightMasterCue(step, position, master, label, reason)
     step.label, step.destination, step.reason = label, master.name, reason
-    local distance = Routes.distance(position, master.point)
-    if distance and distance <= Routes.flightMasterRange then
-        step.direction = Routes.direction(position, master.point)
+    local distance, east, south = Routes.distance(position, master.point)
+    if distance then
+        step.approachPoint, step.approachLimit = master.point, Routes.flightMasterRange
+        step.direction = bearing(distance, east, south, step.approachLimit)
     end
 end
 
@@ -250,6 +264,7 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         return
     end
+    step.approachPoint, step.approachLimit, step.direction = nil, nil, nil
     local protected = plan.reservations.cash or 0
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)

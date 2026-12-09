@@ -20,6 +20,7 @@ local function within(value, low, high)
 end
 local refresh, schedule
 local cooldownCheck
+local playerMoving, movementTicker = false, nil
 
 local function watchRecheck(at)
     if cooldownCheck then
@@ -38,6 +39,34 @@ local function watchRecheck(at)
         end
     end)
     cooldownCheck = pending
+end
+
+local function watchMovement()
+    local step = plan and plan.current
+    if not (inWorld and playerMoving and step and step.approachPoint) then
+        if movementTicker then
+            movementTicker:Cancel()
+            movementTicker = nil
+        end
+        return
+    end
+    if movementTicker or not C_Timer or type(C_Timer.NewTicker) ~= "function" then return end
+    local ticker
+    ticker = C_Timer.NewTicker(0.4, function()
+        if movementTicker ~= ticker or scheduled then return end
+        local current = plan.current
+        local F = app.Forever
+        local changed
+        if F.travelState() == false and not F.otherWaypoint(state.prefs) then
+            changed = app.Routes.updateBearing(current, F.playerPosition(F.playerMap()))
+        end
+        if changed == nil then
+            schedule()
+        elseif changed then
+            view.updateDirection(current)
+        end
+    end)
+    movementTicker = ticker
 end
 
 local function line(message)
@@ -353,6 +382,7 @@ refresh = function()
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
     watchRecheck(recheck)
     view.render(plan, state, snapshot)
+    watchMovement()
 end
 
 schedule = function()
@@ -398,7 +428,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
             "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
             "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED", "PLAYER_LEVEL_UP",
-            "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
+            "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
             "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
             "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
             "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
@@ -443,13 +473,21 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
         context.carriedGearLocations = nil
         inWorld = true
+        local speed = app.Forever.read(GetUnitSpeed, "player")
+        playerMoving = app.Evidence.finite(speed) and speed > 0
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
         inWorld = false
         scheduled = false
+        playerMoving = false
+        watchMovement()
         watchRecheck(nil)
         context.auction, context.mail = nil, nil
         context = { hearthTiming = context.hearthTiming }
+    elseif event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STOPPED_MOVING" then
+        playerMoving = event == "PLAYER_STARTED_MOVING"
+        watchMovement()
+        if state and not playerMoving then schedule() end
     elseif state then
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
             context.carriedGearLocations = nil

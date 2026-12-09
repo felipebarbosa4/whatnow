@@ -209,6 +209,116 @@ do
 end
 
 do
+    local originalTimer, getPosition, getCounts, getSpeed = C_Timer, C_Map.GetPlayerMapPosition,
+        C_QuestLog.GetNumQuestLogEntries, GetUnitSpeed
+    local originalQuests, originalSave = quests, WhatNowCharacter
+    local playerX, speed, readable = 0.15, 0, true
+    local positionReads, questReads = 0, 0
+    local tickers, pending = {}, {}
+    C_Timer = {
+        After = function(_, callback) pending[#pending + 1] = callback end,
+        NewTicker = function(seconds, callback)
+            assert(seconds == 0.4)
+            local ticker = { sample = callback, Cancel = function(self) self.cancelled = true end }
+            tickers[#tickers + 1] = ticker
+            return ticker
+        end,
+    }
+    local function finishFrame()
+        local callbacks = pending
+        pending = {}
+        for _, callback in ipairs(callbacks) do callback() end
+    end
+    C_Map.GetPlayerMapPosition = function()
+        positionReads = positionReads + 1
+        if readable then return { GetXY = function() return playerX, 0.5 end } end
+        return secret
+    end
+    C_QuestLog.GetNumQuestLogEntries = function()
+        questReads = questReads + 1
+        return getCounts()
+    end
+    GetUnitSpeed = function(unit) assert(unit == "player") return speed end
+    quests, WhatNowCharacter = {{ id = 900015, title = "Synthetic approach", map = 90001, ready = true }}, nil
+    local event = boot()
+    local key, ledger = WhatNowCharacter.current, WhatNowCharacter.flight
+    local function expect(action, direction)
+        local label, destination = hud()
+        assert(label == action and (not direction or destination == direction .. "  Synthetic zone 90001"))
+    end
+    expect("Go to destination", "E")
+    assert(#tickers == 0)
+    event("PLAYER_STARTED_MOVING")
+    event("PLAYER_STARTED_MOVING")
+    assert(#tickers == 1, "A moving player with a local cue needs one position ticker")
+    local ticker, firstCounts = tickers[1], questReads
+    playerX = 0.65
+    local priorReads = positionReads
+    for _ = 1, 25 do ticker.sample() end
+    expect("Go to destination", "W")
+    assert(positionReads == priorReads + 25 and questReads == firstCounts and #pending == 0)
+    assert(WhatNowCharacter.current == key and WhatNowCharacter.flight == ledger and not WhatNowCharacter.progress[key])
+
+    playerX = 0.4
+    ticker.sample()
+    assert(#pending == 1)
+    finishFrame()
+    assert(questReads == firstCounts + 1 and not WhatNowCharacter.progress[key])
+    assert(hud() == "Turn in quest" and not detailsShown())
+    playerX = 0.15
+    ticker.sample()
+    finishFrame()
+    expect("Go to destination", "E")
+
+    readable = false
+    ticker.sample()
+    finishFrame()
+    assert(hud() == "Check route" and ticker.cancelled)
+    priorReads = positionReads
+    ticker.sample()
+    assert(positionReads == priorReads, "Superseded movement callbacks must be inert")
+    readable = true
+    event("ZONE_CHANGED")
+    finishFrame()
+    expect("Go to destination", "E")
+    ticker = tickers[#tickers]
+    waypoint = true
+    ticker.sample()
+    finishFrame()
+    assert(hud() == "Other guide active" and ticker.cancelled)
+    waypoint = false
+    event("USER_WAYPOINT_UPDATED")
+    finishFrame()
+    ticker = tickers[#tickers]
+    combat = true
+    ticker.sample()
+    finishFrame()
+    assert(hud() == "Waiting" and ticker.cancelled)
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    finishFrame()
+    ticker = tickers[#tickers]
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Paused" and ticker.cancelled)
+    SlashCmdList.WHATNOW("pause")
+    ticker = tickers[#tickers]
+    event("PLAYER_STOPPED_MOVING")
+    assert(ticker.cancelled)
+    finishFrame()
+    local priorTickers = #tickers
+    speed = 4
+    event("PLAYER_ENTERING_WORLD")
+    assert(#tickers == priorTickers + 1, "An already moving player can start sampling at world entry")
+    event("PLAYER_LEAVING_WORLD")
+    assert(tickers[#tickers].cancelled and not WhatNowCharacter.progress[key])
+
+    C_Timer, C_Map.GetPlayerMapPosition, C_QuestLog.GetNumQuestLogEntries, GetUnitSpeed =
+        originalTimer, getPosition, getCounts, getSpeed
+    quests, WhatNowCharacter = originalQuests, originalSave
+    print("PASS moving local cue updates bearing without replanning and rechecks arrival, safety and ownership")
+end
+
+do
     local initialClass, supportedBuild = class, build
     local initialQuests, initialMessages = quests, messages
     local initialPosition = C_Map.GetPlayerMapPosition
@@ -2298,17 +2408,29 @@ do
         end
     end
     local corridors = app.Pack.flightCorridors
+    local priorTimer, movement = C_Timer, nil
+    C_Timer = { NewTicker = function(_, callback)
+        movement = { sample = callback, Cancel = function(self) self.cancelled = true end }
+        return movement
+    end }
     for _, entry in ipairs(corridors) do
         corridor, side, playerMap = entry, entry.faction, entry.fromMap
         quests = {{ id = 900105, title = "Synthetic corridor objective", map = entry.toMap, x = 0.65 }}
         WhatNowCharacter = nil
         event = boot()
         assert(hud() == "Check flight" and destination():match("^E"))
+        event("PLAYER_STARTED_MOVING")
         playerX = 0.1
-        event("PLAYER_STOPPED_MOVING")
+        movement.sample()
         assert(hud() == "Check flight" and destination() == entry.fromNode:match("^([^,]+),"))
+        playerX = 0.71
+        movement.sample()
+        assert(hud() == "Check flight" and destination():match("^W"))
+        event("PLAYER_STOPPED_MOVING")
+        assert(movement.cancelled)
         playerX = 0.4
     end
+    C_Timer = priorTimer
     local wrongFaction = side == "Alliance" and "Horde" or "Alliance"
     side = wrongFaction
     event("QUEST_LOG_UPDATE")
