@@ -87,7 +87,8 @@ local function dispatch(command, arg, extra)
         local recall = app.Evidence.value(snapshot, "astralRecall")
         local teleport = snapshot.mageTeleport
         local moonglade = snapshot.druidTeleport
-        local market = snapshot.linenMarket
+        local market = snapshot.commodityMarket
+        local marketLabel = market and market.item ~= app.Pack.linen.item and "material market" or "linen market"
         local version = app.Forever.read(C_AddOns and C_AddOns.GetAddOnMetadata, addon, "Version")
         if type(version) ~= "string" or #version > 40 or not version:match("^%d+%.%d+%.%d+[A-Za-z0-9.%-]*$") then
             version = "unknown"
@@ -122,7 +123,7 @@ local function dispatch(command, arg, extra)
             .. " | quest equipment=" .. (snapshot.questGear and "observed" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown")
             .. " | merchant materials=" .. (snapshot.materialMerchant and "observed" or "unknown")
-            .. " | linen market=" .. (market and (market.rows or market.quote) and "observed" or "unknown")
+            .. " | " .. marketLabel .. "=" .. (market and (market.rows or market.quote) and "observed" or "unknown")
             .. " | sale invoice=" .. (snapshot.saleInvoice and "observed" or "unknown")
             .. (app.Raids.target(state) and (" | raid entrance=" .. (snapshot.raidApproach
                 and (snapshot.raidApproach.point and "map pin" or "published approach") or "unknown")) or "")

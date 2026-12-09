@@ -26,11 +26,12 @@ local function visible(frame)
     return read(field(frame, "IsVisible", "function"), frame) == true
 end
 
-local function linenView()
+local function commodityView()
     local frame = F.plain(AuctionHouseFrame)
     local buy = field(frame, "CommoditiesBuyFrame", "table")
-    if visible(frame) and visible(buy) and read(field(buy, "GetItemID", "function"), buy) == linen then
-        return frame, field(buy, "BuyDisplay", "table")
+    if visible(frame) and visible(buy) then
+        local item = read(field(buy, "GetItemID", "function"), buy)
+        if E.integer(item) and item > 0 then return frame, item, field(buy, "BuyDisplay", "table") end
     end
 end
 
@@ -38,19 +39,19 @@ local function copper(value)
     return E.integer(value) and value > 0 and value <= 9007199254740991
 end
 
-local function listingRows()
+local function listingRows(item)
     local api = C_AuctionHouse
-    local count = read(api and api.GetNumCommoditySearchResults, linen)
+    local count = read(api and api.GetNumCommoditySearchResults, item)
     local rows, lastPrice = {}, 0
     if not E.integer(count) then return rows end
     for index = 1, math.min(count, maxRows) do
-        local row = read(api.GetCommoditySearchResultInfo, linen, index)
+        local row = read(api.GetCommoditySearchResultInfo, item, index)
         local price = field(row, "unitPrice", "number")
         local quantity = field(row, "quantity", "number")
         local owned = field(row, "numOwnerItems", "number")
         local owner = field(row, "containsOwnerItem", "boolean")
         local account = field(row, "containsAccountItem", "boolean")
-        if field(row, "itemID", "number") ~= linen or not copper(price) or price < lastPrice
+        if field(row, "itemID", "number") ~= item or not copper(price) or price < lastPrice
             or not E.integer(quantity) or quantity < 1 or not E.integer(owned) or owned > quantity
             or owner ~= (owned > 0) or account == nil or (account and owned < quantity) then break end
         lastPrice = price
@@ -59,18 +60,18 @@ local function listingRows()
     return rows
 end
 
-local function linenDialog(frame)
+local function commodityDialog(frame, item)
     local dialog = field(frame, "BuyDialog", "table")
-    if visible(dialog) and field(dialog, "itemID", "number") == linen then return dialog end
+    if item and visible(dialog) and field(dialog, "itemID", "number") == item then return dialog end
 end
 
 local function fresh(record, now)
     return record and E.finite(now) and now >= record.at and now - record.at < freshnessSeconds
 end
 
-local function checkout(record, frame, now)
-    if not fresh(record, now) then return end
-    local dialog = linenDialog(frame)
+local function checkout(record, frame, item, now)
+    if not fresh(record, now) or record.item ~= item then return end
+    local dialog = commodityDialog(frame, item)
     if dialog ~= record.dialog or field(dialog, "quantity", "number") ~= record.quantity then return end
     local button = field(dialog, "BuyNowButton", "table")
     if not visible(button) or read(field(button, "IsEnabled", "function"), button) ~= true then return end
@@ -96,14 +97,16 @@ function Auction.observe(context, event, value, extra)
             local item = F.plain(value)
             if event == "AUCTION_HOUSE_NEW_RESULTS_RECEIVED" then item = field(item, "itemID", "number") end
             local now = read(GetTime)
-            if item == linen and E.finite(now) and linenView() then market.listing = { at = now } end
+            local _, selected = commodityView()
+            if selected and item == selected and E.finite(now) then market.listing = { item = item, at = now } end
         elseif event == "COMMODITY_PRICE_UPDATED" then
-            local dialog = linenDialog(linenView())
+            local frame, item = commodityView()
+            local dialog = commodityDialog(frame, item)
             local quantity = field(dialog, "quantity", "number")
             local total, now = F.plain(extra), read(GetTime)
             market.quote = nil
             if E.integer(quantity) and quantity > 0 and copper(total) and E.finite(now) then
-                market.quote = { dialog = dialog, quantity = quantity, total = total, at = now }
+                market.quote = { item = item, dialog = dialog, quantity = quantity, total = total, at = now }
             end
         elseif event ~= "COMMODITY_SEARCH_RESULTS_RECEIVED" then
             market.quote = nil
@@ -113,36 +116,48 @@ function Auction.observe(context, event, value, extra)
 end
 
 local function current(market)
-    local frame, display = linenView()
+    local frame, item, display = commodityView()
+    if not item or not ((market.gold and item == linen)
+        or (market.recipe and app.Professions.usesMaterial(market.recipe, item))) then
+        market.listing, market.quote = nil, nil
+        return
+    end
     local now = read(GetTime)
     local listing, rows = market.listing, nil
-    if not frame or not fresh(listing, now) then
+    if not fresh(listing, now) or listing.item ~= item then
         market.listing = nil
     elseif field(display, "resultsLoaded", "boolean") == true then
-        listing.rows = listing.rows or listingRows()
+        listing.rows = listing.rows or listingRows(item)
         rows = listing.rows
     elseif listing.rows then
         market.listing = nil
     end
-    local quote, remaining = checkout(market.quote, frame, now)
+    local quote, remaining = checkout(market.quote, frame, item, now)
     market.quote = quote
-    return frame ~= nil, rows, quote, remaining
+    return item, rows, quote, remaining
 end
 
 function Auction.capture(snapshot, state, context, refresh)
     local market = context.auction
     if not market then return end
-    local goal = state.prefs.goal
+    local goal, recipe = state.prefs.goal, nil
+    local wanted = state.craft
+    if goal == "professions" and wanted and not state.prefs.professionFocus then
+        local receipt = state.progress[wanted.key]
+        if not (receipt and receipt.client) then recipe = app.Professions.stockRecipe(wanted) end
+    end
+    market.gold, market.recipe = goal == "gold", recipe
     market.active = E.value(snapshot, "unsafe") == false and not app.State.isPaused(state)
-        and (goal == "gold" or goal == "professions") and C_Timer and type(C_Timer.After) == "function"
+        and (market.gold or recipe) and C_Timer and type(C_Timer.After) == "function"
     if not market.active then
         market.listing, market.quote = nil, nil
         return
     end
-    local inView, rows, quote, remaining = current(market)
-    market.shownView, market.shownRows, market.shownQuote = inView, rows, quote
-    if inView then
-        snapshot.linenMarket = { rows = rows, quote = quote and { quantity = quote.quantity, price = quote.price } }
+    local item, rows, quote, remaining = current(market)
+    market.shownItem, market.shownRows, market.shownQuote = item, rows, quote
+    if item then
+        snapshot.commodityMarket = { item = item, rows = rows,
+            quote = quote and { quantity = quote.quantity, price = quote.price } }
     end
     if market.watching then return end
 
@@ -153,8 +168,8 @@ function Auction.capture(snapshot, state, context, refresh)
             market.watching = false
             return
         end
-        local visibleView, visibleRows, liveQuote, quoteTime = current(market)
-        if visibleView ~= market.shownView or visibleRows ~= market.shownRows or liveQuote ~= market.shownQuote then
+        local visibleItem, visibleRows, liveQuote, quoteTime = current(market)
+        if visibleItem ~= market.shownItem or visibleRows ~= market.shownRows or liveQuote ~= market.shownQuote then
             market.watching = false
             refresh()
         else

@@ -196,30 +196,31 @@ local function spendingCheck(cash, cap, price)
     if not E.integer(cap) or price > cap then return " Set or review your cap with /whatnow materialbudget copper." end
 end
 
-local function describeLinenPurchase(step, state, snapshot, quantity)
-    local market = snapshot.linenMarket
-    if not market or state.prefs.goal ~= "professions" then return end
-    local ask = app.Economy.linenAsk(snapshot, quantity)
+local function describeCommodityPurchase(step, state, snapshot, market, quantity)
+    local linen = market.item == app.Pack.linen.item
+    local material = linen and "linen" or (step.itemName or ("item " .. market.item))
+    local ask = app.Economy.commodityAsk(market, quantity)
     local quote = market.quote
-    step.label, step.destination = "Review linen prices", nil
-    step.item, step.itemName = app.Pack.linen.item, "Linen Cloth"
+    step.label, step.destination = linen and "Review linen prices" or "Review material prices", nil
+    if linen then step.itemName = "Linen Cloth" end
     if ask then
-        step.reason = step.reason .. "\nThe open Auction House lists " .. quantity .. " linen for " .. ask
+        step.reason = step.reason .. "\nThe open Auction House lists " .. quantity .. " " .. material .. " for " .. ask
             .. " copper in total. Check the current checkout to confirm the price."
     else
-        step.reason = step.reason .. "\nA listing estimate is unavailable for " .. quantity .. " linen."
+        step.reason = step.reason .. "\nA listing estimate is unavailable for " .. quantity .. " " .. material .. "."
     end
     if not quote or quote.quantity ~= quantity then return end
     local price = quote.price
-    step.label, step.destination = "Review linen purchase", nil
+    step.label = linen and "Review linen purchase" or "Review material cost"
     step.evidence = "Verified recipe, current bag stock and auction checkout"
-    step.reason = step.reason .. "\nCurrent checkout may cost up to " .. price .. " copper for " .. quantity .. " linen."
+    step.reason = step.reason .. "\nCurrent checkout may cost up to " .. price .. " copper for " .. quantity
+        .. " " .. material .. "."
     local check = spendingCheck(materialCash(state, snapshot), state.prefs.materialBudget, price)
     if check then
         step.reason = step.reason .. check
     else
-        step.label, step.costs = "Buy linen", { cash = price }
-        step.reason = step.reason .. " This fits your cap. Choose in the Auction House and collect the linen."
+        step.label, step.costs = linen and "Buy linen" or "Buy materials", { cash = price }
+        step.reason = step.reason .. " This fits your cap. Choose in the Auction House and collect the materials."
     end
 end
 
@@ -369,9 +370,10 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     if offer and offer.ready then return describeMerchantMaterials(step, state, snapshot, offer) end
     if bankBlocked then return checkBankRoom(step, snapshot, bankBlocked) end
     local linen = app.Pack.linen.item
+    local market = snapshot.commodityMarket
     local source, localNeed, auctionNeed
     for _, missing in ipairs(options) do
-        if missing.id == linen and snapshot.linenMarket and state.prefs.goal == "professions" then
+        if market and market.item == missing.id and state.prefs.goal == "professions" then
             auctionNeed = missing
         end
         if not source then
@@ -379,13 +381,13 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
             if source then localNeed = missing end
         end
     end
-    local nextNeed = localNeed or auctionNeed
+    local nextNeed = auctionNeed or localNeed
     if offer and (not nextNeed or nextNeed.id == offer.item) then
         return describeMerchantMaterials(step, state, snapshot, offer)
     end
     first = nextNeed or first
     step.item, step.itemName = first.id, (snapshot.itemNames or {})[first.id]
-    if source then
+    if first == localNeed then
         local material = first.id == linen and "linen" or "Felcloth"
         step.label, step.destination = "Gather " .. material, source.destination
         step.reason = "Collect " .. first.count .. " more " .. material .. ". " .. source.targets .. " in " .. source.zone
@@ -399,7 +401,7 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
                 .. " for " .. alternate.targets .. ". Travel time and yield are unknown."
         end
     end
-    if first.id == linen then describeLinenPurchase(step, state, snapshot, first.count) end
+    if auctionNeed then describeCommodityPurchase(step, state, snapshot, market, first.count) end
     return step
 end
 

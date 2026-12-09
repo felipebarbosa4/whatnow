@@ -200,12 +200,13 @@ For a larger stock goal, **Craft items** and **Craft materials** can suggest
 the quantity your bags can support now. A Linen Bag goal can start with
 bolts while you still need thread. Check details for the batch size.
 
-Open the Linen Cloth buy view in the Auction House to compare prices
-with gathering for a cloth shortage. For purchase guidance, set a material
-cap and open checkout for the exact amount. Buy and collect the cloth yourself.
-Open the recipe book again for current crafting guidance. Gold focus keeps
-the current cash quest or farming cue as listings change. Open details to see
-the current listing estimate and any readable vendor value.
+In Profession focus, open the Auction House buy view for a missing ingredient
+of your verified recipe. The cue shows that ingredient and details show the
+current listing estimate when enough is available. For purchase guidance, set
+a material cap and open checkout for the exact shortage. Buy and collect the
+ingredient yourself. Open the recipe book again for current crafting guidance.
+In Gold focus, the Linen Cloth view adds current prices to the details of your
+cash quest or farming cue. Details can also show a readable vendor value.
 
 Use the recipe's English name or its spell ID when choosing a stock goal.
 The exact recipe must be learned by your character. Cooking Smoked Desert
@@ -274,7 +275,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.69.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.70.zip
 python3 tests/run_addon.py
 ```
 

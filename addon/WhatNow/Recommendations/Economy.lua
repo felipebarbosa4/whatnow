@@ -24,8 +24,7 @@ function Economy.localLinenArea(snapshot)
     return Economy.materialArea(snapshot, linen.item, true)
 end
 
-function Economy.linenAsk(snapshot, quantity)
-    local market = snapshot.linenMarket
+function Economy.commodityAsk(market, quantity)
     if not market or not market.rows then return end
     local remaining, total = quantity, 0
     for _, row in ipairs(market.rows) do
@@ -232,8 +231,9 @@ local function compareSources(state, snapshot, step, area, history, isFelcloth)
 end
 
 function Economy.linenReview(state, snapshot)
-    if state.prefs.goal ~= "gold" or snapshot.farmActive or not snapshot.linenMarket then return end
-    local price = Economy.linenAsk(snapshot, 1)
+    local market = snapshot.commodityMarket
+    if state.prefs.goal ~= "gold" or snapshot.farmActive or not market or market.item ~= linen.item then return end
+    local price = Economy.commodityAsk(market, 1)
     local reason = "No current Linen Cloth listing estimate is available. Check the quantity and price in the open view."
     if price then
         reason = "The open Auction House lists one buyable Linen Cloth at " .. price .. " copper."

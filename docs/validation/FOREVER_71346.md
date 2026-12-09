@@ -43,6 +43,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Quest equipment | The quest log's fixed and choice rows, `C_QuestLog.ShouldShowQuestRewards` and `C_TooltipInfo.GetQuestLogItem` | The quest ID scopes the native read. A readable item tooltip and link must agree with the row's item ID before the same equipment checks apply. |
 | Weapon layouts | Camelot's Paper Doll reads `GetItemInfoInstant` and the associated `C_SkillInfo.GetSkillLineInfoByID`. Slot checks use `GetInventoryItemLink`, `C_Item.DoesItemExist`, `CanDualWield` and `C_PaperDollInfo.IsRangedSlotShown`. | The comparison uses observed proficiency and readable worn slots. It checks the retained hand for one-handed combinations and observed one-item category conflicts. |
 | Gold | `GetQuestLogRewardMoney` in the authored QuestUtils consumer, `QUEST_TURNED_IN` cash, `PLAYER_MONEY` and guarded purse reads | Expected quest rewards, quest cash, observed wallet movements, and unsold value have separate evidence. |
+| Auction materials | The selected native commodity, item-specific result events, current confirmation item and quantity, `COMMODITY_PRICE_UPDATED` and `GetQuoteDurationRemaining` | The current stock goal can review a commodity for a verified shortage. Only the matching ready confirmation can establish a purchase cost. |
 | Auction seller mail | `GetInboxInvoiceInfo` and attached money in the build-pinned Mail Frame, with `C_Mail.HasInboxMoney` and command state | Only the open seller invoice is observed. A final invoice needs matching attached money before the collection cue can appear. |
 | Restricted context | `issecretvalue` in `FrameScriptDocumentation.lua`, `InCombatLockdown`, `UnitIsDeadOrGhost`, `UnitOnTaxi` | Unreadable values remain unknown. Combat, death, taxi and loading suspend ordinary recommendations. |
 | Identity and persistence | TOC `SavedVariablesPerCharacter`, scoped installation and save schema 1 | The diagnostic shows capability categories and omits raw character names, IDs, positions and money. |
@@ -405,8 +406,8 @@ observed vendor estimate can prompt a check of another eligible source.
 Older map-only samples remain available as history. A confirmed Auction
 House purchase interrupts the farm sample.
 
-Gold and Profession focus can read Linen Cloth asking prices from the open
-native commodity buy view. For an exact quantity, the estimate needs enough
+Gold focus can read Linen Cloth asking prices from the open native commodity
+buy view. For an exact quantity, the estimate needs enough
 eligible stock in the first 32 returned tiers, with self-owned units excluded.
 Unreadable tiers end the estimate where coverage becomes uncertain. Use is
 scoped to the current connection and view. WhatNow expires a listing 30 seconds
@@ -414,10 +415,7 @@ after an item-specific result and keeps observations in memory. Gold focus
 keeps its current quest or local farm when an asking price changes. The
 current price or its absence appears in details while the linen buy view is
 open. That view can serve as the review cue if there is no stronger Gold step.
-In Profession focus the review remains available while viewing the exact
-shortage. The purchase cue and cash reservation still require a ready,
-quantity-matched checkout and current spending room. Realized proceeds and
-sale time remain unknown from listings.
+Realized proceeds and sale time remain unknown from listings.
 [Auction interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) ·
 [Native commodity aggregation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseUtil.lua#L193)
 
@@ -604,18 +602,22 @@ proceeds require separate evidence. Unsold cloth keeps its own vendor estimate.
 Material planning can use the most recent verified own recipe schematic in the
 current world session, until profession skill lines change. Crafting guidance
 still requires the open, ready recipe view and current carried quantities.
-When Linen Cloth is a verified shortage, the player can compare gathering with the
-current listing estimate. A buy cue needs a ready native confirmation for that
-quantity. The larger of the displayed total and event total must fit the explicit
-material cap and current cash after the reserve and any outstanding fare. The
-player searches, confirms and collects the cloth. The next craft decision uses
-the new carried counts. A final Linen Bag goal can queue up to 10 intermediate
-Bolts of Linen Cloth per batch even when other ingredients are missing. A
-ready final or intermediate recipe can use a smaller covered batch. The
-intermediate excludes shared ingredients needed by the current final
-batch. Its reservation covers only the items used by the current craft.
+An open commodity view can show the listing estimate for a current direct or
+intermediate shortage of the selected stock goal. A buy cue needs a ready
+native confirmation for the exact item and quantity. Changing the item
+invalidates the quote even when the same dialog and quantity are reused. The
+larger of the displayed and reported totals must fit the material cap and
+current cash after the reserve and any outstanding fare. The player searches,
+confirms and collects the ingredient. The next craft decision uses the new
+carried counts. The output target needs its own stock observation.
 [Selected commodity view](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseCommoditiesBuyFrame.lua) ·
-[Native checkout](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua) ·
+[Native checkout](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua)
+
+A final Linen Bag goal can queue up to 10 intermediate Bolts of Linen Cloth
+per batch while other ingredients are missing. A ready final or intermediate
+recipe can use a smaller covered batch. The intermediate excludes shared
+ingredients needed by the current final batch. Its reservation covers only
+the items used by the current craft.
 [Verified Linen Bag inputs](https://wow-forever.gg/db/spells/3755-linen-bag/) ·
 [Verified bolt input](https://zephras.com/forever/enUS/spell/2963/)
 
@@ -729,7 +731,7 @@ disabled.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.69`, game interface 16001, data pack `forever-71346.36`.
+Package `0.1.0-alpha.70`, game interface 16001, data pack `forever-71346.36`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -754,7 +756,7 @@ stats, with role-specific performance left for the player to assess.
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
 | Progression and entry | Trade introductions from level 10 in Redridge and the Barrens, Scholomance preparation from 50, Upper Spire from 57, faction Onyxia quests from 48 or 55, and covered raid and In Demand preparation at 60. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements. Westfall bag drop review starts at level 20, and Blackstone Ring uses the matched Maraudon encounter. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. |
-| Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. |
+| Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. The selected native buy view can review a current commodity shortage. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Repeated local samples, observed wallet changes, unsold stock, the open Linen Cloth market and matching seller invoices use separate current evidence. |
 | Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
@@ -794,6 +796,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
 | Packaged Lua 5.1 replay | WN-A05–A06 | Variable recipe output withholds a fixed craft cue. A skill refresh leaves the goal pending until stock is observed. A hypothetical ingredient checkout requires purse cash even with a pending or uncollected output sale. |
 | Packaged Lua 5.1 replay | WN-C07–C08, WN-A02–A04, WN-G01–G02, WN-G05–G07 | Scoped and expiring Linen Cloth observations, verified listing depth and ownership, protected stock, quantity-matched checkout, pending fare, carried progress and saved cap rollback |
+| Packaged Lua 5.1 replay | WN-C07–C08, WN-A02–A04, WN-G05–G07 | Two non-linen ingredient shortages select the current commodity and recheck item identity when the dialog is reused. The fixture checks protected stock, exact quantity, expiry, the cash cap, reserve and outstanding fare. An auction notification, an observed bag receipt and the final craft output advance separately. |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
