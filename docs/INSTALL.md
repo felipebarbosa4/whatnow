@@ -3,7 +3,7 @@
 Download the candidate ZIP for WoW: Forever 1.60.1 build 71346,
 interface 16001. The release notes identify the exact archive and test scope.
 [Download](https://github.com/felipebarbosa4/whatnow/releases) ·
-[Build coverage](validation/FOREVER_71346.md) ·
+[Build coverage](validation/FOREVER_71346.md#supported-scope) ·
 [Live-client acceptance](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 1. Close Forever and find its own `_forever_/Interface/AddOns` directory.
@@ -67,6 +67,10 @@ After you use Hearthstone across maps, WhatNow can learn the bind from the
 matching cast, current cooldown and observed arrival in the bind subzone.
 It uses that position for the current session. You can also use
 `/whatnow bind` while standing at your bind.
+When you change your bind at an inn, WhatNow can observe the new position
+at the game's confirmation event. A confirmed new bind retires the earlier
+position. If the event position is unavailable, a later Hearthstone arrival
+or your own bind mark can confirm it again.
 For a current route to your verified bind, WhatNow can check the item again
 when its observed cooldown is due. The game still confirms that it can be used.
 
@@ -268,7 +272,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.67.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.68.zip
 python3 tests/run_addon.py
 ```
 

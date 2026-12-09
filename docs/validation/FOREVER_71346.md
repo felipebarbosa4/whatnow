@@ -24,7 +24,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Taxi offers | `C_TaxiMap.GetAllTaxiNodes`, `TAXIMAP_OPENED` and `TAXIMAP_CLOSED` in `TaxiMapDocumentation.lua`. `GetTaxiMapID` and `TaxiNodeCost` are used by the pinned Blizzard Flight Map UI. | Only the opened flight network and current node are observed. Special fares, map-layer transitions, absent nodes, and missing positions remain ineligible. Testing so far uses synthetic flight-map returns and receipts. |
 | Flight timing | Current selected native node, `UnitOnTaxi`, matching map arrival, observed fare, `GetTime` and `GetServerTime` | Completed trips provide character-local timing and fare forecasts for the same directed nodes when current endpoints qualify. Each new leg still needs a live offer. Quest completion needs separate evidence. |
 | Flight approaches | `C_TaxiMap.GetTaxiNodesForMap` returns node identities, faction, map-specific positions and discovery. | The published corridors use matching discovery for approach guidance. Exact discovered nodes can also establish a missing landing point for an ordinary open offer. The open taxi map supplies the slot, reachable state and current fare. |
-| Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and `HEARTHSTONE_BOUND`. The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | Use a bind observed or deliberately located in the current session. Cached cooldown times never cross a reload. |
+| Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and the synchronous [`HEARTHSTONE_BOUND` event](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L3607). The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | The event uses the bind name and safe map position read at notification. A confirmed different bind retires the prior point. The next bind may be learned from a fresh event, a successful scoped Hearthstone arrival or a deliberate mark in the current session. |
 | Hearthstone timing and position | `C_Item.GetItemSpell`, matching player cast start and success, current item cooldown, `GetSubZoneText` and the first readable position on another map | A successful cast and fresh cooldown can confirm the bind position when the arrival subzone matches the current bind name. A duration sample additionally needs readable server time. |
 | Astral Recall | `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook`, `GetShapeshiftForm`, `C_Spell.IsSpellUsable` and `GetSpellCooldown` | The Shaman must know the actual player-book spell and have readable current availability. The active bind and return reservation apply to this option. No fixed cooldown is used. |
 | Mage capital teleports | Player spellbook and flyout, `C_Spell.IsSpellUsable`, `GetSpellCastCount`, `GetSpellCooldown`, `UnitCastingInfo` and current carried item count | Match a supported city and faction. An unprotected rune and a ready player spell can support a new leg. Actual map observation determines whether to continue locally. |
@@ -726,9 +726,38 @@ disabled.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.67`, game interface 16001, data pack `forever-71346.36`.
+Package `0.1.0-alpha.68`, game interface 16001, data pack `forever-71346.36`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
+
+### Supported scope
+
+The common packaged replay runs quiet startup, current quest guidance,
+turn-in and automatic continuation, saved pause and reload, restricted class
+data and an incompatible build for each class below. Tank, Healer and Damage
+are player-selected group roles in every class. The current loadout can
+invalidate group readiness. Gear uses observed slot, proficiency and item
+stats, with role-specific performance left for the player to assess.
+
+| Forever class | Common planner replay | Verified class-specific travel inputs |
+| --- | --- | --- |
+| Druid | Exercised | Learned Teleport to Moonglade with current form and usability checks |
+| Mage | Exercised | Learned self-teleports to six faction-scoped capitals with an available rune |
+| Shaman | Exercised | Learned Astral Recall with current usability, cooldown and confirmed bind |
+| Hunter, Paladin, Priest, Rogue, Warlock, Warrior | Exercised for each class | Common native travel, including current flight offers and Hearthstone |
+
+| Domain | Faction, level and geography | Packaged behavior |
+| --- | --- | --- |
+| Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
+| Progression and entry | Trade introductions from level 10 in Redridge and the Barrens, Scholomance preparation from 50, Upper Spire from 57, faction Onyxia quests from 48 or 55, and covered raid and In Demand preparation at 60. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
+| Gear | Both factions and all common profiles with readable use and slot requirements. Westfall bag drop review starts at level 20, and Blackstone Ring uses the matched Maraudon encounter. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. |
+| Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. |
+| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Repeated local samples, observed wallet changes, unsold stock, the open Linen Cloth market and matching seller invoices use separate current evidence. |
+| Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
+
+The exact candidate has packaged replay and install verification. Signed-in
+layouts and gameplay are recorded separately by version and scope.
+[Live-client evidence](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 | Evidence | Exercised portions of the acceptance matrix | Scope |
 | --- | --- | --- |
@@ -794,6 +823,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Synthetic bounded graph in the packaged Lua replay | Numerical WN-T08 | The travel contract's fixture spends one return on the more valuable later leg. With only the first stop committed, it uses the return now. The graph uses illustrative times. |
 | Packaged Lua 5.1 replay | WN-P05 and WN-T16 | An explicit finish waits for game-confirmed goal progress. Measured flight time can overlap a return cooldown, with an automatic recheck of the current offer and native item readiness. Verified arrival, reload, early return and the original flight ledger are exercised. |
 | Packaged Lua 5.1 replay | WN-C07, WN-Q03, WN-T07–T12, WN-T16, WN-S04 and WN-S10 | A matched Hearthstone cast, fresh item cooldown and matching cross-map arrival establish the current bind without setup. Unknown or changed scope, unrelated or interrupted casts, wrong arrival, combat and reload withhold the learned position. A stored duration requires server time. A return satisfies a finish independently of the quest. |
+| Packaged Lua 5.1 replay | WN-T07, WN-T10–T11, WN-T16, WN-S04 | The synchronous bind event retains its own position when a zone transition precedes the refresh. A restricted event position stays unknown. A confirmed intervening name invalidates earlier observed and manual points, and a fresh event can establish the new return. Finishing and quest progress stay distinct through reload. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T08 and WN-T16 | A marked location at the current confirmed bind uses the measured return. A distinct mark, reservation, reload or changed bind withholds the forecast. The timed flight preserves the original ledger, and the marked point still needs its own observed arrival. |
 | Packaged Lua 5.1 replay | WN-P05, WN-Q03, WN-T06, WN-T08–T11 and WN-T16 | Two committed hand-ins exercise current flight versus Hearthstone over the same future legs. Early use, preservation, cooldown overlap, the paid-return alternative, an elapsed cap, changed fare, scoped forecasts, per-quest rewards, prior-package rollback and verified finish are separate cases. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T01, WN-T05–T06, WN-T08, WN-T11 and WN-T16 | Additional measured connections qualify without authored corridors when both current native nodes match. The replay exercises alternative fares under one allowance, stale or reversed samples, wrong game mode and a current first-leg reservation. |
