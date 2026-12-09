@@ -670,9 +670,21 @@ support separate progression decisions.
 [Seal of Ascension part two](https://db.icy-veins.com/wow-forever/quests/4743) ·
 [Item count arguments](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
 
+## Local direction while moving
+
+The native movement events arm or stop a cancellable 0.4-second ticker for
+an active same-frame approach. A readable speed can establish that the
+player is already moving at world entry. The sample checks current safety,
+waypoint ownership and the position in the verified map frame. A bearing
+change updates only the destination text. An arrival-range crossing or
+invalid local frame revalidates the step through the regular planner.
+Current approach evidence never supplies a quest receipt.
+[Movement events and speed](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua) ·
+[Timer API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UITimerDocumentation.lua)
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.62`, game interface 16001, data pack `forever-71346.34`.
+Package `0.1.0-alpha.63`, game interface 16001, data pack `forever-71346.34`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -748,6 +760,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q02–Q03, WN-Q08–Q09, WN-S01–S02 | The Seal cue follows current missing items and the carried gift. Its timeline distinguishes zero stock, positive counts and restricted counts. The Onyxia row shows a carried starter. The weekly cue changes from the entrance key to the loot objective after current wing access is confirmed. |
 | Packaged Lua 5.1 replay | WN-S01, WN-S10–S12 | The request opens a single redacted diagnostic window, focuses the full report for the player's copy shortcut, and closes with Escape or Close. Reopening refreshes the values. The replay checks chat and protected clipboard use, scope and restored selection. [Native EditBox selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua#L435) · [Native clipboard restriction](https://warcraft.wiki.gg/wiki/API_CopyToClipboard) |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
+| Packaged Lua 5.1 replay | WN-T01, WN-S01–S02, WN-S04, WN-S08–S09 | A continuous detour updates the bearing, with no quest-log reads during 25 position samples. Entering or leaving arrival range rechecks the action. The replay covers a restricted position, current flight-master range, a game waypoint, combat, pause, world entry while moving, movement stop and a late cancelled callback. |
 | Packaged Lua 5.1 replay | WN-S09 | Missing or restricted native waypoint reads preserve ordinary guidance and manual owner controls. A readable existing waypoint still suppresses competing guidance in Auto. No third-party adapter is claimed. |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |
 | Authoring catalog | WN-C10, WN-P04, WN-S07 | Full Blizzard source review for the writ override, retired earlier rule, 26 schema/evidence regressions including dependency-cycle rejection, and zero runtime rows |

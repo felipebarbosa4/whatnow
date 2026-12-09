@@ -34,6 +34,9 @@ Click the cue or type `/whatnow` to open details and Next. Use
 `/whatnow settings` for optional settings and Shift-drag the cue to move it.
 The player makes every gameplay decision and performs every gameplay input.
 
+For a covered local destination, the direction updates as you move. Upon
+arrival, the cue shows the current action if the game confirms it.
+
 Hover over an objective icon to see the item's game tooltip or the quest's
 name. Click a covered attunement icon, choose **Attunements** in details, or
 type `/whatnow attune` to see the Upper Spire key and your faction's Onyxia
@@ -244,7 +247,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.62.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.63.zip
 python3 tests/run_addon.py
 ```
 

@@ -3,6 +3,11 @@ local Guidance = {}
 app.Guidance = Guidance
 local Icon = app.GoalIcon
 
+local function destinationText(step)
+    if step.direction and step.destination then return step.direction .. "  " .. step.destination end
+    return step.destination
+end
+
 function Guidance.model(plan)
     local step = plan.current or plan.status
     local item = app.Evidence.integer(step.item) and step.item > 0 and step.item or nil
@@ -16,7 +21,7 @@ function Guidance.model(plan)
     end
     return {
         label = step.label,
-        destination = step.direction and (step.direction .. "  " .. step.destination) or step.destination,
+        destination = destinationText(step),
         icon = icon,
     }
 end
@@ -208,6 +213,10 @@ function Guidance.create(dispatch, prefs)
 
     local function setEnabled(control, enabled)
         if enabled then control:Enable() else control:Disable() end
+    end
+
+    function view.updateDirection(step)
+        destination:SetText(destinationText(step) or "")
     end
 
     function view.render(plan, state, snapshot)
