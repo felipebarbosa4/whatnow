@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.14",
-  "predecessor": "forever-71346.13",
+  "revision": "forever-71346.15",
+  "predecessor": "forever-71346.14",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -212,7 +212,11 @@
     {"item": 4238, "slots": 6, "recipe": 3755, "name": "Linen Bag",
       "source": "https://wowforever.ninja/items/4238-linen-bag/"},
     {"item": 4496, "slots": 6, "vendor": true, "name": "Small Brown Pouch",
-      "source": "https://outof.games/realms/forever/item/4496-small-brown-pouch/"}
+      "source": "https://outof.games/realms/forever/item/4496-small-brown-pouch/"},
+    {"item": 933, "slots": 10, "name": "Large Rucksack",
+      "source": "https://foreverdb.net/item/933-large-rucksack",
+      "drop": {"creature": "Foe Reaper 4000", "level": 20, "map": 1436,
+        "source": "https://foreverdb.net/rare/573"}}
   ],
   "linen": {
     "item": 2589,
@@ -236,12 +240,31 @@
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
     "fixed and choice equipment rewards from current supported solo quests",
+    "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "quest cash and local purse measurements",
     "four faction-scoped linen sources and measured fallback options",
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
   ],
   "sources": [
+    {
+      "url": "https://foreverdb.net/item/933-large-rucksack",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 item identity and ten-slot capacity, with player-reported Foe Reaper 4000 loot",
+      "reuse": "Item identity, capacity and observed loot association. Classic rates and market values excluded."
+    },
+    {
+      "url": "https://foreverdb.net/rare/573",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Westfall, creature name and level confirmed by player records",
+      "reuse": "Zone, creature name and level only. No spawn positions, waiting estimates or loot rates copied."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 visibility, living target, unit level, hostility and loot-tap observations",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua",
       "reviewed": "2026-12-09",

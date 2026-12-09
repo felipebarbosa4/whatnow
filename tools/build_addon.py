@@ -178,6 +178,12 @@ def compile_pack(interface):
                 or ("quest" in bag and bag["quest"] not in seen)
                 or ("recipe" in bag and bag["recipe"] not in recipe_ids)):
             raise ValueError(f"Unbound bag option {bag['item']}.")
+        drop = bag.get("drop")
+        if drop is not None and (not isinstance(drop, dict) or drop.get("source") not in urls
+                or type(drop.get("map")) is not int or drop["map"] <= 0
+                or type(drop.get("level")) is not int or drop["level"] <= 0
+                or not isinstance(drop.get("creature"), str) or not drop["creature"].strip()):
+            raise ValueError(f"A random bag drop needs a sourced creature and map: {bag['item']}.")
     producers = {recipe["output"]: recipe["inputs"] for recipe in pack["recipes"]}
 
     def visit(item, path):

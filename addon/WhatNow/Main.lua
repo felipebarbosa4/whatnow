@@ -246,6 +246,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
             "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
             "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "ITEM_DATA_LOAD_RESULT",
+            "PLAYER_TARGET_CHANGED", "UNIT_FLAGS", "UNIT_HEALTH",
         }
         for _, name in ipairs(observedEvents) do
             pcall(events.RegisterEvent, events, name)
@@ -332,6 +333,11 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.merchant = true
         elseif event == "MERCHANT_CLOSED" then
             context.merchant = false
+        elseif event == "PLAYER_TARGET_CHANGED" and state.prefs.goal ~= "gear" then
+            return
+        elseif event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
+            if state.prefs.goal ~= "gear" or app.Forever.plain(value) ~= "target" then return end
+            if event == "UNIT_HEALTH" and app.Forever.read(UnitIsDeadOrGhost, "target") == false then return end
         elseif app.Auction.events[event] then
             app.Auction.observe(context, event, value, ...)
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end

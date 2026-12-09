@@ -1061,7 +1061,7 @@ do
     event("QUEST_TURNED_IN", 100362, 1, 0)
     assert(hud() == "Review trade standing" and WhatNowCharacter.progress["quest-chain:trade-alliance"].client)
     SlashCmdList.WHATNOW("diagnose")
-    assert(messages[#messages]:find("trade standing=readable", 1, true) and not messages[#messages]:find("15", 1, true))
+    assert(messages[#messages]:find("trade standing=readable | favor=readable", 1, true))
     print("PASS one-time trade progression, delayed flags and server-confirmed writ objectives")
 end
 
@@ -2062,6 +2062,128 @@ do
     assert(writes == 0, "Market observation cannot drive the auction UI or send queries")
     C_Timer, AuctionHouseFrame, C_AuctionHouse = nil, nil, nil
     print("PASS bounded intermediate crafting, transient market and recipe evidence, and player-only auction actions")
+end
+
+do
+    quests, WhatNowCharacter, cash = {}, nil, 100
+    local map, level, bagSlots, family = 1436, 20, 4, 0
+    local target, targetLevel, targetDead, tapped = "Foe Reaper 4000", 20, false, false
+    local attackable, visible, player = true, true, false
+    local stock, bagItem, bagLink = 0, nil, nil
+    GetLocale = function() return "enUS" end
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetMapInfo = function(id) return { name = id == 1436 and "Westfall" or "Synthetic other zone" } end
+    UnitLevel = function(unit) return unit == "player" and level or targetLevel end
+    UnitName = function(unit) if unit == "target" then return target end end
+    UnitIsDeadOrGhost = function(unit) if unit == "target" then return targetDead end return false end
+    UnitIsVisible = function() return visible end
+    UnitIsPlayer = function() return player end
+    UnitIsTapDenied = function() return tapped end
+    UnitCanAttack = function() return attackable end
+    Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    C_Container = {
+        GetContainerNumSlots = function() return bagSlots end,
+        GetContainerNumFreeSlots = function() return 1, family end,
+        GetContainerItemID = function(bag, slot) if bag == 0 and slot == 1 then return bagItem end end,
+        GetContainerItemLink = function(bag, slot) if bag == 0 and slot == 1 then return bagLink end end,
+    }
+    C_Item.GetItemCount = function(id) if id == 933 then return stock end return 0 end
+    local function detailHas(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+    end
+
+    event = boot()
+    assert(hud() == "Gather linen", "The rare cannot interrupt Auto")
+    SlashCmdList.WHATNOW("goal gear")
+    assert(hud() == "Check bag drop" and not detailsShown() and detailHas("Foe Reaper 4000"))
+    SlashCmdList.WHATNOW("")
+    assert(detailsShown() and detailHas("10-slot Large Rucksack"))
+    assert(detailHas("Drop chance and encounter time are unknown"))
+    SlashCmdList.WHATNOW("")
+    target = secret
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Check equipment")
+    target, visible = "Foe Reaper 4000", false
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Check equipment")
+    visible, tapped = true, secret
+    event("UNIT_FLAGS", "target")
+    assert(hud() == "Check equipment")
+    tapped, player = true, false
+    event("UNIT_FLAGS", "target")
+    assert(hud() == "Check equipment")
+    tapped, player = false, true
+    event("UNIT_FLAGS", "target")
+    assert(hud() == "Check equipment")
+    player, attackable = false, false
+    event("UNIT_FLAGS", "target")
+    assert(hud() == "Check equipment")
+    attackable, level = true, 19
+    event("PLAYER_LEVEL_UP")
+    assert(hud() == "Check equipment")
+    level, targetLevel = 20, 21
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Check equipment")
+    targetLevel, map = 20, 1433
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check equipment")
+    map, family = 1436, 16
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check equipment", "Specialty bag capacity cannot drive a general bag recommendation")
+    family, stock = 0, secret
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check equipment")
+    stock = 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag drop")
+    print("PASS confirmed current random-drop target, zone, level, loot scope and useful bag capacity")
+
+    GetMerchantNumItems = function() return 1 end
+    GetMerchantItemLink = function() return "|Hitem:4496|h[Synthetic vendor bag]|h" end
+    C_MerchantFrame = {
+        GetItemInfo = function()
+            return { price = 30, numAvailable = 1, isPurchasable = true, isUsable = true,
+                hasExtendedCost = false, stackCount = 1 }
+        end,
+    }
+    event("MERCHANT_SHOW")
+    SlashCmdList.WHATNOW("gearbudget 30")
+    assert(hud() == "Buy larger bag")
+    SlashCmdList.WHATNOW("gearbudget 29")
+    assert(hud() == "Check bag drop", "A purchase above the player's cap cannot take priority")
+    event("MERCHANT_CLOSED")
+    event("TRADE_SKILL_SHOW")
+    assert(hud() == "Review craft option")
+    event("TRADE_SKILL_CLOSE")
+    level = 60
+    quests = {{ id = 93269, title = "Synthetic fixed bag reward", map = 1436, ready = true }}
+    GetNumQuestLogRewards = function(id) return id == 93269 and 1 or 0 end
+    GetQuestLogRewardInfo = function(_, id)
+        if id == 93269 then return "Synthetic satchel", nil, 1, nil, true, 260307 end
+    end
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest")
+    quests = {}
+    event("QUEST_REMOVED", 93269)
+    assert(hud() == "Check bag drop")
+
+    targetDead = true
+    event("UNIT_HEALTH", "target")
+    assert(hud() == "Check equipment" and not WhatNowCharacter.progress["bag-drop:933"])
+    stock, bagItem, bagLink = 1, 933, "|Hitem:4496|h[Synthetic different item]|h"
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check equipment")
+    bagLink = "|Hitem:933|h[Large Rucksack]|h"
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review bag upgrade" and not detailsShown())
+    event = boot()
+    assert(hud() == "Review bag upgrade", "Reload rechecks the carried bag")
+    bagSlots = 10
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check equipment" and not WhatNowCharacter.progress["bag-drop:933"])
+    print("PASS deterministic bag alternatives, unaffordable vendor, missing loot and observed carried upgrade")
 end
 
 if arg[2] then

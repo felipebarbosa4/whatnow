@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.17.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.18.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -30,6 +30,11 @@ Auto and Gear focus can highlight equipment from a supported quest you have
 accepted. Details show the observed base-stat gains and distinguish a fixed
 reward from a reward choice. Use `/whatnow compare clear` to clear an explicit
 carried-item comparison.
+
+In Gear focus, targeting Foe Reaper 4000 in Westfall can show a possible
+Large Rucksack upgrade. Check the details for the possible drop. An available
+quest, craft or affordable vendor option takes priority. The cue updates when
+the bag is actually in your inventory and still adds general bag space.
 
 Dungeon focus supports the four In Demand quests. Check the offer with Pix
 Xizzix, then use `/whatnow group ready` with your current group to see the
@@ -66,7 +71,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.17.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.18.zip
 python3 tests/run_addon.py
 ```
 
