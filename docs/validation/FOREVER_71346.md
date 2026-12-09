@@ -24,6 +24,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Flight approaches | `C_TaxiMap.GetTaxiNodesForMap` returns node identities, faction, map-specific positions and discovery. | The two published corridors use matching native observations. The open taxi map still supplies the offered slot, reachable state and current fare. |
 | Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and `HEARTHSTONE_BOUND`. The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | Use a bind observed or deliberately located in the current session. Cached cooldown times never cross a reload. |
 | Astral Recall | `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook`, `GetShapeshiftForm`, `C_Spell.IsSpellUsable` and `GetSpellCooldown` | The Shaman must know the actual player-book spell and have readable current availability. The active bind and return reservation apply to this option. No fixed cooldown is used. |
+| Mage capital teleports | Player spellbook and flyout, `C_Spell.IsSpellUsable`, `GetSpellCastCount`, `GetSpellCooldown`, `UnitCastingInfo` and current carried item count | Match a supported city and faction. An unprotected rune and a ready player spell can support a new leg. Actual map observation determines whether to continue locally. |
 | Recurrence | Blizzard's Pix Xizzix weekly reset notice, native `QuestInfo.frequency` and `C_DateAndTime.GetWeeklyResetStartTime` | Each verified In Demand variant uses its current quest occurrence. Group confirmation and the native reward receipt are scoped to that occurrence. |
 | Weekly dungeon stops | Current `C_GossipInfo.GetAvailableQuests`, visible quest detail, `C_QuestLog.GetQuestObjectives` and `C_Item.GetItemNameByID` | Current offer or accepted quest establishes availability. The named dungeon requires matched objective rows. The UI withholds direction when the relevant point is unavailable. |
 | Nearby chain offers | `C_GossipInfo.GetAvailableQuests`, character-scoped `C_QuestLog.IsQuestFlaggedCompleted`, and the client's log capacity | The Hyjal mail chain uses exact quest IDs. Only the currently offered step can be suggested for pickup. |
@@ -126,6 +127,25 @@ the existing return reservation. It leaves future cooldown interactions
 unmodeled. Spell identity and destination semantics come from the [Forever
 client-table record for Astral Recall](https://bindonforever.com/spell/556).
 
+The Mage travel option covers Stormwind, Ironforge and Darnassus for
+Alliance, and Orgrimmar, Thunder Bluff and Undercity for Horde. The current
+step must already have a matching city map. The player needs the applicable
+level, a learned spell in the active player spellbook or flyout, readable
+usability and cooldown, and one carried Rune of Teleportation after protected
+stock and existing plan reservations. A matching cast can temporarily replace
+the action cue with **Teleporting**. Arrival guidance reads the actual map and
+position. Quest completion still needs its own receipt.
+
+A ready Hearthstone at a confirmed bind suitable for the same goal takes
+precedence over the teleport when the player has left it available. A ready
+teleport can serve that same destination after the player saves Hearthstone.
+Full journey time remains unknown, and the diagnostic reports readiness
+without the city or reagent count. Dalaran's landing remains unverified.
+[Capital UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) ·
+[Spell names](https://wago.tools/db2/SpellName/csv?build=1.60.1.71346) ·
+[Rune requirements](https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346) ·
+[Build-pinned spellbook](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua)
+
 The pack identifies local linen sources in Westfall and Loch Modan for
 Alliance and in the Barrens and Tirisfal Glades for Horde. It matches the
 current English map name and faction, then applies a conservative character
@@ -226,7 +246,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.18`, game interface 16001, data pack `forever-71346.15`.
+Package `0.1.0-alpha.19`, game interface 16001, data pack `forever-71346.16`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -241,6 +261,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T08, WN-T11–T12 | Both faction flight approaches, node and map matching, current fare and arrival evidence, separate quest progress, and a usable return under the applicable preferences |
+| Packaged Lua 5.1 replay | WN-C06–C07, WN-P05, WN-T01, WN-T03, WN-T11, WN-T14 | Six capital spell and map pairs, current learned spell or flyout, faction and level, cooldown and reagent gates, competing fare and rune reservations, matching cast, interruption, wrong arrival and separate quest receipt |
 | Packaged Lua 5.1 replay | WN-Q03, WN-T15, WN-T17–T18 | Shared attunement travel allowance, carried-amulet completion, passive cue handling, and preserved balances and receipts through legacy key migration |
 | Packaged Lua 5.1 replay | WN-A01–A02, WN-G05 | Observed profession slots and rank changes, exact open trainer step, separate training cap and cash/fare reserve, missing data and compatible rollback |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
