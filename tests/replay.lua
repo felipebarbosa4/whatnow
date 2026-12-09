@@ -889,10 +889,15 @@ do
     assert(panel:IsShown() and not detailsShown() and requests[4264] == 1 and not requests[4742])
     local function rowStatus(title)
         for _, row in ipairs(frames) do
-            if row.title and row.status and row:IsShown() and row.title.text == title then return row.status.text end
+            if row.title and row.status and row:IsShown() and row.title.text == title then
+                return row.status.text, row
+            end
         end
     end
-    assert(rowStatus("Quest 4264") == "Starter in bags" and rowStatus("Quest 6502") == "Requires prior stage")
+    local starterStatus, starterRow = rowStatus("Quest 4264")
+    assert(starterStatus == "Starter in bags" and rowStatus("Quest 6502") == "Requires prior stage")
+    local starter = assert(starterRow.materials[1])
+    assert(starter.icon.target.item == 11446 and starter.quantity.text == "1")
     titles[4264] = "Synthetic Windsor note"
     panel.scripts.OnEvent(panel, "QUEST_DATA_LOAD_RESULT", 4264, true)
     assert(rowStatus(titles[4264]) == "Starter in bags" and not rowStatus("Quest 4264"))
@@ -917,7 +922,8 @@ do
     for _, tab in ipairs(frames) do
         if tab.track == "seal-of-ascension" then tab.scripts.OnClick(tab) end
     end
-    assert(panel:IsShown() and rowStatus("Quest 4742") == "Unknown" and not rowStatus(titles[4264]))
+    assert(panel:IsShown() and rowStatus("Quest 4742") == "Unknown" and not rowStatus(titles[4264])
+        and not starter.icon.target)
     SlashCmdList.WHATNOW("attune seal-of-ascension")
     assert(not panel:IsShown() and not detailsShown())
     SlashCmdList.WHATNOW("attune")
@@ -4532,16 +4538,18 @@ do
     carried[18249], carried[13704] = 0, 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul North") and not detailsShown())
+    local objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(objective.target.item == 18249, "An entry check should identify the key for this wing")
     carried[18249] = secret
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check dungeon entry")
     SlashCmdList.WHATNOW("group ready")
     assert(hud() == "Check dungeon entry")
     SlashCmdList.WHATNOW("group access")
-    assert(hud() == "Collect quest item")
+    assert(hud() == "Collect quest item" and objective.target.item == offered.items[2])
     counts[2] = 1
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul West"))
+    assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul West") and objective.target.item == 18249)
     SlashCmdList.WHATNOW("group access")
     assert(hud() == "Collect quest item")
     event("GROUP_ROSTER_UPDATE")
@@ -4553,7 +4561,7 @@ do
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[wingKey])
     C_Item.GetItemCount = originalItemCount
-    print("PASS weekly entry follows carried keys and confirmation for the current wing and group")
+    print("PASS weekly entry shows the current key and resumes loot guidance for the confirmed wing")
 end
 
 do
@@ -4608,9 +4616,32 @@ do
     quests = {{ id = first, title = "Synthetic seal gems", ready = false }}
     event("QUEST_ACCEPTED", first)
     local gems = WhatNowCharacter.accepted[first].key
+    local objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    local function materialIcon(title, id)
+        for _, row in ipairs(frames) do
+            if row.title and row.title.text == title and row:IsShown() then
+                for _, material in ipairs(row.materials or {}) do
+                    if material.icon.target and material.icon.target.item == id then return material end
+                end
+            end
+        end
+    end
     assert(hud() == "Prepare dungeon")
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Do quest objectives")
+    assert(hud() == "Do quest objectives" and objective.target.item == 12336,
+        "A known missing gem should identify the collection cue")
+    objective.scripts.OnClick(objective)
+    local panel = assert(namedFrame("WhatNowAttunements"))
+    assert(panel:IsShown() and not detailsShown())
+    local gem = assert(materialIcon(quests[1].title, 12336))
+    assert(gem.quantity.text == "0" and gem.icon.target.description:find("Required for turn-in", 1, true))
+    carried[12336], carried[12337] = 1, secret
+    event("BAG_UPDATE_DELAYED")
+    assert(objective.target.item == 12335 and gem.quantity.text == "1")
+    assert(materialIcon(quests[1].title, 12337).quantity.text == "?")
+    carried[12219], carried[12335] = 1, 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Do quest objectives" and objective.target.item == ring, "An unreadable gem is not a shortage")
     carried[12219], carried[12335], carried[12336], carried[12337] = 1, 1, 1, 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[gems])
@@ -4628,15 +4659,21 @@ do
     carried[12339] = 1
     event("QUEST_ACCEPTED", second)
     local forge = WhatNowCharacter.accepted[second].key
-    assert(hud() == "Open quest gift" and not detailsShown())
+    assert(hud() == "Open quest gift" and objective.target.item == 12339 and not detailsShown())
+    assert(materialIcon(quests[1].title, 12339).quantity.text == "1")
+    assert(materialIcon(quests[1].title, 12323).quantity.text == "0")
     carried[12339], carried[12300], carried[12323] = 0, secret, 1
     event("BAG_UPDATE_DELAYED")
-    assert(hud() == "Check quest supplies")
+    assert(hud() == "Check quest supplies" and objective.target.item == ring)
+    assert(not materialIcon(quests[1].title, 12339) and materialIcon(quests[1].title, 12300).quantity.text == "?")
+    carried[12300] = 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check quest supplies" and objective.target.item == 12300)
     carried[12300] = 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Prepare group")
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Do quest objectives")
+    assert(hud() == "Do quest objectives" and objective.target.item == 12324)
     event = boot()
     assert(hud() == "Prepare group" and WhatNowCharacter.progress[gems].client and not detailsShown())
     carried[12324] = 1
@@ -4655,7 +4692,7 @@ do
 
     C_QuestLog, C_GossipInfo, GossipFrame = questLog, gossipInfo, gossipFrame
     UnitFactionGroup, UnitLevel, C_Item.GetItemCount = getFaction, getLevel, getItemCount
-    print("PASS both Seal of Ascension stages with carried materials, group, receipt and ring checks")
+    print("PASS Seal of Ascension item cues, observed material counts, group readiness and separate completion")
 end
 
 do

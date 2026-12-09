@@ -660,9 +660,19 @@ still require their own evidence. The selected chain can request missing
 titles from the client and update its rows as they arrive.
 [Quest log API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
 
+The material row uses the existing quest and item identities. Current
+carried counts drive the missing item icon. A restricted count appears as
+unknown in the chain view. The read excludes bank and reagent-bank stock.
+The weekly access cue shows the entrance key while the current wing
+still needs confirmation. The quest receipt and the key's possession
+support separate progression decisions.
+[Seal of Ascension part one](https://db.icy-veins.com/wow-forever/quests/4742) ·
+[Seal of Ascension part two](https://db.icy-veins.com/wow-forever/quests/4743) ·
+[Item count arguments](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.61`, game interface 16001, data pack `forever-71346.34`.
+Package `0.1.0-alpha.62`, game interface 16001, data pack `forever-71346.34`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -735,6 +745,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-Q02–Q03, WN-Q09, WN-A09, WN-S01–S02 | Departure from a hovered icon, exact carried link, unavailable art and changed objective, collapsed default, manual timeline opening and track switching, asynchronous titles, faction scope, alternate and parallel prerequisites, observed turn-in, and key possession with separate quest history. |
+| Packaged Lua 5.1 replay | WN-Q02–Q03, WN-Q08–Q09, WN-S01–S02 | The Seal cue follows current missing items and the carried gift. Its timeline distinguishes zero stock, positive counts and restricted counts. The Onyxia row shows a carried starter. The weekly cue changes from the entrance key to the loot objective after current wing access is confirmed. |
 | Packaged Lua 5.1 replay | WN-S01, WN-S10–S12 | The request opens a single redacted diagnostic window, focuses the full report for the player's copy shortcut, and closes with Escape or Close. Reopening refreshes the values. The replay checks chat and protected clipboard use, scope and restored selection. [Native EditBox selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua#L435) · [Native clipboard restriction](https://warcraft.wiki.gg/wiki/API_CopyToClipboard) |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
 | Packaged Lua 5.1 replay | WN-S09 | Missing or restricted native waypoint reads preserve ordinary guidance and manual owner controls. A readable existing waypoint still suppresses competing guidance in Auto. No third-party adapter is claimed. |

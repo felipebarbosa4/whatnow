@@ -53,6 +53,8 @@ Click the cue or use an explicit keyboard-accessible action to open the current 
 
 Hovering over the objective icon opens a small native-style tooltip for that objective. Moving away dismisses it. Click a covered attunement objective icon or use **Attunements** in details or `/whatnow attune` to open the scrollable chain view. It shows the Upper Spire key and the character's faction branch for Onyxia, with alternate and parallel steps grouped by their requirements. Each step icon offers its status, pickup, objectives and hand-in where covered. Completion comes from current character evidence or a recorded client receipt. Holding a key establishes current possession while individual history remains independently reported.
 
+Known step materials and quest starters have their own hover icons inside the chain view. Show carried counts when readable and a question mark for a checked count the client could not provide. The HUD shows a confirmed missing requirement during item collection, the gift when the current step is to open it, and the entrance key during a covered weekly access check.
+
 Expanded information can include the next step, reasons, requirements, cost/time estimates, source scope, recurrence and alternatives. Keep the existing proposed Today, Goals, Gear, Professions, Gold, Quests, Travel, Sources and Settings views behind this deliberate navigation. None is opened automatically by ordinary travel or login.
 
 Source-supported, observed, manually confirmed, estimated, unknown and unavailable data remain distinct in details. The minimal HUD is not an excuse to show an unverified action as ready. A verification task discovers a missing condition; an execution task requires it first.

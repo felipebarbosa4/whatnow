@@ -34,14 +34,18 @@ function Forever.itemCount(id)
     if E.integer(count) then return count end
 end
 
-local function carriesAll(items)
-    local unknown
+local function carriedQuestItems(items)
+    local allCarried, counts = true, {}
     for _, id in ipairs(items) do
         local count = Forever.itemCount(id)
-        if count == 0 then return false end
-        if count == nil then unknown = true end
+        counts[id] = count
+        if count == 0 then
+            allCarried = false
+        elseif count == nil and allCarried == true then
+            allCarried = nil
+        end
     end
-    if not unknown then return true end
+    return allCarried, counts
 end
 
 local function vector(point)
@@ -497,11 +501,14 @@ local function questSnapshot(playerMap, prefs, snapshot)
             local entry = tradeFollowUp and followUp or app.Quests.chainByID[id]
             local authored = entry and entry.quest
             local required = authored and authored.objectiveCount
-            local handInReady = authored and authored.handInItems and carriesAll(authored.handInItems)
+            local handInReady, handInCounts
+            if authored and authored.handInItems then
+                handInReady, handInCounts = carriedQuestItems(authored.handInItems)
+            end
             local supplies = authored and authored.objectiveSupplies
-            local suppliesReady, supplyContainerCount
+            local suppliesReady, supplyCounts, supplyContainerCount
             if supplies and ready == false and handInReady ~= true then
-                suppliesReady = carriesAll(supplies.items)
+                suppliesReady, supplyCounts = carriedQuestItems(supplies.items)
                 if suppliesReady ~= true then supplyContainerCount = Forever.itemCount(supplies.container) end
             end
             local quest = {
@@ -524,7 +531,9 @@ local function questSnapshot(playerMap, prefs, snapshot)
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
                 carriesHandInItems = handInReady,
+                handInCounts = handInCounts,
                 carriesObjectiveSupplies = suppliesReady,
+                supplyCounts = supplyCounts,
                 supplyContainerCount = supplyContainerCount,
                 tradeFollowUp = tradeFollowUp,
             }
