@@ -8,6 +8,12 @@ for _, bag in ipairs(app.Pack.bagOptions) do
     if bag.quest then Gear.questReward[bag.quest] = true end
 end
 
+function Gear.itemReference(link)
+    if type(link) ~= "string" then return end
+    local ref, id = link:match("|H(item:(%d+)[^|]*)|h")
+    if ref and #ref <= 512 and not ref:find("%c") then return ref, tonumber(id) end
+end
+
 function Gear.decorateQuest(step, quest, snapshot)
     if not snapshot.smallestBag then return end
     for _, bag in ipairs(app.Pack.bagOptions) do
@@ -27,27 +33,47 @@ local stats = {
     { "ITEM_MOD_SPIRIT_SHORT", "Spirit" },
 }
 
-local function comparison(state, snapshot)
-    local item = snapshot.gearComparison
+local function baseStats(carried, worn)
+    if type(worn) ~= "table" then return "Worn stats are unavailable." end
     local summary = {}
-    if item then
-        for _, stat in ipairs(stats) do
-            local before = app.Forever.plain(item.worn[stat[1]])
-            local after = app.Forever.plain(item.stats[stat[1]])
-            if E.finite(before) and E.finite(after) and before ~= after then
+    local paired = false
+    for _, stat in ipairs(stats) do
+        local before = app.Forever.plain(worn[stat[1]])
+        local after = app.Forever.plain(carried[stat[1]])
+        if E.finite(before) and E.finite(after) then
+            paired = true
+            if before ~= after then
                 summary[#summary + 1] = stat[2] .. " " .. string.format("%+g", after - before)
             end
+        elseif E.finite(after) then
+            summary[#summary + 1] = stat[2] .. " " .. after .. " carried"
+        elseif E.finite(before) then
+            summary[#summary + 1] = stat[2] .. " " .. before .. " worn"
         end
     end
-    local reason = item and "Comparable base stats: " or "The current slot, item or equip requirements are unreadable."
-    if item then
-        reason = reason .. (#summary > 0 and table.concat(summary, ", ") or "no confirmed differences")
-            .. ". Effects, set bonuses and role-specific value are unmodeled."
-        if state.prefs.role then reason = reason .. "\nChosen role: " .. state.prefs.role .. "." end
+    if #summary > 0 then return table.concat(summary, ", ") .. "." end
+    return paired and "Paired base stats are equal." or "Base stat comparisons are unavailable."
+end
+
+local function comparison(state, snapshot)
+    local item = snapshot.gearComparison
+    local label, reason = "Check equipment", "The carried item, current slot or equip requirements could not be confirmed."
+    if item and item.ambiguous then
+        label = "Compare variants"
+        reason = "Multiple variants are in your bags. Use /whatnow compare followed by the link to your chosen item."
+    elseif item then
+        label = "Compare equipment"
+        local lines = {}
+        for _, current in ipairs(item.worn) do
+            local summary = baseStats(item.stats, current.stats)
+            lines[#lines + 1] = current.label and (current.label .. "\n" .. summary) or summary
+        end
+        reason = table.concat(lines, "\n\n") .. "\nEffects, set bonuses and role-specific value are unmodeled."
+        if snapshot.groupRole then reason = reason .. "\nYour planned role is " .. snapshot.groupRole .. "." end
     end
     return {
         key = "comparison:" .. state.prefs.compareItem, goal = "gear", title = item and item.title,
-        label = "Compare equipment", priority = 4, reason = reason,
+        label = label, priority = 4, reason = reason,
         evidence = "Current character, carried item and equipped slot",
     }
 end

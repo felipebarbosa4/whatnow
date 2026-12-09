@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.8.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.9.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -36,7 +36,7 @@ The player makes every gameplay decision and performs every gameplay input.
 | `/whatnow bind`, `/whatnow hearth save\|auto` | Confirm your bind position while standing at it, or reserve your return to that bind. The bind location is session-scoped. Shamans can use a ready, learned Astral Recall when appropriate. |
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
 | `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
-| `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or inspect a carried item against its equipped slot. |
+| `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or compare an item in your bags. Use an item ID for a single readable variant, or shift-click the desired item link. |
 | `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or protect materials. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
 | `/whatnow farm start\|stop` | Measure net linen and purse change on the current map. Death, leaving the area or taking a flight interrupt the sample. Unsold vendor value stays separate. |
 
@@ -46,7 +46,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.8.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.9.zip
 python3 tests/run_addon.py
 ```
 

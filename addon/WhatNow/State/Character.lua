@@ -12,6 +12,8 @@ local function preferences(prefs)
     if not count(prefs.flightBudget) or not count(prefs.cashReserve) or not count(prefs.gearBudget)
         or not count(prefs.sessionSeconds) or not count(prefs.compareItem)
         or not count(prefs.flightPercent) or (prefs.flightPercent and prefs.flightPercent > 100) then return false end
+    local ref = prefs.compareRef
+    if ref ~= nil and (not prefs.compareItem or type(ref) ~= "string" or #ref > 512) then return false end
     local reserve = prefs.materialReserve
     if reserve ~= nil then
         if type(reserve) ~= "table" then return false end
