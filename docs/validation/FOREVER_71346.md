@@ -122,6 +122,18 @@ value, drop odds and future rotation remain unresolved in this pack.
 [Forever dungeon and wing references](https://wofwforever.com/en/guides/wow-forever-weekly-dungeon-quest/) ·
 [Stranglethorn Vale map frame](https://pullwise.gg/forever/zones/stranglethorn-vale)
 
+The Upper Spire key chain covers Seal of Ascension quests 4742 and 4743
+for both factions starting at level 57. The current offer, accepted log and
+previous quest receipt determine pickup and progression. The Lower Spire
+hand-in checks the three carried gemstones and the Unadorned Seal. A
+carried Vaelan's Gift can prompt the player to open it. The Wyrmbog objective
+needs current forging supplies and group readiness. The second hand-in
+checks the forged seal. Possession of the finished ring completes the
+access preparation intent. The player performs every group and quest action.
+[Part one](https://db.icy-veins.com/wow-forever/quests/4742) ·
+[Part two](https://db.icy-veins.com/wow-forever/quests/4743) ·
+[Forging supplies and stops](https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever)
+
 Blizzard's [Forever raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9)
 lists the two Onyxia preparation routes and requires each player to carry a
 Drakefire Amulet. The [Forever quest chain guide](https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/raid-access/)
@@ -266,7 +278,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.22`, game interface 16001, data pack `forever-71346.18`.
+Package `0.1.0-alpha.23`, game interface 16001, data pack `forever-71346.19`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -277,6 +289,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05, WN-Q07–Q08 | Four weekly offers, log capacity, matched dungeon item counters, a scoped turn-in waypoint, unavailable and changed windows, occurrence-bound group confirmation and rewards |
 | Packaged Lua 5.1 replay | WN-Q08–Q09 | Carried entrance keys and explicit access confirmation for locked weekly stops, hidden or lost keys, a changed wing, roster and role invalidation, and independent hand-in readiness |
+| Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q09 | Both factions and level floor for Seal of Ascension, exact carried materials and gift, group readiness, resumed forging step, native-shaped hand-in and a separate carried-ring completion |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |
