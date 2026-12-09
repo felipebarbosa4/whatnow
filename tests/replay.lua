@@ -2454,6 +2454,195 @@ do
 end
 
 do
+    quests, WhatNowCharacter, cash = {}, nil, 500
+    local now, stock, timers = 640, 0, {}
+    local getTime, getFaction, getLevel = GetTime, UnitFactionGroup, UnitLevel
+    local getMap, getMapInfo = C_Map.GetBestMapForUnit, C_Map.GetMapInfo
+    local getItemCount, getItemInfo = C_Item.GetItemCount, C_Item.GetItemInfo
+    GetTime = function() return now end
+    GetLocale = function() return "enUS" end
+    UnitFactionGroup = function() return "Alliance" end
+    UnitLevel = function() return 60 end
+    C_Map.GetBestMapForUnit = function() return 1436 end
+    C_Map.GetMapInfo = function() return { name = "Westfall" } end
+    C_Item.GetItemCount = function(id) return id == 2589 and stock or 0 end
+    C_Item.GetItemInfo = function(id)
+        if id == 2589 then return "Synthetic linen", nil, nil, nil, nil, nil, nil, nil, nil, nil, 6 end
+    end
+    C_Timer = { After = function(delay, callback)
+        timers[#timers + 1] = { at = now + delay, callback = callback }
+    end }
+    local function advance(seconds)
+        now = now + seconds
+        local pending = timers
+        timers = {}
+        for _, timer in ipairs(pending) do
+            if timer.at <= now then timer.callback() else timers[#timers + 1] = timer end
+        end
+    end
+    local function observed(name, ...)
+        event(name, ...)
+        advance(0)
+    end
+    local function detailsHave(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.parent and object.parent:IsShown()
+                and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+    end
+
+    local open, letter, invoicePane, busy = false, false, true, false
+    local kind, gross, deposit, fee, attached, cod = "seller", 240, 15, 12, 243, 0
+    local hasMoney, reads, forbidden = true, 0, 0
+    local indexRead
+    MailFrame = { IsVisible = function() return open end }
+    OpenMailFrame = { IsVisible = function() return letter end }
+    OpenMailInvoiceFrame = { IsVisible = function() return invoicePane end }
+    InboxFrame = { openMailID = 1 }
+    C_Mail = {
+        IsCommandPending = function() return busy end,
+        HasInboxMoney = function(index) assert(index == InboxFrame.openMailID) return hasMoney end,
+    }
+    GetInboxInvoiceInfo = function(index)
+        reads, indexRead = reads + 1, index
+        return kind, "Synthetic confidential item", "Synthetic confidential buyer", gross, gross, deposit, fee
+    end
+    GetInboxHeaderInfo = function(index)
+        assert(index == InboxFrame.openMailID)
+        return nil, nil, "Synthetic confidential sender", "Synthetic confidential subject", attached, cod
+    end
+    local function forbiddenMailCall() forbidden = forbidden + 1 end
+    TakeInboxMoney, GetInboxNumItems, GetInboxText = forbiddenMailCall, forbiddenMailCall, forbiddenMailCall
+
+    local shownSnapshot, shownPlan
+    event = boot()
+    local planner = app.Planner.plan
+    app.Planner.plan = function(state, snapshot, candidates, prior)
+        shownSnapshot = snapshot
+        shownPlan = planner(state, snapshot, candidates, prior)
+        return shownPlan
+    end
+    open, letter = true, true
+    observed("MAIL_SHOW")
+    assert(hud() == "Gather linen" and reads == 0, "Ordinary Auto must not inspect an invoice")
+    letter = false
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "Gather linen" and reads == 0, "An open inbox alone must not be scanned")
+    letter = true
+    advance(1)
+    advance(0)
+    assert(hud() == "Collect auction mail" and indexRead == 1 and not detailsShown())
+    assert(app.Evidence.value(shownSnapshot, "cash") == 500 and not shownPlan.reservations.cash)
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("Net sale proceeds are 228 copper") and detailsHave("deposit return is 15 copper"))
+    assert(detailsHave("243 copper attached") and not detailsHave("Synthetic confidential"))
+    SlashCmdList.WHATNOW("")
+    SlashCmdList.WHATNOW("diagnose")
+    assert(messages[#messages]:find("sale invoice=observed", 1, true))
+    assert(not messages[#messages]:find("Synthetic confidential", 1, true))
+
+    InboxFrame.openMailID, kind, attached, hasMoney = 2, "seller_temp_invoice", 0, false
+    advance(1)
+    advance(0)
+    assert(hud() == "Review pending sale" and indexRead == 2)
+    assert(app.Evidence.value(shownSnapshot, "cash") == 500 and not shownPlan.reservations.cash)
+    kind, attached, hasMoney = "seller", 244, true
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Gather linen", "Invoice math must agree with attached money")
+    attached, cod = 243, 1
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Gather linen")
+    cod, fee = 0, secret
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Gather linen")
+    fee, kind = 12, "buyer"
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Gather linen")
+    kind, busy = "seller", true
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Gather linen")
+    busy, invoicePane = false, false
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Gather linen")
+    invoicePane = true
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Collect auction mail")
+    attached, hasMoney, cash = 0, false, 743
+    observed("PLAYER_MONEY")
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Gather linen" and app.Evidence.value(shownSnapshot, "cash") == 743)
+    observed("MAIL_CLOSED")
+    local finalReads = reads
+    advance(1)
+    assert(reads == finalReads and forbidden == 0)
+    print("PASS open seller invoice, exact settlement, collection evidence and private read-only scope")
+
+    open, cash = false, 500
+    observed("PLAYER_MONEY")
+    SlashCmdList.WHATNOW("farm start")
+    cash = 560
+    observed("PLAYER_MONEY")
+    observed("PLAYER_MONEY")
+    cash, stock = 440, 5
+    observed("PLAYER_MONEY")
+    advance(5)
+    SlashCmdList.WHATNOW("farm stop")
+    local sample = WhatNowCharacter.samples[1]
+    assert(sample.purseDelta == -60 and sample.cashIn == 60 and sample.cashOut == 120 and sample.unsoldVendorValue == 30)
+    assert(hud() == "Check linen source" and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("60 copper in and 120 copper out"))
+    assert(detailsHave("bring this sample to -30 copper"))
+    assert(detailsHave("outside the sample and supplies used from stock may add costs"))
+    SlashCmdList.WHATNOW("")
+
+    SlashCmdList.WHATNOW("farm start")
+    cash = secret
+    observed("PLAYER_MONEY")
+    cash, stock = 445, 6
+    advance(5)
+    SlashCmdList.WHATNOW("farm stop")
+    sample = WhatNowCharacter.samples[2]
+    assert(sample.purseDelta == 5 and not sample.cashIn and not sample.cashOut)
+
+    SlashCmdList.WHATNOW("farm start")
+    open, cash, stock = true, 465, 7
+    observed("MAIL_SHOW")
+    observed("PLAYER_MONEY")
+    observed("MAIL_SUCCESS")
+    observed("MAIL_CLOSED")
+    advance(5)
+    SlashCmdList.WHATNOW("farm stop")
+    sample = WhatNowCharacter.samples[3]
+    assert(sample.externalCash and sample.cashIn == 20 and sample.purseDelta == 20)
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("Mail or quest activity overlapped") and not detailsHave("bring this sample"))
+    SlashCmdList.WHATNOW("")
+
+    SlashCmdList.WHATNOW("farm start")
+    cash, stock = 470, 8
+    observed("QUEST_TURNED_IN", 900039, 100, 5)
+    observed("PLAYER_MONEY")
+    advance(5)
+    SlashCmdList.WHATNOW("farm stop")
+    assert(WhatNowCharacter.samples[4].externalCash)
+    event = boot()
+    assert(hud() == "Gather linen" and WhatNowCharacter.samples[1].cashOut == 120)
+    local readsBeforeEnter = reads
+    observed("PLAYER_LEAVING_WORLD")
+    observed("PLAYER_ENTERING_WORLD")
+    advance(1)
+    assert(reads == readsBeforeEnter and forbidden == 0)
+    print("PASS wallet credits and costs, measured farm outcome and receipt overlap guards")
+
+    GetTime, UnitFactionGroup, UnitLevel = getTime, getFaction, getLevel
+    C_Map.GetBestMapForUnit, C_Map.GetMapInfo = getMap, getMapInfo
+    C_Item.GetItemCount, C_Item.GetItemInfo = getItemCount, getItemInfo
+    C_Timer, C_Mail, MailFrame, OpenMailFrame, OpenMailInvoiceFrame, InboxFrame = nil, nil, nil, nil, nil, nil
+    GetInboxInvoiceInfo, GetInboxHeaderInfo, TakeInboxMoney, GetInboxNumItems, GetInboxText = nil, nil, nil, nil, nil
+end
+
+do
     quests, WhatNowCharacter, cash = {}, nil, 100
     local map, level, bagSlots, family = 1436, 20, 4, 0
     local target, targetLevel, targetDead, tapped = "Foe Reaper 4000", 20, false, false

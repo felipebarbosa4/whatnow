@@ -36,7 +36,8 @@ generic profiles. The pack distributes interface and applicability facts.
 | Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, `GetContainerItemID`, `GetContainerItemLink`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag acquisition uses ordinary capacity. Equipment comparisons use the exact carried item link, current use requirements, and independent worn slot reads. Paired rings and trinkets keep both comparisons separate. |
 | Quest equipment | The quest log's fixed and choice rows, `C_QuestLog.ShouldShowQuestRewards` and `C_TooltipInfo.GetQuestLogItem` | The quest ID scopes the native read. A readable item tooltip and link must agree with the row's item ID before the same equipment checks apply. |
 | Weapon layouts | Camelot's Paper Doll reads `GetItemInfoInstant` and the associated `C_SkillInfo.GetSkillLineInfoByID`. Slot checks use `GetInventoryItemLink`, `C_Item.DoesItemExist`, `CanDualWield` and `C_PaperDollInfo.IsRangedSlotShown`. | The comparison uses observed proficiency and readable worn slots. It checks the retained hand for one-handed combinations and observed one-item category conflicts. |
-| Gold | `GetQuestLogRewardMoney` in the authored QuestUtils consumer, `QUEST_TURNED_IN` cash and guarded purse reads | Expected quest rewards, observed quest cash, purse change, and unsold value are separate. Market prices are outside the bundled scope. |
+| Gold | `GetQuestLogRewardMoney` in the authored QuestUtils consumer, `QUEST_TURNED_IN` cash, `PLAYER_MONEY` and guarded purse reads | Expected quest rewards, quest cash, observed wallet movements, and unsold value have separate evidence. |
+| Auction seller mail | `GetInboxInvoiceInfo` and attached money in the build-pinned Mail Frame, with `C_Mail.HasInboxMoney` and command state | Only the open seller invoice is observed. A final invoice needs matching attached money before the collection cue can appear. |
 | Restricted context | `issecretvalue` in `FrameScriptDocumentation.lua`, `InCombatLockdown`, `UnitIsDeadOrGhost`, `UnitOnTaxi` | Unreadable values remain unknown. Combat, death, taxi and loading suspend ordinary recommendations. |
 | Identity and persistence | TOC `SavedVariablesPerCharacter`, scoped installation and save schema 1 | The diagnostic prints capability categories and omits raw character names, IDs, positions and money. |
 
@@ -178,21 +179,36 @@ level floor. Named destinations use drop observations recorded by Efficient
 Games EG Link (CC BY 4.0). [Linen Cloth records](https://efficient.games/wowf/items/id2589)
 
 A measured session records elapsed time, net carried linen and actual purse
-change. A same-site sample with no net cloth gain can prompt a check of another
-eligible source without estimating travel or yield. Older map-only samples are
-available as history. A confirmed Auction House purchase interrupts the farm
-sample. Spending uses liquid cash. Unsold vendor value has separate evidence.
+change. A readable stream of wallet updates shows cash added and removed
+when it reconciles with the final balance. Repairs or other costs charged to
+the wallet in the interval are included in the purse change. The separate
+vendor outcome adds only the estimated value of unreserved unsold added
+cloth. Travel outside the interval and supplies used from stock remain
+unpriced. Mail or quest activity can leave the purse change unattributed.
+A same-site sample with no net cloth gain or a wallet loss beyond the
+observed vendor estimate can prompt a check of another eligible source.
+Older map-only samples remain available as history. A confirmed Auction
+House purchase interrupts the farm sample.
 
 Gold and Profession focus can read Linen Cloth asking prices from the open
 native commodity buy view. For an exact quantity, the estimate needs enough
 eligible stock in the first 32 returned tiers, with self-owned units excluded.
 Unreadable tiers end the estimate where coverage becomes uncertain. Use is
 scoped to the current connection and view. WhatNow expires a listing 30 seconds
-after an item-specific result and keeps observations in memory. Fees, sale time
-and net proceeds remain unknown. Quantity goals and visible quest rewards serve
-as fallbacks when there is no current estimate.
+after an item-specific result and keeps observations in memory. A listing
+leaves realized proceeds and sale time unknown. Quantity goals and visible
+quest rewards serve as fallbacks when there is no current estimate.
 [Auction interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) ·
 [Native commodity aggregation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseUtil.lua#L193)
+
+In Gold focus, the mailbox can use the native seller invoice currently open.
+The sale amount less the invoice commission gives net sale proceeds. The
+returned deposit increases the mail settlement separately. Pending invoices
+stay at review, and **Collect auction mail** needs matching available attached
+money. The current purse remains the source for spending. The adapter keeps
+no seller or buyer identities, message content or invoice records.
+[Native invoice arithmetic](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L790) ·
+[Build-pinned mail declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua)
 
 An item ID can refer to more than one carried variant. An explicit item link
 can select the wanted variant as long as it stays in an ordinary bag. The
@@ -278,7 +294,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.23`, game interface 16001, data pack `forever-71346.19`.
+Package `0.1.0-alpha.24`, game interface 16001, data pack `forever-71346.20`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -306,6 +322,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
+| Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |

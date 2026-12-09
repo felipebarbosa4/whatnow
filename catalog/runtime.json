@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.19",
-  "predecessor": "forever-71346.18",
+  "revision": "forever-71346.20",
+  "predecessor": "forever-71346.19",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -302,13 +302,26 @@
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
     "fixed and choice equipment rewards from current supported solo quests",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
-    "quest cash and local purse measurements",
+    "quest cash, local wallet movement and separate measured vendor outcomes",
+    "open auction seller invoice, exact commission and deposit treatment, and scoped mailbox collection guidance",
     "four faction-scoped linen sources and measured fallback options",
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L790",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 open seller and pending invoices, total sale amount, commission and returned deposit arithmetic",
+      "reuse": "Interface facts and observed calculation only. No game UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 mailbox events, current command state and attached money observation",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
     {
       "url": "https://db.icy-veins.com/wow-forever/quests/4742",
       "reviewed": "2026-12-09",

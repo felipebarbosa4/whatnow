@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.23.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.24.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -66,6 +66,11 @@ cap and open checkout for the exact amount. Buy and collect the cloth yourself.
 Open the recipe book again for current crafting guidance. Gold focus shows
 the current listing price and any readable vendor value in details.
 
+With Gold focus, open an Auction House seller invoice at the mailbox. The
+cue can guide collection when the attached coins match the invoice. The
+details show the sale amount, house cut and returned deposit. Any cash
+available to spend still comes from the current purse.
+
 | Command | Purpose |
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia and the Upper Spire key. `reputation` focuses on the trade quests. |
@@ -81,7 +86,7 @@ the current listing price and any readable vendor value in details.
 | `/whatnow trainingbudget copper\|auto` | Set a per-step training cap. Open the relevant trainer for a current quoted cost. `auto` returns to price review. |
 | `/whatnow materialbudget copper\|auto` | Set a per-purchase material cap in copper. `auto` uses review-only guidance. |
 | `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or protect materials. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
-| `/whatnow farm start\|stop` | Measure net linen and purse change on the current map. Death, leaving the area or taking a flight interrupt the sample. Unsold vendor value stays separate. |
+| `/whatnow farm start\|stop` | Measure net linen and purse change on the current map. Details show observed wallet movements and a separate vendor estimate when available. Death, leaving the area or taking a flight interrupt the sample. |
 
 ## Build and verify
 
@@ -89,7 +94,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.23.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.24.zip
 python3 tests/run_addon.py
 ```
 

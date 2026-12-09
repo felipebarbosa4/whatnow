@@ -46,8 +46,20 @@ function Economy.readSample(snapshot)
     if position and E.integer(cash) and E.integer(stock) and E.finite(snapshot.observedAt) then
         local area = Economy.localLinenArea(snapshot)
         return { map = position.map, cash = cash, linen = stock, monotonic = snapshot.observedAt,
-            site = area and area.id, build = snapshot.build }
+            site = area and area.id, build = snapshot.build, lastCash = cash, cashIn = 0, cashOut = 0 }
     end
+end
+
+function Economy.observePurse(sample, cash, atMailbox)
+    if atMailbox and (not E.integer(cash) or cash ~= sample.lastCash) then sample.externalCash = true end
+    if sample.lastCash == nil or not E.integer(cash) then
+        sample.lastCash = nil
+        return
+    end
+    local change = cash - sample.lastCash
+    sample.cashIn = sample.cashIn + math.max(0, change)
+    sample.cashOut = sample.cashOut + math.max(0, -change)
+    sample.lastCash = cash
 end
 
 function Economy.close(state, start, snapshot)
@@ -62,8 +74,13 @@ function Economy.close(state, start, snapshot)
     end
     local samples = state.samples or {}
     if #samples == 6 then table.remove(samples, 1) end
+    local purseDelta = finish.cash - start.cash
+    local tracked = start.lastCash == finish.cash and E.integer(start.cashIn) and E.integer(start.cashOut)
+        and start.cashIn - start.cashOut == purseDelta
     samples[#samples + 1] = {
-        map = start.map, seconds = seconds, purseDelta = finish.cash - start.cash,
+        map = start.map, seconds = seconds, purseDelta = purseDelta,
+        cashIn = tracked and start.cashIn or nil, cashOut = tracked and start.cashOut or nil,
+        externalCash = start.externalCash,
         linenDelta = linen, unsoldVendorValue = vendor,
         site = start.site == finish.site and start.site or nil,
         build = start.build == finish.build and start.build or nil,
@@ -80,9 +97,40 @@ function Economy.decorateQuest(step, quest, prefs)
     end
 end
 
+local function saleStep(invoice)
+    local statement = "This sale was " .. invoice.gross .. " copper with a " .. invoice.fee .. " copper auction cut."
+        .. " Net sale proceeds are " .. invoice.net .. " copper."
+        .. "\nThe deposit return is " .. invoice.deposit .. " copper."
+    if invoice.ready then
+        statement = statement .. " Collect the " .. invoice.settlement .. " copper attached to this mail."
+    else
+        statement = statement .. " The " .. invoice.settlement .. " copper settlement is pending."
+    end
+    return {
+        key = "market:seller-mail", goal = "gold", destination = "Mailbox",
+        label = invoice.ready and "Collect auction mail" or "Review pending sale",
+        priority = invoice.ready and 8 or -1, fallback = not invoice.ready,
+        reason = statement, evidence = "Open native seller invoice and mail attachment state",
+    }
+end
+
+local function vendorOutcome(sample)
+    if not sample.externalCash and E.integer(sample.unsoldVendorValue) then
+        return sample.purseDelta + sample.unsoldVendorValue
+    end
+end
+
+local function weakSample(sample)
+    local outcome = vendorOutcome(sample)
+    return sample.linenDelta <= 0 or (outcome and outcome <= 0 and sample.purseDelta < 0)
+end
+
 function Economy.candidate(state, snapshot)
     local goal = state.prefs.goal
     if goal and goal ~= "gold" then return end
+    if goal == "gold" and not snapshot.farmActive and snapshot.saleInvoice then
+        return saleStep(snapshot.saleInvoice)
+    end
     local price = goal == "gold" and not snapshot.farmActive and Economy.linenAsk(snapshot, 1)
     if price then
         local reason = "The open Auction House lists one buyable Linen Cloth at " .. price .. " copper."
@@ -124,11 +172,25 @@ function Economy.candidate(state, snapshot)
         step.reason = step.reason .. "\n" .. lead .. " recorded " .. sample.linenDelta .. " net linen and "
             .. sample.purseDelta .. " copper purse change over " .. math.floor(sample.seconds) .. " seconds."
         if count > 0 then step.reason = step.reason .. " Local sample count is " .. count .. "." end
+        if E.integer(sample.cashIn) and E.integer(sample.cashOut) and sample.cashIn - sample.cashOut == sample.purseDelta then
+            step.reason = step.reason .. "\nWallet movements seen were " .. sample.cashIn .. " copper in and "
+                .. sample.cashOut .. " copper out. The purse change already includes those decreases."
+        else
+            step.reason = step.reason .. " Separate wallet movements were unavailable."
+        end
+        if sample.externalCash then
+            step.reason = step.reason .. " Mail or quest activity overlapped this sample."
+        end
         if sample.unsoldVendorValue then
             step.reason = step.reason .. " Unreserved unsold linen had " .. sample.unsoldVendorValue .. " copper vendor value."
+            local outcome = vendorOutcome(sample)
+            if outcome then
+                step.reason = step.reason .. " Vendoring that added cloth would bring this sample to "
+                    .. outcome .. " copper after observed wallet decreases. Travel outside the sample and supplies used from stock may add costs."
+            end
         end
     end
-    if latest and latest.linenDelta <= 0 and not snapshot.farmActive then
+    if latest and weakSample(latest) and not snapshot.farmActive then
         if goal ~= "gold" then return end
         local recent = {}
         for _, other in ipairs(state.samples or {}) do
@@ -136,14 +198,16 @@ function Economy.candidate(state, snapshot)
         end
         local excluded = { [area.id] = true }
         for site, other in pairs(recent) do
-            if other.linenDelta <= 0 then excluded[site] = true end
+            if weakSample(other) then excluded[site] = true end
         end
         local alternate = linenArea(snapshot, false, excluded)
         step.key, step.label, step.destination = "review:" .. area.id, "Review farm", nil
         step.priority = -1
         if alternate then
             step.label, step.destination = "Check linen source", alternate.destination
-            step.reason = "The last local sample had no net linen gain. Check " .. alternate.destination .. " in "
+            local result = latest.linenDelta <= 0 and "The last local sample had no net linen gain."
+                or "Unreserved unsold linen would not cover the recorded wallet loss."
+            step.reason = result .. " Check " .. alternate.destination .. " in "
                 .. alternate.zone .. " for " .. alternate.targets .. ". Travel and yield are unmeasured.\n" .. step.reason
         end
     end

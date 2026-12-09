@@ -46,6 +46,7 @@ local function dispatch(command, arg, extra)
             .. " | quest equipment=" .. (snapshot.questGear and "observed" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown")
             .. " | linen market=" .. (snapshot.linenMarket and "observed" or "unknown")
+            .. " | sale invoice=" .. (snapshot.saleInvoice and "observed" or "unknown")
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
                     .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or ""))
@@ -182,6 +183,7 @@ refresh = function()
             state.tradeFollowUp = { id = followUp.id, build = snapshot.build }
         end
         app.Auction.capture(snapshot, state, context, schedule)
+        app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
         candidates = app.Quests.candidates(state, snapshot)
         local E = app.Evidence
@@ -274,6 +276,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if state then
             for name in pairs(mageCastEvents) do pcall(events.RegisterEvent, events, name) end
             for name in pairs(app.Auction.events) do pcall(events.RegisterEvent, events, name) end
+            for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
             app.Forever.observeTaxiSelection(function(slot)
                 if snapshot then
                     local cash = app.Evidence.value(snapshot, "cash")
@@ -288,7 +291,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_LEAVING_WORLD" then
         inWorld = false
         scheduled = false
-        context.auction = nil
+        context.auction, context.mail = nil, nil
         context = {}
     elseif state then
         local id = app.Forever.eventQuestID(value)
@@ -307,10 +310,14 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if context.groupQuest == id then context.groupQuest = nil end
         elseif id and event == "QUEST_TURNED_IN" then
             local _, money = ...
+            local cashAward = app.Forever.eventCash(money)
             local weekly = app.Quests.weeklyDungeon[id]
             local week = weekly and app.Forever.weeklyWindow() or nil
-            if not weekly or week then app.State.rewardQuest(state, id, app.Forever.eventCash(money), week) end
+            if not weekly or week then app.State.rewardQuest(state, id, cashAward, week) end
+            if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
             if context.groupQuest == id then context.groupQuest = nil end
+        elseif event == "PLAYER_MONEY" and context.farm then
+            app.Economy.observePurse(context.farm, app.Forever.read(GetMoney), context.mail ~= nil)
         elseif event == "TAXIMAP_OPENED" then
             context.taxi = true
         elseif event == "TAXIMAP_CLOSED" then
@@ -368,6 +375,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif app.Auction.events[event] then
             app.Auction.observe(context, event, value, ...)
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
+        elseif app.Mail.events[event] then
+            app.Mail.observe(context, event)
         elseif (event == "PLAYER_DEAD" or event == "ZONE_CHANGED_NEW_AREA") and context.farm then
             context.farm.interrupted = true
         end
