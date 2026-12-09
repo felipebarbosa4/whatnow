@@ -606,6 +606,35 @@ function Character.hasGeneralBagSpace()
     return emptySlot
 end
 
+local function farmBagsFull(item, stock)
+    local api, indexes = C_Container, Enum and Enum.BagIndex
+    if not api or not indexes or not E.integer(stock) then return end
+    local full = {}
+    for _, key in ipairs(carriedBags) do
+        local bag = F.plain(indexes[key])
+        local free = E.integer(bag) and read(api.GetContainerNumFreeSlots, bag)
+        if free ~= 0 then return end
+        full[#full + 1] = bag
+    end
+    if stock == 0 then return true end
+    local maximum = read(C_Item and C_Item.GetItemMaxStackSizeByID, item)
+    if not E.integer(maximum) or maximum == 0 then return end
+    local counted = 0
+    for _, bag in ipairs(full) do
+        local slots = read(api.GetContainerNumSlots, bag)
+        if not E.integer(slots) or slots > 100 then return end
+        for slot = 1, slots do
+            local entry = read(api.GetContainerItemInfo, bag, slot)
+            if field(entry, "itemID", "number") == item then
+                local count = field(entry, "stackCount", "number")
+                if count ~= maximum then return end
+                counted = counted + count
+            end
+        end
+    end
+    if counted == stock then return true end
+end
+
 local function reagentStack(row, materials, carried)
     local id = field(row, "itemID", "number")
     local count = field(row, "stackCount", "number")
@@ -986,5 +1015,11 @@ function Character.capture(snapshot, state, context)
         snapshot.felclothStock = snapshot.carried and snapshot.carried[felcloth] or bagCount(felcloth)
         local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, felcloth)
         snapshot.felclothVendor = E.integer(vendor) and vendor or nil
+    end
+    local timed = context.farm
+    if timed and timed.target then
+        local stock = snapshot.linenStock
+        if timed.item == felcloth then stock = snapshot.felclothStock end
+        snapshot.farmBagsFull = farmBagsFull(timed.item, stock)
     end
 end

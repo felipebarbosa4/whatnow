@@ -8676,6 +8676,145 @@ do
 end
 
 do
+    local oldState, oldQuests, oldCash, oldCombat = WhatNowCharacter, quests, cash, combat
+    local oldMap, oldItem, oldContainer, oldBags = C_Map, C_Item, C_Container, Enum.BagIndex
+    local getClock, getServer, timers, locale = GetTime, GetServerTime, C_Timer, GetLocale
+    local getFaction, getLevel, getZone, getGroup = UnitFactionGroup, UnitLevel, GetSubZoneText, GetNumGroupMembers
+    local rewardMoney = GetQuestLogRewardMoney
+    local clock, map, zone, groups = 100, 1447, "Legashi Stronghold", 0
+    local wake, free, stack = nil, 1, 6
+    local felcloth, linen = 14256, 2589
+    local stock = { [felcloth] = stack, [linen] = 1 }
+    GetTime = function() return clock end
+    GetServerTime = function() return 1800000000 + clock end
+    GetLocale = function() return "enUS" end
+    UnitFactionGroup = function() return "Horde" end
+    UnitLevel = function() return 60 end
+    GetSubZoneText = function() return zone end
+    GetNumGroupMembers = function() return groups end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetMapInfo = function() return { name = map == 1447 and "Azshara" or "The Barrens" } end,
+    }, { __index = oldMap })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemMaxStackSizeByID = function(id) if id == felcloth then return 20 end end,
+    }, { __index = oldItem })
+    Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    C_Container = {
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and free or 0, 0 end,
+        GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+        GetContainerItemInfo = function(bag, slot)
+            if bag == 0 and slot == 1 then return { itemID = felcloth, stackCount = stack } end
+        end,
+    }
+    C_Timer = { NewTimer = function(delay, callback)
+        wake = { at = clock + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+        return wake
+    end }
+    local function detailContains(phrase)
+        for _, field in ipairs(frames) do
+            if field.kind == "FontString" and field.text and field.text:find(phrase, 1, true) then return true end
+        end
+    end
+    local function expectDetail(phrase)
+        SlashCmdList.WHATNOW("details")
+        assert(detailContains(phrase), "Expected a timed farm explanation for " .. phrase)
+        SlashCmdList.WHATNOW("details")
+    end
+
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local event = boot()
+    SlashCmdList.WHATNOW("farm start 5 2")
+    assert(hud() == "Gather Felcloth" and wake and wake.at == 220, "A timed target needs a bounded current timer")
+    local finishes = wake
+    clock, stock[felcloth] = 120, 9
+    event("BAG_UPDATE_DELAYED")
+    assert(wake == finishes and not WhatNowCharacter.felclothSamples)
+    expectDetail("You have 3 of 5 additional cloth.")
+    clock, stock[felcloth] = 130, 11
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review farm" and finishes.cancelled and not detailsShown())
+    assert(WhatNowCharacter.felclothSamples[1].felclothDelta == 5 and WhatNowCharacter.felclothSamples[1].target == 5)
+    finishes.callback()
+    assert(#WhatNowCharacter.felclothSamples == 1)
+    expectDetail("The run observed 5 of 5 additional cloth")
+
+    SlashCmdList.WHATNOW("farm start 5 1")
+    assert(wake.at == 190 and hud() == "Gather Felcloth")
+    clock, stock[felcloth] = wake.at, 12
+    wake.callback()
+    local label, destination = hud()
+    assert(label == "Check Felcloth source" and destination == "Ruins of Constellas" and #WhatNowCharacter.felclothSamples == 2)
+    expectDetail("The run observed 1 of 5 additional cloth")
+    quests = {{ id = 930121, title = "Synthetic current cash reward", map = map, ready = true }}
+    GetQuestLogRewardMoney = function(id) if id == 930121 then return 80 end end
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not detailsShown(), "A confirmed ready cash reward advances Gold")
+    expectDetail("The measurement reached its time limit.")
+    quests, GetQuestLogRewardMoney = {}, rewardMoney
+    event("QUEST_LOG_UPDATE")
+
+    SlashCmdList.WHATNOW("farm start 5 1")
+    stock[felcloth], clock = secret, clock + 15
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check farm inputs" and #WhatNowCharacter.felclothSamples == 2)
+    clock = wake.at
+    wake.callback()
+    assert(hud() == "Review farm" and #WhatNowCharacter.felclothSamples == 2)
+    expectDetail("no comparable closing measurement")
+    stock[felcloth], free, stack = 16, 0, 16
+    SlashCmdList.WHATNOW("farm start 10 2")
+    assert(hud() == "Gather Felcloth", "A matching partial stack still has room")
+    stock[felcloth], clock, stack = 20, clock + 20, 20
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review bag room" and #WhatNowCharacter.felclothSamples == 3)
+
+    free = 1
+    SlashCmdList.WHATNOW("reserve 900")
+    SlashCmdList.WHATNOW("farm start 5 2")
+    assert(hud() == "Gather Felcloth")
+    clock, cash = clock + 15, 800
+    event("PLAYER_MONEY")
+    assert(hud() == "Review coin reserve" and WhatNowCharacter.felclothSamples[4].purseDelta == -200)
+    SlashCmdList.WHATNOW("reserve 0")
+    SlashCmdList.WHATNOW("session 1")
+    SlashCmdList.WHATNOW("farm start 5 3")
+    assert(wake.at == clock + 60)
+    clock = wake.at
+    wake.callback()
+    assert(hud() == "Session time elapsed" and #WhatNowCharacter.felclothSamples == 5)
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("farm start 5 1")
+    groups = 2
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Review farm" and #WhatNowCharacter.felclothSamples == 5)
+    expectDetail("Conditions changed during the measurement")
+
+    groups, map, zone = 0, 1413, "The Merchant Coast"
+    event("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("farm start 2 1")
+    stock[linen], clock = 3, clock + 15
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review farm" and WhatNowCharacter.samples[1].linenDelta == 2)
+    assert(#WhatNowCharacter.felclothSamples == 5)
+    SlashCmdList.WHATNOW("farm clear")
+    assert(hud() == "Gather linen")
+    SlashCmdList.WHATNOW("farm start 2 1")
+    local previousTimer = wake
+    event("PLAYER_LEAVING_WORLD")
+    assert(previousTimer.cancelled)
+    event = boot()
+    assert(#WhatNowCharacter.samples == 1 and not detailsShown(), "Reload keeps samples and drops the old clock watch")
+
+    C_Map, C_Item, C_Container, Enum.BagIndex = oldMap, oldItem, oldContainer, oldBags
+    GetTime, GetServerTime, C_Timer, GetLocale = getClock, getServer, timers, locale
+    UnitFactionGroup, UnitLevel, GetSubZoneText, GetNumGroupMembers = getFaction, getLevel, getZone, getGroup
+    WhatNowCharacter, quests, cash, combat = oldState, oldQuests, oldCash, oldCombat
+    print("PASS timed farms review actual targets, deadline, bag room, reserve, scope and current alternatives")
+end
+
+do
     local getClock, getServer, timers, locale = GetTime, GetServerTime, C_Timer, GetLocale
     local getMap, getMapInfo, getSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText
     local getLevel, getGroup, getFaction = UnitLevel, GetNumGroupMembers, UnitFactionGroup
@@ -10410,7 +10549,7 @@ if arg[2] then
     upgraded.tradeFollowUp = { id = 900901, build = 71346 }
     upgraded.samples = {{map = 1436, seconds = 120, purseDelta = 12, linenDelta = 1,
         site = "farm:linen", subzone = "Jangolode Mine", mode = 123, faction = "Alliance", build = 71346,
-        observedAt = 1796600000, level = 60, cashIn = 12, cashOut = 0}}
+        observedAt = 1796600000, level = 60, cashIn = 12, cashOut = 0, target = 3}}
     upgraded.felclothSamples = {{map = 1447, seconds = 120, purseDelta = 10, felclothDelta = 1,
         site = "farm:felcloth:legashi", mode = 123, faction = "Horde", build = 71346,
         observedAt = 1796600000, level = 60, cashIn = 10, cashOut = 0}}
@@ -10458,6 +10597,7 @@ if arg[2] then
     assert(WhatNowCharacter.flight.pending.fare == 15 and WhatNowCharacter.flight.totalSpent == 32)
     assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
     assert(WhatNowCharacter.samples[1].subzone == "Jangolode Mine" and WhatNowCharacter.samples[1].linenDelta == 1)
+    assert(WhatNowCharacter.samples[1].target == 3)
     assert(WhatNowCharacter.felclothSamples[1].site == "farm:felcloth:legashi")
     assert(WhatNowCharacter.gearLoot.key == "loot:1" and WhatNowCharacter.progress["loot:1"].client
         and not WhatNowCharacter.progress["loot:1:equip"])

@@ -323,6 +323,15 @@ its cloth range is higher and its purse range holds up. An explicit travel
 limit or a pinned local farm keeps the current guidance. Travel time and
 future sale proceeds remain unknown.
 
+For a timed goal, use `/whatnow farm start 12 5` at a covered cloth source
+while solo. This measures 12 additional carried cloth over five minutes.
+The measurement also ends at the current play window, when carried bags
+and matching stacks are full, or when the purse crosses your configured
+coin reserve. Details shows the observed result and the reason for the
+review. When the run falls short, WhatNow can keep a ready cash reward
+or suggest checking a supported alternative source. Start another run or
+use `/whatnow farm clear` to dismiss the review.
+
 With Gold focus, open an Auction House seller invoice at the mailbox. The
 cue can guide collection when the attached coins match the invoice. The
 details show the sale amount, house cut and returned deposit. Any cash
@@ -350,6 +359,7 @@ available to spend still comes from the current purse.
 | `/whatnow materialbudget copper\|auto` | Set a per-purchase material cap in copper. `auto` uses review-only guidance. |
 | `/whatnow craft name-or-ID amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs by English recipe name or spell ID, or protect a quantity of an item type. |
 | `/whatnow farm start\|stop` | Measure net cloth and purse change. The covered Felcloth areas use the current named subzone. Details show observed wallet movements and a separate vendor estimate when available. Death, leaving the area or taking a flight interrupts the sample. |
+| `/whatnow farm start cloth minutes`, `/whatnow farm clear` | Measure an optional target for a covered solo farm and review the observed result. Clear dismisses the current review and preserves recorded samples. |
 
 ## Build and verify
 

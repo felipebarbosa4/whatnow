@@ -92,14 +92,16 @@ function Economy.observePurse(sample, cash, atMailbox)
     sample.lastCash = cash
 end
 
-function Economy.close(state, start, snapshot)
-    if not start or start.interrupted then return false end
-    local finish = Economy.readSample(snapshot, start.item)
+local function sameSite(start, finish)
+    return start.map == finish.map and (not start.subzone or (start.build == finish.build and start.mode == finish.mode
+        and start.faction == finish.faction and start.site == finish.site and start.subzone == finish.subzone))
+end
+
+function Economy.close(state, start, snapshot, finish)
+    if not start or start.interrupted then return end
+    finish = finish or Economy.readSample(snapshot, start.item)
+    if not finish or not sameSite(start, finish) or finish.monotonic <= start.monotonic then return end
     local isFelcloth = start.item == felcloth.item
-    if not finish or start.map ~= finish.map
-        or (start.subzone and (start.build ~= finish.build or start.mode ~= finish.mode or start.faction ~= finish.faction
-            or start.site ~= finish.site or start.subzone ~= finish.subzone))
-        or finish.monotonic <= start.monotonic then return false end
     local seconds = finish.monotonic - start.monotonic
     local delta = finish.stock - start.stock
     local quote = snapshot.linenVendor
@@ -118,7 +120,7 @@ function Economy.close(state, start, snapshot)
         and tracked and not (start.externalCash or start.comparisonBlocked)
         and E.integer(start.serverTime) and start.serverTime > 0 and E.integer(finish.serverTime)
         and finish.serverTime >= start.serverTime
-    samples[#samples + 1] = {
+    local sample = {
         map = start.map, seconds = seconds, purseDelta = purseDelta,
         cashIn = tracked and start.cashIn or nil, cashOut = tracked and start.cashOut or nil,
         externalCash = start.externalCash,
@@ -130,9 +132,61 @@ function Economy.close(state, start, snapshot)
         faction = (isFelcloth or comparable) and start.faction or nil,
         subzone = comparable and start.subzone or nil,
         observedAt = comparable and finish.serverTime or nil, level = comparable and finish.level or nil,
+        target = start.target,
     }
+    samples[#samples + 1] = sample
     state[field] = samples
-    return true
+    return sample
+end
+
+local farmEnd = {
+    target = "You reached your carried-cloth target.",
+    deadline = "The measurement reached its time limit.",
+    session = "Your play window ended.",
+    bags = "The current bags and matching stacks have no room for more cloth.",
+    reserve = "Your purse fell below the protected coin amount.",
+    changed = "Conditions changed during the measurement. Start a fresh run for a comparable result.",
+}
+
+function Economy.checkFarm(state, snapshot, start)
+    local time = snapshot.observedAt
+    local due = E.finite(time) and time >= start.endsAt
+    local expired = app.State.sessionRemaining(state, snapshot.serverTime) == 0
+    local interrupted = start.interrupted or start.comparisonBlocked or start.externalCash or app.State.isPaused(state)
+    local finish = not interrupted and Economy.readSample(snapshot, start.item)
+    if finish and (not sameSite(start, finish) or finish.groupSize ~= 0 or finish.level ~= start.level
+        or finish.monotonic < start.monotonic) then
+        interrupted, finish = true, nil
+    end
+    local gain = finish and finish.stock - start.stock
+    local reason
+    if interrupted then
+        reason = "changed"
+    elseif expired then
+        reason = "session"
+    elseif gain and gain >= start.target then
+        reason = "target"
+    elseif due then
+        reason = "deadline"
+    elseif finish and snapshot.farmBagsFull then
+        reason = "bags"
+    elseif finish and finish.cash < (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight) then
+        reason = "reserve"
+    end
+    if not reason then return nil, gain end
+    local record = finish and Economy.close(state, start, snapshot, finish)
+    local detail = farmEnd[reason]
+    if record then
+        detail = detail .. " The run observed " .. gain .. " of " .. start.target .. " additional cloth over "
+            .. math.floor(record.seconds) .. " seconds. The purse changed by " .. record.purseDelta .. " copper."
+    else
+        detail = detail .. " The run has no comparable closing measurement."
+    end
+    return {
+        site = start.site, item = start.item, reason = detail,
+        shortfall = reason == "deadline" and record and record.observedAt ~= nil and gain < start.target,
+        label = reason == "bags" and "Review bag room" or reason == "reserve" and "Review coin reserve" or "Review farm",
+    }
 end
 
 function Economy.decorateQuest(step, quest, prefs)
@@ -265,6 +319,14 @@ function Economy.candidate(state, snapshot)
     if goal == "gold" and not snapshot.farmActive and snapshot.saleInvoice then
         return saleStep(snapshot.saleInvoice)
     end
+    local run = snapshot.timedFarm
+    if run and not E.finite(snapshot.farmGain) then
+        return {
+            key = run.site, goal = "gold", label = "Check farm inputs", priority = 7, item = run.item,
+            reason = "The active measurement needs readable cloth, purse and location evidence.",
+            evidence = "Current timed target",
+        }
+    end
     local area = Economy.materialArea(snapshot, felcloth.item, true)
     local isFelcloth = area ~= nil
     local material, deltaKey = "linen", "linenDelta"
@@ -273,6 +335,16 @@ function Economy.candidate(state, snapshot)
         material, deltaKey, stock = "Felcloth", "felclothDelta", snapshot.felclothStock
     else
         area = Economy.localLinenArea(snapshot)
+    end
+    local review = goal == "gold" and snapshot.farmReview
+    local recentRun = review and (not area or review.site == area.id) and review or nil
+    if recentRun and (not area or not recentRun.shortfall) then
+        return {
+            key = "review:" .. recentRun.site, goal = "gold", label = recentRun.label, priority = -1,
+            item = recentRun.item, fallback = true, farmReview = true,
+            reason = recentRun.reason .. "\nStart another run or use /whatnow farm clear to dismiss this review.",
+            evidence = "Current timed farm review",
+        }
     end
     if not area then return end
     local position = E.value(snapshot, "position")
@@ -305,6 +377,11 @@ function Economy.candidate(state, snapshot)
         reason = area.targets .. " in " .. area.zone .. " can drop " .. material .. ". Measure what you collect before comparing sources.",
         evidence = "Forever drop observations and current character",
     }
+    if run and run.site == area.id then
+        step.priority = 7
+        step.reason = step.reason .. " You have " .. snapshot.farmGain .. " of " .. run.target .. " additional cloth."
+        return step
+    end
     local sample = latest or legacy
     if sample then
         local lead = latest and "The latest local sample" or "An older map sample"
@@ -330,7 +407,7 @@ function Economy.candidate(state, snapshot)
         end
     end
     local compared = compareSources(state, snapshot, step, area, history, isFelcloth)
-    if latest and weakSample(latest, deltaKey) and not snapshot.farmActive and step.key == area.id
+    if (recentRun or (latest and weakSample(latest, deltaKey))) and not snapshot.farmActive and step.key == area.id
         and state.pinned ~= area.id then
         if goal ~= "gold" then return end
         local recent = {}
@@ -349,7 +426,8 @@ function Economy.candidate(state, snapshot)
         step.priority = -1
         if alternate then
             step.label, step.destination = "Check " .. material .. " source", alternate.destination
-            local result = latest[deltaKey] <= 0 and ("The last local sample had no net " .. material .. " gain.")
+            local result = recentRun and "The last run fell short of your target."
+                or latest[deltaKey] <= 0 and ("The last local sample had no net " .. material .. " gain.")
                 or ("Unreserved unsold " .. material .. " would not cover the recorded wallet loss.")
             step.reason = result .. " Check " .. alternate.destination .. " in "
                 .. alternate.zone .. " for " .. alternate.targets .. ". Travel and yield are unmeasured.\n" .. step.reason
@@ -359,6 +437,11 @@ function Economy.candidate(state, snapshot)
         if goal ~= "gold" then return end
         step.label, step.destination, step.priority = "Check bag stock", nil, -1
         step.reason = "The current " .. material .. " count is unavailable. Check the cloth in your bags."
+    end
+    if recentRun then
+        step.farmReview = true
+        step.reason = recentRun.reason .. "\n" .. step.reason
+            .. "\nStart another run or use /whatnow farm clear to dismiss this review."
     end
     return step
 end
