@@ -206,7 +206,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.49.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.50.zip
 python3 tests/run_addon.py
 ```
 

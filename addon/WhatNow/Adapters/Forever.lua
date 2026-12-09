@@ -80,16 +80,18 @@ local function taxiDestination(map, position)
     local zone = read(C_Map.GetMapInfoAtPosition, map, x, y)
     local zoneID = field(zone, "mapID", "number")
     local zoneType = field(zone, "mapType", "number")
-    if not E.integer(zoneID) or zoneID == 0 or not (Enum and Enum.UIMapType)
+    if not E.integer(zoneID) or zoneID <= 0 or not (Enum and Enum.UIMapType)
         or (zoneType ~= Enum.UIMapType.Zone and zoneType ~= Enum.UIMapType.Micro) then return end
-    if zoneID == map then return mapPoint(map, x, y) end
+    if zoneID == map then return mapPoint(map, x, y), zoneID end
     local continent, world = read(C_Map.GetWorldPosFromMapPos, map, position)
-    if not E.integer(continent) or not world then return end
-    local result, localPosition = read(C_Map.GetMapPosFromWorldPos, continent, world, zoneID)
-    if result == zoneID then
-        local zoneX, zoneY = vector(localPosition)
-        return mapPoint(zoneID, zoneX, zoneY)
+    if E.integer(continent) and world then
+        local result, localPosition = read(C_Map.GetMapPosFromWorldPos, continent, world, zoneID)
+        if result == zoneID then
+            local zoneX, zoneY = vector(localPosition)
+            return mapPoint(zoneID, zoneX, zoneY), zoneID
+        end
     end
+    return nil, zoneID
 end
 
 local function taxiSnapshot()
@@ -119,7 +121,7 @@ local function taxiSnapshot()
                     local fare = read(TaxiNodeCost, slot)
                     node.fare = E.integer(fare) and fare or nil
                     node.slot = slot
-                    node.point = taxiDestination(map, plain(row.position))
+                    node.point, node.landingMap = taxiDestination(map, plain(row.position))
                 end
             end
             nodes[#nodes + 1] = node
@@ -165,16 +167,6 @@ local function matchingFlightNode(nodes, label, id)
     return match
 end
 
-local function scopeLanding(taxi, origin, landing)
-    if not taxi or not origin or origin.undiscovered ~= false or not origin.id or taxi.origin ~= origin.id or not landing
-        or landing.undiscovered ~= false or not landing.id or not landing.point then return end
-    for _, offer in ipairs(taxi.nodes) do
-        if offer.id == landing.id and offer.state == "reachable" and offer.slot then
-            offer.point = landing.point
-        end
-    end
-end
-
 local function flightCorridor(fromMap, toMap, faction)
     for _, candidate in ipairs(app.Pack.flightCorridors) do
         if candidate.faction == faction and candidate.fromMap == fromMap and candidate.toMap == toMap then
@@ -189,49 +181,53 @@ local function observedFlightNodes(snapshot, map, faction)
     return snapshot.flightNodes[map]
 end
 
-local function scopeCrossingLandings(snapshot, position, goal, faction)
-    local taxi = snapshot.taxi
-    if not taxi or not taxi.origin then return end
-    for _, route in ipairs(app.Routes.transportsTo(goal.map, faction)) do
-        local id = route.fromFlightNodes and route.fromFlightNodes[faction]
-        if id and position.map ~= route.fromMap then
-            for _, offer in ipairs(taxi.nodes) do
-                if offer.id == id and offer.state == "reachable" and offer.slot and not offer.point then
-                    local node = matchingFlightNode(observedFlightNodes(snapshot, route.fromMap, faction), nil, id)
-                    if node and node.undiscovered == false then offer.point = node.point end
-                end
-            end
+local function discoveredFlightNode(snapshot, map, faction, id)
+    local node = matchingFlightNode(observedFlightNodes(snapshot, map, faction), nil, id)
+    if node and node.undiscovered == false and node.point then return node end
+end
+
+local function scopeOfferLandings(snapshot, map, faction, id)
+    for _, offer in ipairs(snapshot.taxi.nodes) do
+        if offer.state == "reachable" and offer.slot and not offer.point and (not id or id == offer.id)
+            and (not offer.landingMap or offer.landingMap == map) then
+            local node = discoveredFlightNode(snapshot, map, faction, offer.id)
+            if node then offer.point = node.point end
         end
     end
 end
 
-function Forever.flightConnection(snapshot, from, to)
+function Forever.flightConnection(snapshot, from, to, originID, landingID)
     local faction = E.value(snapshot, "faction")
-    local corridor = flightCorridor(from.map, to.map, faction)
-    if not corridor then return end
-    local origin = matchingFlightNode(observedFlightNodes(snapshot, from.map, faction), corridor.fromNode)
-    local landing = matchingFlightNode(observedFlightNodes(snapshot, to.map, faction), corridor.toNode)
-    if origin and origin.id and origin.undiscovered == false and landing and landing.id
-        and landing.undiscovered == false then return origin, landing end
+    local origin = discoveredFlightNode(snapshot, from.map, faction, originID)
+    local landing = origin and discoveredFlightNode(snapshot, to.map, faction, landingID)
+    if landing then return origin, landing end
 end
 
 function Forever.captureFlightApproach(snapshot, goal)
     local position = E.value(snapshot, "position")
     local faction = E.value(snapshot, "faction")
     if not goal or not position or goal.map == position.map or not faction then return end
-    local corridor = flightCorridor(position.map, goal.map, faction)
     if snapshot.taxiOpen then
-        scopeCrossingLandings(snapshot, position, goal, faction)
-        if not corridor then return end
+        local taxi = snapshot.taxi
+        if not taxi or not taxi.origin then return end
+        if discoveredFlightNode(snapshot, position.map, faction, taxi.origin) then
+            scopeOfferLandings(snapshot, goal.map, faction)
+        end
+        for _, route in ipairs(app.Routes.transportsTo(goal.map, faction)) do
+            local id = route.fromFlightNodes and route.fromFlightNodes[faction]
+            if id and position.map ~= route.fromMap then
+                scopeOfferLandings(snapshot, route.fromMap, faction, id)
+            end
+        end
+        return
     end
     local nodes = observedFlightNodes(snapshot, position.map, faction)
+    local corridor = flightCorridor(position.map, goal.map, faction)
     if corridor then
         local origin = matchingFlightNode(nodes, corridor.fromNode)
         local landing = matchingFlightNode(observedFlightNodes(snapshot, goal.map, faction), corridor.toNode)
         snapshot.flightCorridor = { origin = origin, landing = landing, destination = corridor.toNode }
-        scopeLanding(snapshot.taxi, origin, landing)
     end
-    if snapshot.taxiOpen then return end
     local nearest, range
     for _, node in ipairs(nodes) do
         local distance = app.Routes.distance(position, node.point)

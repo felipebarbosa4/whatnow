@@ -21,8 +21,8 @@ generic profiles. The pack distributes interface and applicability facts.
 | Map and native destination | `C_Map.GetBestMapForUnit`, `GetPlayerMapPosition`, `GetMapInfo` and `C_QuestLog.GetNextWaypoint` | A quest log destination is guidance; topology and traversability require separate evidence. |
 | Currency and bind | `GetMoney`, `GetBindLocation` in `PlayerScriptDocumentation.lua` | Cash is observed in copper. The bind name alone cannot authorize a transport leg. |
 | Taxi offers | `C_TaxiMap.GetAllTaxiNodes`, `TAXIMAP_OPENED` and `TAXIMAP_CLOSED` in `TaxiMapDocumentation.lua`. `GetTaxiMapID` and `TaxiNodeCost` are used by the pinned Blizzard Flight Map UI. | Only the opened flight network and current node are observed. Special fares, map-layer transitions, absent nodes, and missing positions remain ineligible. Testing so far uses synthetic flight-map returns and receipts. |
-| Flight timing | Current selected native node, `UnitOnTaxi`, matching map arrival, observed fare, `GetTime` and `GetServerTime` | Completed matching trips can contribute elapsed time local to the character. This evidence estimates a flight leg where the landing matches the objective. It does not predict quest completion or a later return. |
-| Flight approaches | `C_TaxiMap.GetTaxiNodesForMap` returns node identities, faction, map-specific positions and discovery. | The two published corridors use matching native observations. The open taxi map still supplies the offered slot, reachable state and current fare. |
+| Flight timing | Current selected native node, `UnitOnTaxi`, matching map arrival, observed fare, `GetTime` and `GetServerTime` | Completed trips provide character-local timing and fare forecasts for the same directed nodes when current endpoints qualify. Each new leg still needs a live offer. Quest completion needs separate evidence. |
+| Flight approaches | `C_TaxiMap.GetTaxiNodesForMap` returns node identities, faction, map-specific positions and discovery. | The published corridors use matching discovery for approach guidance. Exact discovered nodes can also establish a missing landing point for an ordinary open offer. The open taxi map supplies the slot, reachable state and current fare. |
 | Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and `HEARTHSTONE_BOUND`. The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | Use a bind observed or deliberately located in the current session. Cached cooldown times never cross a reload. |
 | Hearthstone timing | `C_Item.GetItemSpell`, matching player cast start and success, current item cooldown, and observed bind position | Time is learned only after a verified cross-map arrival. A sample keeps the observed duration and its scope, without the cast identity or old cooldown timestamp. |
 | Astral Recall | `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook`, `GetShapeshiftForm`, `C_Spell.IsSpellUsable` and `GetSpellCooldown` | The Shaman must know the actual player-book spell and have readable current availability. The active bind and return reservation apply to this option. No fixed cooldown is used. |
@@ -78,10 +78,15 @@ Hill** for Alliance and **Orgrimmar and the Crossroads** for Horde. Each
 direction is sourced independently from the previous Forever client
 snapshot. Current native discovery and the map frame determine whether
 the cue can guide the player to check the flight or learn its departure
-point. The arrow is a local bearing. Boarding requires the exact open
-offer and current fare within the existing allowance. A landing point can
-use the destination's own map frame when its native node ID matches the
-current offer from the observed departure. [Map frames](https://foreverwowmap.com/flight-paths/) · [Stormwind](https://metabot.gg/en/wow-forever/zones/stormwind-city) · [Westfall](https://metabot.gg/en/wow-forever/zones/westfall) · [Orgrimmar](https://metabot.gg/en/wow-forever/zones/orgrimmar) · [The Barrens](https://metabot.gg/en/wow-forever/zones/the-barrens)
+point. The arrow is a local bearing. [Map frames](https://foreverwowmap.com/flight-paths/) · [Stormwind](https://metabot.gg/en/wow-forever/zones/stormwind-city) · [Westfall](https://metabot.gg/en/wow-forever/zones/westfall) · [Orgrimmar](https://metabot.gg/en/wow-forever/zones/orgrimmar) · [The Barrens](https://metabot.gg/en/wow-forever/zones/the-barrens)
+
+An ordinary current offer can recover an unreadable landing point through
+an exact discovered destination node in the goal map. The current departure
+must also match a discovered node in the player's map. Both zone records
+must be unique and available to the player's faction. A different landing
+map from the open offer prevents recovery even if its position is unreadable.
+The live reachable slot and fare within the active allowance remain required.
+[Pinned flight map API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Map node provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedMapDataProviders/FlightPointDataProvider.lua) · [Open flight map provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua)
 
 The three verified mainland services support a named boarding check for both
 directions. Current origin and quest destination must match their exact UI
@@ -204,14 +209,16 @@ independent evidence.
 
 When the first hand-in is near the confirmed bind, WhatNow can compare
 the live flight and Hearthstone through the same later hand-in and finish.
-Current discovery establishes the covered directed corridor. Repeated
-confirmed trips supply bounds for travel time and previously paid fares.
-Matched successful casts retain the remaining cooldown at bound arrival.
-The comparison includes possible cooldown wait, observes current money and
-reserves, and uses later quotes as forecasts. Overlapping choices preserve
-Hearthstone. An elapsed cap needs timing coverage for every proposed travel
-leg. The game rechecks the current offer and readiness before each action.
-Hand-in duration and unmeasured local approaches can add time.
+Recent character-local observations can supply more than one directed
+onward or return flight. Both exact nodes need current discovery and map
+positions. Each fare forecast requires at least two confirmed fares for
+that direction in the current build, mode and faction. Matched successful
+casts retain the remaining cooldown at bound arrival. The comparison
+includes possible cooldown waits, the fare allowance and current cash
+reserves. Overlapping choices preserve Hearthstone. An elapsed cap needs
+timing coverage for every proposed travel leg. Each departure needs its own
+current offer and fare or a fresh readiness check. Hand-in duration and
+unmeasured local approaches can add time.
 [Pinned flight-map interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Pinned item cooldown](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L434)
 
 Two accepted quests can share a stop when their current phase and native
@@ -588,7 +595,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.49`, game interface 16001, data pack `forever-71346.32`.
+Package `0.1.0-alpha.50`, game interface 16001, data pack `forever-71346.32`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -610,6 +617,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q03, WN-Q05–Q07, WN-T06, WN-S03–S04 | Accepted native-shaped daily and weekly quests use their own confirmed windows. The replay covers boundary rounding, a shifted period length, a hidden recheck, reload, missing scope, a new one-time acceptance, repeated rewards and preserved flight spending. Rolling recipe cooldown coverage remains separate. |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T08, WN-T11–T12 | Both faction flight approaches, node and map matching, current fare and arrival evidence, separate quest progress, and a usable return under the applicable preferences |
+| Packaged Lua 5.1 replay | WN-T01, WN-T04–T06 | An ordinary open offer outside authored routes recovers its landing from exact current discoveries. Duplicate, wrong-faction, unreadable and conflicting records withhold the cue. Special offers, changed fares and taxi-map close recheck the reservation. |
 | Packaged Lua 5.1 replay | WN-C06–C07, WN-P05, WN-T01, WN-T03, WN-T11, WN-T14 | Six capital spell and map pairs, current learned spell or flyout, faction and level, cooldown and reagent gates, competing fare and rune reservations, matching cast, interruption, wrong arrival and separate quest receipt |
 | Packaged Lua 5.1 replay | WN-C06–C07, WN-P05, WN-T11, WN-T14 | Druid's Moonglade option, both factions, exact spell and destination, current caster form, unknown spell or cooldown, matching player cast, interruption and independently observed arrival |
 | Packaged Lua 5.1 replay | WN-Q03, WN-T15, WN-T17–T18 | Shared attunement travel allowance, carried-amulet completion, passive cue handling, and preserved balances and receipts through legacy key migration |
@@ -646,6 +654,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-P05 and WN-T16 | An explicit finish waits for game-confirmed goal progress. Measured flight time can overlap a return cooldown, with an automatic recheck of the current offer and native item readiness. Verified arrival, reload, early return and the original flight ledger are exercised. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T08 and WN-T16 | A marked location at the current confirmed bind uses the measured return. A distinct mark, reservation, reload or changed bind withholds the forecast. The timed flight preserves the original ledger, and the marked point still needs its own observed arrival. |
 | Packaged Lua 5.1 replay | WN-P05, WN-Q03, WN-T06, WN-T08–T11 and WN-T16 | Two committed hand-ins exercise current flight versus Hearthstone over the same future legs. Early use, preservation, cooldown overlap, the paid-return alternative, an elapsed cap, changed fare, scoped forecasts, per-quest rewards, prior-package rollback and verified finish are separate cases. |
+| Packaged Lua 5.1 replay | WN-P05, WN-T01, WN-T05–T06, WN-T08, WN-T11 and WN-T16 | Additional measured connections qualify without authored corridors when both current native nodes match. The replay exercises alternative fares under one allowance, stale or reversed samples, wrong game mode and a current first-leg reservation. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |

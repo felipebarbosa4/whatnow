@@ -1776,7 +1776,7 @@ end
 
 do
     local corridor, playerMap, playerX = nil, nil, 0.4
-    local side, sourceUnknown, landingUnknown = "Alliance", false, false
+    local side, sourceUnknown, landingUnknown, otherFrame = "Alliance", false, false, false
     local liveOrigin, listedLanding, fare, hook = 7101, 7102, 126, nil
     local function vectorAt(x)
         return { GetXY = function() return x, 0.5 end }
@@ -1784,7 +1784,9 @@ do
     Enum.FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 }
     C_Map.GetBestMapForUnit = function() return playerMap end
     C_Map.GetPlayerMapPosition = function() return vectorAt(playerX) end
-    C_Map.GetMapInfoAtPosition = function() return { mapID = 90006, mapType = Enum.UIMapType.Zone } end
+    C_Map.GetMapInfoAtPosition = function()
+        if otherFrame then return { mapID = 90006, mapType = Enum.UIMapType.Zone } end
+    end
     UnitFactionGroup = function() return side end
     C_TaxiMap.GetTaxiNodesForMap = function(map)
         local owner = Enum.FlightPathFaction[corridor.faction]
@@ -1864,6 +1866,11 @@ do
     local outboundMap = playerMap
     event("TAXIMAP_OPENED")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.point.map == corridor.toMap)
+    otherFrame = true
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+        "Even an authored corridor cannot overwrite a resolved landing in another frame")
+    otherFrame = false
     liveOrigin = 7991
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Check route" and WhatNowCharacter.flight.reservation == nil)
@@ -2388,6 +2395,49 @@ do
     assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("session 4")
     assert(hud() == "Take flight")
+    local publishedCorridors, zoneNodes = app.Pack.flightCorridors, C_TaxiMap.GetTaxiNodesForMap
+    app.Pack.flightCorridors = {}
+    C_TaxiMap.GetTaxiNodesForMap = function(zone)
+        local nodes = zoneNodes(zone)
+        if zone == city or zone == field then
+            nodes[#nodes + 1] = { nodeID = zone == city and 7120 or 7119, name = "Synthetic alternative master",
+                faction = Enum.FlightPathFaction[side], isUndiscovered = false,
+                position = vectorAt(zone == city and 0.65 or 0.52) }
+        end
+        return nodes
+    end
+    local altA, altB = flightSample(7120, 7119, 10, 170), flightSample(7120, 7119, 20, 170)
+    local samples = WhatNowCharacter.flightSamples
+    samples[#samples + 1] = altA
+    samples[#samples + 1] = altB
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 50)
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Keep Hearthstone for later. 162 to 185") and detailHas("80 copper in fares"),
+        "A faster measured pair does not displace the eligible journey if its combined fare exceeds the allowance")
+    SlashCmdList.WHATNOW("")
+    altA.fare, altB.fare = 40, 40
+    event("TAXI_NODE_STATUS_CHANGED")
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Keep Hearthstone for later. 112 to 135") and detailHas("90 copper in fares"))
+    assert(WhatNowCharacter.flight.reservation.fare == 50 and WhatNowCharacter.flight.spent == 0)
+    SlashCmdList.WHATNOW("")
+    altB.observedAt = epoch + clock - 8 * 24 * 60 * 60
+    event("TAXI_NODE_STATUS_CHANGED")
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Keep Hearthstone for later. 162 to 185"))
+    SlashCmdList.WHATNOW("")
+    forwardA.origin, forwardA.landing = 7101, 7102
+    forwardB.mode = mode + 1
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+        "Stale, reverse and other-mode measurements leave the onward leg unverified")
+    forwardA.origin, forwardA.landing, forwardB.mode = 7102, 7101, mode
+    table.remove(samples)
+    table.remove(samples)
+    C_TaxiMap.GetTaxiNodesForMap, app.Pack.flightCorridors = zoneNodes, publishedCorridors
+    event("TAXI_NODE_STATUS_CHANGED")
+    print("PASS current discovered nodes qualify measured onward journeys beyond authored corridors and protect the total fare")
     forwardB.fare = nil
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Check route", "Historical timing alone cannot price a future paid leg")
@@ -2504,6 +2554,83 @@ do
     GetBindLocation, C_Item.GetItemSpell, C_Item.GetItemCooldown = originalBind, itemSpell, hearthCooldown
     GetTime, GetServerTime, C_GameRules.GetActiveGameMode = originalClock, originalServer, originalMode
     print("PASS measured alternatives, overlapping timings, fare protection and a capped bind return")
+end
+
+do
+    local savedMap, savedLog, savedTaxi, savedItem = C_Map, C_QuestLog, C_TaxiMap, C_Item
+    local savedMapID, savedPrice, savedFaction = GetTaxiMapID, TaxiNodeCost, UnitFactionGroup
+    local savedSide, savedState, savedMapType = Enum.FlightPathFaction, Enum.FlightPathState, Enum.UIMapType
+    local savedQuests, savedMoney, savedCharacter = quests, cash, WhatNowCharacter
+    local departure, destination, otherZone = 90100, 90101, 90102
+    local listedMap, canProject, duplicate, fare = nil, true, false, 40
+    local position = { GetXY = function() return 0.4, 0.5 end }
+    local origin = { nodeID = 901200, name = "Synthetic origin", faction = 2, isUndiscovered = false, position = position }
+    local landing = { nodeID = 901201, name = "Synthetic stop", faction = 0, isUndiscovered = false, position = position }
+    local current = { nodeID = origin.nodeID, name = origin.name, state = 0 }
+    local offer = { nodeID = landing.nodeID, name = landing.name, state = 1, slotIndex = 6,
+        position = position, useSpecialIcon = false, isMapLayerTransition = false }
+    Enum.FlightPathFaction, Enum.FlightPathState, Enum.UIMapType =
+        { Alliance = 2, Horde = 1, Neutral = 0 }, { Current = 0, Reachable = 1, Unreachable = 2 }, { Zone = 3, Micro = 5 }
+    UnitFactionGroup = function() return "Alliance" end
+    GetTaxiMapID = function() return 90120 end
+    TaxiNodeCost = function(slot) if slot == 6 then return fare end end
+    C_Item = { GetItemCount = function() return 0 end }
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return departure end,
+        GetPlayerMapPosition = function() return position end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfoAtPosition = function() if listedMap then return { mapID = listedMap, mapType = 3 } end end,
+        GetWorldPosFromMapPos = function(_, point) return 1, point end,
+        GetMapPosFromWorldPos = function(_, point, map) if canProject then return map, point end end,
+    }, { __index = savedMap })
+    C_QuestLog = setmetatable({ GetNextWaypoint = function() return destination, 0.4, 0.5 end }, { __index = savedLog })
+    C_TaxiMap = {
+        GetAllTaxiNodes = function() return { current, offer } end,
+        GetTaxiNodesForMap = function(map)
+            if map == departure then return { origin } end
+            if map == destination then return duplicate and { landing, landing } or { landing } end
+        end,
+    }
+    quests, cash, WhatNowCharacter = {{ id = 900148, title = "Synthetic non-corridor quest", ready = true }}, 1000, nil
+    local event = boot()
+    assert(hud() == "Check flight" and not detailsShown())
+    event("TAXIMAP_OPENED")
+    local reservation = WhatNowCharacter.flight.reservation
+    assert(hud() == "Take flight" and reservation and reservation.point.map == destination and reservation.fare == 40,
+        "The current faction or neutral zone node must recover the exact missing landing")
+    assert(not detailsShown() and WhatNowCharacter.flight.totalSpent == 0)
+
+    local function withhold(reason)
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation, reason)
+    end
+    listedMap = otherZone
+    withhold("The zone listing cannot overwrite a native landing in a different map frame")
+    canProject = false
+    withhold("A known conflicting map still prevents fallback when its position is unreadable")
+    listedMap, duplicate = nil, true
+    withhold("Conflicting zone records must leave the landing uncertain")
+    duplicate, landing.faction = false, 1
+    withhold("The other faction's position cannot establish this landing")
+    landing.faction, landing.isUndiscovered = 0, secret
+    withhold("Unreadable discovery cannot establish this landing")
+    landing.isUndiscovered, current.nodeID = false, 901299
+    withhold("A different current node cannot establish the departure")
+    current.nodeID, offer.useSpecialIcon = origin.nodeID, true
+    withhold("The zone listing cannot make a special offer into a normal flight")
+    offer.useSpecialIcon, fare = false, 101
+    withhold("A new fare exceeding the allowance releases the original reservation")
+    fare = 41
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 41)
+    event("TAXIMAP_CLOSED")
+    assert(hud() == "Check flight" and not WhatNowCharacter.flight.reservation and not next(WhatNowCharacter.progress))
+
+    C_Map, C_QuestLog, C_TaxiMap, C_Item = savedMap, savedLog, savedTaxi, savedItem
+    GetTaxiMapID, TaxiNodeCost, UnitFactionGroup = savedMapID, savedPrice, savedFaction
+    Enum.FlightPathFaction, Enum.FlightPathState, Enum.UIMapType = savedSide, savedState, savedMapType
+    quests, cash, WhatNowCharacter = savedQuests, savedMoney, savedCharacter
+    print("PASS exact current map node recovery for an ordinary offered flight outside authored routes")
 end
 
 do

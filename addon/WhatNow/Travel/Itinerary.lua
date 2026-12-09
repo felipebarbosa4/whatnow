@@ -13,16 +13,22 @@ local function trip(estimate, mode, fare, covered)
     end
 end
 
-local function forecastFlight(state, snapshot, from, to)
-    local origin, landing = app.Forever.flightConnection(snapshot, from, to)
-    if not origin or not landing then return end
-    local approach = app.Routes.distance(from, origin.point)
-    local arrival = app.Routes.distance(to, landing.point)
+local function forecastFlights(snapshot, flights, from, to)
+    local options = {}
+    local radius = app.Routes.arrivalRange
     local range = app.Routes.flightMasterRange
-    if not (near(approach, range) and near(arrival, range)) then return end
-    local times = app.Timing.flightEstimate(state, snapshot, origin.id, landing.id)
-    return times and trip(times, "taxi", times.fare,
-        near(approach, app.Routes.arrivalRange) and near(arrival, app.Routes.arrivalRange))
+    for _, flight in ipairs(flights) do
+        local origin, landing = app.Forever.flightConnection(snapshot, from, to, flight.origin, flight.landing)
+        if origin and landing then
+            local approach = app.Routes.distance(from, origin.point)
+            local arrival = app.Routes.distance(to, landing.point)
+            if near(approach, range) and near(arrival, range) then
+                options[#options + 1] = trip(flight.timing, "taxi", flight.timing.fare,
+                    near(approach, radius) and near(arrival, radius))
+            end
+        end
+    end
+    return options
 end
 
 local function option(first, middle, last, wait, limits)
@@ -50,6 +56,14 @@ local function shorter(first, second)
     return second
 end
 
+local function throughReturn(first, middle, hearth, wait, flights, limits, allowPartial)
+    local best = option(first, middle, hearth, wait, limits)
+    for _, flight in ipairs(flights) do
+        if allowPartial or flight.covered then best = shorter(best, option(first, middle, flight, nil, limits)) end
+    end
+    return best
+end
+
 local function describe(label, route)
     return string.format("\n%s. %d to %d seconds of travel and any cooldown wait. %d copper in fares.",
         label, route.minimum, route.maximum, route.fare)
@@ -65,10 +79,11 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
     if not near(arrival, app.Routes.flightMasterRange) then return end
     local currentFlight = trip(flightTimes, "taxi", taxi.fare, near(arrival, radius))
     if not currentFlight then return end
-    local middle = { minimum = 0, maximum = 0, fare = 0, covered = true }
+    local flights = app.Timing.flightForecasts(state, snapshot)
+    local onward = { { minimum = 0, maximum = 0, fare = 0, covered = true } }
     if path.second then
-        middle = forecastFlight(state, snapshot, step.point, path.second)
-        if not middle then return end
+        onward = forecastFlights(snapshot, flights, step.point, path.second)
+        if #onward == 0 then return end
     end
     local backDistance = app.Routes.distance(home.point, path.finish)
     local hearth = E.value(snapshot, "hearth")
@@ -79,23 +94,22 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
         backHearth = trip(app.Timing.hearthEstimate(state, snapshot, home, from.map), "hearth", 0, true)
         currentWait = { minimum = math.floor(hearth.remaining), maximum = math.ceil(hearth.remaining) }
     end
-    local backFlight = forecastFlight(state, snapshot, from, path.finish)
-    local preserve = shorter(option(currentFlight, middle, backHearth, currentWait, limits),
-        option(currentFlight, middle, backFlight, nil, limits))
-    local use
+    local backFlights = forecastFlights(snapshot, flights, from, path.finish)
+    local firstHearth, nextWait
     if path.second and canForecastHearth and hearth.ready and hearthTimes
         and near(app.Routes.distance(home.point, step.point), radius) then
-        local firstHearth = trip(hearthTimes, "hearth", 0, true)
+        firstHearth = trip(hearthTimes, "hearth", 0, true)
         local cooldown = hearthTimes.cooldown
-        local reuse, anotherFlight
         if cooldown then
-            local wait = { minimum = cooldown.minimum, maximum = cooldown.maximum, afterFirst = true }
-            reuse = option(firstHearth, middle, backHearth, wait, limits)
+            nextWait = { minimum = cooldown.minimum, maximum = cooldown.maximum, afterFirst = true }
         end
-        if backFlight and backFlight.covered then
-            anotherFlight = option(firstHearth, middle, backFlight, nil, limits)
+    end
+    local preserve, use
+    for _, middle in ipairs(onward) do
+        preserve = shorter(preserve, throughReturn(currentFlight, middle, backHearth, currentWait, backFlights, limits, true))
+        if firstHearth then
+            use = shorter(use, throughReturn(firstHearth, middle, nextWait and backHearth, nextWait, backFlights, limits, false))
         end
-        use = shorter(reuse, anotherFlight)
     end
 
     local choice = preserve
