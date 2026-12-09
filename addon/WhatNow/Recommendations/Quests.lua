@@ -3,6 +3,7 @@ local Quests = {}
 app.Quests = Quests
 local E = app.Evidence
 local byID, weeklyDungeon = {}, {}
+local weekly = app.Pack.weeklyDungeons
 for _, chain in ipairs(app.Pack.questChains) do
     for index, stage in ipairs(chain.stages) do
         for _, quest in ipairs(stage.quests) do
@@ -10,7 +11,7 @@ for _, chain in ipairs(app.Pack.questChains) do
         end
     end
 end
-for _, id in ipairs(app.Pack.weeklyDungeonQuests) do weeklyDungeon[id] = true end
+for _, quest in ipairs(weekly.quests) do weeklyDungeon[quest.id] = quest end
 Quests.chainByID, Quests.weeklyDungeon = byID, weeklyDungeon
 
 local function chainIntent(chain)
@@ -46,20 +47,60 @@ local function locationNamed(location, destination)
     return location or (destination and { name = destination })
 end
 
+local function weeklyAction(quest, occurrence, snapshot, definition)
+    local level = E.value(snapshot, "level")
+    if not E.integer(level) or level < weekly.minimumLevel
+        or not quest.weeklyWindow or quest.weeklyWindow ~= occurrence.weeklyWindow then
+        return "verify", "Check weekly quest", "Confirm the current weekly quest and your character's eligibility.", 0
+    end
+    if quest.ready == true then
+        local location = quest.location
+        local point = location and location.questWaypoint and location.point
+        return "turnIn", "Turn in quest", "The quest log reports this weekly ready to hand in to " .. weekly.giver .. ".", 5,
+            { name = weekly.destination, point = point and point.map == weekly.handInMap and point or nil }
+    end
+    if quest.complete == true then
+        return "completeObjectives", "Check turn-in", "The quest log has yet to confirm readiness to turn in.", 3
+    end
+    if quest.ready ~= false or quest.complete ~= false or not quest.weeklyObjectives then
+        return "verify", "Check quest log", "Confirm the current weekly's required items in the quest log.", 0
+    end
+
+    local remaining, lines = nil, {}
+    for _, target in ipairs(definition.targets) do
+        local complete = quest.weeklyObjectives[target.item]
+        if complete == false and not remaining then remaining = target end
+        local count = complete == true and "1/1" or complete == false and "0/1" or "Check count"
+        lines[#lines + 1] = target.dungeon .. "  " .. target.boss .. " (" .. count .. ")"
+    end
+    local details = table.concat(lines, "\n")
+    if not remaining then
+        return "completeObjectives", "Check turn-in", "Check readiness to hand in the collected items.\n" .. details, 3
+    end
+    local location = { name = remaining.dungeon }
+    if snapshot.groupQuest == quest.id and snapshot.groupOccurrence == occurrence.key then
+        return "objectives", "Collect quest item", "Your group is confirmed for this weekly quest.\n" .. details, 2, location
+    end
+    return "prepare", "Prepare dungeon", "Check the required items and dungeon access with your group.\n" .. details, 1, location
+end
+
 local function candidate(quest, occurrence, snapshot, state)
     if occurrence.removed or occurrence.rewarded or quest.failed ~= false or quest.task ~= false then return end
     local entry = byID[quest.id]
     local authored = entry and entry.quest or {}
     local trade = entry and entry.chain.reputation
     if trade and not Quests.applies(entry.chain, snapshot) then return end
-    local dungeon = weeklyDungeon[quest.id] or authored.group == "dungeon" or authored.group == "escort"
+    local weeklyQuest = weeklyDungeon[quest.id]
+    local dungeon = weeklyQuest or authored.group == "dungeon" or authored.group == "escort"
     local group = dungeon or authored.group == "group"
     local ready = quest.ready == true
     local solo = (quest.groupSize == 0 or quest.groupSize == 1) and quest.elite == false and not group
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
     local location = quest.location
     local labelCount = trade and authored.startItem and (snapshot.chainItems or {})[authored.startItem]
-    if ready and trade and authored.startItem and not (labelCount and labelCount > 0) then
+    if weeklyQuest then
+        phase, label, detail, priority, location = weeklyAction(quest, occurrence, snapshot, weeklyQuest)
+    elseif ready and trade and authored.startItem and not (labelCount and labelCount > 0) then
         label, detail, location = "Check shipping label", "Confirm the Shipping Label is in your bags before handing it in.", nil
     elseif ready then
         phase, label, priority = "turnIn", "Turn in quest", 5
@@ -92,9 +133,6 @@ local function candidate(quest, occurrence, snapshot, state)
     elseif group and quest.ready == false and quest.complete == false then
         phase, label, priority = "prepare", dungeon and "Prepare dungeon" or "Prepare group", 1
         detail = "Review the objectives and confirm your group before planning travel."
-        if weeklyDungeon[quest.id] and not occurrence.weeklyWindow then
-            detail = detail .. " This reset window is unknown."
-        end
         location = locationNamed(nil, authored.objectives)
     else
         location = nil
@@ -112,14 +150,14 @@ local function candidate(quest, occurrence, snapshot, state)
     if group and snapshot.groupRole and (phase == "prepare" or phase == "objectives") then
         detail = detail .. " Your planned role is " .. snapshot.groupRole .. "."
     end
-    local goal = weeklyDungeon[quest.id] and "dungeons" or "quests"
+    local weeklyCheck = weeklyQuest and phase == "verify"
     local step = {
-        key = occurrence.key, quest = quest.id, goal = goal, title = quest.title,
+        key = occurrence.key, quest = quest.id, goal = weeklyQuest and "dungeons" or "quests", title = quest.title,
         destination = location and location.name, point = location and location.point,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
-        evidence = "Client quest log", phase = phase, manual = not conflict, conflict = conflict,
-        flightIntent = occurrence.key,
-        weekly = occurrence.weeklyWindow,
+        evidence = "Client quest log", phase = phase, manual = not conflict and not weeklyCheck, conflict = conflict,
+        flightIntent = not weeklyCheck and occurrence.key or nil, fallback = weeklyCheck,
+        weekly = quest.weeklyWindow,
         shareable = quest.shareable and not conflict,
     }
     if phase == "objectives" or phase == "turnIn" then
@@ -132,6 +170,33 @@ end
 local function roomReason(slots)
     if slots == 0 then return "Your quest log is full. Review it before accepting more work." end
     return "A free quest log slot could not be confirmed."
+end
+
+local function weeklyOffers(candidates, snapshot, state)
+    local level = E.value(snapshot, "level")
+    if not E.integer(level) or level < weekly.minimumLevel then return end
+    local slots = E.value(snapshot, "questSlots")
+    local window = snapshot.weeklyWindow
+    for id, offer in pairs(snapshot.weeklyOffers or {}) do
+        local occurrence = state.accepted[id]
+        local rewarded = window and occurrence and occurrence.rewarded and occurrence.weeklyWindow == window
+        if not rewarded then
+            local label, reason, priority, costs
+            if not window or (occurrence and occurrence.weeklyWindow and window < occurrence.weeklyWindow) then
+                label, reason, priority = "Check weekly quest", "The current reset window could not be confirmed.", 0
+            elseif not slots or slots == 0 then
+                label, reason, priority = "Check quest log", roomReason(slots), 0
+            else
+                label, reason, priority, costs = "Accept quest", "The game shows a current offer. Turn it in to " .. weekly.giver .. ".", 5,
+                    { questSlots = 1 }
+            end
+            candidates[#candidates + 1] = {
+                key = "weekly-offer:" .. id .. ":" .. (window or "unknown"), goal = "dungeons", title = offer.title,
+                label = label, priority = priority, reason = reason, phase = "offer",
+                costs = costs, evidence = "Current quest offer and weekly window", fallback = not costs,
+            }
+        end
+    end
 end
 
 local function mailOffers(candidates, snapshot)
@@ -328,6 +393,7 @@ function Quests.candidates(state, snapshot)
             visible[quest.id] = step
         end
     end
+    weeklyOffers(candidates, snapshot, state)
     if snapshot.completedQuests then
         mailOffers(candidates, snapshot)
         for _, chain in ipairs(app.Pack.questChains) do

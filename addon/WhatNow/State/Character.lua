@@ -91,24 +91,30 @@ function State.open(saved)
     return migrated, true
 end
 
-function State.accept(state, questID)
+function State.accept(state, questID, weeklyWindow)
     local previous = state.accepted[questID]
-    if not previous or previous.rewarded or previous.removed then
+    local previousWindow = previous and previous.weeklyWindow
+    if weeklyWindow and previousWindow and (weeklyWindow < previousWindow
+        or (weeklyWindow == previousWindow and previous.rewarded)) then return previous end
+    local newWeek = weeklyWindow and previousWindow and weeklyWindow > previousWindow
+    if not previous or newWeek or previous.rewarded or previous.removed then
         state.serial = state.serial + 1
-        local occurrence = { key = "quest:" .. questID .. ":" .. state.serial }
+        local occurrence = { key = "quest:" .. questID .. ":" .. state.serial, weeklyWindow = weeklyWindow }
         state.accepted[questID] = occurrence
         return occurrence
     end
+    if weeklyWindow and not previousWindow then previous.weeklyWindow = weeklyWindow end
     return previous
 end
 
 function State.syncQuest(state, questID, weeklyWindow)
-    local entry = state.accepted[questID] or State.accept(state, questID)
-    if weeklyWindow and entry.weeklyWindow and weeklyWindow > entry.weeklyWindow then
-        entry.removed = true
-        entry = State.accept(state, questID)
+    local entry = state.accepted[questID]
+    if not entry or (weeklyWindow and entry.weeklyWindow and weeklyWindow > entry.weeklyWindow) then
+        return State.accept(state, questID, weeklyWindow)
     end
-    if weeklyWindow and not entry.weeklyWindow then entry.weeklyWindow = weeklyWindow end
+    if weeklyWindow and not entry.weeklyWindow and not entry.rewarded and not entry.removed then
+        entry.weeklyWindow = weeklyWindow
+    end
     return entry
 end
 
@@ -123,9 +129,9 @@ function State.record(state, key, origin)
     history[origin] = true
 end
 
-function State.rewardQuest(state, questID, money)
+function State.rewardQuest(state, questID, money, weeklyWindow)
     local occurrence = state.accepted[questID]
-    if occurrence and not occurrence.rewarded then
+    if occurrence and not occurrence.rewarded and occurrence.weeklyWindow == weeklyWindow then
         occurrence.rewarded = true
         State.record(state, occurrence.key, "client")
         if app.Evidence.integer(money) then state.progress[occurrence.key].cashAward = money end

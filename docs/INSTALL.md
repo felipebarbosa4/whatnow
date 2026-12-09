@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.15.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.16.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -31,11 +31,16 @@ accepted. Details show the observed base-stat gains and distinguish a fixed
 reward from a reward choice. Use `/whatnow compare clear` to clear an explicit
 carried-item comparison.
 
+Dungeon focus supports the four In Demand quests. Check the offer with Pix
+Xizzix, then use `/whatnow group ready` with your current group to see the
+next dungeon whose item the quest log still needs. Details list the relevant
+encounters. The game confirms turn-in separately.
+
 | Command | Purpose |
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` prioritizes Onyxia preparation. `reputation` focuses on the trade introduction. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
-| `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. Roster, active-loadout and intended-role changes clear the confirmation. |
+| `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. A new weekly occurrence, roster change, active-loadout change or intended-role change calls for new confirmation. |
 | `/whatnow role auto\|tank\|healer\|damage` | Set the role you intend to bring. Auto leaves the role open. |
 | `/whatnow owner auto\|whatnow\|other` | Choose where navigation belongs. Auto yields to a readable active game waypoint. |
 | `/whatnow bind`, `/whatnow hearth save\|auto` | Confirm your bind position while standing at it, or reserve your return to that bind. The bind location is session-scoped. Shamans can use a ready, learned Astral Recall when appropriate. |
@@ -53,7 +58,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.15.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.16.zip
 python3 tests/run_addon.py
 ```
 

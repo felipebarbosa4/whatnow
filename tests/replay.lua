@@ -263,16 +263,26 @@ C_QuestLog.GetInfo = function(index)
     record.frequency = 2
     return record
 end
+C_Item = { GetItemNameByID = function(id) return "Synthetic item " .. id end }
+C_QuestLog.GetQuestObjectives = function(id)
+    if id == 96088 then
+        return {
+            { text = "Synthetic item 272026: 0/1", type = "item", numRequired = 1, numFulfilled = 0, finished = false },
+            { text = "0/1 Synthetic item 272027", type = "item", numRequired = 1, numFulfilled = 0, finished = false },
+            { text = "Synthetic item 272028", type = "item", numRequired = 1, numFulfilled = 0, finished = false },
+        }
+    end
+end
 state = app.State.open(nil)
 fresh = capture(15, {}, {})
 local weekly = Q.candidates(state, fresh)[1]
 assert(weekly.label == "Prepare dungeon" and weekly.weekly == week and not weekly.point)
-fresh = capture(16, {}, {groupQuest = 96088})
-assert(Q.candidates(state, fresh)[1].label == "Do quest objectives")
+fresh = capture(16, {}, {groupQuest = 96088, groupOccurrence = weekly.key})
+assert(Q.candidates(state, fresh)[1].label == "Collect quest item")
 groups = 0
-fresh = capture(17, {}, {groupQuest = 96088})
+fresh = capture(17, {}, {groupQuest = 96088, groupOccurrence = weekly.key})
 assert(Q.candidates(state, fresh)[1].label == "Prepare dungeon")
-app.State.rewardQuest(state, 96088)
+assert(app.State.rewardQuest(state, 96088, nil, week))
 assert(#Q.candidates(state, fresh) == 0)
 week = week + 604800
 fresh = capture(18, {}, {})
@@ -1624,6 +1634,161 @@ do
     event("QUEST_TURNED_IN", reward.id)
     assert(WhatNowCharacter.progress[rewardKey].client and hud() == "Do quest objectives")
     print("PASS quest gear safety gates, explicit comparison and reward-event progression")
+end
+
+do
+    local variants = {
+        { id = 96075, items = {272017, 272018, 272019}, first = "Upper Blackrock Spire", second = "Lower Blackrock Spire" },
+        { id = 96076, items = {272020, 272022, 272021}, first = "Dire Maul East", second = "Dire Maul North" },
+        { id = 96087, items = {272023, 272024, 272025}, first = "Scholomance", second = "Stratholme Undead" },
+        { id = 96088, items = {272026, 272027, 272028}, first = "Sunken Temple", second = "Blackmaw Hold" },
+    }
+    local offered, counts, badRow
+    local visibleGossip, visibleDetail, listedFrequency = true, false, 2
+    local fullLog, level, playerX = false, 60, 0.4
+    local function cueDestination(expected)
+        for _, frame in ipairs(frames) do
+            if frame.kind == "FontString" and frame.parent and frame.parent.name == "WhatNowGuidance"
+                and frame.text == expected then return true end
+        end
+    end
+    local function itemName(id)
+        return "Synthetic item " .. id
+    end
+    C_Item.GetItemNameByID = itemName
+    C_GossipInfo = { GetAvailableQuests = function()
+        return {{ title = "Synthetic weekly offer", questID = offered.id, frequency = listedFrequency }}
+    end }
+    GossipFrame = { IsVisible = function() return visibleGossip end }
+    QuestFrameDetailPanel = { IsVisible = function() return visibleDetail end }
+    GetQuestID = function() return offered.id end
+    GetTitleText = function() return "Synthetic weekly detail" end
+    UnitLevel = function() return level end
+    C_QuestLog.GetNumQuestLogEntries = function()
+        return #quests, fullLog and Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT or #quests
+    end
+    C_QuestLog.GetQuestObjectives = function(id)
+        if offered.id ~= id then return end
+        local rows = {}
+        for _, index in ipairs({3, 1, 2}) do
+            local name = itemName(offered.items[index])
+            local count = counts[index]
+            if badRow and index == 2 then name = itemName(offered.items[1]) end
+            rows[#rows + 1] = { text = name .. ": " .. count .. "/1",
+                type = "item", numRequired = 1, numFulfilled = count, finished = count == 1 }
+        end
+        return rows
+    end
+    C_Map.GetBestMapForUnit = function() return 1434 end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return playerX, 0.5 end } end
+    groups = 5
+    for _, variant in ipairs(variants) do
+        offered, counts = variant, {0, 0, 0}
+        visibleGossip, visibleDetail = true, false
+        quests, WhatNowCharacter = {}, nil
+        event = boot()
+        assert(hud() == "Check quest log")
+        event("GOSSIP_SHOW")
+        assert(hud() == "Accept quest" and not detailsShown())
+        fullLog = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest log")
+        fullLog, level = false, 59
+        event("PLAYER_LEVEL_UP")
+        assert(hud() == "Check quest log")
+        level, listedFrequency = 60, 1
+        event("GOSSIP_OPTIONS_REFRESHED")
+        assert(hud() == "Check quest log")
+        listedFrequency, visibleGossip = 2, false
+        event("GOSSIP_OPTIONS_REFRESHED")
+        assert(hud() == "Check quest log")
+        visibleDetail = true
+        event("QUEST_DETAIL")
+        assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[variant.id])
+        quests = {{ id = variant.id, title = "Synthetic accepted weekly", map = 1434, x = 0.4 }}
+        event("QUEST_ACCEPTED", variant.id)
+        local key = WhatNowCharacter.accepted[variant.id].key
+        assert(hud() == "Prepare dungeon" and cueDestination(variant.first))
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Collect quest item" and cueDestination(variant.first))
+        counts[1] = 1
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Collect quest item" and cueDestination(variant.second))
+        badRow = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest log" and not cueDestination(variant.second))
+        badRow, counts[2], counts[3] = false, 1, 1
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[key])
+        quests[1].ready, quests[1].map = true, 90001
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and cueDestination("Booty Bay"))
+        quests[1].map, quests[1].x = 1434, 0.65
+        event("QUEST_POI_UPDATE")
+        assert(hud() == "Go to destination" and cueDestination("E  Booty Bay"))
+        playerX = 0.65
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+        event("QUEST_TURNED_IN", variant.id, 0, 44)
+        assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.progress[key].cashAward == 44)
+        assert(hud() == "Check quest log")
+        playerX = 0.4
+    end
+    print("PASS four current In Demand offers, scoped objective stops, group preparation and native turn-in")
+
+    counts = {0, 0, 0}
+    quests, WhatNowCharacter = {{ id = offered.id, title = "Synthetic returning weekly", map = 1434, x = 0.4 }}, nil
+    event = boot()
+    local oldKey = WhatNowCharacter.accepted[offered.id].key
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Collect quest item")
+    local firstWindow = week
+    local originalFlight = WhatNowCharacter.flight
+    week = secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check weekly quest" and not cueDestination(offered.first))
+    event("QUEST_TURNED_IN", offered.id, 0, 90)
+    assert(not WhatNowCharacter.progress[oldKey])
+    week = firstWindow
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("group ready")
+    week = firstWindow + 604800
+    event("QUEST_TURNED_IN", offered.id, 0, 91)
+    assert(not WhatNowCharacter.progress[oldKey] and hud() == "Prepare dungeon")
+    local newKey = WhatNowCharacter.accepted[offered.id].key
+    assert(newKey ~= oldKey and WhatNowCharacter.flight == originalFlight)
+    week = firstWindow
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check weekly quest" and WhatNowCharacter.accepted[offered.id].key == newKey)
+    week = firstWindow + 604800
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Collect quest item")
+    quests[1].ready = true
+    event("QUEST_LOG_UPDATE")
+    event("QUEST_TURNED_IN", offered.id, 0, 92)
+    event("QUEST_TURNED_IN", offered.id, 0, 93)
+    event("QUEST_ACCEPTED", offered.id)
+    assert(WhatNowCharacter.accepted[offered.id].key == newKey and WhatNowCharacter.progress[newKey].cashAward == 92)
+    assert(not WhatNowCharacter.progress[oldKey])
+
+    local nextWindow = week + 604800
+    week, quests[1].ready = nextWindow, nil
+    event("QUEST_ACCEPTED", offered.id)
+    local abandoned = WhatNowCharacter.accepted[offered.id].key
+    quests = {}
+    event("QUEST_REMOVED", offered.id)
+    week = secret
+    quests = {{ id = offered.id, title = "Synthetic reaccepted weekly", map = 1434, x = 0.4 }}
+    event("QUEST_ACCEPTED", offered.id)
+    local pending = WhatNowCharacter.accepted[offered.id]
+    assert(pending.key ~= abandoned and pending.weeklyWindow == nil and hud() == "Check weekly quest")
+    week = nextWindow
+    event("QUEST_LOG_UPDATE")
+    assert(WhatNowCharacter.accepted[offered.id].key == pending.key and pending.weeklyWindow == nextWindow)
+    assert(hud() == "Prepare dungeon")
+    print("PASS unreadable and changed weekly windows preserve group scope, reward receipts and the flight ledger")
 end
 
 if arg[2] then
