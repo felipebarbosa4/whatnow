@@ -57,6 +57,10 @@ local function dispatch(command, arg, extra)
         local teleport = snapshot.mageTeleport
         local moonglade = snapshot.druidTeleport
         local market = snapshot.linenMarket
+        local confirmedBind = app.Timing.currentHearthHome(home, snapshot)
+        local bindPosition = confirmedBind and confirmedBind.bind == app.Evidence.value(snapshot, "bind")
+            and (confirmedBind.origin == "arrival" and "observed arrival"
+                or confirmedBind.origin == "client" and "observed binding" or "manual") or "unknown"
         local report = "build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
@@ -66,6 +70,7 @@ local function dispatch(command, arg, extra)
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
             .. " | bind name=" .. (app.Evidence.value(snapshot, "bind") and "readable" or "unknown")
+            .. " | bind position=" .. bindPosition
             .. " | hearth=" .. (app.Evidence.value(snapshot, "hearth") and "readable" or "unknown")
             .. (recall and " | Astral Recall=" .. (recall.ready == true and "ready"
                 or recall.ready == false and "unavailable" or "unknown") or "")
@@ -256,7 +261,8 @@ refresh = function()
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
-    local candidates, linenReview, pendingFinish = {}, nil, nil
+    local candidates = {}
+    local linenReview, pendingFinish, currentHome
     if state then
         local followUp = snapshot.tradeFollowUp
         if followUp and followUp.observed then
@@ -278,7 +284,10 @@ refresh = function()
         app.Budget.observe(state.flight, E.value(snapshot, "flying"), position,
             E.value(snapshot, "cash"), observedSelection)
         app.Timing.observeFlight(state, context, snapshot)
-        app.Timing.observeHearth(state, context, snapshot, home)
+        home = app.Timing.observeHearth(state, context, snapshot, home) or home
+        local changed
+        currentHome, changed = app.Timing.currentHearthHome(home, snapshot)
+        if changed then home = nil end
         if not (state.flight and state.flight.pending) then observedSelection = false end
         candidates = app.Quests.candidates(state, snapshot)
         local raid = app.Raids.candidate(state, snapshot)
@@ -298,14 +307,14 @@ refresh = function()
         if linenReview then candidates[#candidates + 1] = linenReview end
         app.Gear.candidates(state, snapshot, candidates)
         local finish
-        finish, pendingFinish = app.Finish.candidate(state, snapshot, home)
+        finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end
     end
     plan = app.Planner.plan(state, snapshot, candidates, plan, pendingFinish)
     if app.Finish.arrive(state, snapshot, plan.current) then
         plan = app.Planner.plan(state, snapshot, {})
     elseif pendingFinish then
-        app.Finish.update(state, snapshot, plan, pendingFinish, home, candidates)
+        app.Finish.update(state, snapshot, plan, pendingFinish, currentHome, candidates)
     end
     if linenReview and plan.current and plan.current.goal == "gold" and plan.current ~= linenReview then
         plan.linenComparison = linenReview.reason
@@ -320,7 +329,7 @@ refresh = function()
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
         app.Forever.captureFlightApproach(snapshot, plan.current.point)
     end
-    app.Routes.guidance(state, plan, snapshot, home)
+    app.Routes.guidance(state, plan, snapshot, currentHome)
     local current = plan.current
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
     local recheck = plan.hearthRecheckAt
@@ -410,7 +419,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
     elseif event == "PLAYER_ENTERING_WORLD" and view then
         local reload = ...
-        if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then context.hearthTiming = nil end
+        if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then
+            context.hearthTiming = nil
+            if home and home.origin == "arrival" then home = nil end
+        end
         if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
         context.carriedGearLocations = nil
         inWorld = true
@@ -484,6 +496,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if context.farm then context.farm.interrupted = true end
         elseif event == "HEARTHSTONE_BOUND" then
             bindEvent = true
+            context.hearthTiming = nil
         elseif event == "UPDATE_INSTANCE_INFO" then
             if not inWorld or not app.Raids.target(state) then return end
             app.RaidInfo.observe(context)
@@ -508,6 +521,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if not id or not config or config == id then context.groupQuest = nil end
         elseif castEvents[event] ~= nil then
             if not snapshot or app.Forever.plain(value) ~= "player" then return end
+            if event == "UNIT_SPELLCAST_START" and not inWorld then return end
             local castID, spell = ...
             spell = app.Forever.plain(spell)
             local tracked = app.Timing.hearthCast(context, snapshot, home, event,

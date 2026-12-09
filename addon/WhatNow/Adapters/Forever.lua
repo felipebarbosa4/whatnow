@@ -65,6 +65,12 @@ local function mapPoint(map, x, y)
     end
 end
 
+function Forever.playerMap()
+    if read(IsInInstance) ~= false then return end
+    local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
+    if E.integer(map) and map > 0 then return map end
+end
+
 local function questLocation(questID, api, mapPOIs)
     local map, x, y = read(api.GetNextWaypoint, questID)
     local label = mapLabel(map)
@@ -714,18 +720,18 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         observe("cash", E.integer(cash) and cash or nil, "GetMoney, copper")
     end
     if unsafe ~= false then return snapshot end
-    local playerMap
-    if read(IsInInstance) == false then
-        local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
-        if E.integer(map) and map > 0 then
-            playerMap = map
-            local pos = read(C_Map.GetPlayerMapPosition, playerMap, "player")
-            local x, y = vector(pos)
-            observe("position", mapPoint(playerMap, x, y), "C_Map.GetPlayerMapPosition")
-        end
+    local playerMap = Forever.playerMap()
+    if playerMap then
+        local pos = read(C_Map.GetPlayerMapPosition, playerMap, "player")
+        local x, y = vector(pos)
+        observe("position", mapPoint(playerMap, x, y), "C_Map.GetPlayerMapPosition")
     end
     observe("bind", name(read(GetBindLocation)), "GetBindLocation, name only")
     observe("hearth", hearthSnapshot(clock), "C_Item possession, usability and current-session cooldown")
+    local hearthTrip = context.hearthTiming
+    if hearthTrip and hearthTrip.succeededAt and not hearthTrip.home and playerMap and playerMap ~= hearthTrip.origin then
+        observe("hearthLandingSubzone", name(read(GetSubZoneText)), "GetSubZoneText at observed arrival")
+    end
     snapshot.taxiOpen = context.taxi == true
     if snapshot.taxiOpen then
         snapshot.taxi, snapshot.taxiSession = taxiSnapshot(), context.taxiSession

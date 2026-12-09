@@ -45,6 +45,10 @@ available in your bags. Use `/whatnow keep 17031 amount` to protect runes.
 A Druid can use a learned Teleport: Moonglade for a verified destination
 there when the spell is available in caster form.
 Use `/whatnow hearth save` to keep Hearthstone for a later leg.
+After you use Hearthstone across maps, WhatNow can learn the bind from the
+matching cast, current cooldown and observed arrival in the bind subzone.
+It uses that position for the current session. You can also use
+`/whatnow bind` while standing at your bind.
 For a current route to your verified bind, WhatNow can check the item again
 when its observed cooldown is due. The game still confirms that it can be used.
 
@@ -228,7 +232,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.56.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.57.zip
 python3 tests/run_addon.py
 ```
 

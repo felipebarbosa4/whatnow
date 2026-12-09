@@ -70,15 +70,18 @@ function Timing.hearthCast(context, snapshot, home, event, castID, spell)
     if event == "UNIT_SPELLCAST_START" then
         context.hearthTiming = nil
         local position = E.value(snapshot, "position")
+        local bind = E.value(snapshot, "bind")
         local hearth = E.value(snapshot, "hearth")
         local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
-        if not home or not position or home.point.map == position.map or E.value(snapshot, "bind") ~= home.bind
+        if not position or not bind or (home and (home.point.map == position.map or bind ~= home.bind))
             or not hearth or not hearth.present or not E.integer(mode) or (faction ~= "Alliance" and faction ~= "Horde")
-            or type(castID) ~= "string" or not E.integer(spell) or spell ~= app.Forever.hearthSpell() then return end
+            or type(castID) ~= "string" or castID == "" or not E.integer(spell)
+            or spell ~= app.Forever.hearthSpell() then return end
+        if app.Forever.playerMap() ~= position.map then return end
         local now = app.Forever.read(GetTime)
         if not E.finite(now) or now < 0 then return end
         context.hearthTiming = {
-            id = castID, spell = spell, home = home, origin = position.map, startedAt = now, lastAt = now,
+            id = castID, spell = spell, home = home, bind = bind, origin = position.map, startedAt = now, lastAt = now,
             build = snapshot.build, faction = faction, mode = mode,
         }
         return true
@@ -98,9 +101,11 @@ function Timing.observeHearth(state, context, snapshot, home)
     local timing = context.hearthTiming
     if not timing then return end
     local clock = snapshot.observedAt
+    local bind = E.value(snapshot, "bind")
     if snapshot.build ~= timing.build or E.value(snapshot, "faction") ~= timing.faction
         or E.value(snapshot, "gameMode") ~= timing.mode or not E.finite(clock) or clock < timing.lastAt
-        or home ~= timing.home or clock - (timing.succeededAt or timing.startedAt) > hearthArrivalWindow then
+        or home ~= timing.home or (bind and bind ~= timing.bind) or E.value(snapshot, "unsafe") == true
+        or clock - (timing.succeededAt or timing.startedAt) > hearthArrivalWindow then
         context.hearthTiming = nil
         return
     end
@@ -108,16 +113,39 @@ function Timing.observeHearth(state, context, snapshot, home)
     local position = E.value(snapshot, "position")
     if not timing.succeededAt or not position or position.map == timing.origin then return end
     context.hearthTiming = nil
-    local distance = app.Routes.distance(position, home.point)
     local hearth, observedAt = E.value(snapshot, "hearth"), snapshot.serverTime
-    if not distance or distance > app.Routes.arrivalRange or E.value(snapshot, "bind") ~= home.bind
-        or not hearth or not hearth.startedAt or hearth.startedAt < timing.startedAt
-        or not E.integer(observedAt) or observedAt == 0 or clock <= timing.startedAt then return end
-    state.hearthSamples = append(state.hearthSamples, {
-        spell = timing.spell, origin = timing.origin, bind = home.bind, point = home.point,
-        faction = timing.faction, mode = timing.mode, build = timing.build,
-        seconds = clock - timing.startedAt, observedAt = observedAt, cooldownAfterArrival = hearth.remaining,
-    })
+    if bind ~= timing.bind or not hearth or not hearth.startedAt or hearth.startedAt < timing.startedAt
+        or clock <= timing.startedAt then return end
+
+    local learned
+    if home then
+        local distance = app.Routes.distance(position, home.point)
+        if not distance or distance > app.Routes.arrivalRange then return end
+    elseif E.value(snapshot, "hearthLandingSubzone") == bind then
+        learned = { point = position, bind = bind, origin = "arrival",
+            build = timing.build, faction = timing.faction, mode = timing.mode }
+        home = learned
+    else
+        return
+    end
+    if E.integer(observedAt) and observedAt > 0 then
+        state.hearthSamples = append(state.hearthSamples, {
+            spell = timing.spell, origin = timing.origin, bind = bind, point = home.point,
+            faction = timing.faction, mode = timing.mode, build = timing.build,
+            seconds = clock - timing.startedAt, observedAt = observedAt, cooldownAfterArrival = hearth.remaining,
+        })
+    end
+    return learned
+end
+
+function Timing.currentHearthHome(home, snapshot)
+    if not home or home.origin ~= "arrival" then return home end
+    local bind, mode, faction = E.value(snapshot, "bind"), E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
+    if snapshot.build ~= home.build or (bind and bind ~= home.bind)
+        or (E.integer(mode) and mode ~= home.mode) or (faction and faction ~= home.faction) then
+        return nil, true
+    end
+    if bind == home.bind and mode == home.mode and faction == home.faction then return home end
 end
 
 local function estimate(history, snapshot, matches)

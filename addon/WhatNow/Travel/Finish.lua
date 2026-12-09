@@ -136,7 +136,8 @@ function Finish.candidate(state, snapshot, home)
     if point then
         label, reason = "Return to hub", "Travel to your chosen finish. A readable position confirms when you reach it."
     elseif saved.kind == "bind" then
-        label, reason = "Check bind", "Confirm your current bind location. Use /whatnow bind while standing at that location."
+        label, reason = "Check bind",
+            "WhatNow can confirm the bind after a Hearthstone arrival. You can also use /whatnow bind while standing there."
     else
         label, reason = "Check finish", "Your marked location is unavailable here. Choose a finish in this game mode."
     end
