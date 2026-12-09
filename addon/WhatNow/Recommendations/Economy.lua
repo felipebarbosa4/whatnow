@@ -24,10 +24,6 @@ function Economy.localLinenArea(snapshot)
     return Economy.materialArea(snapshot, linen.item, true)
 end
 
-function Economy.eligibleLinenArea(snapshot)
-    return Economy.materialArea(snapshot, linen.item)
-end
-
 function Economy.linenAsk(snapshot, quantity)
     local market = snapshot.linenMarket
     if not market or not market.rows then return end

@@ -173,6 +173,10 @@ Set a cap with `/whatnow materialbudget copper` for buying guidance. The plan
 checks your current coin, reserve and any outstanding fare. Open details for
 the quantity and price. The next cue uses the items you actually carry.
 
+For a larger stock goal, **Craft items** and **Craft materials** can suggest
+the quantity your bags can support now. A Linen Bag goal can start with
+bolts while you still need thread. Check details for the batch size.
+
 Open the Linen Cloth buy view in the Auction House to compare prices
 with gathering for a cloth shortage. For purchase guidance, set a material
 cap and open checkout for the exact amount. Buy and collect the cloth yourself.
@@ -247,7 +251,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.63.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.64.zip
 python3 tests/run_addon.py
 ```
 

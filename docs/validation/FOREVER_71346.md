@@ -576,15 +576,20 @@ proceeds require separate evidence. Unsold cloth keeps its own vendor estimate.
 Material planning can use the most recent verified own recipe schematic in the
 current world session, until profession skill lines change. Crafting guidance
 still requires the open, ready recipe view and current carried quantities.
-When Linen Cloth is the sole shortage, the player can compare gathering with the
+When Linen Cloth is a verified shortage, the player can compare gathering with the
 current listing estimate. A buy cue needs a ready native confirmation for that
 quantity. The larger of the displayed total and event total must fit the explicit
 material cap and current cash after the reserve and any outstanding fare. The
 player searches, confirms and collects the cloth. The next craft decision uses
 the new carried counts. A final Linen Bag goal can queue up to 10 intermediate
-Bolts of Linen Cloth per batch.
+Bolts of Linen Cloth per batch even when other ingredients are missing. A
+ready final or intermediate recipe can use a smaller covered batch. The
+intermediate excludes shared ingredients needed by the current final
+batch. Its reservation covers only the items used by the current craft.
 [Selected commodity view](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseCommoditiesBuyFrame.lua) ·
-[Native checkout](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua)
+[Native checkout](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua) ·
+[Verified Linen Bag inputs](https://wow-forever.gg/db/spells/3755-linen-bag/) ·
+[Verified bolt input](https://zephras.com/forever/enUS/spell/2963/)
 
 An own ready recipe uses the current carried-stock check in the
 keep-current profession review, without reserving items for the review.
@@ -684,7 +689,7 @@ Current approach evidence never supplies a quest receipt.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.63`, game interface 16001, data pack `forever-71346.34`.
+Package `0.1.0-alpha.64`, game interface 16001, data pack `forever-71346.34`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -726,6 +731,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07, WN-A09–A10, WN-G05, WN-S01–S03 | An exact current usable carried variant takes precedence over same-slot spending. Locks, conflicting or stale identities, known limits, incomplete stat pairs and worn changes are rechecked. Explicit comparison, a chosen craft and an unrelated purchase remain available. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-A07, WN-A09 | A matching own learned Woolen Cape recipe offers a passive alternative for the empty back slot. Selection reserves only accessible materials and excludes a competing purchase. Wrong output, linked recipes, missing space, protected stock and changed equipment recheck eligibility. Carried and equipped output each advance the request across reload or closed recipe view. |
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-G02, WN-G05, WN-S01, REC-14 | A ready own recipe can be reviewed with a current profession and protected stock. The selected batch and an intermediate batch have separate vendor quotes for only the used quantities. Missing price data stays unknown. Quotes remain in optional details and never become spendable cash or combine with a purchase price. |
+| Packaged Lua 5.1 replay | WN-A02–A04, WN-G05, WN-S01 | A Linen Bag request advances through a verified intermediate batch and local gathering while thread and bolts are both short. The fixture checks shared input capacity, a partial final batch with its exact reservation, and completion at the observed output target. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-Q06, WN-S01, WN-S03, REC-11 | The exact open character bank supplies an unlocked stack for a direct or intermediate recipe shortage. Scope, locks, room, reserve, reload and actual bag counts are checked independently. The bank creates no reservation or completion, and rolling cooldown readiness still requires its own observation. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G05–G06, WN-S01, WN-S03 | An open merchant supplies a verified direct or intermediate ingredient shortage with complete bundles. Changed or unreadable stock, other currencies, linked recipes, space, cap, pending fare, a competing quest charge and pane closure govern the reservation. Updated bag stock, craft readiness and confirmed output advance separate steps. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G05, WN-S01 | A matching unlocked, unbound stack in a full general bag supports one manual bank transfer or a whole merchant bundle. Lock, binding, variant, size, budget and specialty bag checks restrict the quantity. A feasible bank ingredient for an intermediate can advance the goal when the direct ingredient has no room. |
