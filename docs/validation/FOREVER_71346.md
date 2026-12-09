@@ -27,6 +27,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Attunement progression | Character quest flags, `IsOnQuest`, `GetQuestsOnMap`, `QUEST_DETAIL`, `GetQuestID`, and `C_Item.GetItemCount` | A named pickup may come from the reviewed quest record. A compass point requires a matching current-map start marker. An acceptance cue requires a current offer and confirmed log space. |
 | Trade progression | Character quest flags and reward events, `GetQuestObjectives`, `C_Reputation.GetFactionDataByID`, and `C_CurrencyInfo.GetCurrencyInfo` | Trade quest and item identities are faction-scoped. Client objective counts, current standing and current Favor are independent reads. Account-wide and restricted fields stay unknown. |
 | Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Bank, reagent bank and account bank are excluded. |
+| Profession choice and training | Camelot's Professions Book identifies the primary and First Aid slots. `GetTrainerServiceStepIndex`, service info, skill line, price and trainer events are read while the trainer is open. | Tailoring and First Aid choices match English trainer records. Unknown slots, mismatched or unavailable offers, unknown cash and missing spending capacity keep the step at review. |
 | Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, `GetContainerItemID`, `GetContainerItemLink`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag acquisition uses ordinary capacity. Equipment comparisons use the exact carried item link, current use requirements, and independent worn slot reads. Paired rings and trinkets keep both comparisons separate. |
 | Gold | `GetQuestLogRewardMoney` in the authored QuestUtils consumer, `QUEST_TURNED_IN` cash and guarded purse reads | Expected quest rewards, observed quest cash, purse change, and unsold value are separate. Market prices are outside the bundled scope. |
 | Restricted context | `issecretvalue` in `FrameScriptDocumentation.lua`, `InCombatLockdown`, `UnitIsDeadOrGhost`, `UnitOnTaxi` | Unreadable values remain unknown. Combat, death, taxi and loading suspend ordinary recommendations. |
@@ -111,9 +112,21 @@ The pack never estimates crate materials, writ progress or resulting proceeds.
 and [Forever 71346 quest records](https://db.icy-veins.com/wow-forever/quests/98247)
 describe the supported one-time scope.
 
+The profession comparison uses observed ranks and caps. It preserves both
+learned primary skills while evaluating the cost of adding Tailoring to a
+full roster. First Aid can complement the same roster when its secondary slot
+is observed empty. The candidate offers an advance for a learned skill at
+its observed cap only when the open trainer confirms the matching rank step.
+Paid advice needs a training cap and current cash after reserves and an
+outstanding fare. The player decides whether to train. The on-demand
+comparison keeps future recipe costs and availability explicit when unknown.
+[Blizzard's profession rules](https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever) ·
+[Camelot profession book](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBook.lua) ·
+[Build-pinned trainer](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua)
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.10`, game interface 16001, data pack `forever-71346.9`.
+Package `0.1.0-alpha.11`, game interface 16001, data pack `forever-71346.10`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -126,6 +139,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-Q03, WN-T15, WN-T17–T18 | Shared attunement travel allowance, carried-amulet completion, passive cue handling, and preserved balances and receipts through legacy key migration |
+| Packaged Lua 5.1 replay | WN-A01–A02, WN-G05 | Observed profession slots and rank changes, exact open trainer step, separate training cap and cash/fare reserve, missing data and compatible rollback |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |

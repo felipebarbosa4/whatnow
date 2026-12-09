@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.10.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.11.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -37,6 +37,8 @@ The player makes every gameplay decision and performs every gameplay input.
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
 | `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or compare an item in your bags. Use an item ID for a single readable variant, or shift-click the desired item link. |
+| `/whatnow profession tailoring\|firstaid\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
+| `/whatnow trainingbudget copper\|auto` | Set a per-step training cap. Open the relevant trainer for a current quoted cost. `auto` returns to price review. |
 | `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or protect materials. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
 | `/whatnow farm start\|stop` | Measure net linen and purse change on the current map. Death, leaving the area or taking a flight interrupt the sample. Unsold vendor value stays separate. |
 
@@ -46,7 +48,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.10.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.11.zip
 python3 tests/run_addon.py
 ```
 

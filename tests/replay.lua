@@ -1051,6 +1051,123 @@ do
     print("PASS one-time trade progression, delayed flags and server-confirmed writ objectives")
 end
 
+do
+    local prim1, prim2, firstAid = 41, 42, nil
+    local profs = {
+        [41] = { "Mining", 270, 300, 5001 },
+        [42] = { "Engineering", 225, 300, 5002 },
+        [43] = { "Tailoring", 75, 75, 5003 },
+        [44] = { "First Aid", 1, 75, 5004 },
+    }
+    local locale, status, lineName = "enUS", "available", "Tailoring"
+    local price, opensPrimary = 30, true
+    local trainerKind = 7
+    GetLocale = function() return locale end
+    GetProfessions = function() return prim1, prim2, firstAid, nil, nil, nil, nil end
+    GetProfessionInfo = function(index)
+        local skill = profs[index]
+        if skill then return skill[1], nil, skill[2], skill[3], nil, nil, skill[4], nil, nil, nil, skill[1] end
+    end
+    Enum.TrainerType = { Pet = 9 }
+    C_Trainer = { GetTrainerType = function() return trainerKind end }
+    GetNumTrainerServices = function() return 3 end
+    GetTrainerServiceStepIndex = function() return 2 end
+    GetTrainerServiceInfo = function(index)
+        return index == 2 and "Synthetic profession rank", status
+    end
+    GetTrainerServiceSkillLine = function(index) if index == 2 then return lineName end end
+    GetTrainerServiceCost = function(index) if index == 2 then return price, opensPrimary end end
+    GetMoney = function() return cash end
+    cash = 100
+    quests, WhatNowCharacter = {}, nil
+    event = boot()
+    SlashCmdList.WHATNOW("profession tailoring")
+    assert(hud() == "Keep professions" and not detailsShown())
+    SlashCmdList.WHATNOW("trainingbudget 30")
+    event("TRAINER_SHOW")
+    assert(hud() == "Keep professions")
+    SlashCmdList.WHATNOW("")
+    local reason
+    for _, frame in ipairs(frames) do
+        if frame.kind == "FontString" and frame.text and frame.text:find("Engineering 225/300", 1, true) then
+            reason = frame.text
+        end
+    end
+    assert(reason and reason:find("recipe access", 1, true) and reason:find("30 copper", 1, true))
+    SlashCmdList.WHATNOW("")
+    prim2 = secret
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Check professions")
+    prim2 = nil
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Learn Tailoring")
+    locale = "deDE"
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Check professions")
+    locale = "enUS"
+    print("PASS profession choices compare retained skills, exact slots and replacement consequences")
+
+    prim2, opensPrimary = 43, false
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Train Tailoring")
+    profs[43][3] = 150
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Review professions")
+    prim2 = 42
+    lineName = "First Aid"
+    SlashCmdList.WHATNOW("profession firstaid")
+    assert(hud() == "Learn First Aid" and not detailsShown())
+    SlashCmdList.WHATNOW("trainingbudget auto")
+    assert(hud() == "Check trainer")
+    SlashCmdList.WHATNOW("trainingbudget 29")
+    assert(hud() == "Check trainer")
+    SlashCmdList.WHATNOW("trainingbudget 30")
+    SlashCmdList.WHATNOW("reserve 71")
+    assert(hud() == "Check trainer")
+    SlashCmdList.WHATNOW("reserve 50")
+    WhatNowCharacter.flight = {
+        intent = "pending", spent = 12, totalSpent = 12, allowance = 60,
+        pending = { fare = 21, cashBefore = 100, point = { map = 90001, x = 0.4, y = 0.5 } },
+    }
+    event("PLAYER_MONEY")
+    assert(hud() == "Check trainer")
+    WhatNowCharacter.flight.pending.paid = true
+    event("PLAYER_MONEY")
+    assert(hud() == "Learn First Aid")
+    for _, restricted in ipairs({ "blocked", "secret price", "secret cash", "wrong trainer", "pet trainer", "unknown slot cost" }) do
+        status = restricted == "blocked" and "unavailable" or "available"
+        price = restricted == "secret price" and secret or 30
+        cash = restricted == "secret cash" and secret or 100
+        lineName = restricted == "wrong trainer" and "Tailoring" or "First Aid"
+        trainerKind = restricted == "pet trainer" and Enum.TrainerType.Pet or 7
+        opensPrimary = restricted == "unknown slot cost" and secret or false
+        event("TRAINER_UPDATE")
+        assert(hud() == "Check trainer", restricted)
+    end
+    trainerKind, opensPrimary = 7, false
+    event("TRAINER_UPDATE")
+    assert(hud() == "Learn First Aid")
+    event("TRAINER_CLOSED")
+    assert(hud() == "Check trainer")
+    event = boot()
+    assert(WhatNowCharacter.prefs.professionFocus == "firstaid" and WhatNowCharacter.prefs.trainingBudget == 30)
+    assert(hud() == "Check trainer")
+    event("TRAINER_SHOW")
+    assert(hud() == "Learn First Aid")
+    SlashCmdList.WHATNOW("diagnose")
+    local text = messages[#messages]
+    assert(text:find("trainer step=matching offer", 1, true) and text:find("profession slots=observed", 1, true))
+    assert(not text:find("Engineering", 1, true) and not text:find("225/300", 1, true))
+    firstAid = 44
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Review professions")
+    local stock = { id = 3275, target = 4, key = "stock:before-review" }
+    WhatNowCharacter.craft = stock
+    SlashCmdList.WHATNOW("profession auto")
+    assert(WhatNowCharacter.craft == stock and WhatNowCharacter.current == stock.key)
+    print("PASS live-shaped training offer, rank refresh, spending and reload gates")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])
@@ -1060,6 +1177,7 @@ if arg[2] then
     local revision = app.Pack.revision
     local upgraded = WhatNowCharacter
     assert(upgraded.packRevision == revision)
+    upgraded.prefs.professionFocus, upgraded.prefs.trainingBudget = "firstaid", 30
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
     upgraded.flight = {
         intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
@@ -1068,6 +1186,7 @@ if arg[2] then
     boot(arg[2])
     local restored = WhatNowCharacter
     assert(restored.packRevision == previous and restored.prefs.paused)
+    assert(restored.prefs.professionFocus == "firstaid" and restored.prefs.trainingBudget == 30)
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)

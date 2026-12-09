@@ -38,7 +38,10 @@ local function dispatch(command, arg, extra)
                 .. " | favor=" .. (app.Evidence.value(snapshot, "tradeFavor") and "readable" or "unknown") or "")
             .. " | taxi=" .. (snapshot.taxi and "open flight map" or "unknown")
             .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
-            .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown"))
+            .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown")
+            .. (state and state.prefs.goal == "professions" and
+                (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
+                    .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or ""))
     elseif state then
         if command == "pause" then
             state.prefs.paused = not state.prefs.paused
@@ -93,6 +96,11 @@ local function dispatch(command, arg, extra)
             state.prefs.role = role
         elseif command == "gearbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             state.prefs.gearBudget = tonumber(arg)
+        elseif command == "trainingbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
+            state.prefs.trainingBudget = tonumber(arg)
+        elseif command == "profession" and (arg == "auto" or app.Professions.choices[arg]) then
+            state.prefs.goal = "professions"
+            state.prefs.professionFocus = arg ~= "auto" and arg or nil
         elseif command == "compare" then
             local ref, linkedID = app.Gear.itemReference(arg)
             local item = linkedID or tonumber(arg)
@@ -227,6 +235,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
             "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
             "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
+            "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
             "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "ITEM_DATA_LOAD_RESULT",
         }
         for _, name in ipairs(observedEvents) do
@@ -294,6 +303,12 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trade = true
         elseif event == "TRADE_SKILL_CLOSE" then
             context.trade = false
+        elseif event == "TRAINER_SHOW" then
+            context.trainer = true
+        elseif event == "TRAINER_CLOSED" then
+            context.trainer = false
+        elseif (event == "TRAINER_UPDATE" or event == "SKILL_LINES_CHANGED") and state.prefs.goal ~= "professions" then
+            return
         elseif event == "MERCHANT_SHOW" then
             context.merchant = true
         elseif event == "MERCHANT_CLOSED" then

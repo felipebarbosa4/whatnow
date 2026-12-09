@@ -84,8 +84,7 @@ function Gear.candidates(state, snapshot, candidates)
     if not E.integer(snapshot.smallestBag) then return end
     local cash = E.value(snapshot, "cash")
     local protected = state.prefs.cashReserve or 0
-    local activeFare = state.flight and (state.flight.pending or state.flight.reservation)
-    local reserve = activeFare and not activeFare.paid and activeFare.fare or 0
+    local reserve = app.Budget.outstandingFare(state.flight)
     for _, bag in ipairs(app.Pack.bagOptions) do
         if bag.slots > snapshot.smallestBag then
             local offer = snapshot.vendor and snapshot.vendor[bag.item]
