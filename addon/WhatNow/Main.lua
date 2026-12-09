@@ -172,9 +172,13 @@ refresh = function()
     if not inWorld then return end
     scheduled = false
     revision = revision + 1
-    snapshot = app.Forever.capture(revision, state and state.prefs or {}, context)
+    snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
     local candidates = {}
     if state then
+        local followUp = snapshot.tradeFollowUp
+        if followUp and followUp.observed then
+            state.tradeFollowUp = { id = followUp.id, build = snapshot.build }
+        end
         app.Auction.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
         candidates = app.Quests.candidates(state, snapshot)

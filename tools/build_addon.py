@@ -72,6 +72,7 @@ def compile_pack(interface):
             raise ValueError("Each source needs a URL, review date, scope and reuse boundary.")
     seen = set()
     chain_ids = set()
+    has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
     weapons = pack["weaponProficiencies"]
     if (weapons["source"] not in urls or not weapons["skills"]
@@ -121,6 +122,19 @@ def compile_pack(interface):
         if "reputation" in chain and (type(chain["reputation"]) is not int or chain["reputation"] <= 0
                 or "rewardItem" in chain or not chain.get("title") or not chain.get("zone") or len(chain["factions"]) != 1):
             raise ValueError(f"Invalid faction scope for chain {chain['id']}.")
+        if "followUp" in chain:
+            follow_up = chain["followUp"]
+            strings = ("title", "pickup", "handIn")
+            identifiers = ("giverID", "map", "objectiveCount")
+            sources = ("source", "giverSource", "mapSource")
+            if (has_trade_follow_up or "reputation" not in chain or not isinstance(follow_up, dict)
+                    or set(follow_up) != {*strings, *identifiers, *sources, "activity"}
+                    or any(not isinstance(follow_up[key], str) or not follow_up[key].strip() for key in strings + sources)
+                    or any(follow_up[key] not in urls for key in sources)
+                    or any(type(follow_up[key]) is not int or follow_up[key] < 1 for key in identifiers)
+                    or follow_up["activity"] != "writs"):
+                raise ValueError(f"Invalid observed trade follow-up for chain {chain['id']}.")
+            has_trade_follow_up = True
         for stage in stages:
             quests = stage["quests"]
             if (not quests or type(stage.get("any", False)) is not bool or (stage.get("any") and len(quests) < 2)

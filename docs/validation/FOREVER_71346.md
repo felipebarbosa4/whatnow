@@ -212,12 +212,19 @@ bag upgrade review. Current bag capacity controls the following recommendation.
 Both faction Shipping Label quests and both versions of You're Hired! are
 covered. The Alliance Special Deliveries quest uses observed writ counts and
 current turn-in readiness, including when the client credits earlier work.
-After the covered Horde introduction, the cue can direct the player to check
-the trade camp for Special Deliveries. Its Horde quest ID remains unverified.
-The pack never estimates crate materials, writ progress or resulting proceeds.
-[Blizzard's December 8 hotfix](https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026)
-and [Forever 71346 quest records](https://db.icy-veins.com/wow-forever/quests/98247)
-describe the supported one-time scope.
+For Horde Special Deliveries, the authored data use the verified giver,
+location, prerequisite and objective. The addon learns the numeric quest
+identity from one unambiguous offer or active quest at Dokimi in the Barrens,
+after confirmed completion of the Horde You're Hired! quest. The quest title
+must match in an English client and the API must report a character-scoped
+one-time quest. The identity is saved per character and build. A confirmed
+counter drives writ guidance. Turn-in readiness and completion use their
+own evidence. Unreadable or conflicting identity can leave a camp check.
+The public Horde quest ID and a live acceptance run remain pending.
+[Blizzard's December 8 hotfix](https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026) ·
+[Dokimi's creature record](https://db.icy-veins.com/wow-forever/npcs/256386) ·
+[Build-pinned gossip rows](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua) ·
+[Build-pinned quest log](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
 
 The profession comparison uses observed ranks and caps. It preserves both
 learned primary skills while evaluating the cost of adding Tailoring to a
@@ -246,7 +253,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.19`, game interface 16001, data pack `forever-71346.16`.
+Package `0.1.0-alpha.20`, game interface 16001, data pack `forever-71346.17`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -258,6 +265,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05, WN-Q07–Q08 | Four weekly offers, log capacity, matched dungeon item counters, a scoped turn-in waypoint, unavailable and changed windows, occurrence-bound group confirmation and rewards |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
+| Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
 | Packaged Lua 5.1 replay | WN-T01, WN-T04–T08, WN-T11–T12 | Both faction flight approaches, node and map matching, current fare and arrival evidence, separate quest progress, and a usable return under the applicable preferences |

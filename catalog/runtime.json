@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.16",
-  "predecessor": "forever-71346.15",
+  "revision": "forever-71346.17",
+  "predecessor": "forever-71346.16",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -79,7 +79,18 @@
       "minimumLevel": 10,
       "factions": ["Horde"],
       "source": "https://db.icy-veins.com/wow-forever/quests/98248",
-      "followUp": "Special Deliveries",
+      "followUp": {
+        "title": "Special Deliveries",
+        "giverID": 256386,
+        "map": 1413,
+        "pickup": "Crossroads Trade Camp",
+        "handIn": "Crossroads Trade Camp",
+        "activity": "writs",
+        "objectiveCount": 3,
+        "source": "https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026",
+        "giverSource": "https://db.icy-veins.com/wow-forever/npcs/256386",
+        "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346"
+      },
       "stages": [
         {"quests": [{"id": 98248, "startItem": 280180, "startName": "Shipping Label", "handIn": "Crossroads Trade Camp"}]},
         {"quests": [{"id": 100361, "pickup": "Crossroads Trade Camp", "handIn": "Crossroads Trade Camp", "activity": "crates", "objectiveCount": 3}]}
@@ -260,13 +271,14 @@
     "quest cash and local purse measurements",
     "four faction-scoped linen sources and measured fallback options",
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
-    "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
+    "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
+    "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Exact Forever 71346 client UI map records for all six supported capital destinations",
+      "scope": "Exact Forever 71346 UI map records for six capital destinations and the Barrens conversation scope",
       "reuse": "Map identifiers and city names only. Landing coordinates are not asserted."
     },
     {
@@ -308,7 +320,19 @@
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 visibility, living target, unit level, hostility and loot-tap observations",
+      "scope": "Forever 71346 visibility, living target, unit level, hostility, loot-tap observations and current interaction creature identity",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 current available and active gossip quest rows with quest identity, title and optional recurrence fields",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 quest identity, character and repeatability queries, native objective counters and turn-in readiness",
       "reuse": "Interface facts only. No game UI code redistributed."
     },
     {
@@ -500,7 +524,7 @@
     {
       "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026",
       "reviewed": "2026-12-08",
-      "scope": "Forever live Pix Xizzix weekly removal, December 8 one-time trade quests, writ recurrence and retroactive progress policy",
+      "scope": "Forever live Pix Xizzix weekly removal, December 8 one-time trade quests, Dokimi and Marcy Baker as givers, writ recurrence and retroactive progress",
       "reuse": "Factual paraphrases only."
     },
     {
@@ -514,6 +538,12 @@
       "reviewed": "2026-12-09",
       "scope": "Forever Shipping Label Horde quest 98248, starter item 280180 and hand-in near the Crossroads; build 71346 chain link to quest 100361 reviewed separately",
       "reuse": "Quest/item identifiers and gameplay facts only. No dialogue, guide prose or map imagery redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/256386",
+      "reviewed": "2026-12-09",
+      "scope": "Forever creature 256386 is Dokimi in the Barrens at the Crossroads trade camp",
+      "reuse": "Creature identifier, name and zone only. No map coordinates or guide text copied."
     },
     {
       "url": "https://db.icy-veins.com/wow-forever/quests/100360",
