@@ -2,9 +2,10 @@ local _, app = ...
 local Forever = {}
 app.Forever = Forever
 local E = app.Evidence
-local collectionProfiles = {}
+local collectionProfiles, collectionRoutes = {}, {}
 for _, profile in ipairs(app.Pack.questCollections or {}) do
     collectionProfiles[profile.id] = profile.items
+    collectionRoutes[profile.id] = profile.route
 end
 
 local function plain(value)
@@ -601,6 +602,34 @@ function Forever.collectionItem(snapshot, id, observed)
     if matched == #items then return missing end
 end
 
+function Forever.collectionRoute(snapshot, quest)
+    local route = collectionRoutes[quest.id]
+    local level = E.value(snapshot, "level")
+    if not route or not E.integer(level) or level < route.minimumLevel or not quest.ordinaryFrequency
+        or (quest.groupSize ~= 0 and quest.groupSize ~= 1) or quest.elite ~= false then return end
+    local item = quest.ready == false and Forever.collectionItem(snapshot, quest.id)
+    local stop = quest.ready == true and route.handIn or (item and route.objectives)
+    if not stop then return end
+    local location = quest.location
+    if not (location and location.point) then
+        local point = mapPoint(stop.map, stop.x, stop.y)
+        if not point then return end
+        location = { name = stop.name, point = point, reviewed = true }
+    end
+    if location.point.map == stop.map then
+        for _, crossing in ipairs(route.approaches) do
+            if crossing.map == snapshot.playerMap and crossing.to == stop.map then
+                local point = mapPoint(crossing.map, crossing.x, crossing.y)
+                if point then
+                    location.road = { point = point, name = crossing.name, toward = mapLabel(stop.map) or stop.name }
+                end
+                break
+            end
+        end
+    end
+    return location, item
+end
+
 local function weeklyObjectives(api, id, targets)
     local rows = read(api.GetQuestObjectives, id)
     if type(rows) ~= "table" or #rows ~= #targets then return end
@@ -630,6 +659,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit)
     if not api then return result, "unknown" end
     local shown, total = read(api.GetNumQuestLogEntries)
     if not E.integer(shown) or not E.integer(total) then return result, "unknown" end
+    local level = E.value(snapshot, "level")
+    local leveling = not prefs.goal and E.integer(level) and level > 0 and level < app.Pack.levelCap
     local frequency, daily = weeklyFrequency(), dailyFrequency()
     local week, followUp = snapshot.weeklyWindow, snapshot.tradeFollowUp
     local periods = {}
@@ -736,6 +767,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit)
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
+                experience = leveling and read(GetQuestLogRewardXP, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
                 carriesHandInItems = handInReady,

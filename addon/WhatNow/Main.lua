@@ -199,12 +199,15 @@ local function dispatch(command, arg, extra)
             version = "unknown"
         end
         local confirmedBind = app.Timing.currentHearthHome(home, snapshot)
+        local level = app.Evidence.value(snapshot, "level")
         local bindPosition = confirmedBind and confirmedBind.bind == app.Evidence.value(snapshot, "bind")
             and (confirmedBind.origin == "arrival" and "observed arrival"
                 or confirmedBind.origin == "client" and "observed binding" or "manual") or "unknown"
         local report = "build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
             .. " | addon=" .. version
+            .. " | level=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
+            .. " | direction=" .. (step and step.bearing and "mapped" or "none")
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
             .. " | quest offer=" .. (snapshot.ordinaryOffers and next(snapshot.ordinaryOffers) and "observed" or "unknown")
@@ -653,6 +656,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
         inWorld = false
+        if view then view.updateDirection() end
         scheduled = false
         playerMoving = false
         watchMovement()

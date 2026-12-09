@@ -66,6 +66,13 @@ def valid_quest_items(items):
             and valid_item_ids([item["id"] for item in items]))
 
 
+def valid_route_point(point, fields):
+    return (isinstance(point, dict) and set(point) == fields
+            and isinstance(point["name"], str) and point["name"].strip()
+            and type(point["map"]) is int and point["map"] > 0
+            and all(type(point[key]) in (int, float) and 0 < point[key] < 1 for key in ("x", "y")))
+
+
 def compile_pack(interface):
     pack = json.loads(PACK.read_text(encoding="utf-8"))
     if pack["contract"] != 1 or pack["edition"] != "Forever" or pack["interface"] != interface:
@@ -88,6 +95,8 @@ def compile_pack(interface):
     chain_ids = set()
     has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
+    if type(pack["levelCap"]) is not int or pack["levelCap"] < 1 or pack["levelCapSource"] not in urls:
+        raise ValueError("Auto leveling requires a sourced level cap.")
     dungeon_sets = pack["dungeonSets"]
     if not dungeon_sets["sets"] or any(
         dungeon_sets[key] not in urls for key in ("membershipSource", "thresholdSource", "slotSource")
@@ -317,6 +326,21 @@ def compile_pack(interface):
                 or not valid_quest_items([{"id": item["id"], "quantity": item["quantity"]} for item in items])):
             raise ValueError(f"Invalid ordinary collection profile for quest {quest_id}.")
         collection_ids.add(quest_id)
+        if "route" in profile:
+            route = profile["route"]
+            point_fields = {"name", "map", "x", "y"}
+            if (type(route["minimumLevel"]) is not int or not 1 <= route["minimumLevel"] <= pack["levelCap"]
+                    or route["roadSource"] not in urls or route["mapSource"] not in urls
+                    or any(not valid_route_point(route[key], point_fields) for key in ("objectives", "handIn"))
+                    or not isinstance(route["approaches"], list)):
+                raise ValueError(f"Invalid sourced collection route for quest {quest_id}.")
+            maps = {route[key]["map"] for key in ("objectives", "handIn")}
+            departures = set()
+            for point in route["approaches"]:
+                if (not valid_route_point(point, point_fields | {"to"}) or type(point["to"]) is not int
+                        or len(maps) != 2 or {point["map"], point["to"]} != maps or point["map"] in departures):
+                    raise ValueError(f"Invalid or duplicate road approach for quest {quest_id}.")
+                departures.add(point["map"])
     entrance_items, covered_entrances, key_tracks = set(), set(), set(chain_ids)
     for entrance in weekly["entrances"]:
         item, dungeons = entrance["item"], entrance["dungeons"]

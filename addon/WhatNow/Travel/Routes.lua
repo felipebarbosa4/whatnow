@@ -22,36 +22,37 @@ local bearings = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 local function bearing(distance, east, south, limit)
     if distance and distance > Routes.arrivalRange and (not limit or distance <= limit) then
         local radians = math.atan2(east, -south)
-        return bearings[math.floor(radians * 4 / math.pi + 0.5) % 8 + 1]
+        return bearings[math.floor(radians * 4 / math.pi + 0.5) % 8 + 1], radians
     end
 end
 
 function Routes.direction(from, to)
-    return bearing(Routes.distance(from, to))
+    local direction = bearing(Routes.distance(from, to))
+    return direction
 end
 
 local function guideApproach(step, position, point, limit)
     local distance, east, south = Routes.distance(position, point)
     if not distance then return false end
     step.approachPoint, step.approachLimit = point, limit
-    step.direction = bearing(distance, east, south, limit)
+    step.direction, step.bearing = bearing(distance, east, south, limit)
     return true
 end
 
 function Routes.localGuidance(step, position)
     if not guideApproach(step, position, step.point, step.localRange) then return false end
-    if step.direction then step.label = "Go to destination" end
+    if step.direction then step.label = step.travelLabel or "Go to destination" end
     return true
 end
 
 function Routes.updateBearing(step, position)
     local distance, east, south = Routes.distance(position, step.approachPoint)
     if not distance or (step.localRange and distance > step.localRange) then return end
-    local direction = bearing(distance, east, south, step.approachLimit)
+    local direction, radians = bearing(distance, east, south, step.approachLimit)
     -- Revalidate a local approach when crossing its arrival range.
     if (step.localRange or not step.approachLimit) and (direction == nil) ~= (step.direction == nil) then return end
-    local changed = direction ~= step.direction
-    step.direction = direction
+    local changed = radians ~= step.bearing
+    step.direction, step.bearing = direction, radians
     return changed
 end
 
@@ -191,6 +192,14 @@ end
 local function transportFallback(state, plan, snapshot, home, returnLabel, protected)
     local step, prefs = plan.current, state.prefs
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
+    local road = step.road
+    if road and not prefs.sessionSeconds and guideApproach(step, position, road.point) then
+        step.label = step.direction and (step.travelLabel or "Reach zone road") or "Follow zone road"
+        step.destination = road.name
+        step.reason = "Use this road to reach " .. road.toward .. ". Follow the road once you arrive at the approach.\n\n"
+            .. step.reason
+        return true
+    end
     local routes = Routes.transportsTo(step.point.map, faction)
     local localCrossing = crossingFrom(routes, snapshot.playerMap or (position and position.map))
     if localCrossing then
@@ -272,7 +281,7 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         return
     end
-    step.approachPoint, step.approachLimit, step.direction = nil, nil, nil
+    step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
     local protected = plan.reservations.cash or 0
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)

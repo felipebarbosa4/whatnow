@@ -17,7 +17,7 @@ local function frame(kind, name, parent)
 end
 for _, method in ipairs({
     "SetSize", "SetPoint", "SetClampedToScreen", "SetMovable", "RegisterForClicks", "RegisterForDrag",
-    "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture",
+    "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture", "SetThickness",
     "SetJustifyH", "SetJustifyV", "SetWordWrap", "SetMaxLines", "SetTextColor", "SetFrameStrata", "EnableMouse", "SetScale",
     "SetMultiLine", "SetMaxLetters", "SetAutoFocus", "SetFontObject", "SetCursorPosition",
 }) do
@@ -27,6 +27,9 @@ function widget:SetScript(event, script) self.scripts[event] = script end
 function widget:RegisterEvent(event) self.events[event] = true end
 function widget:UnregisterEvent(event) self.events[event] = nil end
 function widget:CreateTexture() return frame("Texture", nil, self) end
+function widget:CreateLine() return frame("Line", nil, self) end
+function widget:SetStartPoint(_, anchor, x, y) self.start = { anchor, x, y } end
+function widget:SetEndPoint(_, anchor, x, y) self.finish = { anchor, x, y } end
 function widget:CreateFontString() return frame("FontString", nil, self) end
 function widget:SetSize(width, height) self.width, self.height = width, height end
 function widget:SetWidth(width) self.width = width end
@@ -10533,6 +10536,167 @@ do
     GetMaxBattlefieldID, GetNumBattlegroundTypes, GetNumGroupMembers, IsInInstance = slots, battlegrounds, group, inside
     GetServerTime = originalServer
     print("PASS content scope across nine classes, verified battleground eligibility, queue events and hidden Next")
+end
+
+do
+    local savedState, savedQuests, savedMap, savedLog = WhatNowCharacter, quests, C_Map, C_QuestLog
+    local savedLevel, savedXP, savedFacing = UnitLevel, GetQuestLogRewardXP, GetPlayerFacing
+    local savedTimer, savedParty, savedLocale = C_Timer, GetNumGroupMembers, GetLocale
+    local savedFrequency = Enum.QuestFrequency
+    local savedName, savedServerTime = C_Item.GetItemNameByID, GetServerTime
+    local blocked = { id = 943001, title = "Synthetic route unavailable", ready = false, xp = 12000 }
+    local localQuest = { id = 943002, title = "Synthetic mapped work", ready = false, map = 90001, xp = 4500 }
+    local handIn = { id = 943003, title = "Synthetic XP hand-in", ready = true, map = 90001, xp = 2500 }
+    local level, xpReads, facing, map, x, y = 59, 0, nil, 90001, 0.4, 0.5
+    UnitLevel = function() return level end
+    GetQuestLogRewardXP = function(id)
+        xpReads = xpReads + 1
+        return questByID(id).xp
+    end
+    GetPlayerFacing = function() return facing end
+    GetNumGroupMembers = function() return 0 end
+    GetLocale = function() return "enUS" end
+    GetServerTime = function() return 1796811600 end
+    Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
+    C_Map, C_QuestLog = {}, {}
+    for key, value in pairs(savedMap) do C_Map[key] = value end
+    for key, value in pairs(savedLog) do C_QuestLog[key] = value end
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end
+    C_Map.HasUserWaypoint = function() return waypoint end
+    C_QuestLog.GetInfo = function(index)
+        return { questID = quests[index].id, title = quests[index].title, isHeader = false, isHidden = false,
+            frequency = 0, isTask = false, suggestedGroup = 0 }
+    end
+    C_QuestLog.GetNextWaypoint = function(id) return questByID(id).map, 0.6, 0.5 end
+    local sample
+    C_Timer = { NewTicker = function(_, tick)
+        sample = tick
+        return { Cancel = function() sample = nil end }
+    end }
+    local function detailContains(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+    end
+
+    WhatNowCharacter, quests = nil, {blocked}
+    local event = boot()
+    local character = WhatNowCharacter
+    local blockedKey = character.accepted[blocked.id].key
+    assert(hud() == "Route unavailable" and character.current == blockedKey,
+        "At level 59 an unresolved route should explain the blockage")
+    quests[2] = localQuest
+    SlashCmdList.WHATNOW("pin")
+    assert(character.current == blockedKey, "The player's pin takes precedence")
+    SlashCmdList.WHATNOW("pin")
+    local label, destination = hud()
+    assert(label == "Earn quest XP" and destination:match("^E  ") and not detailsShown())
+    assert(character.current == character.accepted[localQuest.id].key and not character.progress[blockedKey])
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("level 59 of 60") and detailContains("4500 XP") and not detailContains("12000 XP"))
+    SlashCmdList.WHATNOW("details")
+
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local shaft
+    for _, object in ipairs(frames) do
+        if object.kind == "Line" and object.parent == arrow then shaft = object break end
+    end
+    assert(arrow:IsShown() and math.abs(shaft.finish[2] - 8) < 0.001 and math.abs(shaft.finish[3]) < 0.001)
+    facing = math.pi / 2
+    arrow.scripts.OnUpdate(arrow, 0.2)
+    assert(math.abs(shaft.finish[2]) < 0.001 and shaft.finish[3] < -7.9,
+        "An eastward destination is behind a west-facing player")
+    assert(select(2, hud()) == "Synthetic zone 90001")
+    facing = secret
+    arrow.scripts.OnUpdate(arrow, 0.2)
+    assert(select(2, hud()):match("^E  ") and shaft.finish[2] > 7.9)
+    y = 0.48
+    event("PLAYER_STARTED_MOVING")
+    sample()
+    assert(select(2, hud()):match("^E  ") and shaft.finish[3] < -0.5,
+        "Movement inside the same compass band changes the displayed angle")
+    x, y = 0.6, 0.5
+    sample()
+    assert(not arrow:IsShown() and not character.progress[character.current], "Arrival ends only the travel cue")
+    event("PLAYER_STOPPED_MOVING")
+
+    quests[3] = handIn
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and character.current == character.accepted[handIn.id].key,
+        "A ready local hand-in outranks unfinished work")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Turn in quest", "A nearby hand-in remains available in a limited session")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("goal quests")
+    local reads = xpReads
+    event("QUEST_LOG_UPDATE")
+    assert(xpReads == reads, "Explicit quest goals do not consult Auto XP ranking")
+    SlashCmdList.WHATNOW("goal auto")
+    handIn.xp, localQuest.xp = secret, 0
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("details")
+    assert(not detailContains("The game lists"), "Restricted and zero rewards do not justify XP priority")
+    SlashCmdList.WHATNOW("details")
+    level, reads = 60, xpReads
+    event("PLAYER_LEVEL_UP", 60)
+    assert(xpReads == reads, "At the verified cap the planner stops looking for quest XP")
+
+    level, map, x, y = 59, 1446, 0.52, 0.42
+    local sticky = { id = 4504, title = "Super Sticky", ready = false, xp = 5450 }
+    local item = "Super Sticky Tar"
+    C_Item.GetItemNameByID = function(id)
+        if id == 11834 then return "Super Sticky Tar" end
+        if savedName then return savedName(id) end
+    end
+    C_QuestLog.GetQuestObjectives = function(id)
+        if id == sticky.id then
+            return {{ type = "item", text = item .. ": 2/12", numFulfilled = 2, numRequired = 12, finished = false }}
+        end
+    end
+    WhatNowCharacter, quests = nil, {sticky}
+    event = boot()
+    arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    assert(hud() == "Earn quest XP" and select(2, hud()):match("Road to Un'Goro") and arrow:IsShown(),
+        "The accepted, matching collection objective should lead to the reviewed road")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Super Sticky Tar") and detailContains("2/12"))
+    SlashCmdList.WHATNOW("details")
+    x, y = 0.276, 0.542
+    event("ZONE_CHANGED")
+    assert(hud() == "Follow zone road" and not arrow:IsShown())
+    map, x, y = 1449, 0.6, 0.49
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Earn quest XP" and select(2, hud()):match("Lakkari Tar Pits"))
+    sticky.map = 1449
+    event("QUEST_LOG_UPDATE")
+    assert(select(2, hud()) == "Synthetic zone 1449" and not arrow:IsShown(), "A usable native point wins")
+    sticky.map, item = nil, "Different objective"
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Route unavailable" and not arrow:IsShown())
+    sticky.ready = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and select(2, hud()):match("Road to Tanaris") and arrow:IsShown())
+    waypoint = true
+    event("USER_WAYPOINT_UPDATED")
+    assert(hud() == "Other guide active" and not arrow:IsShown())
+    waypoint, map = false, 1446
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in quest" and select(2, hud()):match("Tran'rek") and arrow:IsShown())
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    assert(hud() == "Waiting" and not arrow:IsShown())
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    assert(arrow:IsShown())
+    event("PLAYER_LEAVING_WORLD")
+    assert(not arrow:IsShown())
+    WhatNowCharacter, quests, C_Map, C_QuestLog = savedState, savedQuests, savedMap, savedLog
+    UnitLevel, GetQuestLogRewardXP, GetPlayerFacing = savedLevel, savedXP, savedFacing
+    C_Timer, GetNumGroupMembers, GetLocale = savedTimer, savedParty, savedLocale
+    C_Item.GetItemNameByID, GetServerTime = savedName, savedServerTime
+    Enum.QuestFrequency = savedFrequency
+    print("PASS Auto uses verified level, feasible quest XP and real direction through both Super Sticky road legs")
 end
 
 if arg[2] then

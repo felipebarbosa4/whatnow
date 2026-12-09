@@ -1,10 +1,12 @@
 {
   "contract": 1,
-  "revision": "forever-71346.48",
-  "predecessor": "forever-71346.47",
+  "revision": "forever-71346.49",
+  "predecessor": "forever-71346.48",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
+  "levelCap": 60,
+  "levelCapSource": "https://worldofwarcraft.blizzard.com/en-us/news/24315820/world-of-warcraft-forever-goes-live-globally-november-4",
   "classes": [
     "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST",
     "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"
@@ -198,6 +200,21 @@
     {
       "id": 869, "source": "https://db.icy-veins.com/wow-forever/quests/869",
       "items": [{"id": 5062, "name": "Raptor Head", "quantity": 12}]
+    },
+    {
+      "id": 4504, "source": "https://efficient.games/wowf/quests/id4504",
+      "items": [{"id": 11834, "name": "Super Sticky Tar", "quantity": 12}],
+      "route": {
+        "minimumLevel": 48,
+        "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+        "roadSource": "https://utils.im/en/wowforever/quests/4504",
+        "objectives": {"name": "Lakkari Tar Pits", "map": 1449, "x": 0.483, "y": 0.320},
+        "handIn": {"name": "Tran'rek", "map": 1446, "x": 0.516, "y": 0.268},
+        "approaches": [
+          {"name": "Road to Un'Goro", "map": 1446, "to": 1449, "x": 0.276, "y": 0.542},
+          {"name": "Road to Tanaris", "map": 1449, "to": 1446, "x": 0.707, "y": 0.912}
+        ]
+      }
     },
     {
       "id": 5901, "source": "https://db.icy-veins.com/wow-forever/quests/5901",
@@ -636,6 +653,7 @@
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
+    "native quest XP below level 60 and the accepted Super Sticky objective, road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "nearby ordinary quest start markers for a confirmed empty log and current native offer guidance through acceptance",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
@@ -1709,6 +1727,24 @@
       "reviewed": "2026-12-09",
       "scope": "Forever 71346 General Drakkisath encounter 3069 on Blackrock Spire map 229",
       "reuse": "Encounter identifier and map binding only."
+    },
+    {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315820/world-of-warcraft-forever-goes-live-globally-november-4",
+      "reviewed": "2026-12-09",
+      "scope": "Forever launch level cap of 60",
+      "reuse": "Level cap fact only."
+    },
+    {
+      "url": "https://efficient.games/wowf/quests/id4504",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71139 Super Sticky 4504, item 11834 and required count, Lakkari Tar Pits collection area and Tran'rek hand-in. Quest and map identities cross-checked against build 71346 data.",
+      "reuse": "EG Link CC BY 4.0. Objective and approximate map facts only. Current XP, progress, and readiness come from the client."
+    },
+    {
+      "url": "https://utils.im/en/wowforever/quests/4504",
+      "reviewed": "2026-12-09",
+      "scope": "Map-local approach points on either end of the road between Tanaris and Un'Goro Crater, cross-checked against the Warcraft Wiki and Gryphon Atlas Forever routes",
+      "reuse": "Connection and approximate map points only. No guide text, maps, timing or pathfinding claims."
     }
   ]
 }

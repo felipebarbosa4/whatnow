@@ -3,8 +3,9 @@ local Guidance = {}
 app.Guidance = Guidance
 local Icon = app.GoalIcon
 
-local function destinationText(step)
-    if step.direction and step.destination then return step.direction .. "  " .. step.destination end
+local function destinationText(step, playerRelative)
+    if not step then return end
+    if not playerRelative and step.direction and step.destination then return step.direction .. "  " .. step.destination end
     return step.destination
 end
 
@@ -164,6 +165,49 @@ function Guidance.create(dispatch, prefs)
     destination:SetJustifyH("LEFT")
     destination:SetWordWrap(true)
     destination:SetMaxLines(2)
+    local arrow = CreateFrame("Frame", "WhatNowDirectionArrow", hud)
+    arrow:SetSize(20, 20)
+    arrow:Hide()
+    local strokes = {}
+    if type(arrow.CreateLine) == "function" then
+        for index = 1, 3 do
+            local line = arrow:CreateLine(nil, "OVERLAY")
+            line:SetThickness(2.5)
+            line:SetColorTexture(0.54, 0.88, 1, 1)
+            strokes[index] = line
+        end
+    end
+    local directedStep, drawnAngle, displayedDestination
+    local function showDestination(step, playerRelative)
+        local text = destinationText(step, playerRelative) or ""
+        if text ~= displayedDestination then
+            destination:SetText(text)
+            displayedDestination = text
+        end
+    end
+    local function orientArrow()
+        local facing = app.Forever.read(GetPlayerFacing)
+        local relative = app.Evidence.finite(facing) and facing >= 0 and facing <= 2 * math.pi
+        -- Map bearings increase clockwise. The game reports facing counterclockwise from north.
+        local angle = directedStep.bearing + (relative and facing or 0)
+        if angle ~= drawnAngle then
+            local east, north = math.sin(angle), math.cos(angle)
+            local x, y = 8 * east, 8 * north
+            strokes[1]:SetStartPoint("CENTER", arrow, -7 * east, -7 * north)
+            strokes[2]:SetStartPoint("CENTER", arrow, -east + 5 * north, -north - 5 * east)
+            strokes[3]:SetStartPoint("CENTER", arrow, -east - 5 * north, -north + 5 * east)
+            for _, line in ipairs(strokes) do line:SetEndPoint("CENTER", arrow, x, y) end
+            drawnAngle = angle
+        end
+        showDestination(directedStep, relative)
+    end
+    local facingElapsed = 0
+    arrow:SetScript("OnUpdate", function(_, elapsed)
+        facingElapsed = facingElapsed + elapsed
+        if facingElapsed < 0.125 then return end
+        facingElapsed = 0
+        orientArrow()
+    end)
     local label = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     label:SetPoint("BOTTOMRIGHT", -12, 8)
     label:SetJustifyH("LEFT")
@@ -233,8 +277,20 @@ function Guidance.create(dispatch, prefs)
         if enabled then control:Enable() else control:Disable() end
     end
 
+    local inset = 12
     function view.updateDirection(step)
-        destination:SetText(destinationText(step) or "")
+        if #strokes > 0 and step and step.destination and app.Evidence.finite(step.bearing) then
+            directedStep = step
+            arrow:SetPoint("TOPLEFT", inset, -5)
+            destination:SetPoint("TOPLEFT", inset + 24, -8)
+            orientArrow()
+            arrow:Show()
+        else
+            arrow:Hide()
+            directedStep = nil
+            destination:SetPoint("TOPLEFT", inset, -8)
+            showDestination(step)
+        end
     end
 
     function view.render(plan, state, snapshot)
@@ -242,10 +298,9 @@ function Guidance.create(dispatch, prefs)
         local size = state and state.prefs.scale
         hud:SetScale(type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1)
         hud:SetSize(model.icon and 258 or 232, model.destination and 63 or (model.icon and 48 or 38))
-        local inset = model.icon and 54 or 12
-        destination:SetPoint("TOPLEFT", inset, -8)
+        inset = model.icon and 54 or 12
         label:SetPoint("BOTTOMLEFT", inset, 8)
-        destination:SetText(model.destination or "")
+        view.updateDirection(plan.current or plan.status)
         label:SetText(model.label)
         Icon.render(objective, model.icon)
         if timeline and timeline.visible() then
