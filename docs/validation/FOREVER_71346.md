@@ -419,6 +419,16 @@ identities.
 [Quest tooltip API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua#L751) ·
 [Item tooltip data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua#L7)
 
+Auto and Gear can review a usable exact item from the normal carried bags.
+An unlocked item can fill a known empty single slot. An occupied slot needs
+readable comparable primary stats and a gain without a known loss. An item
+that fills an empty slot takes precedence over purchase and unplanned craft
+options for that slot. Explicit comparisons, selected crafts and unrelated
+reservations retain their own behavior. The carried item and worn slot are
+rechecked as the character's state changes. A cue requests review. Effects
+and role-specific performance remain unmodeled.
+[Pinned container and item lock interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua) · [Pinned equipment checks](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
+
 Gear focus can offer the 10-slot Large Rucksack when it would improve a
 general-purpose bag slot and the player has targeted the living, attackable
 Foe Reaper 4000 in Westfall. The client must report that the target's tap is
@@ -602,7 +612,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.51`, game interface 16001, data pack `forever-71346.32`.
+Package `0.1.0-alpha.52`, game interface 16001, data pack `forever-71346.32`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -638,6 +648,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-G05 | A current ordinary merchant offer fills a confirmed empty single slot. Equippability, base stats, quote, currency, live affordability, ordinary bag space, reserves and a per-purchase cap gate advice. A distinct carried variant can prompt review after reload. |
+| Packaged Lua 5.1 replay | WN-A07, WN-A09–A10, WN-G05, WN-S01–S03 | An exact current usable carried variant takes precedence over same-slot spending. Locks, conflicting or stale identities, known limits, incomplete stat pairs and worn changes are rechecked. Explicit comparison, a chosen craft and an unrelated purchase remain available. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-A07, WN-A09 | A matching own learned Woolen Cape recipe offers a passive alternative for the empty back slot. Selection reserves only accessible materials and excludes a competing purchase. Wrong output, linked recipes, missing space, protected stock and changed equipment recheck eligibility. Carried and equipped output each advance the request across reload or closed recipe view. |
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-G02, WN-G05, WN-S01, REC-14 | A ready own recipe can be reviewed with a current profession and protected stock. The selected batch and an intermediate batch have separate vendor quotes for only the used quantities. Missing price data stays unknown. Quotes remain in optional details and never become spendable cash or combine with a purchase price. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-Q06, WN-S01, WN-S03, REC-11 | The exact open character bank supplies an unlocked stack for a direct or intermediate recipe shortage. Scope, locks, room, reserve, reload and actual bag counts are checked independently. The bank creates no reservation or completion, and rolling cooldown readiness still requires its own observation. |
