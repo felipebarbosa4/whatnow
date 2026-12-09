@@ -113,6 +113,14 @@ local function flightVerification(step, position, snapshot)
     end
 end
 
+local function transportOption(position, goal, faction)
+    if not position or (faction ~= "Alliance" and faction ~= "Horde") then return end
+    for _, route in ipairs(app.Pack.transportRoutes) do
+        if route.fromMap == position.map and route.toMap == goal.map
+            and (route.faction == "Neutral" or route.faction == faction) then return route end
+    end
+end
+
 function Routes.guidance(state, plan, snapshot, home)
     if not state then return end
     local step = plan.current
@@ -188,6 +196,13 @@ function Routes.guidance(state, plan, snapshot, home)
         step.reason = "This flight is offered here and fits the remaining fare allowance. Travel time is unknown."
         budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
     else
-        flightVerification(step, position, snapshot)
+        local transport = transportOption(position, step.point, E.value(snapshot, "faction"))
+        if transport then
+            step.label, step.destination = transport.mode == "boat" and "Check boat" or "Check zeppelin", transport.fromStop
+            step.reason = "Check the " .. transport.mode .. " to " .. transport.toStop
+                .. ". Boarding availability, wait and travel time are unknown.\n\n" .. step.reason
+        else
+            flightVerification(step, position, snapshot)
+        end
     end
 end

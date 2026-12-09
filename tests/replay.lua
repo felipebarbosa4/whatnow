@@ -1628,6 +1628,131 @@ do
 end
 
 do
+    local getMap, getPosition, getMapInfo = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, C_Map.GetMapInfo
+    local getFaction, inInstance, getUnitBind = UnitFactionGroup, IsInInstance, GetBindLocation
+    local getItemCount, getCooldown, isUsable = C_Item.GetItemCount, C_Item.GetItemCooldown, C_Item.IsUsableItem
+    local taxiMap, timer = C_TaxiMap, C_Timer
+    local side, map, x, instanced, hearthReady = "Alliance", 1413, 0.4, false, false
+    local zones = {
+        [1411] = "Durotar", [1413] = "The Barrens", [1420] = "Tirisfal Glades",
+        [1434] = "Stranglethorn Vale", [1437] = "Wetlands", [1445] = "Dustwallow Marsh",
+    }
+    C_Timer, C_TaxiMap = nil, nil
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
+    C_Map.GetMapInfo = function(id) return { name = zones[id] or "Synthetic off-course map" } end
+    UnitFactionGroup = function() return side end
+    IsInInstance = function() return instanced end
+    GetBindLocation = function() return "Synthetic bind" end
+    C_Item.GetItemCount = function(id) return id == 6948 and 1 or 0 end
+    C_Item.GetItemCooldown = function() return 0, 0, true end
+    C_Item.IsUsableItem = function() return hearthReady end
+    local function destination()
+        local phrase = hud()
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.parent and object.parent.name == "WhatNowGuidance"
+                and object.text and object.text ~= "" and object.text ~= phrase then return object.text end
+        end
+    end
+    local function detailsHave(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.parent and object.parent:IsShown()
+                and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+    end
+    local function prepare(fromMap, toMap, faction)
+        side, map = faction, fromMap
+        quests = {{ id = 900107, title = "Synthetic crossing task", map = toMap, x = 0.4, ready = false }}
+        WhatNowCharacter = nil
+        event = boot()
+        return WhatNowCharacter.current
+    end
+    for _, leg in ipairs({
+        {1413, 1434, "Alliance", "Check boat", "Ratchet docks", "Booty Bay docks"},
+        {1434, 1413, "Horde", "Check boat", "Booty Bay docks", "Ratchet docks"},
+        {1437, 1445, "Alliance", "Check boat", "Menethil Harbor", "Theramore docks"},
+        {1445, 1437, "Alliance", "Check boat", "Theramore docks", "Menethil Harbor"},
+        {1411, 1420, "Horde", "Check zeppelin", "Durotar zeppelin tower", "Tirisfal zeppelin tower"},
+        {1420, 1411, "Horde", "Check zeppelin", "Tirisfal zeppelin tower", "Durotar zeppelin tower"},
+    }) do
+        local fromMap, toMap, faction, cue, fromStop, toStop = unpack(leg)
+        local key = prepare(fromMap, toMap, faction)
+        assert(hud() == cue and destination() == fromStop and not detailsShown())
+        SlashCmdList.WHATNOW("")
+        assert(detailsHave(toStop) and detailsHave("Boarding availability, wait and travel time are unknown"))
+        SlashCmdList.WHATNOW("")
+        assert(WhatNowCharacter.current == key and not WhatNowCharacter.progress[key])
+        assert(not WhatNowCharacter.flight.reservation and WhatNowCharacter.flight.totalSpent == 0)
+    end
+    prepare(1413, 1434, "Horde")
+    assert(hud() == "Check boat")
+    prepare(1434, 1413, "Alliance")
+    assert(hud() == "Check boat")
+    side = secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route")
+    prepare(1437, 1445, "Horde")
+    assert(hud() == "Check route")
+    prepare(1411, 1420, "Alliance")
+    assert(hud() == "Check route")
+    prepare(1413, 1420, "Horde")
+    assert(hud() == "Check route", "Separate lines cannot create an inferred leg")
+    instanced = true
+    prepare(1413, 1434, "Alliance")
+    assert(hud() == "Check route")
+    instanced = false
+    print("PASS six directed mainland crossings, both-faction boat access and wrong-scope withholding")
+
+    local key = prepare(1413, 1434, "Alliance")
+    local saved = WhatNowCharacter
+    assert(saved.flight and saved.flight.intent == key)
+    local observed = app.Forever.capture(90, saved.prefs, {})
+    observed.taxi = { origin = 903, nodes = {{ id = 905, slot = 3, name = "Synthetic available flight",
+        point = observed.quests[1].location.point, state = "reachable", fare = 10 }} }
+    local planned = app.Planner.plan(saved, observed, app.Quests.candidates(saved, observed))
+    app.Routes.guidance(saved, planned, observed)
+    assert(planned.current.label == "Take flight" and saved.flight.reservation.fare == 10)
+    saved.flight.spent, saved.flight.totalSpent = 9, 12
+    map = 1434
+    event("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("bind")
+    hearthReady, map = true, 1413
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Use Hearthstone")
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() == "Check boat")
+    SlashCmdList.WHATNOW("session 10")
+    assert(hud() == "Check boat" and WhatNowCharacter.flight.totalSpent == 12)
+    onTaxi = true
+    event("PLAYER_CONTROL_LOST")
+    assert(hud() == "In transit" and not WhatNowCharacter.progress[key])
+    onTaxi, map = false, 90001
+    event("PLAYER_CONTROL_GAINED")
+    assert(hud() == "Check route" and not WhatNowCharacter.progress[key])
+    map = 1413
+    event = boot()
+    assert(hud() == "Check boat" and WhatNowCharacter.current == key and WhatNowCharacter.flight.totalSpent == 12)
+    map, x = 1434, 0.25
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Go to destination" and not WhatNowCharacter.progress[key])
+    x = 0.4
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Do quest objectives" and not WhatNowCharacter.progress[key])
+    quests[1].ready = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+    quests = {}
+    event("QUEST_TURNED_IN", 900107, 0, 0)
+    assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.flight.totalSpent == 12)
+    print("PASS crossing fallback with ready return, time limit, wrong arrival, resume and separate quest receipt")
+
+    C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, C_Map.GetMapInfo = getMap, getPosition, getMapInfo
+    UnitFactionGroup, IsInInstance, GetBindLocation = getFaction, inInstance, getUnitBind
+    C_Item.GetItemCount, C_Item.GetItemCooldown, C_Item.IsUsableItem = getItemCount, getCooldown, isUsable
+    C_TaxiMap, C_Timer = taxiMap, timer
+end
+
+do
     local function link(id, title)
         return "|Hitem:" .. id .. ":0|h[" .. title .. "]|h"
     end

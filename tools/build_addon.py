@@ -95,6 +95,23 @@ def compile_pack(interface):
                        for name in ("fromNode", "toNode"))):
             raise ValueError("A flight corridor needs distinct map frames, named ends and a sourced direction.")
         directions.add(route)
+    transport_directions = set()
+    for transport in pack["transportRoutes"]:
+        faction = transport["faction"]
+        start, end = transport["fromMap"], transport["toMap"]
+        if (faction not in {"Alliance", "Horde", "Neutral"} or transport["mode"] not in {"boat", "zeppelin"}
+                or any(type(transport[field]) is not int or transport[field] < 1
+                       for field in ("fromMap", "toMap", "path", "fromPathNode", "toPathNode"))
+                or start == end or transport["fromPathNode"] == transport["toPathNode"]
+                or transport["source"] not in urls
+                or any(not isinstance(transport[field], str) or not transport[field].strip()
+                       for field in ("fromStop", "toStop"))):
+            raise ValueError("A boat or zeppelin direction needs scoped maps, distinct stop nodes and a source.")
+        factions = ("Alliance", "Horde") if faction == "Neutral" else (faction,)
+        scoped_directions = {(side, start, end) for side in factions}
+        if scoped_directions & transport_directions:
+            raise ValueError("More than one boat or zeppelin matches the same directed maps and faction.")
+        transport_directions.update(scoped_directions)
     recall = pack["astralRecall"]
     if (type(recall["spell"]) is not int or recall["spell"] <= 0
             or recall["class"] not in pack["classes"] or recall["source"] not in urls):
