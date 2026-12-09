@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.32",
-  "predecessor": "forever-71346.31",
+  "revision": "forever-71346.33",
+  "predecessor": "forever-71346.32",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -378,14 +378,16 @@
   ],
   "linen": {
     "item": 2589,
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "areaSource": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346",
     "areas": [
-      {"id": "farm:linen", "zone": "Westfall", "destination": "Jangolode Mine", "targets": "Defias Trappers", "faction": "Alliance", "minimumLevel": 16,
+      {"id": "farm:linen", "zone": "Westfall", "measurementMap": 1436, "destination": "Jangolode Mine", "targets": "Defias Trappers", "faction": "Alliance", "minimumLevel": 16,
         "source": "https://efficient.games/wowf/npcs/id504"},
-      {"id": "farm:linen:loch-modan", "zone": "Loch Modan", "destination": "Stonesplinter Valley", "targets": "Stonesplinter Scouts", "faction": "Alliance", "minimumLevel": 16,
+      {"id": "farm:linen:loch-modan", "zone": "Loch Modan", "measurementMap": 1432, "destination": "Stonesplinter Valley", "targets": "Stonesplinter Scouts", "faction": "Alliance", "minimumLevel": 16,
         "source": "https://efficient.games/wowf/npcs/id1162"},
-      {"id": "farm:linen:barrens", "zone": "The Barrens", "destination": "The Merchant Coast", "targets": "Southsea Brigands", "faction": "Horde", "minimumLevel": 16,
+      {"id": "farm:linen:barrens", "zone": "The Barrens", "measurementMap": 1413, "destination": "The Merchant Coast", "targets": "Southsea Brigands", "faction": "Horde", "minimumLevel": 16,
         "source": "https://efficient.games/wowf/npcs/id3381"},
-      {"id": "farm:linen:tirisfal", "zone": "Tirisfal Glades", "destination": "Garren's Haunt", "targets": "Rot Hide Graverobbers", "faction": "Horde", "minimumLevel": 10,
+      {"id": "farm:linen:tirisfal", "zone": "Tirisfal Glades", "measurementMap": 1420, "destination": "Garren's Haunt", "targets": "Rot Hide Graverobbers", "faction": "Horde", "minimumLevel": 10,
         "source": "https://efficient.games/wowf/npcs/id1941"}
     ]
   },
@@ -427,7 +429,7 @@
     "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
     "quest cash, local wallet movement and separate measured vendor outcomes",
     "open auction seller invoice, exact commission and deposit treatment, and scoped mailbox collection guidance",
-    "four faction-scoped linen sources and measured fallback options",
+    "four faction-scoped Linen Cloth sources and scoped comparisons of repeated cloth and purse observations",
     "two native-map Felcloth sourcing options for Mooncloth and separately scoped outdoor farm measurements",
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
@@ -707,8 +709,14 @@
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Exact Forever 71346 UI map records for six capitals, the Barrens conversation, and the six boat and zeppelin zone maps",
+      "scope": "Exact Forever 71346 UI map records for six capitals, the Barrens conversation, the six boat and zeppelin zone maps and the four Linen Cloth source zones",
       "reuse": "Map identifiers and place names only. Landing coordinates are not asserted."
+    },
+    {
+      "url": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Exact English subzone names and corresponding parent areas for the four Linen Cloth measurements on Forever 71346",
+      "reuse": "Area names and applicability only. No coordinates, drop rates or routes asserted."
     },
     {
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
