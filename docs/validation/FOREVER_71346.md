@@ -24,7 +24,8 @@ generic profiles. The pack distributes interface and applicability facts.
 | Flight approaches | `C_TaxiMap.GetTaxiNodesForMap` returns node identities, faction, map-specific positions and discovery. | The two published corridors use matching native observations. The open taxi map still supplies the offered slot, reachable state and current fare. |
 | Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and `HEARTHSTONE_BOUND`. The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | Use a bind observed or deliberately located in the current session. Cached cooldown times never cross a reload. |
 | Astral Recall | `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook`, `GetShapeshiftForm`, `C_Spell.IsSpellUsable` and `GetSpellCooldown` | The Shaman must know the actual player-book spell and have readable current availability. The active bind and return reservation apply to this option. No fixed cooldown is used. |
-| Recurrence | Blizzard's Pix Xizzix weekly reset notice, native `QuestInfo.frequency` and `C_DateAndTime.GetWeeklyResetStartTime` | Only the identified Titan Relics quest gets a weekly identity when the client reports its frequency and current window. No forecast of the next variant. |
+| Recurrence | Blizzard's Pix Xizzix weekly reset notice, native `QuestInfo.frequency` and `C_DateAndTime.GetWeeklyResetStartTime` | Each verified In Demand variant uses its current quest occurrence. Group confirmation and the native reward receipt are scoped to that occurrence. |
+| Weekly dungeon stops | Current `C_GossipInfo.GetAvailableQuests`, visible quest detail, `C_QuestLog.GetQuestObjectives` and `C_Item.GetItemNameByID` | Current offer or accepted quest establishes availability. The named dungeon requires matched objective rows. The UI withholds direction when the relevant point is unavailable. |
 | Nearby chain offers | `C_GossipInfo.GetAvailableQuests`, character-scoped `C_QuestLog.IsQuestFlaggedCompleted`, and the client's log capacity | The Hyjal mail chain uses exact quest IDs. Only the currently offered step can be suggested for pickup. |
 | Attunement progression | Character quest flags, `IsOnQuest`, `GetQuestsOnMap`, `QUEST_DETAIL`, `GetQuestID`, and `C_Item.GetItemCount` | A named pickup may come from the reviewed quest record. A compass point requires a matching current-map start marker. An acceptance cue requires a current offer and confirmed log space. |
 | Trade progression | Character quest flags and reward events, `GetQuestObjectives`, `C_Reputation.GetFactionDataByID`, and `C_CurrencyInfo.GetCurrencyInfo` | Trade quest and item identities are faction-scoped. Client objective counts, current standing and current Favor are independent reads. Account-wide and restricted fields stay unknown. |
@@ -86,12 +87,26 @@ keys can move to a scoped intent with their original balance and expense history
 
 The [Hyjal mail route report](https://www.method.gg/wow-forever/get-a-free-18-slot-bag-and-running-speed-trinket-in-wow-forever-hyjal-quest-chain)
 and [quest-ID cross-reference](https://pd.zroot.it/forever/quests/93406)
-cover the level-56 chain for Alliance and Horde. The [Efficient Games observation
-of Titan Relics](https://guide.wow4ever.se/uppdrag/96088) supplies the quest identity
-and activity context under CC BY 4.0. [Blizzard's hotfix entry](https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026)
-documents weekly removal for Pix's dungeon quests and the subsequent one-time
-writ policy. WhatNow consumes current native offers, history, map points and
-reset observations before advising any action.
+cover the level-56 chain for Alliance and Horde.
+
+The dungeon planner supports Blackrock Legal Records, Ancient Elven
+Curiosities, Plague Records and Titan Relics when the client shows a current
+offer or accepted occurrence. The pack lists three boss items per variant.
+An accepted quest needs a matching weekly frequency and a readable reset
+start before the planner identifies its occurrence. The next named dungeon
+uses current item objectives, in the order recorded in the pack. Group
+confirmation belongs to that one occurrence. A ready turn-in identifies
+Booty Bay and uses the native quest waypoint when it matches that map frame.
+A receipt can complete only the occurrence in the observed current window.
+
+The written sources disagree on faction assignment for Blackrock Legal
+Records. The current character's offer and accepted quest determine
+applicability. Dungeon entrance coordinates, access and lockout status,
+reward value, drop odds and future rotation remain outside this pack.
+[Blizzard's November 13 reset entry](https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-8-2026) ·
+[Pinned Forever quest and item records](https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua) ·
+[Forever dungeon and wing references](https://wofwforever.com/en/guides/wow-forever-weekly-dungeon-quest/) ·
+[Stranglethorn Vale map frame](https://pullwise.gg/forever/zones/stranglethorn-vale)
 
 Blizzard's [Forever raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9)
 lists the two Onyxia preparation routes and requires each player to carry a
@@ -175,7 +190,7 @@ comparison keeps future recipe costs and availability explicit when unknown.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.15`, game interface 16001, data pack `forever-71346.12`.
+Package `0.1.0-alpha.16`, game interface 16001, data pack `forever-71346.13`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -184,6 +199,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
 | Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
+| Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05, WN-Q07–Q08 | Four weekly offers, log capacity, matched dungeon item counters, a scoped turn-in waypoint, unavailable and changed windows, occurrence-bound group confirmation and rewards |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |

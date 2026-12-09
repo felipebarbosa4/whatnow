@@ -256,14 +256,48 @@ local function shareableQuestStop(api, quest)
     return finished == quest.ready and read(api.GetRequiredMoney, quest.id) == 0
 end
 
-local function questSnapshot(playerMap, prefs)
+function Forever.weeklyWindow()
+    local start = read(C_DateAndTime and C_DateAndTime.GetWeeklyResetStartTime)
+    if E.integer(start) and start > 0 then return start end
+end
+
+local function weeklyFrequency()
+    local frequency = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Weekly)
+    if E.integer(frequency) then return frequency end
+end
+
+local function weeklyObjectives(api, id, targets)
+    local rows = read(api.GetQuestObjectives, id)
+    if type(rows) ~= "table" or #rows ~= #targets then return end
+    local names = {}
+    for _, target in ipairs(targets) do
+        local itemName = read(C_Item and C_Item.GetItemNameByID, target.item)
+        if type(itemName) ~= "string" or not name(itemName) or names[itemName] then return end
+        names[itemName] = target.item
+    end
+    local completion = {}
+    for index = 1, #rows do
+        local row = plain(rows[index])
+        local text = field(row, "text", "string")
+        local itemName = text and (text:match("^(.-):%s*%d+/%d+%s*$")
+            or text:match("^%d+/%d+%s+(.+)$") or text)
+        local item = itemName and names[itemName]
+        local count = field(row, "numFulfilled", "number")
+        if not item or completion[item] ~= nil or field(row, "type", "string") ~= "item"
+            or field(row, "numRequired", "number") ~= 1 or (count ~= 0 and count ~= 1)
+            or field(row, "finished", "boolean") ~= (count == 1) then return end
+        completion[item] = count == 1
+    end
+    return completion
+end
+
+local function questSnapshot(playerMap, prefs, week)
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
     local shown, total = read(api.GetNumQuestLogEntries)
     if not E.integer(shown) or not E.integer(total) then return result, "unknown" end
-    local frequency = Enum and Enum.QuestFrequency
-    local week = read(C_DateAndTime and C_DateAndTime.GetWeeklyResetStartTime)
+    local frequency = weeklyFrequency()
     local mapPOIs, questStarts = {}, {}
     local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
     if type(rows) == "table" then
@@ -290,7 +324,8 @@ local function questSnapshot(playerMap, prefs)
         if E.integer(id) and id > 0 and title and field(info, "isHeader", "boolean") == false
             and field(info, "isHidden", "boolean") == false and read(api.IsOnQuest, id) == true then
             local recurs = field(info, "frequency", "number")
-            local isWeekly = app.Quests.weeklyDungeon[id] and frequency and recurs == frequency.Weekly
+            local weekly = app.Quests.weeklyDungeon[id]
+            local window = weekly and frequency and recurs == frequency and week or nil
             local ready = read(api.ReadyForTurnIn, id)
             local entry = app.Quests.chainByID[id]
             local required = entry and entry.quest.objectiveCount
@@ -303,13 +338,14 @@ local function questSnapshot(playerMap, prefs)
                 task = field(info, "isTask", "boolean"),
                 groupSize = field(info, "suggestedGroup", "number"),
                 elite = read(api.IsEliteQuest, id),
-                weeklyWindow = isWeekly and E.integer(week) and week > 0 and week or nil,
+                weeklyWindow = window,
+                weeklyObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil,
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
             }
-            if not entry and not app.Quests.weeklyDungeon[id] then quest.shareable = shareableQuestStop(api, quest) end
+            if not entry and not weekly then quest.shareable = shareableQuestStop(api, quest) end
             result[#result + 1] = quest
         end
     end
@@ -318,15 +354,26 @@ local function questSnapshot(playerMap, prefs)
 end
 
 local function questOffers(context)
-    local offers = {}
+    local offers, weeklies = {}, {}
+    local frequency = weeklyFrequency()
+    local function capture(id, title, currentWeeklyOffer)
+        if not id or not title then return end
+        if app.Quests.chainByID[id] then
+            offers[id] = { title = title }
+        elseif app.Quests.weeklyDungeon[id] and currentWeeklyOffer and read(C_QuestLog.IsOnQuest, id) == false then
+            weeklies[id] = { title = title }
+        end
+    end
     if context.gossip then
+        local visible = GossipFrame and read(function() return GossipFrame:IsVisible() end) == true
         local rows = read(C_GossipInfo and C_GossipInfo.GetAvailableQuests)
         if type(rows) == "table" then
             for index = 1, math.min(#rows, 50) do
                 local entry = plain(rows[index])
                 local id = field(entry, "questID", "number")
                 local title = name(field(entry, "title", "string"))
-                if id and title and app.Quests.chainByID[id] then offers[id] = { title = title } end
+                local recurs = field(entry, "frequency", "number")
+                capture(id, title, visible and (recurs == nil or recurs == frequency))
             end
         end
     end
@@ -334,9 +381,9 @@ local function questOffers(context)
         and read(function() return QuestFrameDetailPanel:IsVisible() end) == true then
         local id = Forever.eventQuestID(read(GetQuestID))
         local title = name(read(GetTitleText))
-        if id and title and app.Quests.chainByID[id] then offers[id] = { title = title } end
+        capture(id, title, true)
     end
-    return offers
+    return offers, weeklies
 end
 
 local function tradeFacts(snapshot, chain)
@@ -361,7 +408,7 @@ end
 
 local function chainSnapshot(snapshot, context)
     local api = C_QuestLog
-    snapshot.offers = questOffers(context)
+    snapshot.offers, snapshot.weeklyOffers = questOffers(context)
     snapshot.completedQuests, snapshot.activeChainQuests = {}, {}
     snapshot.chainItems, snapshot.chainTitles = {}, {}
     for _, chain in ipairs(app.Pack.questChains) do
@@ -461,9 +508,13 @@ function Forever.capture(revision, prefs, context)
     local count
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
-    if E.integer(groups) and groups > 1 then snapshot.groupQuest = context.groupQuest end
+    if E.integer(groups) and groups > 1 then
+        snapshot.groupQuest = context.groupQuest
+        snapshot.groupOccurrence = context.groupOccurrence
+    end
     if read(GetLocale) == "enUS" then snapshot.zone = mapLabel(playerMap) end
-    snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts = questSnapshot(playerMap, prefs)
+    snapshot.weeklyWindow = Forever.weeklyWindow()
+    snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts = questSnapshot(playerMap, prefs, snapshot.weeklyWindow)
     if C_QuestLog then
         snapshot.questStarts = snapshot.questStarts or {}
         chainSnapshot(snapshot, context)

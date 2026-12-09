@@ -26,6 +26,7 @@ local function dispatch(command, arg, extra)
             .. " | pack=" .. app.Pack.revision
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
+            .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
             .. " | chain history=" .. (next(snapshot.completedQuests or {}) and "readable" or "unknown")
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
@@ -65,6 +66,7 @@ local function dispatch(command, arg, extra)
         elseif command == "group" and arg == "ready" and step and step.quest
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
             context.groupQuest = step.quest
+            context.groupOccurrence = step.key
             context.groupLoadout = app.Evidence.value(snapshot, "loadout")
         elseif command == "group" and arg == "solo" then
             context.groupQuest = nil
@@ -232,7 +234,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED", "PLAYER_LEVEL_UP",
             "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
             "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
-            "GOSSIP_SHOW", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
+            "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
             "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
             "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
             "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
@@ -264,7 +266,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         local id = app.Forever.eventQuestID(value)
         if id and event == "QUEST_ACCEPTED" then
             context.questDetail = false
-            app.State.accept(state, id)
+            local weekly = app.Quests.weeklyDungeon[id]
+            local week = weekly and app.Forever.weeklyWindow() or nil
+            local prior = state.accepted[id]
+            if not weekly or week or not (prior and prior.rewarded) then app.State.accept(state, id, week) end
             local entry = app.Quests.chainByID[id]
             if entry and not entry.chain.rewardItem and not entry.chain.reputation then
                 app.State.record(state, "offer:" .. id, "client")
@@ -274,7 +279,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if context.groupQuest == id then context.groupQuest = nil end
         elseif id and event == "QUEST_TURNED_IN" then
             local _, money = ...
-            app.State.rewardQuest(state, id, app.Forever.eventCash(money))
+            local weekly = app.Quests.weeklyDungeon[id]
+            local week = weekly and app.Forever.weeklyWindow() or nil
+            if not weekly or week then app.State.rewardQuest(state, id, app.Forever.eventCash(money), week) end
             if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "TAXIMAP_OPENED" then
             context.taxi = true

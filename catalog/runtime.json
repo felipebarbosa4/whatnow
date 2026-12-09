@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.12",
-  "predecessor": "forever-71346.11",
+  "revision": "forever-71346.13",
+  "predecessor": "forever-71346.12",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -139,7 +139,51 @@
       ]
     }
   ],
-  "weeklyDungeonQuests": [96088],
+  "weeklyDungeons": {
+    "giver": "Pix Xizzix",
+    "destination": "Booty Bay",
+    "handInMap": 1434,
+    "minimumLevel": 60,
+    "source": "https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua",
+    "quests": [
+      {
+        "id": 96075,
+        "source": "https://guide.wow4ever.se/uppdrag/96075",
+        "targets": [
+          {"item": 272017, "dungeon": "Upper Blackrock Spire", "boss": "General Drakkisath"},
+          {"item": 272018, "dungeon": "Lower Blackrock Spire", "boss": "Overlord Wyrmthalak"},
+          {"item": 272019, "dungeon": "Blackrock Depths", "boss": "Emperor Dagran Thaurissan"}
+        ]
+      },
+      {
+        "id": 96076,
+        "source": "https://guide.wow4ever.se/uppdrag/96076",
+        "targets": [
+          {"item": 272020, "dungeon": "Dire Maul East", "boss": "Alzzin the Wildshaper"},
+          {"item": 272022, "dungeon": "Dire Maul North", "boss": "King Gordok"},
+          {"item": 272021, "dungeon": "Dire Maul West", "boss": "Prince Tortheldrin"}
+        ]
+      },
+      {
+        "id": 96087,
+        "source": "https://guide.wow4ever.se/uppdrag/96087",
+        "targets": [
+          {"item": 272023, "dungeon": "Scholomance", "boss": "Darkmaster Gandling"},
+          {"item": 272024, "dungeon": "Stratholme Undead", "boss": "Baron Rivendare"},
+          {"item": 272025, "dungeon": "Stratholme Living", "boss": "Grand Crusader Saidan Dathrohan"}
+        ]
+      },
+      {
+        "id": 96088,
+        "source": "https://guide.wow4ever.se/uppdrag/96088",
+        "targets": [
+          {"item": 272026, "dungeon": "Sunken Temple", "boss": "Shade of Eranikus"},
+          {"item": 272027, "dungeon": "Blackmaw Hold", "boss": "Varrox Bleakhoof"},
+          {"item": 272028, "dungeon": "The Shaper's Terrace", "boss": "Nanaya"}
+        ]
+      }
+    ]
+  },
   "recipes": [
     {"id": 3275, "name": "Linen Bandage", "output": 1251, "inputs": {"2589": 1},
       "source": "https://wow-forever.gg/db/spells/3275-linen-bandage/"},
@@ -184,13 +228,14 @@
     ]
   },
   "coverage": [
-    "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation", "Alliance and Horde Onyxia preparation",
+    "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "scoped flight approaches between Stormwind and Sentinel Hill and between Orgrimmar and the Crossroads",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals, profession choices and current English trainer steps",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
+    "fixed and choice equipment rewards from current supported solo quests",
     "quest cash and local purse measurements",
     "four faction-scoped linen sources and measured fallback options",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
@@ -324,9 +369,45 @@
     },
     {
       "url": "https://guide.wow4ever.se/uppdrag/96088",
-      "reviewed": "2026-12-08",
-      "scope": "Efficient Games EG Link Forever observations for Titan Relics, quest 96088",
-      "reuse": "EG Link CC BY 4.0. Quest identifier and dungeon activity type only."
+      "reviewed": "2026-12-09",
+      "scope": "Efficient Games Forever Titan Relics quest 96088, its three items and encounters, and observed Pix Xizzix pickup and hand-in.",
+      "reuse": "EG Link CC BY 4.0. Objective identities and named encounter facts only."
+    },
+    {
+      "url": "https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Pinned Forever data for Pix Xizzix, the four In Demand quest IDs and their exact required item IDs. The Blackrock faction field disagrees with other sources and is determined by the active client.",
+      "reuse": "Quest and item identifiers only. No addon code or authored guides redistributed."
+    },
+    {
+      "url": "https://guide.wow4ever.se/uppdrag/96075",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Blackrock Legal Records quest 96075 and its three required items and encounter names.",
+      "reuse": "EG Link CC BY 4.0. Objective identities and named encounter facts only."
+    },
+    {
+      "url": "https://guide.wow4ever.se/uppdrag/96076",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Ancient Elven Curiosities quest 96076 and its three required items and encounter names.",
+      "reuse": "EG Link CC BY 4.0. Objective identities and named encounter facts only."
+    },
+    {
+      "url": "https://guide.wow4ever.se/uppdrag/96087",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Plague Records quest 96087 and its three required items and encounter names.",
+      "reuse": "EG Link CC BY 4.0. Objective identities and named encounter facts only."
+    },
+    {
+      "url": "https://wofwforever.com/en/guides/wow-forever-weekly-dungeon-quest/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Live dungeon variants and Dire Maul wing names. Drop rates, active rotation and reward values are unresolved here.",
+      "reuse": "Named dungeon and wing facts only. No guide prose or media redistributed."
+    },
+    {
+      "url": "https://pullwise.gg/forever/zones/stranglethorn-vale",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71309 Stranglethorn Vale UI map 1434. Use it only with the current native quest turn-in point for 71346.",
+      "reuse": "Map identifier only."
     },
     {
       "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026",

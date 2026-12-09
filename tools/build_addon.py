@@ -125,8 +125,24 @@ def compile_pack(interface):
                                for key in ("pickup", "objectives", "handIn", "tip") if key in quest)):
                     raise ValueError(f"Invalid or duplicate quest {quest_id} in chain {chain['id']}.")
                 seen.add(quest_id)
-    if any(type(quest) is not int or quest <= 0 or quest in seen for quest in pack["weeklyDungeonQuests"]):
-        raise ValueError("A weekly quest has an invalid or incompatible identity.")
+    weekly = pack["weeklyDungeons"]
+    if (weekly["source"] not in urls or not weekly["quests"]
+            or any(type(weekly[key]) is not int or weekly[key] < 1 for key in ("handInMap", "minimumLevel"))
+            or any(not isinstance(weekly[key], str) or not weekly[key].strip() for key in ("giver", "destination"))):
+        raise ValueError("Weekly dungeon guidance needs a sourced quest giver, destination and level scope.")
+    weekly_items = set()
+    for quest in weekly["quests"]:
+        quest_id = quest["id"]
+        if (type(quest_id) is not int or quest_id <= 0 or quest_id in seen
+                or quest["source"] not in urls or len(quest["targets"]) != 3):
+            raise ValueError("A weekly dungeon quest needs a unique sourced ID and three dungeon targets.")
+        seen.add(quest_id)
+        for target in quest["targets"]:
+            item = target["item"]
+            if (type(item) is not int or item < 1 or item in weekly_items
+                    or any(not isinstance(target[key], str) or not target[key].strip() for key in ("dungeon", "boss"))):
+                raise ValueError(f"Invalid or duplicate weekly dungeon target for quest {quest_id}.")
+            weekly_items.add(item)
     linen = pack["linen"]
     if type(linen["item"]) is not int or linen["item"] <= 0 or not linen["areas"]:
         raise ValueError("Linen sources need a scoped item identity.")
