@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.1",
-  "predecessor": null,
+  "revision": "forever-71346.2",
+  "predecessor": "forever-71346.1",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -9,12 +9,26 @@
     "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST",
     "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"
   ],
-  "coverage": ["accepted quests from the native quest log"],
+  "hearthstoneItem": 6948,
+  "questChains": [
+    {
+      "id": "hyjal-mail",
+      "minimumLevel": 56,
+      "factions": ["Alliance", "Horde"],
+      "questIDs": [93197, 93406, 93269],
+      "source": "https://www.method.gg/wow-forever/get-a-free-18-slot-bag-and-running-speed-trinket-in-wow-forever-hyjal-quest-chain"
+    }
+  ],
+  "weeklyDungeonQuests": [96088],
+  "coverage": [
+    "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation",
+    "local coordinates", "open flight-map offers", "current-session Hearthstone observations"
+  ],
   "sources": [
     {
       "url": "https://github.com/Gethe/wow-ui-source/tree/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns",
       "reviewed": "2026-12-08",
-      "scope": "Forever 1.60.1 (71346), API declarations and client UI usage",
+      "scope": "Forever 1.60.1 (71346), API declarations, taxi map and FrameXMLBase Hearthstone constant",
       "reuse": "Interface facts only. No game UI code redistributed."
     },
     {
@@ -22,6 +36,30 @@
       "reviewed": "2026-12-08",
       "scope": "Forever class and race overview, retrieved from Blizzard over HTTPS",
       "reuse": "Class identifiers only. No editorial text redistributed."
+    },
+    {
+      "url": "https://www.method.gg/wow-forever/get-a-free-18-slot-bag-and-running-speed-trinket-in-wow-forever-hyjal-quest-chain",
+      "reviewed": "2026-12-08",
+      "scope": "Forever live gameplay report, Hyjal mail steps and obtainable rewards",
+      "reuse": "Attribution and progression facts only. No guide text, routes or imagery redistributed."
+    },
+    {
+      "url": "https://pd.zroot.it/forever/quests/93406",
+      "reviewed": "2026-12-08",
+      "scope": "Quest 93406, preceding quest 93197 and follow-up 93269 on Forever",
+      "reuse": "Quest identifiers and linkage facts only."
+    },
+    {
+      "url": "https://guide.wow4ever.se/uppdrag/96088",
+      "reviewed": "2026-12-08",
+      "scope": "Efficient Games EG Link Forever observations for Titan Relics, quest 96088",
+      "reuse": "EG Link CC BY 4.0. Quest identifier and dungeon activity type only."
+    },
+    {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026",
+      "reviewed": "2026-12-08",
+      "scope": "Forever live Pix Xizzix weekly removal and December 8 writ recurrence override",
+      "reuse": "Factual paraphrases only."
     }
   ]
 }

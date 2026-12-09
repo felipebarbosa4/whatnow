@@ -6,7 +6,7 @@ local class, build, cash = "MAGE", "71346", 123
 local secret = {}
 local quests = {
     { id = 900001, title = "Synthetic first quest", map = 90001, ready = true },
-    { id = 900002, title = "Synthetic next quest", map = 90002, ready = false },
+    { id = 900002, title = "Synthetic next quest", map = 90001, ready = false },
 }
 
 local widget = {}
@@ -48,11 +48,13 @@ UnitLevel = function() return 60 end
 UnitFactionGroup = function() return "Alliance" end
 GetMoney = function() return cash end
 GetBindLocation = function() return "Synthetic inn" end
+IsInInstance = function() return false end
 issecretvalue = function(value) return value == secret end
 C_GameRules = { GetActiveGameMode = function() return 123 end }
 C_Map = {
     GetBestMapForUnit = function() return 90001 end,
-    GetPlayerMapPosition = function() return { GetXY = function() return 0.5, 0.5 end } end,
+    GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+    GetMapWorldSize = function() return 1000, 1000 end,
     GetMapInfo = function(id) return { name = "Synthetic zone " .. id } end,
     HasUserWaypoint = function() return waypoint end,
 }
@@ -72,6 +74,7 @@ C_QuestLog = {
     IsFailed = function() return false end,
     IsEliteQuest = function() return false end,
     ReadyForTurnIn = function(id) return questByID(id).ready end,
+    IsComplete = function(id) return questByID(id).ready end,
     GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
 }
 
@@ -202,3 +205,120 @@ assert(plan.current.key == "a" and plan.next == nil and plan.reservations.linen 
 assert(not app.Planner.commit(state, plan, 14))
 assert(app.Planner.commit(state, plan, 13))
 print("PASS atomic reservation selection and stale commit rejection")
+
+local Routes, Budget = app.Routes, app.Budget
+local function point(map, x, frameID)
+    return { map = map, x = x, y = 0.5, width = 1000, height = 1000, frame = frameID }
+end
+assert(Routes.direction(point(1, 0.4), point(1, 0.5)) == "E")
+assert(Routes.distance(point(1, 0.4, 1), point(1, 0.5, 2)) == nil)
+assert(Routes.distance(point(1, 0.4), point(2, 0.5)) == nil)
+local edges = {
+    { from = "here", to = "pier", available = true, mode = "walk", fare = 0, seconds = 10 },
+    { from = "pier", to = "goal", available = true, mode = "boat", fare = 0, seconds = 20 },
+    { from = "here", to = "goal", available = true, mode = "hearth", fare = 0, seconds = 5 },
+    { from = "here", to = "goal", available = nil, mode = "portal", fare = 0, seconds = 1 },
+}
+assert(Routes.find(edges, "here", "goal", {}).edges[1].mode == "hearth")
+assert(Routes.find(edges, "here", "goal", {saveHearth = true}).seconds == 30)
+assert(Routes.find(edges, "here", "goal", {saveHearth = true, seconds = 20}) == nil)
+print("PASS exact map frames and bounded travel alternatives")
+
+state = app.State.open(nil)
+state.prefs.cashReserve = 100
+fresh.facts.cash = E.observed(1100, "fixture", fresh.revision)
+local budget = Budget.open(state, {key = "goal1"}, fresh, 100)
+assert(budget.allowance == 90 and budget.spent == 0)
+assert(Budget.canReserve(budget, state.prefs, 80, 1100, 100))
+assert(not Budget.canReserve(budget, state.prefs, 80, 150, 0))
+assert(not Budget.canReserve(budget, state.prefs, 91, 1100, 0))
+budget.reservation = { id = 99, slot = 4, fare = 80, point = point(2, 0.3) }
+assert(not Budget.book(budget, 7, 1100))
+assert(Budget.book(budget, 4, 1100))
+Budget.observe(budget, true, nil, 1020, true)
+Budget.observe(budget, true, nil, 1020, true)
+assert(budget.spent == 80)
+Budget.observe(budget, false, point(3, 0.3), 1020, true)
+assert(budget.lastArrival == "different or unreadable destination" and not budget.pending)
+assert(Budget.open(state, {key = "substitution"}, fresh, 0) == budget)
+assert(not Budget.canReserve(budget, state.prefs, 15, 1000, 0))
+app.State.record(state, "goal1", "client")
+local renewed = Budget.open(state, {key = "goal2"}, fresh, 0)
+assert(renewed.spent == 0 and renewed.totalSpent == 80 and renewed.allowance == 100)
+Budget.replace(state, 45)
+assert(renewed.allowance == 45 and renewed.totalSpent == 80)
+print("PASS finite flight intent, payment idempotence and wrong arrival")
+
+local capture, Q = app.Forever.capture, app.Quests
+local week = 1700000010
+local groups = 5
+Enum = { QuestFrequency = { Weekly = 2 } }
+C_DateAndTime = { GetWeeklyResetStartTime = function() return week end }
+GetNumGroupMembers = function() return groups end
+quests = {{ id = 96088, title = "Synthetic weekly", map = 90001, ready = false }}
+local info = C_QuestLog.GetInfo
+C_QuestLog.GetInfo = function(index)
+    local record = info(index)
+    record.frequency = 2
+    return record
+end
+state = app.State.open(nil)
+fresh = capture(15, {}, {})
+local weekly = Q.candidates(state, fresh)[1]
+assert(weekly.label == "Prepare dungeon" and weekly.weekly == week and not weekly.point)
+fresh = capture(16, {}, {groupQuest = 96088})
+assert(Q.candidates(state, fresh)[1].label == "Do quest objectives")
+groups = 0
+fresh = capture(17, {}, {groupQuest = 96088})
+assert(Q.candidates(state, fresh)[1].label == "Prepare dungeon")
+app.State.rewardQuest(state, 96088)
+assert(#Q.candidates(state, fresh) == 0)
+week = week + 604800
+fresh = capture(18, {}, {})
+local repeatQuest = Q.candidates(state, fresh)[1]
+assert(repeatQuest.key ~= weekly.key and state.progress[weekly.key].client)
+print("PASS weekly occurrence reuse and group readiness")
+
+quests = {}
+local completed = {[93197] = false, [93406] = false}
+C_GossipInfo = { GetAvailableQuests = function() return {{questID = 93406, title = "Synthetic mail"}} end }
+C_QuestLog.IsAccountQuest = function() return false end
+C_QuestLog.IsQuestFlaggedCompleted = function(id) return completed[id] end
+Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 35 } }
+fresh = capture(19, {}, {gossip = true})
+assert(Q.candidates(state, fresh)[1].label == "Check quest log")
+completed[93197] = true
+fresh = capture(20, {}, {gossip = true})
+assert(Q.candidates(state, fresh)[1].label == "Accept quest")
+fresh = capture(21, {}, {gossip = false})
+assert(#Q.candidates(state, fresh) == 0)
+print("PASS authored chain gated by the current NPC offer and prerequisite history")
+
+cash, waypoint = 5000, false
+state = app.State.open(nil)
+Enum.FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 }
+Enum.UIMapType = { Zone = 3, Micro = 5 }
+GetTaxiMapID = function() return 90005 end
+TaxiNodeCost = function(slot) if slot == 4 then return 40 end end
+C_Map.GetMapInfoAtPosition = function() return {mapID = 90002, mapType = 3} end
+C_Map.GetWorldPosFromMapPos = function(_, vector) return 1, vector end
+C_Map.GetMapPosFromWorldPos = function(_, vector, map) return map, vector end
+C_TaxiMap = { GetAllTaxiNodes = function()
+    return {
+        {nodeID = 9001, name = "Origin", state = 0, slotIndex = 1},
+        {nodeID = 9002, name = "Offered stop", state = 1, slotIndex = 4,
+            position = {GetXY = function() return 0.4, 0.5 end}, isMapLayerTransition = false, useSpecialIcon = false},
+        {nodeID = 9003, name = "Locked stop", state = 2, slotIndex = 5},
+    }
+end }
+quests = {{ id = 900004, title = "Synthetic flight objective", map = 90002, ready = false }}
+fresh = capture(22, {}, {taxi = true})
+assert(fresh.taxi.nodes[3].state == "unreachable" and fresh.taxi.nodes[3].fare == nil)
+plan = app.Planner.plan(state, fresh, Q.candidates(state, fresh))
+Routes.guidance(state, plan, fresh)
+assert(plan.current.label == "Take flight" and state.flight.reservation.fare == 40)
+fresh = capture(23, {}, {})
+plan = app.Planner.plan(state, fresh, Q.candidates(state, fresh))
+Routes.guidance(state, plan, fresh)
+assert(plan.current.label == "Check route" and state.flight.reservation == nil)
+print("PASS adapter-shaped taxi offer, fare and scope loss")

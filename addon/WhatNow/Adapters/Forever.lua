@@ -26,7 +26,9 @@ local function name(value)
 end
 
 local function vector(point)
-    if type(point) == "table" then return read(plain(point.GetXY), point) end
+    if type(point) == "table" or type(point) == "userdata" then
+        return read(function() return point:GetXY() end)
+    end
 end
 
 local function mapLabel(map)
@@ -34,41 +36,157 @@ local function mapLabel(map)
     return name(field(read(C_Map and C_Map.GetMapInfo, map), "name", "string"))
 end
 
-local function questLocation(questID, api)
-    local map, x, y = read(api.GetNextWaypoint, questID)
-    local label = mapLabel(map)
-    if label then
-        return { name = label, point = E.point(map, x, y) }
+local function mapPoint(map, x, y)
+    local point = E.point(map, x, y)
+    if not point then return end
+    local width, height = read(C_Map and C_Map.GetMapWorldSize, map)
+    if E.finite(width) and E.finite(height) and width > 0 and height > 0 then
+        point.width, point.height = width, height
+        return point
     end
 end
 
-local function questSnapshot()
+local function questLocation(questID, api, mapPOIs)
+    local map, x, y = read(api.GetNextWaypoint, questID)
+    local label = mapLabel(map)
+    if label then return { name = label, point = mapPoint(map, x, y) } end
+    local poi = mapPOIs[questID]
+    label = poi and mapLabel(poi.map)
+    if label then return { name = label, point = poi } end
+end
+
+local function taxiDestination(map, position)
+    local x, y = vector(position)
+    if not E.point(map, x, y) or not C_Map then return end
+    local zone = read(C_Map.GetMapInfoAtPosition, map, x, y)
+    local zoneID = field(zone, "mapID", "number")
+    local zoneType = field(zone, "mapType", "number")
+    if not E.integer(zoneID) or zoneID == 0 or not (Enum and Enum.UIMapType)
+        or (zoneType ~= Enum.UIMapType.Zone and zoneType ~= Enum.UIMapType.Micro) then return end
+    if zoneID == map then return mapPoint(map, x, y) end
+    local continent, world = read(C_Map.GetWorldPosFromMapPos, map, position)
+    if not E.integer(continent) or not world then return end
+    local result, localPosition = read(C_Map.GetMapPosFromWorldPos, continent, world, zoneID)
+    if result == zoneID then
+        local zoneX, zoneY = vector(localPosition)
+        return mapPoint(zoneID, zoneX, zoneY)
+    end
+end
+
+local function taxiSnapshot()
+    local types = Enum and Enum.FlightPathState
+    local map = read(GetTaxiMapID)
+    if not types or not E.integer(map) or map == 0 then return end
+    local rows = read(C_TaxiMap and C_TaxiMap.GetAllTaxiNodes, map)
+    if type(rows) ~= "table" then return end
+    local nodes, origin, ambiguous = {}, nil, false
+    for index = 1, math.min(#rows, 240) do
+        local row = plain(rows[index])
+        local id = field(row, "nodeID", "number")
+        local label = name(field(row, "name", "string"))
+        local code = field(row, "state", "number")
+        if E.integer(id) and id > 0 and label then
+            local node = { id = id, name = label, state = "unknown" }
+            if code == types.Current then
+                if origin then ambiguous = true end
+                origin, node.state = id, "current"
+            elseif code == types.Unreachable then
+                node.state = "unreachable"
+            elseif code == types.Reachable then
+                node.state = "reachable"
+                local slot = field(row, "slotIndex", "number")
+                if E.integer(slot) and slot > 0 and field(row, "isMapLayerTransition", "boolean") == false
+                    and field(row, "useSpecialIcon", "boolean") == false then
+                    local fare = read(TaxiNodeCost, slot)
+                    node.fare = E.integer(fare) and fare or nil
+                    node.slot = slot
+                    node.point = taxiDestination(map, plain(row.position))
+                end
+            end
+            nodes[#nodes + 1] = node
+        end
+    end
+    return { map = map, nodes = nodes, origin = not ambiguous and origin or nil, coverage = "open flight map" }
+end
+
+local function hearthSnapshot(clock)
+    local api = C_Item
+    if not api or not E.finite(clock) then return end
+    local item = app.Pack.hearthstoneItem
+    local count = read(api.GetItemCount, item, false, false, false, false)
+    if not E.integer(count) then return end
+    if count == 0 then return { present = false } end
+    local start, duration, enabled = read(api.GetItemCooldown, item)
+    local usable = read(api.IsUsableItem, item)
+    local result = { present = true, usable = usable }
+    if E.finite(start) and start >= 0 and E.finite(duration) and duration >= 0 and enabled == true then
+        result.remaining = math.max(0, start + duration - clock)
+        result.ready = result.remaining == 0 and usable == true
+    end
+    return result
+end
+
+local function questSnapshot(playerMap)
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
     local shown, total = read(api.GetNumQuestLogEntries)
     if not E.integer(shown) or not E.integer(total) then return result, "unknown" end
+    local frequency = Enum and Enum.QuestFrequency
+    local week = read(C_DateAndTime and C_DateAndTime.GetWeeklyResetStartTime)
+    local mapPOIs = {}
+    local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
+    if type(rows) == "table" then
+        for index = 1, math.min(#rows, 300) do
+            local poi = plain(rows[index])
+            local id = field(poi, "questID", "number")
+            if E.integer(id) and field(poi, "mapID", "number") == playerMap
+                and field(poi, "inProgress", "boolean") == true
+                and field(poi, "isQuestStart", "boolean") == false then
+                mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
+            end
+        end
+    end
     for index = 1, math.min(shown, 300) do
         local info = read(api.GetInfo, index)
         local id = field(info, "questID", "number")
         local title = name(field(info, "title", "string"))
         if E.integer(id) and id > 0 and title and field(info, "isHeader", "boolean") == false
             and field(info, "isHidden", "boolean") == false and read(api.IsOnQuest, id) == true then
+            local recurs = field(info, "frequency", "number")
+            local isWeekly = app.Quests.weeklyDungeon[id] and frequency and recurs == frequency.Weekly
+            local ready = read(api.ReadyForTurnIn, id)
             result[#result + 1] = {
                 id = id,
                 title = title,
-                ready = read(api.ReadyForTurnIn, id),
+                ready = ready,
+                complete = read(api.IsComplete, id),
                 failed = read(api.IsFailed, id),
                 task = field(info, "isTask", "boolean"),
                 groupSize = field(info, "suggestedGroup", "number"),
                 elite = read(api.IsEliteQuest, id),
-                frequency = field(info, "frequency", "number"),
-                location = questLocation(id, api),
+                weeklyWindow = isWeekly and E.integer(week) and week > 0 and week or nil,
+                location = questLocation(id, api, ready == false and mapPOIs or {}),
             }
         end
     end
     local coverage = #result == total and shown <= 300 and "visible log" or "partial log"
-    return result, coverage
+    return result, coverage, total
+end
+
+local function offersFromGossip()
+    local offers = {}
+    local rows = read(C_GossipInfo and C_GossipInfo.GetAvailableQuests)
+    if type(rows) ~= "table" then return offers end
+    for index = 1, math.min(#rows, 50) do
+        local entry = plain(rows[index])
+        local id = field(entry, "questID", "number")
+        local title = name(field(entry, "title", "string"))
+        if id and title and app.Quests.chainByID[id] then
+            offers[#offers + 1] = { id = id, title = title }
+        end
+    end
+    return offers
 end
 
 function Forever.compatibility()
@@ -86,7 +204,8 @@ function Forever.compatibility()
     return false
 end
 
-function Forever.capture(revision, prefs)
+function Forever.capture(revision, prefs, context)
+    context = context or {}
     local compatible, build = Forever.compatibility()
     local snapshot = { revision = revision, compatible = compatible, build = build, facts = {}, quests = {} }
     if not compatible then return snapshot end
@@ -107,6 +226,7 @@ function Forever.capture(revision, prefs)
         unsafe = false
     end
     observe("unsafe", unsafe, "combat, life and taxi state")
+    observe("flying", taxi, "UnitOnTaxi")
 
     local _, class = read(UnitClass, "player")
     local level = read(UnitLevel, "player")
@@ -117,18 +237,54 @@ function Forever.capture(revision, prefs)
     observe("otherOwner", prefs.owner ~= "whatnow" and read(C_Map and C_Map.HasUserWaypoint) == true,
         "C_Map.HasUserWaypoint and local navigation preference")
 
+    if combat == false then
+        local cash = read(GetMoney)
+        observe("cash", E.integer(cash) and cash or nil, "GetMoney, copper")
+    end
     if unsafe ~= false then return snapshot end
-    local cash = read(GetMoney)
-    observe("cash", E.integer(cash) and cash or nil, "GetMoney, copper")
-    local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
-    if E.integer(map) and map > 0 then
-        local pos = read(C_Map.GetPlayerMapPosition, map, "player")
-        local x, y = vector(pos)
-        observe("position", E.point(map, x, y), "C_Map.GetPlayerMapPosition")
+    local playerMap
+    if read(IsInInstance) == false then
+        local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
+        if E.integer(map) and map > 0 then
+            playerMap = map
+            local pos = read(C_Map.GetPlayerMapPosition, playerMap, "player")
+            local x, y = vector(pos)
+            observe("position", mapPoint(playerMap, x, y), "C_Map.GetPlayerMapPosition")
+        end
     end
     observe("bind", name(read(GetBindLocation)), "GetBindLocation, name only")
-    snapshot.quests, snapshot.questCoverage = questSnapshot()
+    observe("hearth", hearthSnapshot(clock), "C_Item possession, usability and current-session cooldown")
+    if context.taxi then snapshot.taxi = taxiSnapshot() end
+    local count
+    local groups = read(GetNumGroupMembers)
+    observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
+    if E.integer(groups) and groups > 1 then snapshot.groupQuest = context.groupQuest end
+    snapshot.quests, snapshot.questCoverage, count = questSnapshot(playerMap)
+    if context.gossip then
+        snapshot.offers = offersFromGossip()
+        snapshot.completedQuests = {}
+        for id in pairs(app.Quests.chainByID) do
+            if read(C_QuestLog and C_QuestLog.IsAccountQuest, id) == false then
+                snapshot.completedQuests[id] = read(C_QuestLog.IsQuestFlaggedCompleted, id)
+            end
+        end
+        local limit = Constants and Constants.QuestLogConsts
+            and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
+        local room
+        if E.integer(count) and E.integer(limit) and limit > 0 then room = count < limit end
+        observe("questLogRoom", room, "Visible quest count and the client's quest log limit")
+    end
     return snapshot
+end
+
+function Forever.observeTaxiSelection(callback)
+    if type(hooksecurefunc) == "function" and type(TakeTaxiNode) == "function" then
+        return pcall(hooksecurefunc, "TakeTaxiNode", function(slot)
+            slot = plain(slot)
+            if E.integer(slot) and slot > 0 then callback(slot) end
+        end)
+    end
+    return false
 end
 
 function Forever.eventQuestID(value)

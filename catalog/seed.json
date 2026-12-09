@@ -122,17 +122,17 @@
     {
       "id": "blizzard-hotfix",
       "title": "WoW: Forever hotfixes",
-      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281",
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026",
       "publisher": "Blizzard Entertainment",
       "source_kind": "official",
       "update_policy_id": "official",
       "last_checked_on": "2026-12-08",
-      "published_on": "2026-12-07",
-      "notes": "Indexed official excerpt retrieved; direct article fetch failed. The article aggregates older dated hotfixes.",
-      "source_revision": "Article 24315281; heading December 7, 2026",
+      "published_on": null,
+      "notes": "Full article retrieved over HTTPS; the dated writ update supersedes the older guide claim.",
+      "source_revision": "Article 24315281, December 8, 2026 entry",
       "content_effective_on": null,
       "next_check_on": "2026-12-09",
-      "retrieval_method": "official search excerpt",
+      "retrieval_method": "HTTPS retrieval and review of the full Blizzard article",
       "reuse_status": "factual summary and link only"
     },
     {
@@ -488,6 +488,14 @@
       "result": "verified",
       "notes": "Source presence and stated material reviewed; does not imply in-game validation. forum thread",
       "content_hash": null
+    },
+    {
+      "id": "check-blizzard-hotfix-2026-12-08-full",
+      "source_id": "blizzard-hotfix",
+      "checked_on": "2026-12-08",
+      "result": "changed",
+      "notes": "December 8 entry replaces daily Craftsman's Writs with one-time completions. Prior extraction retained as historical evidence.",
+      "content_hash": "75c7bf9716e444e85fe6e3eafcdf1223d206c2a126053d2b75a88559cc03093f"
     }
   ],
   "facts": [
@@ -641,15 +649,38 @@
         "reset_time": null
       },
       "statement": "Each writ quest is described as daily.",
-      "status": "source_supported",
+      "status": "retired",
       "verified_on": "2026-12-08",
       "verified_build": null,
-      "review_due_on": "2026-12-15",
+      "review_due_on": null,
       "applicability_json": {
         "game_flavor": "forever",
         "client_build": null,
         "region": null
-      }
+      },
+      "valid_to": "2026-12-08"
+    },
+    {
+      "id": "writ-one-time",
+      "fact_kind": "game",
+      "subject": "craftsmans-writ",
+      "predicate": "quest_recurrence",
+      "value_json": {
+        "kind": "unique",
+        "subject": "individual_quest"
+      },
+      "statement": "The December 8 Forever hotfix made individual Craftsman's Writ quests one-time completions.",
+      "status": "source_supported",
+      "verified_on": "2026-12-08",
+      "verified_build": null,
+      "review_due_on": "2026-12-09",
+      "applicability_json": {
+        "game_flavor": "forever",
+        "client_build": null,
+        "region": null
+      },
+      "valid_to": null,
+      "valid_from": "2026-12-08"
     },
     {
       "id": "writ-tradable",
@@ -1225,6 +1256,20 @@
       "verdict": "supports",
       "summary": "Supports the narrowly stated claim; scope and current player eligibility are separate.",
       "source_check_id": "check-design"
+    },
+    {
+      "fact_id": "writ-daily",
+      "source_id": "blizzard-hotfix",
+      "verdict": "contradicts",
+      "summary": "The December 8 hotfix supersedes the earlier daily classification.",
+      "source_check_id": "check-blizzard-hotfix-2026-12-08-full"
+    },
+    {
+      "fact_id": "writ-one-time",
+      "source_id": "blizzard-hotfix",
+      "verdict": "supports",
+      "summary": "The December 8 professions changes establish one-time writ completion. Character eligibility and individual quest identifiers remain unbound.",
+      "source_check_id": "check-blizzard-hotfix-2026-12-08-full"
     }
   ],
   "entities": [
@@ -1415,6 +1460,19 @@
         "period_source": "must_be_verified"
       },
       "source_fact_id": "writ-daily"
+    },
+    {
+      "id": "one-time-writ",
+      "kind": "unique",
+      "scope": "unknown",
+      "anchor": "none",
+      "period_seconds": null,
+      "reset_region": null,
+      "reset_timezone": null,
+      "reset_spec_json": {
+        "subject_key": "individual_quest"
+      },
+      "source_fact_id": "writ-one-time"
     },
     {
       "id": "daily-boss-reward",
@@ -1882,9 +1940,9 @@
     {
       "id": "deliver-writ",
       "title": "Deliver an eligible Craftsman's Writ",
-      "summary": "Turn in only a verified quest with required items and a valid current reset period.",
+      "summary": "Turn in an individually verified writ with the required items and confirmed one-time reward eligibility.",
       "category": "profession",
-      "recurrence_id": "daily-writ",
+      "recurrence_id": "one-time-writ",
       "readiness": "needs_client_validation",
       "status": "draft",
       "min_level": null,
@@ -3041,8 +3099,8 @@
     {
       "id": "deliver-writ--reset",
       "activity_id": "deliver-writ",
-      "requirement_kind": "reset",
-      "label": "This quest has not been completed in the confirmed period",
+      "requirement_kind": "quest",
+      "label": "This individual writ's one-time reward is available",
       "condition_json": {
         "field": "writ.reward_available",
         "op": "eq",
@@ -5121,7 +5179,7 @@
     },
     {
       "activity_id": "review-writ",
-      "fact_id": "writ-daily",
+      "fact_id": "writ-one-time",
       "role": "recurrence"
     },
     {
@@ -5136,7 +5194,7 @@
     },
     {
       "activity_id": "deliver-writ",
-      "fact_id": "writ-daily",
+      "fact_id": "writ-one-time",
       "role": "recurrence"
     },
     {
@@ -6276,7 +6334,7 @@
       "entity_id": "deliver-writ",
       "field": "summary",
       "locale": "enUS",
-      "text": "Turn in only a verified quest with required items and a valid current reset period."
+      "text": "Turn in an individually verified writ with the required items and confirmed one-time reward eligibility."
     },
     {
       "entity_type": "activity",
