@@ -4166,6 +4166,82 @@ do
     UnitLevel, UnitFactionGroup, class = initialLevel, initialFaction, initialClass
 end
 
+do
+    local getLevel, getInstance, isInside = UnitLevel, GetInstanceInfo, IsInInstance
+    local getItemCount, getSlot, getLink = C_Item.GetItemCount, GetInventorySlotInfo, GetInventoryItemLink
+    local level, instance, difficulty, stock = 48, nil, 1, 0
+    local worn
+    local item, encounter = 17713, 429
+    UnitLevel = function() return level end
+    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+    GetInstanceInfo = function() return "Synthetic dungeon", "party", difficulty, "", 5, 0, false, instance end
+    C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+        assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+        if id == item then return stock end
+        return 0
+    end
+    GetInventorySlotInfo = function(slot)
+        if slot == "Finger0Slot" then return 11 end
+        if slot == "Finger1Slot" then return 12 end
+        return 0
+    end
+    GetInventoryItemLink = function(_, index) if index == 12 then return worn end end
+    WhatNowCharacter, quests = nil, {}
+    event = boot()
+    SlashCmdList.WHATNOW("seek 17713")
+    local key = WhatNowCharacter.gearLoot.key
+    assert(hud() == "Gain levels" and not detailsShown())
+    level = 49
+    event("PLAYER_LEVEL_UP")
+    assert(hud() == "Prepare dungeon")
+    instance = 329
+    event("ZONE_CHANGED_NEW_AREA")
+    event("ENCOUNTER_END", encounter, "Synthetic encounter", difficulty, 5, 1)
+    assert(hud() == "Prepare dungeon" and not WhatNowCharacter.gearLoot.encounterSeen)
+    instance = 349
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find dungeon boss")
+    event("ENCOUNTER_END", encounter + 1, "Synthetic wrong encounter", difficulty, 5, 1)
+    event("ENCOUNTER_END", encounter, "Synthetic wrong difficulty", difficulty + 1, 5, 1)
+    event("ENCOUNTER_END", encounter, "Synthetic failed attempt", difficulty, 5, 0)
+    assert(hud() == "Find dungeon boss" and not WhatNowCharacter.gearLoot.encounterSeen)
+    event("ENCOUNTER_END", encounter, "Synthetic success", difficulty, 5, 1)
+    event("ENCOUNTER_END", encounter, "Synthetic duplicate", difficulty, 5, 1)
+    assert(hud() == "Check loot" and WhatNowCharacter.gearLoot.encounterSeen and not WhatNowCharacter.progress[key])
+    assert(WhatNowCharacter.flight.intent == key and WhatNowCharacter.flight.spent == 0)
+    print("PASS dungeon gear preparation, exact encounter, and an observed kill without the item")
+
+    stock = secret
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag stock" and not WhatNowCharacter.progress[key])
+    stock, instance = 0, nil
+    event("PLAYER_LEAVING_WORLD")
+    event = boot()
+    assert(hud() == "Prepare dungeon" and WhatNowCharacter.gearLoot.key == key
+        and WhatNowCharacter.gearLoot.encounterSeen and not WhatNowCharacter.progress[key])
+    instance, difficulty = 349, 2
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check encounter")
+    event("ENCOUNTER_START", encounter, "Synthetic new visit", difficulty, 5)
+    assert(hud() == "Find dungeon boss")
+    stock = 1
+    event("BAG_UPDATE_DELAYED")
+    local receipt = WhatNowCharacter.progress[key]
+    assert(receipt.client and WhatNowCharacter.flight.totalSpent == 0)
+    event("ENCOUNTER_END", encounter, "Synthetic late encounter", difficulty, 5, 1)
+    assert(WhatNowCharacter.progress[key] == receipt)
+    stock, worn = secret, "|Hitem:17713:0|h[Synthetic worn ring]|h"
+    SlashCmdList.WHATNOW("seek 17713")
+    local wornKey = WhatNowCharacter.gearLoot.key
+    assert(wornKey ~= key and WhatNowCharacter.progress[wornKey].client)
+    SlashCmdList.WHATNOW("seek clear")
+    assert(not WhatNowCharacter.gearLoot and WhatNowCharacter.progress[key].client)
+    print("PASS dungeon goal resumes after reload and ends only on observed ownership")
+
+    UnitLevel, GetInstanceInfo, IsInInstance = getLevel, getInstance, isInside
+    C_Item.GetItemCount, GetInventorySlotInfo, GetInventoryItemLink = getItemCount, getSlot, getLink
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])
@@ -4180,6 +4256,7 @@ if arg[2] then
     upgraded.tradeFollowUp = { id = 900901, build = 71346 }
     upgraded.felclothSamples = {{map = 1447, seconds = 20, purseDelta = 10, felclothDelta = 1,
         site = "farm:felcloth:legashi", mode = 123, faction = "Horde", build = 71346}}
+    upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
     upgraded.flight = {
         intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
@@ -4192,6 +4269,7 @@ if arg[2] then
     assert(restored.prefs.materialBudget == 80)
     assert(restored.tradeFollowUp.id == 900901 and restored.tradeFollowUp.build == 71346)
     assert(restored.felclothSamples[1].felclothDelta == 1 and restored.felclothSamples[1].purseDelta == 10)
+    assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)
@@ -4200,5 +4278,6 @@ if arg[2] then
     assert(WhatNowCharacter.flight.pending.fare == 15 and WhatNowCharacter.flight.totalSpent == 32)
     assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
     assert(WhatNowCharacter.felclothSamples[1].site == "farm:felcloth:legashi")
+    assert(WhatNowCharacter.gearLoot.key == "loot:1" and not WhatNowCharacter.progress["loot:1"])
     print("PASS upgrade and rollback with both packaged runtimes")
 end

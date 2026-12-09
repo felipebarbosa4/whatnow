@@ -210,8 +210,74 @@ local function dropBag(bag, observation, smallest)
     return step
 end
 
+function Gear.lootGoal(state)
+    local goal = state.gearLoot
+    if state.prefs.goal == "gear" and type(goal) == "table" and goal.item == app.Pack.dungeonGear.item
+        and type(goal.key) == "string" and goal.key:match("^loot:%d+$") then
+        local record = state.progress[goal.key]
+        if not (record and record.client) then return goal end
+    end
+end
+
+function Gear.chooseLoot(state, option)
+    if option == "clear" then
+        state.gearLoot = nil
+        return true
+    end
+    local item = app.Pack.dungeonGear.item
+    if tonumber(option) ~= item then return false end
+    state.prefs.goal = "gear"
+    if not Gear.lootGoal(state) then
+        state.serial = state.serial + 1
+        state.gearLoot = { item = item, key = "loot:" .. state.serial }
+    end
+    return true
+end
+
+local function dungeonLoot(state, snapshot, wanted)
+    local profile, observed = app.Pack.dungeonGear, snapshot.gearLoot
+    if observed and observed.owned then
+        app.State.record(state, wanted.key, "client")
+        return
+    end
+    local step = {
+        key = wanted.key, title = profile.name, goal = "gear", priority = 9, flightIntent = wanted.key,
+        label = "Prepare dungeon", destination = profile.instance,
+        reason = profile.boss .. " can drop the " .. profile.name
+            .. ". Review the route and loot with your group. Drop chance and run time are unknown.",
+        evidence = "Forever encounter and current character observations",
+    }
+    local level = E.value(snapshot, "level")
+    if not E.integer(level) then
+        step.label = "Check level"
+    elseif level < profile.minimumLevel then
+        step.label = "Gain levels"
+        step.reason = "The " .. profile.name .. " requires level " .. profile.minimumLevel .. "."
+    elseif not (observed and observed.stockReadable) then
+        step.label = "Check bag stock"
+        step.reason = "Check your carried and equipped items for the " .. profile.name .. "."
+    elseif observed.instance then
+        step.destination = profile.boss
+        if observed.encounter and observed.encounter.defeated then
+            step.label = "Check loot"
+            step.reason = profile.boss .. " was defeated. Check the loot. The goal stays open until you have the ring."
+        elseif wanted.encounterSeen and not observed.encounter then
+            step.label = "Check encounter"
+            step.reason = "An earlier defeat is recorded. Check the encounter and loot for this visit."
+        else
+            step.label = "Find dungeon boss"
+        end
+    elseif wanted.encounterSeen then
+        step.reason = step.reason .. " A previous defeat is recorded. The ring remains a separate goal."
+    end
+    return step
+end
+
 function Gear.candidates(state, snapshot, candidates)
     if state.prefs.goal ~= "gear" then return end
+    local wanted = Gear.lootGoal(state)
+    local loot = wanted and dungeonLoot(state, snapshot, wanted)
+    if loot then candidates[#candidates + 1] = loot end
     if state.prefs.compareItem then candidates[#candidates + 1] = comparison(state, snapshot) end
     if not E.integer(snapshot.smallestBag) then return end
     local cash = E.value(snapshot, "cash")

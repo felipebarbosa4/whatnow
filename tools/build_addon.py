@@ -288,6 +288,13 @@ def compile_pack(interface):
                 or not 1 <= len(choice["name"].split()) <= 2
                 or not re.fullmatch(r"[A-Za-z ]+", choice["name"])):
             raise ValueError(f"Invalid profession choice {key}.")
+    dungeon_gear = pack["dungeonGear"]
+    if (any(dungeon_gear[key] not in urls for key in ("source", "mapSource", "encounterSource"))
+            or any(type(dungeon_gear[key]) is not int or dungeon_gear[key] < 1
+                   for key in ("item", "minimumLevel", "map", "encounter"))
+            or any(not isinstance(dungeon_gear[key], str) or not dungeon_gear[key].strip()
+                   for key in ("name", "instance", "boss"))):
+        raise ValueError("Dungeon gear needs sourced item, instance and encounter identities.")
     for bag in pack["bagOptions"]:
         if (bag["source"] not in urls or not 0 < bag["slots"] <= 100
                 or ("quest" in bag and bag["quest"] not in seen)

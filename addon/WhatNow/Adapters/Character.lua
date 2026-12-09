@@ -538,6 +538,36 @@ local function savedSetItems()
     return result
 end
 
+local function lootDifficulty(profile)
+    local inside, kind = read(IsInInstance)
+    if inside ~= true or kind ~= "party" then return end
+    local _, instanceKind, difficulty, _, _, _, _, map = read(GetInstanceInfo)
+    if instanceKind == "party" and map == profile.map and E.integer(difficulty) and difficulty > 0 then return difficulty end
+end
+
+local function equippedRing(item)
+    for _, slot in ipairs(pairedSlots.INVTYPE_FINGER) do
+        local index = read(GetInventorySlotInfo, slot.key)
+        if E.integer(index) and index > 0 then
+            local _, id = app.Gear.itemReference(read(GetInventoryItemLink, "player", index))
+            if id == item then return true end
+        end
+    end
+end
+
+function Character.observeGearEncounter(state, context, event, id, difficulty, success)
+    local wanted, profile = app.Gear.lootGoal(state), app.Pack.dungeonGear
+    if not wanted or F.plain(id) ~= profile.encounter then return false end
+    local current = lootDifficulty(profile)
+    if not current or F.plain(difficulty) ~= current then return false end
+    success = F.plain(success)
+    if event == "ENCOUNTER_START" or success == 0 or success == 1 then
+        context.lootEncounter = { key = wanted.key, difficulty = current, defeated = success == 1 }
+        if success == 1 then wanted.encounterSeen = true end
+    end
+    return true
+end
+
 function Character.capture(snapshot, state, context)
     if E.value(snapshot, "unsafe") ~= false then return end
     local prefs = state.prefs
@@ -564,6 +594,20 @@ function Character.capture(snapshot, state, context)
     if snapshot.linenMarket then snapshot.materialRecipes = context.materialRecipes end
     if context.merchant and prefs.goal == "gear" then snapshot.vendor = merchantBags() end
     if prefs.goal == "gear" then captureBagAcquisitions(snapshot) end
+    local loot = app.Gear.lootGoal(state)
+    if loot then
+        local profile = app.Pack.dungeonGear
+        local count = bagCount(profile.item)
+        local instance, encounter = lootDifficulty(profile), context.lootEncounter
+        if encounter and encounter.difficulty ~= instance then
+            context.lootEncounter, encounter = nil, nil
+        end
+        local current = encounter and encounter.key == loot.key and encounter
+        snapshot.gearLoot = {
+            owned = (E.integer(count) and count > 0) or equippedRing(profile.item),
+            stockReadable = E.integer(count), instance = instance, encounter = current,
+        }
+    end
     if prefs.compareItem and prefs.goal == "gear" then
         snapshot.gearComparison = carriedComparison(prefs.compareItem, prefs.compareRef, snapshot)
     elseif not prefs.goal or prefs.goal == "gear" then

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.28",
-  "predecessor": "forever-71346.27",
+  "revision": "forever-71346.29",
+  "predecessor": "forever-71346.28",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -321,6 +321,13 @@
       "Crossbow": 226, "Wand": 228, "Polearm": 229},
     "source": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua"
   },
+  "dungeonGear": {
+    "item": 17713, "name": "Blackstone Ring", "minimumLevel": 49,
+    "instance": "Maraudon", "map": 349, "boss": "Princess Theradras", "encounter": 429,
+    "source": "https://foreverdb.net/item/17713-blackstone-ring",
+    "mapSource": "https://zephras.com/forever/enUS/dungeon/349/",
+    "encounterSource": "https://wow-forever.gg/dungeons/maraudon/princess-theradras/"
+  },
   "bagOptions": [
     {"item": 260307, "slots": 18, "quest": 93269, "name": "Hyjal Postal Satchel",
       "source": "https://www.foreverwiki.net/w/Hyjal_Postal_Satchel/"},
@@ -378,6 +385,7 @@
     "fixed and choice equipment rewards from current supported solo quests",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
+    "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
     "quest cash, local wallet movement and separate measured vendor outcomes",
     "open auction seller invoice, exact commission and deposit treatment, and scoped mailbox collection guidance",
     "four faction-scoped linen sources and measured fallback options",
@@ -387,6 +395,30 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://foreverdb.net/item/17713-blackstone-ring",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Blackstone Ring item 17713, level requirement and recorded Princess Theradras source",
+      "reuse": "Item identity, use level and reported source only. No drop rates, market values or art redistributed."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/dungeon/349/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Maraudon instance map 349 and the Princess Theradras encounter",
+      "reuse": "Native map identity and boss name only. No loot data, route or imagery redistributed."
+    },
+    {
+      "url": "https://wow-forever.gg/dungeons/maraudon/princess-theradras/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Maraudon encounter record 429 for Princess Theradras",
+      "reuse": "Encounter identifier only. No combat tactics or drop rates redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L40",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 native encounter identity, difficulty and success event payload",
+      "reuse": "Interface facts only. No encounter samples or game code redistributed."
+    },
     {
       "url": "https://zephras.com/forever/enUS/spell/18960/",
       "reviewed": "2026-12-09",

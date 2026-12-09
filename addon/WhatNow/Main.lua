@@ -170,6 +170,12 @@ local function dispatch(command, arg, extra)
             else
                 line("Use /whatnow compare followed by an item ID or a carried item link.")
             end
+        elseif command == "seek" then
+            if app.Gear.chooseLoot(state, arg) then
+                if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Use /whatnow seek 17713 for Blackstone Ring, or seek clear.")
+            end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
         elseif command == "craft" then
@@ -339,6 +345,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
             "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
             "UPDATE_INSTANCE_INFO",
+            "ENCOUNTER_START", "ENCOUNTER_END",
             "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
             "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
             "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
@@ -416,6 +423,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "UPDATE_INSTANCE_INFO" then
             if not inWorld or not app.Raids.target(state) then return end
             app.RaidInfo.observe(context)
+        elseif event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then
+            local _, difficulty, _, success = ...
+            if not inWorld or not app.Character.observeGearEncounter(state, context, event, value, difficulty, success) then return end
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true
             context.questDetail = false

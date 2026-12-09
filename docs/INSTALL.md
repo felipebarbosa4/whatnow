@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.36.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.37.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -73,6 +73,11 @@ when they are marked with `/whatnow keep` or used by a readable saved equipment
 set. Check which copy the set uses. Use `/whatnow compare clear` to clear an
 explicit carried-item comparison.
 
+Use `/whatnow seek 17713` to track Blackstone Ring from Princess Theradras
+in Maraudon. WhatNow tracks the observed encounter separately from owning
+the ring. The goal stays available after a run with no ring. A carried or
+equipped copy completes it. Use `/whatnow seek clear` to clear the request.
+
 In Gear focus, targeting Foe Reaper 4000 in Westfall can show a possible
 Large Rucksack upgrade. Check the details for the possible drop. An available
 quest, craft or affordable vendor option takes priority. The cue updates when
@@ -144,6 +149,7 @@ available to spend still comes from the current purse.
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
 | `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or compare an item in your bags. Use an item ID for a single readable variant, or shift-click its link. A two-handed comparison shows the effect of replacing both current hands. |
+| `/whatnow seek 17713\|clear` | Track the Blackstone Ring from Maraudon or clear the pending request. |
 | `/whatnow profession tailoring\|firstaid\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
 | `/whatnow trainingbudget copper\|auto` | Set a per-step training cap. Open the relevant trainer for a current quoted cost. `auto` returns to price review. |
 | `/whatnow materialbudget copper\|auto` | Set a per-purchase material cap in copper. `auto` uses review-only guidance. |
@@ -156,7 +162,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.36.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.37.zip
 python3 tests/run_addon.py
 ```
 
