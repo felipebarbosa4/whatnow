@@ -8,6 +8,26 @@ local function within(value, low, high)
     return app.Evidence.integer(value) and value >= low and value <= high
 end
 local refresh, schedule
+local returnCheck
+
+local function watchHearthstone(at)
+    if returnCheck then
+        if returnCheck.at == at then return end
+        returnCheck.timer:Cancel()
+        returnCheck = nil
+    end
+    if not at or not C_Timer or type(C_Timer.NewTimer) ~= "function" then return end
+    local now = app.Forever.read(GetTime)
+    if not app.Evidence.finite(now) then return end
+    local pending = { at = at }
+    pending.timer = C_Timer.NewTimer(math.max(0.05, at - now), function()
+        if returnCheck == pending then
+            returnCheck = nil
+            schedule()
+        end
+    end)
+    returnCheck = pending
+end
 
 local function line(message)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WhatNow: " .. message) end
@@ -218,6 +238,7 @@ refresh = function()
         app.Forever.captureFlightApproach(snapshot, plan.current.point)
     end
     app.Routes.guidance(state, plan, snapshot, home)
+    watchHearthstone(plan.hearthRecheckAt)
     view.render(plan, state)
 end
 
@@ -297,6 +318,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_LEAVING_WORLD" then
         inWorld = false
         scheduled = false
+        watchHearthstone(nil)
         context.auction, context.mail = nil, nil
         context = {}
     elseif state then

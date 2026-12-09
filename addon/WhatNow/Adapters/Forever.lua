@@ -217,8 +217,12 @@ local function hearthSnapshot(clock)
     local usable = read(api.IsUsableItem, item)
     local result = { present = true, usable = usable }
     if E.finite(start) and start >= 0 and E.finite(duration) and duration >= 0 and enabled == true then
-        result.remaining = math.max(0, start + duration - clock)
-        result.ready = result.remaining == 0 and usable == true
+        local ends = start + duration
+        if E.finite(ends) then
+            result.remaining = math.max(0, ends - clock)
+            result.ready = result.remaining == 0 and usable == true
+            if result.remaining > 0 then result.recheckAt = ends end
+        end
     end
     return result
 end
