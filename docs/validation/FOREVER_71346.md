@@ -31,6 +31,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Bank, reagent bank and account bank are excluded. |
 | Profession choice and training | Camelot's Professions Book identifies the primary and First Aid slots. `GetTrainerServiceStepIndex`, service info, skill line, price and trainer events are read while the trainer is open. | Tailoring and First Aid choices match English trainer records. Unknown slots, mismatched or unavailable offers, unknown cash and missing spending capacity keep the step at review. |
 | Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, `GetContainerItemID`, `GetContainerItemLink`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag acquisition uses ordinary capacity. Equipment comparisons use the exact carried item link, current use requirements, and independent worn slot reads. Paired rings and trinkets keep both comparisons separate. |
+| Quest equipment | The quest log's fixed and choice rows, `C_QuestLog.ShouldShowQuestRewards` and `C_TooltipInfo.GetQuestLogItem` | The quest ID scopes the native read. A readable item tooltip and link must agree with the row's item ID before the same equipment checks apply. |
 | Weapon layouts | Camelot's Paper Doll reads `GetItemInfoInstant` and the associated `C_SkillInfo.GetSkillLineInfoByID`. Slot checks use `GetInventoryItemLink`, `C_Item.DoesItemExist`, `CanDualWield` and `C_PaperDollInfo.IsRangedSlotShown`. | The comparison uses observed proficiency and readable worn slots. It checks the retained hand for one-handed combinations and observed one-item category conflicts. |
 | Gold | `GetQuestLogRewardMoney` in the authored QuestUtils consumer, `QUEST_TURNED_IN` cash and guarded purse reads | Expected quest rewards, observed quest cash, purse change, and unsold value are separate. Market prices are outside the bundled scope. |
 | Restricted context | `issecretvalue` in `FrameScriptDocumentation.lua`, `InCombatLockdown`, `UnitIsDeadOrGhost`, `UnitOnTaxi` | Unreadable values remain unknown. Combat, death, taxi and loading suspend ordinary recommendations. |
@@ -136,6 +137,20 @@ the same one-item category. Item effects, role-specific performance and
 limits involving other slots remain outside this scope.
 [Camelot Paper Doll](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua) · [Item interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
 
+Auto and Gear focus can favor an accepted quest with a readable equipment
+reward. The slice requires a native destination, solo monster objectives and
+a confirmed zero quest-money requirement. The reward must meet the current
+level and slot checks and show a positive primary-stat difference with no
+observed primary-stat loss in that comparison. Unreadable statistics, effects,
+set bonuses and performance remain unmodeled. Optional details distinguish a
+fixed reward from a choice. The usual reward event records the quest turn-in.
+The player chooses the reward and any equipment changes. The diagnostic reports
+whether a quest equipment comparison was observed and omits quest and item
+identities.
+[Quest reward lookups](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua#L922) ·
+[Quest tooltip API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua#L751) ·
+[Item tooltip data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua#L7)
+
 Both faction Shipping Label quests and both versions of You're Hired! are
 covered. The Alliance Special Deliveries quest uses observed writ counts and
 current turn-in readiness, including when the client credits earlier work.
@@ -160,7 +175,7 @@ comparison keeps future recipe costs and availability explicit when unknown.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.14`, game interface 16001, data pack `forever-71346.12`.
+Package `0.1.0-alpha.15`, game interface 16001, data pack `forever-71346.12`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -179,6 +194,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
+| Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |

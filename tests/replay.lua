@@ -1529,6 +1529,101 @@ do
     summary = assert(detailsWith("one-item limit"))
     assert(summary:find("First ring\nCheck", 1, true) and summary:find("Second ring\nStrength +7", 1, true))
     print("PASS one-hand compatibility, ranged visibility and a known paired item-limit conflict")
+
+    local ordinary = { id = 900121, title = "Synthetic ordinary quest", map = 90001, x = 0.4 }
+    local reward = { id = 900122, title = "Synthetic equipment quest", map = 90001, x = 0.4 }
+    local rawWeapon = assert(app.Gear.itemReference(twoHand))
+    itemData[rawWeapon] = itemData[twoHand]
+    local weaponID, ringID = id(twoHand), id(ring)
+    local fixedLink, tooltipID, choiceUsable = rawWeapon, weaponID, true
+    local showRewards = true
+    C_Map.GetBestMapForUnit = function() return 90001 end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end
+    C_Item.IsEquippableItem = function(item) return itemData[item] ~= nil end
+    C_Item.IsUsableItem = function(item) return itemData[item] ~= nil end
+    C_QuestLog.ShouldShowQuestRewards = function(questID) return questID == reward.id and showRewards end
+    GetNumQuestLogRewards = function(questID) return questID == reward.id and 1 or 0 end
+    GetNumQuestLogChoices = GetNumQuestLogRewards
+    GetQuestLogRewardInfo = function(index, questID)
+        assert(index == 1 and questID == reward.id)
+        return "Synthetic fixed reward", nil, 1, 2, true, weaponID
+    end
+    GetQuestLogChoiceInfo = function(index, questID)
+        assert(index == 1 and questID == reward.id)
+        return "Synthetic choice", nil, 1, 2, choiceUsable, ringID
+    end
+    Enum.TooltipDataType = { Item = 0, Currency = 5 }
+    C_TooltipInfo = { GetQuestLogItem = function(kind, index, questID, allowCollectionText)
+        assert(index == 1 and questID == reward.id and allowCollectionText == false)
+        if kind == "reward" then return { type = 0, id = tooltipID, hyperlink = fixedLink } end
+        if kind == "choice" then return { type = 0, id = ringID, hyperlink = ring } end
+    end }
+    quests, WhatNowCharacter = {ordinary, reward}, nil
+    event = boot()
+    local rewardKey = WhatNowCharacter.accepted[reward.id].key
+    assert(WhatNowCharacter.current == rewardKey and hud() == "Earn quest gear" and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailsWith("Fixed reward  Synthetic axe\nBoth hands  Strength +5"))
+    assert(detailsWith("Reward choice  Synthetic limited ring\nSecond ring  Strength +7"))
+    SlashCmdList.WHATNOW("diagnose")
+    assert(messages[#messages]:find("quest equipment=observed", 1, true))
+    assert(not messages[#messages]:find(tostring(reward.id), 1, true) and not messages[#messages]:find("Synthetic axe", 1, true))
+
+    ranks[172] = secret
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Seek quest gear" and not detailsWith("Fixed reward"))
+    hiddenSlot = 11
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Do quest objectives" and not detailsWith("Reward choice"))
+    hiddenSlot = nil
+    ranks[172], tooltipID = 225, ringID
+    event("QUEST_ITEM_UPDATE")
+    assert(hud() == "Seek quest gear" and not detailsWith("Fixed reward"))
+    tooltipID, fixedLink = weaponID, ring
+    event("QUEST_ITEM_UPDATE")
+    assert(hud() == "Seek quest gear" and not detailsWith("Fixed reward"))
+    fixedLink, choiceUsable = secret, false
+    event("QUEST_ITEM_UPDATE")
+    assert(hud() == "Do quest objectives" and not detailsWith("Reward choice"))
+    fixedLink = rawWeapon
+    worn[17] = nil
+    unknownExistence = true
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    worn[17], unknownExistence = off, false
+    itemData[main][5][intellect] = 3
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    itemData[main][5][intellect] = nil
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Earn quest gear")
+    print("PASS quest reward identity, fixed and choice scope, compatibility and observed slot gains")
+
+    reward.fee = secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    reward.fee, reward.kind = 0, "item"
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    reward.kind, showRewards = nil, secret
+    event("QUEST_ITEM_UPDATE")
+    assert(hud() == "Do quest objectives" and not detailsWith("Fixed reward"))
+    showRewards = true
+    SlashCmdList.WHATNOW("goal gear")
+    assert(hud() == "Earn quest gear")
+    selectItem(ring)
+    assert(hud() == "Compare equipment")
+    SlashCmdList.WHATNOW("compare clear")
+    assert(hud() == "Earn quest gear")
+    event("PLAYER_STOPPED_MOVING")
+    assert(WhatNowCharacter.current == rewardKey and not WhatNowCharacter.progress[rewardKey])
+    reward.complete, reward.ready = true, true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == rewardKey and not WhatNowCharacter.progress[rewardKey])
+    quests = {ordinary}
+    event("QUEST_TURNED_IN", reward.id)
+    assert(WhatNowCharacter.progress[rewardKey].client and hud() == "Do quest objectives")
+    print("PASS quest gear safety gates, explicit comparison and reward-event progression")
 end
 
 if arg[2] then
