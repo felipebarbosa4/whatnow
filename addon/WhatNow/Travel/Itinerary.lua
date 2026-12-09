@@ -36,16 +36,19 @@ local function option(first, middle, last, wait, limits)
     local fare = first.fare + middle.fare + last.fare
     if not app.Budget.canReserve(limits.budget, limits.prefs, fare, limits.cash, limits.protected) then return end
     local low, high = first.minimum + middle.minimum, first.maximum + middle.maximum
+    local fixed = high
     local expectedReady
     if wait then
         local travel = wait.afterFirst and middle.minimum or low
         expectedReady = wait.maximum <= travel
         low = math.max(low, wait.minimum + (wait.afterFirst and first.minimum or 0))
         high = math.max(high, wait.maximum + (wait.afterFirst and first.maximum or 0))
+        if wait.afterFirst then fixed = high end
     end
     low, high = low + last.minimum, high + last.maximum
     if limits.cap and (high > limits.cap or not (first.covered and middle.covered and last.covered)) then return end
-    return { first = first.mode, last = last.mode, minimum = low, maximum = high, fare = fare, ready = expectedReady }
+    return { first = first.mode, last = last.mode, minimum = low, maximum = high, fare = fare,
+        fixedSeconds = fixed + last.maximum, ready = expectedReady }
 end
 
 local function shorter(first, second)
@@ -121,5 +124,6 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
         or "\nThe forecast ends with a flight.")
         .. " Later offers and readiness get a fresh check. Hand-ins and unmeasured local travel can add time."
     if choice.ready then plan.finishNote = plan.finishNote .. " Hearthstone is expected to be ready at the last hand-in." end
+    plan.itinerarySeconds = choice.fixedSeconds
     return choice.first
 end

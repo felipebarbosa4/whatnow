@@ -334,6 +334,7 @@ local function candidate(quest, occurrence, snapshot, state)
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         dungeonQuest = weeklyQuest ~= nil or authored.group == "dungeon",
+        sessionWork = group and (phase == "prepare" or phase == "objectives") and (dungeon and "dungeon" or "group") or nil,
         shareable = quest.shareable and not conflict,
         soloQuest = solo and questAction,
         questCheck = not conflict and (ordinaryCheck or groupCheck),
@@ -559,6 +560,9 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
         if marker then step.point, step.priority, step.flightIntent = marker.point, 2, chainIntent(chain) end
     end
     if quest.tip then step.reason = step.reason .. " " .. quest.tip end
+    if (quest.group == "escort" and offer) or (quest.group == "dungeon" and step.point) then
+        step.sessionWork = "dungeon"
+    end
     return attunementTarget(step, chain)
 end
 
@@ -728,6 +732,8 @@ local function keyCandidate(entrance, snapshot)
         key = "dungeon-key:" .. route.id, goal = "unlocks", title = entrance.name, priority = 9,
         item = entrance.item, itemName = entrance.name, attunement = route.id,
         unlockDestination = accessDestinations[entrance.item],
+        sessionWork = observed.count == 0 and E.integer(level) and level >= route.recommendedLevel
+            and (faction == "Alliance" or faction == "Horde") and observed.targetDead ~= true and "dungeon" or nil,
         label = label, destination = destination, reason = reason,
         evidence = "Forever key source and current character observations",
     }
@@ -989,7 +995,11 @@ function Quests.candidates(state, snapshot)
             if quest.ordinaryFrequency and step.quest == quest.id and state.pinned == pickupKey(quest.id) then
                 state.pinned = step.key
             end
-            step.questRecheckAt = observed and observed.recheckAt
+            local period = observed or quest.weeklyDeadline
+            step.questRecheckAt = period and period.recheckAt
+            if period and (observed or period.boundary == quest.weeklyWindow) then
+                step.resetKind, step.resetIn = period.kind, period.resetIn
+            end
             candidates[#candidates + 1] = step
             visible[quest.id] = step
         end

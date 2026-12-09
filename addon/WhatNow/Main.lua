@@ -171,6 +171,8 @@ local function dispatch(command, arg, extra)
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
             .. " | quest offer=" .. (snapshot.ordinaryOffers and next(snapshot.ordinaryOffers) and "observed" or "unknown")
             .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
+            .. (state and state.prefs.sessionSeconds and (" | play window="
+                .. (app.State.sessionRemaining(state, snapshot.serverTime) and "readable" or "unknown")) or "")
             .. " | chain history=" .. (next(snapshot.completedQuests or {}) and "readable" or "unknown")
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
@@ -279,7 +281,8 @@ local function dispatch(command, arg, extra)
         elseif command == "reserve" and app.Evidence.integer(tonumber(arg)) then
             state.prefs.cashReserve = tonumber(arg)
         elseif command == "session" and (arg == "auto" or within(tonumber(arg), 1, 600)) then
-            state.prefs.sessionSeconds = arg ~= "auto" and tonumber(arg) * 60 or nil
+            local seconds = arg ~= "auto" and tonumber(arg) * 60 or nil
+            app.State.setSessionTime(state, seconds, seconds and app.Forever.read(GetServerTime))
         elseif command == "role" and (arg == "auto" or arg == "tank" or arg == "healer" or arg == "damage") then
             local role = arg ~= "auto" and arg or nil
             if role ~= state.prefs.role then context.groupQuest = nil end
@@ -384,6 +387,8 @@ refresh = function()
     local candidates = {}
     local marketReview, pendingFinish, currentHome
     if state then
+        local legacyStart = app.Finish.hasPair(state) and state.finish.startedAt
+        if snapshot.compatible then app.State.observeSessionTime(state, snapshot.serverTime, legacyStart) end
         local followUp = snapshot.tradeFollowUp
         if followUp and followUp.observed then
             state.tradeFollowUp = { id = followUp.id, build = snapshot.build }
@@ -467,6 +472,8 @@ refresh = function()
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
+    local endOfSession = plan.sessionRecheckAt
+    if endOfSession and (not recheck or endOfSession < recheck) then recheck = endOfSession end
     watchRecheck(recheck)
     view.render(plan, state, snapshot)
     watchMovement()

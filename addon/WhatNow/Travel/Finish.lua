@@ -29,14 +29,6 @@ function Finish.waitingHandIn(state, pending)
     if paired(saved) and pending == saved.first then return saved.second end
 end
 
-function Finish.travelCap(state, snapshot)
-    local cap, saved = state.prefs.sessionSeconds, request(state)
-    if not cap or not paired(saved) then return cap end
-    local now, began = snapshot.serverTime, saved.startedAt
-    if not E.integer(began) or began == 0 or not E.integer(now) or now < began then return nil, true end
-    return math.max(0, cap - (now - began))
-end
-
 local function readyHandIn(step)
     return step and step.phase == "turnIn" and step.shareable and step.flightIntent == step.key
         and not step.costs and app.Routes.distance(step.point, step.point) == 0
@@ -202,7 +194,6 @@ function Finish.update(state, snapshot, plan, pending, home, candidates)
         if estimate and estimate.count >= 2 then
             local wait = math.ceil(hearth.remaining)
             plan.returnSeconds, plan.returnReadyIn = estimate.maximum, wait
-            plan.returnRecheckAt = hearth.recheckAt
             plan.finishNote = note .. " Allow " .. estimate.maximum
                 .. " seconds for the measured return itself. The game rechecks the item at departure."
             if wait > 0 then

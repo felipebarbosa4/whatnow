@@ -64,42 +64,82 @@ local function servesGoal(step, goal)
         or (goal == "quests" and step.quest ~= nil) or (goal == "dungeons" and step.dungeonQuest)
 end
 
+local function clockText(seconds)
+    local minutes = math.floor(seconds / 60)
+    if minutes == 0 then return seconds .. " sec" end
+    if seconds % 60 == 0 then return minutes .. " min" end
+    return minutes .. " min " .. (seconds % 60) .. " sec"
+end
+
 function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     local plan = { revision = snapshot.revision, reservations = {}, queue = {} }
+    local remaining, unknownTime
+    if state then remaining, unknownTime = app.State.sessionRemaining(state, snapshot.serverTime) end
+    if unknownTime then
+        plan.sessionNote = "Your remaining play time is unavailable."
+    elseif remaining then
+        plan.sessionNote = remaining == 0 and "Your play window has ended."
+            or (clockText(remaining) .. " remaining in your play window.")
+    end
     plan.status = blocked(state, snapshot)
     if plan.status then return plan end
     if app.Finish.completed(state) then
         plan.status = status("Session complete", "You reached your chosen finish. Choose a new goal or use /whatnow finish auto to resume.")
         return plan
     end
-    local eligible = {}
+    if remaining and remaining > 0 and Evidence.finite(snapshot.observedAt) then
+        plan.sessionRecheckAt = snapshot.observedAt + remaining
+    end
+    local eligible, nearby, deadlines = {}, {}, {}
     local preference = state.prefs.goal
+    local limited = state.prefs.sessionSeconds ~= nil
+    local position = Evidence.value(snapshot, "position")
     local waitingHandIn = app.Finish.waitingHandIn(state, pendingFinish)
     local companion = resumeAtQuestStop(previous, state, snapshot, candidates)
     local function tier(step)
         if step.finish then return 0 end
         if step.key == state.pinned then return 1 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
-        if step.key == companion and servesGoal(step, preference) then return 3 end
-        if preference and servesGoal(step, preference) then return 4 end
-        if step.key == state.current and not step.fallback then return 5 end
-        return 6
+        if deadlines[step] then return 3 end
+        if step.key == companion then return 4 end
+        if limited and nearby[step] then return 5 end
+        if preference then return 6 end
+        if step.key == state.current and not step.fallback then return 7 end
+        return 8
     end
+    local function ahead(col, other)
+        local first, second = tier(col), tier(other)
+        if first ~= second then return first < second end
+        local expiry, otherExpiry = deadlines[col], deadlines[other]
+        if expiry and otherExpiry and expiry ~= otherExpiry then return expiry < otherExpiry end
+        if col.priority ~= other.priority then return col.priority > other.priority end
+        return col.key < other.key
+    end
+    local deferred
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
         if (finishing or servesGoal(step, preference)) and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
-            eligible[#eligible + 1] = step
+            if limited and step.sessionWork then
+                if not deferred or ahead(step, deferred) then deferred = step end
+            elseif remaining ~= 0 or step.finish then
+                eligible[#eligible + 1] = step
+                if not pendingFinish and (limited or step.resetIn) and step.phase == "turnIn"
+                    and not (step.conflict or step.costs or step.fallback) then
+                    local yards = app.Routes.distance(position, step.point)
+                    if yards and yards <= app.Routes.arrivalRange then
+                        nearby[step] = true
+                        if step.resetIn and (not limited or (remaining and step.resetIn <= remaining)) then
+                            deadlines[step] = step.resetIn
+                        end
+                    end
+                end
+            end
         end
     end
-    table.sort(eligible, function(col, other)
-        local first, second = tier(col), tier(other)
-        if first ~= second then return first < second end
-        if col.priority ~= other.priority then return col.priority > other.priority end
-        return col.key < other.key
-    end)
+    table.sort(eligible, ahead)
     local used = {}
     local nextIndex
     local protectedCash = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
@@ -119,18 +159,33 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     end
     plan.current, plan.next = plan.queue[1], plan.queue[2]
     if nextIndex and plan.current.shareable and not plan.next.costs and plan.next.goal == plan.current.goal then
-        local nextTier, nextPriority = tier(plan.next), plan.next.priority
+        local nextTier, nextPriority, nextDeadline = tier(plan.next), plan.next.priority, deadlines[plan.next]
         for index = nextIndex, #eligible do
             local step = eligible[index]
-            if tier(step) ~= nextTier or step.priority ~= nextPriority then break end
+            if tier(step) ~= nextTier or step.priority ~= nextPriority or deadlines[step] ~= nextDeadline then break end
             if sharesQuestStop(plan.current, step) then
                 plan.next, plan.queue[2], plan.sharedQuestStop = step, step, true
                 break
             end
         end
     end
-    if not plan.current then
-        if preference == "gear" then
+    local current = plan.current
+    if current then
+        local reset = deadlines[current]
+        if reset then
+            plan.priorityNote = "This hand-in is ready nearby. The current " .. current.resetKind .. " window resets in "
+                .. clockText(reset) .. "."
+        elseif limited and nearby[current] then
+            plan.priorityNote = "This hand-in is ready nearby. You can turn it in before committing to longer work."
+        end
+    else
+        if remaining == 0 then
+            plan.status = status("Session time elapsed", "Start another play window in Settings or choose Auto for open-ended planning.")
+        elseif deferred then
+            local work = deferred.sessionWork
+            plan.status = status("Check " .. work .. " time", "Time for " .. deferred.title
+                .. " is unconfirmed. Allow for preparation, the activity and any travel or return before starting.")
+        elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference then
             plan.status = status("No suitable task", "No covered task with current evidence advances your selected goal.")
