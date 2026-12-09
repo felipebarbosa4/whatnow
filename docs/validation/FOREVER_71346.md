@@ -53,3 +53,27 @@ and activity context under CC BY 4.0. [Blizzard's hotfix entry](https://worldofw
 documents weekly removal for Pix's dungeon quests and the subsequent one-time
 writ policy. WhatNow consumes current native offers, history, map points and
 reset observations before advising any action.
+
+## Candidate evidence
+
+Package `0.1.0-alpha.4`, game interface 16001, data pack `forever-71346.4`.
+The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
+the reviewed integration commit, CI runs and artifact checksums.
+
+| Evidence | Exercised portions of the acceptance matrix | Scope |
+| --- | --- | --- |
+| Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
+| Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
+| Packaged Lua 5.1 replay | WN-T01, WN-T04–T06, WN-T08, WN-T10–T12, WN-T15, WN-T17–T18 | Map frames, reachable offers and undiscovered nodes, bounded allowance and wrong arrival, cooldown-safe save model and native waypoint ownership |
+| Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
+| Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
+| Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |
+| Authoring catalog | WN-C10, WN-S07 | Full Blizzard source review for the writ override, retired earlier rule, 26 schema/evidence regressions and zero runtime rows |
+| Installed client | Build identity and verified AddOns target | Native HUD behavior, class/role matrix, player-controlled full travel corridor and performance timings still require an authenticated run |
+
+These entries identify the parts exercised by each check. A case with an
+additional live-client, performance or wider content requirement remains open.
+The candidate does not advertise a verified realm-wide routine, combat stat
+model, third-party waypoint integration, live market feed or fastest-route
+coverage. The [installation guide](../INSTALL.md) gives the candidate smoke
+procedure and compatible rollback.

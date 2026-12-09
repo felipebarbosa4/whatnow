@@ -2,7 +2,7 @@
 
 **Direction update:** [#21](https://github.com/felipebarbosa4/whatnow/issues/21), 2026-12-08. Implementation remains tracked in [#3](https://github.com/felipebarbosa4/whatnow/issues/3).
 
-This is the interface contract to implement. The current HTML preview is a simulation and has not been changed by this specification update. Stable text keys are independent of the user's client language; product copy starts in English.
+This is the runtime interface contract. The HTML preview demonstrates the same minimal presentation with simulated inputs. Stable text keys are independent of the user's client language. Product copy starts in English.
 
 ## Default display: one guidance cue
 
@@ -65,4 +65,4 @@ Keep one active route owner. If another guide is driving navigation, preserve it
 
 Test the default HUD with every built-in benefit/action/status string, long destination names, large fonts, keyboard access, unknown prerequisites, another route owner and manual pause across reload. Confirm there is only one persistent instruction and that phrases stay within the three-word rule. Verify repeated completion events cannot skip multiple steps.
 
-The existing English HTML preview illustrates earlier planning controls with simulated choices. It remains visibly simulated until the implementation Issue replaces or extends it. Passing its current regression checks does not prove this new minimal HUD or a live navigation adapter works.
+The English HTML preview opens on one guidance cue. Clicking it reveals simulated planning controls and Next. The [preview checks](../preview/README.md) cover its interactions and browser layout. The [runtime evidence](../validation/FOREVER_71346.md) records the separate addon checks.

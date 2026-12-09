@@ -1,29 +1,90 @@
 local _, app = ...
 local State = {}
 app.State = State
+local E = app.Evidence
+local DOMAINS_SCHEMA = 1
+
+local function count(value)
+    return value == nil or E.integer(value)
+end
+
+local function preferences(prefs)
+    if not count(prefs.flightBudget) or not count(prefs.cashReserve) or not count(prefs.gearBudget)
+        or not count(prefs.sessionSeconds) or not count(prefs.compareItem)
+        or not count(prefs.flightPercent) or (prefs.flightPercent and prefs.flightPercent > 100) then return false end
+    local reserve = prefs.materialReserve
+    if reserve ~= nil then
+        if type(reserve) ~= "table" then return false end
+        for item, quantity in pairs(reserve) do
+            if not E.integer(item) or not E.integer(quantity) then return false end
+        end
+    end
+    return true
+end
+
+local function travel(ledger)
+    if ledger == nil then return true end
+    if type(ledger) ~= "table" or type(ledger.intent) ~= "string" or not E.integer(ledger.spent)
+        or not E.integer(ledger.totalSpent) or not count(ledger.allowance) then return false end
+    local trip = ledger.pending
+    return trip == nil or (type(trip) == "table" and E.integer(trip.fare) and E.integer(trip.cashBefore)
+        and type(trip.point) == "table" and E.point(trip.point.map, trip.point.x, trip.point.y) ~= nil)
+end
+
+local function domains(saved)
+    if saved.domainsSchema ~= nil and saved.domainsSchema ~= DOMAINS_SCHEMA then return false end
+    local craft = saved.craft
+    if craft ~= nil and (type(craft) ~= "table" or not E.integer(craft.id)
+        or not E.integer(craft.target) or type(craft.key) ~= "string") then return false end
+    if saved.samples ~= nil then
+        if type(saved.samples) ~= "table" or #saved.samples > 6 then return false end
+        for _, sample in ipairs(saved.samples) do
+            if type(sample) ~= "table" or not E.integer(sample.map) or not E.finite(sample.seconds)
+                or not E.finite(sample.purseDelta) or not E.finite(sample.linenDelta)
+                or not count(sample.unsoldVendorValue) then return false end
+        end
+    end
+    return true
+end
+
+local function copy(record)
+    local result = {}
+    for key, value in pairs(record) do result[key] = value end
+    return result
+end
 
 function State.open(saved)
     if saved == nil then
         return {
             schema = 1, edition = app.Pack.edition, prefs = {}, progress = {},
-            accepted = {}, later = {}, serial = 0,
+            accepted = {}, later = {}, serial = 0, domainsSchema = DOMAINS_SCHEMA, packRevision = app.Pack.revision,
         }, true
     end
     if type(saved) ~= "table" or saved.schema ~= 1 or saved.edition ~= app.Pack.edition
         or type(saved.prefs) ~= "table" or type(saved.progress) ~= "table"
         or type(saved.accepted) ~= "table" or type(saved.later) ~= "table"
-        or not app.Evidence.integer(saved.serial) then
+        or not E.integer(saved.serial) or not preferences(saved.prefs) or not travel(saved.flight)
+        or not domains(saved) then
         return nil, false
     end
     for id, occurrence in pairs(saved.accepted) do
-        if not app.Evidence.integer(id) or type(occurrence) ~= "table" or type(occurrence.key) ~= "string" then
+        if not E.integer(id) or type(occurrence) ~= "table" or type(occurrence.key) ~= "string"
+            or not count(occurrence.weeklyWindow) then
             return nil, false
         end
     end
     for key, record in pairs(saved.progress) do
         if type(key) ~= "string" or type(record) ~= "table" then return nil, false end
     end
-    return saved, true
+    -- Older candidates understand the character envelope and preserve newer, additive fields.
+    local migrated = copy(saved)
+    migrated.domainsSchema = DOMAINS_SCHEMA
+    migrated.packRevision = app.Pack.revision
+    if saved.flight then
+        migrated.flight = copy(saved.flight)
+        migrated.flight.reservation = nil
+    end
+    return migrated, true
 end
 
 function State.accept(state, questID)

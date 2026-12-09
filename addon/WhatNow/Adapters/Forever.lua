@@ -113,6 +113,29 @@ local function taxiSnapshot()
     return { map = map, nodes = nodes, origin = not ambiguous and origin or nil, coverage = "open flight map" }
 end
 
+local function nearFlightMaster(position, faction)
+    local types = Enum and Enum.FlightPathFaction
+    if not types or not position or not types[faction] then return end
+    local rows = read(C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap, position.map)
+    if type(rows) ~= "table" then return end
+    local nearest, range
+    for index = 1, math.min(#rows, 80) do
+        local row = plain(rows[index])
+        local side = field(row, "faction", "number")
+        local label = name(field(row, "name", "string"))
+        if label and (side == types[faction] or side == types.Neutral)
+            and field(row, "isUndiscovered", "boolean") == false then
+            local x, y = vector(plain(row.position))
+            local point = mapPoint(position.map, x, y)
+            local distance = app.Routes.distance(position, point)
+            if distance and distance <= 250 and (not range or distance < range) then
+                nearest, range = { name = label, point = point }, distance
+            end
+        end
+    end
+    return nearest
+end
+
 local function hearthSnapshot(clock)
     local api = C_Item
     if not api or not E.finite(clock) then return end
@@ -279,6 +302,14 @@ function Forever.capture(revision, prefs, context)
     if E.integer(groups) and groups > 1 then snapshot.groupQuest = context.groupQuest end
     if read(GetLocale) == "enUS" then snapshot.zone = mapLabel(playerMap) end
     snapshot.quests, snapshot.questCoverage, count = questSnapshot(playerMap, prefs)
+    if playerMap and not context.taxi then
+        for _, quest in ipairs(snapshot.quests) do
+            if quest.location and quest.location.point and quest.location.point.map ~= playerMap then
+                snapshot.flightMaster = nearFlightMaster(E.value(snapshot, "position"), E.value(snapshot, "faction"))
+                break
+            end
+        end
+    end
     if context.gossip then
         snapshot.offers = offersFromGossip()
         snapshot.completedQuests = {}
