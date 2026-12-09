@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.39.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.40.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -74,6 +74,14 @@ reward from a reward choice. A comparison can also identify items to keep
 when they are marked with `/whatnow keep` or used by a readable saved equipment
 set. Check which copy the set uses. Use `/whatnow compare clear` to clear an
 explicit carried-item comparison.
+
+While a merchant is open, Gear focus can suggest a usable item for a
+confirmed empty armor, cloak or neck slot. The cue checks a single-item
+coin offer, available bag space, your per-purchase gear cap and your cash
+after protected funds and a pending fare. Auto can offer a comparison.
+After an advised item appears in your bags, review that carried item even
+after leaving the vendor or reloading. Your character still chooses what
+to buy and equip.
 
 Use `/whatnow seek 17713` to track Blackstone Ring from Princess Theradras
 in Maraudon. WhatNow tracks the observed encounter separately from owning

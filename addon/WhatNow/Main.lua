@@ -295,8 +295,9 @@ refresh = function()
     if linenReview and plan.current and plan.current.goal == "gold" and plan.current ~= linenReview then
         plan.linenComparison = linenReview.reason
     end
-    app.Planner.commit(state, plan, revision)
+    local committed = app.Planner.commit(state, plan, revision)
     if plan.current then
+        if committed and plan.current.vendorGearItem then state.vendorGearItem = plan.current.vendorGearItem end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
         app.Forever.captureFlightApproach(snapshot, plan.current.point)

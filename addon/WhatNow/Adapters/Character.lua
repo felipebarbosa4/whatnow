@@ -263,29 +263,6 @@ local function smallestBag()
     return smallest
 end
 
-local function merchantBags()
-    local offers = {}
-    local count = read(GetMerchantNumItems)
-    if not E.integer(count) then return offers end
-    local api = C_MerchantFrame
-    if not api then return offers end
-    for index = 1, math.min(count, 80) do
-        local link = read(GetMerchantItemLink, index)
-        local item = type(link) == "string" and tonumber(link:match("item:(%d+)"))
-        if item and app.Gear.vendorItem[item] then
-            local row = read(api.GetItemInfo, index)
-            local price = field(row, "price", "number")
-            local stock = field(row, "numAvailable", "number")
-            if E.integer(price) and field(row, "isPurchasable", "boolean") == true
-                and field(row, "isUsable", "boolean") == true and field(row, "hasExtendedCost", "boolean") == false
-                and field(row, "stackCount", "number") == 1 and (stock == -1 or (E.integer(stock) and stock > 0)) then
-                offers[item] = { price = price }
-            end
-        end
-    end
-    return offers
-end
-
 local singleSlots = {
     INVTYPE_HEAD = "HeadSlot", INVTYPE_NECK = "NeckSlot", INVTYPE_SHOULDER = "ShoulderSlot",
     INVTYPE_CHEST = "ChestSlot", INVTYPE_ROBE = "ChestSlot", INVTYPE_WAIST = "WaistSlot",
@@ -457,8 +434,9 @@ local function compareEquipment(link, snapshot)
         or read(api.IsEquippableItem, link) ~= true or read(api.IsUsableItem, link) ~= true then return end
     local stats = read(api.GetItemStats, link)
     if type(stats) ~= "table" then return end
-    local item = { title = F.name(title), stats = stats }
+    local item = { title = F.name(title), stats = stats, slot = slot }
     local category, limit = read(api.GetItemUniqueness, link)
+    item.limited = E.integer(category) and category > 0
     if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end
     if mode then return handComparison(api, item, link, slot, mode, category) end
     local worn = {}
@@ -480,6 +458,60 @@ local function carriedComparison(id, wanted, snapshot)
     local link, ambiguous = carriedLink(id, wanted)
     if ambiguous then return { ambiguous = true } end
     if link then return compareEquipment(link, snapshot) end
+end
+
+local function coinPrice(row)
+    if type(row) ~= "table" or type(row.currencyID) ~= "nil" or type(row.spellID) ~= "nil" then return end
+    local price, stock = field(row, "price", "number"), field(row, "numAvailable", "number")
+    if E.integer(price) and field(row, "isPurchasable", "boolean") == true
+        and field(row, "isUsable", "boolean") == true and field(row, "hasExtendedCost", "boolean") == false
+        and field(row, "stackCount", "number") == 1 and (stock == -1 or (E.integer(stock) and stock > 0)) then
+        return price
+    end
+end
+
+local function fillsEmptySlot(item)
+    local slot = item and item.worn and item.worn[1]
+    return slot and slot.empty == true and item.title and singleSlots[item.slot] and not item.limited
+end
+
+local function hasGearBagSpace()
+    local api, indexes = C_Container, Enum and Enum.BagIndex
+    if not api or not indexes then return end
+    for _, key in ipairs(gearBags) do
+        local bag = F.plain(indexes[key])
+        if E.integer(bag) then
+            local free, family = read(api.GetContainerNumFreeSlots, bag)
+            if E.integer(free) and free > 0 and family == 0 then return true end
+        end
+    end
+end
+
+local function captureMerchant(snapshot, prefs)
+    local count, api = read(GetMerchantNumItems), C_MerchantFrame
+    if not E.integer(count) or not api then return end
+    local bags, equipment = {}, {}
+    for index = 1, math.min(count, 80) do
+        local link = read(GetMerchantItemLink, index)
+        local _, id = app.Gear.itemReference(link)
+        if id and app.Gear.vendorItem[id] then
+            local price = coinPrice(read(api.GetItemInfo, index))
+            if price then bags[id] = { price = price } end
+        elseif id and not prefs.compareItem then
+            local itemID, _, _, kind = read(C_Item and C_Item.GetItemInfoInstant, link)
+            if itemID == id and singleSlots[kind] and bagCount(id) == 0 then
+                local price = coinPrice(read(api.GetItemInfo, index))
+                local item = price and compareEquipment(link, snapshot)
+                if item and fillsEmptySlot(item) then
+                    equipment[#equipment + 1] = {
+                        id = id, item = item, price = price, affordable = read(CanAffordMerchantItem, index),
+                    }
+                end
+            end
+        end
+    end
+    snapshot.vendor, snapshot.vendorEquipment = bags, equipment
+    if #equipment > 0 then snapshot.gearBagSpace = hasGearBagSpace() end
 end
 
 local function questEquipment(quest, snapshot, kind, countRewards, getReward)
@@ -592,7 +624,11 @@ function Character.capture(snapshot, state, context)
         for id in pairs(snapshot.recipes) do context.materialRecipes[id] = true end
     end
     if snapshot.linenMarket then snapshot.materialRecipes = context.materialRecipes end
-    if context.merchant and prefs.goal == "gear" then snapshot.vendor = merchantBags() end
+    if context.merchant and (not prefs.goal or prefs.goal == "gear") then captureMerchant(snapshot, prefs) end
+    if prefs.goal == "gear" and not prefs.compareItem and E.integer(state.vendorGearItem) then
+        local item = carriedComparison(state.vendorGearItem, nil, snapshot)
+        if fillsEmptySlot(item) then snapshot.ownedVendorGear = { id = state.vendorGearItem, item = item } end
+    end
     if prefs.goal == "gear" then captureBagAcquisitions(snapshot) end
     local loot = app.Gear.lootGoal(state)
     if loot then

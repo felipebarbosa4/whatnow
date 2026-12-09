@@ -210,6 +210,49 @@ local function dropBag(bag, observation, smallest)
     return step
 end
 
+local function vendorEquipment(state, snapshot)
+    local owned = snapshot.ownedVendorGear
+    local gains = owned and gainsInSlot(owned.item, owned.item.worn[1])
+    if gains then
+        return {
+            key = "carried-vendor-gear:" .. owned.id, goal = "gear", title = owned.item.title,
+            label = "Review carried gear", priority = 3,
+            reason = "The item is in your bags and fits an empty slot. " .. gains .. ".",
+            evidence = "Current carried variant and confirmed empty slot",
+        }
+    end
+    local prefs = state.prefs
+    local cap, cash = prefs.gearBudget, E.value(snapshot, "cash")
+    local protected = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    local best, ready, bestGains
+    for _, offer in ipairs(snapshot.vendorEquipment or {}) do
+        gains = gainsInSlot(offer.item, offer.item.worn[1])
+        if gains then
+            local canBuy = prefs.goal == "gear" and offer.affordable == true
+                and snapshot.gearBagSpace == true and E.integer(cap) and offer.price <= cap
+                and E.integer(cash) and offer.price + protected <= cash
+            if not best or (canBuy and not ready) or (canBuy == ready and offer.price < best.price) then
+                best, ready, bestGains = offer, canBuy, gains
+            end
+        end
+    end
+    if not best then return end
+    local reason = "The open merchant offers this item for " .. best.price .. " copper."
+        .. " It fits a confirmed empty slot. " .. bestGains .. "."
+    if ready then
+        reason = reason .. " This fits your gear budget and current reserve."
+    elseif prefs.goal == "gear" then
+        reason = reason .. " Check your gear budget, cash and bag space."
+    end
+    return {
+        key = "vendor-gear:" .. best.id, goal = "gear", title = best.item.title,
+        label = ready and "Buy equipment" or "Compare vendor gear", priority = ready and 3 or 1,
+        costs = ready and { cash = best.price } or nil, fallback = not ready,
+        vendorGearItem = ready and best.id or nil, reason = reason .. " Review other effects in the game.",
+        evidence = "Current merchant offer, usable item and confirmed empty slot",
+    }
+end
+
 function Gear.lootGoal(state)
     local goal = state.gearLoot
     if state.prefs.goal == "gear" and type(goal) == "table" and goal.item == app.Pack.dungeonGear.item
@@ -274,6 +317,11 @@ local function dungeonLoot(state, snapshot, wanted)
 end
 
 function Gear.candidates(state, snapshot, candidates)
+    if (snapshot.vendorEquipment or snapshot.ownedVendorGear) and not state.prefs.compareItem
+        and (not state.prefs.goal or state.prefs.goal == "gear") then
+        local equipment = vendorEquipment(state, snapshot)
+        if equipment then candidates[#candidates + 1] = equipment end
+    end
     if state.prefs.goal ~= "gear" then return end
     local wanted = Gear.lootGoal(state)
     local loot = wanted and dungeonLoot(state, snapshot, wanted)

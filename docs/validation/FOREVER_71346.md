@@ -36,7 +36,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Trade progression | Character quest flags and reward events, `GetQuestObjectives`, `C_Reputation.GetFactionDataByID`, and `C_CurrencyInfo.GetCurrencyInfo` | Trade quest and item identities are faction-scoped. Client objective counts, current standing and current Favor are independent reads. Account-wide and restricted fields stay unknown. |
 | Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Bank, reagent bank and account bank are excluded. |
 | Profession choice and training | Camelot's Professions Book identifies the primary and First Aid slots. `GetTrainerServiceStepIndex`, service info, skill line, price and trainer events are read while the trainer is open. | Tailoring and First Aid choices match English trainer records. Unknown slots, mismatched or unavailable offers, unknown cash and missing spending capacity keep the step at review. |
-| Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, `GetContainerItemID`, `GetContainerItemLink`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag acquisition uses ordinary capacity. Equipment comparisons use the exact carried item link, current use requirements, and independent worn slot reads. Paired rings and trinkets keep both comparisons separate. |
+| Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, `GetContainerItemID`, `GetContainerItemLink`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag acquisition uses ordinary capacity. Equipment comparisons use exact item links, current use requirements, and independent worn slot reads. Paired rings and trinkets keep both comparisons separate. |
 | Saved equipment sets | `C_EquipmentSet.CanUseEquipmentSets`, `GetEquipmentSetIDs`, `GetItemIDs` and `EQUIPMENT_SETS_CHANGED` | Readable membership identifies a type of item to retain when comparing a currently equipped slot. The player chooses the exact copy. An explicit keep preference still applies when set evidence is unavailable. |
 | Quest equipment | The quest log's fixed and choice rows, `C_QuestLog.ShouldShowQuestRewards` and `C_TooltipInfo.GetQuestLogItem` | The quest ID scopes the native read. A readable item tooltip and link must agree with the row's item ID before the same equipment checks apply. |
 | Weapon layouts | Camelot's Paper Doll reads `GetItemInfoInstant` and the associated `C_SkillInfo.GetSkillLineInfoByID`. Slot checks use `GetInventoryItemLink`, `C_Item.DoesItemExist`, `CanDualWield` and `C_PaperDollInfo.IsRangedSlotShown`. | The comparison uses observed proficiency and readable worn slots. It checks the retained hand for one-handed combinations and observed one-item category conflicts. |
@@ -347,6 +347,18 @@ bag upgrade review. Current bag capacity controls the following recommendation.
 [Forever loot and capacity](https://foreverdb.net/item/933-large-rucksack) ·
 [Build-pinned unit APIs](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua)
 
+An open merchant can supply an ordinary single-slot equipment option. The
+adapter joins the current row to its item link and verifies a one-item coin
+offer, readable stock, current usability and a confirmed empty slot. It
+considers the first 80 rows and prefers an eligible lower-price choice.
+A suggested purchase also needs ordinary bag space, native affordability,
+the player-set gear cap and cash after reserves. The whole queue respects
+the same protected cash and unpaid fare. The gear cue remembers the advised
+item ID. After closing or reloading, it can suggest reviewing a suitable
+variant once the game shows it in your bags. Its effects and fit for a
+specific role need separate review.
+[Pinned merchant declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua) · [Pinned structured merchant use](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L278) · [Forever API scope](https://warcraft.wiki.gg/wiki/API%3AC_MerchantFrame.GetItemInfo)
+
 The optional Blackstone Ring goal uses the observed Princess Theradras
 source in Maraudon and the item level requirement. A matching current
 instance, difficulty and successful encounter event can update the cue to
@@ -440,7 +452,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.39`, game interface 16001, data pack `forever-71346.29`.
+Package `0.1.0-alpha.40`, game interface 16001, data pack `forever-71346.29`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -470,6 +482,8 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
+| Packaged Lua 5.1 replay | WN-A07–A09, WN-G05 | A current ordinary merchant offer fills a confirmed empty single slot. Equippability, base stats, quote, currency, live affordability, ordinary bag space, reserves and a per-purchase cap gate advice. A distinct carried variant can prompt review after reload. |
+| Packaged Lua 5.1 replay | WN-G05, WN-T06 | Two individually eligible purchases use one reservation ledger. The combined amount protects the cash floor and unpaid fare. Confirmed payments keep their expense history, and current affordability uses the observed purse. |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-A11, WN-Q07 | Blackstone Ring goal keeps pending after a verified encounter without the item. Wrong instance, encounter and difficulty, reload and a carried or equipped acquisition receipt stay independent. |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |

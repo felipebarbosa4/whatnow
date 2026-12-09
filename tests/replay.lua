@@ -4473,6 +4473,167 @@ do
     C_Item.GetItemCount, GetInventorySlotInfo, GetInventoryItemLink = getItemCount, getSlot, getLink
 end
 
+do
+    local itemAPI, containerAPI, merchantAPI = C_Item, C_Container, C_MerchantFrame
+    local bagIndices, itemLocation = Enum.BagIndex, ItemLocation
+    local merchantCount, merchantLink, merchantAffordable = GetMerchantNumItems, GetMerchantItemLink, CanAffordMerchantItem
+    local inventorySlot, inventoryLink, priorCash = GetInventorySlotInfo, GetInventoryItemLink, cash
+    local openSlot, space, carried, equipped = true, 2, nil, nil
+    local cheap, costly, restricted, currency = 900501, 900502, 900503, 900504
+    local goods = {
+        { id = costly, price = 85, title = "Synthetic sturdy cape", stamina = 4, usable = true },
+        { id = cheap, price = 40, title = "Synthetic vendor cape", stamina = 2, usable = true },
+        { id = restricted, price = 2, title = "Synthetic restricted cape", stamina = 3, usable = true },
+        { id = currency, price = 1, title = "Synthetic currency cape", stamina = 3, usable = true, currencyID = 99999 },
+    }
+    local function gearLink(id, suffix)
+        return "|Hitem:" .. id .. ":" .. (suffix or 0) .. "|h[Synthetic cape]|h"
+    end
+    local function gearInfo(link)
+        local _, id = app.Gear.itemReference(link)
+        for _, item in ipairs(goods) do if item.id == id then return item end end
+    end
+    Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    ItemLocation = { CreateFromEquipmentSlot = function(_, location) return { index = location } end }
+    GetInventorySlotInfo = function(slot) if slot == "BackSlot" then return 15 end end
+    GetInventoryItemLink = function(_, slot) if slot == 15 then return equipped end end
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 1 and 4 or 12 end,
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and space or 0, 0 end,
+        GetContainerItemID = function(bag, index) if bag == 0 and index == 1 and carried then return cheap end end,
+        GetContainerItemLink = function(bag, index) if bag == 0 and index == 1 then return carried end end,
+    }
+    C_Item = {
+        GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+            assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+            return id == cheap and carried and 1 or 0
+        end,
+        GetItemInfoInstant = function(link)
+            local item = gearInfo(link)
+            if item then return item.id, nil, nil, "INVTYPE_CLOAK" end
+        end,
+        GetItemInfo = function(link)
+            local item = gearInfo(link)
+            if item then return item.title, link, nil, nil, 10, nil, nil, nil, "INVTYPE_CLOAK" end
+        end,
+        IsEquippableItem = function(link) return gearInfo(link) ~= nil end,
+        IsUsableItem = function(link)
+            local item = gearInfo(link)
+            return item ~= nil and item.id ~= restricted
+        end,
+        GetItemStats = function(link)
+            local item = gearInfo(link)
+            if item then return { ITEM_MOD_STAMINA_SHORT = item.stamina } end
+        end,
+        DoesItemExist = function(location)
+            if location.index == 15 and openSlot then return equipped ~= nil end
+        end,
+    }
+    GetMerchantNumItems = function() return #goods end
+    GetMerchantItemLink = function(index) return gearLink(goods[index].id) end
+    CanAffordMerchantItem = function(index) return goods[index].affordable ~= false end
+    C_MerchantFrame = {
+        GetItemInfo = function(index)
+            local item = goods[index]
+            return {
+                price = item.price, numAvailable = item.stock or -1, isPurchasable = true, isUsable = item.usable,
+                hasExtendedCost = item.extended == true, stackCount = 1, currencyID = item.currencyID,
+            }
+        end,
+    }
+    WhatNowCharacter, quests, cash = nil, {}, 100
+    event = boot()
+    local currentPlan
+    local function trackPlan()
+        local planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            currentPlan = planner(...)
+            return currentPlan
+        end
+    end
+    trackPlan()
+    event("MERCHANT_SHOW")
+    assert(hud() == "Compare vendor gear" and currentPlan.current.title == goods[2].title and not detailsShown())
+    assert(not currentPlan.reservations.cash and not WhatNowCharacter.vendorGearItem)
+    SlashCmdList.WHATNOW("goal gear")
+    SlashCmdList.WHATNOW("gearbudget 39")
+    assert(hud() == "Compare vendor gear" and currentPlan.current.title == goods[2].title)
+    SlashCmdList.WHATNOW("gearbudget 90")
+    assert(hud() == "Buy equipment" and currentPlan.reservations.cash == 40 and WhatNowCharacter.vendorGearItem == cheap)
+
+    goods[#goods + 1] = { id = 4496, price = 35, title = "Synthetic small pouch", usable = true }
+    event("MERCHANT_UPDATE")
+    SlashCmdList.WHATNOW("reserve 25")
+    assert(currentPlan.next.label == "Buy larger bag" and currentPlan.reservations.cash == 75)
+    SlashCmdList.WHATNOW("reserve 30")
+    assert(hud() == "Buy equipment" and not currentPlan.next and currentPlan.reservations.cash == 40,
+        "Two individually eligible purchases must leave the cash reserve available")
+    local priorFlight = WhatNowCharacter.flight
+    WhatNowCharacter.flight = { intent = "fixture", allowance = 15, spent = 0, totalSpent = 0,
+        pending = { fare = 10, cashBefore = 100, point = { map = 99001, x = 0.4, y = 0.5 } } }
+    SlashCmdList.WHATNOW("reserve 20")
+    assert(not currentPlan.next and currentPlan.reservations.cash == 40)
+    local ledger = WhatNowCharacter.flight
+    ledger.pending.paid, ledger.spent, ledger.totalSpent, cash = true, 10, 10, 90
+    SlashCmdList.WHATNOW("reserve 15")
+    assert(currentPlan.next.label == "Buy larger bag" and currentPlan.reservations.cash == 75)
+    assert(ledger.spent == 10 and ledger.totalSpent == 10)
+    goods[#goods], WhatNowCharacter.flight, cash = nil, priorFlight, 100
+    SlashCmdList.WHATNOW("reserve 0")
+    print("PASS queued purchases protect cash and an unpaid fare without duplicating a paid cost")
+
+    goods[2].stock = 0
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Buy equipment" and currentPlan.reservations.cash == 85 and WhatNowCharacter.vendorGearItem == costly)
+    goods[2].stock = -1
+    goods[2].extended = true
+    event("MERCHANT_UPDATE")
+    assert(currentPlan.reservations.cash == 85)
+    goods[2].extended = false
+    SlashCmdList.WHATNOW("reserve 61")
+    assert(hud() == "Compare vendor gear" and not currentPlan.reservations.cash)
+    SlashCmdList.WHATNOW("reserve 0")
+    WhatNowCharacter.flight = { intent = "fixture", allowance = 80, spent = 0, totalSpent = 0,
+        pending = { fare = 70, cashBefore = 100, point = { map = 99001, x = 0.4, y = 0.5 } } }
+    event("PLAYER_MONEY")
+    assert(hud() == "Compare vendor gear" and not currentPlan.reservations.cash)
+    SlashCmdList.WHATNOW("fare release")
+    goods[2].affordable, space = false, 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Compare vendor gear" and not currentPlan.reservations.cash)
+    space = 2
+    event("BAG_UPDATE_DELAYED")
+    assert(currentPlan.reservations.cash == 85, "A currently affordable alternative can replace the cheaper unavailable one")
+    goods[2].affordable, openSlot = true, false
+    event("MERCHANT_UPDATE")
+    assert(hud() ~= "Buy equipment" and (not currentPlan.current or currentPlan.current.title ~= goods[2].title))
+    openSlot = true
+    event("PLAYER_EQUIPMENT_CHANGED", 15)
+    assert(hud() == "Buy equipment" and WhatNowCharacter.vendorGearItem == cheap and not detailsShown())
+    print("PASS usable merchant gear, coin-only prices, empty slot and available budget gate the cheaper choice")
+
+    event("MERCHANT_CLOSED")
+    assert(hud() ~= "Buy equipment" and not currentPlan.reservations.cash)
+    event = boot()
+    assert(WhatNowCharacter.vendorGearItem == cheap and hud() ~= "Review carried gear")
+    carried = gearLink(cheap, 12)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review carried gear" and not detailsShown())
+    assert(WhatNowCharacter.progress["vendor-gear:" .. cheap] == nil and WhatNowCharacter.flight.totalSpent == 0)
+    event("MERCHANT_SHOW")
+    assert(hud() == "Review carried gear", "The current carried variant prevents a duplicate purchase")
+    event("MERCHANT_CLOSED")
+    equipped, carried = carried, nil
+    event("PLAYER_EQUIPMENT_CHANGED", 15)
+    assert(hud() ~= "Review carried gear")
+    print("PASS merchant advice advances after observed carried gear across closing and reload")
+
+    C_Item, C_Container, C_MerchantFrame = itemAPI, containerAPI, merchantAPI
+    Enum.BagIndex, ItemLocation = bagIndices, itemLocation
+    GetMerchantNumItems, GetMerchantItemLink, CanAffordMerchantItem = merchantCount, merchantLink, merchantAffordable
+    GetInventorySlotInfo, GetInventoryItemLink, cash = inventorySlot, inventoryLink, priorCash
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])
@@ -4489,6 +4650,7 @@ if arg[2] then
         site = "farm:felcloth:legashi", mode = 123, faction = "Horde", build = 71346,
         observedAt = 1796600000, level = 60, cashIn = 10, cashOut = 0}}
     upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
+    upgraded.vendorGearItem = 900501
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
     upgraded.flight = {
         intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
@@ -4503,6 +4665,7 @@ if arg[2] then
     assert(restored.felclothSamples[1].felclothDelta == 1 and restored.felclothSamples[1].purseDelta == 10)
     assert(restored.felclothSamples[1].level == 60 and restored.felclothSamples[1].observedAt == 1796600000)
     assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
+    assert(restored.vendorGearItem == 900501)
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)
