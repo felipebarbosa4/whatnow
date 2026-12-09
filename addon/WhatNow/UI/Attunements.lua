@@ -36,6 +36,36 @@ local function questTitle(id)
     return F.name(F.read(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
 end
 
+local function renderMaterials(row, requirements)
+    requirements = requirements or {}
+    for index, requirement in ipairs(requirements) do
+        local material = row.materials[index]
+        if not material then
+            local icon = Icon.create(row, nil, 28)
+            icon:SetPoint("TOPLEFT", 42 + (index - 1) * 34, -40)
+            local quantity = font(row, "GameFontHighlightSmall")
+            quantity:SetPoint("TOP", icon, "BOTTOM", 0, -2)
+            material = { icon = icon, quantity = quantity }
+            row.materials[index] = material
+        end
+        local description, quantity = requirement.note, ""
+        if requirement.count ~= nil then
+            quantity = tostring(requirement.count)
+            description = description .. "\nIn your bags  " .. quantity
+        elseif requirement.checked then
+            quantity = "?"
+            description = description .. "\nBag count unavailable"
+        end
+        Icon.render(material.icon, { item = requirement.id, itemName = requirement.name, description = description })
+        material.quantity:SetText(quantity)
+    end
+    for index = #requirements + 1, #row.materials do
+        local material = row.materials[index]
+        Icon.render(material.icon, nil)
+        material.quantity:SetText("")
+    end
+end
+
 function Attunements.create()
     local panel = CreateFrame("Frame", "WhatNowAttunements", UIParent)
     panel:SetPoint("CENTER", UIParent, "CENTER")
@@ -97,13 +127,14 @@ function Attunements.create()
         local row = CreateFrame("Frame", nil, canvas)
         row.background = fill(row)
         row.icon = Icon.create(row, nil, 30)
-        row.icon:SetPoint("LEFT", 0, 0)
+        row.icon:SetPoint("TOPLEFT", 0, -5)
+        row.materials = {}
         row.title = font(row, "GameFontHighlight")
         row.title:SetPoint("TOPLEFT", 42, -7)
         row.title:SetPoint("TOPRIGHT", -8, -7)
         row.title:SetMaxLines(1)
         row.status = font(row, "GameFontHighlightSmall")
-        row.status:SetPoint("BOTTOMLEFT", 42, 7)
+        row.status:SetPoint("TOPLEFT", 42, -23)
         return row
     end
 
@@ -157,7 +188,8 @@ function Attunements.create()
                 rows[rowCount] = row
                 row:SetPoint("TOPLEFT", 0, -height)
                 row:SetPoint("TOPRIGHT", -1, -height)
-                row:SetHeight(39)
+                local rowHeight = entry.items and 84 or 39
+                row:SetHeight(rowHeight)
                 rowByQuest[entry.id] = row
                 if entry.id == activeQuest then
                     row.background:SetColorTexture(0.09, 0.18, 0.24, 0.9)
@@ -174,16 +206,18 @@ function Attunements.create()
                 end
                 Icon.render(row.icon, { quest = true, title = row.title:GetText(), description = questTooltip(entry),
                     turnIn = entry.status == "Ready to turn in" or entry.status == "Completed" })
+                renderMaterials(row, entry.items)
                 row:Show()
                 if not title and not requestedTitles[entry.id] then
                     requestedTitles[entry.id] = true
                     F.read(C_QuestLog and C_QuestLog.RequestLoadQuestByID, entry.id)
                 end
-                height = height + 44
+                height = height + rowHeight + 5
             end
         end
         for i = rowCount + 1, #rows do
             Icon.render(rows[i].icon, nil)
+            renderMaterials(rows[i])
             rows[i]:Hide()
         end
         for i = headingCount + 1, #headings do headings[i]:Hide() end
@@ -206,7 +240,10 @@ function Attunements.create()
     end)
     panel:SetScript("OnHide", function()
         for _, tab in ipairs(tabs) do Icon.dismiss(tab.icon) end
-        for _, row in ipairs(rows) do Icon.dismiss(row.icon) end
+        for _, row in ipairs(rows) do
+            Icon.dismiss(row.icon)
+            for _, material in ipairs(row.materials) do Icon.dismiss(material.icon) end
+        end
     end)
     function timeline.visible() return panel:IsShown() end
     function timeline.hide() panel:Hide() end

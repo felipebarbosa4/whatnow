@@ -71,6 +71,13 @@ local function locationNamed(location, destination)
     return location or (destination and { name = destination })
 end
 
+local function firstMissingItem(required, counts)
+    if not (required and counts) then return end
+    for _, item in ipairs(required) do
+        if counts[item] == 0 then return item end
+    end
+end
+
 function Quests.nextWeeklyTarget(definition, objectives)
     if not objectives then return end
     for _, target in ipairs(definition.targets) do
@@ -122,6 +129,9 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
         else
             details = "The " .. entrance.name .. " opens this gate. Use /whatnow group access after your group confirms who can open it.\n" .. details
             if groupReady then
+                location.item, location.itemName = entrance.item, entrance.name
+                local chain = Quests.attunementFor(entrance.item, snapshot)
+                location.attunement = chain and chain.id
                 return "prepare", "Check dungeon entry", details, 1, location
             end
         end
@@ -150,11 +160,13 @@ local function candidate(quest, occurrence, snapshot, state)
         and (not occurrence.calendar or snapshot.groupOccurrence == occurrence.key)
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
     local location = quest.location
+    local requiredItem, requiredName
     local labelCount = trade and authored.startItem and (snapshot.chainItems or {})[authored.startItem]
     if weeklyQuest then
         phase, label, detail, priority, location = weeklyAction(quest, occurrence, snapshot, weeklyQuest)
     elseif ready and authored.handInItems and quest.carriesHandInItems ~= true then
         label, detail, location = "Check quest items", "Confirm the required items in your carried inventory before the hand-in.", nil
+        requiredItem = firstMissingItem(authored.handInItems, quest.handInCounts)
     elseif ready and trade and authored.startItem and not (labelCount and labelCount > 0) then
         label, detail, location = "Check shipping label", "Confirm the Shipping Label is in your bags before handing it in.", nil
     elseif ready then
@@ -184,6 +196,9 @@ local function candidate(quest, occurrence, snapshot, state)
         if quest.supplyContainerCount and quest.supplyContainerCount > 0 then
             label, detail = "Open quest gift", "Open " .. supplies.name .. " to check the forging supplies."
             location = locationNamed(nil, supplies.name)
+            requiredItem, requiredName = supplies.container, supplies.name
+        else
+            requiredItem = firstMissingItem(supplies.items, quest.supplyCounts)
         end
     elseif trade and authored.activity then
         location = nil
@@ -250,7 +265,8 @@ local function candidate(quest, occurrence, snapshot, state)
     local step = {
         key = occurrence.key, quest = quest.id, goal = weeklyQuest and "dungeons" or "quests", title = quest.title,
         destination = location and location.name, point = location and location.point,
-        item = location and location.item,
+        item = location and location.item, itemName = location and location.itemName,
+        attunement = location and location.attunement,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
         evidence = "Client quest log", phase = phase, manual = not conflict and not fallback, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
@@ -263,6 +279,12 @@ local function candidate(quest, occurrence, snapshot, state)
     if phase == "objectives" or phase == "turnIn" then
         app.Gear.decorateQuest(step, quest, snapshot, state.prefs)
         app.Economy.decorateQuest(step, quest, state.prefs)
+    end
+    if phase == "prepare" or phase == "objectives" then
+        requiredItem = firstMissingItem(authored.handInItems, quest.handInCounts)
+    end
+    if requiredItem and not conflict then
+        step.item, step.itemName, step.itemLink = requiredItem, requiredName, nil
     end
     if entry and Quests.applies(entry.chain, snapshot) then attunementTarget(step, entry.chain) end
     return step
@@ -449,6 +471,35 @@ local function attunementStatus(quest, snapshot, history, live, stageDone, bypas
     return "Pending"
 end
 
+local function attunementItems(quest, live, snapshot)
+    if not (quest.startItem or quest.handInItems or quest.objectiveSupplies) then return end
+    local items = {}
+    if quest.startItem then
+        local count = (snapshot.chainItems or {})[quest.startItem]
+        items[#items + 1] = { id = quest.startItem, name = quest.startName, note = "Starts this quest",
+            count = count, checked = (snapshot.activeChainQuests or {})[quest.id] == false }
+    end
+    local handInCounts = live and live.handInCounts
+    for _, item in ipairs(quest.handInItems or {}) do
+        items[#items + 1] = { id = item, note = "Required for turn-in",
+            count = handInCounts and handInCounts[item], checked = handInCounts ~= nil }
+    end
+    local supplies = quest.objectiveSupplies
+    if supplies then
+        local supplyCounts = live and live.supplyCounts
+        for _, item in ipairs(supplies.items) do
+            items[#items + 1] = { id = item, note = "Used for this quest",
+                count = supplyCounts and supplyCounts[item], checked = supplyCounts ~= nil }
+        end
+        local container = live and live.supplyContainerCount
+        if container and container > 0 then
+            items[#items + 1] = { id = supplies.container, name = supplies.name, note = "Contains quest supplies",
+                count = container, checked = true }
+        end
+    end
+    return items
+end
+
 function Quests.attunements(state, snapshot)
     if not snapshot.compatible then return {}, "This client is outside the current pack's coverage." end
     if not state then return {}, "Saved progress is unavailable." end
@@ -489,6 +540,7 @@ function Quests.attunements(state, snapshot)
                         status = attunementStatus(quest, snapshot, history, visible[id], done, bypassed, ready),
                         pickup = quest.pickup, objectives = quest.objectives, handIn = quest.handIn,
                         group = quest.group, tip = quest.tip, starter = quest.startName,
+                        items = attunementItems(quest, visible[id], snapshot),
                     }
                 end
                 if ready ~= false and done ~= true then ready = done end

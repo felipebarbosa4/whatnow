@@ -37,7 +37,9 @@ The player makes every gameplay decision and performs every gameplay input.
 Hover over an objective icon to see the item's game tooltip or the quest's
 name. Click a covered attunement icon, choose **Attunements** in details, or
 type `/whatnow attune` to see the Upper Spire key and your faction's Onyxia
-chain. Hover over a step icon for its status and covered locations.
+chain. Hover over a step icon for its status and covered locations. For
+steps with verified materials or a starter item, hover those icons for the
+item tooltip. Counts show the current carried quantity when available.
 
 When a ready quest costs coin to turn in, WhatNow sets that amount aside
 in the plan alongside your reserve and flight fare. You can open details
@@ -242,7 +244,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.61.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.62.zip
 python3 tests/run_addon.py
 ```
 
