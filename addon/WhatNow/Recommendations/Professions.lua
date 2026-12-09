@@ -178,6 +178,19 @@ local function assessment(state, snapshot)
     return step
 end
 
+local function materialCash(state, snapshot)
+    local cash = E.value(snapshot, "cash")
+    if E.integer(cash) then
+        return cash - (state.prefs.cashReserve or 0) - app.Budget.outstandingFare(state.flight)
+    end
+end
+
+local function spendingCheck(cash, cap, price)
+    if cash == nil then return " Check your current cash." end
+    if price > cash then return " Your cash reserve and any outstanding fare leave too little to buy." end
+    if not E.integer(cap) or price > cap then return " Set or review your cap with /whatnow materialbudget copper." end
+end
+
 local function describeLinenPurchase(step, state, snapshot, quantity)
     local market = snapshot.linenMarket
     if not market or state.prefs.goal ~= "professions" then return end
@@ -191,22 +204,80 @@ local function describeLinenPurchase(step, state, snapshot, quantity)
         step.reason = step.reason .. "\nA listing estimate is unavailable for " .. quantity .. " linen."
     end
     if not quote or quote.quantity ~= quantity then return end
-    local price, prefs = quote.price, state.prefs
+    local price = quote.price
     step.label, step.destination = "Review linen purchase", nil
     step.evidence = "Verified recipe, current bag stock and auction checkout"
     step.reason = step.reason .. "\nCurrent checkout may cost up to " .. price .. " copper for " .. quantity .. " linen."
-    local cash = E.value(snapshot, "cash")
-    local protected = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
-    if not E.integer(cash) then
-        step.reason = step.reason .. " Check your current cash."
-    elseif price + protected > cash then
-        step.reason = step.reason .. " Your cash reserve and any outstanding fare leave too little to buy."
-    elseif not E.integer(prefs.materialBudget) or price > prefs.materialBudget then
-        step.reason = step.reason .. " Set or review your cap with /whatnow materialbudget copper."
+    local check = spendingCheck(materialCash(state, snapshot), state.prefs.materialBudget, price)
+    if check then
+        step.reason = step.reason .. check
     else
         step.label, step.costs = "Buy linen", { cash = price }
         step.reason = step.reason .. " This fits your cap. Choose in the Auction House and collect the linen."
     end
+end
+
+local function betterMaterialOffer(candidate, previous)
+    if not previous then return true end
+    if candidate.ready ~= previous.ready then return candidate.ready end
+    if candidate.coverage ~= previous.coverage then return candidate.coverage > previous.coverage end
+    if candidate.price ~= previous.price then return candidate.price < previous.price end
+    return candidate.quantity < previous.quantity
+end
+
+local function bestMaterialOffer(merchant, missing, spending)
+    local best
+    for _, offer in ipairs(merchant.offers[missing.id] or {}) do
+        local wanted = math.min(offer.bundles, math.ceil(missing.count / offer.bundle))
+        local affordable = 0
+        if merchant.bagSpace and offer.affordable and spending and spending >= 0 then
+            affordable = offer.price == 0 and wanted or math.min(wanted, math.floor(spending / offer.price))
+        end
+        local bundles = affordable > 0 and affordable or wanted
+        local quantity, price = bundles * offer.bundle, bundles * offer.price
+        if price <= 9007199254740991 then
+            local candidate = {
+                name = offer.name, quantity = quantity, price = price, coverage = math.min(quantity, missing.count),
+                ready = affordable > 0, required = missing.count,
+            }
+            if betterMaterialOffer(candidate, best) then best = candidate end
+        end
+    end
+    return best
+end
+
+local function describeMerchantMaterials(step, state, snapshot, deficits)
+    local merchant = snapshot.materialMerchant
+    if not merchant then return false end
+    local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
+    local spending = cash and E.integer(cap) and math.min(cash, cap)
+    local offer
+    for _, missing in ipairs(deficits) do
+        local candidate = bestMaterialOffer(merchant, missing, spending)
+        if candidate and candidate.ready then
+            offer = candidate
+            break
+        end
+        offer = offer or candidate
+    end
+    if not offer then return false end
+    step.evidence = "Verified recipe, current bag stock and open merchant offer"
+    step.reason = "The open merchant offers " .. offer.quantity .. " " .. offer.name .. " for " .. offer.price .. " copper."
+    if offer.quantity < offer.required then
+        step.reason = step.reason .. " This covers part of the shortage."
+    end
+    if offer.ready then
+        step.label, step.costs = "Buy materials", { cash = offer.price }
+        step.reason = step.reason .. " Buy it from the merchant if you choose. Your carried count will update the plan."
+    elseif not merchant.bagSpace then
+        step.label = "Check bag space"
+        step.reason = step.reason .. " Confirm a free general bag slot for this purchase."
+    else
+        step.label = "Review vendor materials"
+        local reason = spendingCheck(cash, cap, offer.price)
+        step.reason = step.reason .. (reason or " Check whether the merchant currently allows the purchase.")
+    end
+    return true
 end
 
 local function describeBank(step, snapshot, deficits)
@@ -314,6 +385,7 @@ function Professions.candidate(state, snapshot)
     end
     local first = deficit[1]
     local source = producers[first.id]
+    local merchantDeficits = deficit
     if #deficit == 1 and source and planning[source.id] then
         local batch = math.min(10, first.count)
         local intermediate, missing = Professions.stockCosts(state, snapshot, source, batch)
@@ -323,10 +395,13 @@ function Professions.candidate(state, snapshot)
             goal.reason = "Prepare " .. batch .. " " .. source.name
                 .. " before the final recipe. Output counts will be read again." .. inputValue(snapshot, source, batch)
             return goal
-        elseif missing and #missing == 1 then
-            first = missing[1]
+        end
+        if missing and #missing > 0 then
+            merchantDeficits = { first, unpack(missing) }
+            if #missing == 1 then first = missing[1] end
         end
     end
+    if describeMerchantMaterials(goal, state, snapshot, merchantDeficits) then return goal end
     local area = first.id == app.Pack.linen.item and app.Economy.localLinenArea(snapshot)
     if area then
         goal.label, goal.destination = "Gather linen", area.destination

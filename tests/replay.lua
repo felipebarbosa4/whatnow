@@ -4918,6 +4918,198 @@ do
     GetTime = originalTime
     print("PASS bank overlaps cannot add farm yield and clean measurements still use carried stock")
 
+    do
+        local savedMerchant, savedMerchantCount, savedMerchantLink = C_MerchantFrame, GetMerchantNumItems, GetMerchantItemLink
+        local savedMaximum, savedAfford, savedBuy = GetMerchantItemMaxStack, CanAffordMerchantItem, BuyMerchantItem
+        local savedInfo, savedCash, savedMap = C_Item.GetItemInfo, cash, C_Map.GetBestMapForUnit
+        local savedRequiredMoney = C_QuestLog.GetRequiredMoney
+        local shown, reads, maximum, stackLimit = false, 0, 20, 20
+        local thread = { id = 2320, name = "Synthetic Coarse Thread", price = 20, stackCount = 5, numAvailable = -1,
+            isPurchasable = true, isUsable = true, hasExtendedCost = false, isQuestStartItem = false, affordable = true }
+        local linen = { id = 2589, name = "Synthetic Linen Cloth", price = 7, stackCount = 1, numAvailable = -1,
+            isPurchasable = true, isUsable = true, hasExtendedCost = false, isQuestStartItem = false, affordable = true }
+        local offers = { thread }
+        GetMerchantNumItems = function()
+            reads = reads + 1
+            assert(shown, "Closed merchant must not supply material offers")
+            return #offers
+        end
+        GetMerchantItemLink = function(index)
+            local offer = offers[index]
+            return "|Hitem:" .. offer.id .. ":0|h[" .. offer.name .. "]|h"
+        end
+        C_MerchantFrame = { GetItemInfo = function(index) return offers[index] end }
+        GetMerchantItemMaxStack = function() return maximum end
+        CanAffordMerchantItem = function(index) return offers[index].affordable end
+        BuyMerchantItem = forbidden
+        C_Item.GetItemInfo = function(id) return savedInfo(id), nil, nil, nil, nil, nil, nil, stackLimit end
+        C_Map.GetBestMapForUnit = function() return 90001 end
+        C_QuestLog.GetRequiredMoney = function(id) return id == 900212 and 480 or savedRequiredMoney(id) end
+
+        local function merchant(open)
+            shown = open
+            event(open and "MERCHANT_SHOW" or "MERCHANT_CLOSED")
+        end
+        local function purchase(amount, copper, item)
+            assert(hud() == "Buy materials" and current.reservations.cash == copper,
+                "A verified ingredient shortage and payable merchant offer must produce buying advice")
+            assert(current.current.reason:find(amount .. " " .. item, 1, true) and not detailsShown())
+        end
+        local function checkMaterials()
+            assert(hud() == "Check materials" and not current.reservations.cash)
+        end
+
+        tailors, linked, slots, family, cash = true, false, 1, 0, 500
+        bags[2589], bags[2320], bags[2996], bags[4238] = 0, 1, 6, 0
+        quests, WhatNowCharacter = {}, nil
+        event = boot()
+        watchPlan()
+        event("TRADE_SKILL_SHOW")
+        SlashCmdList.WHATNOW("craft Linen Bag 2")
+        local stock = WhatNowCharacter.craft
+        SlashCmdList.WHATNOW("keep 2320 3")
+        SlashCmdList.WHATNOW("materialbudget 100")
+        event("TRADE_SKILL_CLOSE")
+        checkMaterials()
+        merchant(true)
+        purchase(10, 40, thread.name)
+        local report = readDiagnostic()
+        assert(report:find("merchant materials=observed", 1, true) and not report:find(thread.name, 1, true))
+        SlashCmdList.WHATNOW("")
+        assert(detailsShown())
+        SlashCmdList.WHATNOW("")
+
+        local smaller = { id = thread.id, name = thread.name, price = 15, stackCount = 5, numAvailable = 5,
+            isPurchasable = true, isUsable = true, hasExtendedCost = false, isQuestStartItem = false, affordable = true }
+        offers[2] = smaller
+        event("MERCHANT_FILTER_ITEM_UPDATE", thread.id)
+        purchase(10, 40, thread.name)
+        smaller.numAvailable = -1
+        event("MERCHANT_FILTER_ITEM_UPDATE", thread.id)
+        purchase(10, 30, thread.name)
+        offers[2] = nil
+        event("MERCHANT_FILTER_ITEM_UPDATE", thread.id)
+
+        quests = {{ id = 900212, title = "Synthetic costly hand-in", map = 90001,
+            x = 0.4, ready = true, complete = true, fee = 480 }}
+        event("QUEST_LOG_UPDATE")
+        assert(current.reservations.cash == 40 and (not current.next or current.next.quest ~= 900212))
+        quests = {}
+        event("QUEST_LOG_UPDATE")
+        SlashCmdList.WHATNOW("materialbudget auto")
+        assert(hud() == "Review vendor materials" and not current.reservations.cash)
+        SlashCmdList.WHATNOW("materialbudget 20")
+        purchase(5, 20, thread.name)
+        SlashCmdList.WHATNOW("materialbudget 100")
+        WhatNowCharacter.flight.pending = { fare = 45, cashBefore = cash, point = { map = 99001, x = 0.4, y = 0.5 } }
+        SlashCmdList.WHATNOW("reserve 430")
+        purchase(5, 20, thread.name)
+        SlashCmdList.WHATNOW("reserve 440")
+        assert(hud() == "Review vendor materials" and not current.reservations.cash)
+        SlashCmdList.WHATNOW("fare release")
+        purchase(10, 40, thread.name)
+        SlashCmdList.WHATNOW("reserve 0")
+
+        thread.numAvailable = 5
+        event("MERCHANT_UPDATE")
+        purchase(5, 20, thread.name)
+        for _, stockCount in ipairs({ 4, 0, secret }) do
+            thread.numAvailable = stockCount
+            event("MERCHANT_UPDATE")
+            checkMaterials()
+        end
+        thread.numAvailable, thread.hasExtendedCost = -1, true
+        event("MERCHANT_UPDATE")
+        checkMaterials()
+        thread.hasExtendedCost, thread.currencyID = false, 777
+        event("MERCHANT_UPDATE")
+        checkMaterials()
+        thread.currencyID, thread.isQuestStartItem = nil, true
+        event("MERCHANT_UPDATE")
+        checkMaterials()
+        thread.isQuestStartItem, maximum = false, 5
+        event("MERCHANT_UPDATE")
+        purchase(5, 20, thread.name)
+        maximum, stackLimit = 20, 5
+        event("MERCHANT_UPDATE")
+        purchase(5, 20, thread.name)
+        stackLimit, slots = 20, 0
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check bag space" and not current.reservations.cash)
+        slots, cash = 1, secret
+        event("PLAYER_MONEY")
+        assert(hud() == "Review vendor materials" and not current.reservations.cash)
+        cash, thread.affordable = 500, secret
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Review vendor materials" and not current.reservations.cash)
+        thread.affordable = true
+
+        local beforeClosing = reads
+        merchant(false)
+        checkMaterials()
+        assert(readDiagnostic():find("merchant materials=unknown", 1, true))
+        event("MERCHANT_UPDATE")
+        assert(reads == beforeClosing)
+        linked = true
+        event("TRADE_SKILL_SHOW")
+        event("TRADE_SKILL_CLOSE")
+        merchant(true)
+        checkMaterials()
+        linked = false
+        event("TRADE_SKILL_SHOW")
+        event("TRADE_SKILL_CLOSE")
+        purchase(10, 40, thread.name)
+        event("SKILL_LINES_CHANGED")
+        checkMaterials()
+        merchant(false)
+        event = boot()
+        watchPlan()
+        merchant(true)
+        checkMaterials()
+        event("TRADE_SKILL_SHOW")
+        event("TRADE_SKILL_CLOSE")
+        purchase(10, 40, thread.name)
+
+        cash = 480
+        event("PLAYER_MONEY")
+        SlashCmdList.WHATNOW("done")
+        purchase(10, 40, thread.name)
+        assert(not WhatNowCharacter.progress[stock.key])
+        bags[2320] = 6
+        event("BAG_UPDATE_DELAYED")
+        purchase(5, 20, thread.name)
+        bags[2320] = 11
+        event("BAG_UPDATE_DELAYED")
+        checkMaterials()
+        assert(not WhatNowCharacter.progress[stock.key] and forbiddenCalls == 0)
+        merchant(false)
+        event("TRADE_SKILL_SHOW")
+        assert(hud() == "Craft items" and current.reservations["bag:2320"] == 6)
+        bags[4238] = 2
+        event("BAG_UPDATE_DELAYED")
+        assert(WhatNowCharacter.progress[stock.key].client)
+        print("PASS scoped reagent bundles, material and fare budgets, stale or unavailable offers and observed purchases")
+
+        bags[2996], offers = 0, { linen }
+        SlashCmdList.WHATNOW("craft Linen Bag 1")
+        event("TRADE_SKILL_CLOSE")
+        merchant(true)
+        purchase(6, 42, linen.name)
+        bags[2589] = 6
+        event("BAG_UPDATE_DELAYED")
+        checkMaterials()
+        merchant(false)
+        event("TRADE_SKILL_SHOW")
+        assert(hud() == "Craft materials" and current.reservations["bag:2589"] == 6)
+        assert(forbiddenCalls == 0 and not WhatNowCharacter.progress[WhatNowCharacter.craft.key])
+        print("PASS merchant shortage advances through a verified intermediate without assuming any craft output")
+
+        C_MerchantFrame, GetMerchantNumItems, GetMerchantItemLink = savedMerchant, savedMerchantCount, savedMerchantLink
+        GetMerchantItemMaxStack, CanAffordMerchantItem, BuyMerchantItem = savedMaximum, savedAfford, savedBuy
+        C_Item.GetItemInfo, cash, C_Map.GetBestMapForUnit = savedInfo, savedCash, savedMap
+        C_QuestLog.GetRequiredMoney = savedRequiredMoney
+    end
+
     C_Bank, BankFrame, C_Container, C_Item = originalBank, originalFrame, originalContainer, originalItem
     C_TradeSkillUI, hooksecurefunc = originalTrade, originalHook
     Enum.BankType, Enum.BagIndex, Enum.PlayerInteractionType = originalBankTypes, originalBags, originalInteraction

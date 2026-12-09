@@ -513,13 +513,14 @@ local function captureCarriedEquipment(snapshot, context)
     if #items > 0 then snapshot.carriedEquipment = items end
 end
 
-local function coinPrice(row)
+local function coinOffer(row)
     if type(row) ~= "table" or type(row.currencyID) ~= "nil" or type(row.spellID) ~= "nil" then return end
     local price, stock = field(row, "price", "number"), field(row, "numAvailable", "number")
+    local bundle = field(row, "stackCount", "number")
     if E.integer(price) and field(row, "isPurchasable", "boolean") == true
         and field(row, "isUsable", "boolean") == true and field(row, "hasExtendedCost", "boolean") == false
-        and field(row, "stackCount", "number") == 1 and (stock == -1 or (E.integer(stock) and stock > 0)) then
-        return price
+        and E.integer(bundle) and bundle > 0 and (stock == -1 or (E.integer(stock) and stock >= bundle)) then
+        return price, bundle, stock
     end
 end
 
@@ -577,21 +578,47 @@ local function captureCraftEquipment(snapshot, wanted)
     end
 end
 
-local function captureMerchant(snapshot, prefs)
+local function merchantMaterial(index, row, link, price, bundle, stock)
+    local title = F.name(field(row, "name", "string"))
+    if not title or field(row, "isQuestStartItem", "boolean") ~= false then return end
+    local maximum = read(GetMerchantItemMaxStack, index)
+    local _, _, _, _, _, _, _, stack = read(C_Item and C_Item.GetItemInfo, link)
+    if not E.integer(maximum) or not E.integer(stack) then return end
+    local limit = stock == -1 and math.min(maximum, stack) or math.min(maximum, stack, stock)
+    local bundles = math.floor(limit / bundle)
+    if bundles < 1 then return end
+    return { name = title, price = price, bundle = bundle, bundles = bundles,
+        affordable = read(CanAffordMerchantItem, index) == true }
+end
+
+local function captureMerchant(snapshot, prefs, recipe)
     local count, api = read(GetMerchantNumItems), C_MerchantFrame
     if not E.integer(count) or not api then return end
-    local bags, equipment = {}, {}
+    local bags, equipment, materials = {}, {}, {}
+    local gear = not prefs.goal or prefs.goal == "gear"
     for index = 1, math.min(count, 80) do
         local link = read(GetMerchantItemLink, index)
         local _, id = app.Gear.itemReference(link)
-        if id and app.Gear.vendorItem[id] then
-            local price = coinPrice(read(api.GetItemInfo, index))
-            if price then bags[id] = { price = price } end
-        elseif id and not prefs.compareItem then
+        local reagent = id and recipe and app.Professions.usesMaterial(recipe, id)
+        local bag, piece = id and gear and app.Gear.vendorItem[id], false
+        if id and gear and not bag and not prefs.compareItem then
             local itemID, _, _, kind = read(C_Item and C_Item.GetItemInfoInstant, link)
-            if itemID == id and singleSlots[kind] and bagCount(id) == 0 then
-                local price = coinPrice(read(api.GetItemInfo, index))
-                local item = price and compareEquipment(link, snapshot)
+            piece = itemID == id and singleSlots[kind] and bagCount(id) == 0
+        end
+        if reagent or bag or piece then
+            local row = read(api.GetItemInfo, index)
+            local price, bundle, stock = coinOffer(row)
+            if price and reagent then
+                local offer = merchantMaterial(index, row, link, price, bundle, stock)
+                if offer then
+                    materials[id] = materials[id] or {}
+                    table.insert(materials[id], offer)
+                end
+            end
+            if bundle == 1 and bag then
+                bags[id] = { price = price }
+            elseif bundle == 1 and piece then
+                local item = compareEquipment(link, snapshot)
                 if item and fillsEmptySlot(item) then
                     equipment[#equipment + 1] = {
                         id = id, item = item, price = price, affordable = read(CanAffordMerchantItem, index),
@@ -601,7 +628,11 @@ local function captureMerchant(snapshot, prefs)
         end
     end
     snapshot.vendor, snapshot.vendorEquipment = bags, equipment
-    if #equipment > 0 then snapshot.gearBagSpace = Character.hasGeneralBagSpace() end
+    if #equipment > 0 or next(materials) then
+        local bagSpace = Character.hasGeneralBagSpace()
+        if #equipment > 0 then snapshot.gearBagSpace = bagSpace end
+        if next(materials) then snapshot.materialMerchant = { offers = materials, bagSpace = bagSpace } end
+    end
 end
 
 local function questEquipment(quest, snapshot, kind, countRewards, getReward)
@@ -718,7 +749,6 @@ function Character.capture(snapshot, state, context)
         captureCraftEquipment(snapshot, craft)
     end
     if snapshot.linenMarket then snapshot.materialRecipes = context.materialRecipes end
-    if context.merchant and (not prefs.goal or prefs.goal == "gear") then captureMerchant(snapshot, prefs) end
     if prefs.goal == "gear" and not prefs.compareItem and E.integer(state.vendorGearItem) then
         local item = carriedComparison(state.vendorGearItem, nil, snapshot)
         if fillsEmptySlot(item) then snapshot.ownedVendorGear = { id = state.vendorGearItem, item = item } end
@@ -768,6 +798,21 @@ function Character.capture(snapshot, state, context)
         for _, recipe in ipairs(app.Pack.recipes) do
             item(recipe.output)
             for id in pairs(recipe.inputs) do item(tonumber(id)) end
+        end
+    end
+    if context.merchant then
+        local recipe
+        local focused = prefs.goal == "professions" and not prefs.professionFocus
+            or prefs.goal == "gear" and craft and craft.gear
+        if focused and craft and not (state.progress[craft.key] and state.progress[craft.key].client)
+            and context.materialRecipes and context.materialRecipes[craft.id] then
+            recipe = app.Professions.stockRecipe(craft)
+            local amount = recipe and snapshot.carried[recipe.output]
+            if not E.integer(amount) or amount >= craft.target then recipe = nil end
+        end
+        if recipe or not prefs.goal or prefs.goal == "gear" then
+            captureMerchant(snapshot, prefs, recipe)
+            if recipe then snapshot.materialRecipes = context.materialRecipes end
         end
     end
     snapshot.farmActive = context.farm ~= nil

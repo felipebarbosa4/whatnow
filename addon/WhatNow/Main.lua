@@ -80,6 +80,7 @@ local function dispatch(command, arg, extra)
             .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
             .. " | quest equipment=" .. (snapshot.questGear and "observed" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown")
+            .. " | merchant materials=" .. (snapshot.materialMerchant and "observed" or "unknown")
             .. " | linen market=" .. (market and (market.rows or market.quote) and "observed" or "unknown")
             .. " | sale invoice=" .. (snapshot.saleInvoice and "observed" or "unknown")
             .. (state and state.prefs.goal == "professions" and
@@ -384,7 +385,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "TRADE_SHOW", "TRADE_CLOSED",
             "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
             "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
-            "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED", "ITEM_DATA_LOAD_RESULT",
+            "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED",
+            "ITEM_DATA_LOAD_RESULT",
             "PLAYER_TARGET_CHANGED", "UNIT_FLAGS", "UNIT_HEALTH",
         }
         for _, name in ipairs(observedEvents) do
