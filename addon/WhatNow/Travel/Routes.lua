@@ -3,6 +3,7 @@ local Routes = {}
 app.Routes = Routes
 local E = app.Evidence
 Routes.arrivalRange = 30
+Routes.flightMasterRange = 250
 
 local function positive(number)
     return E.finite(number) and number > 0
@@ -77,6 +78,41 @@ local function taxiOption(taxi, goal, budget, prefs, cash, protected)
     return picked
 end
 
+local function flightMasterCue(step, position, master, label, reason)
+    step.label, step.destination, step.reason = label, master.name, reason
+    local distance = Routes.distance(position, master.point)
+    if distance and distance <= Routes.flightMasterRange then
+        step.direction = Routes.direction(position, master.point)
+    end
+end
+
+local function flightVerification(step, position, snapshot)
+    local corridor = snapshot.flightCorridor
+    local origin = corridor and corridor.origin
+    local landing = corridor and corridor.landing
+    if snapshot.taxiOpen then
+        step.label = "Check route"
+        step.reason = "The open flight map could not confirm a suitable flight within the current limits."
+    elseif landing and landing.undiscovered == true then
+        step.label = "Check route"
+        step.reason = corridor.destination .. " is undiscovered. Check another way to continue."
+    elseif origin and origin.undiscovered == true and landing and landing.undiscovered == false then
+        flightMasterCue(step, position, origin, "Learn flight path",
+            "This flight master can be discovered here. Check a current offer after you speak to them.")
+    elseif origin and origin.undiscovered == false then
+        local detail = landing and landing.undiscovered == false
+            and ("Both flight points are discovered. Check the current offer to " .. corridor.destination .. ".")
+            or ("Check discovery, availability and fare for " .. corridor.destination .. ".")
+        flightMasterCue(step, position, origin, "Check flight", detail)
+    elseif snapshot.flightMaster then
+        flightMasterCue(step, position, snapshot.flightMaster, "Check flight",
+            "A discovered flight master is nearby. Open the flight map to check for a usable connection.")
+    else
+        step.label = "Check route"
+        step.reason = "Confirm a local direction or an available transport for this destination."
+    end
+end
+
 function Routes.guidance(state, plan, snapshot, home)
     if not state then return end
     local step = plan.current
@@ -116,8 +152,6 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     local atHomeGoal = home and home.bind == E.value(snapshot, "bind")
         and Routes.distance(home.point, step.point)
-    local atHomeNext = plan.next and home and Routes.distance(home.point, plan.next.point)
-    local keepHearth = prefs.saveHearth or (atHomeNext and atHomeGoal and atHomeNext < atHomeGoal)
     local edges = {}
     if taxi then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare }
@@ -126,7 +160,7 @@ function Routes.guidance(state, plan, snapshot, home)
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0 }
     end
     local route = Routes.find(edges, "here", "goal", {
-        cash = cash, saveHearth = keepHearth, seconds = prefs.sessionSeconds,
+        cash = cash, saveHearth = prefs.saveHearth, seconds = prefs.sessionSeconds,
     })
     if route and route.edges[1].mode == "hearth" then
         step.label, step.destination = returnLabel, home.bind
@@ -136,14 +170,6 @@ function Routes.guidance(state, plan, snapshot, home)
         step.reason = "This flight is offered here and fits the remaining fare allowance. Travel time is unknown."
         budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
     else
-        local near = snapshot.flightMaster
-        if near then
-            step.label, step.destination = "Check flight", near.name
-            step.direction = Routes.direction(position, near.point)
-            step.reason = "A discovered flight master is nearby. Open the flight map to check for a usable connection."
-        else
-            step.label = "Check route"
-            step.reason = "No verified local direction or usable transport for this destination."
-        end
+        flightVerification(step, position, snapshot)
     end
 end

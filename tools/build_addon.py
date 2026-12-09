@@ -73,6 +73,16 @@ def compile_pack(interface):
     seen = set()
     chain_ids = set()
     urls = {source["url"] for source in pack["sources"]}
+    directions = set()
+    for corridor in pack["flightCorridors"]:
+        route = corridor["faction"], corridor["fromMap"], corridor["toMap"]
+        faction, start, end = route
+        if (faction not in {"Alliance", "Horde"} or type(start) is not int or type(end) is not int
+                or min(start, end) < 1 or start == end or route in directions or corridor["source"] not in urls
+                or any(not isinstance(corridor[name], str) or not corridor[name].strip()
+                       for name in ("fromNode", "toNode"))):
+            raise ValueError("A flight corridor needs distinct map frames, named ends and a sourced direction.")
+        directions.add(route)
     recall = pack["astralRecall"]
     if (type(recall["spell"]) is not int or recall["spell"] <= 0
             or recall["class"] not in pack["classes"] or recall["source"] not in urls):

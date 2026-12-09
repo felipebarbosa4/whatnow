@@ -188,6 +188,7 @@ refresh = function()
     end
     plan = app.Planner.plan(state, snapshot, candidates, plan)
     app.Planner.commit(state, plan, revision)
+    if plan.current then app.Forever.captureFlightApproach(snapshot, plan.current.point) end
     app.Routes.guidance(state, plan, snapshot, home)
     view.render(plan, state)
 end
