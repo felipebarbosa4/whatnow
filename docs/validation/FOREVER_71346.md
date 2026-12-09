@@ -90,6 +90,14 @@ continues to reserve it. The return and flight branches require supported
 current access and keep unmeasured travel times unknown. Arrival and the
 quest reward remain independent.
 
+For a current cross-map goal in the confirmed bind frame, a readable active
+Hearthstone cooldown schedules one native item recheck. The due time stays in
+the current client session. The normal cue stays on the current route until
+the game reports readiness and usability. Changed evidence, an explicit time
+limit with unknown fit, a reserved return, a pause or leaving the world can
+retire that check. No itinerary duration or future arrival is inferred.
+[Build-pinned item cooldown declaration](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L434) · [Native cancellable timer usage](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua#L267)
+
 Two accepted quests can share a stop when their current phase and native
 waypoint agree. The planner keeps the selected action and groups a comparable
 quest in the on-demand Next view. It follows through only after the client
@@ -315,7 +323,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.26`, game interface 16001, data pack `forever-71346.21`.
+Package `0.1.0-alpha.27`, game interface 16001, data pack `forever-71346.21`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -346,6 +354,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-T02–T03, WN-T11, WN-T15 | Six exact cross-map boat and zeppelin checks, faction and current scope, unknown timing, actual arrival, and no inferred boarding or reward |
+| Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |

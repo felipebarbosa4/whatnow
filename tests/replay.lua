@@ -1746,6 +1746,129 @@ do
     assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.flight.totalSpent == 12)
     print("PASS crossing fallback with ready return, time limit, wrong arrival, resume and separate quest receipt")
 
+    local getTime = GetTime
+    local clock, start, duration, reads = 100, 80, 35, 0
+    local callbacks, created, cancelled = {}, 0, 0
+    local function queue(delay, callback)
+        local scheduled = { at = clock + delay, callback = callback }
+        function scheduled:Cancel()
+            self.cancelled = true
+            cancelled = cancelled + 1
+        end
+        callbacks[#callbacks + 1] = scheduled
+        return scheduled
+    end
+    local function advance(seconds)
+        local stop = clock + seconds
+        while true do
+            local first
+            for index, entry in ipairs(callbacks) do
+                if entry.at <= stop and (not first or entry.at < callbacks[first].at) then first = index end
+            end
+            if not first then break end
+            local entry = table.remove(callbacks, first)
+            clock = entry.at
+            if not entry.cancelled then entry.callback() end
+        end
+        clock = stop
+    end
+    GetTime = function() return clock end
+    C_Item.GetItemCooldown = function()
+        reads = reads + 1
+        if start == secret then return secret, duration, true end
+        if clock >= start + duration then return 0, 0, true end
+        return start, duration, true
+    end
+    C_Timer = {
+        After = queue,
+        NewTimer = function(delay, callback)
+            created = created + 1
+            return queue(delay, callback)
+        end,
+    }
+    hearthReady = true
+    key = prepare(1434, 1434, "Alliance")
+    SlashCmdList.WHATNOW("bind")
+    map = 1413
+    event("ZONE_CHANGED_NEW_AREA")
+    advance(0)
+    assert(hud() == "Check boat" and not detailsShown())
+    local firstWakeCount = created
+    SlashCmdList.WHATNOW("")
+    local explained = detailsHave("Your Hearthstone is on cooldown")
+    SlashCmdList.WHATNOW("")
+    for _ = 1, 3 do
+        event("BAG_UPDATE_COOLDOWN")
+        advance(0)
+    end
+    local readsBefore = reads
+    advance(15)
+    assert(hud() == "Use Hearthstone" and reads > readsBefore,
+        "A newly ready Hearthstone must recheck without an unrelated client event")
+    assert(explained and firstWakeCount == 1 and created == 1, "Unchanged observations must share one wake-up")
+
+    start, duration = clock, 10
+    event("BAG_UPDATE_COOLDOWN")
+    advance(0)
+    assert(created == 2 and hud() == "Check boat")
+    start = secret
+    readsBefore = reads
+    advance(10)
+    assert(reads > readsBefore and hud() == "Check boat" and created == 2)
+
+    start, duration, hearthReady = clock, 6, false
+    event("BAG_UPDATE_COOLDOWN")
+    advance(0)
+    local priorWake = callbacks[1]
+    duration = 12
+    event("BAG_UPDATE_COOLDOWN")
+    advance(0)
+    assert(created == 4 and priorWake.cancelled and cancelled == 1)
+    readsBefore = reads
+    priorWake.callback()
+    advance(6)
+    assert(reads == readsBefore and hud() == "Check boat")
+    advance(6)
+    assert(reads > readsBefore and hud() == "Check boat", "A zero cooldown does not make an unusable item usable")
+
+    start, duration, hearthReady = clock, 20, true
+    event("BAG_UPDATE_COOLDOWN")
+    advance(0)
+    assert(created == 5)
+    SlashCmdList.WHATNOW("hearth save")
+    assert(cancelled == 2 and hud() == "Check boat")
+    SlashCmdList.WHATNOW("session 10")
+    SlashCmdList.WHATNOW("hearth auto")
+    assert(created == 5)
+    SlashCmdList.WHATNOW("session auto")
+    assert(created == 6)
+    SlashCmdList.WHATNOW("pause")
+    assert(cancelled == 3 and hud() == "Paused")
+    SlashCmdList.WHATNOW("pause")
+    assert(created == 7)
+    GetBindLocation = function() return "Changed synthetic bind" end
+    event("ZONE_CHANGED_NEW_AREA")
+    advance(0)
+    assert(cancelled == 4 and hud() == "Check boat")
+    GetBindLocation = function() return "Synthetic bind" end
+    event("ZONE_CHANGED_NEW_AREA")
+    advance(0)
+    assert(created == 8)
+    quests[1].map = 1437
+    event("QUEST_LOG_UPDATE")
+    advance(0)
+    assert(cancelled == 5 and hud() == "Check route")
+    quests[1].map = 1434
+    event("QUEST_LOG_UPDATE")
+    advance(0)
+    assert(created == 9 and hud() == "Check boat")
+    event("PLAYER_LEAVING_WORLD")
+    readsBefore = reads
+    advance(20)
+    assert(cancelled == 6 and reads == readsBefore and not WhatNowCharacter.progress[key])
+    print("PASS automatic Hearthstone recheck, withheld readiness, rescheduled and cancelled cooldown watches")
+
+    GetTime = getTime
     C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, C_Map.GetMapInfo = getMap, getPosition, getMapInfo
     UnitFactionGroup, IsInInstance, GetBindLocation = getFaction, inInstance, getUnitBind
     C_Item.GetItemCount, C_Item.GetItemCooldown, C_Item.IsUsableItem = getItemCount, getCooldown, isUsable

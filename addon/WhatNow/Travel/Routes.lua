@@ -205,4 +205,9 @@ function Routes.guidance(state, plan, snapshot, home)
             flightVerification(step, position, snapshot)
         end
     end
+    if position and atHomeGoal and not returnLabel and not prefs.saveHearth and not prefs.sessionSeconds
+        and hearth and hearth.recheckAt then
+        plan.hearthRecheckAt = hearth.recheckAt
+        step.reason = step.reason .. "\n\nYour Hearthstone is on cooldown. The game must confirm when it can be used."
+    end
 end
