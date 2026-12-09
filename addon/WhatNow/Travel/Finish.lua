@@ -20,9 +20,14 @@ function Finish.completed(state)
     return saved and occurred(state, saved.key)
 end
 
+local function bindPoint(snapshot, home)
+    if home and home.bind == E.value(snapshot, "bind") then return home.point end
+end
+
 local function target(saved, snapshot, home)
     if saved.kind == "bind" then
-        if home and home.bind == E.value(snapshot, "bind") then return home.point, home.bind end
+        local point = bindPoint(snapshot, home)
+        if point then return point, home.bind end
     elseif saved.build == snapshot.build and E.integer(saved.mode) and saved.mode == E.value(snapshot, "gameMode") then
         local point = saved.point
         if type(point) == "table" and app.Routes.distance(point, point) == 0 then
@@ -85,13 +90,15 @@ function Finish.update(state, snapshot, plan, pending, home)
     local note = "Finish at " .. (name or (saved.kind == "bind" and "your bind" or "your marked location"))
         .. " after confirmed goal progress."
     plan.finishNote = note .. " Use /whatnow finish now to return early or /whatnow finish auto to clear the request."
-    plan.reserveHearth = saved.kind == "bind"
+    local distanceToBind = app.Routes.distance(point, bindPoint(snapshot, home))
+    local returnsToBind = saved.kind == "bind" or (distanceToBind ~= nil and distanceToBind <= app.Routes.arrivalRange)
+    plan.reserveHearth = returnsToBind
     if not step or step.flightIntent ~= pending then return end
     -- Only a single, ready quest occurrence establishes the final action point.
     local origin = step.key == pending and step.phase == "turnIn" and step.point
     local distance = app.Routes.distance(origin, point)
     plan.finishTravelPending = true
-    plan.reserveHearth = saved.kind == "bind" and (not distance or distance > app.Routes.arrivalRange)
+    plan.reserveHearth = returnsToBind and (not distance or distance > app.Routes.arrivalRange)
     if distance and distance <= app.Routes.arrivalRange then
         plan.returnSeconds = 0
         plan.finishNote = note .. " The confirmed hand-in is already near your chosen finish."
@@ -99,7 +106,7 @@ function Finish.update(state, snapshot, plan, pending, home)
     end
 
     local hearth = E.value(snapshot, "hearth")
-    if origin and point and origin.map ~= point.map and saved.kind == "bind" and not state.prefs.saveHearth
+    if origin and point and origin.map ~= point.map and returnsToBind and not state.prefs.saveHearth
         and hearth and hearth.usable == true and E.finite(hearth.remaining)
         and (hearth.ready or hearth.recheckAt) then
         local estimate = app.Timing.hearthEstimate(state, snapshot, home, origin.map)

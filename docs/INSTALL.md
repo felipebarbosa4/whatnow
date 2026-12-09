@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.37.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.38.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -55,10 +55,12 @@ goal, clear the finish, or log in again.
 
 For a covered quest hand-in, the travel cap can include a finish already
 within reach or a repeatedly measured Hearthstone return. Time on a
-measured outward flight can count toward the current cooldown. Details
-show the forecast and the remaining uncertainties. WhatNow rechecks the
-item before recommending the return. Time to complete the activity stays
-unknown.
+measured outward flight can count toward the current cooldown. A finish
+marked near your currently confirmed bind can use the same return
+observations. Details show the forecast and the remaining uncertainties.
+WhatNow rechecks the item before recommending the return and uses your
+actual position to confirm the finish. Time to complete the activity
+stays unknown.
 
 When a current objective requires crossing between the covered zones, the
 cue can name the dock or tower. Both factions can check the Ratchet–Booty Bay

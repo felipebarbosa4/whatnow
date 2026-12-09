@@ -276,6 +276,26 @@ assert(Routes.find(edges, "here", "goal", {saveHearth = true}).seconds == 30)
 assert(Routes.find(edges, "here", "goal", {saveHearth = true, seconds = 20}) == nil)
 print("PASS exact map frames and bounded travel alternatives")
 
+do
+    -- The travel contract's synthetic itinerary has no cooldown recovery before the return.
+    local itinerary = {
+        { from = "start", to = "hub", available = true, mode = "walk", fare = 0, seconds = 360 },
+        { from = "start", to = "hub", available = true, mode = "hearth", fare = 0, seconds = 30 },
+        { from = "hub", to = "field", available = true, mode = "walk", fare = 0, seconds = 840 },
+        { from = "field", to = "work done", available = true, mode = "work", fare = 0, seconds = 600 },
+        { from = "work done", to = "finish", available = true, mode = "walk", fare = 0, seconds = 840 },
+        { from = "work done", to = "finish", available = true, mode = "hearth", fare = 0, seconds = 30 },
+    }
+    local throughFinish = Routes.find(itinerary, "start", "finish", {})
+    assert(throughFinish.seconds == 1830 and throughFinish.edges[1].mode == "walk")
+    assert(throughFinish.edges[4].mode == "hearth", "Preserve Hearthstone for the more valuable return")
+    local earlyUse = { unpack(itinerary, 2) }
+    assert(Routes.find(earlyUse, "start", "finish", {}).seconds == 2310)
+    assert(Routes.find(itinerary, "start", "hub", {}).edges[1].mode == "hearth")
+    assert(not Routes.find(itinerary, "start", "finish", { seconds = 1800 }))
+    print("PASS bounded route search preserves Hearthstone when the same itinerary benefits more later")
+end
+
 state = app.State.open(nil)
 state.prefs.cashReserve = 100
 fresh.facts.cash = E.observed(1100, "fixture", fresh.revision)
@@ -2049,6 +2069,7 @@ do
         { origin = corridor.toMap, bind = bindName, spell = spell, point = bound, build = 71346,
             mode = mode, faction = side, observedAt = epoch + clock, seconds = 65 },
     }
+    local returnSamples = WhatNowCharacter.hearthSamples
     openAtOrigin()
     assert(hud() == "Check route", "An individually affordable flight can exceed the cap with the return")
     SlashCmdList.WHATNOW("session 3")
@@ -2155,6 +2176,60 @@ do
     SlashCmdList.WHATNOW("")
     assert(detailHas("The confirmed hand-in is already near your chosen finish."))
     print("PASS marked finish survives reload with game-mode checks, explicit early return and cancellation")
+
+    playerMap, playerX, WhatNowCharacter = corridor.fromMap, 0.4, nil
+    quests = {{ id = 900120, title = "Synthetic hand-in before marked bind", map = corridor.toMap, x = 0.65, ready = true }}
+    event = boot()
+    WhatNowCharacter.flightSamples, WhatNowCharacter.hearthSamples = outboundSamples, returnSamples
+    SlashCmdList.WHATNOW("bind")
+    SlashCmdList.WHATNOW("finish here")
+    local markedBind = WhatNowCharacter.finish.key
+    local markedGoal = WhatNowCharacter.accepted[900120].key
+    assert(WhatNowCharacter.finish.kind == "here" and WhatNowCharacter.finish.anchor == markedGoal)
+    openAtOrigin()
+    SlashCmdList.WHATNOW("session 2")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("session 3")
+    assert(hud() == "Take flight", "A mark at the verified bind can use the measured return")
+    local markedAllowance = WhatNowCharacter.flight.allowance
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("hearth auto")
+    assert(hud() == "Take flight")
+    event = boot()
+    openAtOrigin()
+    assert(hud() == "Check route" and WhatNowCharacter.finish.key == markedBind)
+    SlashCmdList.WHATNOW("bind")
+    assert(hud() == "Take flight")
+    local priorBind = bindName
+    bindName = "Changed synthetic inn"
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    bindName = priorBind
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Take flight")
+    playerX = 0.58
+    event("PLAYER_STOPPED_MOVING")
+    SlashCmdList.WHATNOW("finish here")
+    openAtOrigin()
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("finish here")
+    markedBind = WhatNowCharacter.finish.key
+    assert(hud() == "Take flight" and WhatNowCharacter.finish.anchor == markedGoal)
+    depart(fare)
+    land(81, corridor.toMap, 0.65)
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[markedBind])
+    quests = {}
+    event("QUEST_TURNED_IN", 900120, 0, 0)
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.progress[markedBind])
+    playerMap, playerX = corridor.fromMap, 0.58
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Go to destination" and not WhatNowCharacter.progress[markedBind])
+    playerX = 0.4
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Session complete" and WhatNowCharacter.progress[markedBind].client)
+    assert(WhatNowCharacter.flight.allowance == markedAllowance and WhatNowCharacter.flight.spent == fare)
+    print("PASS a marked bind uses matched return timing and requires its own arrival")
 
     GetBindLocation, C_Item.GetItemSpell, C_Item.GetItemCooldown = originalBind, itemSpell, hearthCooldown
     GetTime, GetServerTime, C_GameRules.GetActiveGameMode = originalClock, originalServer, originalMode
