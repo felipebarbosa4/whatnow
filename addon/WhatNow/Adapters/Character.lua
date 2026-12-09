@@ -1,0 +1,170 @@
+local _, app = ...
+local Character = {}
+app.Character = Character
+local E = app.Evidence
+local F = app.Forever
+local read, field = F.read, F.field
+
+local function bagCount(id)
+    local count = read(C_Item and C_Item.GetItemCount, id, false, false, false, false)
+    if E.integer(count) then return count end
+end
+
+local function skillSummary()
+    local seen = {}
+    local indexes = { read(GetProfessions) }
+    for i = 1, 7 do
+        if E.integer(indexes[i]) and indexes[i] > 0 then
+            local title, _, rank, maxRank = read(GetProfessionInfo, indexes[i])
+            title = F.name(title)
+            if title and E.integer(rank) and E.integer(maxRank) then
+                seen[#seen + 1] = title .. " " .. rank .. "/" .. maxRank
+            end
+        end
+    end
+    if #seen > 0 then return table.concat(seen, ", ") end
+end
+
+local function checkedSchematic(api, recipe, profession)
+    if read(api.IsRecipeInSkillLine, recipe.id, profession) ~= true then return end
+    local info = read(api.GetRecipeInfo, recipe.id)
+    if field(info, "learned", "boolean") ~= true or field(info, "disabled", "boolean") ~= false then return end
+    local scheme = read(api.GetRecipeSchematic, recipe.id, false)
+    if field(scheme, "outputItemID", "number") ~= recipe.output
+        or field(scheme, "quantityMin", "number") ~= 1 or field(scheme, "quantityMax", "number") ~= 1 then return end
+    local slots = field(scheme, "reagentSlotSchematics", "table")
+    if not slots or #slots > 10 then return end
+    local requirements = {}
+    for _, slot in ipairs(slots) do
+        slot = F.plain(slot)
+        local reagents = field(slot, "reagents", "table")
+        if not reagents or #reagents ~= 1 or field(slot, "required", "boolean") ~= true then return end
+        local id = field(F.plain(reagents[1]), "itemID", "number")
+        local count = field(slot, "quantityRequired", "number")
+        if not E.integer(id) or not E.integer(count) or count < 1 then return end
+        local key = tostring(id)
+        requirements[key] = (requirements[key] or 0) + count
+    end
+    for id, count in pairs(recipe.inputs) do
+        if count ~= requirements[id] then return end
+        requirements[id] = nil
+    end
+    if next(requirements) then return end
+    return { ready = field(info, "craftable", "boolean") == true }
+end
+
+local function activeRecipes()
+    local result = {}
+    local api = C_TradeSkillUI
+    if api and read(api.IsTradeSkillLinked) == false and read(api.IsTradeSkillGuild) == false
+        and read(api.IsNPCCrafting) == false then
+        local profession = field(read(api.GetBaseProfessionInfo), "professionID", "number")
+        if E.integer(profession) then
+            for _, recipe in ipairs(app.Pack.recipes) do
+                result[recipe.id] = checkedSchematic(api, recipe, profession)
+            end
+        end
+    end
+    return result
+end
+
+local function smallestBag()
+    local api = C_Container
+    local bagIndex = Enum and Enum.BagIndex
+    if not api or not bagIndex then return end
+    local smallest
+    for _, key in ipairs({ "Bag_1", "Bag_2", "Bag_3", "Bag_4" }) do
+        local bag = bagIndex[key]
+        if E.integer(bag) then
+            local slots = read(api.GetContainerNumSlots, bag)
+            local _, family = read(api.GetContainerNumFreeSlots, bag)
+            if E.integer(slots) and (slots == 0 or family == 0) then
+                smallest = math.min(smallest or slots, slots)
+            end
+        end
+    end
+    return smallest
+end
+
+local function merchantBags()
+    local offers = {}
+    local count = read(GetMerchantNumItems)
+    if not E.integer(count) then return offers end
+    local api = C_MerchantFrame
+    if not api then return offers end
+    for index = 1, math.min(count, 80) do
+        local link = read(GetMerchantItemLink, index)
+        local item = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+        if item and app.Gear.vendorItem[item] then
+            local row = read(api.GetItemInfo, index)
+            local price = field(row, "price", "number")
+            local stock = field(row, "numAvailable", "number")
+            if E.integer(price) and field(row, "isPurchasable", "boolean") == true
+                and field(row, "isUsable", "boolean") == true and field(row, "hasExtendedCost", "boolean") == false
+                and field(row, "stackCount", "number") == 1 and (stock == -1 or (E.integer(stock) and stock > 0)) then
+                offers[item] = { price = price }
+            end
+        end
+    end
+    return offers
+end
+
+local singleSlots = {
+    INVTYPE_HEAD = "HeadSlot", INVTYPE_NECK = "NeckSlot", INVTYPE_SHOULDER = "ShoulderSlot",
+    INVTYPE_CHEST = "ChestSlot", INVTYPE_ROBE = "ChestSlot", INVTYPE_WAIST = "WaistSlot",
+    INVTYPE_LEGS = "LegsSlot", INVTYPE_FEET = "FeetSlot", INVTYPE_WRIST = "WristSlot",
+    INVTYPE_HAND = "HandsSlot", INVTYPE_CLOAK = "BackSlot",
+}
+
+local function compareEquipment(id, snapshot)
+    local api = C_Item
+    if not api or (bagCount(id) or 0) < 1 then return end
+    local title, link, _, _, required, _, _, _, slot = read(api.GetItemInfo, id)
+    local level = E.value(snapshot, "level")
+    local nativeSlot = singleSlots[slot]
+    if not nativeSlot or not E.integer(required) or not E.integer(level) or required > level
+        or read(api.IsEquippableItem, id) ~= true or read(api.IsUsableItem, id) ~= true then return end
+    local slotID = read(GetInventorySlotInfo, nativeSlot)
+    local wornLink = E.integer(slotID) and read(GetInventoryItemLink, "player", slotID)
+    if type(link) ~= "string" or type(wornLink) ~= "string" then return end
+    local candidate, equipped = read(api.GetItemStats, link), read(api.GetItemStats, wornLink)
+    if type(candidate) == "table" and type(equipped) == "table" then
+        return { title = F.name(title), slot = nativeSlot, stats = candidate, worn = equipped }
+    end
+end
+
+function Character.capture(snapshot, state, context)
+    if E.value(snapshot, "unsafe") ~= false then return end
+    local prefs = state.prefs
+    snapshot.smallestBag = smallestBag()
+    if prefs.goal == "professions" then snapshot.professionSummary = skillSummary() end
+    if context.trade then snapshot.recipes = activeRecipes() end
+    if context.merchant and prefs.goal == "gear" then snapshot.vendor = merchantBags() end
+    if prefs.compareItem and prefs.goal == "gear" then
+        snapshot.gearComparison = compareEquipment(prefs.compareItem, snapshot)
+    end
+    if state.craft or prefs.goal == "professions" or context.craftRequest then
+        snapshot.carried = {}
+        snapshot.itemNames = {}
+        local protected = prefs.materialReserve or {}
+        local function item(id)
+            local key = app.Professions.resource(id)
+            if snapshot.facts[key] then return end
+            local count = bagCount(id)
+            local available = count and math.max(0, count - (protected[id] or 0))
+            snapshot.carried[id] = count
+            snapshot.facts[key] = E.observed(available, "Accessible carried items after protected reserve", snapshot.revision)
+            snapshot.itemNames[id] = F.name(read(C_Item and C_Item.GetItemInfo, id))
+        end
+        for _, recipe in ipairs(app.Pack.recipes) do
+            item(recipe.output)
+            for id in pairs(recipe.inputs) do item(tonumber(id)) end
+        end
+    end
+    if prefs.goal == "gold" or context.farm then
+        local linen = app.Pack.linen.item
+        snapshot.linenStock = bagCount(linen)
+        local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, linen)
+        snapshot.linenVendor = E.integer(vendor) and vendor or nil
+    end
+end

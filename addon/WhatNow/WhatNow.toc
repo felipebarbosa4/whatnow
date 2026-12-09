@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: WhatNow
 ## Notes: A small guide for your next useful step in WoW: Forever.
-## Version: 0.1.0-alpha.2
+## Version: 0.1.0-alpha.3
 ## SavedVariablesPerCharacter: WhatNowCharacter
 
 Data/Pack.lua
@@ -11,6 +11,10 @@ Core/Planner.lua
 Travel/Budget.lua
 Travel/Routes.lua
 Recommendations/Quests.lua
+Recommendations/Professions.lua
+Recommendations/Gear.lua
+Recommendations/Economy.lua
 Adapters/Forever.lua
+Adapters/Character.lua
 UI/Guidance.lua
 Main.lua

@@ -46,13 +46,18 @@ local function candidate(quest, occurrence, snapshot, state)
         detail = detail .. " A usable destination is unavailable."
     end
     local goal = weeklyDungeon[quest.id] and "dungeons" or "quests"
-    return {
+    local step = {
         key = occurrence.key, quest = quest.id, goal = goal, title = quest.title,
         destination = location and location.name, point = location and location.point,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
         evidence = "Client quest log", phase = phase, manual = not conflict, conflict = conflict,
         weekly = occurrence.weeklyWindow,
     }
+    if phase == "objectives" or phase == "turnIn" then
+        app.Gear.decorateQuest(step, quest, snapshot)
+        app.Economy.decorateQuest(step, quest, state.prefs)
+    end
+    return step
 end
 
 local function offered(candidateList, snapshot)
