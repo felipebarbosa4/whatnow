@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.23",
-  "predecessor": "forever-71346.22",
+  "revision": "forever-71346.24",
+  "predecessor": "forever-71346.23",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -324,6 +324,7 @@
     "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
     "scoped flight approaches between Stormwind and Sentinel Hill and between Orgrimmar and the Crossroads",
     "elapsed time from confirmed local taxi observations and recent flight estimates for the same directed connection",
+    "confirmed cross-map Hearthstone travel measurements and a scoped comparison with current offered flights",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals, profession choices and current English trainer steps",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
@@ -339,6 +340,18 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L970",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 exact native spell identity for the current Hearthstone item",
+      "reuse": "Public interface facts only. No item text or game code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L4817",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 player spellcast start, success and cancellation evidence with cast identity",
+      "reuse": "Public event facts only. No player casts or game code redistributed."
+    },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemTimeDocumentation.lua",
       "reviewed": "2026-12-09",

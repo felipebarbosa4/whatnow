@@ -24,6 +24,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Flight timing | Current selected native node, `UnitOnTaxi`, matching map arrival, observed fare, `GetTime` and `GetServerTime` | Completed matching trips can contribute elapsed time local to the character. This evidence estimates a flight leg where the landing matches the objective. It does not predict quest completion or a later return. |
 | Flight approaches | `C_TaxiMap.GetTaxiNodesForMap` returns node identities, faction, map-specific positions and discovery. | The two published corridors use matching native observations. The open taxi map still supplies the offered slot, reachable state and current fare. |
 | Hearthstone | `C_Item.GetItemCount`, `GetItemCooldown`, `IsUsableItem`, and `HEARTHSTONE_BOUND`. The item identifier comes from the pinned `Blizzard_FrameXMLBase/Constants.lua`. | Use a bind observed or deliberately located in the current session. Cached cooldown times never cross a reload. |
+| Hearthstone timing | `C_Item.GetItemSpell`, matching player cast start and success, current item cooldown, and observed bind position | Time is learned only after a verified cross-map arrival. A sample keeps the observed duration and its scope, without the cast identity or old cooldown timestamp. |
 | Astral Recall | `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook`, `GetShapeshiftForm`, `C_Spell.IsSpellUsable` and `GetSpellCooldown` | The Shaman must know the actual player-book spell and have readable current availability. The active bind and return reservation apply to this option. No fixed cooldown is used. |
 | Mage capital teleports | Player spellbook and flyout, `C_Spell.IsSpellUsable`, `GetSpellCastCount`, `GetSpellCooldown`, `UnitCastingInfo` and current carried item count | Match a supported city and faction. An unprotected rune and a ready player spell can support a new leg. Actual map observation determines whether to continue locally. |
 | Recurrence | Blizzard's Pix Xizzix weekly reset notice, native `QuestInfo.frequency` and `C_DateAndTime.GetWeeklyResetStartTime` | Each verified In Demand variant uses its current quest occurrence. Group confirmation and the native reward receipt are scoped to that occurrence. |
@@ -110,6 +111,17 @@ the game reports readiness and usability. Changed evidence, an explicit time
 limit with unknown fit, a reserved return, a pause or leaving the world can
 retire that check. No itinerary duration or future arrival is inferred.
 [Build-pinned item cooldown declaration](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L434) · [Native cancellable timer usage](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua#L267)
+
+The Hearthstone range uses the same seven-day policy as flights. Samples need
+the same build, mode, faction, origin map, native item spell and confirmed bind.
+A matching successful cast, current cooldown and first position at the bind
+are separate inputs. WhatNow retires incomplete attempts after two minutes
+and discards observations on cancellation, a different transfer destination
+or reload. The comparison only covers the currently proposed destination. A
+paid flight needs a clearly shorter matched range to displace an otherwise
+usable free return when both fit the current limit. Later itinerary work and
+return-leg timing remain separate.
+[Build-pinned item spell](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L970) · [Player spellcast events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L4817)
 
 Two accepted quests can share a stop when their current phase and native
 waypoint agree. The planner keeps the selected action and groups a comparable
@@ -336,7 +348,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.29`, game interface 16001, data pack `forever-71346.23`.
+Package `0.1.0-alpha.30`, game interface 16001, data pack `forever-71346.24`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -369,6 +381,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-T02–T03, WN-T11, WN-T15 | Six exact cross-map boat and zeppelin checks, faction and current scope, unknown timing, actual arrival, and no inferred boarding or reward |
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |
 | Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T11 | Confirmed selection, fare and arrival produce recent directed flight timings. Insufficient or stale observations, farther destinations and wrong landings preserve uncertainty or withhold the cue. |
+| Packaged Lua 5.1 replay | WN-T08 and WN-T11 | A successful matched Hearthstone and bound arrival produce a trip observation. Repeated scoped taxi and return times compare the same current destination. Overlap, time, cash and the explicit return reservation affect the decision. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
