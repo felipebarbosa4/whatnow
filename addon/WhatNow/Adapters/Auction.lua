@@ -3,7 +3,7 @@ local Auction = {}
 app.Auction = Auction
 local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
-local linen = app.Pack.linen.item
+local linen, felcloth = app.Pack.linen.item, app.Pack.felcloth.item
 local freshnessSeconds, maxRows = 30, 32
 
 local listingEvents = {
@@ -117,7 +117,7 @@ end
 
 local function current(market)
     local frame, item, display = commodityView()
-    if not item or not ((market.gold and item == linen)
+    if not item or not ((market.gold and (item == linen or item == felcloth))
         or (market.recipe and app.Professions.usesMaterial(market.recipe, item))) then
         market.listing, market.quote = nil, nil
         return

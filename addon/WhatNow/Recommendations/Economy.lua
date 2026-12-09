@@ -230,25 +230,31 @@ local function compareSources(state, snapshot, step, area, history, isFelcloth)
     return true
 end
 
-function Economy.linenReview(state, snapshot)
+function Economy.marketReview(state, snapshot)
     local market = snapshot.commodityMarket
-    if state.prefs.goal ~= "gold" or snapshot.farmActive or not market or market.item ~= linen.item then return end
+    local item = market and market.item
+    if state.prefs.goal ~= "gold" or snapshot.farmActive or (item ~= linen.item and item ~= felcloth.item) then return end
+    local isFelcloth = item == felcloth.item
+    local material = isFelcloth and "Felcloth" or "linen"
+    local name = isFelcloth and "Felcloth" or "Linen Cloth"
+    local stock, vendor = snapshot.linenStock, snapshot.linenVendor
+    if isFelcloth then stock, vendor = snapshot.felclothStock, snapshot.felclothVendor end
     local price = Economy.commodityAsk(market, 1)
-    local reason = "No current Linen Cloth listing estimate is available. Check the quantity and price in the open view."
+    local reason = "No current " .. name .. " listing estimate is available. Check the quantity and price in the open view."
     if price then
-        reason = "The open Auction House lists one buyable Linen Cloth at " .. price .. " copper."
+        reason = "The open Auction House lists one buyable " .. name .. " at " .. price .. " copper."
             .. " Sale fees, net sale proceeds and time to sell are unknown."
     end
-    if E.integer(snapshot.linenStock) then
-        local held = unreservedStock(state, snapshot.linenStock, linen.item)
-        if held > 0 and E.integer(snapshot.linenVendor) then
-            reason = reason .. " Your " .. held .. " unreserved linen has "
-                .. (held * snapshot.linenVendor) .. " copper in vendor value."
+    if E.integer(stock) and E.integer(vendor) then
+        local held = unreservedStock(state, stock, item)
+        if held > 0 then
+            reason = reason .. " Your " .. held .. " unreserved " .. material .. (held == 1 and " has " or " have ")
+                .. (held * vendor) .. " copper in vendor value."
         end
     end
     return {
-        key = "market:linen", goal = "gold", destination = "Auction House", label = "Review linen prices", priority = -2,
-        item = linen.item, itemName = "Linen Cloth",
+        key = isFelcloth and "market:felcloth" or "market:linen", goal = "gold", destination = "Auction House",
+        label = "Review " .. material .. " prices", priority = -2, item = item, itemName = name,
         reason = reason, evidence = "Current auction window and carried stock", fallback = true,
     }
 end

@@ -89,6 +89,7 @@ local function dispatch(command, arg, extra)
         local moonglade = snapshot.druidTeleport
         local market = snapshot.commodityMarket
         local marketLabel = market and market.item ~= app.Pack.linen.item and "material market" or "linen market"
+        if market and market.item == app.Pack.felcloth.item then marketLabel = "Felcloth market" end
         local version = app.Forever.read(C_AddOns and C_AddOns.GetAddOnMetadata, addon, "Version")
         if type(version) ~= "string" or #version > 40 or not version:match("^%d+%.%d+%.%d+[A-Za-z0-9.%-]*$") then
             version = "unknown"
@@ -312,7 +313,7 @@ refresh = function()
         app.Forever.watchQuestPanes(schedule)
     end
     local candidates = {}
-    local linenReview, pendingFinish, currentHome
+    local marketReview, pendingFinish, currentHome
     if state then
         local followUp = snapshot.tradeFollowUp
         if followUp and followUp.observed then
@@ -349,8 +350,8 @@ refresh = function()
         if profession then candidates[#candidates + 1] = profession end
         local economy = app.Economy.candidate(state, snapshot)
         if economy then candidates[#candidates + 1] = economy end
-        linenReview = app.Economy.linenReview(state, snapshot)
-        if linenReview then candidates[#candidates + 1] = linenReview end
+        marketReview = app.Economy.marketReview(state, snapshot)
+        if marketReview then candidates[#candidates + 1] = marketReview end
         app.Gear.candidates(state, snapshot, candidates)
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
@@ -362,8 +363,8 @@ refresh = function()
     elseif pendingFinish then
         app.Finish.update(state, snapshot, plan, pendingFinish, currentHome, candidates)
     end
-    if linenReview and plan.current and plan.current.goal == "gold" and plan.current ~= linenReview then
-        plan.linenComparison = linenReview.reason
+    if marketReview and plan.current and plan.current.goal == "gold" and plan.current ~= marketReview then
+        plan.marketComparison = marketReview.reason
     end
     local committed = app.Planner.commit(state, plan, revision)
     if plan.current then

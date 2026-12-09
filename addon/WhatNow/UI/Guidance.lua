@@ -258,7 +258,7 @@ function Guidance.create(dispatch, prefs)
             local handInCost = step.phase == "turnIn" and step.costs and step.costs.cash
             if handInCost then text = text .. "\n\nThe hand-in costs " .. handInCost .. " copper." end
             if step.evidence then text = text .. "\n\nEvidence  " .. step.evidence end
-            if plan.linenComparison then text = text .. "\n\n" .. plan.linenComparison end
+            if plan.marketComparison then text = text .. "\n\n" .. plan.marketComparison end
             if plan.finishNote then text = text .. "\n\n" .. plan.finishNote end
             if plan.next then
                 text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)

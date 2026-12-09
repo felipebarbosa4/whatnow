@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.43",
-  "predecessor": "forever-71346.42",
+  "revision": "forever-71346.44",
+  "predecessor": "forever-71346.43",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -627,6 +627,7 @@
     "four faction-scoped Linen Cloth sources and scoped comparisons of repeated cloth and purse observations",
     "two native-map Felcloth sourcing options for Mooncloth and separately scoped outdoor farm measurements",
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
+    "current Felcloth commodity listing review and unreserved carried-stock vendor value in Gold focus",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
@@ -834,6 +835,12 @@
       "reviewed": "2026-12-09",
       "scope": "Forever player observations of Felcloth 14256 from Jadefire Shadowstalkers, Jadefire Felsworn and Legashi Soulstealers",
       "reuse": "Loot identity and observed creature names only. No sample counts, prices, artwork or observed rates copied."
+    },
+    {
+      "url": "https://azerite.exchange/forever/items/14256?group=123&region=us",
+      "reviewed": "2026-12-09",
+      "scope": "Independent Forever market display classifies Felcloth 14256 as a commodity",
+      "reuse": "Commodity classification only. Current estimates require the native view. No price, volume or service access bundled."
     },
     {
       "url": "https://zephras.com/forever/enUS/zone/361/",
