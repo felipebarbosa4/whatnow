@@ -40,6 +40,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Merchant materials | `C_MerchantFrame.GetItemInfo`, `GetMerchantItemLink`, `GetMerchantItemMaxStack` and `CanAffordMerchantItem` | An open merchant can supply an exact reagent for a stock goal with a verified recipe this session. Complete bundles must fit the current stock, transaction and bag limits. The cap, reserve and unpaid fare constrain the current purchase. [Merchant declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua#L125) · [Native bundle pricing and purchase limits](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L714) · [Item stack declaration](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L626) |
 | Profession choice and training | Camelot's Professions Book identifies the primary and First Aid slots. `GetTrainerServiceStepIndex`, service info, skill line, price and trainer events are read while the trainer is open. | Tailoring and First Aid choices match English trainer records. Unknown slots, mismatched or unavailable offers, unknown cash and missing spending capacity keep the step at review. |
 | Equipment | `C_Container.GetContainerNumSlots`, `GetContainerNumFreeSlots`, `GetContainerItemID`, `GetContainerItemLink`, native quest reward fields, `C_MerchantFrame.GetItemInfo` and `C_Item.GetItemStats` | Bag acquisition uses ordinary capacity. Equipment comparisons use exact item links, current use requirements, and independent worn slot reads. Paired rings and trinkets keep both comparisons separate. |
+| Dungeon set thresholds | Exact `C_Item.GetItemInfo` set ID and current inventory item links across the eight applicable armor slots | The 36 sourced set records keep their individual thresholds. A restricted or missing observation withholds a precise crossing. Worn and prospective items are compared for the same current slot. |
 | Saved equipment sets | `C_EquipmentSet.CanUseEquipmentSets`, `GetEquipmentSetIDs`, `GetItemIDs` and `EQUIPMENT_SETS_CHANGED` | Readable membership identifies a type of item to retain when comparing a currently equipped slot. The player chooses the exact copy. An explicit keep preference still applies when set evidence is unavailable. |
 | Quest equipment | The quest log's fixed and choice rows, `C_QuestLog.ShouldShowQuestRewards` and `C_TooltipInfo.GetQuestLogItem` | The quest ID scopes the native read. A readable item tooltip and link must agree with the row's item ID before the same equipment checks apply. |
 | Weapon layouts | Camelot's Paper Doll reads `GetItemInfoInstant` and the associated `C_SkillInfo.GetSkillLineInfoByID`. Slot checks use `GetInventoryItemLink`, `C_Item.DoesItemExist`, `CanDualWield` and `C_PaperDollInfo.IsRangedSlotShown`. | The comparison uses observed proficiency and readable worn slots. It checks the retained hand for one-handed combinations and observed one-item category conflicts. |
@@ -460,14 +461,30 @@ the same one-item category. Item effects, role-specific performance and
 limits involving other slots remain outside this scope.
 [Camelot Paper Doll](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua) · [Item interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua) · [Build 71346 stat names](https://wago.tools/db2/GlobalStrings/csv?build=1.60.1.71346)
 
+The Dungeon Set 1 and 2 threshold data covers 36 build records across all
+nine classes. A comparison matches the numeric set ID from the exact
+client item row. Sets with the same name may have different thresholds.
+Relevant comparisons count the eight worn armor slots once per snapshot.
+The count requires a known empty slot or readable item identity and set
+metadata in each slot. A change across a covered threshold appears in
+details. An affected worn set with unreadable counts or an unmodeled bonus
+needs review. A definite or unresolved loss keeps the replacement from
+being promoted as a gear gain. Saved player loadouts still provide their
+own retention advice. The model leaves effect strength open for the player.
+[Native set ID](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L626) ·
+[Set identity and membership](https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346) ·
+[Thresholds](https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346) ·
+[Armor slots](https://wago.tools/db2/Item/csv?build=1.60.1.71346)
+
 Auto and Gear focus can favor an accepted quest with a readable equipment
 reward. The slice requires a native destination, solo monster objectives and
 a confirmed zero quest-money requirement. The reward must meet the current
 level and slot checks. The cue favors a positive comparison when the observed
 stats show a gain without a loss and the relevant defensive values can be
 compared. Qualifying fixed and choice rewards can supply the exact item icon.
-Effects, set bonuses and performance remain unmodeled. Optional details
-distinguish a fixed reward from a choice. The usual reward event records the quest turn-in.
+Another eligible reward can still be compared if a fixed or choice reward
+would affect a worn set bonus. The usual reward event records the quest
+turn-in. Optional details identify fixed and choice rewards.
 The player chooses the reward and any equipment changes. The diagnostic reports
 whether a quest equipment comparison was observed and omits quest and item
 identities.
@@ -749,7 +766,7 @@ disabled.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.71`, game interface 16001, data pack `forever-71346.37`.
+Package `0.1.0-alpha.72`, game interface 16001, data pack `forever-71346.38`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -773,7 +790,7 @@ stats, with role-specific performance left for the player to assess.
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
 | Progression and entry | Trade introductions from level 10 in Redridge and the Barrens, Scholomance preparation from 50, the Crescent Key group route from 54, Upper Spire from 57, faction Onyxia quests from 48 or 55, and covered raid and In Demand preparation at 60. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
-| Gear | Both factions and all common profiles with readable use and slot requirements. Westfall bag drop review starts at level 20, and Blackstone Ring uses the matched Maraudon encounter. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. |
+| Gear | Both factions and all common profiles with readable use and slot requirements. Westfall bag drop review starts at level 20, and Blackstone Ring uses the matched Maraudon encounter. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. The selected native buy view can review a current commodity shortage. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Repeated local samples, observed wallet changes, unsold stock, the open Linen Cloth market and matching seller invoices use separate current evidence. |
 | Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
@@ -822,6 +839,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-G05 | A current ordinary merchant offer fills a confirmed empty single slot. Equippability, base stats, quote, currency, live affordability, ordinary bag space, reserves and a per-purchase cap gate advice. A distinct carried variant can prompt review after reload. |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09–A10, WN-G05, WN-S01–S03 | An exact current usable carried variant takes precedence over same-slot spending. Locks, conflicting or stale identities, known limits, incomplete stat pairs and worn changes are rechecked. Explicit comparison, a chosen craft and an unrelated purchase remain available. |
 | Packaged Lua 5.1 replay | WN-A07–A10, WN-Q03, WN-S01–S02 | A carried resistance loss or displaced shield armor calls for a deliberate comparison. The replay covers partial defense reads and the exact fixed or choice reward link across travel and ready turn-in. |
+| Packaged Lua 5.1 replay | WN-A07–A10, WN-Q03, WN-S01 | A stronger wrist can drop below a known set threshold. Replacements within the set preserve the count. Two set IDs with the same name use separate threshold records. Restricted membership and unreadable worn slots keep the effect at review. A threshold gained when stats fall remains available to Gear focus. A valid quest reward alternative keeps its exact icon and the native quest turn-in records progression separately. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-A07, WN-A09 | A matching own learned Woolen Cape recipe offers a passive alternative for the empty back slot. Selection reserves only accessible materials and excludes a competing purchase. Wrong output, linked recipes, missing space, protected stock and changed equipment recheck eligibility. Carried and equipped output each advance the request across reload or closed recipe view. |
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-G02, WN-G05, WN-S01, REC-14 | A ready own recipe can be reviewed with a current profession and protected stock. The selected batch and an intermediate batch have separate vendor quotes for only the used quantities. Missing price data stays unknown. Quotes remain in optional details and never become spendable cash or combine with a purchase price. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G05, WN-S01 | A Linen Bag request advances through a verified intermediate batch and local gathering while thread and bolts are both short. The fixture checks shared input capacity, a partial final batch with its exact reservation, and completion at the observed output target. |

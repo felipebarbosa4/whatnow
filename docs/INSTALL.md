@@ -130,6 +130,12 @@ when they are marked with `/whatnow keep` or used by a readable saved equipment
 set. Check which copy the set uses. Use `/whatnow compare clear` to clear an
 explicit carried-item comparison.
 
+Open a comparison's details to see the dungeon set bonuses the replacement
+would gain or lose. **Review set bonus** appears in Gear focus when a better
+stat line could cost a set bonus, or when the item reaches a known set
+bonus with a stat trade-off. The check uses the set shown by the game for
+each item and your current worn pieces.
+
 **Review carried gear** can appear when a usable item in your bags fits an
 empty equipment slot or offers a confirmed gain across the supported stats.
 A loss in the compared stats leaves the item for deliberate comparison. A carried
@@ -283,7 +289,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.71.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.72.zip
 python3 tests/run_addon.py
 ```
 

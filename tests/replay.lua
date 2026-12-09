@@ -4794,6 +4794,104 @@ do
     print("PASS exact quest reward choice icon through travel and turn-in")
     C_EquipmentSet = nil
     print("PASS quest gear safety gates, explicit comparison and reward-event progression")
+
+    local newWrist = link(81121, "Synthetic better wrist")
+    local setWrist = link(81122, "Synthetic set wrist")
+    local setHead = link(81123, "Synthetic set head")
+    itemData[newWrist] = { "Synthetic better wrist", "INVTYPE_WRIST", 4, 1, {[intellect] = 13} }
+    itemData[setWrist] = { "Synthetic set wrist", "INVTYPE_WRIST", 4, 1, {[intellect] = 9}, 181 }
+    itemData[setHead] = { "Synthetic set head", "INVTYPE_HEAD", 4, 1, {[intellect] = 8}, 181 }
+    local function setItemInfo(item)
+        local row = itemData[item]
+        if row then
+            return row[1], item, 3, 50, 20, "Armor", "Cloth", 1, row[2], 1, 1,
+                row[3], row[4], 2, 0, row[6], false
+        end
+    end
+    local previousItemInfo, previousIndex = C_Item.GetItemInfo, GetInventorySlotInfo
+    local setSlots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6,
+        LegsSlot = 7, FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
+    C_Item.GetItemInfo = setItemInfo
+    GetInventorySlotInfo = function(slot) return setSlots[slot] or previousIndex(slot) end
+    worn[1], worn[9] = setHead, setWrist
+    selectItem(newWrist)
+    if not detailsShown() then SlashCmdList.WHATNOW("") end
+    assert(detailsWith("Loses the 2-piece Magister's Regalia bonus."),
+        "A base stat gain can break the current dungeon set threshold")
+
+    local setShoulder = link(81124, "Synthetic set shoulder")
+    itemData[setShoulder] = { "Synthetic set shoulder", "INVTYPE_SHOULDER", 4, 1, {[intellect] = 9}, 181 }
+    worn[3] = setShoulder
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(detailsWith("Loses the 3-piece Magister's Regalia bonus.") and not detailsWith("Loses the 2-piece"))
+    itemData[newWrist][6] = 181
+    event("ITEM_DATA_LOAD_RESULT")
+    assert(not detailsWith("Loses the") and not detailsWith("Reaches the"), "Replacing inside the set keeps its count")
+    itemData[newWrist][6] = 1670
+    event("ITEM_DATA_LOAD_RESULT")
+    assert(detailsWith("Loses the 3-piece Magister's Regalia bonus."),
+        "Different set IDs with the same name cannot be combined")
+    itemData[setWrist][6], itemData[setHead][6], itemData[setShoulder][6] = 1670, 1670, 1670
+    itemData[newWrist][6] = nil
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(not detailsWith("Loses the") and not detailsWith("Reaches the"), "This version has no three-piece threshold")
+
+    itemData[setWrist][6], itemData[setHead][6], itemData[setShoulder][6] = 181, 181, 181
+    hiddenSlot = 1
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(detailsWith("Check current Magister's Regalia pieces") and not detailsWith("Loses the"))
+    hiddenSlot, itemData[newWrist][6] = nil, secret
+    event("ITEM_DATA_LOAD_RESULT")
+    assert(detailsWith("Check current Magister's Regalia pieces") and not detailsWith("Loses the"))
+    itemData[newWrist][6], worn[3] = nil, nil
+
+    local previousBagRow = C_Container.GetContainerItemInfo
+    C_Container.GetContainerItemInfo = function(bag, slot)
+        if bag == 0 and slot == 1 and carried then
+            return { itemID = id(carried), hyperlink = carried, stackCount = 1, isLocked = false }
+        end
+    end
+    quests, WhatNowCharacter = {}, nil
+    event = boot()
+    assert(hud() ~= "Review carried gear" and not detailsShown())
+    SlashCmdList.WHATNOW("goal gear")
+    local setIcon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(hud() == "Review set bonus" and setIcon.target.itemLink == newWrist)
+    SlashCmdList.WHATNOW("")
+    assert(detailsWith("Intellect +4") and detailsWith("Loses the 2-piece Magister's Regalia bonus."))
+
+    worn[3], itemData[setWrist][6] = setShoulder, nil
+    itemData[newWrist][5][intellect], itemData[newWrist][6] = 5, 181
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Review set bonus" and detailsWith("Reaches the 3-piece Magister's Regalia bonus."),
+        "A reported set gain can merit review when ordinary stats fall")
+    C_Container.GetContainerItemInfo = previousBagRow
+
+    itemData[setWrist][6], worn[3] = 181, nil
+    itemData[newWrist][5][intellect], itemData[newWrist][6] = 13, nil
+    fixedLink, tooltipID, weaponID, choiceUsable = newWrist, id(newWrist), id(newWrist), true
+    reward.ready, reward.complete = false, false
+    quests, WhatNowCharacter = {reward}, nil
+    event = boot()
+    local itemQuest = WhatNowCharacter.accepted[reward.id].key
+    local questGearIcon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(hud() == "Seek quest gear" and questGearIcon.target.itemLink == ring)
+    itemData[newWrist][6] = 181
+    event("ITEM_DATA_LOAD_RESULT")
+    assert(hud() == "Earn quest gear" and questGearIcon.target.itemLink == newWrist)
+    itemData[newWrist][6], choiceUsable = nil, false
+    event("QUEST_ITEM_UPDATE")
+    assert(hud() == "Do quest objectives" and not WhatNowCharacter.progress[itemQuest])
+    reward.ready, reward.complete = true, true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest")
+    quests = {}
+    event("QUEST_TURNED_IN", reward.id)
+    assert(WhatNowCharacter.progress[itemQuest].client and not detailsShown())
+
+    worn[1], worn[9] = nil, nil
+    C_Item.GetItemInfo, GetInventorySlotInfo = previousItemInfo, previousIndex
+    print("PASS exact dungeon set thresholds, carried and quest alternatives, and independent quest progress")
 end
 
 do
