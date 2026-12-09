@@ -771,17 +771,23 @@ function Character.capture(snapshot, state, context)
         end
     end
     snapshot.farmActive = context.farm ~= nil
-    if prefs.goal == "gold" or context.farm or (not prefs.goal and app.Economy.localLinenArea(snapshot)) then
+    local farming = not prefs.goal or prefs.goal == "gold" or snapshot.farmActive
+    local linenArea = farming and app.Economy.localLinenArea(snapshot)
+    local felclothArea = farming and app.Economy.materialArea(snapshot, app.Pack.felcloth.item, true)
+    if prefs.goal == "gold" or snapshot.farmActive or (not prefs.goal and linenArea) then
         local linen = app.Pack.linen.item
         snapshot.linenStock = bagCount(linen)
         local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, linen)
         snapshot.linenVendor = E.integer(vendor) and vendor or nil
     end
-    if app.Economy.materialArea(snapshot, app.Pack.felcloth.item, true)
-        and (not prefs.goal or prefs.goal == "gold" or context.farm) then
-        local felcloth = app.Pack.felcloth.item
+    local area = felclothArea or linenArea
+    local position = area and E.value(snapshot, "position")
+    if position and position.map == (area.measurementMap or area.map) then
         local locale = read(GetLocale)
         if locale == "enUS" or locale == "enGB" then snapshot.subzone = F.name(read(GetSubZoneText)) end
+    end
+    if felclothArea then
+        local felcloth = app.Pack.felcloth.item
         snapshot.felclothStock = snapshot.carried and snapshot.carried[felcloth] or bagCount(felcloth)
         local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, felcloth)
         snapshot.felclothVendor = E.integer(vendor) and vendor or nil

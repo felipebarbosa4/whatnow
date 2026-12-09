@@ -5245,6 +5245,134 @@ do
 end
 
 do
+    local getClock, getServer, timers, locale = GetTime, GetServerTime, C_Timer, GetLocale
+    local getMap, getMapInfo, getSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText
+    local getLevel, getGroup, getFaction = UnitLevel, GetNumGroupMembers, UnitFactionGroup
+    local getCount, getInfo, getMode = C_Item.GetItemCount, C_Item.GetItemInfo, C_GameRules.GetActiveGameMode
+    local routes = {
+        { faction = "Alliance", current = { 1436, "Westfall", "Jangolode Mine" },
+            alternate = { 1432, "Loch Modan", "Stonesplinter Valley" } },
+        { faction = "Horde", current = { 1413, "The Barrens", "The Merchant Coast" },
+            alternate = { 1420, "Tirisfal Glades", "Garren's Haunt" } },
+    }
+    local site, faction, stock, group, mode, epoch, now, subzone, mapOverride = nil, nil, 0, 0, 123, 1796600000, 900
+    local language = "enUS"
+    C_Timer = nil
+    GetTime = function() return now end
+    GetServerTime = function() return epoch + now end
+    GetLocale = function() return language end
+    C_Map.GetBestMapForUnit = function() return mapOverride or site[1] end
+    C_Map.GetMapInfo = function() return { name = site[2] } end
+    GetSubZoneText = function() return subzone or site[3] end
+    UnitLevel = function() return 60 end
+    GetNumGroupMembers = function() return group end
+    UnitFactionGroup = function() return faction end
+    C_GameRules.GetActiveGameMode = function() return mode end
+    C_Item.GetItemCount = function(id) return id == 2589 and stock or 0 end
+    C_Item.GetItemInfo = function(id)
+        if id == 2589 then return "Synthetic linen", nil, nil, nil, nil, nil, nil, nil, nil, nil, 6 end
+        return getInfo(id)
+    end
+
+    for _, route in ipairs(routes) do
+        faction, site, stock, cash, quests, WhatNowCharacter = route.faction, route.current, 0, 500, {}, nil
+        local event, plan = boot(), nil
+        local planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = planner(...)
+            return plan
+        end
+        local function visit(target)
+            site = target
+            event("ZONE_CHANGED_NEW_AREA")
+        end
+        local function measure(cloth, copper, seconds, traded)
+            SlashCmdList.WHATNOW("farm start")
+            if traded then
+                event("TRADE_SHOW")
+                event("TRADE_CLOSED")
+            end
+            now, stock, cash = now + seconds, stock + cloth, cash + copper
+            event("PLAYER_MONEY")
+            SlashCmdList.WHATNOW("farm stop")
+            local history = WhatNowCharacter.samples
+            return history and history[#history]
+        end
+
+        local first = measure(1, 12, 120)
+        measure(2, 16, 120)
+        visit(route.alternate)
+        measure(4, 65, 120)
+        visit(route.current)
+        assert(hud() == "Gather linen", "A single alternate run cannot support a comparison")
+        visit(route.alternate)
+        local repeated = measure(6, 110, 240)
+        visit(route.current)
+        assert(hud() == "Check linen source" and plan.current.destination == route.alternate[3],
+            route.faction .. " must compare two matched local and alternate Linen Cloth runs")
+        assert(not plan.current.point and not plan.reservations.cash and not detailsShown())
+        assert(plan.current.reason:find("5 to 10 Linen Cloth and 60 to 80 copper", 1, true))
+        assert(plan.current.reason:find("15 to 20 Linen Cloth and 275 to 325 copper", 1, true))
+        assert(first.subzone == route.current[3] and repeated.mode == mode and repeated.faction == faction)
+
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() == "Gather linen" and plan.current.reason:find("Recent solo runs", 1, true))
+        SlashCmdList.WHATNOW("pin")
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Gather linen")
+        SlashCmdList.WHATNOW("pin")
+        assert(hud() == "Check linen source")
+
+        repeated.mode = mode + 1
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Gather linen", "A different game mode cannot qualify")
+        repeated.mode, repeated.subzone = mode, nil
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Gather linen", "A legacy unscoped record cannot qualify")
+        repeated.subzone = route.alternate[3]
+        repeated.purseDelta, repeated.cashIn = 0, 0
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Gather linen", "A stronger cloth range alone must not imply a better farm choice")
+        repeated.purseDelta, repeated.cashIn = 110, 110
+        epoch = epoch + 7 * 86400
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Gather linen" and not plan.current.reason:find("Recent solo runs", 1, true))
+        epoch = epoch - 7 * 86400
+        group = 2
+        event("GROUP_ROSTER_UPDATE")
+        assert(hud() == "Gather linen")
+        group = 0
+
+        mapOverride = 99999
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Gather linen", "A familiar zone name in another UI map cannot qualify")
+        mapOverride, subzone = nil, "Synthetic different subzone"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Gather linen")
+        local unscoped = measure(20, 300, 120)
+        assert(unscoped.linenDelta == 20 and not unscoped.observedAt and not unscoped.subzone)
+        subzone = nil
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Check linen source" and #WhatNowCharacter.samples == 5)
+        local traded = measure(25, 200, 120, true)
+        assert(traded.linenDelta == 25 and not traded.observedAt and not traded.subzone)
+        assert(hud() == "Check linen source" and #WhatNowCharacter.samples == 6)
+        event = boot()
+        assert(hud() == "Check linen source" and not detailsShown(), "Scoped observations survive reload")
+        language = "ptBR"
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Gather linen", "The known map retains ordinary guidance while the subzone label is unverified")
+        language = "enUS"
+        print("PASS scoped Linen Cloth ranges and uncapped source choice for " .. route.faction)
+    end
+
+    GetTime, GetServerTime, C_Timer, GetLocale = getClock, getServer, timers, locale
+    C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText = getMap, getMapInfo, getSubzone
+    UnitLevel, GetNumGroupMembers, UnitFactionGroup = getLevel, getGroup, getFaction
+    C_Item.GetItemCount, C_Item.GetItemInfo, C_GameRules.GetActiveGameMode = getCount, getInfo, getMode
+end
+
+do
     quests, WhatNowCharacter, cash = {}, nil, 500
     local now, stock, timers = 640, 0, {}
     local getTime, getFaction, getLevel = GetTime, UnitFactionGroup, UnitLevel
@@ -6351,6 +6479,9 @@ if arg[2] then
     upgraded.prefs.professionFocus, upgraded.prefs.trainingBudget = "firstaid", 30
     upgraded.prefs.materialBudget = 80
     upgraded.tradeFollowUp = { id = 900901, build = 71346 }
+    upgraded.samples = {{map = 1436, seconds = 120, purseDelta = 12, linenDelta = 1,
+        site = "farm:linen", subzone = "Jangolode Mine", mode = 123, faction = "Alliance", build = 71346,
+        observedAt = 1796600000, level = 60, cashIn = 12, cashOut = 0}}
     upgraded.felclothSamples = {{map = 1447, seconds = 120, purseDelta = 10, felclothDelta = 1,
         site = "farm:felcloth:legashi", mode = 123, faction = "Horde", build = 71346,
         observedAt = 1796600000, level = 60, cashIn = 10, cashOut = 0}}
@@ -6376,6 +6507,7 @@ if arg[2] then
     assert(restored.prefs.professionFocus == "firstaid" and restored.prefs.trainingBudget == 30)
     assert(restored.prefs.materialBudget == 80)
     assert(restored.tradeFollowUp.id == 900901 and restored.tradeFollowUp.build == 71346)
+    assert(restored.samples[1].subzone == "Jangolode Mine" and restored.samples[1].purseDelta == 12)
     assert(restored.felclothSamples[1].felclothDelta == 1 and restored.felclothSamples[1].purseDelta == 10)
     assert(restored.felclothSamples[1].level == 60 and restored.felclothSamples[1].observedAt == 1796600000)
     assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
@@ -6395,6 +6527,7 @@ if arg[2] then
     assert(WhatNowCharacter.packRevision == revision and WhatNowCharacter.progress["quest:900001:1"].client)
     assert(WhatNowCharacter.flight.pending.fare == 15 and WhatNowCharacter.flight.totalSpent == 32)
     assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
+    assert(WhatNowCharacter.samples[1].subzone == "Jangolode Mine" and WhatNowCharacter.samples[1].linenDelta == 1)
     assert(WhatNowCharacter.felclothSamples[1].site == "farm:felcloth:legashi")
     assert(WhatNowCharacter.gearLoot.key == "loot:1" and not WhatNowCharacter.progress["loot:1"])
     assert(WhatNowCharacter.craft.id == 2402 and WhatNowCharacter.craft.gear)

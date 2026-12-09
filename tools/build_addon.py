@@ -249,8 +249,10 @@ def compile_pack(interface):
         entrance_items.add(item)
         covered_entrances.update(dungeons)
     linen = pack["linen"]
-    if type(linen["item"]) is not int or linen["item"] <= 0 or not linen["areas"]:
-        raise ValueError("Linen sources need a scoped item identity.")
+    linen_maps = [area["measurementMap"] for area in linen["areas"]]
+    if (not valid_item_ids([linen["item"]]) or not valid_item_ids(linen_maps)
+            or linen["mapSource"] not in urls or linen["areaSource"] not in urls):
+        raise ValueError("Linen sources need sourced item, map and subzone scope.")
     area_ids = set()
     for area in linen["areas"]:
         if (not re.fullmatch(r"farm:linen(?::[a-z-]+)?", area["id"]) or area["id"] in area_ids

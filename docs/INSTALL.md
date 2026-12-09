@@ -172,12 +172,15 @@ Details keep the change in your purse separate from cloth you still hold.
 Leaving the area, changing game mode or opening a character or account
 bank interrupts the measurement.
 
-Record at least two solo visits of one minute or more at each site to compare
-them in Gold focus. Details show the last seven days of matching sample ranges
-on a common ten-minute scale. WhatNow can suggest checking the other source
-when its cloth range is higher and its purse range holds up. An explicit time
-limit or a pinned local farm keeps the current guidance. The comparison covers
-time spent at the site. Travel time and future sale proceeds remain unknown.
+Gold focus can also compare Linen Cloth at Jangolode Mine and Stonesplinter
+Valley for Alliance, or The Merchant Coast and Garren's Haunt for Horde.
+To compare sources, use `/whatnow farm start` and `/whatnow farm stop` inside
+the named areas to record at least two solo visits of one minute or more at
+each site. Details show the last seven days of matching observations on a
+common ten-minute scale. WhatNow can suggest checking the other source when
+its cloth range is higher and its purse range holds up. An explicit travel
+limit or a pinned local farm keeps the current guidance. Travel time and
+future sale proceeds remain unknown.
 
 With Gold focus, open an Auction House seller invoice at the mailbox. The
 cue can guide collection when the attached coins match the invoice. The
@@ -211,7 +214,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.52.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.53.zip
 python3 tests/run_addon.py
 ```
 

@@ -529,14 +529,28 @@ and the player's stock reserve. A current cash quest keeps priority over the
 optional farm.
 [Forever loot observations](https://wowgoldscout.com/item/14256) · [Felwood subzone observations](https://zephras.com/forever/enUS/zone/361/) · [Azshara subzone observations](https://zephras.com/forever/enUS/zone/16/) · [Pinned native subzone read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXML/Mainline/ZoneText.lua#L96)
 
-Gold focus compares the two known Felcloth sites using only at least two
-qualifying observations from each site in the past seven days. The game
+Gold focus compares the two known Felcloth sites and the two Linen Cloth
+sites for the current faction. Each case needs at least two qualifying
+observations per site from the past seven days. The game
 session clock measures each visit and the server clock dates it. Each run
 needs at least one minute of elapsed time, matching current level, build,
 game mode and faction, a readable solo group count and reconciled purse
 observations. Observed group, equipment, quest or outside transaction
 changes keep the visit out of the comparison. Scoped historical samples
-still supply local measurement details.
+still supply local measurement details. Linen records with only wider zone
+coverage remain available as history. Only exact-site observations qualify
+for the measured Linen Cloth comparison.
+
+| Linen Cloth site | Current UI map |
+| --- | --- |
+| Jangolode Mine | Westfall (`1436`) |
+| Stonesplinter Valley | Loch Modan (`1432`) |
+| The Merchant Coast | The Barrens (`1413`) |
+| Garren's Haunt | Tirisfal Glades (`1420`) |
+
+The known map supports ordinary quantity guidance across client languages.
+For comparison, the adapter requires the map and a current native subzone
+name that matches the sourced English area record. [71346 UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [71346 AreaTable](https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346)
 
 The comparison scales net carried cloth and observed purse changes to
 ten minutes. A stronger site's lower cloth bound must exceed the current
@@ -612,7 +626,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.52`, game interface 16001, data pack `forever-71346.32`.
+Package `0.1.0-alpha.53`, game interface 16001, data pack `forever-71346.33`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -661,6 +675,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G04, WN-G06–G07 | Felcloth shortages, verified area and game mode, separate purse and stock, reservation protection, side trips and preservation of the Linen Cloth archive during rollback |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G08 | Repeated site samples compare matched solo Felcloth and purse ranges. Short, stale, grouped or trade-overlapped runs stay outside the ranking. Overlap, a weaker purse range, a pin or a travel limit keeps the local suggestion. |
+| Packaged Lua 5.1 replay | WN-G04, WN-G06–G08, WN-S03 | Both faction pairs compare repeated Linen Cloth runs from exact maps and subzones. The replay exercises purse tradeoffs, smaller samples, legacy scope, stale or wrong-mode records, a group, a trade, a pin, a travel cap and history preservation after reload and rollback. |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-T02–T03, WN-T11, WN-T15 | Six exact cross-map boat and zeppelin checks, faction and current scope, unknown timing, actual arrival, and no inferred boarding or reward |
