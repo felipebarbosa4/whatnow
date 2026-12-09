@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.7",
-  "predecessor": "forever-71346.6",
+  "revision": "forever-71346.8",
+  "predecessor": "forever-71346.7",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -132,14 +132,15 @@
     "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation", "Alliance and Horde Onyxia preparation",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
-    "First Aid and tailoring material goals", "bag acquisitions", "quest cash and local purse measurements",
+    "First Aid and tailoring material goals", "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
+    "quest cash and local purse measurements",
     "four faction-scoped linen sources and measured fallback options"
   ],
   "sources": [
     {
       "url": "https://github.com/Gethe/wow-ui-source/tree/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns",
       "reviewed": "2026-12-08",
-      "scope": "Forever 1.60.1 (71346), API declarations, Camelot talent frame, spellbook, taxi map and FrameXMLBase Hearthstone constant",
+      "scope": "Forever 1.60.1 (71346), API declarations, Camelot talent and worn-slot frames, spellbook, taxi map and FrameXMLBase Hearthstone constant",
       "reuse": "Interface facts only. No game UI code redistributed."
     },
     {

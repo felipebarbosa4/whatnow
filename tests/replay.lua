@@ -873,3 +873,88 @@ do
     assert(B.open(journey, nextQuest, snapshot, 0).intent == nextQuest and journey.flight.totalSpent == 95)
     print("PASS passive flight budget gates and migration of completed, unresolved and pending intents")
 end
+
+do
+    local candidateID = 900123
+    local first = "|cff1eff00|Hitem:900123::::::11|h[First Synthetic Ring]|h|r"
+    local second = "|cff1eff00|Hitem:900123::::::22|h[Second Synthetic Ring]|h|r"
+    local base = "|cff1eff00|Hitem:900123|h[Synthetic Base Ring]|h|r"
+    local wornFirst = "|Hitem:900124|h[First Worn Ring]|h"
+    local wornSecond = "|Hitem:900125|h[Second Worn Ring]|h"
+    local carried, requirements, secondSlot = {first}, false, wornSecond
+    local equipType = "INVTYPE_FINGER"
+    local stats = {
+        [first] = {ITEM_MOD_INTELLECT_SHORT = 7, ITEM_MOD_STAMINA_SHORT = 2},
+        [second] = {ITEM_MOD_INTELLECT_SHORT = 10},
+        [wornFirst] = {ITEM_MOD_INTELLECT_SHORT = 4, ITEM_MOD_AGILITY_SHORT = secret},
+        [wornSecond] = {ITEM_MOD_INTELLECT_SHORT = 11},
+        [base] = {ITEM_MOD_INTELLECT_SHORT = 99},
+    }
+    Enum.BagIndex = {Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4}
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and #carried or 0 end,
+        GetContainerItemID = function(bag, slot) if bag == 0 and carried[slot] then return candidateID end end,
+        GetContainerItemLink = function(bag, slot) if bag == 0 then return carried[slot] end end,
+    }
+    local previousCount = C_Item.GetItemCount
+    C_Item.GetItemCount = function(id, ...)
+        if id == candidateID then return #carried end
+        return previousCount(id, ...)
+    end
+    C_Item.GetItemInfo = function(link)
+        local title = link == first and "First Synthetic Ring" or "Second Synthetic Ring"
+        return title, base, nil, nil, 20, nil, nil, nil, equipType
+    end
+    C_Item.IsEquippableItem = function(link) return link == first or link == second end
+    C_Item.IsUsableItem = function(link) return not requirements and (link == first or link == second) end
+    C_Item.GetItemStats = function(link) return stats[link] end
+    GetInventorySlotInfo = function(slot)
+        return ({Finger0Slot = 91, Finger1Slot = 92, Trinket0Slot = 91, Trinket1Slot = 92})[slot]
+    end
+    GetInventoryItemLink = function(_, slot) return ({[91] = wornFirst, [92] = secondSlot})[slot] end
+
+    WhatNowCharacter, quests = nil, {}
+    event = boot()
+    SlashCmdList.WHATNOW("Compare 900123")
+    assert(hud() == "Compare equipment" and not detailsShown())
+    local function comparisonText(heading)
+        SlashCmdList.WHATNOW("")
+        local body
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(heading or "First ring", 1, true) then
+                body = object.text
+            end
+        end
+        SlashCmdList.WHATNOW("")
+        return assert(body)
+    end
+    local body = comparisonText()
+    assert(body:find("Intellect +3", 1, true) and body:find("Intellect -4", 1, true)
+        and body:find("Stamina 2 carried", 1, true) and not body:find("Agility", 1, true))
+    carried = {first, first}
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Compare equipment")
+    carried = {first, second}
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Compare variants")
+    SlashCmdList.WHATNOW("compare " .. second)
+    assert(hud() == "Compare equipment" and WhatNowCharacter.prefs.compareRef:find("22", 1, true))
+    assert(comparisonText():find("Intellect +6", 1, true))
+    event = boot()
+    assert(hud() == "Compare equipment" and comparisonText():find("Intellect +6", 1, true))
+    secondSlot = nil
+    event("PLAYER_EQUIPMENT_CHANGED", 92)
+    assert(comparisonText():find("Worn stats are unavailable", 1, true))
+    equipType, secondSlot = "INVTYPE_TRINKET", wornSecond
+    event("ITEM_DATA_LOAD_RESULT", candidateID, true)
+    assert(comparisonText("First trinket"):find("Second trinket", 1, true))
+    requirements = true
+    event("PLAYER_LEVEL_UP")
+    assert(hud() == "Check equipment")
+    requirements, carried = false, {first}
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check equipment")
+    SlashCmdList.WHATNOW("COMPARE CLEAR")
+    assert(WhatNowCharacter.prefs.compareRef == nil and WhatNowCharacter.prefs.compareItem == nil)
+    print("PASS carried links, ambiguous variants, paired worn slots and explicit equipment comparison")
+end

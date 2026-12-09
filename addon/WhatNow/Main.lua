@@ -90,11 +90,17 @@ local function dispatch(command, arg, extra)
             state.prefs.role = role
         elseif command == "gearbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             state.prefs.gearBudget = tonumber(arg)
-        elseif command == "compare" and within(tonumber(arg), 1, 99999999) then
-            state.prefs.compareItem = tonumber(arg)
-            state.prefs.goal = "gear"
-        elseif command == "compare" and arg == "clear" then
-            state.prefs.compareItem = nil
+        elseif command == "compare" then
+            local ref, linkedID = app.Gear.itemReference(arg)
+            local item = linkedID or tonumber(arg)
+            if arg:lower() == "clear" then
+                state.prefs.compareItem, state.prefs.compareRef = nil, nil
+            elseif within(item, 1, 99999999) then
+                state.prefs.compareItem, state.prefs.compareRef = item, ref
+                state.prefs.goal = "gear"
+            else
+                line("Use /whatnow compare followed by an item ID or a carried item link.")
+            end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
         elseif command == "craft" then
@@ -200,7 +206,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         view = app.Guidance.create(dispatch, state and state.prefs or {})
         SLASH_WHATNOW1 = "/whatnow"
         SlashCmdList.WHATNOW = function(input)
-            local command, arg = input:lower():match("^%s*(%S*)%s*(.-)%s*$")
+            local command, arg = input:match("^%s*(%S*)%s*(.-)%s*$")
+            command = command:lower()
+            if command ~= "compare" then arg = arg:lower() end
             dispatch(command ~= "" and command or "details", arg)
         end
         local observedEvents = {

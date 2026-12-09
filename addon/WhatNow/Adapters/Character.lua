@@ -150,21 +150,60 @@ local singleSlots = {
     INVTYPE_HAND = "HandsSlot", INVTYPE_CLOAK = "BackSlot",
 }
 
-local function compareEquipment(id, snapshot)
+local pairedSlots = {
+    INVTYPE_FINGER = {{ key = "Finger0Slot", label = "First ring" }, { key = "Finger1Slot", label = "Second ring" }},
+    INVTYPE_TRINKET = {{ key = "Trinket0Slot", label = "First trinket" }, { key = "Trinket1Slot", label = "Second trinket" }},
+}
+local gearBags = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
+
+local function carriedLink(id, wanted)
+    local api = C_Container
+    local indexes = Enum and Enum.BagIndex
+    if not api or not indexes then return end
+    local found, foundRef
+    for _, key in ipairs(gearBags) do
+        local bag = F.plain(indexes[key])
+        if not E.integer(bag) then return end
+        local slots = read(api.GetContainerNumSlots, bag)
+        if not E.integer(slots) or slots > 100 then return end
+        for slot = 1, slots do
+            if read(api.GetContainerItemID, bag, slot) == id then
+                local link = read(api.GetContainerItemLink, bag, slot)
+                local ref, linkID = app.Gear.itemReference(link)
+                if wanted then
+                    if ref == wanted and linkID == id then return link end
+                else
+                    if not ref or linkID ~= id then return end
+                    if foundRef and foundRef ~= ref then return nil, true end
+                    found, foundRef = link, ref
+                end
+            end
+        end
+    end
+    return found
+end
+
+local function compareEquipment(id, wanted, snapshot)
     local api = C_Item
     if not api or (bagCount(id) or 0) < 1 then return end
-    local title, link, _, _, required, _, _, _, slot = read(api.GetItemInfo, id)
+    local link, ambiguous = carriedLink(id, wanted)
+    if ambiguous then return { ambiguous = true } end
+    if not link then return end
+    local title, _, _, _, required, _, _, _, slot = read(api.GetItemInfo, link)
     local level = E.value(snapshot, "level")
-    local nativeSlot = singleSlots[slot]
-    if not nativeSlot or not E.integer(required) or not E.integer(level) or required > level
-        or read(api.IsEquippableItem, id) ~= true or read(api.IsUsableItem, id) ~= true then return end
-    local slotID = read(GetInventorySlotInfo, nativeSlot)
-    local wornLink = E.integer(slotID) and read(GetInventoryItemLink, "player", slotID)
-    if type(link) ~= "string" or type(wornLink) ~= "string" then return end
-    local candidate, equipped = read(api.GetItemStats, link), read(api.GetItemStats, wornLink)
-    if type(candidate) == "table" and type(equipped) == "table" then
-        return { title = F.name(title), slot = nativeSlot, stats = candidate, worn = equipped }
+    local nativeSlots = pairedSlots[slot] or (singleSlots[slot] and {{ key = singleSlots[slot] }})
+    if not nativeSlots or not E.integer(required) or not E.integer(level) or required > level
+        or read(api.IsEquippableItem, link) ~= true or read(api.IsUsableItem, link) ~= true then return end
+    local stats = read(api.GetItemStats, link)
+    if type(stats) ~= "table" then return end
+    local worn = {}
+    for _, native in ipairs(nativeSlots) do
+        local slotID = read(GetInventorySlotInfo, native.key)
+        local wornLink = E.integer(slotID) and read(GetInventoryItemLink, "player", slotID)
+        local equipped = app.Gear.itemReference(wornLink) and read(api.GetItemStats, wornLink)
+        worn[#worn + 1] = { label = native.label, stats = equipped }
     end
+    return { title = F.name(title), stats = stats, worn = worn }
 end
 
 function Character.capture(snapshot, state, context)
@@ -188,7 +227,7 @@ function Character.capture(snapshot, state, context)
     if context.trade then snapshot.recipes = activeRecipes() end
     if context.merchant and prefs.goal == "gear" then snapshot.vendor = merchantBags() end
     if prefs.compareItem and prefs.goal == "gear" then
-        snapshot.gearComparison = compareEquipment(prefs.compareItem, snapshot)
+        snapshot.gearComparison = compareEquipment(prefs.compareItem, prefs.compareRef, snapshot)
     end
     if state.craft or prefs.goal == "professions" or context.craftRequest then
         snapshot.carried = {}
