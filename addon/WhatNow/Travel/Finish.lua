@@ -42,6 +42,28 @@ local function readyHandIn(step)
         and not step.costs and app.Routes.distance(step.point, step.point) == 0
 end
 
+local function rememberHandIn(state, snapshot, step, quests)
+    if not step or not step.quest or step.phase ~= "turnIn" or step.flightIntent ~= step.key then return end
+    local occurrence = state.accepted[step.quest]
+    if not occurrence or occurrence.key ~= step.key or occurrence.weeklyWindow then return end
+    for _, quest in ipairs(snapshot.quests) do
+        if quest.id == step.quest and quest.ordinaryFrequency and quest.ready == true
+            and app.Forever.characterQuestCompletion(quest.id, true) == false then
+            quests[step.key] = quest.id
+            return
+        end
+    end
+end
+
+local function recoverHandIn(state, quests, key)
+    local id = quests[key]
+    local occurrence = E.integer(id) and id > 0 and state.accepted[id]
+    if occurrence and occurrence.key == key and not occurrence.weeklyWindow and not occurred(state, key)
+        and app.Forever.characterQuestCompletion(id, false) == true and app.State.rewardQuest(state, id) then
+        state.progress[key].questFlag = true
+    end
+end
+
 function Finish.completed(state)
     local saved = request(state)
     return saved and occurred(state, saved.key)
@@ -70,7 +92,7 @@ function Finish.choose(state, snapshot, step, option, nextStep)
     elseif option == "now" then
         local saved = request(state)
         if not saved or Finish.completed(state) then return false end
-        saved.anchor = nil
+        saved.anchor, saved.handInHistory = nil, nil
         return true
     end
 
@@ -97,6 +119,13 @@ function Finish.choose(state, snapshot, step, option, nextStep)
         local flight = state.flight
         if flight and flight.intent == saved.first then flight.intent = saved.anchor end
     end
+    local gameMode = E.value(snapshot, "gameMode")
+    if E.integer(gameMode) and E.integer(snapshot.build) then
+        local quests = {}
+        rememberHandIn(state, snapshot, step, quests)
+        if pair then rememberHandIn(state, snapshot, nextStep, quests) end
+        if next(quests) then saved.handInHistory = { build = snapshot.build, mode = gameMode, quests = quests } end
+    end
     state.finish = saved
     return true
 end
@@ -104,6 +133,17 @@ end
 function Finish.candidate(state, snapshot, home)
     local saved = request(state)
     if not saved or occurred(state, saved.key) then return end
+    local history = saved.handInHistory
+    if saved.anchor and snapshot.compatible and type(history) == "table" and type(history.quests) == "table"
+        and history.build == snapshot.build and E.integer(history.mode) and history.mode == E.value(snapshot, "gameMode")
+        and E.value(snapshot, "unsafe") == false then
+        if paired(saved) then
+            recoverHandIn(state, history.quests, saved.first)
+            recoverHandIn(state, history.quests, saved.second)
+        else
+            recoverHandIn(state, history.quests, saved.anchor)
+        end
+    end
     if paired(saved) then
         if not occurred(state, saved.first) then return nil, saved.first end
         if not occurred(state, saved.second) then return nil, saved.second end

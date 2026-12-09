@@ -132,13 +132,16 @@ end
 
 function State.rewardQuest(state, questID, money, weeklyWindow)
     local occurrence = state.accepted[questID]
-    if occurrence and not occurrence.rewarded and occurrence.weeklyWindow == weeklyWindow then
-        occurrence.rewarded = true
-        State.record(state, occurrence.key, "client")
-        if app.Evidence.integer(money) then state.progress[occurrence.key].cashAward = money end
-        return true
-    end
-    return false
+    if not occurrence or occurrence.weeklyWindow ~= weeklyWindow then return false end
+    local receipt = state.progress[occurrence.key]
+    if occurrence.rewarded and not (receipt and receipt.questFlag == true) then return false end
+    occurrence.rewarded = true
+    State.record(state, occurrence.key, "client")
+    receipt = state.progress[occurrence.key]
+    -- A later turn-in event can supply cash for an already confirmed one-time quest.
+    receipt.questFlag = nil
+    if E.integer(money) then receipt.cashAward = money end
+    return true
 end
 
 function State.undo(state)
