@@ -257,6 +257,24 @@ def compile_pack(interface):
                             or not isinstance(supplies["name"], str) or not supplies["name"].strip()):
                         raise ValueError(f"Invalid objective supply container for quest {quest_id}.")
                 seen.add(quest_id)
+    timbermaw = pack["timbermaw"]
+    if (type(timbermaw["faction"]) is not int or timbermaw["faction"] < 1
+            or not isinstance(timbermaw["name"], str) or not timbermaw["name"].strip()
+            or not timbermaw["routes"]
+            or any(timbermaw[key] not in urls for key in ("source", "mapSource", "routeSource"))):
+        raise ValueError("Timbermaw guidance needs a sourced faction and local routes.")
+    for route in timbermaw["routes"]:
+        identifiers = ("intro", "introLevel", "id", "minimumLevel", "item", "quantity", "giverID", "map")
+        if (any(type(route[key]) is not int or route[key] < 1 for key in identifiers)
+                or route["intro"] == route["id"] or {route["intro"], route["id"]} & seen
+                or route["introLevel"] > route["minimumLevel"]
+                or any(type(route[axis]) not in (int, float) or not 0 <= route[axis] <= 1 for axis in ("x", "y"))
+                or any(route[key] not in urls for key in ("introSource", "source", "itemSource", "giverSource"))
+                or any(not isinstance(route[key], str) or not route[key].strip()
+                       for key in ("introName", "itemName", "label", "sourceArea", "giver"))
+                or not 1 <= len(route["label"].split()) <= 3):
+            raise ValueError("Each Timbermaw route needs distinct quest IDs, a sourced item and a local giver.")
+        seen.update((route["intro"], route["id"]))
     weekly = pack["weeklyDungeons"]
     if (weekly["source"] not in urls or not weekly["quests"]
             or any(type(weekly[key]) is not int or weekly[key] < 1 for key in ("handInMap", "minimumLevel"))

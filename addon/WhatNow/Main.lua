@@ -306,7 +306,9 @@ refresh = function()
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
-    if state and snapshot.questDialogue and snapshot.ordinaryOffers then app.Forever.watchQuestPanes(schedule) end
+    if state and (snapshot.ordinaryOffers or (snapshot.timbermaw and snapshot.timbermaw.panel)) then
+        app.Forever.watchQuestPanes(schedule)
+    end
     local candidates = {}
     local linenReview, pendingFinish, currentHome
     if state then

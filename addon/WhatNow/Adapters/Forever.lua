@@ -508,14 +508,20 @@ local function questSnapshot(playerMap, prefs, snapshot)
                     local label = mapLabel(playerMap)
                     local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
                     if label and point then questStarts[id] = { name = label, point = point } end
-                elseif pickupOrigin and id > 0 and inProgress == false and isStart == true
+                elseif (pickupOrigin or app.Reputation.introductions[id]) and id > 0 and inProgress == false and isStart == true
                     and not app.Quests.weeklyDungeon[id] and field(poi, "isDaily", "boolean") == false
                     and field(poi, "isCombatAllyQuest", "boolean") == false and field(poi, "isMeta", "boolean") == false
                     and field(poi, "isMapIndicatorQuest", "boolean") == false then
-                    local point = E.point(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
+                    local x, y = field(poi, "x", "number"), field(poi, "y", "number")
+                    local point
+                    if pickupOrigin then
+                        point = E.point(playerMap, x, y)
+                        if point then point.width, point.height = pickupOrigin.width, pickupOrigin.height end
+                    else
+                        point = mapPoint(playerMap, x, y)
+                    end
                     local previous = pickupPoints[id]
                     if previous == nil then
-                        if point then point.width, point.height = pickupOrigin.width, pickupOrigin.height end
                         pickupPoints[id] = point or false
                     elseif previous and (not point or point.x ~= previous.x or point.y ~= previous.y) then
                         pickupPoints[id] = false
@@ -602,11 +608,14 @@ local function questSnapshot(playerMap, prefs, snapshot)
         end
     end
     local coverage = #result == total and shown <= 300 and "visible log" or "partial log"
-    if pickupOrigin and coverage == "visible log" and next(pickupPoints) then
+    if next(pickupPoints) then
         local label = mapLabel(playerMap)
         snapshot.ordinaryStarts = {}
         for id, point in pairs(pickupPoints) do
-            local distance = point and app.Routes.distance(pickupOrigin, point)
+            if label and point and app.Reputation.introductions[id] then
+                questStarts[id] = { name = label, point = point }
+            end
+            local distance = pickupOrigin and coverage == "visible log" and point and app.Routes.distance(pickupOrigin, point)
             if label and distance and distance <= app.Quests.pickupRange and ordinaryPickup(id)
                 and read(api.IsQuestTrivial, id) == false and questFlagClear(api.GetQuestTagInfo, id) then
                 local title = name(read(api.GetTitleForQuestID, id))
@@ -696,7 +705,7 @@ local watchedQuestPanes = {}
 local watchedAcceptButton
 
 function Forever.watchQuestPanes(refresh)
-    for _, frame in pairs({ plain(GossipFrame), plain(QuestFrameDetailPanel) }) do
+    for _, frame in pairs({ plain(GossipFrame), plain(QuestFrameDetailPanel), plain(QuestFrameProgressPanel) }) do
         local hook = field(frame, "HookScript", "function")
         if hook and not watchedQuestPanes[frame] then
             watchedQuestPanes[frame] = pcall(hook, frame, "OnHide", refresh)
@@ -716,6 +725,84 @@ local function creatureID(unit)
     if type(guid) == "string" then
         return tonumber(guid:match("^Creature%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-[^-]+$"))
     end
+end
+
+local function currentOffer(gossip, rows, detail, id)
+    if detail then return detail.id == id and name(detail.title) ~= nil end
+    if not gossip or type(rows) ~= "table" or #rows > 50 then return false end
+    local found = false
+    for _, row in ipairs(rows) do
+        row = plain(row)
+        if field(row, "questID", "number") == id then
+            if found or field(row, "isIgnored", "boolean") ~= false
+                or not name(field(row, "title", "string")) then return false end
+            found = true
+        end
+    end
+    return found
+end
+
+local function timbermawHandIn(route)
+    local button = plain(QuestFrameCompleteButton)
+    if read(IsQuestCompletable) ~= true or read(GetNumQuestItems) ~= 1 or read(GetNumQuestCurrencies) ~= 0
+        or read(GetQuestMoneyToGet) ~= 0 or read(field(button, "IsVisible", "function"), button) ~= true
+        or read(field(button, "IsEnabled", "function"), button) ~= true then return end
+    local _, _, count = read(GetQuestItemInfo, "required", 1)
+    local link = read(GetQuestItemLink, "required", 1)
+    local _, id = app.Gear.itemReference(link)
+    if count == route.quantity and id == route.item then return link end
+end
+
+local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows, detail)
+    local profile, api = app.Pack.timbermaw, C_QuestLog
+    local map, faction, level = snapshot.playerMap, E.value(snapshot, "faction"), E.value(snapshot, "level")
+    if not app.Reputation.maps[map] or not level or (faction ~= "Alliance" and faction ~= "Horde")
+        or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "reputation") then return end
+    local standing = read(C_Reputation and C_Reputation.GetFactionDataByID, profile.faction)
+    local rank = field(standing, "reaction", "number")
+    local knownRank = field(standing, "factionID", "number") == profile.faction
+        and field(standing, "isAccountWide", "boolean") == false and E.integer(rank) and rank >= 1 and rank <= 8
+    local current = field(standing, "currentStanding", "number")
+    local low = field(standing, "currentReactionThreshold", "number")
+    local high = field(standing, "nextReactionThreshold", "number")
+    local data = { canProgress = knownRank and rank < 8, routes = {}, panel = progressVisible }
+    if data.canProgress and E.finite(current) and E.finite(low) and E.finite(high)
+        and low <= current and current < high then data.remaining = high - current end
+    local npc = (snapshot.questDialogue or progressVisible) and creatureID("npc")
+    local turnIn = progressVisible and Forever.eventQuestID(read(GetQuestID))
+    local position = E.value(snapshot, "position")
+    local observedItems = {}
+    for _, route in ipairs(profile.routes) do
+        if map == route.map and level >= route.introLevel then
+            local seen = {
+                introComplete = Forever.characterQuestCompletion(route.intro, false),
+                introOffer = npc == route.giverID and currentOffer(gossip, rows, detail, route.intro),
+                point = position and mapPoint(map, route.x, route.y),
+            }
+            if level >= route.minimumLevel and read(api.IsAccountQuest, route.id) == false
+                and read(api.IsRepeatableQuest, route.id) == true
+                and read(api.IsQuestDisabledForSession, route.id) == false then
+                seen.active = read(api.IsOnQuest, route.id)
+                seen.requiredMoney = read(api.GetRequiredMoney, route.id)
+                seen.offer = npc == route.giverID and currentOffer(gossip, rows, detail, route.id)
+                seen.progress = npc == route.giverID and turnIn == route.id
+                if seen.progress and (seen.requiredMoney == nil or seen.requiredMoney == 0) then
+                    seen.readyLink = timbermawHandIn(route)
+                end
+                local item = route.item
+                if not observedItems[item] then
+                    local carried = Forever.itemCount(item)
+                    local protected = (prefs.materialReserve or {})[item] or 0
+                    local resource = app.Professions.resource(item)
+                    snapshot.facts[resource] = E.observed(carried and math.max(0, carried - protected),
+                        "Current carried Timbermaw items after reserves", snapshot.revision)
+                    observedItems[item] = true
+                end
+            end
+            data.routes[route.id] = seen
+        end
+    end
+    return data
 end
 
 local function findFollowUp(title, available, active)
@@ -950,7 +1037,9 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         snapshot.offers, snapshot.weeklyOffers, gossipVisible, gossipRows, detail = questOffers(context)
         chainSnapshot(snapshot)
         snapshot.tradeFollowUp = tradeFollowUp(snapshot, playerMap, locale, savedFollowUp, gossipVisible, gossipRows, detail)
-        snapshot.questDialogue = gossipVisible or detail ~= nil
+        local progress = plain(QuestFrameProgressPanel)
+        local progressVisible = read(field(progress, "IsVisible", "function"), progress) == true
+        snapshot.questDialogue = gossipVisible or detail ~= nil or progressVisible
         if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests") then
             snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail, snapshot.tradeFollowUp)
         end
@@ -963,6 +1052,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         local slots
         if E.integer(count) and E.integer(limit) and limit > 0 then slots = math.max(0, limit - count) end
         observe("questSlots", slots, "Quest log count and the client's quest log limit")
+        snapshot.timbermaw = timbermawSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
     else
         snapshot.questCoverage = "unknown"
     end
