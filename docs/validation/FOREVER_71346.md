@@ -131,7 +131,11 @@ return preserves the original goal and the flight ledger.
 
 When a single ready hand-in provides the final location, the prospective
 travel cap includes zero extra travel for a finish near that hand-in, or
-the upper measured Hearthstone duration from that map. The combined time
+the upper measured Hearthstone duration from that map. A mark within the
+arrival range of the current confirmed bind uses the same observations as
+a bind finish. A distant mark, unconfirmed or changed bind, or explicit
+Hearthstone reservation withholds that forecast. The marked point still
+governs the arrival check. The combined time
 uses the greater of the outward flight's high estimate and the current
 remaining cooldown, then adds the measured return. If readiness is the
 only time blocker for a current offer, WhatNow schedules a fresh check
@@ -419,7 +423,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.37`, game interface 16001, data pack `forever-71346.29`.
+Package `0.1.0-alpha.38`, game interface 16001, data pack `forever-71346.29`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -458,7 +462,9 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |
 | Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T11 | Confirmed selection, fare and arrival produce recent directed flight timings. Insufficient or stale observations, farther destinations and wrong landings preserve uncertainty or withhold the cue. |
 | Packaged Lua 5.1 replay | WN-T08 and WN-T11 | A successful matched Hearthstone and bound arrival produce a trip observation. Repeated scoped taxi and return times compare the same current destination. Overlap, time, cash and the explicit return reservation affect the decision. |
+| Synthetic bounded graph in the packaged Lua replay | Numerical WN-T08 | The travel contract's fixture spends one return on the more valuable later leg. With only the first stop committed, it uses the return now. The graph uses illustrative times. |
 | Packaged Lua 5.1 replay | WN-P05 and WN-T16 | An explicit finish waits for game-confirmed goal progress. Measured flight time can overlap a return cooldown, with an automatic recheck of the current offer and native item readiness. Verified arrival, reload, early return and the original flight ledger are exercised. |
+| Packaged Lua 5.1 replay | WN-P05, WN-T08 and WN-T16 | A marked location at the current confirmed bind uses the measured return. A distinct mark, reservation, reload or changed bind withholds the forecast. The timed flight preserves the original ledger, and the marked point still needs its own observed arrival. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
