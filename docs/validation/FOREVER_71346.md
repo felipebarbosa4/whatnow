@@ -347,6 +347,18 @@ comparison keeps future recipe costs and availability explicit when unknown.
 [Camelot profession book](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBook.lua) ·
 [Build-pinned trainer](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua)
 
+The Mooncloth stock goal uses the current learned Tailoring recipe,
+verified output and two-Felcloth schematic, and the native crafting
+requirements including spell focus. Readable craftability and a fresh
+cooldown observation allow guidance for one craft. A conflicting daily
+flag, unreadable cooldown, uncertain focus, linked recipe book or protected
+stock withholds it. A current expiry within five minutes can schedule a
+fresh read. A daily reset cannot clear that cooldown. Recipe readiness
+stays in the open player context, and the observed bag count advances the
+stock target. The player identifies a moonwell in the game, and the native
+recipe supplies its current timing.
+[Forever recipe and reagent records](https://zephras.com/forever/enUS/spell/18560/) · [Build-pinned recipe requirements](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua) · [Pinned recipe cooldown usage](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua#L568)
+
 Material planning can use the most recent verified own recipe schematic in the
 current world session, until profession skill lines change. Crafting guidance
 still requires the open, ready recipe view and current carried quantities.
@@ -362,7 +374,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.31`, game interface 16001, data pack `forever-71346.24`.
+Package `0.1.0-alpha.32`, game interface 16001, data pack `forever-71346.25`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -383,6 +395,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-C06–C07, WN-P05, WN-T01, WN-T03, WN-T11, WN-T14 | Six capital spell and map pairs, current learned spell or flyout, faction and level, cooldown and reagent gates, competing fare and rune reservations, matching cast, interruption, wrong arrival and separate quest receipt |
 | Packaged Lua 5.1 replay | WN-Q03, WN-T15, WN-T17–T18 | Shared attunement travel allowance, carried-amulet completion, passive cue handling, and preserved balances and receipts through legacy key migration |
 | Packaged Lua 5.1 replay | WN-A01–A02, WN-G05 | Observed profession slots and rank changes, exact open trainer step, separate training cap and cash/fare reserve, missing data and compatible rollback |
+| Packaged Lua 5.1 replay | WN-A02, WN-Q06 and REC-13 | Mooncloth's recipe cooldown survives a simulated daily boundary and triggers a fresh check. Current station requirements, craftability, stock protection and observed bag receipts gate progression. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
 | Packaged Lua 5.1 replay | WN-C07–C08, WN-A02–A04, WN-G01–G02, WN-G05–G07 | Scoped and expiring Linen Cloth observations, verified listing depth and ownership, protected stock, quantity-matched checkout, pending fare, carried progress and saved cap rollback |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |

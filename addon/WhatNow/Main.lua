@@ -12,25 +12,25 @@ local function within(value, low, high)
     return app.Evidence.integer(value) and value >= low and value <= high
 end
 local refresh, schedule
-local returnCheck
+local cooldownCheck
 
-local function watchHearthstone(at)
-    if returnCheck then
-        if returnCheck.at == at then return end
-        returnCheck.timer:Cancel()
-        returnCheck = nil
+local function watchCooldown(at)
+    if cooldownCheck then
+        if cooldownCheck.at == at then return end
+        cooldownCheck.timer:Cancel()
+        cooldownCheck = nil
     end
     if not at or not C_Timer or type(C_Timer.NewTimer) ~= "function" then return end
     local now = app.Forever.read(GetTime)
     if not app.Evidence.finite(now) then return end
     local pending = { at = at }
     pending.timer = C_Timer.NewTimer(math.max(0.05, at - now), function()
-        if returnCheck == pending then
-            returnCheck = nil
+        if cooldownCheck == pending then
+            cooldownCheck = nil
             schedule()
         end
     end)
-    returnCheck = pending
+    cooldownCheck = pending
 end
 
 local function line(message)
@@ -264,7 +264,7 @@ refresh = function()
         app.Forever.captureFlightApproach(snapshot, plan.current.point)
     end
     app.Routes.guidance(state, plan, snapshot, home)
-    watchHearthstone(plan.hearthRecheckAt)
+    watchCooldown(plan.hearthRecheckAt or (plan.current and plan.current.recipeRecheckAt))
     view.render(plan, state)
 end
 
@@ -319,6 +319,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
             "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
             "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
+            "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
             "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
             "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED", "ITEM_DATA_LOAD_RESULT",
             "PLAYER_TARGET_CHANGED", "UNIT_FLAGS", "UNIT_HEALTH",
@@ -350,7 +351,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_LEAVING_WORLD" then
         inWorld = false
         scheduled = false
-        watchHearthstone(nil)
+        watchCooldown(nil)
         context.auction, context.mail = nil, nil
         context = { hearthTiming = context.hearthTiming }
     elseif state then
@@ -422,6 +423,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trade = true
         elseif event == "TRADE_SKILL_CLOSE" then
             context.trade = false
+        elseif event == "TRADE_SKILL_DETAILS_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED"
+            or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then
+            if not context.trade or not state.craft then return end
         elseif event == "TRAINER_SHOW" then
             context.trainer = true
         elseif event == "TRAINER_CLOSED" then
