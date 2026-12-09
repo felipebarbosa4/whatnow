@@ -2,22 +2,28 @@ local _, app = ...
 local Economy = {}
 app.Economy = Economy
 local E = app.Evidence
+local linen, felcloth = app.Pack.linen, app.Pack.felcloth
+local materialProfiles = { [linen.item] = linen, [felcloth.item] = felcloth }
 
-local function linenArea(snapshot, current, excluded)
+function Economy.materialArea(snapshot, item, current, excluded)
+    local profile = materialProfiles[item]
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
-    if not E.integer(level) then return end
-    for _, area in ipairs(app.Pack.linen.areas) do
-        if (not excluded or not excluded[area.id]) and area.faction == faction and level >= area.minimumLevel
-            and (not current or snapshot.zone == area.zone) then return area end
+    if not profile or not E.integer(level) or (faction ~= "Alliance" and faction ~= "Horde") then return end
+    local position = E.value(snapshot, "position")
+    for _, area in ipairs(profile.areas) do
+        local localArea = (area.map and position and position.map == area.map)
+            or (not area.map and snapshot.zone == area.zone)
+        if (not excluded or not excluded[area.id]) and (area.faction == faction or area.faction == "Neutral")
+            and level >= area.minimumLevel and (not current or localArea) then return area end
     end
 end
 
 function Economy.localLinenArea(snapshot)
-    return linenArea(snapshot, true)
+    return Economy.materialArea(snapshot, linen.item, true)
 end
 
 function Economy.eligibleLinenArea(snapshot)
-    return linenArea(snapshot, false)
+    return Economy.materialArea(snapshot, linen.item)
 end
 
 function Economy.linenAsk(snapshot, quantity)
@@ -33,21 +39,41 @@ function Economy.linenAsk(snapshot, quantity)
     end
 end
 
-local function unreservedLinen(state, quantity)
-    if state.craft and not state.progress[state.craft.key] then return 0 end
-    local protected = (state.prefs.materialReserve or {})[app.Pack.linen.item] or 0
+local function unreservedStock(state, quantity, item)
+    local craft = state.craft
+    local recipe = craft and app.Professions.recipes[craft.id]
+    if craft and not state.progress[craft.key] and (item == linen.item or (recipe and recipe.inputs[tostring(item)])) then
+        return 0
+    end
+    local protected = (state.prefs.materialReserve or {})[item] or 0
     return math.max(0, quantity - protected)
 end
 
-function Economy.readSample(snapshot)
+function Economy.readSample(snapshot, item)
     local position = E.value(snapshot, "position")
     local cash = E.value(snapshot, "cash")
+    local felclothArea = Economy.materialArea(snapshot, felcloth.item, true)
+    if item == nil then item = felclothArea and felcloth.item or linen.item end
+    local isFelcloth = item == felcloth.item
     local stock = snapshot.linenStock
-    if position and E.integer(cash) and E.integer(stock) and E.finite(snapshot.observedAt) then
-        local area = Economy.localLinenArea(snapshot)
-        return { map = position.map, cash = cash, linen = stock, monotonic = snapshot.observedAt,
-            site = area and area.id, build = snapshot.build, lastCash = cash, cashIn = 0, cashOut = 0 }
+    if isFelcloth then stock = snapshot.felclothStock end
+    if not position or not E.integer(cash) or not E.integer(stock) or not E.finite(snapshot.observedAt) then return end
+    local area = isFelcloth and felclothArea or Economy.localLinenArea(snapshot)
+    local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
+    if isFelcloth and (not area or snapshot.subzone ~= area.destination or not E.integer(mode)) then
+        return nil, "Start the Felcloth measurement at the named outdoor source."
     end
+    return {
+        item = item, stock = stock, map = position.map, cash = cash, monotonic = snapshot.observedAt,
+        site = area and area.id, subzone = isFelcloth and snapshot.subzone or nil,
+        mode = mode, faction = faction, build = snapshot.build, lastCash = cash, cashIn = 0, cashOut = 0,
+    }
+end
+
+local function sampleHistory(state, isFelcloth)
+    local field = isFelcloth and "felclothSamples" or "samples"
+    local history = state[field]
+    return type(history) == "table" and history or {}, field
 end
 
 function Economy.observePurse(sample, cash, atMailbox)
@@ -63,17 +89,23 @@ function Economy.observePurse(sample, cash, atMailbox)
 end
 
 function Economy.close(state, start, snapshot)
-    local finish = Economy.readSample(snapshot)
-    if not start or not finish or start.interrupted or start.map ~= finish.map
+    if not start or start.interrupted then return false end
+    local finish = Economy.readSample(snapshot, start.item)
+    local isFelcloth = start.item == felcloth.item
+    if not finish or start.map ~= finish.map
+        or (isFelcloth and (start.build ~= finish.build or start.mode ~= finish.mode or start.faction ~= finish.faction
+            or start.site ~= finish.site or start.subzone ~= finish.subzone))
         or finish.monotonic <= start.monotonic then return false end
     local seconds = finish.monotonic - start.monotonic
-    local linen = finish.linen - start.linen
+    local delta = finish.stock - start.stock
+    local quote = snapshot.linenVendor
+    if isFelcloth then quote = snapshot.felclothVendor end
     local vendor
-    if E.integer(snapshot.linenVendor) and linen > 0 then
-        vendor = math.min(linen, unreservedLinen(state, finish.linen)) * snapshot.linenVendor
+    if E.integer(quote) and delta > 0 then
+        vendor = math.min(delta, unreservedStock(state, finish.stock, start.item)) * quote
     end
-    local samples = state.samples or {}
-    if #samples == 6 then table.remove(samples, 1) end
+    local samples, field = sampleHistory(state, isFelcloth)
+    if #samples >= 6 then table.remove(samples, 1) end
     local purseDelta = finish.cash - start.cash
     local tracked = start.lastCash == finish.cash and E.integer(start.cashIn) and E.integer(start.cashOut)
         and start.cashIn - start.cashOut == purseDelta
@@ -81,11 +113,13 @@ function Economy.close(state, start, snapshot)
         map = start.map, seconds = seconds, purseDelta = purseDelta,
         cashIn = tracked and start.cashIn or nil, cashOut = tracked and start.cashOut or nil,
         externalCash = start.externalCash,
-        linenDelta = linen, unsoldVendorValue = vendor,
+        linenDelta = not isFelcloth and delta or nil, felclothDelta = isFelcloth and delta or nil,
+        unsoldVendorValue = vendor,
         site = start.site == finish.site and start.site or nil,
         build = start.build == finish.build and start.build or nil,
+        mode = isFelcloth and start.mode or nil, faction = isFelcloth and start.faction or nil,
     }
-    state.samples = samples
+    state[field] = samples
     return true
 end
 
@@ -120,9 +154,9 @@ local function vendorOutcome(sample)
     end
 end
 
-local function weakSample(sample)
+local function weakSample(sample, deltaKey)
     local outcome = vendorOutcome(sample)
-    return sample.linenDelta <= 0 or (outcome and outcome <= 0 and sample.purseDelta < 0)
+    return sample[deltaKey] <= 0 or (outcome and outcome <= 0 and sample.purseDelta < 0)
 end
 
 function Economy.linenReview(state, snapshot)
@@ -134,7 +168,7 @@ function Economy.linenReview(state, snapshot)
             .. " Sale fees, net sale proceeds and time to sell are unknown."
     end
     if E.integer(snapshot.linenStock) then
-        local held = unreservedLinen(state, snapshot.linenStock)
+        local held = unreservedStock(state, snapshot.linenStock, linen.item)
         if held > 0 and E.integer(snapshot.linenVendor) then
             reason = reason .. " Your " .. held .. " unreserved linen has "
                 .. (held * snapshot.linenVendor) .. " copper in vendor value."
@@ -152,12 +186,27 @@ function Economy.candidate(state, snapshot)
     if goal == "gold" and not snapshot.farmActive and snapshot.saleInvoice then
         return saleStep(snapshot.saleInvoice)
     end
-    local area = Economy.localLinenArea(snapshot)
+    local area = Economy.materialArea(snapshot, felcloth.item, true)
+    local isFelcloth = area ~= nil
+    local material, deltaKey = "linen", "linenDelta"
+    local stock = snapshot.linenStock
+    if isFelcloth then
+        material, deltaKey, stock = "Felcloth", "felclothDelta", snapshot.felclothStock
+    else
+        area = Economy.localLinenArea(snapshot)
+    end
     if not area then return end
     local position = E.value(snapshot, "position")
+    local history = sampleHistory(state, isFelcloth)
+    local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
+    local function usable(sample)
+        return type(sample) == "table" and E.finite(sample[deltaKey]) and E.finite(sample.purseDelta)
+            and E.finite(sample.seconds) and (not isFelcloth or (E.integer(mode) and sample.mode == mode
+                and sample.faction == faction and sample.build == snapshot.build))
+    end
     local latest, legacy, count = nil, nil, 0
-    for _, sample in ipairs(state.samples or {}) do
-        if position and sample.map == position.map then
+    for _, sample in ipairs(history) do
+        if usable(sample) and position and sample.map == position.map then
             if sample.site == area.id and sample.build == snapshot.build then
                 latest, count = sample, count + 1
             elseif not sample.site then
@@ -166,15 +215,15 @@ function Economy.candidate(state, snapshot)
         end
     end
     local step = {
-        key = area.id, goal = "gold", label = "Gather linen", priority = 0, destination = area.destination,
+        key = area.id, goal = "gold", label = "Gather " .. material, priority = 0, destination = area.destination,
         fallback = true,
-        reason = area.targets .. " in " .. area.zone .. " can drop linen. Measure what you collect before comparing sources.",
+        reason = area.targets .. " in " .. area.zone .. " can drop " .. material .. ". Measure what you collect before comparing sources.",
         evidence = "Forever drop observations and current character",
     }
     local sample = latest or legacy
     if sample then
         local lead = latest and "The latest local sample" or "An older map sample"
-        step.reason = step.reason .. "\n" .. lead .. " recorded " .. sample.linenDelta .. " net linen and "
+        step.reason = step.reason .. "\n" .. lead .. " recorded " .. sample[deltaKey] .. " net " .. material .. " and "
             .. sample.purseDelta .. " copper purse change over " .. math.floor(sample.seconds) .. " seconds."
         if count > 0 then step.reason = step.reason .. " Local sample count is " .. count .. "." end
         if E.integer(sample.cashIn) and E.integer(sample.cashOut) and sample.cashIn - sample.cashOut == sample.purseDelta then
@@ -186,8 +235,8 @@ function Economy.candidate(state, snapshot)
         if sample.externalCash then
             step.reason = step.reason .. " Mail or quest activity overlapped this sample."
         end
-        if sample.unsoldVendorValue then
-            step.reason = step.reason .. " Unreserved unsold linen had " .. sample.unsoldVendorValue .. " copper vendor value."
+        if E.integer(sample.unsoldVendorValue) then
+            step.reason = step.reason .. " Unreserved unsold " .. material .. " had " .. sample.unsoldVendorValue .. " copper vendor value."
             local outcome = vendorOutcome(sample)
             if outcome then
                 step.reason = step.reason .. " Vendoring that added cloth would bring this sample to "
@@ -195,31 +244,31 @@ function Economy.candidate(state, snapshot)
             end
         end
     end
-    if latest and weakSample(latest) and not snapshot.farmActive then
+    if latest and weakSample(latest, deltaKey) and not snapshot.farmActive then
         if goal ~= "gold" then return end
         local recent = {}
-        for _, other in ipairs(state.samples or {}) do
-            if other.site and other.build == snapshot.build then recent[other.site] = other end
+        for _, other in ipairs(history) do
+            if usable(other) and other.site and other.build == snapshot.build then recent[other.site] = other end
         end
         local excluded = { [area.id] = true }
         for site, other in pairs(recent) do
-            if weakSample(other) then excluded[site] = true end
+            if weakSample(other, deltaKey) then excluded[site] = true end
         end
-        local alternate = linenArea(snapshot, false, excluded)
+        local alternate = Economy.materialArea(snapshot, isFelcloth and felcloth.item or linen.item, false, excluded)
         step.key, step.label, step.destination = "review:" .. area.id, "Review farm", nil
         step.priority = -1
         if alternate then
-            step.label, step.destination = "Check linen source", alternate.destination
-            local result = latest.linenDelta <= 0 and "The last local sample had no net linen gain."
-                or "Unreserved unsold linen would not cover the recorded wallet loss."
+            step.label, step.destination = "Check " .. material .. " source", alternate.destination
+            local result = latest[deltaKey] <= 0 and ("The last local sample had no net " .. material .. " gain.")
+                or ("Unreserved unsold " .. material .. " would not cover the recorded wallet loss.")
             step.reason = result .. " Check " .. alternate.destination .. " in "
                 .. alternate.zone .. " for " .. alternate.targets .. ". Travel and yield are unmeasured.\n" .. step.reason
         end
     end
-    if not E.integer(snapshot.linenStock) then
+    if not E.integer(stock) then
         if goal ~= "gold" then return end
         step.label, step.destination, step.priority = "Check bag stock", nil, -1
-        step.reason = "The current linen count is unavailable. Check the cloth in your bags."
+        step.reason = "The current " .. material .. " count is unavailable. Check the cloth in your bags."
     end
     return step
 end

@@ -208,17 +208,15 @@ function Professions.candidate(state, snapshot)
             return goal
         end
     end
-    if recipe.station and (not observed or observed.requirements ~= true) then
-        goal.label, goal.destination = "Check requirements", recipe.station
-        goal.reason = "The current recipe needs a " .. recipe.station:lower()
-            .. ". Inspect the required location in your own recipe window."
-        return goal
-    end
     local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
     local costs, deficit = stockCosts(state, snapshot, recipe, quantity)
     if not costs then return goal end
     if #deficit == 0 then
-        if observed and observed.ready then
+        if recipe.station and (not observed or observed.requirements ~= true) then
+            goal.label, goal.destination = "Check requirements", recipe.station
+            goal.reason = "The current recipe needs a " .. recipe.station:lower()
+                .. ". Inspect the required location in your own recipe window."
+        elseif observed and observed.ready then
             goal.label, goal.costs = "Craft items", costs
             goal.reason = "Your current recipe and bag stock support " .. quantity .. " craft(s). "
                 .. "Reserved materials remain protected, and used stock has value."
@@ -249,6 +247,21 @@ function Professions.candidate(state, snapshot)
     else
         goal.reason = "The requested batch needs more accessible materials. First shortage: "
             .. first.count .. " × " .. ((snapshot.itemNames or {})[first.id] or ("item " .. first.id)) .. "."
+    end
+    local felcloth = app.Pack.felcloth.item
+    if #deficit == 1 and first.id == felcloth then
+        local area = app.Economy.materialArea(snapshot, felcloth, true)
+        if area then
+            goal.label, goal.destination = "Gather Felcloth", area.destination
+            goal.reason = "Collect " .. first.count .. " more Felcloth for the next craft. " .. area.targets
+                .. " in " .. area.zone .. " can drop it. The next cue uses your carried count."
+        else
+            local alternate = app.Economy.materialArea(snapshot, felcloth)
+            if alternate then
+                goal.reason = goal.reason .. "\nCheck " .. alternate.destination .. " in " .. alternate.zone
+                    .. " for " .. alternate.targets .. ". Travel time and yield are unknown."
+            end
+        end
     end
     if #deficit == 1 and first.id == app.Pack.linen.item then
         if not area then

@@ -575,4 +575,13 @@ function Character.capture(snapshot, state, context)
         local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, linen)
         snapshot.linenVendor = E.integer(vendor) and vendor or nil
     end
+    if app.Economy.materialArea(snapshot, app.Pack.felcloth.item, true)
+        and (not prefs.goal or prefs.goal == "gold" or context.farm) then
+        local felcloth = app.Pack.felcloth.item
+        local locale = read(GetLocale)
+        if locale == "enUS" or locale == "enGB" then snapshot.subzone = F.name(read(GetSubZoneText)) end
+        snapshot.felclothStock = snapshot.carried and snapshot.carried[felcloth] or bagCount(felcloth)
+        local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, felcloth)
+        snapshot.felclothVendor = E.integer(vendor) and vendor or nil
+    end
 end

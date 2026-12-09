@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.26",
-  "predecessor": "forever-71346.25",
+  "revision": "forever-71346.27",
+  "predecessor": "forever-71346.26",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -336,6 +336,18 @@
         "source": "https://efficient.games/wowf/npcs/id1941"}
     ]
   },
+  "felcloth": {
+    "item": 14256,
+    "source": "https://wowgoldscout.com/item/14256",
+    "areas": [
+      {"id": "farm:felcloth:constellas", "zone": "Felwood", "map": 1448, "destination": "Ruins of Constellas",
+        "targets": "Jadefire Shadowstalkers and Jadefire Felsworn", "faction": "Neutral", "minimumLevel": 55,
+        "source": "https://zephras.com/forever/enUS/zone/361/"},
+      {"id": "farm:felcloth:legashi", "zone": "Azshara", "map": 1447, "destination": "Legashi Stronghold",
+        "targets": "Legashi Soulstealers", "faction": "Neutral", "minimumLevel": 55,
+        "source": "https://zephras.com/forever/enUS/zone/16/"}
+    ]
+  },
   "coverage": [
     "boat and zeppelin boarding checks in six directions with named stops and unknown service timing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
@@ -358,11 +370,36 @@
     "quest cash, local wallet movement and separate measured vendor outcomes",
     "open auction seller invoice, exact commission and deposit treatment, and scoped mailbox collection guidance",
     "four faction-scoped linen sources and measured fallback options",
+    "two native-map Felcloth sourcing options for Mooncloth and separately scoped outdoor farm measurements",
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://wowgoldscout.com/item/14256",
+      "reviewed": "2026-12-09",
+      "scope": "Forever player observations of Felcloth 14256 from Jadefire Shadowstalkers, Jadefire Felsworn and Legashi Soulstealers",
+      "reuse": "Loot identity and observed creature names only. No sample counts, prices, artwork or observed rates copied."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/zone/361/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Felwood UI map 1448 and the Jadefire sightings at Ruins of Constellas",
+      "reuse": "UI map, named subzone and creature identity only. No coordinates or map assets redistributed."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/zone/16/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Azshara UI map 1447 and the Legashi Soulstealer sighting in Legashi Stronghold",
+      "reuse": "UI map, named subzone and creature identity only. No coordinates or map assets redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXML/Mainline/ZoneText.lua#L96",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 native player subzone read",
+      "reuse": "Public interface fact only. No game code redistributed."
+    },
     {
       "url": "https://zephras.com/forever/enUS/quest/98325/",
       "reviewed": "2026-12-09",

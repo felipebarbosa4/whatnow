@@ -374,6 +374,17 @@ stock target. The player identifies a moonwell in the game, and the native
 recipe supplies its current timing.
 [Forever recipe and reagent records](https://zephras.com/forever/enUS/spell/18560/) · [Build-pinned recipe requirements](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua) · [Pinned recipe cooldown usage](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua#L568)
 
+Felcloth guidance uses current UI map 1448 for the Jadefire at Ruins of
+Constellas and 1447 for Legashi Soulstealers at Legashi Stronghold. Level 55
+is the guidance floor for both factions. A readable shortage can guide
+collection before the final moonwell check. An actual Felcloth sample
+requires the matching English subzone, build, mode and faction. A change of
+scope interrupts the sample. Its measured purse change and accessible cloth
+gain remain separate. An unsold vendor estimate respects the pending craft
+and the player's stock reserve. A current cash quest keeps priority over the
+optional farm.
+[Forever loot observations](https://wowgoldscout.com/item/14256) · [Felwood subzone observations](https://zephras.com/forever/enUS/zone/361/) · [Azshara subzone observations](https://zephras.com/forever/enUS/zone/16/) · [Pinned native subzone read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXML/Mainline/ZoneText.lua#L96)
+
 Material planning can use the most recent verified own recipe schematic in the
 current world session, until profession skill lines change. Crafting guidance
 still requires the open, ready recipe view and current carried quantities.
@@ -389,7 +400,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.33`, game interface 16001, data pack `forever-71346.26`.
+Package `0.1.0-alpha.34`, game interface 16001, data pack `forever-71346.27`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -419,6 +430,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G07 | Faction and level gates, local crafting deficits, low-yield alternatives, sample scope and interruption, and quest cash progress ahead of optional gathering |
+| Packaged Lua 5.1 replay | WN-A02–A04, WN-G04, WN-G06–G07 | Felcloth shortages, verified area and game mode, separate purse and stock, reservation protection, side trips and preservation of the Linen Cloth archive during rollback |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-T02–T03, WN-T11, WN-T15 | Six exact cross-map boat and zeppelin checks, faction and current scope, unknown timing, actual arrival, and no inferred boarding or reward |

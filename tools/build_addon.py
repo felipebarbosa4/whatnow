@@ -248,6 +248,18 @@ def compile_pack(interface):
                        for key in ("zone", "destination", "targets"))):
             raise ValueError("A linen area needs sourced targets and applicability.")
         area_ids.add(area["id"])
+    felcloth = pack["felcloth"]
+    felcloth_maps = [area["map"] for area in felcloth["areas"]]
+    if (felcloth["source"] not in urls or not valid_item_ids([felcloth["item"]])
+            or not valid_item_ids(felcloth_maps)):
+        raise ValueError("Felcloth needs sourced loot and distinct zone maps.")
+    for area in felcloth["areas"]:
+        if (area["id"] in area_ids or area["source"] not in urls or area["faction"] != "Neutral"
+                or type(area["minimumLevel"]) is not int or area["minimumLevel"] < 1
+                or any(not isinstance(area[key], str) or not area[key].strip()
+                       for key in ("id", "zone", "destination", "targets"))):
+            raise ValueError("Felcloth areas need sourced targets and level scope.")
+        area_ids.add(area["id"])
     outputs = set()
     recipe_ids = set()
     for recipe in pack["recipes"]:
