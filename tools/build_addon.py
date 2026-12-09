@@ -58,6 +58,12 @@ def valid_item_ids(items):
             and len(set(items)) == len(items))
 
 
+def valid_quest_items(items):
+    return (isinstance(items, list) and all(isinstance(item, dict) and set(item) == {"id", "quantity"}
+            and type(item["quantity"]) is int and item["quantity"] > 0 for item in items)
+            and valid_item_ids([item["id"] for item in items]))
+
+
 def compile_pack(interface):
     pack = json.loads(PACK.read_text(encoding="utf-8"))
     if pack["contract"] != 1 or pack["edition"] != "Forever" or pack["interface"] != interface:
@@ -225,16 +231,18 @@ def compile_pack(interface):
                         or any(not isinstance(quest[key], str) or not quest[key].strip()
                                for key in ("pickup", "objectives", "handIn", "tip") if key in quest)):
                     raise ValueError(f"Invalid or duplicate quest {quest_id} in chain {chain['id']}.")
-                if "handInItems" in quest and (quest.get("source") not in urls or not valid_item_ids(quest["handInItems"])):
+                if "handInItems" in quest and (quest.get("source") not in urls or not valid_quest_items(quest["handInItems"])):
                     raise ValueError(f"Invalid carried hand-in requirements for quest {quest_id}.")
                 if "objectiveSupplies" in quest:
                     supplies = quest["objectiveSupplies"]
                     if (quest.get("source") not in urls or not isinstance(supplies, dict)
-                            or set(supplies) != {"items", "container", "name"}
-                            or not valid_item_ids(supplies["items"]) or type(supplies["container"]) is not int
-                            or supplies["container"] < 1 or supplies["container"] in supplies["items"]
-                            or not isinstance(supplies["name"], str) or not supplies["name"].strip()):
+                            or set(supplies) not in ({"items"}, {"items", "container", "name"})
+                            or not valid_quest_items(supplies["items"])):
                         raise ValueError(f"Invalid objective supplies for quest {quest_id}.")
+                    if "container" in supplies and (type(supplies["container"]) is not int or supplies["container"] < 1
+                            or supplies["container"] in {item["id"] for item in supplies["items"]}
+                            or not isinstance(supplies["name"], str) or not supplies["name"].strip()):
+                        raise ValueError(f"Invalid objective supply container for quest {quest_id}.")
                 seen.add(quest_id)
     weekly = pack["weeklyDungeons"]
     if (weekly["source"] not in urls or not weekly["quests"]

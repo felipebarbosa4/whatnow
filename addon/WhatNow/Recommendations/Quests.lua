@@ -74,7 +74,8 @@ end
 local function firstMissingItem(required, counts)
     if not (required and counts) then return end
     for _, item in ipairs(required) do
-        if counts[item] == 0 then return item end
+        local count = counts[item.id]
+        if count and count < item.quantity then return item.id end
     end
 end
 
@@ -192,7 +193,7 @@ local function candidate(quest, occurrence, snapshot, state)
         location = nil
     elseif authored.objectiveSupplies and quest.carriesObjectiveSupplies ~= true then
         local supplies = authored.objectiveSupplies
-        label, detail, location = "Check quest supplies", "Confirm the supplies from the quest giver before leaving.", nil
+        label, detail, location = "Check quest supplies", "Check the carried items needed for this objective.", nil
         if quest.supplyContainerCount and quest.supplyContainerCount > 0 then
             label, detail = "Open quest gift", "Open " .. supplies.name .. " to check the forging supplies."
             location = locationNamed(nil, supplies.name)
@@ -471,6 +472,13 @@ local function attunementStatus(quest, snapshot, history, live, stageDone, bypas
     return "Pending"
 end
 
+local function addAttunementItems(items, required, counts, note)
+    for _, item in ipairs(required) do
+        items[#items + 1] = { id = item.id, quantity = item.quantity, note = note,
+            count = counts and counts[item.id], checked = counts ~= nil }
+    end
+end
+
 local function attunementItems(quest, live, snapshot)
     if not (quest.startItem or quest.handInItems or quest.objectiveSupplies) then return end
     local items = {}
@@ -479,18 +487,12 @@ local function attunementItems(quest, live, snapshot)
         items[#items + 1] = { id = quest.startItem, name = quest.startName, note = "Starts this quest",
             count = count, checked = (snapshot.activeChainQuests or {})[quest.id] == false }
     end
-    local handInCounts = live and live.handInCounts
-    for _, item in ipairs(quest.handInItems or {}) do
-        items[#items + 1] = { id = item, note = "Required for turn-in",
-            count = handInCounts and handInCounts[item], checked = handInCounts ~= nil }
+    if quest.handInItems then
+        addAttunementItems(items, quest.handInItems, live and live.handInCounts, "Required for turn-in")
     end
     local supplies = quest.objectiveSupplies
     if supplies then
-        local supplyCounts = live and live.supplyCounts
-        for _, item in ipairs(supplies.items) do
-            items[#items + 1] = { id = item, note = "Used for this quest",
-                count = supplyCounts and supplyCounts[item], checked = supplyCounts ~= nil }
-        end
+        addAttunementItems(items, supplies.items, live and live.supplyCounts, "Used for this quest")
         local container = live and live.supplyContainerCount
         if container and container > 0 then
             items[#items + 1] = { id = supplies.container, name = supplies.name, note = "Contains quest supplies",
@@ -652,7 +654,9 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
                 end
                 if alternate then candidates[#candidates + 1] = alternate end
             end
-            if not added and not accepted and (focused or (chain.rewardItem and index > 1)) then
+            local needsCheck = (focused and (not chain.requiresPickupEvidence or complete == false))
+                or (chain.rewardItem and index > 1)
+            if not added and not accepted and needsCheck then
                 candidates[#candidates + 1] = attunementTarget({
                     key = "history:" .. chain.id .. ":" .. index, goal = goal, title = chain.title,
                     label = "Check quest log", priority = 0, phase = "verify",

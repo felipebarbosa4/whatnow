@@ -47,9 +47,10 @@ arrival, the cue shows the current action if the game confirms it.
 Hover over an objective icon to see the item's game tooltip or the quest's
 name. Click a covered attunement icon, choose **Attunements** in details, or
 type `/whatnow attune` to see the Upper Spire key and your faction's Onyxia
-chain. Hover over a step icon for its status and covered locations. For
-steps with verified materials or a starter item, hover those icons for the
-item tooltip. Counts show the current carried quantity when available.
+and Scholomance chains. Hover over a step icon for its status and covered
+locations. For steps with verified materials or a starter item, hover those
+icons for the item tooltip. Counts compare the current carried quantity
+with the required amount when multiple items are needed.
 
 When a ready quest costs coin to turn in, WhatNow sets that amount aside
 in the plan alongside your reserve and flight fare. You can open details
@@ -160,6 +161,13 @@ current offer or accepted quest can put the chain in Auto. Check Vaelan's
 gemstones and forging supplies in the details, and confirm your group for
 each objective. The addon tracks the carried ring once acquired.
 
+The Scholomance key starts at Chillwind Camp for Alliance or the Bulwark for
+Horde. The first two steps start at level 50. The key quests continue at
+level 55. The track shows the fragment count, mold, two Thorium Bars and
+Araj's Scarab. The game confirms the current coin cost at the Gadgetzan
+hand-in and whether you carry the finished Skeleton Key. Your group can
+still confirm another way to open the gate.
+
 Use `/whatnow raid barrow`, `/whatnow raid hyjal` or `/whatnow raid onyxia`
 to prepare for one of the first raids. Details distinguish the announced
 opening, your current saved-instance list and the published approaches.
@@ -235,7 +243,7 @@ available to spend still comes from the current purse.
 
 | Command | Purpose |
 | --- | --- |
-| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia and the Upper Spire key. `reputation` focuses on the trade quests. |
+| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia, the Upper Spire key and the Scholomance key. `reputation` focuses on the trade quests. |
 | `/whatnow raid barrow\|hyjal\|onyxia\|auto` | Prepare for a chosen raid, check the current personal lockout or clear raid focus. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
 | `/whatnow group ready\|access\|solo` | Confirm group readiness, confirm readiness and access for the displayed locked entrance, or clear the confirmation. A new weekly occurrence, roster, loadout or role calls for new confirmation. |
@@ -260,7 +268,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.66.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.67.zip
 python3 tests/run_addon.py
 ```
 

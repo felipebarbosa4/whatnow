@@ -56,6 +56,10 @@ local function renderMaterials(row, requirements)
             quantity = "?"
             description = description .. "\nBag count unavailable"
         end
+        if requirement.quantity and requirement.quantity > 1 then
+            description = description .. "\nRequired  " .. requirement.quantity
+            if quantity ~= "" then quantity = quantity .. "/" .. requirement.quantity end
+        end
         Icon.render(material.icon, { item = requirement.id, itemName = requirement.name, description = description })
         material.quantity:SetText(quantity)
     end
@@ -84,13 +88,10 @@ function Attunements.create()
     close:SetScript("OnClick", function() panel:Hide() end)
 
     local summary = font(panel, "GameFontHighlight")
-    summary:SetPoint("TOPLEFT", 18, -100)
-    summary:SetPoint("TOPRIGHT", -18, -100)
     summary:SetWordWrap(true)
     summary:SetMaxLines(2)
 
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 18, -137)
     scroll:SetPoint("BOTTOMRIGHT", -36, 16)
     local canvas = CreateFrame("Frame", nil, scroll)
     scroll:SetScrollChild(canvas)
@@ -150,11 +151,17 @@ function Attunements.create()
         selected = chosen and chosen.id
         if lastRendered ~= selected then scroll:SetVerticalScroll(0) end
         lastRendered = selected
-        local tabWidth = (width - 36 - 8 * (#tracks - 1)) / math.max(1, #tracks)
+        local columns = math.max(1, math.min(#tracks, math.floor((width - 28) / 128)))
+        local tabWidth = (width - 36 - 8 * (columns - 1)) / columns
+        local tabsHeight = math.max(1, math.ceil(#tracks / columns)) * 52
+        summary:SetPoint("TOPLEFT", 18, -48 - tabsHeight)
+        summary:SetPoint("TOPRIGHT", -18, -48 - tabsHeight)
+        scroll:SetPoint("TOPLEFT", 18, -85 - tabsHeight)
         for i, track in ipairs(tracks) do
             local tab = tabs[i] or addTab()
             tabs[i], tab.track = tab, track.id
-            tab:SetPoint("TOPLEFT", 18 + (i - 1) * (tabWidth + 8), -45)
+            local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
+            tab:SetPoint("TOPLEFT", 18 + column * (tabWidth + 8), -45 - row * 52)
             tab:SetSize(tabWidth, 44)
             if track == chosen then
                 tab.background:SetColorTexture(0.12, 0.26, 0.34, 1)

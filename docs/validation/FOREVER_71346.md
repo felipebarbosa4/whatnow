@@ -309,6 +309,19 @@ access preparation intent. The player performs every group and quest action.
 [Part two](https://db.icy-veins.com/wow-forever/quests/4743) ·
 [Forging supplies and stops](https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever)
 
+The Scholomance key tracks use eight distinct quests per faction. Alliance
+starts with 5092 and 5097 at Chillwind Camp. Horde starts with 5096 and 5098
+at the Bulwark. The level-50 opening leads to the level-55 key quests, ending
+with 5505 or 5511. The fragment and forge checks use 15 Skeletal Fragments,
+one mold and two Thorium Bars in carried inventory. The live fee and current
+budget govern the mold hand-in. The Araj objective keeps group preparation
+separate from the scarab hand-in. The final quest receipt and current
+Skeleton Key possession remain separately visible.
+[Forever quest and entrance reference](https://www.wowhead.com/forever/guide/scholomance-dungeon-overview-location-rewards#the-key-to-scholomance-questline) ·
+[Pinned quest identities](https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346) ·
+[Alliance forge requirements](https://db.icy-veins.com/wow-forever/quests/5801) ·
+[Horde forge requirements](https://db.icy-veins.com/wow-forever/quests/5802)
+
 Blizzard's [Forever raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9)
 lists the two Onyxia preparation routes and requires each player to carry a
 Drakefire Amulet. The [Forever quest chain guide](https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/raid-access/)
@@ -671,7 +684,7 @@ General quests and ready hand-ins use the client quest icons.
 [Quest icons](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua)
 
 The attunement view shows the supported Upper Spire and faction-specific
-Onyxia chains on request. Quest log, character quest flags and receipts
+Onyxia and Scholomance chains on request. Quest log, character quest flags and receipts
 determine row state. A carried key confirms possession. Individual steps
 still require their own evidence. The selected chain can request missing
 titles from the client and update its rows as they arrive.
@@ -713,7 +726,7 @@ disabled.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.66`, game interface 16001, data pack `forever-71346.35`.
+Package `0.1.0-alpha.67`, game interface 16001, data pack `forever-71346.36`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -726,6 +739,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05, WN-Q07–Q08 | Four weekly offers, log capacity, matched dungeon item counters, a scoped turn-in waypoint, unavailable and changed windows, occurrence-bound group confirmation and rewards |
 | Packaged Lua 5.1 replay | WN-Q08–Q09 | Carried entrance keys and explicit access confirmation for locked weekly stops, hidden or lost keys, a changed wing, roster and role invalidation, and independent hand-in readiness |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q09 | Both factions and level floor for Seal of Ascension, exact carried materials and gift, group readiness, resumed forging step, native-shaped hand-in and a separate carried-ring completion |
+| Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q09, WN-S01–S03 | Both Scholomance faction tracks, the narrow tab layout and current item icons. Fourteen fragments and one bar remain short, restricted counts remain unknown, and an unreadable or unaffordable hand-in fee withholds the action. Reload, group preparation and the final quest and key receipts remain separate. |
 | Packaged Lua 5.1 replay | WN-P04, WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence. An active or unreadable competing branch prevents a second exclusive pickup. |
 | Packaged Lua 5.1 replay | WN-P02, WN-P06, WN-Q01, WN-Q07–Q09 | Exact raid opening boundary, level and group size, fresh map-scoped personal lockout, independent entry and quest evidence, and the Horde introduction with valid downstream evidence |
 | Packaged Lua 5.1 replay | WN-P06, WN-Q08–Q09, WN-T01, WN-S01, WN-S12 | The three opening raids use current entrance identity in their verified map frames. The checks cover the Blackmaw Hold approach, an absent or conflicting marker, an observed entry, group size, navigation ownership, personal saves and the Onyxia amulet. The deliberate diagnostic reports the exact addon version and entrance availability. |
