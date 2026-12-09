@@ -128,7 +128,14 @@ function Routes.guidance(state, plan, snapshot, home)
         step.reason = "This flight is offered here and fits the remaining fare allowance. Travel time is unknown."
         budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
     else
-        step.label = "Check route"
-        step.reason = "No verified local direction or usable transport for this destination."
+        local near = snapshot.flightMaster
+        if near then
+            step.label, step.destination = "Check flight", near.name
+            step.direction = Routes.direction(position, near.point)
+            step.reason = "A discovered flight master is nearby. Open the flight map to check for a usable connection."
+        else
+            step.label = "Check route"
+            step.reason = "No verified local direction or usable transport for this destination."
+        end
     end
 end

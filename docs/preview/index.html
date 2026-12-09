@@ -31,6 +31,14 @@
     #whatnow-preview .r-demo label { display:flex; align-items:center; gap:5px; }
     #whatnow-preview .r-shell { --r-bg:light-dark(#f6f0df,#171d20); --r-surface:light-dark(#e9e1ca,#232c30); --r-line:light-dark(#b5a478,#6d674e); --r-text:light-dark(#242c28,#f0eee3); --r-soft:light-dark(#53605a,#bcc9c2); --r-gold:light-dark(#715322,#dfc888); --r-active:light-dark(#d9ca9f,#3a453d); background:var(--r-bg); color:var(--r-text); border:1px solid var(--r-line); border-radius:7px; box-shadow:0 5px 16px light-dark(#68562b20,#00000035); overflow:hidden; margin:auto; }
     #whatnow-preview .r-compact { width:min(100%,380px); }
+    #whatnow-preview .r-cue {
+      display:grid; gap:3px; width:min(100%,232px); margin:0 auto; padding:9px 12px;
+      min-height:44px; background:#0d131c; color:#bae8ff; text-align:left; border:0;
+      border-left:3px solid #57c2ed; border-radius:0; overflow-wrap:anywhere;
+    }
+    #whatnow-preview .r-cue-destination { color:#f5f9ff; font-size:.9em; }
+    #whatnow-preview .r-cue-label { font-weight:700; }
+    #whatnow-preview :focus-visible { outline:2px solid light-dark(#135779,#a9e3ff); outline-offset:3px; }
     #whatnow-preview .r-bar { display:flex; align-items:center; flex-wrap:wrap; gap:7px; padding:8px 10px; border-bottom:1px solid var(--r-line); }
     #whatnow-preview .r-brand { color:var(--r-gold); font-weight:500; letter-spacing:.4px; display:flex; align-items:center; gap:6px; }
     #whatnow-preview .r-phase { font-size:11px; color:var(--r-soft); }
@@ -110,13 +118,18 @@
     <span>Design preview · simulated session</span>
     <label class="whatnow-interactive"><input type="checkbox" id="wn-combat"> Simulate combat</label>
   </div>
-  <section id="wn-compact" class="r-shell r-compact" aria-label="WhatNow compact mode">
+  <button id="wn-cue" class="r-cue whatnow-interactive" type="button" aria-controls="wn-compact">
+    <span id="wn-cue-destination" class="r-cue-destination">Booty Bay</span>
+    <span id="wn-cue-label" class="r-cue-label">Check weekly quest</span>
+  </button>
+  <section id="wn-compact" class="r-shell r-compact" aria-label="Simulation details" hidden>
     <header class="r-bar">
       <span class="r-brand"><i data-lucide="compass" aria-hidden="true"></i> WhatNow</span>
       <span id="wn-phase" class="r-phase">Preparation · Level 58</span>
       <span class="r-tools">
         <button type="button" id="wn-pause" class="r-icon-button whatnow-interactive" aria-label="Pause plan"><i data-lucide="pause" aria-hidden="true"></i></button>
         <button type="button" id="wn-plan" class="whatnow-interactive">Plan</button>
+        <button type="button" id="wn-collapse" class="whatnow-interactive">Done</button>
       </span>
     </header>
     <div id="wn-active">
@@ -211,14 +224,24 @@
         unlock: {id:"check-onyxia", title:"Check Onyxia access", sub:"Needs verification · quest history and access item", type:"One-time unlock", note:"Completed attunement and current item possession are separate.", reason:"Verify progress before selecting another chain step. A missing access item should not reopen the whole completed chain.", needs:"Faction, confirmed quest history and current possession of the required amulet.", proof:"Quest history plus separate current access-item evidence.", destination:"The next NPC depends on verified progress or a confirmed recovery path.", source:"https://worldofwarcraft.blizzard.com/en-gb/news/24320506/world-of-warcraft-forever-raids-go-live-9-december", sourceName:"Blizzard · Forever raid announcement", icon:"key-round"},
         pvp: {id:"pvp-session", title:"Choose your PvP goal", sub:"Needs verification · reward and eligibility", type:"Repeatable", note:"Plan around the preferred activity and time available.", reason:"The chosen PvP goal determines useful preparation and rewards. A raid checklist should not decide the session.", needs:"A selected goal, current eligibility, progress and session time.", proof:"Relevant progress observed in game; no invented rating or outcome.", destination:"Choose a destination or queue after confirming the goal.", source:generalSource, sourceName:"Mobalytics · PvP options", icon:"shield"}
       };
-      let queue = [];
+      const initialQueue = ["weekly", "profession", "review", "farm"];
+      const cues = {
+        weekly: ["Check weekly quest", "Booty Bay"],
+        profession: ["Review professions"],
+        review: ["Review gear"],
+        farm: ["Check materials"],
+        writ: ["Check writ"],
+        unlock: ["Check access"],
+        dungeon: ["Prepare dungeon"],
+        pvp: ["Set PvP goal"],
+      };
+      let queue = [...initialQueue];
       let draft = [];
       // Session state uses stable task identities, independently of draft order.
       const completedChecks = new Set();
       const deferredChecks = new Set();
       let pinnedCheckId = null;
       let manuallyPaused = false;
-      let started = false;
       const isPending = (key) => !completedChecks.has(tasks[key].id) && !deferredChecks.has(tasks[key].id);
       const announce = (message) => { element("status").textContent = message; };
       const refreshIcons = () => WhatNowIcons.createIcons({root, attrs:{width:16,height:16}});
@@ -301,36 +324,39 @@
         panel.hidden = false;
       }
       function openPlan(id) {
+        element("cue").hidden = true;
         element("compact").hidden = true;
         element("planner").hidden = false;
         setDataPanel(false);
         chooseDraft();
         if (id) showDetail(id);
+        element("close").focus();
       }
-      function closePlan() {
+      function closePlan(focus = true) {
         element("planner").hidden = true;
-        element("compact").hidden = false;
+        element("compact").hidden = true;
+        element("cue").hidden = false;
         drawCompact();
+        if (focus) element("cue").focus();
       }
       function drawCompact() {
         queue = queue.filter(isPending);
         const inCombat = element("combat").checked;
         const halted = inCombat || manuallyPaused;
+        const [label, destination] = manuallyPaused ? ["Paused"] : inCombat ? ["Waiting"]
+          : (cues[queue[0]] || ["Plan complete"]);
+        element("cue-label").textContent = label;
+        element("cue-destination").textContent = destination || "";
+        element("cue-destination").hidden = !destination;
         element("active").hidden = halted;
         element("paused").hidden = !halted;
         element("pause-title").textContent = inCombat ? "In combat · plan suspended" : "Plan paused";
         element("pause").setAttribute("aria-label", manuallyPaused ? "Resume plan" : "Pause plan");
         element("pause").innerHTML = manuallyPaused ? '<i data-lucide="play" aria-hidden="true"></i>' : '<i data-lucide="pause" aria-hidden="true"></i>';
-        element("phase").textContent = started ? "Preview · Level 60" : "Preparation · Level 58";
-        element("skip").hidden = !started || queue.length === 0;
-        element("detail").hidden = !started || queue.length === 0;
-        if (!started) {
-          element("task-title").textContent = "Set your level 60 goals";
-          element("task-sub").textContent = "Keep your current leveling guide active.";
-          element("next").textContent = "Verify level 60 eligibility";
-          element("advance").textContent = "Preview a plan";
-          element("direction").innerHTML = '<i data-lucide="compass"></i>';
-        } else if (queue.length) {
+        element("phase").textContent = "Preview · Level 60";
+        element("skip").hidden = queue.length === 0;
+        element("detail").hidden = queue.length === 0;
+        if (queue.length) {
           const task = tasks[queue[0]];
           element("task-title").textContent = task.title;
           element("task-sub").textContent = task.sub;
@@ -346,6 +372,12 @@
         }
         refreshIcons();
       }
+      element("cue").addEventListener("click", () => {
+        element("cue").hidden = true;
+        element("compact").hidden = false;
+        element("collapse").focus();
+      });
+      element("collapse").addEventListener("click", closePlan);
       element("plan").addEventListener("click", () => openPlan());
       element("close").addEventListener("click", closePlan);
       element("data").addEventListener("click", () => setDataPanel(element("data-panel").hidden));
@@ -355,7 +387,7 @@
         announce(manuallyPaused ? "Plan paused. The current step has not changed." : "Plan resumed at the same step.");
       });
       element("combat").addEventListener("change", () => {
-        if (element("combat").checked) closePlan();
+        if (element("combat").checked) closePlan(false);
         drawCompact();
         announce(element("combat").checked ? "Simulation: the plan is suspended during combat." : (manuallyPaused ? "Simulated combat ended. Your manual pause is preserved." : "Simulation: resuming the same step after combat."));
       });
@@ -363,12 +395,11 @@
         const pendingDraft = draft.filter(isPending);
         if (!pendingDraft.length) return;
         queue = pendingDraft;
-        started = true;
         closePlan();
         announce("Preview plan applied. Level 60 and gameplay eligibility are simulated, not confirmed character observations.");
       });
       element("advance").addEventListener("click", () => {
-        if (!started || !queue.length) { openPlan(); return; }
+        if (!queue.length) { openPlan(); return; }
         completedChecks.add(tasks[queue.shift()].id);
         drawCompact();
         announce("Completion simulated only. In game, each action needs its own evidence; arrival alone is not completion.");

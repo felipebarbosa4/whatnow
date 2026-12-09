@@ -2,17 +2,17 @@
 
 An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
 
-The addon runtime starts from already accepted quests in the Forever quest log. It uses current native evidence to select the next step and exposes the plan behind the single guidance cue. See the [build-specific coverage and evidence](docs/validation/FOREVER_71346.md).
+The candidate starts from your Forever quest log and uses current game evidence for guidance. Its initial content covers the Hyjal mail chain, a scoped weekly dungeon case, native destinations and flight offers, observed Hearthstone state, a small recipe and bag set, and local gold measurements. See the [installation guide](docs/INSTALL.md) and [build-specific evidence](docs/validation/FOREVER_71346.md).
 
 [Roadmap / Epic #2](https://github.com/felipebarbosa4/whatnow/issues/2) · [Issues](https://github.com/felipebarbosa4/whatnow/issues) · [Contributing](CONTRIBUTING.md) · [Development workflow](docs/ISSUE_TRACKING.md)
 
 ## Minimal guidance and autonomous delivery
 
-The latest owner contract is [AUTONOMOUS_DELIVERY.md](docs/plan/AUTONOMOUS_DELIVERY.md), tracked in [#21](https://github.com/felipebarbosa4/whatnow/issues/21). Default play shows one direction/current destination and one English benefit or action phrase of at most three words. Auto guidance handles planning and progression; explanations, settings and Next are available on request. The player performs gameplay actions. The existing preview has not yet been redesigned to this contract.
+Default play shows one direction/current destination and one English benefit or action phrase of at most three words. Auto guidance handles planning and progression. Explanations, settings and Next open on request. The player performs gameplay actions. The simulated preview follows the same compact presentation.
 
 ## Complete all-class plan
 
-Start with [the complete product plan](docs/plan/PRODUCT_PLAN.md) and [the Codex implementation handoff](docs/plan/CODEX_HANDOFF.md). The plan covers contextual professions, gear, quests, gold, maps, flights and Hearthstone use/save decisions for every supported class. It includes a proposed architecture and 80 planned acceptance scenarios; these are not implemented addon features. Work is tracked under [#15](https://github.com/felipebarbosa4/whatnow/issues/15) and the central Epic.
+The [product plan](docs/plan/PRODUCT_PLAN.md) defines the full scope. The [acceptance matrix](docs/plan/ACCEPTANCE_MATRIX.md) indexes 80 scenarios and links the scoped verification evidence. Runtime Issues and live-client gates remain linked from the central Epic.
 
 ## Start here
 
@@ -52,12 +52,12 @@ For a repeat build, use `python3 catalog/build_database.py --force`. The builder
 
 | Area | Current state |
 | --- | --- |
-| Database | 25 tables; 33 activity templates; 28 game/design facts; 16 source records |
+| Database | 25 tables, 33 activity templates, 29 game and design facts, 16 source records |
 | Live state | All eight character/runtime tables are empty |
-| Actionable gameplay | Zero entries; required character context and verified bindings are not yet established |
+| Actionable gameplay in the authoring database | Zero entries. The addon draws its current character context from the client. |
 | Interface | Standalone English preview with simulated controls and bundled licensed icons |
 | Validation | Catalog structure/evidence regressions and focused preview state checks |
-| Broader acceptance | 80 all-class scenarios documented; full planner, minimal HUD and game-client acceptance remain pending |
+| Broader acceptance | Scoped runtime replays and rendered simulation checks are recorded separately from live-client acceptance. |
 | Updates | Source ownership, cadence, review and rollback policy documented; no background updater is running |
 
 Counts describe the initial catalog, not verified quests or production-ready routes. Current gaps and changes are tracked in [the Epic](https://github.com/felipebarbosa4/whatnow/issues/2).

@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from build_addon import package
+from build_addon import package, verify
 
 
 def main():
@@ -22,6 +22,7 @@ def main():
         second = package(stage / "rebuild")
         if original.read_bytes() != second.read_bytes():
             raise RuntimeError("Repeating the package build changed its bytes.")
+        verify(original)
         with ZipFile(original) as archive:
             archive.extractall(stage)
         addon = stage / "WhatNow"

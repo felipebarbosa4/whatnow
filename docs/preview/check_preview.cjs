@@ -48,6 +48,7 @@ class Element {
   }
   appendChild(child) { this.children.push(child); return child; }
   replaceChildren(...children) { this.children = children; }
+  focus() {}
   set innerHTML(markup) {
     this.markup = markup;
     this.children = [...markup.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)]
@@ -94,7 +95,12 @@ function loadPreview() {
   const node = (name) => nodes.get("wn-" + name);
   return {
     node,
-    click: (name) => node(name).emit("click"),
+    click(name) {
+      if (["advance", "detail", "pause", "plan", "skip"].includes(name) && !node("cue").hidden) {
+        node("cue").emit("click");
+      }
+      node(name).emit("click");
+    },
     select(name, value) { node(name).value = value; node(name).emit("change"); },
     combat(value) { node("combat").checked = value; node("combat").emit("change"); },
     current: () => node("task-title").textContent,
@@ -115,8 +121,17 @@ const farm = "Choose a missing material to gather";
 const writ = "Evaluate a Craftsman's Writ";
 const page = loadPreview();
 
+assert.equal(page.node("compact").hidden, true);
+assert.equal(page.node("planner").hidden, true);
+assert.equal(page.node("cue-label").textContent, "Check weekly quest");
+page.click("cue");
+assert.equal(page.node("compact").hidden, false);
+page.click("collapse");
+assert.equal(page.node("compact").hidden, true);
+console.log("PASS: Auto starts with one cue and opens supporting UI on request");
+
 // Issue #13: inspecting and reapplying a plan must not revive a completed check.
-page.click("advance");
+page.click("plan");
 page.click("apply");
 assert.equal(page.current(), weekly);
 page.click("advance");
@@ -175,8 +190,8 @@ assert.equal(page.node("apply").disabled, true, "detail deferral was lost on goa
 console.log("PASS: completed and deferred identities survive goal changes and empty drafts");
 
 const reloaded = loadPreview();
-assert.equal(reloaded.current(), "Set your level 60 goals");
-reloaded.click("advance");
+assert.equal(reloaded.current(), weekly);
+reloaded.click("plan");
 assert.equal(reloaded.node("apply").disabled, false);
 reloaded.click("apply");
 assert.equal(reloaded.current(), weekly);

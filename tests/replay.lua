@@ -322,6 +322,20 @@ plan = app.Planner.plan(state, fresh, Q.candidates(state, fresh))
 Routes.guidance(state, plan, fresh)
 assert(plan.current.label == "Check route" and state.flight.reservation == nil)
 print("PASS adapter-shaped taxi offer, fare and scope loss")
+Enum.FlightPathFaction = { Neutral = 0, Horde = 1, Alliance = 2 }
+C_TaxiMap.GetTaxiNodesForMap = function()
+    return {
+        { name = "Nearby discovered master", faction = 2, isUndiscovered = false,
+            position = {GetXY = function() return 0.5, 0.5 end} },
+        { name = "Nearby undiscovered master", faction = 2, isUndiscovered = true,
+            position = {GetXY = function() return 0.45, 0.5 end} },
+    }
+end
+fresh = capture(24, {}, {})
+plan = app.Planner.plan(state, fresh, Q.candidates(state, fresh))
+Routes.guidance(state, plan, fresh)
+assert(plan.current.label == "Check flight" and plan.current.destination == "Nearby discovered master"
+    and plan.current.direction == "E")
 
 local inventory = { [2589] = 8, [2320] = 3, [2996] = 0, [4238] = 0 }
 C_Item = {
@@ -402,3 +416,65 @@ assert(sample.purseDelta == -200 and sample.linenDelta == 4 and sample.unsoldVen
 initial.interrupted = true
 assert(not Economy.close(state, initial, fresh) and #state.samples == 1)
 print("PASS measured purse delta separated from protected and unsold stock")
+
+local older = {
+    schema = 1, edition = app.Pack.edition, serial = 7,
+    prefs = { paused = true }, progress = {done = {client = true, cashAward = 42}},
+    accepted = {}, later = {another = true}, current = "current",
+    flight = { intent = "done", spent = 12, totalSpent = 32, allowance = 80, reservation = {fare = 55} },
+}
+local migrated, writable = app.State.open(older)
+assert(writable and migrated ~= older and migrated.domainsSchema == 1 and migrated.packRevision == app.Pack.revision)
+assert(migrated.prefs.paused and migrated.progress.done.cashAward == 42 and migrated.later.another)
+assert(migrated.flight.spent == 12 and migrated.flight.totalSpent == 32 and not migrated.flight.reservation)
+assert(older.flight.reservation.fare == 55 and older.domainsSchema == nil)
+local revision = app.Pack.revision
+app.Pack.revision = app.Pack.predecessor
+local rollback = app.State.open(migrated)
+assert(rollback.packRevision == app.Pack.predecessor and rollback.progress.done.client and rollback.flight.totalSpent == 32)
+app.Pack.revision = revision
+older.domainsSchema = 99
+assert(app.State.open(older) == nil and older.domainsSchema == 99)
+print("PASS save migration, compatible pack rollback, and future-save preservation")
+
+WhatNowCharacter = nil
+event = boot()
+SlashCmdList.WHATNOW("diagnose")
+local diagnostic = messages[#messages]
+assert(diagnostic:find("71346", 1, true) and diagnostic:find("pack=", 1, true))
+assert(not diagnostic:find("900004", 1, true) and not diagnostic:find("4800", 1, true)
+    and not diagnostic:find("Synthetic", 1, true))
+print("PASS deliberate, redacted capability diagnostic")
+
+local now = 247
+GetTime = function() return now end
+local itemCount = C_Item.GetItemCount
+C_Item.GetItemCount = function(id, ...)
+    if id == app.Pack.hearthstoneItem then return 1 end
+    return itemCount(id, ...)
+end
+C_Item.GetItemCooldown = function() return 200, 60, true end
+C_Item.IsUsableItem = function() return true end
+fresh = capture(40, {}, {})
+assert(E.value(fresh, "hearth").remaining == 13 and not E.value(fresh, "hearth").ready)
+now = 265
+fresh = capture(41, {}, {})
+assert(E.value(fresh, "hearth").ready and E.value(fresh, "hearth").remaining == 0)
+C_Item.GetItemCooldown = function() return secret, 60, true end
+fresh = capture(42, {}, {})
+assert(E.value(fresh, "hearth").ready == nil)
+print("PASS live-shaped Hearthstone usability and session-only cooldown observation")
+
+state = app.State.open(nil)
+fresh = capture(43, {}, {})
+local action = Q.candidates(state, fresh)[1]
+app.State.record(state, action.key, "manual")
+state.progress[action.key].manualPhase = action.phase
+quests[1].ready = true
+fresh = capture(44, {}, {})
+plan = app.Planner.plan(state, fresh, Q.candidates(state, fresh))
+assert(plan.current.label == "Check quest status" and not plan.current.point and state.progress[action.key].manual)
+WOW_PROJECT_ID = 2
+assert(app.Forever.compatibility() == false)
+WOW_PROJECT_ID = WOW_PROJECT_CAMELOT
+print("PASS manual-evidence conflict and incompatible game variant")

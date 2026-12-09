@@ -1,8 +1,11 @@
 # WhatNow acceptance matrix
 
-**Status:** planned acceptance for the all-class design under [#15](https://github.com/felipebarbosa4/whatnow/issues/15), amended for autonomous delivery and the minimal HUD in [#21](https://github.com/felipebarbosa4/whatnow/issues/21). **Date:** 2026-12-08.
+**Scope:** acceptance for the all-class design under [#15](https://github.com/felipebarbosa4/whatnow/issues/15), amended for autonomous delivery and the minimal HUD in [#21](https://github.com/felipebarbosa4/whatnow/issues/21). **Date:** 2026-12-08.
 
-The matrix specifies what the Codex implementation must prove through the full delivery sequence. It does not implement or execute these scenarios. All `WN-*` cases below start as **NOT_IMPLEMENTED**. Passing schema tests or a simulated browser state transition does not change that status.
+The matrix specifies acceptance through the full delivery sequence. The
+[71346 candidate evidence](../validation/FOREVER_71346.md#candidate-evidence)
+lists the exercised portions and their environments. [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+records the reviewed head and current verification status.
 
 ## Evidence levels and status
 
@@ -152,7 +155,7 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 
 ## Release evaluation
 
-There are **80 planned cases** above: compatibility/evidence 10, planner 10, advisers 12, quests 10, gold 8, travel 18 and lifecycle/UI 12. Their initial status remains NOT_IMPLEMENTED regardless of the existing baseline's green CI.
+There are **80 cases** above. The candidate evidence identifies scoped replay and browser results. Cases without matching evidence remain open.
 
 During development, run the cases applicable to the current vertical slice; do not block an initial capability probe on a complete world catalog. Completing M0/M1 is a checkpoint: continue through the remaining delivery milestones under [AUTONOMOUS_DELIVERY.md](AUTONOMOUS_DELIVERY.md), with Issues and evidence, without asking for routine permission to continue. At release, run every applicable common case for the advertised scope and supported ruleset. Parameterize class-neutral contracts across the full supported class manifest, and include per-class restricted content/capability examples. Do not advertise “all classes supported” based only on a single Hunter session. Unknown/new classes require an explicit coverage outcome.
 

@@ -9,7 +9,7 @@ The owner's latest instruction authorizes Codex to deliver the project end to en
 
 The current #21 change updates these instructions and specifications only. It does not itself implement a playable addon, start an unattended process or prove client access. When the executing environment lacks an indispensable capability, complete unblocked work, record the exact release gate and request only the smallest unavoidable action. Never manufacture a pass or bypass an access control to satisfy an absolute “no questions” promise.
 
-The implemented baseline is the offline catalog builder/validator, schema-v1 evidence gates, simulated browser preview, Issue workflow and CI. There is no game adapter, actual route engine, complete gear model, live market feed or running source updater. Keep those distinctions in release notes and Issues.
+The initial baseline was the offline catalog, simulated preview, Issue workflow and CI. The [build-specific evidence](../validation/FOREVER_71346.md) records the implemented runtime slices, current package and remaining live gates.
 
 Read `AGENTS.md` first. GitHub Issues remain the source of truth. Read their current state rather than assuming this document is a permanently current backlog. Use `Refs #N` until all acceptance for an Issue is met. Integrating a specification does not close the implementation Issues.
 
@@ -182,7 +182,7 @@ On Windows, detect the available Python launcher first and use `python` or `py -
 
 Add actual-core replay tests and adapter contract tests with the implementation. Do not create a second toy planner that passes tests while the addon uses different logic. Use explicit seeded synthetic fixtures; do not commit private SavedVariables or gameplay logs.
 
-The 80 `WN-*` scenarios in [ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md) are planned and marked NOT_IMPLEMENTED. Additional domain `TR-*` and `REC-*` cases refine overlapping behaviors; do not add these counts together and claim that many distinct passing end-to-end tests. Link implemented cases to exact commands, commits and evidence.
+The 80 `WN-*` scenarios in [ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md) define scoped acceptance. Additional domain `TR-*` and `REC-*` cases refine overlapping behaviors. Link executed cases to exact commands, commits and evidence.
 
 ## 8. Parallel-work contracts
 

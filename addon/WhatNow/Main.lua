@@ -27,7 +27,9 @@ local function dispatch(command, arg, extra)
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
             .. " | bind name=" .. (app.Evidence.value(snapshot, "bind") and "readable" or "unknown")
             .. " | hearth=" .. (app.Evidence.value(snapshot, "hearth") and "readable" or "unknown")
-            .. " | taxi=" .. (snapshot.taxi and "open flight map" or "unknown"))
+            .. " | taxi=" .. (snapshot.taxi and "open flight map" or "unknown")
+            .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
+            .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown"))
     elseif state then
         if command == "pause" then
             state.prefs.paused = not state.prefs.paused

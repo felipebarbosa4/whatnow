@@ -1,0 +1,55 @@
+# Install the WhatNow candidate
+
+Use `WhatNow-0.1.0-alpha.4.zip` for WoW: Forever 1.60.1 build 71346,
+interface 16001. The candidate has packaged Lua replay and rendered browser
+preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
+[#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
+
+1. Close Forever and find its own `_forever_/Interface/AddOns` directory.
+2. If `AddOns/WhatNow` exists, move a backup of that folder outside `AddOns`.
+   Keep the client's `WTF` folder and the character's SavedVariables in place.
+3. Extract the archive's `WhatNow` folder directly under `AddOns`. Check for
+   `Interface/AddOns/WhatNow/WhatNow.toc` and enable WhatNow in the AddOns list.
+4. Enter the world. For the first live smoke check, use a character with a
+   readable accepted quest and run `/whatnow diagnose`. The output reports
+   capabilities without character names, coordinates, quest IDs or balances.
+
+To roll back, close the game, move the current `WhatNow` folder out of AddOns,
+and restore its backup. The candidate keeps the earlier character envelope and
+preserves completed work, preferences and confirmed flight expenses across
+compatible package changes. A previously quoted fare is rechecked after load.
+Leave the SavedVariables in place.
+
+## Controls
+
+Click the cue or type `/whatnow` to open details and Next. Use
+`/whatnow settings` for optional settings and Shift-drag the cue to move it.
+The player makes every gameplay decision and performs every gameplay input.
+
+| Command | Purpose |
+| --- | --- |
+| `/whatnow goal auto\|quests\|dungeons\|professions\|gear\|gold` | Choose an optional focus. Auto starts quietly by default. |
+| `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
+| `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. A roster change clears the confirmation. |
+| `/whatnow owner auto\|whatnow\|other` | Choose where navigation belongs. Auto yields to a readable active game waypoint. |
+| `/whatnow bind`, `/whatnow hearth save\|auto` | Confirm your bind position while standing at it, or reserve your Hearthstone for later. The bind location is session-scoped. |
+| `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
+| `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
+| `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or inspect a carried item against its equipped slot. |
+| `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or protect materials. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
+| `/whatnow farm start\|stop` | Record a local linen and purse sample. Unsold vendor value stays separate from the purse delta. |
+
+## Build and verify
+
+From the repository root:
+
+```sh
+python3 tools/build_addon.py
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.4.zip
+python3 tests/run_addon.py
+```
+
+The package contains `WhatNow/Package.json` with its build and data coverage,
+provenance and individual file digests. The build prints the whole ZIP's SHA-256.
+The replay uses a Lua 5.1 interpreter or Lupa's Lua 5.1 runtime. Neither is
+needed by the installed addon.

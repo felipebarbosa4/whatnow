@@ -42,7 +42,10 @@ function Guidance.create(dispatch, prefs)
         self:StopMovingOrSizing()
         local x, y = self:GetCenter()
         local cx, cy = UIParent:GetCenter()
-        if x and y and cx and cy then dispatch("position", x - cx, y - cy) end
+        if x and y and cx and cy then
+            local parentUnits = UIParent:GetEffectiveScale() / self:GetEffectiveScale()
+            dispatch("position", x - cx * parentUnits, y - cy * parentUnits)
+        end
     end)
     surface(hud, 0.051, 0.075, 0.11)
     local accent = hud:CreateTexture(nil, "ARTWORK")
