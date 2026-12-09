@@ -271,10 +271,14 @@ def compile_pack(interface):
     recipe_ids = set()
     for recipe in pack["recipes"]:
         station = recipe.get("station")
+        equipment_slot = recipe.get("equipmentSlot")
         if (recipe["source"] not in urls or recipe["id"] in recipe_ids or recipe["output"] in outputs
                 or str(recipe["output"]) in recipe["inputs"] or not recipe["inputs"]
                 or ("rollingCooldown" in recipe and type(recipe["rollingCooldown"]) is not bool)
                 or ("station" in recipe and (not isinstance(station, str) or not re.fullmatch(r"[A-Za-z ]+", station)))
+                or ("equipmentSlot" in recipe and (not isinstance(equipment_slot, str)
+                    or not re.fullmatch(r"INVTYPE_[A-Z]+", equipment_slot)
+                    or any(recipe.get(key) not in urls for key in ("outputSource", "itemSource"))))
                 or any(not item.isdecimal() or int(item) <= 0 or type(count) is not int or count <= 0
                        for item, count in recipe["inputs"].items())):
             raise ValueError(f"Invalid provenance or material chain for recipe {recipe['id']}.")

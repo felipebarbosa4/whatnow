@@ -18,14 +18,16 @@ function Professions.request(state, snapshot, id, quantity)
     if not recipe or not E.integer(quantity) or quantity < 1 or quantity > 10 then return false end
     local present = snapshot.carried and snapshot.carried[recipe.output]
     if not E.integer(present) then return false end
+    local offer = snapshot.craftEquipment
+    local gear = quantity == 1 and present == 0 and offer and offer.recipe == recipe and not offer.owned
     state.serial = state.serial + 1
-    state.craft = { id = id, target = present + quantity, key = "stock:" .. state.serial }
-    state.prefs.goal = "professions"
+    state.craft = { id = id, target = present + quantity, key = "stock:" .. state.serial, gear = gear or nil }
+    state.prefs.goal = gear and "gear" or "professions"
     state.prefs.professionFocus = nil
     return true
 end
 
-local function stockCosts(state, snapshot, recipe, quantity)
+function Professions.stockCosts(state, snapshot, recipe, quantity)
     local costs, deficit = {}, {}
     local protected = state.prefs.materialReserve or {}
     for id, input in pairs(recipe.inputs) do
@@ -173,16 +175,26 @@ function Professions.candidate(state, snapshot)
     if not recipe then return assessment(state, snapshot) end
     if state.progress[wanted.key] and state.progress[wanted.key].client then return end
     local amount = snapshot.carried and snapshot.carried[recipe.output]
-    if E.integer(amount) and amount >= wanted.target then
+    if (E.integer(amount) and amount >= wanted.target) or (wanted.gear and snapshot.equippedCraftEquipment == recipe.output) then
         app.State.record(state, wanted.key, "client")
         return
     end
     local goal = {
-        key = wanted.key, goal = "professions", title = recipe.name, label = "Check materials",
+        key = wanted.key, goal = wanted.gear and "gear" or "professions", title = recipe.name, label = "Check materials",
         flightIntent = wanted.key,
         priority = 6, reason = "Open your own profession window to verify the recipe and accessible materials.",
         evidence = "Verified recipe and current bag stock",
     }
+    if wanted.gear then
+        local ownedVendor = snapshot.ownedVendorGear
+        if ownedVendor and ownedVendor.item.slot == recipe.equipmentSlot then return end
+        local offer = snapshot.craftEquipment
+        if not offer or offer.recipe ~= recipe or offer.bagSpace ~= true then
+            goal.label, goal.fallback = "Check craft gear", true
+            goal.reason = "Open your own recipe and confirm the empty equipment slot and space in a general bag."
+            return goal
+        end
+    end
     local live = snapshot.recipes or {}
     local planning = snapshot.recipes or snapshot.materialRecipes or {}
     if not E.integer(amount) or not planning[recipe.id] then return goal end
@@ -209,7 +221,7 @@ function Professions.candidate(state, snapshot)
         end
     end
     local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
-    local costs, deficit = stockCosts(state, snapshot, recipe, quantity)
+    local costs, deficit = Professions.stockCosts(state, snapshot, recipe, quantity)
     if not costs then return goal end
     if #deficit == 0 then
         if recipe.station and (not observed or observed.requirements ~= true) then
@@ -217,7 +229,7 @@ function Professions.candidate(state, snapshot)
             goal.reason = "The current recipe needs a " .. recipe.station:lower()
                 .. ". Inspect the required location in your own recipe window."
         elseif observed and observed.ready then
-            goal.label, goal.costs = "Craft items", costs
+            goal.label, goal.costs = wanted.gear and "Craft equipment" or "Craft items", costs
             goal.reason = "Your current recipe and bag stock support " .. quantity .. " craft(s). "
                 .. "Reserved materials remain protected, and used stock has value."
         elseif observed then
@@ -229,7 +241,7 @@ function Professions.candidate(state, snapshot)
     local source = producers[first.id]
     if #deficit == 1 and source and planning[source.id] then
         local batch = math.min(10, first.count)
-        local intermediate, missing = stockCosts(state, snapshot, source, batch)
+        local intermediate, missing = Professions.stockCosts(state, snapshot, source, batch)
         if intermediate and #missing == 0 and live[source.id] and live[source.id].ready then
             goal.label, goal.costs = "Craft materials", intermediate
             goal.reason = "Prepare " .. batch .. " " .. source.name

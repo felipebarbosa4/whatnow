@@ -389,6 +389,20 @@ variant once the game shows it in your bags. Its effects and fit for a
 specific role need separate review.
 [Pinned merchant declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua) · [Pinned structured merchant use](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L278) · [Forever API scope](https://warcraft.wiki.gg/wiki/API%3AC_MerchantFrame.GetItemInfo)
 
+The 71346 client tables identify Woolen Cape recipe `2402`, output `2584`
+and its back slot. One craft uses one Bolt of Woolen Cloth and one Fine
+Thread. Auto or Gear can show a craft option from the player's own open
+recipe, matching live schematic and exact usable output link. The option
+checks the current empty slot, accessible bags and protected stock.
+An explicit one-item request can keep Gear focus and reserve the materials
+for the craft while excluding spending on a merchant item for that slot.
+When a known usable merchant alternative is already carried, WhatNow
+reviews it before recommending the craft. Carried or equipped cape evidence
+confirms acquisition independently of opening or closing the recipe view.
+The player chooses whether to craft or equip. Role weight, price and
+unmodeled effects stay outside this comparison.
+[71346 reagent table](https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346) · [71346 spell effect table](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346) · [71346 item table](https://wago.tools/db2/Item/csv?build=1.60.1.71346) · [Pinned recipe output interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L687)
+
 The optional Blackstone Ring goal uses the observed Princess Theradras
 source in Maraudon and the item level requirement. A matching current
 instance, difficulty and successful encounter event can update the cue to
@@ -482,7 +496,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.42`, game interface 16001, data pack `forever-71346.29`.
+Package `0.1.0-alpha.43`, game interface 16001, data pack `forever-71346.30`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -514,6 +528,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-Q03 | Exact quest equipment link, fixed and choice distinctions, scoped gains, unknown reward or cost handling, redacted diagnostics and independent quest progression |
 | Packaged Lua 5.1 replay | WN-A07–A09, WN-G05 | A current ordinary merchant offer fills a confirmed empty single slot. Equippability, base stats, quote, currency, live affordability, ordinary bag space, reserves and a per-purchase cap gate advice. A distinct carried variant can prompt review after reload. |
+| Packaged Lua 5.1 replay | WN-A02–A04, WN-A07, WN-A09 | A matching own learned Woolen Cape recipe offers a passive alternative for the empty back slot. Selection reserves only accessible materials and excludes a competing purchase. Wrong output, linked recipes, missing space, protected stock and changed equipment recheck eligibility. Carried and equipped output each advance the request across reload or closed recipe view. |
 | Packaged Lua 5.1 replay | WN-G05, WN-T06 | Two individually eligible purchases use one reservation ledger. The combined amount protects the cash floor and unpaid fare. Confirmed payments keep their expense history, and current affordability uses the observed purse. |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-A11, WN-Q07 | Blackstone Ring goal keeps pending after a verified encounter without the item. Wrong instance, encounter and difficulty, reload and a carried or equipped acquisition receipt stay independent. |
