@@ -105,11 +105,13 @@ function Finish.update(state, snapshot, plan, pending, home)
         local estimate = app.Timing.hearthEstimate(state, snapshot, home, origin.map)
         if estimate and estimate.count >= 2 then
             local wait = math.ceil(hearth.remaining)
-            plan.returnSeconds = estimate.maximum + wait
-            plan.finishNote = note .. " Allow up to " .. plan.returnSeconds
-                .. " seconds for the observed return range and current cooldown, with a fresh check at departure."
+            plan.returnSeconds, plan.returnReadyIn = estimate.maximum, wait
+            plan.returnRecheckAt = hearth.recheckAt
+            plan.finishNote = note .. " Allow " .. estimate.maximum
+                .. " seconds for the measured return itself. The game rechecks the item at departure."
             if wait > 0 then
-                plan.finishNote = plan.finishNote .. " This includes " .. wait .. " seconds of possible waiting."
+                plan.finishNote = plan.finishNote .. " Your current cooldown has " .. wait
+                    .. " seconds left. Time spent traveling can overlap that wait."
             end
             plan.finishNote = plan.finishNote .. " Time to finish the activity is unknown."
             return

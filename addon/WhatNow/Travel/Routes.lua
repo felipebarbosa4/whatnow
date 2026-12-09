@@ -192,6 +192,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local cap = prefs.sessionSeconds
     local lacksReturnTime = cap and plan.finishTravelPending and plan.returnSeconds == nil
     if cap and plan.returnSeconds then cap = cap - plan.returnSeconds end
+    local returnMissesLimit = cap and plan.returnReadyIn and plan.returnReadyIn > cap
     local canReturn = returnLabel and atHomeGoal and position and not (prefs.saveHearth or plan.reserveHearth)
     local flightEstimate = taxi and app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, taxi.id)
     local hearthEstimate = canReturn and returnLabel == "Use Hearthstone" and app.Timing.hearthEstimate(state, snapshot, home)
@@ -214,7 +215,7 @@ function Routes.guidance(state, plan, snapshot, home)
     if teleport and teleport.runes >= reservedRunes + mage.reagentCount then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "teleport", fare = 0 }
     end
-    local route = not lacksReturnTime and Routes.find(edges, "here", "goal", {
+    local route = not (lacksReturnTime or returnMissesLimit) and Routes.find(edges, "here", "goal", {
         cash = cash, saveHearth = prefs.saveHearth, seconds = cap,
     })
     if route and route.edges[1].mode == "hearth" then
@@ -233,6 +234,13 @@ function Routes.guidance(state, plan, snapshot, home)
         elseif not flightEstimate then
             step.reason = step.reason .. " Travel time is unknown."
         end
+        if plan.returnReadyIn and flightSeconds then
+            local total = math.max(flightSeconds, plan.returnReadyIn) + plan.returnSeconds
+            plan.finishNote = plan.finishNote .. "\nAllow about " .. total .. " seconds for the flight, any wait and the return."
+            if plan.returnReadyIn > 0 and flightEstimate.minimum >= plan.returnReadyIn then
+                plan.finishNote = plan.finishNote .. " Hearthstone is expected to be ready after the flight."
+            end
+        end
         budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
     else
         local transport = transportOption(position, step.point, E.value(snapshot, "faction"))
@@ -248,6 +256,12 @@ function Routes.guidance(state, plan, snapshot, home)
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
             .. timingDetails(hearthEstimate, hearthSeconds, cap, "Hearthstone trip", "Hearthstone trips")
             .. "\nTravel conditions can change. Time beyond the landing is unknown."
+    end
+    if returnMissesLimit then
+        step.reason = step.reason .. "\nThe measured Hearthstone return and its cooldown exceed your travel limit."
+        if flightSeconds and flightSeconds <= cap and E.finite(plan.returnRecheckAt) then
+            plan.hearthRecheckAt = plan.returnRecheckAt - cap
+        end
     end
     local waitingForReturn = (not cap and not returnLabel) or (step.finish and cap and not route)
     if position and atHomeGoal and waitingForReturn and not (prefs.saveHearth or plan.reserveHearth)
