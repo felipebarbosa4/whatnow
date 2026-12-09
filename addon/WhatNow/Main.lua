@@ -23,6 +23,7 @@ local function dispatch(command, arg, extra)
         line("build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
+            .. " | chain history=" .. (next(snapshot.completedQuests or {}) and "readable" or "unknown")
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
             .. " | bind name=" .. (app.Evidence.value(snapshot, "bind") and "readable" or "unknown")
@@ -46,7 +47,7 @@ local function dispatch(command, arg, extra)
             state.lastManual = step.key
         elseif command == "undo" then
             app.State.undo(state)
-        elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons"
+        elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons" or arg == "unlocks"
             or arg == "professions" or arg == "gear" or arg == "gold") then
             state.prefs.goal = arg ~= "auto" and arg or nil
         elseif command == "group" and arg == "ready" and step and step.quest
@@ -197,7 +198,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED", "PLAYER_LEVEL_UP",
             "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
             "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
-            "GOSSIP_SHOW", "GOSSIP_CLOSED", "GROUP_ROSTER_UPDATE",
+            "GOSSIP_SHOW", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
+            "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
             "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
             "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "ITEM_DATA_LOAD_RESULT",
         }
@@ -223,13 +225,17 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif state then
         local id = app.Forever.eventQuestID(value)
         if id and event == "QUEST_ACCEPTED" then
+            context.questDetail = false
             app.State.accept(state, id)
-            if app.Quests.chainByID[id] then app.State.record(state, "offer:" .. id, "client") end
+            local entry = app.Quests.chainByID[id]
+            if entry and not entry.chain.rewardItem then app.State.record(state, "offer:" .. id, "client") end
         elseif id and event == "QUEST_REMOVED" then
             app.State.removeQuest(state, id)
+            if context.groupQuest == id then context.groupQuest = nil end
         elseif id and event == "QUEST_TURNED_IN" then
             local _, money = ...
             app.State.rewardQuest(state, id, app.Forever.eventCash(money))
+            if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "TAXIMAP_OPENED" then
             context.taxi = true
         elseif event == "TAXIMAP_CLOSED" then
@@ -238,8 +244,15 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             bindEvent = true
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true
+            context.questDetail = false
         elseif event == "GOSSIP_CLOSED" then
             context.gossip = false
+        elseif event == "QUEST_DETAIL" then
+            context.questDetail = true
+            context.gossip = false
+        elseif event == "QUEST_FINISHED" or event == "QUEST_GREETING"
+            or event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" then
+            context.questDetail = false
         elseif event == "GROUP_ROSTER_UPDATE" then
             context.groupQuest = nil
         elseif event == "TRADE_SKILL_SHOW" then

@@ -29,6 +29,11 @@ end
 
 Forever.read, Forever.field, Forever.name, Forever.plain = read, field, name, plain
 
+function Forever.itemCount(id)
+    local count = read(C_Item and C_Item.GetItemCount, id, false, false, false, false)
+    if E.integer(count) then return count end
+end
+
 local function vector(point)
     if type(point) == "table" or type(point) == "userdata" then
         return read(function() return point:GetXY() end)
@@ -140,8 +145,8 @@ local function hearthSnapshot(clock)
     local api = C_Item
     if not api or not E.finite(clock) then return end
     local item = app.Pack.hearthstoneItem
-    local count = read(api.GetItemCount, item, false, false, false, false)
-    if not E.integer(count) then return end
+    local count = Forever.itemCount(item)
+    if count == nil then return end
     if count == 0 then return { present = false } end
     local start, duration, enabled = read(api.GetItemCooldown, item)
     local usable = read(api.IsUsableItem, item)
@@ -173,16 +178,22 @@ local function questSnapshot(playerMap, prefs)
     if not E.integer(shown) or not E.integer(total) then return result, "unknown" end
     local frequency = Enum and Enum.QuestFrequency
     local week = read(C_DateAndTime and C_DateAndTime.GetWeeklyResetStartTime)
-    local mapPOIs = {}
+    local mapPOIs, questStarts = {}, {}
     local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
     if type(rows) == "table" then
         for index = 1, math.min(#rows, 300) do
             local poi = plain(rows[index])
             local id = field(poi, "questID", "number")
-            if E.integer(id) and field(poi, "mapID", "number") == playerMap
-                and field(poi, "inProgress", "boolean") == true
-                and field(poi, "isQuestStart", "boolean") == false then
-                mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
+            if E.integer(id) and field(poi, "mapID", "number") == playerMap then
+                local inProgress = field(poi, "inProgress", "boolean")
+                local isStart = field(poi, "isQuestStart", "boolean")
+                if inProgress == true and isStart == false then
+                    mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
+                elseif inProgress == false and isStart == true and app.Quests.chainByID[id] then
+                    local label = mapLabel(playerMap)
+                    local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
+                    if label and point then questStarts[id] = { name = label, point = point } end
+                end
             end
         end
     end
@@ -212,22 +223,58 @@ local function questSnapshot(playerMap, prefs)
         end
     end
     local coverage = #result == total and shown <= 300 and "visible log" or "partial log"
-    return result, coverage, total
+    return result, coverage, total, questStarts
 end
 
-local function offersFromGossip()
+local function questOffers(context)
     local offers = {}
-    local rows = read(C_GossipInfo and C_GossipInfo.GetAvailableQuests)
-    if type(rows) ~= "table" then return offers end
-    for index = 1, math.min(#rows, 50) do
-        local entry = plain(rows[index])
-        local id = field(entry, "questID", "number")
-        local title = name(field(entry, "title", "string"))
-        if id and title and app.Quests.chainByID[id] then
-            offers[#offers + 1] = { id = id, title = title }
+    if context.gossip then
+        local rows = read(C_GossipInfo and C_GossipInfo.GetAvailableQuests)
+        if type(rows) == "table" then
+            for index = 1, math.min(#rows, 50) do
+                local entry = plain(rows[index])
+                local id = field(entry, "questID", "number")
+                local title = name(field(entry, "title", "string"))
+                if id and title and app.Quests.chainByID[id] then offers[id] = { title = title } end
+            end
         end
     end
+    if context.questDetail and QuestFrameDetailPanel
+        and read(function() return QuestFrameDetailPanel:IsVisible() end) == true then
+        local id = Forever.eventQuestID(read(GetQuestID))
+        local title = name(read(GetTitleText))
+        if id and title and app.Quests.chainByID[id] then offers[id] = { title = title } end
+    end
     return offers
+end
+
+local function chainSnapshot(snapshot, context)
+    local api = C_QuestLog
+    snapshot.offers = questOffers(context)
+    snapshot.completedQuests, snapshot.activeChainQuests = {}, {}
+    snapshot.chainItems, snapshot.chainTitles = {}, {}
+    for _, chain in ipairs(app.Pack.questChains) do
+        if app.Quests.applies(chain, snapshot) and (chain.rewardItem or next(snapshot.offers)) then
+            if chain.rewardItem then snapshot.chainItems[chain.rewardItem] = Forever.itemCount(chain.rewardItem) end
+            for _, stage in ipairs(chain.stages) do
+                for _, quest in ipairs(stage.quests) do
+                    local id = quest.id
+                    if read(api.IsAccountQuest, id) == false then
+                        local completed = read(api.IsQuestFlaggedCompleted, id)
+                        if type(completed) == "boolean" then snapshot.completedQuests[id] = completed end
+                    end
+                    if snapshot.completedQuests[id] == false then
+                        local active = read(api.IsOnQuest, id)
+                        if type(active) == "boolean" then snapshot.activeChainQuests[id] = active end
+                        if chain.rewardItem and active == false then
+                            snapshot.chainTitles[id] = name(read(api.GetTitleForQuestID, id))
+                            if quest.startItem then snapshot.chainItems[quest.startItem] = Forever.itemCount(quest.startItem) end
+                        end
+                    end
+                end
+            end
+        end
+    end
 end
 
 function Forever.compatibility()
@@ -301,7 +348,7 @@ function Forever.capture(revision, prefs, context)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if E.integer(groups) and groups > 1 then snapshot.groupQuest = context.groupQuest end
     if read(GetLocale) == "enUS" then snapshot.zone = mapLabel(playerMap) end
-    snapshot.quests, snapshot.questCoverage, count = questSnapshot(playerMap, prefs)
+    snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts = questSnapshot(playerMap, prefs)
     if playerMap and not context.taxi then
         for _, quest in ipairs(snapshot.quests) do
             if quest.location and quest.location.point and quest.location.point.map ~= playerMap then
@@ -310,19 +357,14 @@ function Forever.capture(revision, prefs, context)
             end
         end
     end
-    if context.gossip then
-        snapshot.offers = offersFromGossip()
-        snapshot.completedQuests = {}
-        for id in pairs(app.Quests.chainByID) do
-            if read(C_QuestLog and C_QuestLog.IsAccountQuest, id) == false then
-                snapshot.completedQuests[id] = read(C_QuestLog.IsQuestFlaggedCompleted, id)
-            end
-        end
+    if C_QuestLog then
+        snapshot.questStarts = snapshot.questStarts or {}
+        chainSnapshot(snapshot, context)
         local limit = Constants and Constants.QuestLogConsts
             and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
-        local room
-        if E.integer(count) and E.integer(limit) and limit > 0 then room = count < limit end
-        observe("questLogRoom", room, "Visible quest count and the client's quest log limit")
+        local slots
+        if E.integer(count) and E.integer(limit) and limit > 0 then slots = math.max(0, limit - count) end
+        observe("questSlots", slots, "Quest log count and the client's quest log limit")
     end
     return snapshot
 end

@@ -4,22 +4,42 @@ app.Quests = Quests
 local E = app.Evidence
 local byID, weeklyDungeon = {}, {}
 for _, chain in ipairs(app.Pack.questChains) do
-    for index, id in ipairs(chain.questIDs) do
-        byID[id] = { chain = chain, previous = chain.questIDs[index - 1] }
+    for index, stage in ipairs(chain.stages) do
+        for _, quest in ipairs(stage.quests) do
+            byID[quest.id] = { chain = chain, quest = quest, stage = index }
+        end
     end
 end
 for _, id in ipairs(app.Pack.weeklyDungeonQuests) do weeklyDungeon[id] = true end
 Quests.chainByID, Quests.weeklyDungeon = byID, weeklyDungeon
 
+function Quests.applies(chain, snapshot)
+    local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
+    if not E.integer(level) or level < chain.minimumLevel then return false end
+    for _, allowed in ipairs(chain.factions) do
+        if allowed == faction then return true end
+    end
+    return false
+end
+
+local function locationNamed(location, destination)
+    return location or (destination and { name = destination })
+end
+
 local function candidate(quest, occurrence, snapshot, state)
     if occurrence.removed or occurrence.rewarded or quest.failed ~= false or quest.task ~= false then return end
+    local entry = byID[quest.id]
+    local authored = entry and entry.quest or {}
+    local dungeon = weeklyDungeon[quest.id] or authored.group == "dungeon" or authored.group == "escort"
+    local group = dungeon or authored.group == "group"
     local ready = quest.ready == true
-    local solo = (quest.groupSize == 0 or quest.groupSize == 1) and quest.elite == false and not weeklyDungeon[quest.id]
+    local solo = (quest.groupSize == 0 or quest.groupSize == 1) and quest.elite == false and not group
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
     local location = quest.location
     if ready then
         phase, label, priority = "turnIn", "Turn in quest", 5
         detail = "The game reports this accepted quest is ready to turn in."
+        location = locationNamed(location, authored.handIn)
     elseif quest.complete == true then
         phase, label, priority = "completeObjectives", "Check turn-in", 3
         detail = "Objectives are complete. The game has yet to confirm readiness to turn in."
@@ -28,11 +48,14 @@ local function candidate(quest, occurrence, snapshot, state)
         phase, label, priority = "objectives", "Do quest objectives", 2
         detail = solo and "This is a solo-eligible quest in your current log."
             or "You confirmed that your current group is ready for this quest."
-    elseif weeklyDungeon[quest.id] then
-        phase, label, priority = "prepare", "Prepare dungeon", 1
-        detail = "Review the required dungeon objectives and confirm your group before planning travel."
-        if not occurrence.weeklyWindow then detail = detail .. " This reset window is unknown." end
-        location = nil
+        location = locationNamed(location, authored.objectives or authored.handIn)
+    elseif group and quest.ready == false and quest.complete == false then
+        phase, label, priority = "prepare", dungeon and "Prepare dungeon" or "Prepare group", 1
+        detail = "Review the objectives and confirm your group before planning travel."
+        if weeklyDungeon[quest.id] and not occurrence.weeklyWindow then
+            detail = detail .. " This reset window is unknown."
+        end
+        location = locationNamed(nil, authored.objectives)
     else
         location = nil
     end
@@ -45,6 +68,7 @@ local function candidate(quest, occurrence, snapshot, state)
         label = "Check quest log"
         detail = detail .. " A usable destination is unavailable."
     end
+    if authored.tip and not conflict then detail = detail .. " " .. authored.tip end
     local goal = weeklyDungeon[quest.id] and "dungeons" or "quests"
     local step = {
         key = occurrence.key, quest = quest.id, goal = goal, title = quest.title,
@@ -60,43 +84,159 @@ local function candidate(quest, occurrence, snapshot, state)
     return step
 end
 
-local function offered(candidateList, snapshot)
-    for _, offer in ipairs(snapshot.offers or {}) do
-        local entry = byID[offer.id]
-        if entry and snapshot.completedQuests[offer.id] == false then
-            local chain = entry.chain
-            local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
-            local applicable = false
-            for _, allowed in ipairs(chain.factions) do if allowed == faction then applicable = true end end
-            if applicable and E.finite(level) and level >= chain.minimumLevel then
-                local prerequisite = not entry.previous or snapshot.completedQuests[entry.previous] == true
-                local room = E.value(snapshot, "questLogRoom")
-                local ready = prerequisite and room == true
-                local reason = "The NPC is offering the next supported quest in the mail chain."
-                if not prerequisite then
-                    reason = "Confirm the preceding quest in the mail chain before taking this offer."
-                elseif not room then
-                    reason = "The quest log has no confirmed free slot. Review it before accepting more work."
+local function roomReason(slots)
+    if slots == 0 then return "Your quest log is full. Review it before accepting more work." end
+    return "A free quest log slot could not be confirmed."
+end
+
+local function mailOffers(candidates, snapshot)
+    for id, offer in pairs(snapshot.offers or {}) do
+        local entry = byID[id]
+        local chain = entry.chain
+        if not chain.rewardItem and snapshot.completedQuests[id] == false and snapshot.activeChainQuests[id] == false then
+            local previous = chain.stages[entry.stage - 1]
+            local prerequisite = not previous or snapshot.completedQuests[previous.quests[1].id] == true
+            local slots = E.value(snapshot, "questSlots")
+            local room = slots and slots > 0
+            local ready = prerequisite and room
+            local reason = "The game is offering the next supported quest in the mail chain."
+            if not prerequisite then
+                reason = "Confirm the preceding quest in the mail chain before taking this offer."
+            elseif not room then
+                reason = roomReason(slots)
+            end
+            candidates[#candidates + 1] = {
+                key = "offer:" .. id, title = offer.title, goal = "quests",
+                label = ready and "Accept quest" or "Check quest log", priority = ready and 5 or 0,
+                reason = reason, evidence = "Current quest offer and character history", phase = "offer",
+                costs = ready and { questSlots = 1 } or nil,
+            }
+        end
+    end
+end
+
+local function stageComplete(stage, history)
+    local decisive = stage.any == true
+    local unknown = false
+    for _, quest in ipairs(stage.quests) do
+        local completed = history[quest.id]
+        if completed == decisive then return decisive end
+        if completed == nil then unknown = true end
+    end
+    if not unknown then return not decisive end
+end
+
+local function nextPickup(chain, quest, snapshot)
+    local id = quest.id
+    local offer = snapshot.offers[id]
+    local step = {
+        key = "pickup:" .. id, quest = id, title = offer and offer.title or snapshot.chainTitles[id] or chain.title,
+        goal = "unlocks", label = "Check quest pickup", priority = 1,
+        reason = "This is a missing step in the attunement. Check its availability when you reach the pickup.",
+        evidence = "Character quest history and Forever attunement requirements", phase = "pickup",
+    }
+    local slots = E.value(snapshot, "questSlots")
+    local level = E.value(snapshot, "level")
+    local count = quest.startItem and snapshot.chainItems[quest.startItem]
+    if level < (quest.minimumLevel or chain.minimumLevel) then
+        step.label, step.priority = "Gain levels", 0
+        step.reason = "This step requires level " .. (quest.minimumLevel or chain.minimumLevel) .. "."
+    elseif not slots or slots == 0 then
+        step.label, step.priority = "Check quest log", 0
+        step.reason = roomReason(slots)
+    elseif offer and quest.group == "escort" and snapshot.groupQuest ~= id then
+        step.label, step.priority, step.destination = "Prepare dungeon", 3, quest.objectives
+        step.reason = "The escort is offered. Confirm that your current group is ready before starting it."
+    elseif offer then
+        step.label, step.priority, step.phase = "Accept quest", 5, "offer"
+        step.reason, step.evidence = "The game is offering this required quest.", "Current quest offer and character history"
+        step.costs = { questSlots = 1 }
+    elseif count and count > 0 then
+        step.label, step.destination, step.priority = "Read quest item", quest.startName, 3
+        step.reason = "You are carrying the item that opens this quest. Inspect it to see the offer."
+        step.evidence = "Carried item and verified quest start"
+    else
+        local marker = snapshot.questStarts[id]
+        step.destination = marker and marker.name or quest.pickup
+        if marker then step.point, step.priority = marker.point, 2 end
+    end
+    if quest.tip then step.reason = step.reason .. " " .. quest.tip end
+    return step
+end
+
+local function unlockCandidates(candidates, chain, state, snapshot, visible)
+    local carried = snapshot.chainItems[chain.rewardItem]
+    if carried and carried > 0 then return end
+    local history, active = snapshot.completedQuests, snapshot.activeChainQuests
+    local final = chain.stages[#chain.stages].quests[1].id
+    if history[final] == true then
+        if state.prefs.goal == "unlocks" then
+            candidates[#candidates + 1] = {
+                key = "item:" .. chain.rewardItem, goal = "unlocks", title = chain.title,
+                destination = chain.rewardName, label = "Check inventory", priority = 0,
+                reason = "The last quest is recorded as rewarded. Confirm that you are carrying the finished amulet.",
+                evidence = "Character quest history and current carried item coverage", phase = "verify",
+            }
+        end
+        return
+    end
+    for index, stage in ipairs(chain.stages) do
+        local complete = stageComplete(stage, history)
+        if complete ~= true then
+            local competing, added, accepted = false, false, false
+            for _, quest in ipairs(stage.quests) do
+                if stage.any and active[quest.id] ~= false then competing = true end
+                local step = visible[quest.id]
+                if step then
+                    accepted = true
+                    if step.goal == "quests" then step.goal = "unlocks" end
                 end
-                candidateList[#candidateList + 1] = {
-                    key = "offer:" .. offer.id, title = offer.title, goal = "quests",
-                    label = ready and "Accept quest" or "Check quest log", priority = ready and 5 or 0,
-                    reason = reason, evidence = "Current NPC offer and character quest history",
-                    phase = "offer",
+            end
+            if complete == false and not competing then
+                local alternate
+                for _, quest in ipairs(stage.quests) do
+                    if history[quest.id] == false and active[quest.id] == false then
+                        local step = nextPickup(chain, quest, snapshot)
+                        if stage.any then
+                            if not alternate or step.priority > alternate.priority then alternate = step end
+                        else
+                            candidates[#candidates + 1] = step
+                        end
+                        added = true
+                    end
+                end
+                if alternate then candidates[#candidates + 1] = alternate end
+            end
+            if not added and not accepted and (state.prefs.goal == "unlocks" or index > 1) then
+                candidates[#candidates + 1] = {
+                    key = "history:" .. chain.id .. ":" .. index, goal = "unlocks", title = chain.title,
+                    label = "Check quest log", priority = 0, phase = "verify",
+                    reason = "The log or character history could not confirm the next required quest.",
                 }
             end
+            return
         end
     end
 end
 
 function Quests.candidates(state, snapshot)
-    local candidates = {}
+    local candidates, visible = {}, {}
     if not state then return candidates end
     for _, quest in ipairs(snapshot.quests) do
         local occurrence = app.State.syncQuest(state, quest.id, quest.weeklyWindow)
         local step = candidate(quest, occurrence, snapshot, state)
-        if step then candidates[#candidates + 1] = step end
+        if step then
+            candidates[#candidates + 1] = step
+            visible[quest.id] = step
+        end
     end
-    offered(candidates, snapshot)
+    if snapshot.completedQuests then
+        mailOffers(candidates, snapshot)
+        for _, chain in ipairs(app.Pack.questChains) do
+            if chain.rewardItem and Quests.applies(chain, snapshot) then
+                unlockCandidates(candidates, chain, state, snapshot, visible)
+            end
+        end
+    end
     return candidates
 end

@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.4.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.5.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -28,7 +28,7 @@ The player makes every gameplay decision and performs every gameplay input.
 
 | Command | Purpose |
 | --- | --- |
-| `/whatnow goal auto\|quests\|dungeons\|professions\|gear\|gold` | Choose an optional focus. Auto starts quietly by default. |
+| `/whatnow goal auto\|quests\|unlocks\|dungeons\|professions\|gear\|gold` | Choose an optional focus. Select `unlocks` to prioritize Onyxia preparation. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
 | `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. A roster change clears the confirmation. |
 | `/whatnow owner auto\|whatnow\|other` | Choose where navigation belongs. Auto yields to a readable active game waypoint. |
@@ -45,7 +45,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.4.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.5.zip
 python3 tests/run_addon.py
 ```
 

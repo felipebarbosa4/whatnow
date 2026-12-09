@@ -3,12 +3,7 @@ local Character = {}
 app.Character = Character
 local E = app.Evidence
 local F = app.Forever
-local read, field = F.read, F.field
-
-local function bagCount(id)
-    local count = read(C_Item and C_Item.GetItemCount, id, false, false, false, false)
-    if E.integer(count) then return count end
-end
+local read, field, bagCount = F.read, F.field, F.itemCount
 
 local function skillSummary()
     local seen = {}
