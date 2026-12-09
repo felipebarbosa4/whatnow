@@ -219,6 +219,13 @@ reserves. Overlapping choices preserve Hearthstone. An elapsed cap needs
 timing coverage for every proposed travel leg. Each departure needs its own
 current offer and fare or a fresh readiness check. Hand-in duration and
 unmeasured local approaches can add time.
+
+A ready Hearthstone can start this itinerary when its measured path through
+both hand-ins and the finish meets the travel limit and fare allowance. The
+comparison evaluates that path when the taxi map is closed, the current
+flight is too expensive or its timing is unverified. Preserving Hearthstone
+remains the choice when two qualified ranges overlap or the player has
+explicitly saved it.
 [Pinned flight-map interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Pinned item cooldown](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L434)
 
 Two accepted quests can share a stop when their current phase and native
@@ -595,7 +602,7 @@ fare survive rollback and re-upgrade.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.50`, game interface 16001, data pack `forever-71346.32`.
+Package `0.1.0-alpha.51`, game interface 16001, data pack `forever-71346.32`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -655,6 +662,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-P05, WN-T08 and WN-T16 | A marked location at the current confirmed bind uses the measured return. A distinct mark, reservation, reload or changed bind withholds the forecast. The timed flight preserves the original ledger, and the marked point still needs its own observed arrival. |
 | Packaged Lua 5.1 replay | WN-P05, WN-Q03, WN-T06, WN-T08–T11 and WN-T16 | Two committed hand-ins exercise current flight versus Hearthstone over the same future legs. Early use, preservation, cooldown overlap, the paid-return alternative, an elapsed cap, changed fare, scoped forecasts, per-quest rewards, prior-package rollback and verified finish are separate cases. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T01, WN-T05–T06, WN-T08, WN-T11 and WN-T16 | Additional measured connections qualify without authored corridors when both current native nodes match. The replay exercises alternative fares under one allowance, stale or reversed samples, wrong game mode and a current first-leg reservation. |
+| Packaged Lua 5.1 replay | WN-P05, WN-T06, WN-T08–T09, WN-T11 and WN-T16 | A measured Hearthstone itinerary can start with the taxi map closed or with an unaffordable or unmeasured first flight. The fixture checks the usable return plan, time cap, current purse, partial later measurements, explicit save and unchanged reward history. |
 | Packaged Lua 5.1 replay | WN-A08–A10, WN-A12 | Saved equipment and explicit keep evidence in current carried and quest reward comparisons, with removed items, restricted reads, paired slots and existing progress protected |
 | Packaged Lua 5.1 replay | WN-S01–S06, WN-S10, WN-S12 | Synthetic widget visibility, deliberate controls, save migration, version rollback and redacted diagnostics |
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
