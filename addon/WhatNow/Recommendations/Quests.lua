@@ -128,6 +128,8 @@ local function candidate(quest, occurrence, snapshot, state)
     local group = dungeon or authored.group == "group"
     local ready = quest.ready == true
     local solo = (quest.groupSize == 0 or quest.groupSize == 1) and quest.elite == false and not group
+    local groupReady = snapshot.groupQuest == quest.id
+        and (not occurrence.calendar or snapshot.groupOccurrence == occurrence.key)
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
     local location = quest.location
     local labelCount = trade and authored.startItem and (snapshot.chainItems or {})[authored.startItem]
@@ -179,7 +181,7 @@ local function candidate(quest, occurrence, snapshot, state)
         elseif quest.remaining == 0 then
             label, detail = "Check turn-in", "The objective is recorded as complete. Confirm readiness in the quest log."
         end
-    elseif quest.ready == false and quest.complete == false and (solo or snapshot.groupQuest == quest.id) then
+    elseif quest.ready == false and quest.complete == false and (solo or groupReady) then
         phase, label, priority = "objectives", "Do quest objectives", 2
         detail = solo and "This is a solo-eligible quest in your current log."
             or "You confirmed that your current group is ready for this quest."
@@ -488,7 +490,7 @@ end
 local function pendingOrdinaryQuest(state, key, id)
     local occurrence = type(key) == "string" and E.integer(id) and id > 0 and state.accepted[id]
     local receipt = occurrence and state.progress[key]
-    if occurrence and occurrence.key == key and not occurrence.weeklyWindow and not occurrence.rewarded
+    if occurrence and occurrence.key == key and not occurrence.weeklyWindow and not occurrence.calendar and not occurrence.rewarded
         and not (receipt and receipt.client) then return occurrence end
 end
 
@@ -548,9 +550,25 @@ function Quests.candidates(state, snapshot)
     local candidates, visible = {}, {}
     if not state then return candidates end
     for _, quest in ipairs(snapshot.quests) do
-        local occurrence = app.State.syncQuest(state, quest.id, quest.weeklyWindow)
-        local step = candidate(quest, occurrence, snapshot, state)
+        local observed = quest.calendar
+        local occurrence = observed and app.QuestCalendar.observe(state, quest.id, observed)
+            or app.State.syncQuest(state, quest.id, quest.weeklyWindow)
+        local step
+        if not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
+            and not app.QuestCalendar.matches(occurrence, observed) then
+            step = {
+                key = "quest-reset:" .. quest.id, goal = "quests", title = quest.title,
+                label = "Check quest reset", priority = 0, phase = "verify", fallback = true,
+                reason = "The game could not confirm the current reset window for this accepted quest.",
+            }
+        else
+            step = candidate(quest, occurrence, snapshot, state)
+            if step and observed then
+                step.evidence = "Client quest log and current " .. observed.kind .. " reset window"
+            end
+        end
         if step then
+            step.questRecheckAt = observed and observed.recheckAt
             candidates[#candidates + 1] = step
             visible[quest.id] = step
         end

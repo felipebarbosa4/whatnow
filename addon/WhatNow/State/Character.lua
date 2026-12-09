@@ -92,6 +92,13 @@ function State.open(saved)
     return migrated, true
 end
 
+function State.newQuestOccurrence(state, questID, weeklyWindow)
+    state.serial = state.serial + 1
+    local occurrence = { key = "quest:" .. questID .. ":" .. state.serial, weeklyWindow = weeklyWindow }
+    state.accepted[questID] = occurrence
+    return occurrence
+end
+
 function State.accept(state, questID, weeklyWindow)
     local previous = state.accepted[questID]
     local previousWindow = previous and previous.weeklyWindow
@@ -99,10 +106,7 @@ function State.accept(state, questID, weeklyWindow)
         or (weeklyWindow == previousWindow and previous.rewarded)) then return previous end
     local newWeek = weeklyWindow and previousWindow and weeklyWindow > previousWindow
     if not previous or newWeek or previous.rewarded or previous.removed then
-        state.serial = state.serial + 1
-        local occurrence = { key = "quest:" .. questID .. ":" .. state.serial, weeklyWindow = weeklyWindow }
-        state.accepted[questID] = occurrence
-        return occurrence
+        return State.newQuestOccurrence(state, questID, weeklyWindow)
     end
     if weeklyWindow and not previousWindow then previous.weeklyWindow = weeklyWindow end
     return previous

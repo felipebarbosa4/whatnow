@@ -315,7 +315,10 @@ refresh = function()
     end
     app.Routes.guidance(state, plan, snapshot, home)
     local current = plan.current
-    watchRecheck(plan.hearthRecheckAt or (current and (current.recipeRecheckAt or current.raidRecheckAt)))
+    local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
+    local recheck = plan.hearthRecheckAt
+    if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
+    watchRecheck(recheck)
     view.render(plan, state)
 end
 
@@ -414,9 +417,20 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if id and event == "QUEST_ACCEPTED" then
             context.questDetail = false
             local weekly = app.Quests.weeklyDungeon[id]
-            local week = weekly and app.Forever.weeklyWindow() or nil
             local prior = state.accepted[id]
-            if not weekly or week or not (prior and prior.rewarded) then app.State.accept(state, id, week) end
+            if weekly then
+                local week = app.Forever.weeklyWindow()
+                if week or not (prior and prior.rewarded) then app.State.accept(state, id, week) end
+            else
+                local period, ordinary = app.Forever.eventQuestCalendar(id, prior, true)
+                if period then
+                    app.QuestCalendar.observe(state, id, period, true)
+                elseif ordinary and prior and prior.calendar then
+                    app.State.newQuestOccurrence(state, id)
+                else
+                    app.State.accept(state, id)
+                end
+            end
             local entry = app.Quests.chainByID[id]
             if entry and not entry.chain.rewardItem and not entry.chain.reputation then
                 app.State.record(state, "offer:" .. id, "client")
@@ -428,8 +442,18 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local _, money = ...
             local cashAward = app.Forever.eventCash(money)
             local weekly = app.Quests.weeklyDungeon[id]
-            local week = weekly and app.Forever.weeklyWindow() or nil
-            if not weekly or week then app.State.rewardQuest(state, id, cashAward, week) end
+            if weekly then
+                local week = app.Forever.weeklyWindow()
+                if week then app.State.rewardQuest(state, id, cashAward, week) end
+            else
+                local prior = state.accepted[id]
+                local period = app.Forever.eventQuestCalendar(id, prior)
+                if period then
+                    app.QuestCalendar.reward(state, id, cashAward, period)
+                elseif not (prior and prior.calendar) then
+                    app.State.rewardQuest(state, id, cashAward)
+                end
+            end
             if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
             if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "PLAYER_MONEY" and context.farm then
