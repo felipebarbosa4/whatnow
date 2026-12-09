@@ -2869,6 +2869,137 @@ do
 end
 
 do
+    local originalMap, originalTaxi, originalItem = C_Map, C_TaxiMap, C_Item
+    local originalTime, originalServer = GetTime, GetServerTime
+    local originalBind, originalSubzone, originalMode = GetBindLocation, GetSubZoneText, C_GameRules.GetActiveGameMode
+    local originalQuests, originalCharacter, originalCombat = quests, WhatNowCharacter, combat
+    local startMap, bindMap, hearthSpell = 90050, 90051, 900752
+    local bindLabel = "Synthetic unrelated label"
+    local clock, map, bind, subzone, cooldown, mode, serverReadable
+    local function position()
+        return { GetXY = function() return 0.4, 0.5 end }
+    end
+    C_Map = {
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = position,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function() return { name = "Synthetic land" } end,
+        HasUserWaypoint = function() return false end,
+    }
+    C_TaxiMap = nil
+    C_Item = {
+        GetItemCount = function(item) return item == 6948 and 1 or 0 end,
+        GetItemSpell = function(item)
+            if item == 6948 then return "Synthetic return spell", hearthSpell end
+        end,
+        GetItemCooldown = function()
+            if cooldown and clock < cooldown + 3600 then return cooldown, 3600, true end
+            return 0, 0, true
+        end,
+        IsUsableItem = function() return true end,
+    }
+    GetTime = function() return clock end
+    GetServerTime = function() return serverReadable and 1785000000 + clock or secret end
+    GetBindLocation = function() return bind end
+    GetSubZoneText = function() return subzone end
+    C_GameRules.GetActiveGameMode = function() return mode end
+
+    local function castAndArrive(options)
+        local goal = { id = 900753, title = "Synthetic quest", map = bindMap, x = 0.4, ready = true }
+        clock, mode, map, bind, subzone, cooldown = 1000, 123, startMap, bindLabel, "Departure", nil
+        serverReadable, combat = not options.noServerTime, false
+        WhatNowCharacter, quests = nil, { goal }
+        local session = boot()
+        assert(hud() == "Check route", "The name of a bind alone must not create a route")
+        local spell = options.spell or hearthSpell
+        local cast = options.cast or "matched cast"
+        map = options.changedOrigin or startMap
+        session("UNIT_SPELLCAST_START", options.unit or "player", cast, spell)
+        clock = clock + 10
+        if options.interrupted then session("UNIT_SPELLCAST_INTERRUPTED", "player", "matched cast", spell) end
+        cooldown = options.oldCooldown and 990 or clock
+        session("UNIT_SPELLCAST_SUCCEEDED", "player", options.successID or cast, spell)
+        session("PLAYER_LEAVING_WORLD")
+        clock = clock + (options.arrivalDelay or 5)
+        map = options.arrivalMap or bindMap
+        bind, subzone, mode = options.changedBind or bindLabel, options.subzone or bindLabel, options.mode or 123
+        combat = options.combat == true
+        session("PLAYER_ENTERING_WORLD", false, options.reload == true)
+        return session, WhatNowCharacter.accepted[goal.id].key
+    end
+
+    local function leaveBind(session)
+        clock, map, subzone, mode = clock + 3700, startMap, "Departure", 123
+        session("ZONE_CHANGED_NEW_AREA")
+    end
+
+    local session, quest = castAndArrive({})
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[quest] and not detailsShown())
+    leaveBind(session)
+    local label, destination = hud()
+    assert(label == "Use Hearthstone" and destination == bindLabel,
+        "A confirmed Hearthstone arrival must establish the current return without a bind command")
+    local sample = WhatNowCharacter.hearthSamples[1]
+    assert(sample.origin == startMap and sample.point.map == bindMap and sample.seconds == 15 and sample.observedAt)
+    local report = readDiagnostic()
+    assert(report:find("bind position=observed arrival", 1, true) and not report:find(bindLabel, 1, true))
+    assert(not report:find(tostring(bindMap), 1, true))
+
+    mode = secret
+    session("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check route")
+    mode = 123
+    session("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Use Hearthstone")
+    SlashCmdList.WHATNOW("finish bind")
+    SlashCmdList.WHATNOW("finish now")
+    local finish = WhatNowCharacter.finish.key
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.progress[finish])
+    map = bindMap
+    session("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Session complete" and WhatNowCharacter.progress[finish].client)
+    assert(not WhatNowCharacter.progress[quest], "A return cannot confirm the quest reward")
+    SlashCmdList.WHATNOW("finish auto")
+    leaveBind(session)
+    bind = "Another confirmed name"
+    session("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check route")
+    bind = bindLabel
+    session("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check route", "Reading the old name after a bind change must not resurrect the learned point")
+
+    session = boot()
+    assert(hud() == "Check route" and #WhatNowCharacter.hearthSamples == 1)
+    assert(readDiagnostic():find("bind position=unknown", 1, true))
+
+    session = castAndArrive({ noServerTime = true })
+    leaveBind(session)
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.hearthSamples,
+        "A confirmed current destination can guide travel when a persistent measurement cannot be dated")
+    session = boot()
+    assert(hud() == "Check route" and not WhatNowCharacter.hearthSamples)
+
+    for _, options in ipairs({
+        { spell = hearthSpell + 1 }, { unit = "party1" }, { successID = "other cast" }, { cast = "" }, { interrupted = true },
+        { subzone = "Wrong location" }, { subzone = secret }, { oldCooldown = true }, { changedBind = "Other bind" },
+        { arrivalDelay = 121 }, { arrivalMap = startMap }, { changedOrigin = 90052 }, { mode = 124 },
+        { reload = true }, { combat = true },
+    }) do
+        session = castAndArrive(options)
+        bind, combat = bindLabel, false
+        session("PLAYER_REGEN_ENABLED")
+        leaveBind(session)
+        assert(hud() == "Check route" and not WhatNowCharacter.hearthSamples and not detailsShown())
+    end
+
+    C_Map, C_TaxiMap, C_Item = originalMap, originalTaxi, originalItem
+    GetTime, GetServerTime = originalTime, originalServer
+    GetBindLocation, GetSubZoneText, C_GameRules.GetActiveGameMode = originalBind, originalSubzone, originalMode
+    quests, WhatNowCharacter, combat = originalQuests, originalCharacter, originalCombat
+    print("PASS automatic Hearthstone bind from an independently confirmed player arrival and live scope")
+end
+
+do
     local savedMap, savedLog, savedTaxi, savedItem = C_Map, C_QuestLog, C_TaxiMap, C_Item
     local savedMapID, savedPrice, savedFaction = GetTaxiMapID, TaxiNodeCost, UnitFactionGroup
     local savedSide, savedState, savedMapType = Enum.FlightPathFaction, Enum.FlightPathState, Enum.UIMapType
