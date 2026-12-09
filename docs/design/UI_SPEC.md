@@ -35,7 +35,7 @@ Conservative defaults are:
 
 The budget belongs to a finite goal intent, not to each rolling queue or UI session. Use the [renewal and accounting contract](../plan/TRAVEL_AND_MAPS.md#flight-allowance-lifetime): completion evidence or an explicit budget replacement governs renewal; skipping, deferring, substituting a goal or reopening the addon does not replenish it. Do not display this ledger on the normal HUD.
 
-An optional Settings view exposes goals, time, grouping, spending, professions, return preferences and resume behavior. It never interrupts a login just because a field is unknown. Readable facts should not be requested again. When a missing hard requirement blocks one route, choose another qualified step or a bounded verification step. If none exists, use the short neutral status and keep its explanation behind a click.
+Open Settings from Details or `/whatnow settings`. Goals, Travel and Spending provide controls for the available preferences. Commands includes advanced options and the diagnostic. Values use visible units. Apply or Enter saves an edit. Keep drafts during ordinary refreshes and discard unapplied drafts when the view closes. The login preference and manual pause remain independent. A missing hard requirement can lead to a qualified alternative or a bounded verification step with an optional explanation.
 
 ## Progress, login and interruptions
 

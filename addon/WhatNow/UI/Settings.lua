@@ -1,0 +1,273 @@
+local _, app = ...
+local Settings = {}
+app.Settings = Settings
+local E = app.Evidence
+
+local goalChoices = {
+    { "Auto", "auto" }, { "Quests", "quests" }, { "Unlocks", "unlocks" },
+    { "Dungeons", "dungeons" }, { "Reputation", "reputation" }, { "Professions", "professions" },
+    { "Gear", "gear" }, { "Gold", "gold" },
+}
+local pages = { "Goals", "Travel", "Spending", "Commands" }
+
+local function setEnabled(widget, enabled)
+    if enabled then widget:Enable() else widget:Disable() end
+end
+
+local function preference(key, default)
+    return function(state)
+        local value = state.prefs[key]
+        if value == nil then return default end
+        return value
+    end
+end
+
+local function line(page, value, height, template)
+    local label = page.frame:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
+    label:SetPoint("TOPLEFT", 0, -page.offset)
+    label:SetPoint("TOPRIGHT", 0, -page.offset)
+    label:SetJustifyH("LEFT")
+    label:SetWordWrap(true)
+    label:SetText(value)
+    page.offset = page.offset + height
+    return label
+end
+
+local function inputValue(field, text)
+    local value = text:match("^%s*(.-)%s*$"):lower()
+    if field.reset and (value == "" or value == field.reset:lower() or value == "auto") then return "auto" end
+    if not value:match("^%d+$") then return end
+    local number = tonumber(value)
+    if E.integer(number) and number >= field.minimum and number <= field.maximum then
+        return string.format("%.0f", number)
+    end
+end
+
+local function selectedGroup(group, state)
+    local active = state and group.read and group.read(state)
+    local current
+    for _, choice in ipairs(group.buttons) do
+        if choice.value == active then current = choice.label end
+    end
+    if active == "raids" and group.command == "goal" then current = "Raids" end
+    return active, current
+end
+
+local function availableForGroup(_, plan, snapshot, option)
+    if option == "solo" then return true end
+    local step = plan.current
+    return step and step.quest and (E.value(snapshot, "groupSize") or 0) > 1
+        and (option ~= "access" or step.entranceTarget ~= nil)
+end
+
+function Settings.create(parent, dispatch, makeButton)
+    local container = CreateFrame("Frame", "WhatNowSettings", parent)
+    container:SetPoint("TOPLEFT", 16, -47)
+    container:SetPoint("BOTTOMRIGHT", -16, 78)
+    container:Hide()
+    local scroll = CreateFrame("ScrollFrame", nil, container, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 0, -34)
+    scroll:SetPoint("BOTTOMRIGHT", -24, 0)
+    local canvas = CreateFrame("Frame", nil, scroll)
+    scroll:SetScrollChild(canvas)
+    local controls, tabButtons = {}, {}
+    local selected = "Goals"
+    for _, name in ipairs(pages) do
+        local frame = CreateFrame("Frame", nil, canvas)
+        frame:SetAllPoints(canvas)
+        frame:Hide()
+        controls[name] = { frame = frame, offset = 3, groups = {}, fields = {} }
+    end
+
+    local function choices(page, title, command, options, read, available)
+        local label = line(page, title, 19, "GameFontNormal")
+        local group = { title = title, command = command, read = read, available = available,
+            label = label, buttons = {}, offset = page.offset, columns = math.min(3, #options) }
+        for _, option in ipairs(options) do
+            local value = option[2]
+            local button = makeButton(page.frame, option[1], 84, function() dispatch(command, value) end)
+            button.command, button.value = command, value
+            group.buttons[#group.buttons + 1] = { button = button, label = option[1], value = value }
+        end
+        page.groups[#page.groups + 1] = group
+        page.offset = page.offset + math.ceil(#options / group.columns) * 29 + 9
+    end
+
+    local function numberField(page, label, command, key, reset, minimum, maximum, divisor)
+        local field = { key = key, reset = reset, minimum = minimum or 0,
+            maximum = maximum or 9007199254740991, divisor = divisor or 1, saved = reset or "0" }
+        local offset = page.offset
+        local caption = line(page, label, 33)
+        caption:SetPoint("TOPRIGHT", -152, -offset)
+        caption:SetMaxLines(2)
+        local edit = CreateFrame("EditBox", nil, page.frame, "InputBoxTemplate")
+        edit.command = command
+        edit:SetSize(91, 22)
+        edit:SetPoint("TOPRIGHT", -53, -offset)
+        edit:SetAutoFocus(false)
+        edit:SetMaxLetters(22)
+        edit:EnableMouse(true)
+        field.edit = edit
+        local function apply()
+            if not field.enabled then return end
+            local value = inputValue(field, edit:GetText())
+            if not value then
+                local message = command == "session" and "Enter 1 to 600 minutes or Auto."
+                    or ("Use whole copper" .. (field.reset and (" or " .. field.reset) or "") .. ".")
+                page.error:SetText(message)
+                return
+            end
+            field.dirty = false
+            edit:ClearFocus()
+            page.error:SetText("")
+            if value ~= inputValue(field, field.saved) then
+                dispatch(command, value)
+            else
+                edit:SetText(field.saved)
+            end
+        end
+        edit:SetScript("OnEnterPressed", apply)
+        edit:SetScript("OnEscapePressed", function()
+            field.dirty = false
+            edit:SetText(field.saved)
+            edit:ClearFocus()
+            page.error:SetText("")
+        end)
+        edit:SetScript("OnTextChanged", function(_, userInput)
+            if userInput then field.dirty = true end
+        end)
+        local index = #page.fields + 1
+        edit:SetScript("OnTabPressed", function()
+            local direction = app.Forever.read(IsShiftKeyDown) == true and -1 or 1
+            local nextField = page.fields[(index - 1 + direction) % #page.fields + 1]
+            nextField.edit:SetFocus()
+        end)
+        field.apply = makeButton(page.frame, "Apply", 46, apply)
+        field.apply:SetPoint("TOPRIGHT", 0, -offset + 1)
+        page.fields[#page.fields + 1] = field
+    end
+
+    local goals = controls.Goals
+    choices(goals, "Goal", "goal", goalChoices, preference("goal", "auto"))
+    choices(goals, "Profession", "profession",
+        { { "Any", "auto" }, { "Tailoring", "tailoring" }, { "First Aid", "firstaid" },
+            { "Alchemy", "alchemy" }, { "Cooking", "cooking" } },
+        function(state)
+            if state.prefs.goal == "professions" then return state.prefs.professionFocus or "auto" end
+        end)
+    choices(goals, "Raid focus", "raid",
+        { { "Barrow Deeps", "barrow" }, { "Hyjal Summit", "hyjal" }, { "Onyxia", "onyxia" }, { "Off", "auto" } },
+        function(state) return state.prefs.goal == "raids" and state.prefs.raid or "auto" end)
+
+    local travel = controls.Travel
+    choices(travel, "Navigation", "owner",
+        { { "Auto", "auto" }, { "WhatNow", "whatnow" }, { "Other guide", "other" } }, preference("owner", "auto"))
+    choices(travel, "Hearthstone", "hearth", { { "Auto", "auto" }, { "Save", "save" } },
+        function(state) return state.prefs.saveHearth and "save" or "auto" end)
+    choices(travel, "Resume on login", "resume", { { "On", "on" }, { "Off", "off" } },
+        function(state) return state.prefs.resume == false and "off" or "on" end)
+    choices(travel, "Group role", "role",
+        { { "Auto", "auto" }, { "Tank", "tank" }, { "Healer", "healer" }, { "Damage", "damage" } },
+        preference("role", "auto"))
+    choices(travel, "Current group", "group", { { "Ready", "ready" }, { "Access", "access" }, { "Solo", "solo" } },
+        nil, availableForGroup)
+    choices(travel, "Session finish", "finish",
+        { { "Use bind", "bind" }, { "Finish here", "here" }, { "Clear finish", "auto" } })
+    numberField(travel, "Session (minutes)", "session", "sessionSeconds", "Auto", 1, 600, 60)
+    travel.error = line(travel, "", 29, "GameFontHighlightSmall")
+
+    local spending = controls.Spending
+    numberField(spending, "Cash reserve (copper)", "reserve", "cashReserve")
+    numberField(spending, "Flight cap (copper)", "flightbudget", "flightBudget", "Auto")
+    numberField(spending, "Material cap (copper)", "materialbudget", "materialBudget", "Unset")
+    numberField(spending, "Equipment cap (copper)", "gearbudget", "gearBudget", "Unset")
+    numberField(spending, "Training cap (copper)", "trainingbudget", "trainingBudget", "Unset")
+    line(spending, "Use Auto for future flight allowances. Use Unset to clear another cap.", 35, "GameFontHighlightSmall")
+    spending.error = line(spending, "", 29, "GameFontHighlightSmall")
+
+    local commands = controls.Commands
+    line(commands,
+        "Shift-drag to move the cue.\n"
+        .. "/whatnow scale 0.8–1.6\n"
+        .. "/whatnow flightpercent 0–100\n"
+        .. "/whatnow finish bind next\n"
+        .. "/whatnow finish now\n"
+        .. "/whatnow craft name or ID amount\n"
+        .. "/whatnow keep item ID amount\n"
+        .. "/whatnow compare item ID or link\n"
+        .. "/whatnow farm start or stop", 160)
+    local diagnostic = makeButton(commands.frame, "Diagnostics", 104, function() dispatch("diagnose") end)
+    diagnostic:SetPoint("TOPLEFT", 0, -commands.offset)
+    commands.offset = commands.offset + 28
+
+    local activePage, width, plan, state, snapshot
+    local function render()
+        local page = controls[selected]
+        if page ~= activePage then
+            if activePage then
+                for _, field in ipairs(activePage.fields) do field.edit:ClearFocus() end
+                activePage.frame:Hide()
+            end
+            activePage = page
+            page.frame:Show()
+            scroll:SetVerticalScroll(0)
+        end
+        local tabWidth = (width - 18) / #pages
+        for index, name in ipairs(pages) do
+            local tab = tabButtons[name]
+            tab:SetSize(tabWidth, 24)
+            tab:SetPoint("TOPLEFT", (index - 1) * (tabWidth + 6), 0)
+            setEnabled(tab, name ~= selected)
+        end
+        local contentWidth = width - 24
+        canvas:SetSize(contentWidth, page.offset)
+        for _, group in ipairs(page.groups) do
+            local active, current = selectedGroup(group, state)
+            group.label:SetText(current and (group.title .. "  " .. current) or group.title)
+            local buttonWidth = (contentWidth - 6 * (group.columns - 1)) / group.columns
+            for index, option in ipairs(group.buttons) do
+                local column, row = (index - 1) % group.columns, math.floor((index - 1) / group.columns)
+                option.button:SetSize(buttonWidth, 24)
+                option.button:SetPoint("TOPLEFT", column * (buttonWidth + 6), -group.offset - row * 29)
+                local allowed = state and option.value ~= active
+                    and (not group.available or group.available(state, plan, snapshot, option.value))
+                setEnabled(option.button, allowed)
+            end
+        end
+        for _, field in ipairs(page.fields) do
+            local value = state and state.prefs[field.key]
+            local amount = value and value / field.divisor
+            local formatted = E.integer(amount) and string.format("%.0f", amount) or (amount and tostring(amount))
+            field.saved = formatted or field.reset or "0"
+            field.enabled = state ~= nil
+            if not field.dirty and field.edit:GetText() ~= field.saved then field.edit:SetText(field.saved) end
+            setEnabled(field.edit, field.enabled)
+            setEnabled(field.apply, field.enabled)
+        end
+    end
+    for _, name in ipairs(pages) do
+        tabButtons[name] = makeButton(container, name, 76, function()
+            selected = name
+            render()
+        end)
+    end
+
+    return {
+        render = function(availableWidth, latestPlan, character, observed)
+            width, plan, state, snapshot = availableWidth, latestPlan, character, observed
+            container:Show()
+            render()
+        end,
+        hide = function()
+            if not container:IsShown() then return end
+            container:Hide()
+            for _, page in pairs(controls) do
+                if page.error then page.error:SetText("") end
+                for _, field in ipairs(page.fields) do
+                    field.dirty = false
+                    field.edit:ClearFocus()
+                end
+            end
+        end,
+    }
+end

@@ -12,7 +12,7 @@ local function blocked(state, snapshot)
         return status("Unsupported client", "This client build is outside the data pack's coverage.")
     elseif not state then
         return status("Needs check", "Saved progress uses an unsupported or damaged format.")
-    elseif state.prefs.paused then
+    elseif app.State.isPaused(state) then
         return status("Paused", "Resume when you want guidance again.")
     elseif state.prefs.owner == "other" or Evidence.value(snapshot, "otherOwner") == true then
         return status("Other guide active", "Navigation is reserved for another guide or the current game waypoint.")

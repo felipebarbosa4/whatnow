@@ -111,7 +111,7 @@ end
 
 function Guidance.create(dispatch, prefs)
     local view = {}
-    local showDiagnostic, timeline
+    local showDiagnostic, timeline, preferences
     function view.diagnose(text)
         showDiagnostic = showDiagnostic or diagnosticWindow()
         showDiagnostic(text)
@@ -169,7 +169,7 @@ function Guidance.create(dispatch, prefs)
     label:SetJustifyH("LEFT")
     label:SetTextColor(0.73, 0.91, 1)
 
-    local details = CreateFrame("Frame", nil, UIParent)
+    local details = CreateFrame("Frame", "WhatNowDetails", UIParent)
     details:SetSize(394, 365)
     details:SetPoint("CENTER", UIParent, "CENTER", 0, 75)
     details:SetFrameStrata("DIALOG")
@@ -177,6 +177,11 @@ function Guidance.create(dispatch, prefs)
     details:EnableMouse(true)
     surface(details, 0.05, 0.075, 0.11)
     details:Hide()
+    if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowDetails") end
+    details:SetScript("OnHide", function()
+        if preferences then preferences.hide() end
+        view.mode = nil
+    end)
     local heading = details:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 17, -16)
     heading:SetPoint("TOPRIGHT", -50, -16)
@@ -239,26 +244,16 @@ function Guidance.create(dispatch, prefs)
         local settings = view.mode == "settings"
         heading:SetText(settings and "Settings" or (step.title or step.label))
         if settings then
-            body:SetText(
-                "/whatnow goal auto|quests|unlocks|dungeons|reputation\n"
-                .. "/whatnow goal professions|gear|gold\n"
-                .. "/whatnow raid barrow|hyjal|onyxia|auto\n"
-                .. "/whatnow owner auto|whatnow|other\n"
-                .. "/whatnow scale 0.8–1.6. Shift-drag to move.\n"
-                .. "/whatnow resume on|off\n"
-                .. "/whatnow flightbudget copper|auto\n"
-                .. "/whatnow reserve copper\n"
-                .. "/whatnow hearth save|auto\n"
-                .. "/whatnow finish bind|here|now|auto\n"
-                .. "/whatnow finish bind next\n"
-                .. "/whatnow group ready|access|solo\n"
-                .. "/whatnow role auto|tank|healer|damage\n"
-                .. "/whatnow craft name or ID amount\n"
-                .. "/whatnow compare item ID or link\n"
-                .. "/whatnow farm start|stop\n"
-                .. "/whatnow attune  ·  /whatnow diagnose"
-            )
+            local width = math.min(460, UIParent:GetWidth() - 20)
+            details:SetSize(width, math.min(480, UIParent:GetHeight() - 20))
+            body:SetText("")
+            body:Hide()
+            preferences = preferences or app.Settings.create(details, dispatch, button)
+            preferences.render(width - 32, plan, state, snapshot)
         else
+            if preferences then preferences.hide() end
+            details:SetSize(394, 365)
+            body:Show()
             local text = step.reason
             local handInCost = step.phase == "turnIn" and step.costs and step.costs.cash
             if handInCost then text = text .. "\n\nThe hand-in costs " .. handInCost .. " copper." end
@@ -271,8 +266,11 @@ function Guidance.create(dispatch, prefs)
             end
             body:SetText(text)
         end
+        for _, action in ipairs({"later", "pin", "done", "undo", "attune"}) do
+            if settings then controls[action]:Hide() else controls[action]:Show() end
+        end
         controls.settings:SetText(settings and "Details" or "Settings")
-        controls.pause:SetText(state and state.prefs.paused and "Resume" or "Pause")
+        controls.pause:SetText(app.State.isPaused(state) and "Resume" or "Pause")
         controls.pin:SetText(state and plan.current and state.pinned == step.key and "Unpin" or "Pin")
         setEnabled(controls.pause, state ~= nil)
         setEnabled(controls.pin, plan.current and not plan.current.finish)

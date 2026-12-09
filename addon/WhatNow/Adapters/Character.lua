@@ -844,7 +844,7 @@ function Character.capture(snapshot, state, context)
         snapshot.gearComparison = carriedComparison(prefs.compareItem, prefs.compareRef, snapshot)
     elseif not prefs.goal or prefs.goal == "gear" then
         captureQuestEquipment(snapshot)
-        if not prefs.paused then captureCarriedEquipment(snapshot, context) end
+        if not app.State.isPaused(state) then captureCarriedEquipment(snapshot, context) end
     end
     local comparison = snapshot.gearComparison
     if snapshot.questGear or snapshot.carriedEquipment or (comparison and comparison.worn and not comparison.check) then

@@ -67,7 +67,7 @@ end
 
 function Mail.capture(snapshot, state, context, refresh)
     local session = context.mail
-    if not session or state.prefs.goal ~= "gold" or state.prefs.paused or context.farm then return end
+    if not session or state.prefs.goal ~= "gold" or app.State.isPaused(state) or context.farm then return end
     session.safe = E.value(snapshot, "unsafe") == false
     if session.safe then snapshot.saleInvoice = invoice() end
     session.shown = snapshot.saleInvoice
@@ -76,7 +76,7 @@ function Mail.capture(snapshot, state, context, refresh)
     -- Clicking between open letters does not always produce a mailbox event.
     session.watching = true
     local function verifyOpenInvoice()
-        if context.mail ~= session or state.prefs.goal ~= "gold" or state.prefs.paused or context.farm then
+        if context.mail ~= session or state.prefs.goal ~= "gold" or app.State.isPaused(state) or context.farm then
             session.watching = false
             return
         end
