@@ -81,6 +81,10 @@ the cue can show that exact item while you travel or work on the quest.
 For supported collections such as Westfall Stew and Raptor Thieves, the
 cue can show the first item still needed in the journal. The icon follows
 confirmed progress. Open Details for the current quantity.
+For another ordinary collection quest, open the giver's progress window
+if it shows the required items. When these items match the current journal,
+the cue can use the game's item link during the same accepted quest in
+this world session.
 Click an ordinary objective icon to open Details. For a covered attunement,
 click its icon, choose **Attunements** in details, or type `/whatnow attune`
 to see the Upper Spire key, Crescent Key and your
@@ -339,7 +343,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.84.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.85.zip
 python3 tests/run_addon.py
 ```
 

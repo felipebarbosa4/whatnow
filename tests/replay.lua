@@ -980,6 +980,143 @@ end
 
 do
     local oldSave, oldQuests, oldLog = WhatNowCharacter, quests, C_QuestLog
+    local oldOffer, oldPane, oldID = C_QuestOffer, QuestFrameProgressPanel, GetQuestID
+    local oldItemCount, oldItem, oldLink, oldHidden = GetNumQuestItems, GetQuestItemInfo, GetQuestItemLink, IsQuestItemHidden
+    local oldEnum, oldTooltip, oldPosition = Enum, GameTooltip, C_Map.GetPlayerMapPosition
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local first = { id = 900163, title = "Synthetic crystal collection", map = 90001, ready = false }
+    local other = { id = 900164, title = "Synthetic separate collection", map = 90001, ready = false }
+    local shards = {
+        {id = 92801, name = "Cristal clair", icon = 69801, count = 3, link = "item:92801:1:0"},
+        {id = 92802, name = "Cristal sombre", icon = 69802, count = 3, link = "item:92802:5:0"},
+    }
+    local function objective(item, count)
+        return { text = item.name .. ": " .. count .. "/3", type = "item",
+            numFulfilled = count, numRequired = 3, finished = count == 3 }
+    end
+    local rows = {objective(shards[2], 0), objective(shards[1], 2)}
+    local panelID, position = first.id, 0.4
+    local visible, hideAll, hiddenIndex, replacePane, linkReads = false, false, nil, false, 0
+    quests, WhatNowCharacter = {first}, nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = oldLog.GetInfo(index)
+            info.frequency = Enum.QuestFrequency.Default
+            return info
+        end,
+        GetQuestObjectives = function() return rows end,
+    }, { __index = oldLog })
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return position, 0.5 end } end
+    QuestFrameProgressPanel = { IsVisible = function() return visible end }
+    GetQuestID = function() return panelID end
+    C_QuestOffer = { GetHideRequiredItems = function() return hideAll end }
+    IsQuestItemHidden = function(index) return index == hiddenIndex and 1 or 0 end
+    GetNumQuestItems = function() return #shards end
+    GetQuestItemInfo = function(kind, index)
+        assert(visible and not hideAll and kind == "required" and index ~= hiddenIndex)
+        local item = shards[index]
+        return item.name, item.icon, item.count, 1, true, item.id
+    end
+    GetQuestItemLink = function(kind, index)
+        assert(visible and not hideAll and kind == "required" and index ~= hiddenIndex)
+        linkReads = linkReads + 1
+        if replacePane then panelID = other.id end
+        return shards[index].link
+    end
+    local tooltip = frame("Tooltip")
+    function tooltip:SetOwner(owner) self.owner = owner end
+    function tooltip:GetOwner() return self.owner end
+    function tooltip:ClearLines() self.link = nil end
+    function tooltip:NumLines() return self.link and 1 or 0 end
+    function tooltip:SetHyperlink(link) self.link = link end
+    function tooltip:AddLine() end
+    GameTooltip = tooltip
+
+    local update = boot()
+    local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(not icon.target.item and linkReads == 0)
+    visible = true
+    update("QUEST_PROGRESS")
+    assert(icon.target.item == shards[2].id and icon.art.texture == shards[2].icon
+        and icon.target.itemLink == shards[2].link,
+        "The current native pane should identify the first unfinished item in journal order")
+    assert(hud() == "Collect quest items" and not detailsShown())
+    icon.scripts.OnEnter(icon)
+    assert(tooltip.link == shards[2].link)
+
+    visible, position = false, 0.2
+    local capturedReads = linkReads
+    update("QUEST_FINISHED")
+    assert(hud() == "Go to destination" and tooltip.link == shards[2].link and linkReads == capturedReads)
+    rows[1] = objective(shards[2], 3)
+    update("QUEST_ITEM_UPDATE")
+    assert(icon.target.item == shards[1].id and tooltip.link == shards[1].link and linkReads == capturedReads)
+    rows[2] = objective(shards[1], 2)
+    rows[2].numRequired = 4
+    update("QUEST_LOG_UPDATE")
+    assert(not icon.target.item and not tooltip.link)
+    rows[2] = objective(shards[1], 2)
+
+    visible, hideAll = true, true
+    update("QUEST_PROGRESS")
+    assert(linkReads == capturedReads and not icon.target.item)
+    hideAll, hiddenIndex = false, 1
+    update("QUEST_ITEM_UPDATE")
+    assert(linkReads == capturedReads and not icon.target.item)
+    visible, hiddenIndex = false, nil
+    update("QUEST_FINISHED")
+    assert(not icon.target.item, "Hidden requirements must invalidate the earlier link for this occurrence")
+
+    visible, replacePane = true, true
+    update("QUEST_PROGRESS")
+    assert(not icon.target.item, "A pane that changes quest during the read must not provide a link")
+    replacePane, panelID = false, first.id
+    shards[1].link = "item:92802:7:0"
+    update("QUEST_ITEM_UPDATE")
+    assert(not icon.target.item, "A newer link must match the exact native required item")
+    shards[1].link = "item:92801:7:0"
+    update("QUEST_ITEM_UPDATE")
+    assert(tooltip.link == shards[1].link)
+    visible = false
+    update("QUEST_FINISHED")
+
+    quests = {first, other}
+    SlashCmdList.WHATNOW("later")
+    assert(icon.target.title == other.title and not icon.target.item,
+        "The same journal text on another accepted quest must not inherit its link")
+    SlashCmdList.WHATNOW("restore")
+    SlashCmdList.WHATNOW("later")
+    assert(icon.target.itemLink == shards[1].link)
+    local oldOccurrence = WhatNowCharacter.accepted[first.id].key
+    quests = {}
+    update("QUEST_REMOVED", first.id)
+    quests = {first}
+    update("QUEST_ACCEPTED", first.id)
+    assert(not icon.target.item and WhatNowCharacter.accepted[first.id].key ~= oldOccurrence)
+
+    visible, position = true, 0.4
+    update("QUEST_PROGRESS")
+    assert(icon.target.itemLink == shards[1].link)
+    visible = false
+    update("QUEST_FINISHED")
+    update = boot()
+    icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(not icon.target.item and not WhatNowCharacter.progress[WhatNowCharacter.accepted[first.id].key])
+    first.ready = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and icon.target.turnIn and not icon.target.item)
+
+    WhatNowCharacter, quests, C_QuestLog = oldSave, oldQuests, oldLog
+    C_QuestOffer, QuestFrameProgressPanel, GetQuestID = oldOffer, oldPane, oldID
+    GetNumQuestItems, GetQuestItemInfo, GetQuestItemLink, IsQuestItemHidden = oldItemCount, oldItem, oldLink, oldHidden
+    Enum, GameTooltip, C_Map.GetPlayerMapPosition = oldEnum, oldTooltip, oldPosition
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS native quest giver collection links follow current journal progress and one accepted occurrence")
+end
+
+do
+    local oldSave, oldQuests, oldLog = WhatNowCharacter, quests, C_QuestLog
     local oldItem, oldRep, oldEnum, oldConstants = C_Item, C_Reputation, Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldMap, oldPosition, oldFaction, oldLevel = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, UnitFactionGroup, UnitLevel

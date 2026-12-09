@@ -377,7 +377,8 @@ refresh = function()
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
-    if state and (snapshot.ordinaryOffers or (snapshot.timbermaw and snapshot.timbermaw.panel)) then
+    if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements
+        or (snapshot.timbermaw and snapshot.timbermaw.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
     local candidates = {}
@@ -411,6 +412,7 @@ refresh = function()
         currentHome, changed = app.Timing.currentHearthHome(home, snapshot)
         if changed then home = nil end
         candidates = app.Quests.candidates(state, snapshot)
+        app.Quests.observeCollection(state, snapshot, context)
         local raid = app.Raids.candidate(state, snapshot)
         if raid then candidates[#candidates + 1] = raid end
         local farm = context.farm
@@ -460,7 +462,7 @@ refresh = function()
         end
     end
     local current = plan.current
-    app.Quests.decorateCollection(current, snapshot)
+    app.Quests.decorateCollection(current, snapshot, context.questCollections)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end

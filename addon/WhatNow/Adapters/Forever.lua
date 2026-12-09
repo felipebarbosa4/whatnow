@@ -489,9 +489,7 @@ local function itemObjectiveLabel(text)
     return text
 end
 
-function Forever.collectionItem(snapshot, id)
-    local items = collectionProfiles[id]
-    if not items then return end
+local function activeCollectionQuest(snapshot, id)
     local quest
     for _, entry in ipairs(snapshot.quests) do
         if entry.id == id then
@@ -501,14 +499,50 @@ function Forever.collectionItem(snapshot, id)
     end
     if not quest or not quest.ordinaryFrequency or quest.task ~= false or quest.failed ~= false
         or quest.ready ~= false or quest.complete ~= false then return end
+    return quest
+end
 
+local function collectionRequirements(snapshot, pane)
+    local id = Forever.eventQuestID(read(GetQuestID))
+    if not id or collectionProfiles[id] or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] then return end
+    local quest = activeCollectionQuest(snapshot, id)
+    if not quest or quest.tradeFollowUp then return end
+
+    local observed = { id = id }
+    local offer = C_QuestOffer
+    if read(offer and offer.GetHideRequiredItems) ~= false then return observed end
+    local count = read(GetNumQuestItems)
+    if not E.integer(count) or count == 0 or count > 32 then return observed end
+    local items, seen = {}, {}
+    for index = 1, count do
+        if read(IsQuestItemHidden, index) ~= 0 then return observed end
+        local label, texture, quantity, _, _, reportedID = read(GetQuestItemInfo, "required", index)
+        local link = read(GetQuestItemLink, "required", index)
+        local _, itemID = app.Gear.itemReference(link)
+        if type(label) ~= "string" or not label:match("%S") or not E.integer(quantity) or quantity < 1
+            or not E.integer(itemID) or itemID < 1 or seen[itemID] or (reportedID and reportedID ~= itemID) then
+            return observed
+        end
+        seen[itemID] = true
+        items[index] = { id = itemID, name = label, quantity = quantity, link = link,
+            texture = E.integer(texture) and texture > 0 and texture or nil }
+    end
+    if pane == plain(QuestFrameProgressPanel) and read(field(pane, "IsVisible", "function"), pane) == true
+        and read(GetQuestID) == id and read(GetNumQuestItems) == count then observed.items = items end
+    return observed
+end
+
+function Forever.collectionItem(snapshot, id, observed)
+    local items = collectionProfiles[id] or (observed and observed.items)
+    if not items or not activeCollectionQuest(snapshot, id) then return end
     local rows = read(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
     if type(rows) ~= "table" or #rows < #items or #rows > 32 then return end
     local locale = read(GetLocale)
     local english = locale == "enUS" or locale == "enGB"
     local names = {}
     for _, item in ipairs(items) do
-        local label = read(C_Item and C_Item.GetItemNameByID, item.id) or (english and item.name)
+        local label = item.link and item.name or read(C_Item and C_Item.GetItemNameByID, item.id)
+            or (english and item.name)
         if type(label) ~= "string" or not label:match("%S") or names[label] then return end
         names[label] = item
     end
@@ -530,7 +564,8 @@ function Forever.collectionItem(snapshot, id)
                     or (textCount and (count ~= textCount or required ~= textRequired)) then return end
                 seen[item.id], matched = true, matched + 1
                 if not missing and count < required then
-                    missing = { id = item.id, name = label, count = count, required = required }
+                    missing = { id = item.id, name = label, count = count, required = required,
+                        link = item.link, texture = item.texture }
                 end
             end
         end
@@ -1175,6 +1210,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         local count
         snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
             questSnapshot(playerMap, prefs, snapshot)
+        if progressVisible then snapshot.collectionRequirements = collectionRequirements(snapshot, progress) end
         snapshot.questStarts = snapshot.questStarts or {}
         local limit = Constants and Constants.QuestLogConsts
             and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
