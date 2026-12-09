@@ -67,9 +67,14 @@ The route replay also covers map-frame mismatch, optional transport, an open
 flight map losing scope, duplicate payment observations, wrong arrival and
 budget carryover. A compass cue expresses direction within a single observed
 map frame. Travel time remains unknown without a measurement. An isolated
-read of cash is insufficient to identify a flight payment. If the scoped
-selection, departure and expected debit cannot be corroborated, the quoted fare
-remains reserved until the player reconciles it.
+read of cash is insufficient to identify a flight payment. The native selection
+uses the most recent observed flight map and a unique reachable ordinary offer.
+A new map or a node-status change withdraws the old offer before the next
+refresh. The post-hook can still match the last offer when the same action
+closes the original map. Its slot, node and quoted fare must agree with the plan
+reservation. A matched selection with an unresolved departure or debit stays
+pending for further observation or player reconciliation.
+[Native offer fields and lifecycle](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Native flight selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua#L233)
 
 The character save can retain the last 24 confirmed flight durations. A
 sample starts at the observed native selection and includes the elapsed time
@@ -945,6 +950,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |
 | Packaged Lua 5.1 replay | WN-T13 | Hearthstone and Astral Recall use current separate cooldown observations. A ready option grants no forecast for the other ability. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T11 | Confirmed selection, fare and arrival produce recent directed flight timings. Insufficient or stale observations, farther destinations and wrong landings preserve uncertainty or withhold the cue. |
+| Packaged Lua 5.1 replay | WN-T05–T06, WN-T11, WN-T15 | A reopened flight map and node-status changes invalidate the old offer before the deferred refresh. The same-pane selection still matches after a synchronous close. Exact node and fare prevent stale bookings, with departure, debit, arrival and quest completion observed separately. |
 | Packaged Lua 5.1 replay | WN-T08 and WN-T11 | A successful matched Hearthstone and bound arrival produce a trip observation. Repeated scoped taxi and return times compare the same current destination. Overlap, time, cash and the explicit return reservation affect the decision. |
 | Synthetic bounded graph in the packaged Lua replay | Numerical WN-T08 | The travel contract's fixture spends one return on the more valuable later leg. With only the first stop committed, it uses the return now. The graph uses illustrative times. |
 | Packaged Lua 5.1 replay | WN-P05 and WN-T16 | An explicit finish waits for game-confirmed goal progress. Measured flight time can overlap a return cooldown, with an automatic recheck of the current offer and native item readiness. Verified arrival, reload, early return and the original flight ledger are exercised. |

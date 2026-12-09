@@ -1108,6 +1108,20 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     return snapshot
 end
 
+function Forever.selectedTaxiOffer(snapshot, session, slot)
+    local taxi = snapshot and snapshot.taxi
+    if not taxi or not taxi.origin or not session or snapshot.taxiSession ~= session then return end
+    local selected
+    for _, node in ipairs(taxi.nodes) do
+        if node.slot == slot then
+            if selected then return end
+            selected = node
+        end
+    end
+    if selected and selected.state == "reachable" and selected.id ~= taxi.origin
+        and selected.point and E.integer(selected.fare) then return selected end
+end
+
 function Forever.observeTaxiSelection(callback)
     if type(hooksecurefunc) == "function" and type(TakeTaxiNode) == "function" then
         return pcall(hooksecurefunc, "TakeTaxiNode", function(slot)

@@ -53,9 +53,10 @@ function Budget.outstandingFare(ledger)
     return trip and not trip.paid and trip.fare or 0
 end
 
-function Budget.book(budget, slot, cash)
+function Budget.book(budget, offer, cash)
     local quote = budget and budget.reservation
-    if not quote or quote.slot ~= slot or not E.integer(cash) or budget.pending then return false end
+    if not quote or quote.slot ~= offer.slot or quote.id ~= offer.id or quote.fare ~= offer.fare
+        or not E.integer(cash) or budget.pending then return false end
     budget.reservation = nil
     budget.pending = quote
     quote.cashBefore = cash
