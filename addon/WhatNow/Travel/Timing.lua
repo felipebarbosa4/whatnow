@@ -17,25 +17,16 @@ local function append(prior, sample)
     return retained
 end
 
-function Timing.beginFlight(context, snapshot, slot, startedAt)
+function Timing.beginFlight(context, snapshot, offer, startedAt)
     context.flightTiming = nil
     local faction = E.value(snapshot, "faction")
     local mode = E.value(snapshot, "gameMode")
-    local taxi, cash = snapshot.taxi, E.value(snapshot, "cash")
-    if not context.taxiSession or snapshot.taxiSession ~= context.taxiSession or not taxi or not E.integer(cash)
+    local cash = E.value(snapshot, "cash")
+    if not E.integer(cash)
         or (faction ~= "Alliance" and faction ~= "Horde") or not E.integer(mode)
         or not E.finite(startedAt) or startedAt < 0 then return end
-    local origin, offer = taxi.origin, nil
-    if not E.integer(origin) or origin == 0 then return end
-    for _, node in ipairs(taxi.nodes) do
-        if node.slot == slot and node.state == "reachable" and node.id ~= origin and node.point and E.integer(node.fare) then
-            if offer then return end
-            offer = node
-        end
-    end
-    if not offer then return end
     context.flightTiming = {
-        origin = origin, landing = offer.id, faction = faction, mode = mode, build = snapshot.build,
+        origin = snapshot.taxi.origin, landing = offer.id, faction = faction, mode = mode, build = snapshot.build,
         startedAt = startedAt, lastAt = startedAt,
         trip = { point = offer.point, fare = offer.fare, cashBefore = cash },
     }

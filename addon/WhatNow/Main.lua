@@ -463,14 +463,14 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
             for name in pairs(app.Bank.events) do pcall(events.RegisterEvent, events, name) end
             app.Forever.observeTaxiSelection(function(slot)
-                if snapshot then
-                    local cash = app.Evidence.value(snapshot, "cash")
-                    app.Timing.beginFlight(context, snapshot, slot, app.Forever.read(GetTime))
-                    if app.Budget.book(state.flight, slot, cash) then
-                        observedSelection = true
-                    end
-                    schedule()
+                local offer = inWorld and app.Forever.selectedTaxiOffer(snapshot, context.taxiSession, slot)
+                if not offer then return end
+                local cash = app.Evidence.value(snapshot, "cash")
+                app.Timing.beginFlight(context, snapshot, offer, app.Forever.read(GetTime))
+                if app.Budget.book(state.flight, offer, cash) then
+                    observedSelection = true
                 end
+                schedule()
             end)
         end
     elseif event == "PLAYER_ENTERING_WORLD" and view then
@@ -550,10 +550,14 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "PLAYER_MONEY" and context.farm then
             app.Economy.observePurse(context.farm, app.Forever.read(GetMoney), context.mail ~= nil)
-        elseif event == "TAXIMAP_OPENED" then
-            context.taxi, context.taxiSession = true, {}
-            context.flightTiming = nil
+        elseif event == "TAXIMAP_OPENED" or event == "TAXI_NODE_STATUS_CHANGED" then
+            if event == "TAXIMAP_OPENED" then context.taxi, context.flightTiming = true, nil end
+            if context.taxi then
+                context.taxiSession = {}
+                if state.flight then state.flight.reservation = nil end
+            end
         elseif event == "TAXIMAP_CLOSED" then
+            -- A native selection post-hook can follow the close in the same action.
             context.taxi = false
         elseif event == "PLAYER_DEAD" then
             context.flightTiming, context.hearthTiming = nil, nil

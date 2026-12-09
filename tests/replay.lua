@@ -1387,8 +1387,10 @@ assert(Budget.canReserve(budget, state.prefs, 80, 1100, 100))
 assert(not Budget.canReserve(budget, state.prefs, 80, 150, 0))
 assert(not Budget.canReserve(budget, state.prefs, 91, 1100, 0))
 budget.reservation = { id = 99, slot = 4, fare = 80, point = point(2, 0.3) }
-assert(not Budget.book(budget, 7, 1100))
-assert(Budget.book(budget, 4, 1100))
+assert(not Budget.book(budget, { id = 99, slot = 7, fare = 80 }, 1100))
+assert(not Budget.book(budget, { id = 98, slot = 4, fare = 80 }, 1100))
+assert(not Budget.book(budget, { id = 99, slot = 4, fare = 81 }, 1100))
+assert(Budget.book(budget, { id = 99, slot = 4, fare = 80 }, 1100))
 Budget.observe(budget, true, nil, 1020, true)
 Budget.observe(budget, true, nil, 1020, true)
 assert(budget.spent == 80)
@@ -3341,11 +3343,56 @@ do
     fare = 126
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 126)
+    local originalTimer, refreshTaxi = C_Timer, nil
+    C_Timer = { After = function(delay, callback)
+        assert(delay == 0 and not refreshTaxi)
+        refreshTaxi = callback
+    end }
+    local function refreshOffer()
+        local refresh = assert(refreshTaxi)
+        refreshTaxi = nil
+        refresh()
+    end
+    local ledger = WhatNowCharacter.flight
+    event("TAXIMAP_CLOSED")
+    liveOrigin, listedLanding = 7991, 7992
+    event("TAXIMAP_OPENED")
     TakeTaxiNode(3)
+    assert(not ledger.pending, "A reused native slot must not book the old map's reservation")
+    cash, onTaxi = cash - fare, true
+    event("TAXIMAP_CLOSED")
+    event("PLAYER_CONTROL_LOST")
+    refreshOffer()
+    playerMap, playerX, onTaxi = 90006, 0.6, false
+    event("PLAYER_CONTROL_GAINED")
+    refreshOffer()
+    assert(ledger.spent == 0 and ledger.totalSpent == 0 and not WhatNowCharacter.flightSamples)
+
+    playerMap, playerX = outboundMap, 0.4
+    liveOrigin, listedLanding = 7101, 7102
+    event("TAXIMAP_OPENED")
+    refreshOffer()
+    assert(hud() == "Take flight")
+    fare = 1100
+    event("TAXI_NODE_STATUS_CHANGED")
+    TakeTaxiNode(3)
+    assert(not ledger.pending, "A known offer change must invalidate the older quote before the refresh")
+    refreshOffer()
+    assert(hud() == "Check route" and not ledger.reservation)
+    fare = 126
+    event("TAXI_NODE_STATUS_CHANGED")
+    refreshOffer()
+    assert(hud() == "Take flight" and ledger.reservation.fare == 126)
+
+    -- The native call can close the map before its secure post-hook runs.
+    event("TAXIMAP_CLOSED")
+    TakeTaxiNode(3)
+    assert(ledger.pending and ledger.pending.id == 7102 and ledger.spent == 0)
     cash, onTaxi = cash - fare, true
     event("PLAYER_CONTROL_LOST")
+    refreshOffer()
+    C_Timer = originalTimer
     assert(hud() == "In transit" and WhatNowCharacter.flight.spent == 126)
-    event("TAXIMAP_CLOSED")
     playerMap, playerX, onTaxi = corridor.toMap, 0.65, false
     local questKey = WhatNowCharacter.accepted[900105].key
     event("PLAYER_CONTROL_GAINED")
@@ -3357,6 +3404,7 @@ do
     assert(WhatNowCharacter.flight.totalSpent == 126)
     SlashCmdList.WHATNOW("hearth save")
     assert(hud() == "Check flight")
+    print("PASS scoped native flight selection across map changes, quote changes and same-action closure")
     print("PASS live-offer-shaped landing scope, fare ledger, independent quest evidence and bind return")
 
     local originalClock, originalServer, originalMode = GetTime, GetServerTime, C_GameRules.GetActiveGameMode
