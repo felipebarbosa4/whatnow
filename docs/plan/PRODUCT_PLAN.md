@@ -97,6 +97,11 @@ The login path is incremental. It must not scan the whole world, demand setup or
 
 ## 5. Goal selection and what “best” means
 
+An explicit goal limits recommendations to actions that advance it and
+verified prerequisites. A quest in the current journal can qualify through
+its observed benefit. The same goal scope applies to the current cue and
+Next. Explicit return commitments retain their own checks and accounting.
+
 There is no unconditional best profession, item or farm. On-demand comparison details must state the objective used for a comparison: fastest accessible improvement, lowest cost, reliable liquid gold, long-term income, self-sufficiency, group readiness, PvP utility or exploration.
 
 Use the existing explainable ordering among feasible actions:

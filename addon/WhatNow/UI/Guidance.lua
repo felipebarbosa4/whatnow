@@ -178,9 +178,11 @@ function Guidance.create(dispatch, prefs)
     surface(details, 0.05, 0.075, 0.11)
     details:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowDetails") end
+    local detailKey
     details:SetScript("OnHide", function()
         if preferences then preferences.hide() end
         if rewards then rewards.hide() end
+        detailKey = nil
         view.mode = nil
     end)
     local heading = details:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -195,14 +197,17 @@ function Guidance.create(dispatch, prefs)
     end)
     rewardsButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
     rewardsButton:Hide()
-    local body = details:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    body:SetPoint("TOPLEFT", 17, -49)
-    body:SetPoint("TOPRIGHT", -17, -49)
-    body:SetPoint("BOTTOMLEFT", 17, 82)
+    local bodyScroll = CreateFrame("ScrollFrame", "WhatNowDetailsText", details, "UIPanelScrollFrameTemplate")
+    bodyScroll:SetPoint("TOPLEFT", 17, -49)
+    bodyScroll:SetPoint("BOTTOMRIGHT", -34, 82)
+    local bodyContent = CreateFrame("Frame", nil, bodyScroll)
+    bodyScroll:SetScrollChild(bodyContent)
+    local body = bodyContent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    body:SetPoint("TOPLEFT")
+    body:SetPoint("TOPRIGHT")
     body:SetJustifyH("LEFT")
     body:SetJustifyV("TOP")
     body:SetWordWrap(true)
-    body:SetMaxLines(16)
 
     local actions = {
         { "Settings", "settings", 75 }, { "Later", "later", 57 },
@@ -267,7 +272,7 @@ function Guidance.create(dispatch, prefs)
             local width = math.min(460, UIParent:GetWidth() - 20)
             details:SetSize(width, math.min(480, UIParent:GetHeight() - 20))
             body:SetText("")
-            body:Hide()
+            bodyScroll:Hide()
             preferences = preferences or app.Settings.create(details, dispatch, button)
             preferences.render(width - 32, plan, state, snapshot)
         elseif comparing then
@@ -275,7 +280,7 @@ function Guidance.create(dispatch, prefs)
             local width = math.min(440, UIParent:GetWidth() - 20)
             details:SetSize(width, math.min(425, UIParent:GetHeight() - 20))
             body:SetText("")
-            body:Hide()
+            bodyScroll:Hide()
             rewards = rewards or app.QuestRewards.create(details)
             rewards.render(step, width - 53, state, snapshot)
         else
@@ -283,8 +288,10 @@ function Guidance.create(dispatch, prefs)
             local width = math.min(394, UIParent:GetWidth() - 20)
             details:SetSize(width, math.min(365, UIParent:GetHeight() - 20))
             controlScale = math.min(1, (width - 44) / (88 + 88 + 108))
-            body:Show()
+            bodyScroll:Show()
             local text = step.reason
+            if step.unlockSummary then text = step.unlockSummary .. "\n\n" .. text end
+            if step.unlockStock then text = text .. "\n\n" .. step.unlockStock end
             local handInCost = step.phase == "turnIn" and step.costs and step.costs.cash
             if handInCost then text = text .. "\n\nThe hand-in costs " .. handInCost .. " copper." end
             if step.evidence then text = text .. "\n\nEvidence  " .. step.evidence end
@@ -294,7 +301,14 @@ function Guidance.create(dispatch, prefs)
                 text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)
                 if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
             end
+            bodyContent:SetWidth(width - 51)
             body:SetText(text)
+            bodyContent:SetHeight(math.max(1, body:GetStringHeight()))
+            local currentKey = step.key or step.label
+            if detailKey ~= currentKey then
+                detailKey = currentKey
+                bodyScroll:SetVerticalScroll(0)
+            end
         end
         for _, spec in ipairs(actions) do
             local action = spec[2]

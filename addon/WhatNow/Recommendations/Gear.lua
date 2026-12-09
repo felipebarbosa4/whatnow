@@ -242,6 +242,8 @@ function Gear.decorateQuest(step, quest, snapshot, prefs)
     if quest.fixedGear or quest.choiceGear then
         step.questRewards = { fixed = quest.fixedGear, choices = quest.choiceGear }
     end
+    local goal = prefs and prefs.goal
+    if goal and goal ~= "gear" and goal ~= "quests" then return end
     if decorateQuestBag(step, quest, snapshot) then return end
     local fixed, fixedReward = rewardGains(quest.fixedGear, snapshot, prefs)
     local choice, choiceReward, multipleChoices = rewardGains(quest.choiceGear, snapshot, prefs)

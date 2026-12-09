@@ -596,7 +596,7 @@ local function weeklyObjectives(api, id, targets)
     return completion
 end
 
-local function questSnapshot(playerMap, prefs, snapshot)
+local function questSnapshot(playerMap, prefs, snapshot, limit)
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
@@ -607,7 +607,7 @@ local function questSnapshot(playerMap, prefs, snapshot)
     local periods = {}
     local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
     local mapPOIs, questStarts, pickupPoints = {}, {}, {}
-    local pickupOrigin = total == 0 and (not prefs.goal or prefs.goal == "quests")
+    local pickupOrigin = E.integer(limit) and total < limit and (not prefs.goal or prefs.goal == "quests")
         and not snapshot.questDialogue and E.value(snapshot, "position")
     local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
     if type(rows) == "table" then
@@ -1207,13 +1207,13 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests") then
             snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail, snapshot.tradeFollowUp)
         end
-        local count
-        snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
-            questSnapshot(playerMap, prefs, snapshot)
-        if progressVisible then snapshot.collectionRequirements = collectionRequirements(snapshot, progress) end
-        snapshot.questStarts = snapshot.questStarts or {}
         local limit = Constants and Constants.QuestLogConsts
             and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
+        local count
+        snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
+            questSnapshot(playerMap, prefs, snapshot, limit)
+        if progressVisible then snapshot.collectionRequirements = collectionRequirements(snapshot, progress) end
+        snapshot.questStarts = snapshot.questStarts or {}
         local slots
         if E.integer(count) and E.integer(limit) and limit > 0 then slots = math.max(0, limit - count) end
         observe("questSlots", slots, "Quest log count and the client's quest log limit")

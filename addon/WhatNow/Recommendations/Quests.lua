@@ -7,6 +7,7 @@ local ordinaryPickupPriority = 1.5
 local byID, weeklyDungeon = {}, {}
 local weekly = app.Pack.weeklyDungeons
 local weeklyEntrances, dungeonKeys = {}, {}
+local accessDestinations = {}
 for _, chain in ipairs(app.Pack.questChains) do
     if chain.followUp then Quests.tradeFollowUpChain = chain end
     for index, stage in ipairs(chain.stages) do
@@ -18,8 +19,12 @@ end
 for _, quest in ipairs(weekly.quests) do weeklyDungeon[quest.id] = quest end
 for _, entrance in ipairs(weekly.entrances) do
     for _, dungeon in ipairs(entrance.dungeons) do weeklyEntrances[dungeon] = entrance end
+    accessDestinations[entrance.item] = table.concat(entrance.dungeons, " and ")
     local acquisition = entrance.acquisition
     if acquisition then dungeonKeys[acquisition.id] = entrance end
+end
+for _, raid in pairs(app.Pack.raidRelease.raids) do
+    if raid.accessItem then accessDestinations[raid.accessItem] = raid.name end
 end
 Quests.chainByID, Quests.weeklyDungeon = byID, weeklyDungeon
 Quests.weeklyEntrances, Quests.dungeonKeys = weeklyEntrances, dungeonKeys
@@ -50,9 +55,39 @@ end
 local function attunementTarget(step, chain)
     if chain and chain.rewardItem then
         step.attunement = chain.id
+        step.unlockDestination = accessDestinations[chain.rewardItem]
         if not step.item then step.item, step.itemName = chain.rewardItem, chain.rewardName end
     end
     return step
+end
+
+function Quests.describeUnlock(step)
+    if not step or not step.unlockDestination then return end
+    local description = "Opens " .. step.unlockDestination .. "."
+    local entry = step.quest and byID[step.quest]
+    if entry then
+        description = description .. " Stage " .. entry.stage .. " of " .. #entry.chain.stages .. "."
+        local requirements = entry.quest.handInItems
+        if requirements then
+            local missing = {}
+            local F = app.Forever
+            for index, item in ipairs(requirements) do
+                local count = F.itemCount(item.id)
+                if count == nil or count < item.quantity then
+                    local title = item.name or F.name(F.read(C_Item and C_Item.GetItemNameByID, item.id))
+                        or ("Quest item " .. index)
+                    local progress = count and (count .. "/" .. item.quantity) or "Count unknown"
+                    missing[#missing + 1] = title .. "  " .. progress
+                end
+            end
+            if #missing > 0 then
+                step.unlockStock = "Turn-in items to check\n" .. table.concat(missing, "\n")
+            else
+                step.unlockStock = "You carry the required turn-in items."
+            end
+        end
+    end
+    step.unlockSummary = description
 end
 
 function Quests.scopedFlightIntent(legacy)
@@ -298,6 +333,7 @@ local function candidate(quest, occurrence, snapshot, state)
         weekly = quest.weeklyWindow,
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
+        dungeonQuest = weeklyQuest ~= nil or authored.group == "dungeon",
         shareable = quest.shareable and not conflict,
         soloQuest = solo and questAction,
         questCheck = not conflict and (ordinaryCheck or groupCheck),
@@ -487,7 +523,7 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
     local step = {
         key = "pickup:" .. id, quest = id, title = offer and offer.title or snapshot.chainTitles[id] or chain.title,
         goal = chainGoal(chain), label = "Check quest pickup", priority = 1,
-        reason = "This is a missing step in the chain. Check its availability when you reach the pickup.",
+        reason = "Your quest history points to this stage. Check whether the quest giver offers it when you arrive.",
         evidence = "Character quest history and Forever quest requirements", phase = "pickup",
     }
     local slots = E.value(snapshot, "questSlots")
@@ -594,7 +630,7 @@ end
 
 local function addAttunementItems(items, required, counts, note)
     for _, item in ipairs(required) do
-        items[#items + 1] = { id = item.id, quantity = item.quantity, note = note,
+        items[#items + 1] = { id = item.id, name = item.name, quantity = item.quantity, note = note,
             count = counts and counts[item.id], checked = counts ~= nil }
     end
 end
@@ -691,6 +727,7 @@ local function keyCandidate(entrance, snapshot)
     return {
         key = "dungeon-key:" .. route.id, goal = "unlocks", title = entrance.name, priority = 9,
         item = entrance.item, itemName = entrance.name, attunement = route.id,
+        unlockDestination = accessDestinations[entrance.item],
         label = label, destination = destination, reason = reason,
         evidence = "Forever key source and current character observations",
     }
@@ -828,6 +865,7 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
                 local step = visible[quest.id]
                 if step then
                     accepted = true
+                    step.progressionGoal = goal
                     if step.goal == "quests" then step.goal = goal end
                     step.flightIntent = intent
                     if chain.reputation then tradeDetails(step, snapshot) end
