@@ -6244,11 +6244,12 @@ do
     local city = false
     C_Map.GetBestMapForUnit = function() return city and 1453 or 90001 end
     C_Map.GetMapInfo = function(id) return { name = id == 1453 and "Stormwind City" or "Westfall" } end
-    local stock = { [2589] = 3 }
+    local stock = { [2589] = 3, [14256] = 5 }
     C_Item.GetItemCount = function(id) return stock[id] or 0 end
-    local linenVendor = 5
+    local linenVendor, felclothVendor = 5, 2000
     C_Item.GetItemInfo = function(id)
-        return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, id == 2589 and linenVendor or nil
+        local vendor = id == 2589 and linenVendor or id == 14256 and felclothVendor or nil
+        return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, vendor
     end
     local selected, open, pane, visibilityReads = 2589, false, true, 0
     local dialogOpen, buyEnabled, quoted, shownPrice, quoteEnd = false, true, 5, 80, 500
@@ -6422,6 +6423,66 @@ do
     SlashCmdList.WHATNOW("farm stop")
     assert(not WhatNowCharacter.samples, "An observed auction purchase interrupts a farm sample")
     print("PASS stable cash quest and farm guidance through price updates, price expiry and current pane changes")
+
+    selected = 14256
+    rows = { row(2499, 4, 4), row(3500, 3, 0) }
+    SlashCmdList.WHATNOW("keep 14256 2")
+    listing()
+    assert(hud() == "Gather linen" and WhatNowCharacter.current == farmKey and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("one buyable Felcloth at 3500 copper"), "The open Felcloth pane should support a current review")
+    SlashCmdList.WHATNOW("")
+
+    city = true
+    run("ZONE_CHANGED_NEW_AREA")
+    local phrase, destination = hud()
+    assert(phrase == "Review Felcloth prices" and destination == "Auction House" and not detailsShown())
+    local nativeTooltip, itemIcon = GameTooltip, C_Item.GetItemIconByID
+    local tooltip = frame("Tooltip")
+    function tooltip:SetOwner(owner) self.owner = owner end
+    function tooltip:GetOwner() return self.owner end
+    function tooltip:ClearLines() self.item = nil end
+    function tooltip:NumLines() return self.item and 1 or 0 end
+    function tooltip:SetItemByID(item) self.item = item end
+    function tooltip:AddLine() end
+    GameTooltip = tooltip
+    C_Item.GetItemIconByID = function(id) if id == 14256 then return 609003 end end
+    run("ITEM_DATA_LOAD_RESULT")
+    local objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(objective.art.texture == 609003)
+    objective.scripts.OnEnter(objective)
+    assert(tooltip.shown and tooltip.item == 14256 and not detailsShown())
+    objective.scripts.OnLeave(objective)
+    GameTooltip, C_Item.GetItemIconByID = nativeTooltip, itemIcon
+
+    SlashCmdList.WHATNOW("")
+    assert(detailsHave("3 unreserved Felcloth have 6000 copper in vendor value"))
+    assert(detailsHave("net sale proceeds and time to sell are unknown"))
+    local report = readDiagnostic()
+    assert(report:find("Felcloth market=observed", 1, true) and not report:find("3500 copper", 1, true))
+    selected = 2589
+    rows = { row(9, 2, 0) }
+    run("COMMODITY_SEARCH_RESULTS_UPDATED", 14256)
+    assert(hud() == "Review linen prices" and not detailsHave("3500 copper") and not detailsHave("at 9 copper"))
+    listing()
+    assert(detailsHave("one buyable Linen Cloth at 9 copper"))
+
+    selected = 14256
+    rows = { row(3500, 3, 1, true) }
+    listing()
+    assert(detailsHave("No current Felcloth listing estimate") and not detailsHave("at 9 copper"))
+    rows = { row(3500, 3, 0) }
+    listing()
+    advance(30)
+    assert(detailsHave("No current Felcloth listing estimate") and not detailsHave("3500 copper"))
+    listing()
+    pane = false
+    advance(1)
+    assert(hud() ~= "Review Felcloth prices" and not detailsHave("3500 copper"))
+    SlashCmdList.WHATNOW("")
+    selected, city, pane = 2589, false, true
+    run("ZONE_CHANGED_NEW_AREA")
+    print("PASS current Felcloth cue, native hover, reserved stock and quote withdrawal without changing farm guidance")
 
     local learned, maxOutput = true, 1
     C_TradeSkillUI = {

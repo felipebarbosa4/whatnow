@@ -245,8 +245,12 @@ of your verified recipe. The cue shows that ingredient and details show the
 current listing estimate when enough is available. For purchase guidance, set
 a material cap and open checkout for the exact shortage. Buy and collect the
 ingredient yourself. Open the recipe book again for current crafting guidance.
-In Gold focus, the Linen Cloth view adds current prices to the details of your
-cash quest or farming cue. Details can also show a readable vendor value.
+In Gold focus, open the native buy view for Linen Cloth or Felcloth. If there
+is no higher-priority Gold step, the cue shows the item icon and a price review.
+Hover the icon for the item tooltip. Open WhatNow details to see a current
+asking price and the vendor value of any unreserved stock you carry, when
+readable. If a cash quest or farm cue is already active, the review stays in
+details. A timed farm measurement takes precedence over the price review.
 
 Use the recipe's English name or its spell ID when choosing a stock goal.
 The exact recipe must be learned by your character. Cooking Smoked Desert
@@ -316,7 +320,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.77.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.78.zip
 python3 tests/run_addon.py
 ```
 

@@ -449,18 +449,23 @@ observed vendor estimate can prompt a check of another eligible source.
 Older map-only samples remain available as history. A confirmed Auction
 House purchase interrupts the farm sample.
 
-Gold focus can read Linen Cloth asking prices from the open native commodity
-buy view. For an exact quantity, the estimate needs enough
+Gold focus can read Linen Cloth and Felcloth asking prices from the open native
+commodity buy view. For an exact quantity, the estimate needs enough
 eligible stock in the first 32 returned tiers, with self-owned units excluded.
 Unreadable tiers end the estimate where coverage becomes uncertain. Use is
 scoped to the current connection and view. WhatNow expires a listing 30 seconds
 after an item-specific result and keeps observations in memory. Gold focus
 keeps its current quest or local farm when an asking price changes. The
-current price or its absence appears in details while the linen buy view is
-open. That view can serve as the review cue if there is no stronger Gold step.
-Realized proceeds and sale time remain unknown from listings.
+current price or its absence appears in details while the matching buy view is
+open and no timed farm measurement is active. If there is no stronger Gold
+step, that view can serve as a review cue with the current item's icon and
+native tooltip. Details can show the client vendor price multiplied by current
+unreserved carried stock. Realized proceeds and sale time remain unknown from
+listings.
 [Auction interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua) ·
-[Native commodity aggregation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseUtil.lua#L193)
+[Native commodity view](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseCommoditiesBuyFrame.lua) ·
+[Native commodity aggregation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseUtil.lua#L193) ·
+[Felcloth commodity classification](https://azerite.exchange/forever/items/14256?group=123&region=us)
 
 In Gold focus, the mailbox can use the native seller invoice currently open.
 The sale amount less the invoice commission gives net sale proceeds. The
@@ -863,7 +868,7 @@ stats, with role-specific performance left for the player to assess.
 | Progression and entry | Trade introductions from level 10 in Redridge and the Barrens, Scholomance preparation from 50, the Crescent Key group route from 54, Upper Spire from 57, faction Onyxia quests from 48 or 55, and covered raid and In Demand preparation at 60. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements. Westfall bag drop review starts at level 20, and Blackstone Ring uses the matched Maraudon encounter. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. The selected native buy view can review a current commodity shortage. |
-| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Repeated local samples, observed wallet changes, unsold stock, the open Linen Cloth market and matching seller invoices use separate current evidence. |
+| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Repeated local samples, observed wallet changes, unsold stock, the open Linen Cloth or Felcloth market and matching seller invoices use separate current evidence. |
 | Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
 The exact candidate has packaged replay and install verification. Signed-in
@@ -908,6 +913,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02, WN-G05–G07 | Scoped recipes and accessible material reservations, sourced bag alternatives, current reserve, and separate purse and unsold values |
 | Packaged Lua 5.1 replay | WN-A05–A06 | Variable recipe output withholds a fixed craft cue. A skill refresh leaves the goal pending until stock is observed. A hypothetical ingredient checkout requires purse cash even with a pending or uncollected output sale. |
 | Packaged Lua 5.1 replay | WN-C07–C08, WN-A02–A04, WN-G01–G02, WN-G05–G07 | Scoped and expiring Linen Cloth observations, verified listing depth and ownership, protected stock, quantity-matched checkout, pending fare, carried progress and saved cap rollback |
+| Packaged Lua 5.1 replay | WN-C07–C08, WN-G02, WN-G05–G07 | The open Felcloth view supports a native item tooltip and a current asking-price review while preserving gold guidance. The fixture covers self-owned tiers, stock reserves, row freshness, item changes, and loss of the current pane. |
 | Packaged Lua 5.1 replay | WN-C07–C08, WN-A02–A04, WN-G05–G07 | Two non-linen ingredient shortages select the current commodity and recheck item identity when the dialog is reused. The fixture checks protected stock, exact quantity, expiry, the cash cap, reserve and outstanding fare. An auction notification, an observed bag receipt and the final craft output advance separately. |
 | Packaged Lua 5.1 replay | WN-A07, WN-A09 | Exact carried variant, paired ring and trinket slots, one-sided or restricted stat data, missing carried link and current equip requirements |
 | Packaged Lua 5.1 replay | WN-A07–A09 | Observed proficiency and refresh, two-hand replacement, compatible retained hand, empty versus unreadable equipment, ranged slot and paired item limit |
