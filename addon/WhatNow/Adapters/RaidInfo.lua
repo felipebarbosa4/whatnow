@@ -55,7 +55,7 @@ end
 
 function RaidInfo.capture(state, snapshot, context)
     local raid = app.Raids.target(state)
-    if not raid or state.prefs.paused or E.value(snapshot, "unsafe") ~= false then return end
+    if not raid or app.State.isPaused(state) or E.value(snapshot, "unsafe") ~= false then return end
     local inside, kind = read(IsInInstance)
     local partyMap
     if inside == true and (kind == "raid" or kind == "party") then

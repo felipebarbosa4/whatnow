@@ -13,7 +13,7 @@ Bank.events = {
 
 local function stockGoal(state)
     local prefs, craft = state.prefs, state.craft
-    if prefs.goal == "professions" and not prefs.paused and not prefs.professionFocus and craft and not craft.gear then
+    if prefs.goal == "professions" and not app.State.isPaused(state) and not prefs.professionFocus and craft and not craft.gear then
         local receipt = state.progress[craft.key]
         if not (receipt and receipt.client) then return craft end
     end

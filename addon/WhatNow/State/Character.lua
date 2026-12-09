@@ -3,6 +3,25 @@ local State = {}
 app.State = State
 local E = app.Evidence
 local DOMAINS_SCHEMA = 1
+local loginHold
+
+function State.beginSession(state)
+    loginHold = state and state.prefs.resume == false and state or nil
+end
+
+function State.isPaused(state)
+    return state ~= nil and (state.prefs.paused or loginHold == state)
+end
+
+function State.setResume(state, enabled)
+    state.prefs.resume = enabled
+    if enabled and loginHold == state then loginHold = nil end
+end
+
+function State.togglePause(state)
+    state.prefs.paused = not State.isPaused(state)
+    if loginHold == state then loginHold = nil end
+end
 
 local function count(value)
     return value == nil or E.integer(value)

@@ -133,7 +133,7 @@ function Auction.capture(snapshot, state, context, refresh)
     local market = context.auction
     if not market then return end
     local goal = state.prefs.goal
-    market.active = E.value(snapshot, "unsafe") == false and not state.prefs.paused
+    market.active = E.value(snapshot, "unsafe") == false and not app.State.isPaused(state)
         and (goal == "gold" or goal == "professions") and C_Timer and type(C_Timer.After) == "function"
     if not market.active then
         market.listing, market.quote = nil, nil

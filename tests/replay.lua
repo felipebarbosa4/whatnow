@@ -29,6 +29,11 @@ function widget:RegisterEvent(event) self.events[event] = true end
 function widget:UnregisterEvent(event) self.events[event] = nil end
 function widget:CreateTexture() return frame("Texture", nil, self) end
 function widget:CreateFontString() return frame("FontString", nil, self) end
+function widget:SetSize(width, height) self.width, self.height = width, height end
+function widget:SetPoint(anchor, ...)
+    self.points = self.points or {}
+    self.points[anchor] = {...}
+end
 function widget:Hide()
     if not self.shown then return end
     self.shown = false
@@ -316,6 +321,138 @@ do
         originalTimer, getPosition, getCounts, getSpeed
     quests, WhatNowCharacter = originalQuests, originalSave
     print("PASS moving local cue updates bearing without replanning and rechecks arrival, safety and ownership")
+end
+
+do
+    local prior = WhatNowCharacter
+    WhatNowCharacter = nil
+    local event = boot()
+    SlashCmdList.WHATNOW("pause")
+    SlashCmdList.WHATNOW("resume on")
+    assert(hud() == "Paused" and WhatNowCharacter.prefs.paused,
+        "Choosing login resume must preserve a manual pause")
+    SlashCmdList.WHATNOW("pause")
+    SlashCmdList.WHATNOW("resume off")
+    assert(hud() ~= "Paused" and WhatNowCharacter.prefs.resume == false and not WhatNowCharacter.prefs.paused)
+    event("PLAYER_LEAVING_WORLD")
+    event = boot()
+    assert(hud() == "Paused" and not WhatNowCharacter.prefs.paused)
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() ~= "Paused" and WhatNowCharacter.prefs.resume == false)
+    SlashCmdList.WHATNOW("pause")
+    event("PLAYER_LEAVING_WORLD")
+    event = boot()
+    SlashCmdList.WHATNOW("resume on")
+    assert(hud() == "Paused" and WhatNowCharacter.prefs.paused and WhatNowCharacter.prefs.resume)
+    event("PLAYER_LEAVING_WORLD")
+    WhatNowCharacter = prior
+    print("PASS login hold and manual pause remain independent across commands and reload")
+end
+
+do
+    local priorSave, priorWidth, specialFrames = WhatNowCharacter, UIParent.GetWidth, UISpecialFrames
+    WhatNowCharacter, UISpecialFrames = nil, {}
+    UIParent.GetWidth = function() return 320 end
+    local event = boot()
+    local saved = WhatNowCharacter
+    assert(not namedFrame("WhatNowSettings") and not detailsShown())
+    SlashCmdList.WHATNOW("settings")
+    local panel = assert(namedFrame("WhatNowSettings"))
+    local details = assert(namedFrame("WhatNowDetails"))
+    assert(panel:IsShown() and details:IsShown() and UISpecialFrames[1] == "WhatNowDetails")
+    local function visibleInSettings(object)
+        local current = object
+        while current and current ~= panel do
+            if not current:IsShown() then return false end
+            current = current.parent
+        end
+        return current == panel and panel:IsShown()
+    end
+    local function control(command, value)
+        for _, object in ipairs(frames) do
+            if object.command == command and object.value == value and visibleInSettings(object) then return object end
+        end
+    end
+    local function choose(command, value)
+        local option = assert(control(command, value))
+        assert(option.enabled)
+        option.scripts.OnClick(option)
+    end
+    local function tab(label)
+        for _, object in ipairs(frames) do
+            if object.parent == panel and object.text == label then
+                assert(object.enabled)
+                object.scripts.OnClick(object)
+                return
+            end
+        end
+        error("Missing tab " .. label)
+    end
+    local gear = assert(control("goal", "gear"))
+    assert(gear.width >= 74 and gear.points.TOPLEFT[1] + gear.width <= 244)
+    choose("goal", "gear")
+    assert(saved.prefs.goal == "gear" and control("goal", "gear").enabled == false)
+    choose("goal", "auto")
+    assert(saved.prefs.goal == nil and (hud() == "Turn in quest" or hud() == "Go to destination"))
+    tab("Spending")
+    local flight = assert(control("flightbudget"))
+    local function typeAmount(value)
+        flight:SetText(value)
+        flight.scripts.OnTextChanged(flight, true)
+    end
+    assert(flight:GetText() == "Auto" and not flight.focused)
+    flight:SetFocus()
+    flight.scripts.OnTabPressed(flight)
+    assert(control("materialbudget").focused)
+    control("materialbudget"):ClearFocus()
+    flight:ClearFocus()
+    local ledger = assert(saved.flight)
+    ledger.spent, ledger.totalSpent = 4, 4
+    typeAmount("120")
+    event("PLAYER_MONEY")
+    assert(flight:GetText() == "120" and saved.prefs.flightBudget == nil)
+    typeAmount("2.5")
+    flight.scripts.OnEnterPressed(flight)
+    assert(saved.prefs.flightBudget == nil and ledger.spent == 4)
+    typeAmount("120")
+    flight.scripts.OnEnterPressed(flight)
+    assert(saved.prefs.flightBudget == 120 and ledger.allowance == 120 and ledger.spent == 4)
+    ledger.allowance = 103
+    flight.scripts.OnEnterPressed(flight)
+    assert(ledger.allowance == 103 and ledger.spent == 4, "An unchanged field must not replace the active allowance")
+    typeAmount("25")
+    flight:SetFocus()
+    details:Hide()
+    assert(not panel:IsShown() and not flight.focused)
+    SlashCmdList.WHATNOW("settings")
+    assert(panel:IsShown() and flight:GetText() == "120" and saved.prefs.flightBudget == 120)
+    tab("Travel")
+    SlashCmdList.WHATNOW("pause")
+    choose("resume", "off")
+    choose("resume", "on")
+    assert(hud() == "Paused" and saved.prefs.paused)
+    choose("owner", "other")
+    assert(saved.prefs.owner == "other" and hud() == "Paused")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Other guide active")
+    choose("owner", "auto")
+    tab("Commands")
+    local diagnostic = false
+    for _, object in ipairs(frames) do
+        if object.text == "Diagnostics" and visibleInSettings(object) then
+            object.scripts.OnClick(object)
+            diagnostic = true
+            break
+        end
+    end
+    assert(diagnostic and diagnosticReport(), "The requested command should open the redacted report")
+    event("PLAYER_LEAVING_WORLD")
+    event = boot()
+    assert(not namedFrame("WhatNowSettings") and not detailsShown())
+    assert(WhatNowCharacter.prefs.flightBudget == 120 and WhatNowCharacter.flight.spent == 4)
+    event("PLAYER_LEAVING_WORLD")
+    WhatNowCharacter, UIParent.GetWidth, UISpecialFrames = priorSave, priorWidth, specialFrames
+    print("PASS deliberate Settings controls, durable choices, budget drafts, small layout and diagnostic access")
 end
 
 do

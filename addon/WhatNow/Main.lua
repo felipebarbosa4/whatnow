@@ -132,7 +132,7 @@ local function dispatch(command, arg, extra)
         view.diagnose("WhatNow diagnostic\n" .. (report:gsub(" | ", "\n")))
     elseif state then
         if command == "pause" then
-            state.prefs.paused = not state.prefs.paused
+            app.State.togglePause(state)
         elseif command == "later" and step and not step.finish then
             state.later[step.key] = true
             if state.pinned == step.key then state.pinned = nil end
@@ -170,8 +170,7 @@ local function dispatch(command, arg, extra)
         elseif command == "scale" and app.Evidence.finite(tonumber(arg)) then
             state.prefs.scale = math.max(0.8, math.min(tonumber(arg), 1.6))
         elseif command == "resume" and (arg == "on" or arg == "off") then
-            state.prefs.resume = arg == "on"
-            state.prefs.paused = arg == "off"
+            app.State.setResume(state, arg == "on")
         elseif command == "position" then
             state.prefs.x, state.prefs.y = arg, extra
         elseif command == "bind" then
@@ -411,7 +410,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             state, writable = app.State.open(WhatNowCharacter)
             if writable then
                 WhatNowCharacter = state
-                if state.prefs.resume == false then state.prefs.paused = true end
+                app.State.beginSession(state)
             end
         end
         view = app.Guidance.create(dispatch, state and state.prefs or {})
