@@ -89,7 +89,7 @@ end
 function Bank.capture(snapshot, state, context, refresh)
     local craft = stockGoal(state)
     local recipes = context.materialRecipes
-    local recipe = craft and recipes and recipes[craft.id] and app.Professions.recipes[craft.id]
+    local recipe = craft and recipes and recipes[craft.id] and app.Professions.stockRecipe(craft)
     local amount = recipe and snapshot.carried and snapshot.carried[recipe.output]
     if not E.integer(amount) or amount >= craft.target then return end
     local frame = visibleFrame()

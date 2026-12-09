@@ -192,15 +192,16 @@ local function dispatch(command, arg, extra)
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
         elseif command == "craft" then
-            local spell, quantity = arg:match("^(%d+)%s+(%d+)$")
-            spell, quantity = tonumber(spell), tonumber(quantity)
-            if spell and within(quantity, 1, 10) and app.Professions.recipes[spell] then
+            local input, quantity = arg:match("^(.-)%s+(%d+)$")
+            local recipe = app.Professions.recipeForRequest(input)
+            quantity = tonumber(quantity)
+            if recipe and within(quantity, 1, 10) then
                 context.craftRequest = true
                 refresh()
                 context.craftRequest = nil
             end
-            if not app.Professions.request(state, snapshot, spell, quantity) then
-                line("Use a supported recipe ID, an amount of 1–10 and readable carried stock.")
+            if not recipe or not app.Professions.request(state, snapshot, recipe.id, quantity) then
+                line("Use a supported English recipe name or ID, an amount of 1–10 and readable carried stock.")
             end
         elseif command == "keep" then
             local item, quantity = arg:match("^(%d+)%s+(%d+)$")

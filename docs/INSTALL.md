@@ -1,9 +1,10 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.41.zip` for WoW: Forever 1.60.1 build 71346,
-interface 16001. The candidate has packaged Lua replay and rendered browser
-preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
-[#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
+Download the candidate ZIP for WoW: Forever 1.60.1 build 71346,
+interface 16001. The release notes identify the exact archive and test scope.
+[Download](https://github.com/felipebarbosa4/whatnow/releases) ·
+[Build coverage](validation/FOREVER_71346.md) ·
+[Live-client acceptance](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 1. Close Forever and find its own `_forever_/Interface/AddOns` directory.
 2. If `AddOns/WhatNow` exists, move a backup of that folder outside `AddOns`.
@@ -19,6 +20,11 @@ and restore its backup. The candidate keeps the earlier character envelope and
 preserves completed work, preferences and confirmed flight expenses across
 compatible package changes. A previously quoted fare is rechecked after load.
 Leave the SavedVariables in place.
+
+A stock goal can show **Check craft goal** if its recipe is unavailable
+in the installed data pack. Open details to review it. The request is
+retained for a compatible pack, and you can select a new recipe or use
+`/whatnow craft clear` to cancel the request.
 
 ## Controls
 
@@ -127,12 +133,24 @@ conversation on an English client and follows the game's writ counter after
 acceptance. The character can resume the accepted quest after a reload.
 
 With a supported craft goal, open your own recipe book once to verify the
-recipe. Open the Linen Cloth buy view in the Auction House to compare prices
+recipe. The open character bank can suggest a manual transfer if a matching
+stack and space in a general bag are confirmed. Open the Linen Cloth
+buy view in the Auction House to compare prices
 with gathering for a cloth shortage. For purchase guidance, set a material
 cap and open checkout for the exact amount. Buy and collect the cloth yourself.
 Open the recipe book again for current crafting guidance. Gold focus keeps
 the current cash quest or farming cue as listings change. Open details to see
 the current listing estimate and any readable vendor value.
+
+Use the recipe's English name or its spell ID when choosing a stock goal.
+The exact recipe must be learned by your character. Cooking Smoked Desert
+Dumplings requires a confirmed Iron Oven.
+
+| Stock request | Profession |
+| --- | --- |
+| `/whatnow craft Major Healing Potion 2` | First Aid |
+| `/whatnow craft Greater Fire Protection Potion 2` | Alchemy |
+| `/whatnow craft Smoked Desert Dumplings 2` | Cooking |
 
 Use `/whatnow craft 18560 amount` for Mooncloth. Open your own Tailoring
 window. Each suggested craft requires a confirmed moonwell, a ready recipe
@@ -146,7 +164,8 @@ in Felwood or Legashi Stronghold in Azshara. Gold focus can suggest the
 same farms from level 55 when they apply to your current map.
 `/whatnow farm start` measures Felcloth inside the matching named area.
 Details keep the change in your purse separate from cloth you still hold.
-Leaving the area or changing game mode interrupts the measurement.
+Leaving the area, changing game mode or opening a character or account
+bank interrupts the measurement.
 
 Record at least two solo visits of one minute or more at each site to compare
 them in Gold focus. Details show the last seven days of matching sample ranges
@@ -175,10 +194,10 @@ available to spend still comes from the current purse.
 | `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or compare an item in your bags. Use an item ID for a single readable variant, or shift-click its link. A two-handed comparison shows the effect of replacing both current hands. |
 | `/whatnow seek 17713\|clear` | Track the Blackstone Ring from Maraudon or clear the pending request. |
-| `/whatnow profession tailoring\|firstaid\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
+| `/whatnow profession tailoring\|firstaid\|alchemy\|cooking\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
 | `/whatnow trainingbudget copper\|auto` | Set a per-step training cap. Open the relevant trainer for a current quoted cost. `auto` returns to price review. |
 | `/whatnow materialbudget copper\|auto` | Set a per-purchase material cap in copper. `auto` uses review-only guidance. |
-| `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or mark an item type to keep. The covered recipe IDs are 3275, 3276, 2963, 3755 and 18560. |
+| `/whatnow craft name-or-ID amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs by English recipe name or spell ID, or protect a quantity of an item type. |
 | `/whatnow farm start\|stop` | Measure net cloth and purse change. The covered Felcloth areas use the current named subzone. Details show observed wallet movements and a separate vendor estimate when available. Death, leaving the area or taking a flight interrupts the sample. |
 
 ## Build and verify
@@ -187,7 +206,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.37.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.49.zip
 python3 tests/run_addon.py
 ```
 

@@ -568,9 +568,27 @@ preserving earlier samples. The measurement path uses the bank view
 and opening event only, without reading stored items.
 [Build-pinned banker interaction types](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PlayerInteractionManagerConstantsDocumentation.lua)
 
+Pack `forever-71346.32` adds Major Healing Potion (First Aid),
+Greater Fire Protection Potion (Alchemy), and Smoked Desert Dumplings
+(Cooking). The recipe tables identify one output per craft and the
+exact input quantities. The dumplings require an Iron Oven. The
+current character's own recipe view supplies the learned, schematic,
+station and craftable checks. The current trainer step and profession
+slots support the optional Alchemy and Cooking comparisons. Current
+trainer costs and actual changes in carried output remain distinct
+evidence.
+[Recipe reagents](https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346) · [Created items](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346) · [Profession assignment](https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346) · [Iron Oven requirement](https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346) · [Blizzard's profession slots](https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever)
+
+A new stock request stores the recipe spell and the exact output item.
+Display-name changes keep the same request. Changed materials require
+a fresh matching schematic. When the recipe or the saved output is
+unavailable, the cue indicates a goal check and details give the
+recovery options. The stored request, completion history and spent
+fare survive rollback and re-upgrade.
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.48`, game interface 16001, data pack `forever-71346.31`.
+Package `0.1.0-alpha.49`, game interface 16001, data pack `forever-71346.32`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -608,6 +626,8 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-G02, WN-G05, WN-S01, REC-14 | A ready own recipe can be reviewed with a current profession and protected stock. The selected batch and an intermediate batch have separate vendor quotes for only the used quantities. Missing price data stays unknown. Quotes remain in optional details and never become spendable cash or combine with a purchase price. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-Q06, WN-S01, WN-S03, REC-11 | The exact open character bank supplies an unlocked stack for a direct or intermediate recipe shortage. Scope, locks, room, reserve, reload and actual bag counts are checked independently. The bank creates no reservation or completion, and rolling cooldown readiness still requires its own observation. |
 | Packaged Lua 5.1 replay | WN-G03, WN-G04, WN-G07 | A native-shaped bank opening or currently visible bank prevents stock transfers from becoming measured farm yield. Earlier samples and later clean measurements keep their original carried-stock results. |
+| Packaged Lua 5.1 replay | WN-A01–A05, WN-G05, WN-S01 | The three consumable goals use exact learned profession and material checks. An unavailable station, wrong profession window and unaffordable training remain separate. Confirmed output changes advance the requested target. An unrelated craft leaves the measured Linen Cloth vendor estimate available. |
+| Packaged Lua 5.1 replay | WN-S03, WN-S05, WN-T06 | A saved stock goal retains recipe and output identity, history and travel spending across withdrawal, renamed data, changed requirements, rollback and re-upgrade. A valid current schematic gates reservations and the matched output gates completion. |
 | Packaged Lua 5.1 replay | WN-G05, WN-T06 | Two individually eligible purchases use one reservation ledger. The combined amount protects the cash floor and unpaid fare. Confirmed payments keep their expense history, and current affordability uses the observed purse. |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
 | Packaged Lua 5.1 replay | WN-A11, WN-Q07 | Blackstone Ring goal keeps pending after a verified encounter without the item. Wrong instance, encounter and difficulty, reload and a carried or equipped acquisition receipt stay independent. |

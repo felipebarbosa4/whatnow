@@ -78,12 +78,13 @@ C_QuestLog = {
     GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
 }
 
-local function boot(addonPath)
+local function boot(addonPath, editPack)
     addonPath = addonPath or root
     frames, app = {}, {}
     for path in io.lines(addonPath .. "/WhatNow.toc") do
         if path:match("%.lua$") then
             assert(loadfile(addonPath .. "/" .. path))("WhatNow", app)
+            if editPack and path == "Data/Pack.lua" then editPack(app.Pack) end
         end
     end
     local listener = frames[1]
@@ -4484,6 +4485,203 @@ do
 end
 
 do
+    local savedTrade, savedItem, savedFocus = C_TradeSkillUI, C_Item, Enum.RecipeRequirementType
+    local savedProfessions, savedProfessionInfo, savedLocale = GetProfessions, GetProfessionInfo, GetLocale
+    local savedTrainer, savedType, savedCash = C_Trainer, Enum.TrainerType, cash
+    local savedStep, savedServices = GetTrainerServiceStepIndex, GetNumTrainerServices
+    local savedService, savedServiceLine, savedCost = GetTrainerServiceInfo, GetTrainerServiceSkillLine, GetTrainerServiceCost
+    local healing, protection, food = 1244436, 17574, 24801
+    local native = {
+        [healing] = { output = 13446, inputs = { [3713] = 3, [8925] = 1, [13464] = 1 } },
+        [protection] = { output = 13457, inputs = { [7068] = 1, [8925] = 1, [13463] = 1 } },
+        [food] = { output = 20452, inputs = { [3713] = 1, [20424] = 1 } },
+    }
+    local bags = { [13446] = 1, [3713] = 8, [8925] = 7, [13464] = 4, [7068] = 7, [13463] = 5, [20424] = 5 }
+    local profession, learned, station = 171, true, false
+    C_Item = {
+        GetItemCount = function(id, bank, uses, reagent, shared)
+            assert(bank == false and uses == false and reagent == false and shared == false)
+            return bags[id] or 0
+        end,
+        GetItemInfo = function(id) return "Synthetic " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, 5 end,
+    }
+    Enum.RecipeRequirementType = { SpellFocus = 4 }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = profession } end,
+        IsRecipeInSkillLine = function(id) return native[id] ~= nil end,
+        GetRecipeInfo = function() return { learned = learned, disabled = false, craftable = true } end,
+        GetRecipeSchematic = function(id)
+            local formula = native[id]
+            local reagents = {}
+            for item, count in pairs(formula.inputs) do
+                reagents[#reagents + 1] = { required = true, quantityRequired = count,
+                    reagents = { { itemID = item } } }
+            end
+            return { outputItemID = formula.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = reagents }
+        end,
+        GetRecipeRequirements = function(id)
+            if id == food then return { { type = Enum.RecipeRequirementType.SpellFocus, met = station } } end
+        end,
+    }
+    local cookSlot, trainerLine = nil, "Alchemy"
+    local skills = {
+        [41] = { "Mining", 150, 225, 186 }, [42] = { "Engineering", 260, 300, 202 },
+        [43] = { "First Aid", 285, 300, 129 }, [44] = { "Cooking", 280, 300, 185 },
+    }
+    GetProfessions = function() return 41, 42, 43, nil, cookSlot end
+    GetProfessionInfo = function(index)
+        local entry = skills[index]
+        if entry then return entry[1], nil, entry[2], entry[3], nil, nil, entry[4] end
+    end
+    GetLocale = function() return "enUS" end
+    Enum.TrainerType = { Pet = 9 }
+    C_Trainer = { GetTrainerType = function() return 7 end }
+    GetTrainerServiceStepIndex, GetNumTrainerServices = function() return 1 end, function() return 1 end
+    GetTrainerServiceInfo = function() return "Synthetic rank offer", "available" end
+    GetTrainerServiceSkillLine = function() return trainerLine end
+    GetTrainerServiceCost = function() return 25, trainerLine == "Alchemy" end
+    cash = 200
+
+    local current
+    local function watchPlan()
+        local planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            current = planner(...)
+            return current
+        end
+    end
+
+    quests, WhatNowCharacter = {}, nil
+    event = boot()
+    watchPlan()
+    event("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("keep 3713 2")
+    SlashCmdList.WHATNOW("craft Major Healing Potion 2")
+    local healGoal = WhatNowCharacter.craft
+    assert(healGoal.id == healing and healGoal.output == 13446 and healGoal.target == 3)
+    assert(hud() == "Check materials", "The current Alchemy book cannot verify the First Aid recipe")
+    profession, learned = 129, false
+    event("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() == "Check materials" and next(current.reservations) == nil)
+    learned = true
+    event("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Craft items" and not detailsShown())
+    assert(current.reservations["bag:3713"] == 6 and current.reservations["bag:8925"] == 2
+        and current.reservations["bag:13464"] == 2 and not current.reservations.cash)
+    event("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+    assert(not WhatNowCharacter.progress[healGoal.key])
+    bags[13446] = 3
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[healGoal.key].client)
+    print("PASS exact learned Forever First Aid potion, English recipe selection, protected quantity and carried receipt")
+
+    SlashCmdList.WHATNOW("profession alchemy")
+    SlashCmdList.WHATNOW("trainingbudget 25")
+    event("TRAINER_SHOW")
+    assert(hud() == "Keep professions" and not current.reservations.cash and WhatNowCharacter.craft == healGoal)
+    trainerLine = "Cooking"
+    SlashCmdList.WHATNOW("profession cooking")
+    assert(hud() == "Learn Cooking" and current.reservations.cash == 25 and not detailsShown())
+    SlashCmdList.WHATNOW("reserve 180")
+    assert(hud() == "Check trainer" and not current.reservations.cash)
+    cookSlot, profession = 44, 185
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == "Review professions" and not current.reservations.cash)
+    SlashCmdList.WHATNOW("craft 24801 1")
+    assert(hud() == "Check requirements" and current.current.destination == "Iron Oven")
+    assert(not current.reservations["bag:20424"])
+    station = secret
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check requirements")
+    station = true
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Craft items" and current.reservations["bag:20424"] == 1 and current.reservations["bag:3713"] == 1)
+    event("TRADE_SKILL_CLOSE")
+    assert(hud() == "Check materials" and next(current.reservations) == nil)
+    print("PASS Alchemy retention, independent Cooking training and the live Iron Oven gate")
+
+    profession = 171
+    event("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("craft Greater Fire Protection Potion 2")
+    local fireGoal = WhatNowCharacter.craft
+    assert(fireGoal.id == protection and fireGoal.output == 13457 and hud() == "Craft items")
+    assert(current.reservations["bag:7068"] == 2 and current.reservations["bag:13463"] == 2
+        and current.reservations["bag:8925"] == 2 and not current.reservations.cash)
+    WhatNowCharacter.flight = { intent = fireGoal.key, allowance = 50, spent = 10, totalSpent = 26 }
+    WhatNowCharacter.progress["quest:900047:6"] = { client = true }
+    local packRevision = app.Pack.revision
+    event = boot(nil, function(pack)
+        pack.predecessor, pack.revision = packRevision, "forever-71346.933"
+        pack.professionChoices.alchemy = nil
+        for index, recipe in ipairs(pack.recipes) do
+            if recipe.id == protection then table.remove(pack.recipes, index) break end
+        end
+    end)
+    watchPlan()
+    event("PLAYER_MONEY")
+    assert(hud() == "Check craft goal" and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailsShown() and current.current.reason:find("unavailable in the current data pack", 1, true))
+    assert(WhatNowCharacter.craft.key == fireGoal.key and not WhatNowCharacter.progress[fireGoal.key])
+    assert(next(current.reservations) == nil and WhatNowCharacter.flight.intent == fireGoal.key
+        and WhatNowCharacter.flight.spent == 10 and WhatNowCharacter.flight.totalSpent == 26)
+    assert(WhatNowCharacter.progress["quest:900047:6"].client)
+    print("PASS a retired recipe leaves the original goal and travel history available for rollback")
+
+    bags[900191] = 10
+    event = boot(nil, function(pack)
+        for _, recipe in ipairs(pack.recipes) do
+            if recipe.id == protection then recipe.output = 900191 end
+        end
+    end)
+    watchPlan()
+    event("TRADE_SKILL_SHOW")
+    assert(hud() == "Check craft goal" and next(current.reservations) == nil and not WhatNowCharacter.progress[fireGoal.key])
+    event = boot(nil, function(pack)
+        pack.predecessor, pack.revision = packRevision, "forever-71346.934"
+        for _, recipe in ipairs(pack.recipes) do
+            if recipe.id == protection then
+                recipe.name = "Synthetic Fire Potion"
+                recipe.inputs["8925"] = 2
+            end
+        end
+    end)
+    watchPlan()
+    event("TRADE_SKILL_SHOW")
+    assert(hud() == "Check materials" and not current.reservations["bag:8925"])
+    native[protection].inputs[8925] = 2
+    event("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Craft items" and current.current.title == "Synthetic Fire Potion"
+        and current.reservations["bag:8925"] == 4 and WhatNowCharacter.craft.key == fireGoal.key)
+    native[protection].inputs[8925] = 1
+    event = boot()
+    watchPlan()
+    event("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft items" and current.reservations["bag:8925"] == 2 and not WhatNowCharacter.progress[fireGoal.key])
+    assert(WhatNowCharacter.craft.output == 13457 and WhatNowCharacter.flight.totalSpent == 26)
+    print("PASS source changes recheck the live inputs and a different output cannot finish a saved stock goal")
+
+    local clock, oldTime = 400, GetTime
+    GetTime = function() return clock end
+    SlashCmdList.WHATNOW("farm start")
+    clock, bags[2589] = 460, 2
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("farm stop")
+    assert(WhatNowCharacter.samples[1].unsoldVendorValue == 10 and not WhatNowCharacter.progress[fireGoal.key])
+    GetTime = oldTime
+    print("PASS an unrelated consumable goal does not protect the measured Linen Cloth")
+
+    cash, C_TradeSkillUI, C_Item = savedCash, savedTrade, savedItem
+    Enum.RecipeRequirementType, Enum.TrainerType, C_Trainer = savedFocus, savedType, savedTrainer
+    GetProfessions, GetProfessionInfo, GetLocale = savedProfessions, savedProfessionInfo, savedLocale
+    GetTrainerServiceStepIndex, GetNumTrainerServices = savedStep, savedServices
+    GetTrainerServiceInfo, GetTrainerServiceSkillLine, GetTrainerServiceCost = savedService, savedServiceLine, savedCost
+end
+
+do
     local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
     local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType
     local originalMap, originalInfo, originalSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText
@@ -5816,7 +6014,7 @@ if arg[2] then
         observedAt = 1796600000, level = 60, cashIn = 10, cashOut = 0}}
     upgraded.gearLoot = { item = 17713, key = "loot:1", encounterSeen = true }
     upgraded.vendorGearItem = 900501
-    upgraded.craft = { id = 2402, target = 1, key = "stock:100", gear = true }
+    upgraded.craft = { id = 2402, output = 2584, target = 1, key = "stock:100", gear = true }
     upgraded.currentHandIn = { key = "quest:900004:4", id = 900004, build = 71346, mode = 999 }
     upgraded.accepted[900004] = { key = upgraded.currentHandIn.key }
     upgraded.accepted[900005] = { key = "quest:900005:5", weeklyWindow = 1796700000,
@@ -5840,7 +6038,7 @@ if arg[2] then
     assert(restored.felclothSamples[1].level == 60 and restored.felclothSamples[1].observedAt == 1796600000)
     assert(restored.gearLoot.item == 17713 and restored.gearLoot.encounterSeen)
     assert(restored.vendorGearItem == 900501)
-    assert(restored.craft.id == 2402 and restored.craft.gear)
+    assert(restored.craft.id == 2402 and restored.craft.output == 2584 and restored.craft.target == 1 and restored.craft.gear)
     assert(restored.currentHandIn.key == "quest:900004:4" and restored.currentHandIn.mode == 999)
     assert(restored.accepted[900005].calendar.boundary == 1796700000)
     local _, pendingOnRollback = app.Finish.candidate(restored, {}, nil)
@@ -5864,4 +6062,21 @@ if arg[2] then
     assert(pendingOnUpgrade == WhatNowCharacter.finish.second
         and not WhatNowCharacter.progress[WhatNowCharacter.finish.anchor])
     print("PASS upgrade and rollback with both packaged runtimes")
+
+    local savedCount = C_Item.GetItemCount
+    C_Item.GetItemCount = function() return 0 end
+    local save = WhatNowCharacter
+    save.prefs.paused, save.prefs.professionFocus = nil, nil
+    save.prefs.goal, save.finish, save.flight.pending = "professions", nil, nil
+    SlashCmdList.WHATNOW("craft Greater Fire Protection Potion 3")
+    local key = WhatNowCharacter.craft.key
+    assert(WhatNowCharacter.craft.output == 13457 and WhatNowCharacter.craft.target == 3)
+    boot(arg[2])
+    assert(WhatNowCharacter.craft.key == key and WhatNowCharacter.craft.output == 13457)
+    assert(WhatNowCharacter.flight.totalSpent == 32 and not WhatNowCharacter.progress[key])
+    boot()
+    assert(WhatNowCharacter.craft.key == key and WhatNowCharacter.craft.target == 3)
+    assert(WhatNowCharacter.flight.totalSpent == 32 and not WhatNowCharacter.progress[key] and hud() == "Check materials")
+    C_Item.GetItemCount = savedCount
+    print("PASS the exact predecessor preserves a newly requested recipe and the earlier flight ledger")
 end

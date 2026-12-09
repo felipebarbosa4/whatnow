@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.31",
-  "predecessor": "forever-71346.30",
+  "revision": "forever-71346.32",
+  "predecessor": "forever-71346.31",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -319,12 +319,36 @@
       "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
       "itemSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346"},
     {"id": 18560, "name": "Mooncloth", "output": 14342, "inputs": {"14256": 2},
-      "rollingCooldown": true, "station": "Moonwell", "source": "https://zephras.com/forever/enUS/spell/18560/"}
+      "rollingCooldown": true, "station": "Moonwell", "source": "https://zephras.com/forever/enUS/spell/18560/"},
+    {"id": 1244436, "name": "Major Healing Potion", "output": 13446, "profession": 129,
+      "inputs": {"3713": 3, "8925": 1, "13464": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
+    {"id": 17574, "name": "Greater Fire Protection Potion", "output": 13457, "profession": 171,
+      "inputs": {"7068": 1, "8925": 1, "13463": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
+    {"id": 24801, "name": "Smoked Desert Dumplings", "output": 20452, "profession": 185,
+      "station": "Iron Oven", "inputs": {"3713": 1, "20424": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
+      "stationSource": "https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346",
+      "focusSource": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346"}
   ],
   "professionChoices": {
     "tailoring": {"name": "Tailoring", "primary": true, "recipe": 3755,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
     "firstaid": {"name": "First Aid", "primary": false, "rosterSlot": 3, "recipe": 3275,
+      "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
+    "alchemy": {"name": "Alchemy", "primary": true, "recipe": 17574,
+      "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
+    "cooking": {"name": "Cooking", "primary": false, "rosterSlot": 5, "recipe": 24801,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"}
   },
   "weaponProficiencies": {
@@ -391,7 +415,8 @@
     "elapsed time from confirmed local taxi observations and recent flight estimates for the same directed connection",
     "confirmed cross-map Hearthstone travel measurements and a scoped comparison with current offered flights",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
-    "First Aid and tailoring material goals, profession choices and current English trainer steps",
+    "First Aid, tailoring, Alchemy and Cooking material goals, profession choices and current English trainer steps",
+    "learned Major Healing Potion, Greater Fire Protection Potion and Smoked Desert Dumplings stock goals with current bag and station checks",
     "Mooncloth stock with native moonwell requirements and a rolling recipe cooldown",
     "Woolen Cape acquisition for a confirmed empty back slot from a current learned tailoring recipe and accessible materials",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
@@ -502,14 +527,38 @@
     {
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 reagent item IDs and quantities for Woolen Cape recipe 2402",
+      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17574, 24801 and 1244436",
       "reuse": "Recipe identity and input facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 created item 2584 and quantity for Woolen Cape recipe 2402",
+      "scope": "Forever 71346 created item IDs and quantities for spells 2402, 17574, 24801 and 1244436",
       "reuse": "Recipe output facts only. Source tables are not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 exact profession skill-line assignments for spells 17574, 24801 and 1244436",
+      "reuse": "Skill-line and spell identities only. Source tables are not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 English spell names for the exact three consumable recipes",
+      "reuse": "Short identifying names only. Source tables are not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 spell focus 2257 for recipe 24801",
+      "reuse": "Recipe and spell focus identifiers only. Source tables are not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Iron Oven name for spell focus 2257",
+      "reuse": "Focus identification only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",

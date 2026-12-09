@@ -2,15 +2,40 @@ local _, app = ...
 local Professions = {}
 app.Professions = Professions
 local E = app.Evidence
-local recipes, producers = {}, {}
+local recipes, recipeNames, producers = {}, {}, {}
 for _, recipe in ipairs(app.Pack.recipes) do
     recipes[recipe.id], producers[recipe.output] = recipe, recipe
+    recipeNames[recipe.name:lower()] = recipe
 end
 Professions.recipes = recipes
 Professions.choices = app.Pack.professionChoices
+local choiceNames = {}
+for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name end
+table.sort(choiceNames)
 
 function Professions.resource(id)
     return "bag:" .. id
+end
+
+function Professions.recipeForRequest(value)
+    if not value then return end
+    local id = value:match("^%d+$") and tonumber(value)
+    return recipes[id] or recipeNames[value:lower()]
+end
+
+function Professions.stockRecipe(wanted)
+    local recipe = wanted and recipes[wanted.id]
+    if recipe and (not wanted.output or wanted.output == recipe.output) then return recipe end
+end
+
+function Professions.usesMaterial(recipe, item)
+    local itemKey = tostring(item)
+    if recipe.inputs[itemKey] then return true end
+    for input in pairs(recipe.inputs) do
+        local producer = producers[tonumber(input)]
+        if producer and producer.inputs[itemKey] then return true end
+    end
+    return false
 end
 
 function Professions.request(state, snapshot, id, quantity)
@@ -21,7 +46,8 @@ function Professions.request(state, snapshot, id, quantity)
     local offer = snapshot.craftEquipment
     local gear = quantity == 1 and present == 0 and offer and offer.recipe == recipe and not offer.owned
     state.serial = state.serial + 1
-    state.craft = { id = id, target = present + quantity, key = "stock:" .. state.serial, gear = gear or nil }
+    state.craft = { id = id, output = recipe.output, target = present + quantity,
+        key = "stock:" .. state.serial, gear = gear or nil }
     state.prefs.goal = gear and "gear" or "professions"
     state.prefs.professionFocus = nil
     return true
@@ -111,7 +137,7 @@ local function assessment(state, snapshot)
         evidence = "Current profession slots and trainer availability",
     }
     if not choice then
-        step.reason = step.reason .. "\nUse /whatnow profession tailoring or /whatnow profession firstaid to compare a choice."
+        step.reason = step.reason .. "\nUse /whatnow profession followed by " .. table.concat(choiceNames, ", ") .. "."
         return step
     end
     local skill = skillForChoice(choice, slots, snapshot.englishProfessionNames)
@@ -134,6 +160,9 @@ local function assessment(state, snapshot)
     else
         step.reason = step.reason .. "\nKeep " .. choice.name .. " and review " .. recipe.name .. " in your own recipe book."
         local observed = snapshot.recipes and snapshot.recipes[recipe.id]
+        if observed then
+            step.reason = step.reason .. " Use /whatnow craft " .. recipe.name .. " 1 to set a stock goal."
+        end
         if observed and observed.ready then
             local costs, deficits = Professions.stockCosts(state, snapshot, recipe, 1)
             if costs and #deficits == 0 then
@@ -207,9 +236,18 @@ function Professions.candidate(state, snapshot)
     local wanted = state.craft
     if state.prefs.goal == "professions" and state.prefs.professionFocus then return assessment(state, snapshot) end
     if not wanted and state.prefs.goal ~= "professions" then return end
-    local recipe = wanted and recipes[wanted.id]
-    if not recipe then return assessment(state, snapshot) end
+    if not wanted then return assessment(state, snapshot) end
     if state.progress[wanted.key] and state.progress[wanted.key].client then return end
+    local recipe = Professions.stockRecipe(wanted)
+    if not recipe then
+        return {
+            key = wanted.key, goal = wanted.gear and "gear" or "professions",
+            label = "Check craft goal", priority = 0, fallback = true,
+            reason = "The saved recipe or its output is unavailable in the current data pack."
+                .. " Keep it for a compatible pack, choose another recipe with /whatnow craft, or use /whatnow craft clear.",
+        }
+    end
+    if not wanted.output then wanted.output = recipe.output end
     local amount = snapshot.carried and snapshot.carried[recipe.output]
     if (E.integer(amount) and amount >= wanted.target) or (wanted.gear and snapshot.equippedCraftEquipment == recipe.output) then
         app.State.record(state, wanted.key, "client")
@@ -263,7 +301,7 @@ function Professions.candidate(state, snapshot)
     if #deficit == 0 then
         if recipe.station and (not observed or observed.requirements ~= true) then
             goal.label, goal.destination = "Check requirements", recipe.station
-            goal.reason = "The current recipe needs a " .. recipe.station:lower()
+            goal.reason = "The current recipe requires access to " .. recipe.station
                 .. ". Inspect the required location in your own recipe window."
         elseif observed and observed.ready then
             goal.label, goal.costs = wanted.gear and "Craft equipment" or "Craft items", costs

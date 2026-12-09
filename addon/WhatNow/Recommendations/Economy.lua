@@ -43,8 +43,8 @@ end
 
 local function unreservedStock(state, quantity, item)
     local craft = state.craft
-    local recipe = craft and app.Professions.recipes[craft.id]
-    if craft and not state.progress[craft.key] and (item == linen.item or (recipe and recipe.inputs[tostring(item)])) then
+    local recipe = app.Professions.stockRecipe(craft)
+    if recipe and not state.progress[craft.key] and app.Professions.usesMaterial(recipe, item) then
         return 0
     end
     local protected = (state.prefs.materialReserve or {})[item] or 0

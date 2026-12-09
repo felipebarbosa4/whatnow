@@ -270,7 +270,7 @@ local function craftEquipment(state, snapshot)
     local ownedVendor = snapshot.ownedVendorGear
     if ownedVendor and ownedVendor.item.slot == item.slot then return end
     local active = state.craft and state.progress[state.craft.key]
-    if state.craft and not (active and active.client) then return end
+    if app.Professions.stockRecipe(state.craft) and not (active and active.client) then return end
     local _, missing = app.Professions.stockCosts(state, snapshot, recipe, 1)
     local ready = offer.ready and offer.bagSpace == true and missing and #missing == 0
     local reason = item.title .. " fits an empty slot. " .. gains .. ". Your learned recipe makes one."
@@ -360,7 +360,7 @@ function Gear.candidates(state, snapshot, candidates)
         local reservedSlot = craft and craft.owned and craft.item.slot
         local wanted = state.craft
         if wanted and wanted.gear and not state.later[wanted.key] and not (state.progress[wanted.key] or {}).client then
-            local recipe = app.Professions.recipes[wanted.id]
+            local recipe = app.Professions.stockRecipe(wanted)
             reservedSlot = recipe and recipe.equipmentSlot or reservedSlot
         end
         local equipment = (snapshot.vendorEquipment or snapshot.ownedVendorGear)

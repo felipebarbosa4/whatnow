@@ -193,6 +193,7 @@ local function recipeCooldown(api, id)
 end
 
 local function checkedSchematic(api, recipe, profession)
+    if recipe.profession and recipe.profession ~= profession then return end
     if read(api.IsRecipeInSkillLine, recipe.id, profession) ~= true then return end
     local info = read(api.GetRecipeInfo, recipe.id)
     local disabled = field(info, "disabled", "boolean")
@@ -488,7 +489,7 @@ function Character.hasGeneralBagSpace()
 end
 
 local function captureCraftEquipment(snapshot, wanted)
-    local selected = wanted and wanted.gear and app.Professions.recipes[wanted.id]
+    local selected = wanted and wanted.gear and app.Professions.stockRecipe(wanted)
     for _, recipe in ipairs(app.Pack.recipes) do
         local slotKey = singleSlots[recipe.equipmentSlot]
         local live = snapshot.recipes and snapshot.recipes[recipe.id]
