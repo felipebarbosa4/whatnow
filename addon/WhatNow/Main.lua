@@ -33,6 +33,9 @@ local function dispatch(command, arg, extra)
             .. " | hearth=" .. (app.Evidence.value(snapshot, "hearth") and "readable" or "unknown")
             .. (recall and " | Astral Recall=" .. (recall.ready == true and "ready"
                 or recall.ready == false and "unavailable" or "unknown") or "")
+            .. (snapshot.facts.tradeStanding and " | trade standing="
+                .. (app.Evidence.value(snapshot, "tradeStanding") and "readable" or "unknown")
+                .. " | favor=" .. (app.Evidence.value(snapshot, "tradeFavor") and "readable" or "unknown") or "")
             .. " | taxi=" .. (snapshot.taxi and "open flight map" or "unknown")
             .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown"))
@@ -53,7 +56,7 @@ local function dispatch(command, arg, extra)
         elseif command == "undo" then
             app.State.undo(state)
         elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons" or arg == "unlocks"
-            or arg == "professions" or arg == "gear" or arg == "gold") then
+            or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold") then
             state.prefs.goal = arg ~= "auto" and arg or nil
         elseif command == "group" and arg == "ready" and step and step.quest
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
@@ -222,6 +225,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
             "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
             "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
+            "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
             "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
             "MERCHANT_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "ITEM_DATA_LOAD_RESULT",
         }
@@ -250,7 +254,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.questDetail = false
             app.State.accept(state, id)
             local entry = app.Quests.chainByID[id]
-            if entry and not entry.chain.rewardItem then app.State.record(state, "offer:" .. id, "client") end
+            if entry and not entry.chain.rewardItem and not entry.chain.reputation then
+                app.State.record(state, "offer:" .. id, "client")
+            end
         elseif id and event == "QUEST_REMOVED" then
             app.State.removeQuest(state, id)
             if context.groupQuest == id then context.groupQuest = nil end
@@ -282,6 +288,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if not id or not config or config == id then context.groupQuest = nil end
         elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" or event == "UPDATE_SHAPESHIFT_FORM" then
             if not snapshot or app.Evidence.value(snapshot, "class") ~= app.Pack.astralRecall.class then return end
+        elseif event == "CURRENCY_DISPLAY_UPDATE" and id and id ~= app.Pack.tradeCurrency then
+            return
         elseif event == "TRADE_SKILL_SHOW" then
             context.trade = true
         elseif event == "TRADE_SKILL_CLOSE" then

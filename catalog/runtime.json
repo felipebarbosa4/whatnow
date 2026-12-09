@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.8",
-  "predecessor": "forever-71346.7",
+  "revision": "forever-71346.9",
+  "predecessor": "forever-71346.8",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -10,6 +10,7 @@
     "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"
   ],
   "hearthstoneItem": 6948,
+  "tradeCurrency": 3402,
   "astralRecall": {
     "spell": 556,
     "class": "SHAMAN",
@@ -26,6 +27,34 @@
         {"quests": [{"id": 93269}]}
       ],
       "source": "https://www.method.gg/wow-forever/get-a-free-18-slot-bag-and-running-speed-trinket-in-wow-forever-hyjal-quest-chain"
+    },
+    {
+      "id": "trade-alliance",
+      "title": "Azeroth Commerce Authority",
+      "reputation": 2586,
+      "zone": "Redridge Mountains",
+      "minimumLevel": 10,
+      "factions": ["Alliance"],
+      "source": "https://db.icy-veins.com/wow-forever/quests/98247",
+      "stages": [
+        {"quests": [{"id": 98247, "startItem": 280179, "startName": "Shipping Label", "handIn": "Three Corners, Redridge"}]},
+        {"quests": [{"id": 100360, "pickup": "Three Corners, Redridge", "handIn": "Three Corners, Redridge", "activity": "crates", "objectiveCount": 3}]},
+        {"quests": [{"id": 100362, "pickup": "Three Corners, Redridge", "handIn": "Three Corners, Redridge", "activity": "writs", "objectiveCount": 3}]}
+      ]
+    },
+    {
+      "id": "trade-horde",
+      "title": "Durotar Supply and Logistics",
+      "reputation": 2587,
+      "zone": "The Barrens",
+      "minimumLevel": 10,
+      "factions": ["Horde"],
+      "source": "https://db.icy-veins.com/wow-forever/quests/98248",
+      "followUp": "Special Deliveries",
+      "stages": [
+        {"quests": [{"id": 98248, "startItem": 280180, "startName": "Shipping Label", "handIn": "Crossroads Trade Camp"}]},
+        {"quests": [{"id": 100361, "pickup": "Crossroads Trade Camp", "handIn": "Crossroads Trade Camp", "activity": "crates", "objectiveCount": 3}]}
+      ]
     },
     {
       "id": "onyxia-alliance",
@@ -134,7 +163,8 @@
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals", "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "quest cash and local purse measurements",
-    "four faction-scoped linen sources and measured fallback options"
+    "four faction-scoped linen sources and measured fallback options",
+    "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
   ],
   "sources": [
     {
@@ -218,8 +248,56 @@
     {
       "url": "https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026",
       "reviewed": "2026-12-08",
-      "scope": "Forever live Pix Xizzix weekly removal and December 8 writ recurrence override",
+      "scope": "Forever live Pix Xizzix weekly removal, December 8 one-time trade quests, writ recurrence and retroactive progress policy",
       "reuse": "Factual paraphrases only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/98247",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Shipping Label Alliance quest 98247, starter item 280179 and hand-in at Three Corners; build 71346 chain links to quests 100360 and 100362 reviewed separately",
+      "reuse": "Quest/item identifiers and gameplay facts only. No dialogue, guide prose or map imagery redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/98248",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Shipping Label Horde quest 98248, starter item 280180 and hand-in near the Crossroads; build 71346 chain link to quest 100361 reviewed separately",
+      "reuse": "Quest/item identifiers and gameplay facts only. No dialogue, guide prose or map imagery redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/100360",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Alliance You're Hired! identity, level, requirement and objective type",
+      "reuse": "Quest identifier and objective facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/100361",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Horde You're Hired! identity, level, requirement and objective type",
+      "reuse": "Quest identifier and objective facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/100362",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Alliance Special Deliveries identity, prerequisite, objective and return camp",
+      "reuse": "Quest identifier and objective facts only."
+    },
+    {
+      "url": "https://efficient.games/wowf/reputations/id2586",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Azeroth Commerce Authority faction identity 2586",
+      "reuse": "Faction identifier only."
+    },
+    {
+      "url": "https://efficient.games/wowf/reputations/id2587",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Durotar Supply and Logistics faction identity 2587",
+      "reuse": "Faction identifier only."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/currency/3402/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Merchant's Favor currency identity 3402",
+      "reuse": "Currency identifier only."
     },
     {
       "url": "https://wow-forever.gg/db/spells/3275-linen-bandage/",

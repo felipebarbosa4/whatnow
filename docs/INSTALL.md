@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.9.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.10.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -28,7 +28,7 @@ The player makes every gameplay decision and performs every gameplay input.
 
 | Command | Purpose |
 | --- | --- |
-| `/whatnow goal auto\|quests\|unlocks\|dungeons\|professions\|gear\|gold` | Choose an optional focus. Select `unlocks` to prioritize Onyxia preparation. |
+| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` prioritizes Onyxia preparation. `reputation` focuses on the trade introduction. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
 | `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. Roster, active-loadout and intended-role changes clear the confirmation. |
 | `/whatnow role auto\|tank\|healer\|damage` | Set the role you intend to bring. Auto leaves the role open. |
@@ -46,7 +46,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.9.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.10.zip
 python3 tests/run_addon.py
 ```
 
