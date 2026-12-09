@@ -316,6 +316,16 @@ local function candidate(quest, occurrence, snapshot, state)
     return step
 end
 
+function Quests.decorateCollection(step, snapshot)
+    if not step or step.phase ~= "objectives" or step.conflict or step.item or step.attunement
+        or step.goal == "gear" or not step.quest or byID[step.quest] or step.tradeFollowUp then return end
+    local item = app.Forever.collectionItem(snapshot, step.quest)
+    if not item then return end
+    step.item, step.itemName = item.id, item.name
+    if step.label == "Do quest objectives" then step.label = "Collect quest items" end
+    step.reason = step.reason .. "\nQuest progress  " .. item.name .. "  " .. item.count .. "/" .. item.required
+end
+
 local function roomReason(slots)
     if slots == 0 then return "Your quest log is full. Review it before accepting more work." end
     return "A free quest log slot could not be confirmed."

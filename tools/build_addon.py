@@ -304,6 +304,17 @@ def compile_pack(interface):
                 raise ValueError(f"Invalid or duplicate weekly dungeon target for quest {quest_id}.")
             weekly_items.add(item)
             weekly_dungeons.add(target["dungeon"])
+    collection_ids = set()
+    for profile in pack["questCollections"]:
+        quest_id, items = profile["id"], profile["items"]
+        if (type(quest_id) is not int or quest_id < 1 or quest_id in seen or quest_id in collection_ids
+                or profile["source"] not in urls or not isinstance(items, list) or not 1 <= len(items) <= 32
+                or any(not isinstance(item, dict) or set(item) != {"id", "name", "quantity"}
+                       or not isinstance(item["name"], str) or not item["name"].strip() for item in items)
+                or len({item["name"] for item in items}) != len(items)
+                or not valid_quest_items([{"id": item["id"], "quantity": item["quantity"]} for item in items])):
+            raise ValueError(f"Invalid ordinary collection profile for quest {quest_id}.")
+        collection_ids.add(quest_id)
     entrance_items, covered_entrances, key_tracks = set(), set(), set(chain_ids)
     for entrance in weekly["entrances"]:
         item, dungeons = entrance["item"], entrance["dungeons"]

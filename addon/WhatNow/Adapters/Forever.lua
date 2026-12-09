@@ -2,6 +2,10 @@ local _, app = ...
 local Forever = {}
 app.Forever = Forever
 local E = app.Evidence
+local collectionProfiles = {}
+for _, profile in ipairs(app.Pack.questCollections or {}) do
+    collectionProfiles[profile.id] = profile.items
+end
 
 local function plain(value)
     if type(value) ~= "nil" and not (issecretvalue and issecretvalue(value)) then return value end
@@ -456,6 +460,64 @@ local function questFlagClear(fn, ...)
     return ok and not (issecretvalue and issecretvalue(result)) and (result == nil or result == false)
 end
 
+local function itemObjectiveLabel(text)
+    if not text then return end
+    local label, have, need = text:match("^(.-):%s*(%d+)/(%d+)%s*$")
+    if label then return label, tonumber(have), tonumber(need) end
+    have, need, label = text:match("^(%d+)/(%d+)%s+(.+)$")
+    if label then return label, tonumber(have), tonumber(need) end
+    return text
+end
+
+function Forever.collectionItem(snapshot, id)
+    local items = collectionProfiles[id]
+    if not items then return end
+    local quest
+    for _, entry in ipairs(snapshot.quests) do
+        if entry.id == id then
+            if quest then return end
+            quest = entry
+        end
+    end
+    if not quest or not quest.ordinaryFrequency or quest.task ~= false or quest.failed ~= false
+        or quest.ready ~= false or quest.complete ~= false then return end
+
+    local rows = read(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
+    if type(rows) ~= "table" or #rows < #items or #rows > 32 then return end
+    local locale = read(GetLocale)
+    local english = locale == "enUS" or locale == "enGB"
+    local names = {}
+    for _, item in ipairs(items) do
+        local label = read(C_Item and C_Item.GetItemNameByID, item.id) or (english and item.name)
+        if type(label) ~= "string" or not label:match("%S") or names[label] then return end
+        names[label] = item
+    end
+
+    local seen, matched, missing = {}, 0, nil
+    for index = 1, #rows do
+        local row = plain(rows[index])
+        local kind = field(row, "type", "string")
+        if not kind then return end
+        if kind == "item" then
+            local label, textCount, textRequired = itemObjectiveLabel(field(row, "text", "string"))
+            if not label then return end
+            local item = names[label]
+            if item then
+                local count = field(row, "numFulfilled", "number")
+                local required = field(row, "numRequired", "number")
+                if seen[item.id] or required ~= item.quantity or not E.integer(count) or count > required
+                    or field(row, "finished", "boolean") ~= (count == required)
+                    or (textCount and (count ~= textCount or required ~= textRequired)) then return end
+                seen[item.id], matched = true, matched + 1
+                if not missing and count < required then
+                    missing = { id = item.id, name = label, count = count, required = required }
+                end
+            end
+        end
+    end
+    if matched == #items then return missing end
+end
+
 local function weeklyObjectives(api, id, targets)
     local rows = read(api.GetQuestObjectives, id)
     if type(rows) ~= "table" or #rows ~= #targets then return end
@@ -468,9 +530,7 @@ local function weeklyObjectives(api, id, targets)
     local completion = {}
     for index = 1, #rows do
         local row = plain(rows[index])
-        local text = field(row, "text", "string")
-        local itemName = text and (text:match("^(.-):%s*%d+/%d+%s*$")
-            or text:match("^%d+/%d+%s+(.+)$") or text)
+        local itemName = itemObjectiveLabel(field(row, "text", "string"))
         local item = itemName and names[itemName]
         local count = field(row, "numFulfilled", "number")
         if not item or completion[item] ~= nil or field(row, "type", "string") ~= "item"

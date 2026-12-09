@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.44",
-  "predecessor": "forever-71346.43",
+  "revision": "forever-71346.45",
+  "predecessor": "forever-71346.44",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -176,6 +176,37 @@
       "fromPoint": {"x": 0.606, "y": 0.589, "assignment": 46730},
       "toMap": 1411, "toStop": "Durotar zeppelin tower", "toPathNode": 6747,
       "source": "https://foreverwowmap.com/transport/"}
+  ],
+  "questCollections": [
+    {
+      "id": 38, "source": "https://db.icy-veins.com/wow-forever/quests/38",
+      "items": [
+        {"id": 729, "name": "Stringy Vulture Meat", "quantity": 3},
+        {"id": 730, "name": "Murloc Eye", "quantity": 3},
+        {"id": 731, "name": "Goretusk Snout", "quantity": 3},
+        {"id": 732, "name": "Okra", "quantity": 3}
+      ]
+    },
+    {
+      "id": 153, "source": "https://db.icy-veins.com/wow-forever/quests/153",
+      "items": [{"id": 829, "name": "Red Leather Bandana", "quantity": 15}]
+    },
+    {
+      "id": 844, "source": "https://db.icy-veins.com/wow-forever/quests/844",
+      "items": [{"id": 5087, "name": "Plainstrider Beak", "quantity": 7}]
+    },
+    {
+      "id": 869, "source": "https://db.icy-veins.com/wow-forever/quests/869",
+      "items": [{"id": 5062, "name": "Raptor Head", "quantity": 12}]
+    },
+    {
+      "id": 5901, "source": "https://db.icy-veins.com/wow-forever/quests/5901",
+      "items": [{"id": 15043, "name": "Plagueland Termites", "quantity": 100}]
+    },
+    {
+      "id": 5903, "source": "https://db.icy-veins.com/wow-forever/quests/5903",
+      "items": [{"id": 15043, "name": "Plagueland Termites", "quantity": 100}]
+    }
   ],
   "questChains": [
     {
@@ -618,6 +649,7 @@
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
     "fixed and choice equipment rewards from current supported solo quests",
+    "exact remaining collection items in six reviewed accepted quests with current matching journal objectives",
     "worn piece thresholds for the verified build 71346 Dungeon Set 1 and 2 records across the nine classes",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
@@ -632,6 +664,42 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/38",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Westfall Stew quest 38 and the four linked collection items",
+      "reuse": "Quest and linked item identities, names and quantities only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/153",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Red Leather Bandanas quest 153 and its linked collection item",
+      "reuse": "Quest and linked item identities, name and quantity only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/844",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Plainstrider Menace quest 844 and its linked collection item",
+      "reuse": "Quest and linked item identities, name and quantity only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/869",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Raptor Thieves quest 869 and its linked collection item",
+      "reuse": "Quest and linked item identities, name and quantity only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5901",
+      "reviewed": "2026-12-09",
+      "scope": "Forever A Plague Upon Thee at the Bulwark and its linked termite collection item",
+      "reuse": "Quest and linked item identities, name and quantity only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5903",
+      "reviewed": "2026-12-09",
+      "scope": "Forever A Plague Upon Thee at Chillwind Camp and its linked termite collection item",
+      "reuse": "Quest and linked item identities, name and quantity only."
+    },
     {
       "url": "https://wowfwiki.com/wiki/Ekkal",
       "reviewed": "2026-12-09",

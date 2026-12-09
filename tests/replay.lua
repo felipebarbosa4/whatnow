@@ -860,6 +860,126 @@ end
 
 do
     local oldSave, oldQuests, oldLog = WhatNowCharacter, quests, C_QuestLog
+    local oldItem, oldEnum, oldTooltip, oldLocale = C_Item, Enum, GameTooltip, GetLocale
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local stew = { id = 38, title = "Westfall Stew", map = 90001, ready = false }
+    local names = {
+        [729] = "Stringy Vulture Meat", [730] = "Murloc Eye", [731] = "Goretusk Snout", [732] = "Okra",
+        [829] = "Red Leather Bandana", [5087] = "Plainstrider Beak",
+        [5062] = "Raptor Head", [15043] = "Plagueland Termites",
+    }
+    local function objective(item, count, required, order)
+        local progress = count .. "/" .. required
+        local label = names[item]
+        if order == "prefix" then label = progress .. " " .. label
+        elseif order ~= "name" then label = label .. ": " .. progress end
+        return { type = "item", text = label, numFulfilled = count, numRequired = required,
+            finished = count == required }
+    end
+    local rows = { objective(731, 1, 3), objective(729, 3, 3),
+        objective(732, 0, 3, "prefix"), objective(730, 3, 3, "name") }
+    local locale, cached = "enUS", true
+    quests, WhatNowCharacter = {stew}, nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
+    GetLocale = function() return locale end
+    C_Item = {
+        GetItemNameByID = function(id) if cached then return names[id] end end,
+        GetItemIconByID = function(id) if names[id] then return 60000 + id end end,
+    }
+    C_QuestLog = setmetatable({}, { __index = oldLog })
+    C_QuestLog.GetInfo = function(index)
+        local info = oldLog.GetInfo(index)
+        info.frequency = Enum.QuestFrequency.Default
+        return info
+    end
+    C_QuestLog.GetQuestObjectives = function(id) if id == stew.id then return rows end end
+    local tooltip = frame("Tooltip")
+    function tooltip:SetOwner(owner) self.owner = owner end
+    function tooltip:GetOwner() return self.owner end
+    function tooltip:ClearLines() self.item = nil end
+    function tooltip:NumLines() return self.item and 1 or 0 end
+    function tooltip:SetItemByID(item) self.item = item end
+    function tooltip:AddLine() end
+    GameTooltip = tooltip
+
+    local update = boot()
+    local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(icon.target.item == 731 and icon.art.texture == 60731,
+        "The active Westfall Stew objective should identify the unfinished Goretusk Snout")
+    assert(hud() == "Collect quest items" and not detailsShown())
+    icon.scripts.OnEnter(icon)
+    assert(tooltip.item == 731 and not detailsShown())
+    rows[1] = objective(731, 3, 3)
+    update("QUEST_ITEM_UPDATE")
+    assert(icon.target.item == 732 and tooltip.item == 732 and icon.art.texture == 60732)
+
+    rows[3].text = "1/3 Okra"
+    update("QUEST_LOG_UPDATE")
+    assert(not icon.target.item and not tooltip.item)
+    rows[3] = objective(732, 0, 3)
+    rows[5] = objective(732, 0, 3)
+    update("QUEST_LOG_UPDATE")
+    assert(not icon.target.item and not tooltip.item)
+    rows[5], rows[3].type = nil, "monster"
+    update("QUEST_LOG_UPDATE")
+    assert(not icon.target.item and not tooltip.item)
+    rows[3] = objective(732, 0, 2)
+    update("BAG_UPDATE_DELAYED")
+    assert(not icon.target.item and not tooltip.item)
+    rows[3] = objective(732, 0, 3)
+    cached = false
+    update("ITEM_DATA_LOAD_RESULT")
+    assert(icon.target.item == 732 and tooltip.item == 732)
+    locale = "frFR"
+    update("QUEST_LOG_UPDATE")
+    assert(not icon.target.item and not tooltip.item)
+    locale, cached = "enUS", true
+    update = boot()
+    icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    local key = assert(WhatNowCharacter.accepted[stew.id].key)
+    assert(icon.target.item == 732 and not WhatNowCharacter.progress[key])
+    rows[3] = objective(732, 3, 3)
+    update("QUEST_LOG_UPDATE")
+    assert(not icon.target.item and not WhatNowCharacter.progress[key])
+    stew.ready = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and icon.target.turnIn and not icon.target.item)
+    assert(not WhatNowCharacter.progress[key])
+    quests = {}
+    update("QUEST_TURNED_IN", stew.id)
+    assert(WhatNowCharacter.progress[key].client and not icon:IsShown())
+
+    local singleProfiles = {
+        {153, "Red Leather Bandanas", 829, 15},
+        {844, "Plainstrider Menace", 5087, 7},
+        {869, "Raptor Thieves", 5062, 12},
+        {5901, "A Plague Upon Thee", 15043, 100},
+        {5903, "A Plague Upon Thee", 15043, 100},
+    }
+    for _, profile in ipairs(singleProfiles) do
+        stew.id, stew.title, stew.ready = profile[1], profile[2], false
+        quests, WhatNowCharacter = {stew}, nil
+        rows = { objective(profile[3], 0, profile[4]) }
+        if profile[3] == 15043 then
+            rows[2] = { type = "item", text = "Empty Termite Jar: 1/1",
+                numFulfilled = 1, numRequired = 1, finished = true }
+        end
+        update = boot()
+        icon = assert(namedFrame("WhatNowObjectiveIcon"))
+        assert(icon.target.item == profile[3] and icon.art.texture == 60000 + profile[3])
+    end
+    stew.id = 900159
+    update("QUEST_LOG_UPDATE")
+    assert(not icon.target.item, "An unreviewed quest must not inherit an item from similar objective text")
+
+    WhatNowCharacter, quests, C_QuestLog = oldSave, oldQuests, oldLog
+    C_Item, Enum, GameTooltip, GetLocale = oldItem, oldEnum, oldTooltip, oldLocale
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS current quest collection icons and tooltips follow confirmed missing items through reload and hand-in")
+end
+
+do
+    local oldSave, oldQuests, oldLog = WhatNowCharacter, quests, C_QuestLog
     local oldItem, oldRep, oldEnum, oldConstants = C_Item, C_Reputation, Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldMap, oldPosition, oldFaction, oldLevel = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, UnitFactionGroup, UnitLevel

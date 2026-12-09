@@ -394,6 +394,7 @@ refresh = function()
         end
     end
     local current = plan.current
+    app.Quests.decorateCollection(current, snapshot)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
