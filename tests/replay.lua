@@ -2710,6 +2710,157 @@ do
     assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.flight.totalSpent == 12)
     print("PASS crossing fallback with ready return, time limit, wrong arrival, resume and separate quest receipt")
 
+    do
+        local taxiAPI, mapID, nodeCost = C_TaxiMap, GetTaxiMapID, TaxiNodeCost
+        local taxiCall, hookAPI, oldCash = TakeTaxiNode, hooksecurefunc, cash
+        local mapAt, worldAt, pointAt = C_Map.GetMapInfoAtPosition, C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos
+        local startMap, departure, arrival = 90021, 1437, 1445
+        local terminalID, offerID, fare = 7, 7, 32
+        local landingMap, undiscovered, special, direct, selected = nil, false, false, false, nil
+        local displayedPort = "Synthetic Menethil flight master"
+        local function taxiPosition()
+            return { GetXY = function() return 0.55, 0.5 end }
+        end
+        GetTaxiMapID = function() return 90023 end
+        TaxiNodeCost = function(slot)
+            if slot == 3 then return fare end
+            if slot == 4 then return 60 end
+        end
+        TakeTaxiNode = function(slot) selected(slot) end
+        hooksecurefunc = function(name, callback)
+            assert(name == "TakeTaxiNode")
+            selected = callback
+        end
+        C_Map.GetMapInfoAtPosition = function(_, x)
+            if direct and x == 0.6 then return { mapID = arrival, mapType = Enum.UIMapType.Zone } end
+            if landingMap then return { mapID = landingMap, mapType = Enum.UIMapType.Zone } end
+        end
+        C_Map.GetWorldPosFromMapPos = function(_, point) return 1, point end
+        C_Map.GetMapPosFromWorldPos = function(_, point, target) return target, point end
+        C_TaxiMap = {
+            GetAllTaxiNodes = function()
+                local nodes = {
+                    { nodeID = 700001, name = "Synthetic origin", state = 0 },
+                    { nodeID = offerID, name = displayedPort, state = 1, slotIndex = 3,
+                        position = taxiPosition(), useSpecialIcon = special, isMapLayerTransition = false },
+                }
+                if direct then
+                    nodes[3] = { nodeID = 700003, name = "Synthetic direct flight", state = 1, slotIndex = 4,
+                        position = { GetXY = function() return 0.6, 0.5 end },
+                        useSpecialIcon = false, isMapLayerTransition = false }
+                end
+                return nodes
+            end,
+            GetTaxiNodesForMap = function(requested)
+                if requested == departure then
+                    return {{ nodeID = terminalID, name = displayedPort, faction = Enum.FlightPathFaction[side],
+                        position = taxiPosition(), isUndiscovered = undiscovered }}
+                end
+            end,
+        }
+        x, cash, hearthReady = 0.4, 1000, false
+        key = prepare(startMap, arrival, "Alliance")
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Take flight" and destination() == displayedPort and not detailsShown())
+        assert(WhatNowCharacter.flight.allowance == 100 and WhatNowCharacter.flight.reservation.id == terminalID)
+        assert(WhatNowCharacter.flight.reservation.point.map == departure)
+        SlashCmdList.WHATNOW("")
+        assert(detailsHave("Menethil Harbor") and detailsHave("Theramore docks")
+            and detailsHave("Boarding availability, wait and travel time are unknown"))
+        SlashCmdList.WHATNOW("")
+        direct = true
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.id == 700003)
+        direct = false
+        local function withhold()
+            event("TAXI_NODE_STATUS_CHANGED")
+            assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        end
+        offerID, landingMap = 700002, departure
+        withhold()
+        offerID, landingMap = terminalID, 1413
+        withhold()
+        landingMap, undiscovered = nil, true
+        withhold()
+        undiscovered, special = false, true
+        withhold()
+        special, fare = false, secret
+        withhold()
+        fare = 101
+        withhold()
+        fare, cash = 32, 20
+        withhold()
+        cash, side = 1000, "Horde"
+        withhold()
+        side = "Alliance"
+        SlashCmdList.WHATNOW("session 20")
+        withhold()
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Take flight")
+        event("TAXIMAP_CLOSED")
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        print("PASS crossing flights require a current exact faction terminal, landing frame, fare and an uncapped journey")
+
+        local function depart()
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight")
+            TakeTaxiNode(3)
+            event("TAXIMAP_CLOSED")
+            cash, onTaxi = cash - fare, true
+            event("PLAYER_CONTROL_LOST")
+            assert(hud() == "In transit" and not WhatNowCharacter.progress[key])
+        end
+        depart()
+        map, onTaxi = 90009, false
+        event("PLAYER_CONTROL_GAINED")
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.pending and not WhatNowCharacter.progress[key])
+        assert(WhatNowCharacter.flight.lastArrival == "different or unreadable destination" and WhatNowCharacter.flight.spent == 32)
+        map, fare = startMap, 30
+        event("ZONE_CHANGED_NEW_AREA")
+        depart()
+        map, x, onTaxi = departure, 0.55, false
+        event("PLAYER_CONTROL_GAINED")
+        assert(hud() == "Check boat" and destination() == "Menethil Harbor")
+        assert(WhatNowCharacter.flight.lastArrival == "expected destination"
+            and WhatNowCharacter.flight.intent == key and WhatNowCharacter.flight.spent == 62)
+        event = boot()
+        assert(hud() == "Check boat" and WhatNowCharacter.flight.allowance == 100
+            and WhatNowCharacter.flight.spent == 62 and not WhatNowCharacter.progress[key])
+        map, x = arrival, 0.25
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Go to destination" and not WhatNowCharacter.progress[key])
+        x, quests[1].ready = 0.4, true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+        quests = {}
+        event("QUEST_TURNED_IN", 900107, 0, 0)
+        assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.flight.totalSpent == 62)
+        print("PASS observed feeder payments and both arrivals preserve one goal and wait for the separate reward")
+
+        fare, cash, x = 30, 1000, 0.4
+        for _, route in ipairs({
+            {1413, 1434, "Alliance", 80}, {1413, 1434, "Horde", 80}, {1434, 1413, "Alliance", 19},
+            {1434, 1413, "Horde", 18}, {1445, 1437, "Alliance", 32},
+        }) do
+            local faction, node
+            departure, arrival, faction, node = unpack(route)
+            terminalID, offerID = node, node
+            displayedPort = "Synthetic connecting flight master"
+            prepare(startMap, arrival, faction)
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.id == node)
+        end
+        departure, arrival, terminalID, offerID = 1434, 1413, 18, 19
+        prepare(startMap, arrival, "Horde")
+        event("TAXIMAP_OPENED")
+        withhold()
+        print("PASS supported ferry terminal IDs cover both factions with distinct Booty Bay flight nodes")
+
+        C_TaxiMap, GetTaxiMapID, TaxiNodeCost = taxiAPI, mapID, nodeCost
+        TakeTaxiNode, hooksecurefunc, cash = taxiCall, hookAPI, oldCash
+        C_Map.GetMapInfoAtPosition, C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos = mapAt, worldAt, pointAt
+    end
+
     local getTime = GetTime
     local clock, start, duration, reads = 100, 80, 35, 0
     local callbacks, created, cancelled = {}, 0, 0
@@ -2750,6 +2901,51 @@ do
             return queue(delay, callback)
         end,
     }
+    do
+        local groupCount = GetNumGroupMembers
+        local group = 0
+        GetNumGroupMembers = function() return group end
+        hearthReady = true
+        key = prepare(1411, 1420, "Horde")
+        SlashCmdList.WHATNOW("bind")
+        map = 90021
+        event("ZONE_CHANGED_NEW_AREA")
+        advance(0)
+        assert(hud() == "Check route" and created == 1 and not WhatNowCharacter.progress[key])
+        local earlierReads = reads
+        advance(15)
+        assert(hud() == "Use Hearthstone" and reads > earlierReads and not detailsShown())
+        SlashCmdList.WHATNOW("")
+        assert(detailsHave("Durotar zeppelin tower") and detailsHave("Tirisfal zeppelin tower"))
+        SlashCmdList.WHATNOW("")
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() == "Check route")
+        SlashCmdList.WHATNOW("hearth auto")
+        assert(hud() == "Use Hearthstone")
+        group = 2
+        event("GROUP_ROSTER_UPDATE")
+        advance(0)
+        assert(hud() == "Check route")
+        group = 0
+        SlashCmdList.WHATNOW("session 20")
+        assert(hud() == "Check route")
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Use Hearthstone")
+        SlashCmdList.WHATNOW("finish bind")
+        assert(hud() == "Check route", "The chosen finish reserves Hearthstone past the current goal")
+        SlashCmdList.WHATNOW("finish auto")
+        assert(hud() == "Use Hearthstone")
+        map = 1411
+        event("ZONE_CHANGED_NEW_AREA")
+        advance(0)
+        assert(hud() == "Check zeppelin" and not WhatNowCharacter.progress[key])
+        assert(WhatNowCharacter.flight.spent == 0)
+        print("PASS bind return to a crossing rechecks cooldown, respects solo and finish policy, and waits for observed arrival")
+
+        GetNumGroupMembers = groupCount
+        clock, start, duration, reads = 100, 80, 35, 0
+        callbacks, created, cancelled = {}, 0, 0
+    end
     hearthReady = true
     key = prepare(1434, 1434, "Alliance")
     SlashCmdList.WHATNOW("bind")

@@ -99,6 +99,24 @@ guidance after crossing. A quest receipt still governs reward progression.
 
 [Build-pinned UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [Build-pinned path records](https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346) · [Directed boarding places](https://foreverwowmap.com/transport/) · [Forever route cross-check](https://gryphonatlas.com/forever/map)
 
+The current plan can guide a first flight into a covered ferry departure
+from another map. A reachable normal offer must match the terminal node,
+faction, landing map and fare limits. The terminal's native zone listing
+can confirm the landing frame when the open map omits it. A conflicting
+frame prevents the connection. Supported terminal IDs include Ratchet
+`80` for both factions, Booty Bay `19` for Alliance and `18` for Horde,
+and Menethil Harbor `7` and Theramore `32` for Alliance.
+
+When a suitable direct route or offered feeder is unavailable, a solo
+player's observed ready return can reach a confirmed bind in a crossing
+departure zone. Save preferences, the selected finish and live readiness
+govern that return. Unknown approach or service time withholds a first
+leg under an explicit time cap. One flight ledger stays attached to the
+quest through the transfer. At the port the cue asks the player to check
+the crossing. Native position governs the next move and the actual reward
+receipt confirms the quest.
+[Build-pinned taxi node records](https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346) · [Build-pinned open and zone taxi observations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua)
+
 Auto can recommend the observed ready return for the current destination
 even when another quest is closer to that bind. An explicit save choice
 continues to reserve it. The return and flight branches require supported
@@ -496,7 +514,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.43`, game interface 16001, data pack `forever-71346.30`.
+Package `0.1.0-alpha.44`, game interface 16001, data pack `forever-71346.31`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -538,6 +556,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-T02–T03, WN-T11, WN-T15 | Six exact cross-map boat and zeppelin checks, faction and current scope, unknown timing, actual arrival, and no inferred boarding or reward |
+| Packaged Lua 5.1 replay | WN-T01, WN-T03, WN-T05–T09, WN-T11, WN-T15–T16 | Current normal flights into four ferry departures use exact terminal and faction matches, observed landing frames, current fare and the same goal allowance. A ready solo bind return can reach a covered crossing. Changed offers, a conflicting landing, group or return constraints and an explicit time cap recheck the choice. Port and quest arrival, the onward service check and the quest reward remain distinct. |
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |
 | Packaged Lua 5.1 replay | WN-T13 | Hearthstone and Astral Recall use current separate cooldown observations. A ready option grants no forecast for the other ability. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T11 | Confirmed selection, fare and arrival produce recent directed flight timings. Insufficient or stale observations, farther destinations and wrong landings preserve uncertainty or withhold the cue. |

@@ -121,6 +121,11 @@ def compile_pack(interface):
                        for field in ("fromStop", "toStop"))):
             raise ValueError("A boat or zeppelin direction needs scoped maps, distinct stop nodes and a source.")
         factions = ("Alliance", "Horde") if faction == "Neutral" else (faction,)
+        flight_nodes = transport.get("fromFlightNodes")
+        if "fromFlightNodes" in transport and (not isinstance(flight_nodes, dict) or not flight_nodes
+                or set(flight_nodes) - set(factions) or transport.get("flightNodeSource") not in urls
+                or any(type(node) is not int or node < 1 for node in flight_nodes.values())):
+            raise ValueError("A crossing flight connection needs sourced node identities in its faction scope.")
         scoped_directions = {(side, start, end) for side in factions}
         if scoped_directions & transport_directions:
             raise ValueError("More than one boat or zeppelin matches the same directed maps and faction.")
