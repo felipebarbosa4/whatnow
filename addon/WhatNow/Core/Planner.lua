@@ -277,20 +277,28 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
         or Evidence.value(snapshot, "groupSize") ~= 0 then return end
     local position = Evidence.value(snapshot, "position")
     if not position or (not current.questCheck and (not current.point or position.map == current.point.map)) then return end
-    local nearby = {}
+    local nearby, offers = {}, {}
     for _, step in ipairs(candidates) do
-        if step.key ~= current.key and step.soloQuest and not step.questCheck and not step.costs
-            and app.Routes.distance(position, step.point) then
-            nearby[#nearby + 1] = step
+        if step.key ~= current.key then
+            if step.soloQuest and not step.questCheck and not step.costs and app.Routes.distance(position, step.point) then
+                nearby[#nearby + 1] = step
+            elseif step.ordinaryPickup and (not step.point or app.Routes.distance(position, step.point)) then
+                offers[#offers + 1] = step
+            end
         end
     end
-    if #nearby == 0 then return end
-    local plan = Planner.plan(state, snapshot, nearby)
-    local step = plan.current
+    local plan = #nearby > 0 and Planner.plan(state, snapshot, nearby)
+    if not (plan and plan.current) and #offers > 0 then plan = Planner.plan(state, snapshot, offers) end
+    local step = plan and plan.current
     if not step then return end
     local reason = current.questCheck and (current.title .. " needs a check.\n" .. current.reason)
         or ("the route to " .. current.title .. " is unconfirmed.")
-    step.reason = step.reason .. "\n\nThis quest is available here while " .. reason
+    local alternative = "This quest is available here while "
+    if step.ordinaryPickup then
+        alternative = "Auto can check this local quest while "
+        step.travelLabel = "Find quest giver"
+    end
+    step.reason = step.reason .. "\n\n" .. alternative .. reason
     app.Routes.localGuidance(step, position)
     return plan
 end

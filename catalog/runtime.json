@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.49",
-  "predecessor": "forever-71346.48",
+  "revision": "forever-71346.50",
+  "predecessor": "forever-71346.49",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -655,7 +655,7 @@
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "native quest XP below level 60 and the accepted Super Sticky objective, road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
-    "nearby ordinary quest start markers for a confirmed empty log and current native offer guidance through acceptance",
+    "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
     "Azshara's Legashi introduction and horn exchanges, plus Ekkal's distinct first and repeatable Blackmaw pouch quests",

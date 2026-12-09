@@ -465,7 +465,7 @@ local function ordinaryPickups(candidates, snapshot, state)
             key = pickupKey(id), quest = id, goal = "quests", title = offer.title,
             label = label, destination = offer.giver or "Quest offer", priority = hasSpace and ordinaryPickupPriority or 0,
             phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
-            reason = reason, evidence = "Current native quest pane",
+            reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace,
         }
     end
     if not hasSpace or snapshot.questDialogue then return end
@@ -482,7 +482,7 @@ local function ordinaryPickups(candidates, snapshot, state)
         candidates[#candidates + 1] = {
             key = pickupKey(quest), quest = quest, goal = "quests", title = best.title,
             label = "Check quest giver", destination = best.name, point = best.point, localRange = Quests.pickupRange,
-            priority = ordinaryPickupPriority, phase = "verify", fallback = true,
+            priority = ordinaryPickupPriority, phase = "verify", fallback = true, ordinaryPickup = true,
             reason = "Follow the local map bearing to the quest start and check the offer with the quest giver.",
             evidence = "Current matching quest start marker",
         }
