@@ -9,7 +9,7 @@ local groupNotes = {
     escort = "Group escort",
 }
 
-local function questTooltip(entry)
+local function stepTooltip(entry)
     local lines = { entry.status }
     if entry.pickup then lines[#lines + 1] = "Pickup at " .. entry.pickup end
     if entry.starter then lines[#lines + 1] = "Starts with " .. entry.starter end
@@ -189,35 +189,37 @@ function Attunements.create()
                 label:Show()
                 height = height + 22
             end
-            for _, entry in ipairs(stage.quests) do
+            for _, entry in ipairs(stage.steps or stage.quests) do
                 rowCount = rowCount + 1
                 local row = rows[rowCount] or addRow()
+                local quest = entry.id
                 rows[rowCount] = row
                 row:SetPoint("TOPLEFT", 0, -height)
                 row:SetPoint("TOPRIGHT", -1, -height)
                 local rowHeight = entry.items and 84 or 39
                 row:SetHeight(rowHeight)
-                rowByQuest[entry.id] = row
-                if entry.id == activeQuest then
+                if quest then rowByQuest[quest] = row end
+                if quest and quest == activeQuest then
                     row.background:SetColorTexture(0.09, 0.18, 0.24, 0.9)
                 else
                     row.background:SetColorTexture(0.06, 0.10, 0.14, 0.6)
                 end
-                local title = entry.title or questTitle(entry.id)
-                row.title:SetText(title or ("Quest " .. entry.id))
+                local title = entry.title or (quest and questTitle(quest))
+                row.title:SetText(title or ("Quest " .. quest))
                 row.status:SetText(entry.status)
                 if entry.status == "Completed" then
                     row.status:SetTextColor(0.57, 0.85, 0.65)
                 else
                     row.status:SetTextColor(0.70, 0.81, 0.90)
                 end
-                Icon.render(row.icon, { quest = true, title = row.title:GetText(), description = questTooltip(entry),
+                Icon.render(row.icon, { quest = quest ~= nil, item = entry.item, itemName = entry.itemName,
+                    title = row.title:GetText(), description = stepTooltip(entry),
                     turnIn = entry.status == "Ready to turn in" or entry.status == "Completed" })
                 renderMaterials(row, entry.items)
                 row:Show()
-                if not title and not requestedTitles[entry.id] then
-                    requestedTitles[entry.id] = true
-                    F.read(C_QuestLog and C_QuestLog.RequestLoadQuestByID, entry.id)
+                if quest and not title and not requestedTitles[quest] then
+                    requestedTitles[quest] = true
+                    F.read(C_QuestLog and C_QuestLog.RequestLoadQuestByID, quest)
                 end
                 height = height + rowHeight + 5
             end

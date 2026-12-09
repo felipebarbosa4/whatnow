@@ -502,6 +502,14 @@ local function questSnapshot(playerMap, prefs, snapshot)
             local currentObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil
             local nextTarget = currentObjectives and app.Quests.nextWeeklyTarget(weekly, currentObjectives)
             local entrance = nextTarget and app.Quests.weeklyEntrances[nextTarget.dungeon]
+            local weeklyKeyCount
+            if entrance then
+                if entrance.acquisition then
+                    weeklyKeyCount = snapshot.dungeonKeys[entrance.acquisition.id].count
+                else
+                    weeklyKeyCount = Forever.itemCount(entrance.item)
+                end
+            end
             local tradeFollowUp = followUp and id == followUp.id and followUp.active == true
                 and field(info, "title", "string") == followUp.quest.title and oneTimeFrequency(info)
             local entry = tradeFollowUp and followUp or app.Quests.chainByID[id]
@@ -532,7 +540,7 @@ local function questSnapshot(playerMap, prefs, snapshot)
                 calendar = calendar and periods[calendar] or nil,
                 weeklyWindow = window,
                 weeklyObjectives = currentObjectives,
-                weeklyKeyCount = entrance and Forever.itemCount(entrance.item) or nil,
+                weeklyKeyCount = weeklyKeyCount,
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
@@ -588,10 +596,10 @@ local function questOffers(context)
     return offers, weeklies, visible, rows, detail
 end
 
-local function interactionCreature()
-    local guid = read(UnitGUID, "npc")
+local function creatureID(unit)
+    local guid = read(UnitGUID, unit)
     if type(guid) == "string" then
-        return tonumber(guid:match("^Creature%-%w+%-%w+%-%w+%-%w+%-(%d+)%-%w+$"))
+        return tonumber(guid:match("^Creature%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-[^-]+$"))
     end
 end
 
@@ -623,7 +631,7 @@ local function tradeFollowUp(snapshot, playerMap, locale, saved, gossipVisible, 
         or snapshot.completedQuests[chain.stages[#chain.stages].quests[1].id] ~= true then return end
     local quest = chain.followUp
     local id, offered
-    if playerMap == quest.map and (gossipVisible or detail) and interactionCreature() == quest.giverID then
+    if playerMap == quest.map and (gossipVisible or detail) and creatureID("npc") == quest.giverID then
         if detail and detail.title == quest.title then
             id, offered = detail.id, true
         elseif gossipVisible then
@@ -667,6 +675,29 @@ local function tradeFacts(snapshot, chain)
     local known = field(info, "currencyID", "number") == id and field(info, "discovered", "boolean") == true
         and field(info, "isAccountWide", "boolean") == false and E.integer(quantity)
     snapshot.facts.tradeFavor = E.observed(known and quantity or nil, "Current character trade currency", snapshot.revision)
+end
+
+local function keySnapshot(snapshot, prefs)
+    snapshot.dungeonKeys = {}
+    local target = app.Quests.keyTarget(prefs)
+    local kind, map, dungeon
+    if target and read(IsInInstance) == true then
+        local _, instanceKind, _, _, _, _, _, instanceMap, _, dungeonID = read(GetInstanceInfo)
+        kind, map, dungeon = instanceKind, instanceMap, dungeonID
+    end
+    for id, entrance in pairs(app.Quests.dungeonKeys) do
+        local route = entrance.acquisition
+        local observed = { count = Forever.itemCount(entrance.item) }
+        if entrance == target and kind == "party" and map == route.map then
+            observed.inside = true
+            if E.integer(dungeon) and dungeon > 0 then observed.wing = dungeon == route.dungeonID end
+            if observed.wing ~= false and creatureID("target") == route.creature then
+                local dead = read(UnitIsDeadOrGhost, "target")
+                if type(dead) == "boolean" then observed.targetDead = dead end
+            end
+        end
+        snapshot.dungeonKeys[id] = observed
+    end
 end
 
 local function chainSnapshot(snapshot)
@@ -798,6 +829,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     local locale = read(GetLocale)
     if locale == "enUS" then snapshot.zone = mapLabel(playerMap) end
     snapshot.weeklyWindow = Forever.weeklyWindow()
+    keySnapshot(snapshot, prefs)
     if C_QuestLog then
         local gossipVisible, gossipRows, detail
         snapshot.offers, snapshot.weeklyOffers, gossipVisible, gossipRows, detail = questOffers(context)

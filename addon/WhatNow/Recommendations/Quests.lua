@@ -4,7 +4,7 @@ app.Quests = Quests
 local E = app.Evidence
 local byID, weeklyDungeon = {}, {}
 local weekly = app.Pack.weeklyDungeons
-local weeklyEntrances = {}
+local weeklyEntrances, dungeonKeys = {}, {}
 for _, chain in ipairs(app.Pack.questChains) do
     if chain.followUp then Quests.tradeFollowUpChain = chain end
     for index, stage in ipairs(chain.stages) do
@@ -16,9 +16,26 @@ end
 for _, quest in ipairs(weekly.quests) do weeklyDungeon[quest.id] = quest end
 for _, entrance in ipairs(weekly.entrances) do
     for _, dungeon in ipairs(entrance.dungeons) do weeklyEntrances[dungeon] = entrance end
+    local acquisition = entrance.acquisition
+    if acquisition then dungeonKeys[acquisition.id] = entrance end
 end
 Quests.chainByID, Quests.weeklyDungeon = byID, weeklyDungeon
-Quests.weeklyEntrances = weeklyEntrances
+Quests.weeklyEntrances, Quests.dungeonKeys = weeklyEntrances, dungeonKeys
+
+function Quests.keyTarget(prefs)
+    if prefs.goal == "unlocks" then return dungeonKeys[prefs.dungeonKey] end
+end
+
+function Quests.selectKey(state, key)
+    if key == "clear" then
+        state.prefs.dungeonKey = nil
+        return true
+    end
+    if dungeonKeys[key] then
+        state.prefs.goal, state.prefs.dungeonKey = "unlocks", key
+        return true
+    end
+end
 
 local function chainIntent(chain)
     return "quest-chain:" .. chain.id
@@ -132,7 +149,7 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
             if groupReady then
                 location.item, location.itemName = entrance.item, entrance.name
                 local chain = Quests.attunementFor(entrance.item, snapshot)
-                location.attunement = chain and chain.id
+                location.attunement = entrance.acquisition and entrance.acquisition.id or (chain and chain.id)
                 return "prepare", "Check dungeon entry", details, 1, location
             end
         end
@@ -502,6 +519,80 @@ local function attunementItems(quest, live, snapshot)
     return items
 end
 
+local function keyRoute(entrance)
+    local route = entrance.acquisition
+    return "Enter " .. route.dungeon .. " from " .. route.area .. ". Speak to " .. route.boss
+        .. " and follow him between stops. He can drop the " .. entrance.name .. " after the encounter."
+end
+
+local function keyTrack(entrance, snapshot)
+    local route = entrance.acquisition
+    local observed = (snapshot.dungeonKeys or {})[route.id] or {}
+    local status = "Check carried key"
+    if observed.count then status = observed.count > 0 and "Completed" or "Pending" end
+    local encounter = "Check in dungeon"
+    if observed.targetDead == true then
+        encounter = "Check loot"
+    elseif observed.targetDead == false then
+        encounter = "Target observed"
+    end
+    local arrival = "Plan with a group"
+    if observed.wing == true then
+        arrival = "Wing observed"
+    elseif observed.inside then
+        arrival = "Check current wing"
+    end
+    return {
+        id = route.id, name = entrance.name, item = entrance.item, itemName = entrance.name,
+        summary = status == "Completed" and (entrance.name .. " in your bags.")
+            or ("Opens " .. table.concat(entrance.dungeons, " and ") .. "."),
+        stages = {
+            { steps = {{ title = "Reach " .. route.dungeon,
+                status = arrival,
+                tip = "Enter from " .. route.area .. ". Plan for level " .. route.recommendedLevel .. " and up." }} },
+            { steps = {{ title = "Find " .. route.boss, status = encounter,
+                tip = "Speak to " .. route.boss .. " and follow him between stops in " .. route.dungeon .. "." }} },
+            { steps = {{ title = "Collect " .. entrance.name, status = status,
+                item = entrance.item, itemName = entrance.name,
+                tip = route.boss .. " can drop the key. The optional book quest has its own turn-in." }} },
+        },
+    }
+end
+
+local function keyCandidate(entrance, snapshot)
+    local route = entrance.acquisition
+    local observed = (snapshot.dungeonKeys or {})[route.id]
+    if not observed or (observed.count and observed.count > 0) then return end
+    local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
+    local group = E.value(snapshot, "groupSize")
+    local label, reason, destination = "Reach Dire Maul", keyRoute(entrance), route.dungeon
+    if not observed.count then
+        label, reason, destination = "Check inventory", "Confirm your current carried key.", entrance.name
+    elseif (faction ~= "Alliance" and faction ~= "Horde") or not E.integer(level) then
+        label, reason = "Check character", "Confirm your character level and faction first."
+    elseif level < route.recommendedLevel then
+        label, reason = "Review level", "The covered dungeon route is planned for level " .. route.recommendedLevel .. " and up."
+    elseif observed.targetDead == true then
+        label, reason, destination = "Check loot", "Your target is the defeated " .. route.boss .. ". Look for the key in the loot.", route.boss
+    elseif observed.targetDead == false then
+        label, destination = "Check target", route.boss
+    elseif observed.wing == true then
+        label = "Find boss"
+    elseif observed.inside then
+        label = "Check dungeon wing"
+        reason = "Confirm you are in " .. route.dungeon .. ". " .. reason
+    elseif not E.integer(group) or group < 2 or group > 5 then
+        label = "Prepare group"
+        reason = "Form a dungeon party. " .. reason
+    end
+    return {
+        key = "dungeon-key:" .. route.id, goal = "unlocks", title = entrance.name, priority = 9,
+        item = entrance.item, itemName = entrance.name, attunement = route.id,
+        label = label, destination = destination, reason = reason,
+        evidence = "Forever key source and current character observations",
+    }
+end
+
 function Quests.attunements(state, snapshot)
     if not snapshot.compatible then return {}, "This client is outside the current pack's coverage." end
     if not state then return {}, "Saved progress is unavailable." end
@@ -549,6 +640,11 @@ function Quests.attunements(state, snapshot)
                 track.stages[#track.stages + 1] = row
             end
             tracks[#tracks + 1] = track
+        end
+    end
+    if faction == "Alliance" or faction == "Horde" then
+        for _, entrance in ipairs(weekly.entrances) do
+            if entrance.acquisition then tracks[#tracks + 1] = keyTrack(entrance, snapshot) end
         end
     end
     return tracks, "Confirm your character's faction to view its attunements."
@@ -755,6 +851,9 @@ function Quests.candidates(state, snapshot)
         end
     end
     weeklyOffers(candidates, snapshot, state)
+    local keyTarget = Quests.keyTarget(state.prefs)
+    local key = keyTarget and keyCandidate(keyTarget, snapshot)
+    if key then candidates[#candidates + 1] = key end
     if snapshot.completedQuests then
         mailOffers(candidates, snapshot)
         for _, chain in ipairs(app.Pack.questChains) do

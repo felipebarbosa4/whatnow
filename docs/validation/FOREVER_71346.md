@@ -34,6 +34,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Weekly dungeon entry | `C_Item.GetItemCount` with bank and account-bank options disabled, or explicit group access confirmation | A current carried item or confirmation for the current entrance covers the access check if the group is ready for the same weekly occurrence. |
 | Nearby chain offers | `C_GossipInfo.GetAvailableQuests`, character-scoped `C_QuestLog.IsQuestFlaggedCompleted`, and the client's log capacity | The Hyjal mail chain uses exact quest IDs. Only the currently offered step can be suggested for pickup. |
 | Attunement progression | Character quest flags, `IsOnQuest`, `GetQuestsOnMap`, `QUEST_DETAIL`, `GetQuestID`, and `C_Item.GetItemCount` | A named pickup may come from the reviewed quest record. A compass point requires a matching current-map start marker. An acceptance cue requires a current offer and confirmed log space. |
+| Crescent Key acquisition | `GetInstanceInfo` party map and optional dungeon ID, `UnitGUID`, `UnitIsDeadOrGhost` and `C_Item.GetItemCount` | The shared Dire Maul map prompts a wing check. The East listing or exact current Pusillin target can refine that step. The defeated target prompts a loot check. The key needs a current carried count. |
 | Trade progression | Character quest flags and reward events, `GetQuestObjectives`, `C_Reputation.GetFactionDataByID`, and `C_CurrencyInfo.GetCurrencyInfo` | Trade quest and item identities are faction-scoped. Client objective counts, current standing and current Favor are independent reads. Account-wide and restricted fields stay unknown. |
 | Professions and materials | Camelot's Professions Frame reads `GetProfessions` and `GetProfessionInfo`. The recipe adapter uses `C_TradeSkillUI.GetRecipeInfo`, `GetRecipeSchematic`, `IsRecipeInSkillLine` and the profession view events. | An open, own profession view must confirm the learned recipe and exact simple schematic. Only carried bags supply a craft. The current character bank can support a separate retrieval cue. |
 | Merchant materials | `C_MerchantFrame.GetItemInfo`, `GetMerchantItemLink`, `GetMerchantItemMaxStack` and `CanAffordMerchantItem` | An open merchant can supply an exact reagent for a stock goal with a verified recipe this session. Complete bundles must fit the current stock, transaction and bag limits. The cap, reserve and unpaid fare constrain the current purchase. [Merchant declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua#L125) · [Native bundle pricing and purchase limits](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L714) · [Item stack declaration](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L626) |
@@ -322,6 +323,22 @@ Skeleton Key possession remain separately visible.
 [Pinned quest identities](https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346) ·
 [Alliance forge requirements](https://db.icy-veins.com/wow-forever/quests/5801) ·
 [Horde forge requirements](https://db.icy-veins.com/wow-forever/quests/5802)
+
+The Crescent Key track covers both factions. Enter Dire Maul East from the
+Maul arena in Feralas, find Pusillin and follow the encounter. North and West
+can use the key. The route planning level is 54. On the shared party map
+429, a readable dungeon ID of 33 establishes East. If the wing ID is
+unavailable, the exact Pusillin target on that map can still support the
+encounter cue. A conflicting wing withholds the target cue. No in-dungeon
+bearing is authored. The book quest has its own receipt. The key goal checks
+current carried count and preserves saved progress and weekly access.
+[Forever East route](https://www.wowhead.com/forever/guide/dire-maul-warpwood-quarter-east-dungeon-overview-location-rewards) ·
+[Pusillin and the key](https://db.icy-veins.com/wow-forever/npcs/14354) ·
+[Party map](https://wago.tools/db2/Map/csv?build=1.60.1.71346) ·
+[Dungeon listings](https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346) ·
+[Level tuning](https://wago.tools/db2/ContentTuning/csv?build=1.60.1.71346) ·
+[Instance API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L103) ·
+[Creature GUID format](https://warcraft.wiki.gg/wiki/GUID#Creature)
 
 Blizzard's [Forever raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9)
 lists the two Onyxia preparation routes and requires each player to carry a
@@ -688,9 +705,10 @@ General quests and ready hand-ins use the client quest icons.
 [Item API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua) ·
 [Quest icons](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua)
 
-The attunement view shows the supported Upper Spire and faction-specific
-Onyxia and Scholomance chains on request. Quest log, character quest flags and receipts
-determine row state. A carried key confirms possession. Individual steps
+The attunement view shows the supported Upper Spire and Crescent keys and
+faction-specific Onyxia and Scholomance chains on request. Quest log,
+character quest flags and receipts determine quest row state. A carried key
+confirms possession. Individual steps
 still require their own evidence. The selected chain can request missing
 titles from the client and update its rows as they arrive.
 [Quest log API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
@@ -731,7 +749,7 @@ disabled.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.70`, game interface 16001, data pack `forever-71346.36`.
+Package `0.1.0-alpha.71`, game interface 16001, data pack `forever-71346.37`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -754,7 +772,7 @@ stats, with role-specific performance left for the player to assess.
 | Domain | Faction, level and geography | Packaged behavior |
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
-| Progression and entry | Trade introductions from level 10 in Redridge and the Barrens, Scholomance preparation from 50, Upper Spire from 57, faction Onyxia quests from 48 or 55, and covered raid and In Demand preparation at 60. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
+| Progression and entry | Trade introductions from level 10 in Redridge and the Barrens, Scholomance preparation from 50, the Crescent Key group route from 54, Upper Spire from 57, faction Onyxia quests from 48 or 55, and covered raid and In Demand preparation at 60. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements. Westfall bag drop review starts at level 20, and Blackstone Ring uses the matched Maraudon encounter. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. The selected native buy view can review a current commodity shortage. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Repeated local samples, observed wallet changes, unsold stock, the open Linen Cloth market and matching seller invoices use separate current evidence. |
@@ -774,6 +792,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-Q08–Q09 | Carried entrance keys and explicit access confirmation for locked weekly stops, hidden or lost keys, a changed wing, roster and role invalidation, and independent hand-in readiness |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q09 | Both factions and level floor for Seal of Ascension, exact carried materials and gift, group readiness, resumed forging step, native-shaped hand-in and a separate carried-ring completion |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q09, WN-S01–S03 | Both Scholomance faction tracks, the narrow tab layout and current item icons. Fourteen fragments and one bar remain short, restricted counts remain unknown, and an unreadable or unaffordable hand-in fee withholds the action. Reload, group preparation and the final quest and key receipts remain separate. |
+| Packaged Lua 5.1 replay | WN-Q02–Q03, WN-Q08–Q09, WN-S01–S03 | Both factions can open the Crescent Key track and inspect its native-ID tooltip. The shared map, matching or conflicting wing, restricted counts, exact creature and current target state are exercised. The separate book and personal key goals survive reload and rollback. The weekly North and West access confirmation stays independent. |
 | Packaged Lua 5.1 replay | WN-P04, WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence. An active or unreadable competing branch prevents a second exclusive pickup. |
 | Packaged Lua 5.1 replay | WN-P02, WN-P06, WN-Q01, WN-Q07–Q09 | Exact raid opening boundary, level and group size, fresh map-scoped personal lockout, independent entry and quest evidence, and the Horde introduction with valid downstream evidence |
 | Packaged Lua 5.1 replay | WN-P06, WN-Q08–Q09, WN-T01, WN-S01, WN-S12 | The three opening raids use current entrance identity in their verified map frames. The checks cover the Blackmaw Hold approach, an absent or conflicting marker, an observed entry, group size, navigation ownership, personal saves and the Onyxia amulet. The deliberate diagnostic reports the exact addon version and entrance availability. |

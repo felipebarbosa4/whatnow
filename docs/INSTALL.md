@@ -46,8 +46,8 @@ arrival, the cue shows the current action if the game confirms it.
 
 Hover over an objective icon to see the item's game tooltip or the quest's
 name. Click a covered attunement icon, choose **Attunements** in details, or
-type `/whatnow attune` to see the Upper Spire key and your faction's Onyxia
-and Scholomance chains. Hover over a step icon for its status and covered
+type `/whatnow attune` to see the Upper Spire key, Crescent Key and your
+faction's Onyxia and Scholomance chains. Hover over a step icon for its status and covered
 locations. For steps with verified materials or a starter item, hover those
 icons for the item tooltip. Counts compare the current carried quantity
 with the required amount when multiple items are needed.
@@ -174,6 +174,13 @@ Araj's Scarab. The game confirms the current coin cost at the Gadgetzan
 hand-in and whether you carry the finished Skeleton Key. Your group can
 still confirm another way to open the gate.
 
+For your own Crescent Key, use `/whatnow key crescent`. The cue guides you
+to Dire Maul East and uses the current wing or target when available. The
+group route is planned for level 54 and up. WhatNow needs to see the key
+in your carried inventory to finish the acquisition. You can also inspect
+the route with `/whatnow attune crescent` or by clicking the key icon when a
+weekly stop needs it. Use `/whatnow key clear` to leave the personal key goal.
+
 Use `/whatnow raid barrow`, `/whatnow raid hyjal` or `/whatnow raid onyxia`
 to prepare for one of the first raids. Details distinguish the announced
 opening, your current saved-instance list and the published approaches.
@@ -251,6 +258,7 @@ available to spend still comes from the current purse.
 | Command | Purpose |
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia, the Upper Spire key and the Scholomance key. `reputation` focuses on the trade quests. |
+| `/whatnow key crescent\|clear` | Set or clear a personal Crescent Key goal. |
 | `/whatnow raid barrow\|hyjal\|onyxia\|auto` | Prepare for a chosen raid, check the current personal lockout or clear raid focus. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
 | `/whatnow group ready\|access\|solo` | Confirm group readiness, confirm readiness and access for the displayed locked entrance, or clear the confirmation. A new weekly occurrence, roster, loadout or role calls for new confirmation. |
@@ -275,7 +283,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.70.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.71.zip
 python3 tests/run_addon.py
 ```
 
