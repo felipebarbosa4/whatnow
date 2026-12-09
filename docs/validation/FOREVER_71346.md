@@ -7,7 +7,7 @@ directory. This establishes an installation target and build identity.
 On 2026-12-08, the public [Forever UI source at
 `733304ddcbc8d5253be566457fd2e95f59985d76`](https://github.com/Gethe/wow-ui-source/tree/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns)
 was downloaded from GitHub and relevant generated declarations reviewed.
-Blizzard's [class overview](https://worldofwarcraft.blizzard.com/en-us/news/24304075/)
+Blizzard's [class overview](https://news.blizzard.com/en-us/article/24304075/create-the-hero-you-want-to-be-in-world-of-warcraft-forever)
 was retrieved over HTTPS and lists the same nine class families used by the
 generic profiles. The pack distributes interface and applicability facts.
 
@@ -609,6 +609,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Evidence | Exercised portions of the acceptance matrix | Scope |
 | --- | --- | --- |
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
+| Packaged Lua 5.1 replay | WN-C02–C03, WN-C07, WN-Q03, WN-S01–S03 | Each manifest class starts with quiet local guidance, opens settings on request and advances after a quest receipt. The replay covers pause and reload, unreadable class reads and preservation of progress on an incompatible client build. |
 | Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05, WN-Q07–Q08 | Four weekly offers, log capacity, matched dungeon item counters, a scoped turn-in waypoint, unavailable and changed windows, occurrence-bound group confirmation and rewards |
