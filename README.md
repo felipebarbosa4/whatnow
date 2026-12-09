@@ -2,7 +2,7 @@
 
 An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
 
-**Current delivery direction: autonomous implementation with a minimal guidance HUD.** The owner has authorized Codex to research, implement, verify and package the project through the release gates. The current repository still contains the catalog/design foundation and a simulated preview; this direction is a specification, not a claim that an installable addon or live navigation already exists.
+The addon runtime starts from already accepted quests in the Forever quest log. It uses current native evidence to select the next step and exposes the plan behind the single guidance cue. See the [build-specific coverage and evidence](docs/validation/FOREVER_71346.md).
 
 [Roadmap / Epic #2](https://github.com/felipebarbosa4/whatnow/issues/2) · [Issues](https://github.com/felipebarbosa4/whatnow/issues) · [Contributing](CONTRIBUTING.md) · [Development workflow](docs/ISSUE_TRACKING.md)
 
@@ -20,6 +20,12 @@ Start with [the complete product plan](docs/plan/PRODUCT_PLAN.md) and [the Codex
 - Read [the planner specification](docs/design/PLANNER_SPEC.md) for goals, prerequisites, evidence, recurrence, ranking and completion rules.
 - Read [the UI specification](docs/design/UI_SPEC.md) for the single-cue default, three-word copy, optional details and uncertainty states.
 - Read [the database design](docs/design/SCHEMA.md), [sources](docs/design/SOURCES.md) and [update policy](docs/design/UPDATE_POLICY.md).
+
+Build the installable candidate with `python3 tools/build_addon.py`. Extract the
+`WhatNow` folder into the installed Forever client's `Interface/AddOns` folder.
+The archive targets interface 16001 and build 71346. Use `/whatnow` for details
+and `/whatnow settings` for optional controls. The development replay runs with
+`python3 tests/run_addon.py` and Lua 5.1.
 
 ## Build the database
 

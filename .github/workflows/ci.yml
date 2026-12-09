@@ -41,6 +41,10 @@ jobs:
         run: python3 catalog/validate_database.py --self-test > build/regression-report.json
       - name: Check preview state transitions
         run: node docs/preview/check_preview.cjs
+      - name: Set up the Lua 5.1 replay interpreter
+        run: sudo apt-get update -q && sudo apt-get install -y lua5.1
+      - name: Replay the packaged addon in a synthetic client
+        run: python3 tests/run_addon.py
       - name: Preserve generated catalog and evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

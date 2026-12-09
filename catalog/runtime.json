@@ -1,0 +1,27 @@
+{
+  "contract": 1,
+  "revision": "forever-71346.1",
+  "predecessor": null,
+  "edition": "Forever",
+  "interface": 16001,
+  "builds": [71346],
+  "classes": [
+    "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST",
+    "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"
+  ],
+  "coverage": ["accepted quests from the native quest log"],
+  "sources": [
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/tree/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns",
+      "reviewed": "2026-12-08",
+      "scope": "Forever 1.60.1 (71346), API declarations and client UI usage",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://worldofwarcraft.blizzard.com/en-us/news/24304075/",
+      "reviewed": "2026-12-08",
+      "scope": "Forever class and race overview, retrieved from Blizzard over HTTPS",
+      "reuse": "Class identifiers only. No editorial text redistributed."
+    }
+  ]
+}
