@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.38",
-  "predecessor": "forever-71346.37",
+  "revision": "forever-71346.39",
+  "predecessor": "forever-71346.38",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -531,6 +531,7 @@
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
+    "nearby ordinary quest start markers for a confirmed empty log and current native offer guidance through acceptance",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
     "both-faction Scholomance Skeleton Key paths with counted quest inputs and native coin requirement checks",
     "Crescent Key route from Dire Maul East with matching party-map and creature evidence, and current carried key status",
@@ -945,8 +946,20 @@
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 quest identity, character and repeatability queries, native objective counters and turn-in readiness",
+      "scope": "Forever 71346 quest identity, character and repeatability queries, current-map pins, quest tags, native objective counters and turn-in readiness",
       "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 current-map quest start, progress, special quest and position fields",
+      "reuse": "Interface fields only. No quest records or UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Build-pinned shared quest detail lifecycle, delayed native Accept control and conditional PvP confirmation",
+      "reuse": "UI lifecycle and interface facts only. No game UI text or code redistributed."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua",

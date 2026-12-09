@@ -102,6 +102,7 @@ local function dispatch(command, arg, extra)
             .. " | addon=" .. version
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
+            .. " | quest offer=" .. (snapshot.ordinaryOffers and next(snapshot.ordinaryOffers) and "observed" or "unknown")
             .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
             .. " | chain history=" .. (next(snapshot.completedQuests or {}) and "readable" or "unknown")
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
@@ -305,6 +306,7 @@ refresh = function()
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
+    if state and snapshot.questDialogue and snapshot.ordinaryOffers then app.Forever.watchQuestPanes(schedule) end
     local candidates = {}
     local linenReview, pendingFinish, currentHome
     if state then

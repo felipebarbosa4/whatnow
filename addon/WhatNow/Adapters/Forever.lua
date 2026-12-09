@@ -429,6 +429,21 @@ function Forever.characterQuestCompletion(id, active)
     if type(complete) == "boolean" then return complete end
 end
 
+local function ordinaryPickup(id)
+    local api = C_QuestLog
+    return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id]
+        and Forever.characterQuestCompletion(id, false) == false
+        and read(api.IsQuestDisabledForSession, id) == false
+        and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
+end
+
+-- The quest UI uses a missing tag or PvP flag as absence after a successful read.
+local function questFlagClear(fn, ...)
+    if type(fn) ~= "function" then return false end
+    local ok, result = pcall(fn, ...)
+    return ok and not (issecretvalue and issecretvalue(result)) and (result == nil or result == false)
+end
+
 local function weeklyObjectives(api, id, targets)
     local rows = read(api.GetQuestObjectives, id)
     if type(rows) ~= "table" or #rows ~= #targets then return end
@@ -464,7 +479,9 @@ local function questSnapshot(playerMap, prefs, snapshot)
     local week, followUp = snapshot.weeklyWindow, snapshot.tradeFollowUp
     local periods = {}
     local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
-    local mapPOIs, questStarts = {}, {}
+    local mapPOIs, questStarts, pickupPoints = {}, {}, {}
+    local pickupOrigin = total == 0 and (not prefs.goal or prefs.goal == "quests")
+        and not snapshot.questDialogue and E.value(snapshot, "position")
     local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
     if type(rows) == "table" then
         for index = 1, math.min(#rows, 300) do
@@ -479,6 +496,18 @@ local function questSnapshot(playerMap, prefs, snapshot)
                     local label = mapLabel(playerMap)
                     local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
                     if label and point then questStarts[id] = { name = label, point = point } end
+                elseif pickupOrigin and id > 0 and inProgress == false and isStart == true
+                    and not app.Quests.weeklyDungeon[id] and field(poi, "isDaily", "boolean") == false
+                    and field(poi, "isCombatAllyQuest", "boolean") == false and field(poi, "isMeta", "boolean") == false
+                    and field(poi, "isMapIndicatorQuest", "boolean") == false then
+                    local point = E.point(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
+                    local previous = pickupPoints[id]
+                    if previous == nil then
+                        if point then point.width, point.height = pickupOrigin.width, pickupOrigin.height end
+                        pickupPoints[id] = point or false
+                    elseif previous and (not point or point.x ~= previous.x or point.y ~= previous.y) then
+                        pickupPoints[id] = false
+                    end
                 end
             end
         end
@@ -558,6 +587,20 @@ local function questSnapshot(playerMap, prefs, snapshot)
         end
     end
     local coverage = #result == total and shown <= 300 and "visible log" or "partial log"
+    if pickupOrigin and coverage == "visible log" and next(pickupPoints) then
+        local label = mapLabel(playerMap)
+        snapshot.ordinaryStarts = {}
+        for id, point in pairs(pickupPoints) do
+            local distance = point and app.Routes.distance(pickupOrigin, point)
+            if label and distance and distance <= app.Quests.pickupRange and ordinaryPickup(id)
+                and read(api.IsQuestTrivial, id) == false and questFlagClear(api.GetQuestTagInfo, id) then
+                local title = name(read(api.GetTitleForQuestID, id))
+                if title then
+                    snapshot.ordinaryStarts[id] = { name = label, point = point, distance = distance, title = title }
+                end
+            end
+        end
+    end
     return result, coverage, total, questStarts
 end
 
@@ -594,6 +637,63 @@ local function questOffers(context)
         capture(id, name(title), true)
     end
     return offers, weeklies, visible, rows, detail
+end
+
+local function ordinaryOffers(visible, rows, detail, followUp)
+    local offers = {}
+    local giver = name(read(UnitName, "npc"))
+    local function eligible(id)
+        return (not followUp or id ~= followUp.id) and ordinaryPickup(id)
+    end
+    if detail then
+        local title = name(detail.title)
+        if title and eligible(detail.id) then
+            local button = plain(QuestFrameAcceptButton)
+            local ready = questFlagClear(C_QuestLog.GetQuestTagInfo, detail.id) and questFlagClear(QuestFlagsPVP)
+                and read(QuestGetAutoAccept) == false and read(field(button, "IsVisible", "function"), button) == true
+                and read(field(button, "IsEnabled", "function"), button) == true
+            offers[detail.id] = { title = title, giver = giver, ready = ready }
+        end
+    elseif visible and type(rows) == "table" then
+        local seen = {}
+        for index = 1, math.min(#rows, 50) do
+            local row = plain(rows[index])
+            local id = Forever.eventQuestID(field(row, "questID", "number"))
+            local title = name(field(row, "title", "string"))
+            if id and seen[id] then
+                offers[id] = nil
+            elseif id then
+                seen[id] = true
+                local repeatable = row.repeatable
+                if title and field(row, "isIgnored", "boolean") == false and field(row, "isTrivial", "boolean") == false
+                    and field(row, "isLegendary", "boolean") == false and field(row, "isMeta", "boolean") == false
+                    and (not issecretvalue or not issecretvalue(repeatable)) and repeatable ~= true
+                    and oneTimeFrequency(row) and eligible(id) then
+                    offers[id] = { title = title, giver = giver }
+                end
+            end
+        end
+    end
+    return offers
+end
+
+local watchedQuestPanes = {}
+local watchedAcceptButton
+
+function Forever.watchQuestPanes(refresh)
+    for _, frame in pairs({ plain(GossipFrame), plain(QuestFrameDetailPanel) }) do
+        local hook = field(frame, "HookScript", "function")
+        if hook and not watchedQuestPanes[frame] then
+            watchedQuestPanes[frame] = pcall(hook, frame, "OnHide", refresh)
+        end
+    end
+    -- The quest text animation can enable the native button without a quest event.
+    local button = plain(QuestFrameAcceptButton)
+    if button and button ~= watchedAcceptButton and type(hooksecurefunc) == "function" then
+        watchedAcceptButton = button
+        if field(button, "Enable", "function") then pcall(hooksecurefunc, button, "Enable", refresh) end
+        if field(button, "Disable", "function") then pcall(hooksecurefunc, button, "Disable", refresh) end
+    end
 end
 
 local function creatureID(unit)
@@ -835,6 +935,10 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         snapshot.offers, snapshot.weeklyOffers, gossipVisible, gossipRows, detail = questOffers(context)
         chainSnapshot(snapshot)
         snapshot.tradeFollowUp = tradeFollowUp(snapshot, playerMap, locale, savedFollowUp, gossipVisible, gossipRows, detail)
+        snapshot.questDialogue = gossipVisible or detail ~= nil
+        if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests") then
+            snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail, snapshot.tradeFollowUp)
+        end
         local count
         snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
             questSnapshot(playerMap, prefs, snapshot)

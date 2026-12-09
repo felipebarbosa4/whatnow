@@ -39,17 +39,17 @@ local function guideApproach(step, position, point, limit)
 end
 
 function Routes.localGuidance(step, position)
-    if not guideApproach(step, position, step.point) then return false end
+    if not guideApproach(step, position, step.point, step.localRange) then return false end
     if step.direction then step.label = "Go to destination" end
     return true
 end
 
 function Routes.updateBearing(step, position)
     local distance, east, south = Routes.distance(position, step.approachPoint)
-    if not distance then return end
+    if not distance or (step.localRange and distance > step.localRange) then return end
     local direction = bearing(distance, east, south, step.approachLimit)
     -- Revalidate a local approach when crossing its arrival range.
-    if not step.approachLimit and (direction == nil) ~= (step.direction == nil) then return end
+    if (step.localRange or not step.approachLimit) and (direction == nil) ~= (step.direction == nil) then return end
     local changed = direction ~= step.direction
     step.direction = direction
     return changed
