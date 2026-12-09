@@ -92,6 +92,20 @@ def compile_pack(interface):
     if (type(recall["spell"]) is not int or recall["spell"] <= 0
             or recall["class"] not in pack["classes"] or recall["source"] not in urls):
         raise ValueError("The return spell needs a sourced identifier and class scope.")
+    teleports = pack["mageTeleports"]
+    if (teleports["class"] not in pack["classes"] or not teleports["destinations"]
+            or any(type(teleports[key]) is not int or teleports[key] <= 0 for key in ("reagent", "reagentCount"))
+            or any(teleports[key] not in urls for key in ("mapSource", "reagentSource"))):
+        raise ValueError("Capital teleports need a class, sourced maps and a sourced reagent.")
+    teleport_maps, teleport_spells = set(), set()
+    for city in teleports["destinations"]:
+        if (any(type(city[key]) is not int or city[key] <= 0 for key in ("map", "spell", "level"))
+                or city["map"] in teleport_maps or city["spell"] in teleport_spells
+                or city["faction"] not in {"Alliance", "Horde"}
+                or any(not isinstance(city[key], str) or not city[key].strip() for key in ("name", "spellName"))):
+            raise ValueError("Each capital teleport needs a unique spell and map with explicit faction and level.")
+        teleport_maps.add(city["map"])
+        teleport_spells.add(city["spell"])
     if type(pack["tradeCurrency"]) is not int or pack["tradeCurrency"] <= 0:
         raise ValueError("Trade guidance needs the scoped currency identifier.")
     for chain in pack["questChains"]:

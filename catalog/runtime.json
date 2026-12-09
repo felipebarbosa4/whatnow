@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.15",
-  "predecessor": "forever-71346.14",
+  "revision": "forever-71346.16",
+  "predecessor": "forever-71346.15",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -15,6 +15,21 @@
     "spell": 556,
     "class": "SHAMAN",
     "source": "https://bindonforever.com/spell/556"
+  },
+  "mageTeleports": {
+    "class": "MAGE",
+    "reagent": 17031,
+    "reagentCount": 1,
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "reagentSource": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+    "destinations": [
+      {"spell": 3561, "map": 1453, "name": "Stormwind City", "spellName": "Teleport: Stormwind", "faction": "Alliance", "level": 20},
+      {"spell": 3567, "map": 1454, "name": "Orgrimmar", "spellName": "Teleport: Orgrimmar", "faction": "Horde", "level": 20},
+      {"spell": 3562, "map": 1455, "name": "Ironforge", "spellName": "Teleport: Ironforge", "faction": "Alliance", "level": 20},
+      {"spell": 3566, "map": 1456, "name": "Thunder Bluff", "spellName": "Teleport: Thunder Bluff", "faction": "Horde", "level": 30},
+      {"spell": 3565, "map": 1457, "name": "Darnassus", "spellName": "Teleport: Darnassus", "faction": "Alliance", "level": 30},
+      {"spell": 3563, "map": 1458, "name": "Undercity", "spellName": "Teleport: Undercity", "faction": "Horde", "level": 20}
+    ]
   },
   "flightCorridors": [
     {"faction": "Alliance", "fromMap": 1453, "fromNode": "Stormwind, Elwynn",
@@ -234,6 +249,7 @@
   "coverage": [
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
+    "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
     "scoped flight approaches between Stormwind and Sentinel Hill and between Orgrimmar and the Crossroads",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals, profession choices and current English trainer steps",
@@ -247,6 +263,36 @@
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
   ],
   "sources": [
+    {
+      "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Exact Forever 71346 client UI map records for all six supported capital destinations",
+      "reuse": "Map identifiers and city names only. Landing coordinates are not asserted."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Exact Forever 71346 client reagent records for the six Mage capital spells",
+      "reuse": "Spell and item identifiers and the one-rune cost. Stock comes from current observation."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Exact Forever 71346 English spellbook names and identifiers for the six capitals",
+      "reuse": "Relevant identifiers and names only."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellLevels/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-09",
+      "scope": "Exact Forever 71346 base levels for the six capital teleports",
+      "reuse": "Minimum character levels only. A matching current player spellbook is still required."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/17031",
+      "reviewed": "2026-12-09",
+      "scope": "Forever reagent record and linked capital spell records for faction restrictions and destination semantics",
+      "reuse": "Item identity, faction and destination facts only."
+    },
     {
       "url": "https://foreverdb.net/item/933-large-rucksack",
       "reviewed": "2026-12-09",

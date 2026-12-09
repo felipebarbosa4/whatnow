@@ -2186,6 +2186,178 @@ do
     print("PASS deterministic bag alternatives, unaffordable vendor, missing loot and observed carried upgrade")
 end
 
+do
+    local cities = {
+        {1453, 3561, "Stormwind City", "Alliance", 20}, {1454, 3567, "Orgrimmar", "Horde", 20},
+        {1455, 3562, "Ironforge", "Alliance", 20}, {1456, 3566, "Thunder Bluff", "Horde", 30},
+        {1457, 3565, "Darnassus", "Alliance", 30}, {1458, 3563, "Undercity", "Horde", 20},
+    }
+    local names = {}
+    for _, city in ipairs(cities) do names[city[1]] = city[3] end
+    local map, faction, level, spell = 90001, "Alliance", 60, 3561
+    local learned, inBook, usable, lacksPower, casts, runes = true, true, true, false, 1, 1
+    local flyoutSlot, flyoutBank
+    local cooldown = { startTime = 0, duration = 0, isEnabled = true, isActive = false }
+    local casting, hearthReady, spellActions = nil, false, 0
+    class, cash, onTaxi, WhatNowCharacter = "MAGE", 100, false, nil
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return level end
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetMapInfo = function(id) return { name = names[id] or "Synthetic zone " .. id } end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end
+    C_Map.GetMapWorldSize = function() return 1000, 1000 end
+    C_TaxiMap = nil
+    GetBindLocation = function() return "Synthetic teleport inn" end
+    C_QuestLog.GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end
+    Enum.SpellBookSpellBank = { Player = 0 }
+    C_SpellBook = {
+        IsSpellKnown = function(id, bank)
+            if id == spell and bank == 0 then return learned end
+            return false
+        end,
+        IsSpellInSpellBook = function(id, bank, overrides)
+            if id == spell and bank == 0 and overrides == false then return inBook end
+            return false
+        end,
+        FindSpellBookSlotForSpell = function(id, hidden, flyouts, future, offSpec)
+            if id == spell and hidden == false and flyouts == true and future == false and offSpec == false then
+                return flyoutSlot, flyoutBank
+            end
+        end,
+    }
+    C_Spell = {
+        IsSpellUsable = function(id) if id == spell then return usable, lacksPower end end,
+        GetSpellCooldown = function(id) if id == spell then return cooldown end end,
+        GetSpellCastCount = function(id) if id == spell then return casts end end,
+        CastSpell = function() spellActions = spellActions + 1 end,
+    }
+    UnitCastingInfo = function(unit)
+        if unit == "player" and casting then return "Synthetic spell", nil, nil, nil, nil, nil, nil, nil, casting end
+    end
+    C_Item.GetItemCount = function(id, bank, charges, reagentBank, accountBank)
+        assert(bank == false and charges == false and reagentBank == false and accountBank == false)
+        if id == 17031 then return runes end
+        return id == 6948 and 1 or 0
+    end
+    C_Item.IsUsableItem = function(id) return id == 6948 end
+    C_Item.GetItemCooldown = function()
+        if hearthReady then return 0, 0, true end
+        return 450, 60, true
+    end
+    local function cueHas(expected)
+        for _, frame in ipairs(frames) do
+            if frame.parent and frame.parent.name == "WhatNowGuidance" and frame.text == expected then return true end
+        end
+    end
+    for _, city in ipairs(cities) do
+        spell, faction, level = city[2], city[4], city[5]
+        quests = {{ id = 900106, title = "Synthetic capital turn-in", map = city[1], ready = true }}
+        event = boot()
+        assert(hud() == "Use Teleport" and cueHas(city[3]) and not detailsShown())
+        faction = faction == "Alliance" and "Horde" or "Alliance"
+        event("UPDATE_FACTION")
+        assert(hud() == "Check route")
+        faction, level = city[4], city[5] - 1
+        event("PLAYER_LEVEL_UP")
+        assert(hud() == "Check route")
+    end
+    faction, level, spell, quests[1].map = "Alliance", 60, 3561, 1453
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Use Teleport")
+    for _, token in ipairs(app.Pack.classes) do
+        class = token
+        event("SPELLS_CHANGED")
+        assert(hud() == (token == "MAGE" and "Use Teleport" or "Check route"))
+    end
+    class, spell, quests[1].map = "MAGE", 1297659, 90002
+    event("SPELLS_CHANGED")
+    assert(hud() == "Check route", "A spell record cannot establish a landing map")
+    spell, quests[1].map = 3561, 1453
+    event("QUEST_LOG_UPDATE")
+    learned = false
+    event("SPELLS_CHANGED")
+    assert(hud() == "Check route")
+    learned, inBook = true, secret
+    event("SPELLS_CHANGED")
+    assert(hud() == "Check route")
+    inBook, flyoutSlot, flyoutBank = false, 12, 1
+    event("SPELLS_CHANGED")
+    assert(hud() == "Check route", "A pet spellbook slot does not satisfy the player spell gate")
+    flyoutBank = 0
+    event("SPELLS_CHANGED")
+    assert(hud() == "Use Teleport", "A learned spell in the player's flyout is usable")
+    inBook, lacksPower = true, true
+    event("SPELL_UPDATE_USABLE")
+    assert(hud() == "Check route")
+    lacksPower, cooldown.isActive = false, true
+    event("SPELL_UPDATE_COOLDOWN", spell)
+    assert(hud() == "Check route")
+    cooldown.isActive, casts = false, secret
+    event("SPELL_UPDATE_USABLE")
+    assert(hud() == "Check route")
+    casts, runes = 1, secret
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check route")
+    runes = 1
+    SlashCmdList.WHATNOW("keep 17031 1")
+    assert(hud() == "Check route")
+    SlashCmdList.WHATNOW("keep 17031 0")
+    assert(hud() == "Use Teleport")
+    SlashCmdList.WHATNOW("session 10")
+    assert(hud() == "Check route", "Unknown travel time cannot establish a session fit")
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Use Teleport")
+    SlashCmdList.WHATNOW("diagnose")
+    assert(messages[#messages]:find("mage travel=ready", 1, true))
+    assert(not messages[#messages]:find("Stormwind", 1, true))
+    print("PASS scoped capital spell selection and learned, usable, cooldown, reserved rune and time gates")
+
+    map, hearthReady = 1453, true
+    event("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("bind")
+    map = 90001
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Use Hearthstone")
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() == "Use Teleport")
+    local session = app.Forever.capture(990, WhatNowCharacter.prefs, {})
+    local route = { current = { label = "Turn in quest", point = point(1453, 0.4) }, reservations = { ["bag:17031"] = 1 } }
+    session.taxi = { origin = { id = 501 }, nodes = {
+        {id = 502, slot = 2, state = "reachable", name = "Synthetic landing", point = point(1453, 0.4), fare = 5},
+    } }
+    app.Character.captureMageTeleport(session, WhatNowCharacter, route.current.point)
+    assert(session.mageTeleport and session.mageTeleport.runes == 1)
+    app.Routes.guidance(WhatNowCharacter, route, session)
+    assert(route.current.label == "Take flight" and route.reservations["bag:17031"] == 1)
+    assert(WhatNowCharacter.flight.reservation.fare == 5)
+    route.reservations["bag:17031"] = nil
+    app.Routes.guidance(WhatNowCharacter, route, session)
+    assert(route.current.label == "Use Teleport" and route.reservations["bag:17031"] == 1)
+    assert(not WhatNowCharacter.flight.reservation)
+
+    local key = WhatNowCharacter.current
+    casting = 3561
+    event("UNIT_SPELLCAST_START", "target", "synthetic-cast", 3561)
+    assert(hud() == "Use Teleport")
+    event("UNIT_SPELLCAST_START", "player", "synthetic-cast", 3561)
+    assert(hud() == "Teleporting" and not WhatNowCharacter.progress[key])
+    casting = nil
+    event("UNIT_SPELLCAST_INTERRUPTED", "player", "synthetic-cast", 3561)
+    assert(hud() == "Use Teleport" and not WhatNowCharacter.progress[key])
+    map, runes = 1455, 0
+    event("PLAYER_ENTERING_WORLD")
+    assert(hud() == "Check route" and not WhatNowCharacter.progress[key])
+    map = 1453
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+    event = boot()
+    assert(hud() == "Turn in quest" and WhatNowCharacter.prefs.saveHearth and not detailsShown())
+    quests = {}
+    event("QUEST_TURNED_IN", 900106, 0, 0)
+    assert(WhatNowCharacter.progress[key].client and spellActions == 0)
+    print("PASS teleport resource arbitration, manual cast interruption, observed arrival and separate quest completion")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])

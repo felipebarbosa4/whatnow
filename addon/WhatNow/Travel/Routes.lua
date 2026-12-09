@@ -139,6 +139,13 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
 
+    local teleport = snapshot.mageTeleport
+    if teleport and teleport.casting then
+        step.label, step.destination = "Teleporting", teleport.city.name
+        step.reason = teleport.city.spellName .. " is underway. The next leg will use your observed position."
+        return
+    end
+
     local prefs = state.prefs
     local cash = E.value(snapshot, "cash")
     local taxi = taxiOption(snapshot.taxi, step.point, budget, prefs, cash, protected)
@@ -159,12 +166,23 @@ function Routes.guidance(state, plan, snapshot, home)
     if returnLabel and atHomeGoal and position then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0 }
     end
+    local mage = app.Pack.mageTeleports
+    local rune = app.Professions.resource(mage.reagent)
+    local reservedRunes = plan.reservations[rune] or 0
+    if teleport and teleport.runes >= reservedRunes + mage.reagentCount then
+        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "teleport", fare = 0 }
+    end
     local route = Routes.find(edges, "here", "goal", {
         cash = cash, saveHearth = prefs.saveHearth, seconds = prefs.sessionSeconds,
     })
     if route and route.edges[1].mode == "hearth" then
         step.label, step.destination = returnLabel, home.bind
         step.reason = "Your observed bind is in the destination map. This is an available return option."
+    elseif route and route.edges[1].mode == "teleport" then
+        step.label, step.destination = "Use Teleport", teleport.city.name
+        step.reason = teleport.city.spellName .. " is ready and uses one carried Rune of Teleportation. Travel time is unknown."
+        if prefs.saveHearth then step.reason = step.reason .. " Your Hearthstone is reserved for later." end
+        plan.reservations[rune] = reservedRunes + mage.reagentCount
     elseif route and taxi then
         step.label, step.destination = "Take flight", taxi.name
         step.reason = "This flight is offered here and fits the remaining fare allowance. Travel time is unknown."

@@ -19,29 +19,79 @@ local function activeLoadout()
     return { group = group, config = field(config, "ID", "number") == id and id or nil }
 end
 
-local function astralRecall()
-    local spell = app.Pack.astralRecall.spell
+local function learnedSpell(spell, includeFlyouts)
     local bank = Enum and Enum.SpellBookSpellBank and F.plain(Enum.SpellBookSpellBank.Player)
     local book = C_SpellBook
     if not book or not E.integer(bank) then return end
     local known = read(book.IsSpellKnown, spell, bank)
+    if known == false then return false end
     local inBook = read(book.IsSpellInSpellBook, spell, bank, false)
-    if known == false or inBook == false then return { learned = false, ready = false } end
-    if known ~= true or inBook ~= true then return end
+    if known == true and inBook ~= true and includeFlyouts then
+        local slot, slotBank = read(book.FindSpellBookSlotForSpell, spell, false, true, false, false)
+        if E.integer(slot) and slot > 0 and slotBank == bank then return true end
+    end
+    if inBook == false then return false end
+    if known == true and inBook == true then return true end
+end
+
+local function spellCooldownClear(spell)
+    local cooldown = read(C_Spell and C_Spell.GetSpellCooldown, spell)
+    local enabled = field(cooldown, "isEnabled", "boolean")
+    local active = field(cooldown, "isActive", "boolean")
+    if enabled == false or active == true then return false end
+    if enabled == true and active == false and field(cooldown, "startTime", "number") == 0
+        and field(cooldown, "duration", "number") == 0 then return true end
+end
+
+local function astralRecall()
+    local spell = app.Pack.astralRecall.spell
+    local learned = learnedSpell(spell)
+    if learned == nil then return end
+    if not learned then return { learned = false, ready = false } end
 
     local result = { learned = true }
     local usable = read(C_Spell and C_Spell.IsSpellUsable, spell)
     local form = read(GetShapeshiftForm)
-    local cooldown = read(C_Spell and C_Spell.GetSpellCooldown, spell)
-    local enabled = field(cooldown, "isEnabled", "boolean")
-    local active = field(cooldown, "isActive", "boolean")
-    if usable == false or enabled == false or active == true or (E.integer(form) and form > 0) then
+    local ready = spellCooldownClear(spell)
+    if usable == false or ready == false or (E.integer(form) and form > 0) then
         result.ready = false
-    elseif usable == true and form == 0 and enabled == true and active == false
-        and field(cooldown, "startTime", "number") == 0 and field(cooldown, "duration", "number") == 0 then
+    elseif usable == true and form == 0 and ready then
         result.ready = true
     end
     return result
+end
+
+function Character.captureMageTeleport(snapshot, state, goal)
+    local profile = app.Pack.mageTeleports
+    local position = E.value(snapshot, "position")
+    if not goal or goal.frame ~= nil or not position or position.map == goal.map
+        or E.value(snapshot, "class") ~= profile.class then return end
+
+    local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
+    local city
+    for _, destination in ipairs(profile.destinations) do
+        if destination.map == goal.map and destination.faction == faction then
+            city = destination
+            break
+        end
+    end
+    if not city or not E.integer(level) or level < city.level then return end
+
+    local castingName, _, _, _, _, _, _, _, castingID = read(UnitCastingInfo, "player")
+    if castingID == city.spell then
+        snapshot.mageTeleport = { city = city, casting = true }
+        return
+    end
+    if castingName or learnedSpell(city.spell, true) ~= true or spellCooldownClear(city.spell) ~= true then return end
+
+    local usable, lacksPower = read(C_Spell and C_Spell.IsSpellUsable, city.spell)
+    local casts = read(C_Spell and C_Spell.GetSpellCastCount, city.spell)
+    local carried = bagCount(profile.reagent)
+    local protected = (state.prefs.materialReserve or {})[profile.reagent] or 0
+    if usable == true and lacksPower == false and E.integer(casts) and casts > 0
+        and E.integer(carried) and carried - protected >= profile.reagentCount then
+        snapshot.mageTeleport = { city = city, runes = carried - protected }
+    end
 end
 
 local function professionSlot(index)
