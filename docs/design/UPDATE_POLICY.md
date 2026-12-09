@@ -92,13 +92,15 @@ Before publication, verify schema compatibility, foreign keys, dependency cycles
 Build the candidate and review its bundled pack against the previous accepted ZIP. Use the checks from [AGENTS.md](../../AGENTS.md) and the focused replay for the changed facts. Set `predecessor` to the prior pack revision when the data changes. A packaging-only update can retain the same pack revision and digest.
 
 ```sh
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.24.zip --previous build/WhatNow-0.1.0-alpha.23.zip
-python3 tests/run_addon.py --previous build/WhatNow-0.1.0-alpha.13.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.49.zip --previous build/WhatNow-0.1.0-alpha.48.zip
+python3 tests/run_addon.py --previous build/WhatNow-0.1.0-alpha.48.zip
 ```
 
 The first command verifies the TOC, all packaged files, and the manifest's canonical data against the generated Lua. It then prints the field diff and the candidate ZIP digest. Confirm the archive digest against the release or CI record for each input. Review the diff for changes in scope, requirements, licenses and recurrence before publishing. The alpha.9 → alpha.10 diff, for example, adds two faction-specific trade chains, their reviewed source records and scoped currency data. The Horde follow-up lacks an exact quest ID, so the pack stops at a camp check. The earlier Writ correction retires an inapplicable recurrence rule. [Trade update #35](https://github.com/felipebarbosa4/whatnow/pull/35) · [Writ correction #23](https://github.com/felipebarbosa4/whatnow/issues/23)
 
 The second command replays a synthetic character across the predecessor and candidate runtimes. It checks progress earned after the upgrade, the remaining allowance and a pending fare through rollback and re-upgrade. A stale flight quote is rechecked. Record local and CI results, the immutable ZIP digest, and native acceptance separately. [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
+For a stock goal, the spell and output item identify the request. A label change keeps that identity. An input change requires current recipe evidence and revalidation of reservations. A recipe withdrawal or output replacement leaves the former request and its history available for a compatible pack. Use the scoped rollback and schematic-change replays when reviewing a recipe update. [Saved stock goal case](https://github.com/felipebarbosa4/whatnow/issues/88)
 
 Publish the archive from the reviewed integration commit with its coverage, source/reuse record, schema revisions and predecessor. Install or restore it with the client closed and keep the character's SavedVariables. The pack is checked against the client's current build, and activity decisions depend on current readable prerequisites and offers. A superseded rule should be retired through a reviewed data correction. [Installation and rollback](../INSTALL.md)
 

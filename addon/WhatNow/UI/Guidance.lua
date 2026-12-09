@@ -137,7 +137,7 @@ function Guidance.create(dispatch, prefs)
                 .. "/whatnow finish bind next\n"
                 .. "/whatnow group ready|access|solo\n"
                 .. "/whatnow role auto|tank|healer|damage\n"
-                .. "/whatnow craft recipe amount\n"
+                .. "/whatnow craft name or ID amount\n"
                 .. "/whatnow compare item ID or link\n"
                 .. "/whatnow farm start|stop\n"
                 .. "/whatnow diagnose"

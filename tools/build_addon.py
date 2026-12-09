@@ -274,11 +274,19 @@ def compile_pack(interface):
         area_ids.add(area["id"])
     outputs = set()
     recipe_ids = set()
+    recipe_names = set()
     for recipe in pack["recipes"]:
         station = recipe.get("station")
         equipment_slot = recipe.get("equipmentSlot")
-        if (recipe["source"] not in urls or recipe["id"] in recipe_ids or recipe["output"] in outputs
+        name = recipe.get("name")
+        if (any(type(recipe[key]) is not int or recipe[key] <= 0 for key in ("id", "output"))
+                or recipe["source"] not in urls or recipe["id"] in recipe_ids or recipe["output"] in outputs
+                or not isinstance(name, str) or not name.strip() or name != name.strip() or name.lower() in recipe_names
                 or str(recipe["output"]) in recipe["inputs"] or not recipe["inputs"]
+                or ("profession" in recipe and (type(recipe["profession"]) is not int or recipe["profession"] <= 0
+                    or any(recipe.get(key) not in urls for key in ("professionSource", "outputSource"))))
+                or any(not isinstance(source, str) or source not in urls
+                       for key, source in recipe.items() if key.endswith("Source"))
                 or ("rollingCooldown" in recipe and type(recipe["rollingCooldown"]) is not bool)
                 or ("station" in recipe and (not isinstance(station, str) or not re.fullmatch(r"[A-Za-z ]+", station)))
                 or ("equipmentSlot" in recipe and (not isinstance(equipment_slot, str)
@@ -289,6 +297,7 @@ def compile_pack(interface):
             raise ValueError(f"Invalid provenance or material chain for recipe {recipe['id']}.")
         outputs.add(recipe["output"])
         recipe_ids.add(recipe["id"])
+        recipe_names.add(name.lower())
     for key, choice in pack["professionChoices"].items():
         if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls
                 or type(choice["primary"]) is not bool or choice["recipe"] not in recipe_ids
