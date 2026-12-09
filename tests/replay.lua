@@ -856,6 +856,8 @@ do
     local oldItem, oldRep, oldEnum, oldConstants = C_Item, C_Reputation, Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldMap, oldPosition, oldFaction, oldLevel = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, UnitFactionGroup, UnitLevel
+    local oldInside, oldInstance, oldJournal = IsInInstance, GetInstanceInfo, C_EncounterJournal
+    local oldGroup, oldInRaid = GetNumGroupMembers, IsInRaid
     local oldGossip, oldGossipFrame, oldProgress, oldButton = C_GossipInfo, GossipFrame, QuestFrameProgressPanel, QuestFrameCompleteButton
     local oldGUID, oldID, oldReady = UnitGUID, GetQuestID, IsQuestCompletable
     local oldNumItems, oldNumCurrencies, oldMoney = GetNumQuestItems, GetNumQuestCurrencies, GetQuestMoneyToGet
@@ -1113,15 +1115,87 @@ do
     QuestFrameProgressPanel:Hide()
     carried[273050], quests = 4, {{ id = 97327, title = "Blackmaw Pouches", ready = false }}
     update("QUEST_ACCEPTED", 97327)
-    assert(hud() == "Check pouch sources" and objective.target.item == 273050
-        and not samplePlan().current.point)
-    carried[273050], quests[1].ready = 6, true
+    assert(hud() == "Prepare dungeon" and objective.target.item == 273050 and not samplePlan().current.point,
+        "An accepted Blackmaw pouch shortage should offer scoped group preparation")
+
+    local size, inRaid, inside = 3, true, false
+    local instance, instanceKind, journal = 2974, "party", 601
+    local entrances = {}
+    local function pin(id, journalID, px, py)
+        return { areaPoiID = id, journalInstanceID = journalID, position = { GetXY = function() return px, py end } }
+    end
+    GetNumGroupMembers, IsInRaid = function() return size end, function() return inRaid end
+    IsInInstance = function() return inside, inside and "party" or "none" end
+    GetInstanceInfo = function() return "Synthetic party", instanceKind, 1, "", 5, nil, nil, instance end
+    C_EncounterJournal = {
+        GetInstanceForGameMap = function(gameMap) assert(gameMap == 2974) return journal end,
+        GetDungeonEntrancesForMap = function(uiMap) assert(uiMap == map) return entrances end,
+    }
+    local pouchOccurrence = WhatNowCharacter.accepted[97327].key
+    update("GROUP_ROSTER_UPDATE")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Prepare dungeon" and samplePlan().current.groupConfirmation == false)
+    inRaid = false
+    update("UPDATE_FACTION")
+    assert(hud() == "Prepare dungeon", "A readiness request from a raid cannot authorize this party")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Check entrance" and not samplePlan().current.point and not detailsShown())
+    entrances = { pin(1, journal + 1, 0.49, 0.389) }
+    update("QUEST_POI_UPDATE")
+    assert(hud() == "Check entrance" and not samplePlan().current.point)
+    entrances = { pin(2, journal, 0.49, 0.389), pin(3, journal, 0.58, 0.389) }
+    update("QUEST_POI_UPDATE")
+    assert(hud() == "Check entrance" and not samplePlan().current.point)
+    entrances = { pin(2, journal, 0.95, 0.389) }
+    update("QUEST_POI_UPDATE")
+    assert(hud() == "Check entrance", "A distant matched pin cannot create a local bearing")
+    entrances = { pin(2, journal, 0.49, 0.389) }
+    update("QUEST_POI_UPDATE")
+    assert(hud() == "Go to destination" and samplePlan().current.direction == "E")
+    size = 2
+    update("UPDATE_FACTION")
+    assert(hud() == "Prepare dungeon", "A changed party size invalidates the confirmation")
+    SlashCmdList.WHATNOW("group ready")
+    update("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("group ready")
+    SlashCmdList.WHATNOW("role damage")
+    assert(hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("group ready")
+    update("ACTIVE_TALENT_GROUP_CHANGED")
+    assert(hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("group ready")
+    map, entrances = 1452, {}
+    update("ZONE_CHANGED_INDOORS")
+    assert(hud() == "Check entrance" and not samplePlan().current.point,
+        "The old Azshara pin cannot guide movement in the new frame")
+    entrances = { pin(4, journal, 0.42, 0.32) }
+    update("QUEST_POI_UPDATE")
+    local tunnel = samplePlan().current
+    assert(hud() == "Go to destination" and tunnel.direction == "N" and tunnel.point.map == 1452)
+    inside, instance = true, 2975
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Collect pouches")
+    instance, instanceKind = 2974, "raid"
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Collect pouches")
+    instanceKind = "party"
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Collect pouches" and objective.target.item == 273050 and not samplePlan().current.point)
+    carried[273050] = 5
     SlashCmdList.WHATNOW("keep 273050 2")
-    assert(hud() == "Check pouch sources" and not samplePlan().reservations["bag:273050"])
+    assert(hud() == "Collect pouches" and not samplePlan().reservations["bag:273050"])
     carried[273050] = 7
     update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Return to giver" and not samplePlan().current.point
+        and not WhatNowCharacter.progress[pouchOccurrence])
+    inside, map, entrances = false, 1447, {}
+    quests[1].ready = true
+    update("ZONE_CHANGED_NEW_AREA")
     local firstPouches = WhatNowCharacter.accepted[97327].key
-    assert(hud() == "Turn in materials" and not WhatNowCharacter.progress[firstPouches])
+    assert(hud() == "Turn in materials" and firstPouches == pouchOccurrence
+        and not WhatNowCharacter.progress[firstPouches])
+    print("PASS Blackmaw group confirmation, same-frame native entrance, exact instance and pouch stock")
     carried[273050] = 14
     quests[2] = { id = 96246, title = "Blackmaw Pouches", ready = true }
     update("QUEST_ACCEPTED", 96246)
@@ -1134,9 +1208,14 @@ do
     carried[273050], quests, standing = 2, {}, -3200
     update("QUEST_TURNED_IN", 97327)
     assert(WhatNowCharacter.progress[firstPouches].client and objective.target.item == 273050
-        and samplePlan().current.quest == 96246 and hud() == "Check pouch sources")
+        and samplePlan().current.quest == 96246 and hud() == "Prepare dungeon")
+    entrances = { pin(5, journal, 0.49, 0.389) }
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Go to destination" and samplePlan().current.quest == 96246)
     update = boot()
     objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(hud() == "Prepare dungeon" and not samplePlan().current.point,
+        "The eligible repeat needs a fresh group confirmation after reload")
     introductions[97327], carried[273050], openID = secret, 7, 96246
     QuestFrameProgressPanel:Show()
     update("QUEST_PROGRESS")
@@ -1159,6 +1238,8 @@ do
     WhatNowCharacter, quests, C_QuestLog = oldSave, oldQuests, oldLog
     C_Item, C_Reputation, Enum, Constants = oldItem, oldRep, oldEnum, oldConstants
     C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, UnitFactionGroup, UnitLevel = oldMap, oldPosition, oldFaction, oldLevel
+    IsInInstance, GetInstanceInfo, C_EncounterJournal = oldInside, oldInstance, oldJournal
+    GetNumGroupMembers, IsInRaid = oldGroup, oldInRaid
     C_GossipInfo, GossipFrame, QuestFrameProgressPanel, QuestFrameCompleteButton = oldGossip, oldGossipFrame, oldProgress, oldButton
     UnitGUID, GetQuestID, IsQuestCompletable = oldGUID, oldID, oldReady
     GetNumQuestItems, GetNumQuestCurrencies, GetQuestMoneyToGet = oldNumItems, oldNumCurrencies, oldMoney

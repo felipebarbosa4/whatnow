@@ -69,7 +69,7 @@ local function mapPoint(map, x, y)
     end
 end
 
-function Forever.raidEntrance(position, instanceMap)
+function Forever.instanceEntrance(position, instanceMap)
     local api = C_EncounterJournal
     local journal = read(api and api.GetInstanceForGameMap, instanceMap)
     if not E.integer(journal) or journal == 0 then return end
@@ -757,7 +757,7 @@ local function timbermawExchange(route, id, repeatable, dialogue)
     local api = C_QuestLog
     if read(api.IsAccountQuest, id) ~= false or read(api.IsRepeatableQuest, id) ~= repeatable
         or read(api.IsQuestDisabledForSession, id) ~= false then return end
-    local isGiver = dialogue.npc == route.giverID
+    local isGiver = dialogue.map == route.map and dialogue.npc == route.giverID
     local exchange = {
         active = read(api.IsOnQuest, id),
         requiredMoney = read(api.GetRequiredMoney, id),
@@ -770,11 +770,38 @@ local function timbermawExchange(route, id, repeatable, dialogue)
     return exchange
 end
 
+local function currentPartyMap()
+    local inside, kind = read(IsInInstance)
+    if inside ~= true or kind ~= "party" then return end
+    local _, instanceKind, _, _, _, _, _, map = read(GetInstanceInfo)
+    if instanceKind == "party" and E.integer(map) and map > 0 then return map end
+end
+
+local function timbermawDungeon(route, snapshot, partyMap)
+    local target = route.dungeon
+    if not target then return end
+    if partyMap == target.map then return { inside = true } end
+    for _, map in ipairs(target.approachMaps) do
+        if snapshot.playerMap == map then
+            local size = E.value(snapshot, "groupSize")
+            local party = E.integer(size) and size > 1 and size <= target.partyLimit and read(IsInRaid) == false
+            local position = E.value(snapshot, "position")
+            local confirmedQuest = snapshot.groupQuest
+            local entrance = party and size == snapshot.confirmedGroupSize and position
+                and (confirmedQuest == route.intro or confirmedQuest == route.id)
+                and Forever.instanceEntrance(position, target.map) or nil
+            return { party = party, entrance = entrance }
+        end
+    end
+end
+
 local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows, detail)
     local profile = app.Pack.timbermaw
     local map, faction, level = snapshot.playerMap, E.value(snapshot, "faction"), E.value(snapshot, "level")
-    if not app.Reputation.maps[map] or not level or (faction ~= "Alliance" and faction ~= "Horde")
+    if not level or (faction ~= "Alliance" and faction ~= "Horde")
         or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "reputation") then return end
+    local partyMap = not map and currentPartyMap() or nil
+    if not app.Reputation.maps[map] and not app.Reputation.dungeonMaps[partyMap] then return end
     local standing = read(C_Reputation and C_Reputation.GetFactionDataByID, profile.faction)
     local rank = field(standing, "reaction", "number")
     local knownRank = field(standing, "factionID", "number") == profile.faction
@@ -786,6 +813,7 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
     if data.canProgress and E.finite(current) and E.finite(low) and E.finite(high)
         and low <= current and current < high then data.remaining = high - current end
     local dialogue = {
+        map = map,
         npc = snapshot.questDialogue and creatureID("npc"),
         progressID = progressVisible and Forever.eventQuestID(read(GetQuestID)),
         gossip = gossip, rows = rows, detail = detail,
@@ -793,11 +821,16 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
     local position = E.value(snapshot, "position")
     local observedItems = {}
     for _, route in ipairs(profile.routes) do
-        if map == route.map and level >= route.introLevel then
+        local giverFrame = map == route.map
+        local dungeon = level >= route.minimumLevel and timbermawDungeon(route, snapshot, partyMap) or nil
+        if (giverFrame or dungeon) and level >= route.introLevel then
             local seen = {
                 introComplete = Forever.characterQuestCompletion(route.intro, false),
-                introOffer = dialogue.npc == route.giverID and currentOffer(gossip, rows, detail, route.intro),
-                point = position and mapPoint(map, route.x, route.y),
+                introOffer = giverFrame and dialogue.npc == route.giverID
+                    and currentOffer(gossip, rows, detail, route.intro),
+                giverFrame = giverFrame,
+                point = giverFrame and position and mapPoint(map, route.x, route.y) or nil,
+                dungeon = dungeon,
             }
             if route.introExchange then
                 seen.firstExchange = timbermawExchange(route, route.intro, false, dialogue)
@@ -1042,6 +1075,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
         snapshot.groupQuest = context.groupQuest
         snapshot.groupOccurrence = context.groupOccurrence
         snapshot.groupEntrance = context.groupEntrance
+        snapshot.confirmedGroupSize = context.confirmedGroupSize
     end
     local locale = read(GetLocale)
     if locale == "enUS" then snapshot.zone = mapLabel(playerMap) end

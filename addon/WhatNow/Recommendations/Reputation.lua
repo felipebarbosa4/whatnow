@@ -1,5 +1,5 @@
 local _, app = ...
-local Reputation = { introductions = {}, maps = {} }
+local Reputation = { introductions = {}, maps = {}, dungeonMaps = {} }
 app.Reputation = Reputation
 local E = app.Evidence
 local profile = app.Pack.timbermaw
@@ -7,6 +7,10 @@ local profile = app.Pack.timbermaw
 for _, route in ipairs(profile.routes) do
     Reputation.introductions[route.intro] = route
     Reputation.maps[route.map] = true
+    if route.dungeon then
+        Reputation.dungeonMaps[route.dungeon.map] = true
+        for _, map in ipairs(route.dungeon.approachMaps) do Reputation.maps[map] = true end
+    end
 end
 
 local function batchKey(id)
@@ -37,6 +41,7 @@ local function introCandidate(route, seen, snapshot)
     if route.introExchange then
         offer = seen.firstExchange.offer
         step.item, step.itemName = route.item, route.itemName
+        if seen.dungeon then step.groupConfirmation = false end
     end
     if offer then
         step.label, step.priority = room and "Review quest offer" or "Check quest space", room and 1.5 or 0
@@ -52,15 +57,42 @@ local function introCandidate(route, seen, snapshot)
     return step
 end
 
-local function shortageReason(route, remaining)
-    if route.dungeonSupply then
-        return "Check the supply from " .. route.sourceArea .. " with your group. You need "
-            .. remaining .. " more after your protected stock."
+local function dungeonCollection(step, dungeon, snapshot)
+    if dungeon.inside then
+        step.phase = "objectives"
+        return
     end
-    return "Gather " .. remaining .. " more for one batch after your protected stock."
+    step.phase, step.label, step.groupConfirmation = "prepare", "Prepare dungeon", dungeon.party
+    local size = E.value(snapshot, "groupSize")
+    local ready = dungeon.party and size == snapshot.confirmedGroupSize
+        and snapshot.groupQuest == step.quest and snapshot.groupOccurrence == step.key
+    if ready then
+        step.label, step.localRange = "Check entrance", app.Quests.pickupRange
+        if not snapshot.questDialogue then step.point = dungeon.entrance end
+        step.reason = step.reason .. (step.point and " Follow the current matching entrance marker nearby."
+            or " Check the current map for the matching entrance marker.")
+    else
+        step.reason = step.reason .. " Confirm your current dungeon party with /whatnow group ready."
+    end
 end
 
-local function batchCandidate(route, id, point, exchange, snapshot)
+local function shortageCue(step, route, seen, exchange, snapshot, remaining)
+    step.label, step.destination = route.label, route.sourceArea
+    step.reason = "Gather " .. remaining .. " more for one batch after your protected stock."
+    if exchange.progress or exchange.offer then
+        step.label, step.destination = "Check quest items", route.giver
+    elseif seen.dungeon then
+        dungeonCollection(step, seen.dungeon, snapshot)
+    end
+end
+
+local function returnToGiver(step, route)
+    step.label, step.destination, step.phase = "Return to giver", route.giver, "verify"
+    step.point, step.costs, step.manual = nil, nil, nil
+    step.reason = "You carry enough unprotected stock. Check the current exchange with the giver."
+end
+
+local function batchCandidate(route, id, seen, exchange, snapshot)
     local resource = app.Professions.resource(route.item)
     local available = E.value(snapshot, resource)
     if not E.integer(available) then return end
@@ -69,16 +101,16 @@ local function batchCandidate(route, id, point, exchange, snapshot)
         item = route.item, itemName = route.itemName, phase = "verify", fallback = true,
         evidence = "Verified route and current carried stock",
     }
+    if seen.dungeon then step.groupConfirmation = false end
     -- A proposed batch ranks below work already accepted in the journal.
     local remaining = route.quantity - available
     if remaining > 0 then
-        step.label, step.destination, step.priority = route.label, route.sourceArea, 0.75
-        step.reason = shortageReason(route, remaining)
-        if exchange.progress or exchange.offer then
-            step.label, step.destination = "Check quest items", route.giver
-        elseif snapshot.questDialogue then
-            return
-        end
+        if snapshot.questDialogue and not (exchange.progress or exchange.offer) then return end
+        step.priority = 0.75
+        shortageCue(step, route, seen, exchange, snapshot, remaining)
+    elseif seen.dungeon and not seen.giverFrame then
+        step.priority = 1.25
+        returnToGiver(step, route)
     elseif exchange.readyLink then
         step.label, step.destination, step.priority = "Turn in materials", route.giver, 1.9
         step.itemLink, step.costs = exchange.readyLink, { [resource] = route.quantity }
@@ -88,7 +120,7 @@ local function batchCandidate(route, id, point, exchange, snapshot)
         step.reason = "Check the current exchange in the quest window."
     elseif not snapshot.questDialogue then
         step.label, step.destination, step.priority = "Check turn-in", route.giver, 1.25
-        step.point, step.localRange = point, app.Quests.pickupRange
+        step.point, step.localRange = seen.point, app.Quests.pickupRange
         step.reason = "You carry enough unprotected stock for one batch. Check the exchange with the giver."
     else
         return
@@ -96,37 +128,40 @@ local function batchCandidate(route, id, point, exchange, snapshot)
     return step
 end
 
-local function acceptedTurnIn(step, route, point, exchange, state, snapshot, canProgress)
+local function acceptedTurnIn(step, route, seen, exchange, state, snapshot, canProgress)
     if step.conflict or step.goal ~= "quests" then return end
     if canProgress and state.prefs.goal ~= "quests" then step.goal = "reputation" end
     step.item, step.itemName = route.item, route.itemName
     step.itemLink, step.itemTexture = exchange and exchange.readyLink, nil
     step.flightIntent = nil
-    if route.dungeonSupply then
-        step.soloQuest, step.shareable = nil, nil
+    if seen.dungeon then
+        step.soloQuest, step.shareable, step.point = nil, nil, nil
+        step.groupConfirmation = false
     end
-    if step.phase == "turnIn" or step.phase == "objectives" then
-        local resource = app.Professions.resource(route.item)
-        local available = exchange and exchange.active == true and E.value(snapshot, resource)
+    local resource = app.Professions.resource(route.item)
+    local available = exchange and exchange.active == true and E.value(snapshot, resource)
+    local supply = seen.dungeon and E.integer(available) and (available < route.quantity or not seen.giverFrame)
+    if step.phase == "turnIn" or step.phase == "objectives" or supply then
         if not E.integer(available) then
             step.label, step.reason = "Check quest items", "Check the required stock for the current exchange."
             step.phase, step.point, step.costs, step.manual = "verify", nil, nil, nil
             if not exchange then step.priority, step.fallback = 0, true end
         elseif available < route.quantity then
-            step.label, step.destination, step.point = route.label, route.sourceArea, nil
-            step.reason = shortageReason(route, route.quantity - available)
-            step.phase, step.costs, step.manual = "objectives", nil, nil
+            step.phase, step.point, step.costs, step.manual = "objectives", nil, nil, nil
+            shortageCue(step, route, seen, exchange, snapshot, route.quantity - available)
+        elseif seen.dungeon and not seen.giverFrame then
+            returnToGiver(step, route)
         elseif step.phase == "turnIn"
             and (exchange.requiredMoney ~= 0 or (exchange.progress and not exchange.readyLink)) then
             step.label, step.reason = "Review turn-in", "Check the current item and coin requirements for the exchange."
             step.phase, step.point, step.costs, step.manual = "verify", nil, nil, nil
         elseif step.phase == "turnIn" then
-            step.label, step.destination, step.point = "Turn in materials", route.giver, point
+            step.label, step.destination, step.point = "Turn in materials", route.giver, seen.point
             step.localRange = app.Quests.pickupRange
             step.costs = step.costs or {}
             step.costs[resource] = route.quantity
         else
-            step.label, step.destination, step.point = "Check turn-in", route.giver, point
+            step.label, step.destination, step.point = "Check turn-in", route.giver, seen.point
             step.localRange = app.Quests.pickupRange
             step.reason = "Your unprotected stock covers the requirement. Check the quest's readiness."
         end
@@ -139,13 +174,13 @@ local function localCandidate(route, seen, complete, intro, snapshot)
         if route.introExchange then
             local first = seen.firstExchange
             if not first or first.active ~= false then return end
-            if first.progress then return batchCandidate(route, route.intro, seen.point, first, snapshot) end
+            if first.progress then return batchCandidate(route, route.intro, seen, first, snapshot) end
         end
         return introCandidate(route, seen, snapshot)
     end
     local exchange = seen.exchange
     if complete == true and exchange and exchange.active == false then
-        return batchCandidate(route, route.id, seen.point, exchange, snapshot)
+        return batchCandidate(route, route.id, seen, exchange, snapshot)
     end
 end
 
@@ -170,7 +205,7 @@ function Reputation.candidates(state, snapshot, candidates, visible)
             local intro, accepted = visible[route.intro], visible[route.id]
             if intro then
                 if route.introExchange then
-                    acceptedTurnIn(intro, route, seen.point, seen.firstExchange, state, snapshot, data.canProgress)
+                    acceptedTurnIn(intro, route, seen, seen.firstExchange, state, snapshot, data.canProgress)
                 elseif data.canProgress and intro.goal == "quests" and focus ~= "quests" then
                     intro.goal = "reputation"
                 end
@@ -178,7 +213,7 @@ function Reputation.candidates(state, snapshot, candidates, visible)
             end
             if accepted then
                 local exchange = (not route.introExchange or complete == true) and seen.exchange or nil
-                acceptedTurnIn(accepted, route, seen.point, exchange, state, snapshot, data.canProgress)
+                acceptedTurnIn(accepted, route, seen, exchange, state, snapshot, data.canProgress)
                 standingNote(accepted, data)
             end
             if data.canProgress and focus ~= "quests" then
@@ -197,6 +232,7 @@ function Reputation.candidates(state, snapshot, candidates, visible)
             if step.key == best.key then
                 step.goal = best.goal
                 if best.item and not step.item then step.item, step.itemName = best.item, best.itemName end
+                if best.groupConfirmation ~= nil then step.groupConfirmation = best.groupConfirmation end
                 standingNote(step, data)
                 return
             end
