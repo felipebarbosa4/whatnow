@@ -116,10 +116,14 @@ local function dispatch(command, arg, extra)
                 state.prefs.materialReserve[item] = quantity > 0 and quantity or nil
             end
         elseif command == "farm" and arg == "start" then
-            state.prefs.goal = "gold"
-            refresh()
-            context.farm = app.Economy.readSample(snapshot)
-            line(context.farm and "Started a local linen and purse measurement." or "Current data is unreadable.")
+            if context.farm then
+                line("A local linen and purse measurement is already running.")
+            else
+                state.prefs.goal = "gold"
+                refresh()
+                context.farm = app.Economy.readSample(snapshot)
+                line(context.farm and "Started a local linen and purse measurement." or "Current data is unreadable.")
+            end
         elseif command == "farm" and arg == "stop" then
             refresh()
             local finished = app.Economy.close(state, context.farm, snapshot)
@@ -278,7 +282,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.merchant = true
         elseif event == "MERCHANT_CLOSED" then
             context.merchant = false
-        elseif event == "PLAYER_DEAD" and context.farm then
+        elseif (event == "PLAYER_DEAD" or event == "ZONE_CHANGED_NEW_AREA") and context.farm then
             context.farm.interrupted = true
         end
         schedule()

@@ -37,13 +37,6 @@ local function stockCosts(snapshot, recipe, quantity)
     return costs, deficit
 end
 
-function Professions.inLinenArea(snapshot)
-    local source = app.Pack.linen
-    local level = E.value(snapshot, "level")
-    return snapshot.zone == source.zone and E.value(snapshot, "faction") == source.faction
-        and E.integer(level) and level >= source.minimumLevel
-end
-
 function Professions.candidate(state, snapshot)
     local wanted = state.craft
     if not wanted and state.prefs.goal ~= "professions" then return end
@@ -94,9 +87,11 @@ function Professions.candidate(state, snapshot)
             first = missing[1]
         end
     end
-    if first.id == app.Pack.linen.item and Professions.inLinenArea(snapshot) then
-        goal.label, goal.destination = "Gather linen", snapshot.zone
-        goal.reason = "Defias Trappers in Westfall are a reviewed linen source. Recheck bag counts after gathering."
+    local area = first.id == app.Pack.linen.item and app.Economy.localLinenArea(snapshot)
+    if area then
+        goal.label, goal.destination = "Gather linen", area.destination
+        goal.reason = "Collect " .. first.count .. " more linen. " .. area.targets .. " in " .. area.zone
+            .. " can drop it. The next step uses your updated bag count."
     else
         goal.reason = "The requested batch needs more accessible materials. First shortage: "
             .. first.count .. " × " .. ((snapshot.itemNames or {})[first.id] or ("item " .. first.id)) .. "."

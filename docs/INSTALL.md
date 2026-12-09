@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.6.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.7.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -38,7 +38,7 @@ The player makes every gameplay decision and performs every gameplay input.
 | `/whatnow fare paid\|release` | Reconcile an unconfirmed pending fare after travel. Use it only after checking the payment. |
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or inspect a carried item against its equipped slot. |
 | `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or protect materials. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
-| `/whatnow farm start\|stop` | Record a local linen and purse sample. Unsold vendor value stays separate from the purse delta. |
+| `/whatnow farm start\|stop` | Measure net linen and purse change on the current map. Death, leaving the area or taking a flight interrupt the sample. Unsold vendor value stays separate. |
 
 ## Build and verify
 
@@ -46,7 +46,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.6.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.7.zip
 python3 tests/run_addon.py
 ```
 
