@@ -2055,14 +2055,32 @@ do
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == fare)
     cooldownStart = clock - 3560
     event("BAG_UPDATE_COOLDOWN")
-    assert(hud() == "Check route", "The current cooldown may exhaust the return allowance")
+    assert(hud() == "Take flight", "The overlapping cooldown must not be added to the full flight duration")
     SlashCmdList.WHATNOW("")
-    assert(detailHas("Allow up to 105 seconds") and detailHas("40 seconds of possible waiting")
-        and detailHas("Time to finish the activity is unknown"))
+    assert(detailHas("Allow about 149 seconds") and detailHas("has 40 seconds left")
+        and detailHas("expected to be ready after the flight") and detailHas("Time to finish the activity is unknown"))
     SlashCmdList.WHATNOW("")
-    clock = clock + 20
+    cooldownStart = clock - 3470
+    local timerAPI, due = C_Timer, nil
+    C_Timer = {
+        NewTimer = function(delay, callback)
+            due = { at = clock + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+            return due
+        end,
+    }
     event("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Check route" and due.at == clock + 15, "A remaining wait can still exceed the combined limit")
+    local withdrawn = due
+    event("TAXIMAP_CLOSED")
+    assert(withdrawn.cancelled)
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Check route" and due ~= withdrawn and due.at == clock + 15)
+    clock = clock + 15
+    due.callback()
     assert(hud() == "Take flight")
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Allow about 180 seconds") and not detailHas("expected to be ready after the flight"))
+    SlashCmdList.WHATNOW("")
     SlashCmdList.WHATNOW("hearth save")
     assert(hud() == "Check route")
     SlashCmdList.WHATNOW("hearth auto")
@@ -2072,15 +2090,19 @@ do
         and WhatNowCharacter.finish.anchor == questReturn)
     SlashCmdList.WHATNOW("undo")
     assert(hud() == "Take flight")
-    print("PASS a confirmed finish anchor budgets the observed return and remaining cooldown")
+    print("PASS a confirmed finish overlaps flight and cooldown, rechecks the current offer and caps the return")
 
     depart(fare)
     land(81, corridor.toMap, 0.65)
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[finishKey])
     quests = { quests[2] }
     event("QUEST_TURNED_IN", 900117, 0, 0)
+    assert(hud() ~= "Use Hearthstone" and due.at == cooldownStart + 3600)
+    clock = cooldownStart + 3600
+    due.callback()
     assert(hud() == "Use Hearthstone" and WhatNowCharacter.progress[questReturn].client
         and not WhatNowCharacter.progress[finishKey])
+    C_Timer = timerAPI
     assert(WhatNowCharacter.flight.intent == questReturn and WhatNowCharacter.flight.spent == fare
         and WhatNowCharacter.flight.allowance == initialAllowance)
     playerMap, playerX = corridor.fromMap, 0.58

@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.34.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.35.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -52,9 +52,10 @@ clears it. Guidance pauses at the verified finish until you choose a new
 goal, clear the finish, or log in again.
 
 For a covered quest hand-in, the travel cap can include a finish already
-within reach or a repeatedly measured Hearthstone return and its current
-cooldown. Details show when travel through the finish is unknown. The game
-rechecks the return before use. Time to complete the activity remains
+within reach or a repeatedly measured Hearthstone return. Time on a
+measured outward flight can count toward the current cooldown. Details
+show the forecast and the remaining uncertainties. WhatNow rechecks the
+item before recommending the return. Time to complete the activity stays
 unknown.
 
 When a current objective requires crossing between the covered zones, the
@@ -153,7 +154,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.34.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.35.zip
 python3 tests/run_addon.py
 ```
 
