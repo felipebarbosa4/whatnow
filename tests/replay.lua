@@ -1878,6 +1878,17 @@ do
     local offered, counts, badRow
     local visibleGossip, visibleDetail, listedFrequency = true, false, 2
     local fullLog, level, playerX = false, 60, 0.4
+    local keyItems, carried = { [12344] = true, [13704] = true, [18249] = true }, {}
+    local checkedItem, includedBank
+    local originalItemCount = C_Item.GetItemCount
+    C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+        if keyItems[id] then
+            checkedItem = id
+            includedBank = bank ~= false or uses ~= false or reagentBank ~= false or accountBank ~= false
+            return carried[id]
+        end
+        if originalItemCount then return originalItemCount(id, bank, uses, reagentBank, accountBank) end
+    end
     local function cueDestination(expected)
         for _, frame in ipairs(frames) do
             if frame.kind == "FontString" and frame.parent and frame.parent.name == "WhatNowGuidance"
@@ -1942,9 +1953,19 @@ do
         local key = WhatNowCharacter.accepted[variant.id].key
         assert(hud() == "Prepare dungeon" and cueDestination(variant.first))
         SlashCmdList.WHATNOW("group ready")
+        if variant.id == 96075 or variant.id == 96087 then
+            assert(hud() == "Check dungeon entry" and not detailsShown())
+            assert(checkedItem == (variant.id == 96075 and 12344 or 13704) and not includedBank)
+            SlashCmdList.WHATNOW("group access")
+        end
         assert(hud() == "Collect quest item" and cueDestination(variant.first))
         counts[1] = 1
         event("QUEST_LOG_UPDATE")
+        if variant.id == 96076 then
+            assert(hud() == "Check dungeon entry" and cueDestination(variant.second))
+            assert(checkedItem == 18249 and not includedBank)
+            SlashCmdList.WHATNOW("group access")
+        end
         assert(hud() == "Collect quest item" and cueDestination(variant.second))
         badRow = true
         event("QUEST_LOG_UPDATE")
@@ -2021,6 +2042,40 @@ do
     assert(WhatNowCharacter.accepted[offered.id].key == pending.key and pending.weeklyWindow == nextWindow)
     assert(hud() == "Prepare dungeon")
     print("PASS unreadable and changed weekly windows preserve group scope, reward receipts and the flight ledger")
+
+    offered, counts = variants[2], {1, 0, 0}
+    carried[18249] = 1
+    quests, WhatNowCharacter = {{ id = offered.id, title = "Synthetic weekly wings", map = 1434 }}, nil
+    event = boot()
+    local wingKey = WhatNowCharacter.accepted[offered.id].key
+    assert(hud() == "Prepare dungeon" and cueDestination("Dire Maul North"))
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Collect quest item" and checkedItem == 18249 and not includedBank)
+    carried[18249], carried[13704] = 0, 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul North") and not detailsShown())
+    carried[18249] = secret
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check dungeon entry")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Check dungeon entry")
+    SlashCmdList.WHATNOW("group access")
+    assert(hud() == "Collect quest item")
+    counts[2] = 1
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul West"))
+    SlashCmdList.WHATNOW("group access")
+    assert(hud() == "Collect quest item")
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Prepare dungeon" and not WhatNowCharacter.progress[wingKey])
+    SlashCmdList.WHATNOW("group access")
+    SlashCmdList.WHATNOW("role healer")
+    assert(hud() == "Prepare dungeon")
+    quests[1].ready = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[wingKey])
+    C_Item.GetItemCount = originalItemCount
+    print("PASS weekly entry follows carried keys and confirmation for the current wing and group")
 end
 
 do

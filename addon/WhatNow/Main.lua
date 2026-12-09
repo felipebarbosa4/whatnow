@@ -68,10 +68,12 @@ local function dispatch(command, arg, extra)
         elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons" or arg == "unlocks"
             or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold") then
             state.prefs.goal = arg ~= "auto" and arg or nil
-        elseif command == "group" and arg == "ready" and step and step.quest
+        elseif command == "group" and step and step.quest
+            and (arg == "ready" or (arg == "access" and step.entranceTarget))
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
             context.groupQuest = step.quest
             context.groupOccurrence = step.key
+            context.groupEntrance = arg == "access" and step.entranceTarget or nil
             context.groupLoadout = app.Evidence.value(snapshot, "loadout")
         elseif command == "group" and arg == "solo" then
             context.groupQuest = nil

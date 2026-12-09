@@ -334,6 +334,9 @@ local function questSnapshot(playerMap, prefs, week, followUp)
             local weekly = app.Quests.weeklyDungeon[id]
             local window = weekly and frequency and recurs == frequency and week or nil
             local ready = read(api.ReadyForTurnIn, id)
+            local currentObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil
+            local nextTarget = currentObjectives and app.Quests.nextWeeklyTarget(weekly, currentObjectives)
+            local entrance = nextTarget and app.Quests.weeklyEntrances[nextTarget.dungeon]
             local tradeFollowUp = followUp and id == followUp.id and followUp.active == true
                 and field(info, "title", "string") == followUp.quest.title and oneTimeFrequency(info)
             local entry = tradeFollowUp and followUp or app.Quests.chainByID[id]
@@ -348,7 +351,8 @@ local function questSnapshot(playerMap, prefs, week, followUp)
                 groupSize = field(info, "suggestedGroup", "number"),
                 elite = read(api.IsEliteQuest, id),
                 weeklyWindow = window,
-                weeklyObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil,
+                weeklyObjectives = currentObjectives,
+                weeklyKeyCount = entrance and Forever.itemCount(entrance.item) or nil,
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
@@ -582,6 +586,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     if E.integer(groups) and groups > 1 then
         snapshot.groupQuest = context.groupQuest
         snapshot.groupOccurrence = context.groupOccurrence
+        snapshot.groupEntrance = context.groupEntrance
     end
     local locale = read(GetLocale)
     if locale == "enUS" then snapshot.zone = mapLabel(playerMap) end

@@ -27,6 +27,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | Mage capital teleports | Player spellbook and flyout, `C_Spell.IsSpellUsable`, `GetSpellCastCount`, `GetSpellCooldown`, `UnitCastingInfo` and current carried item count | Match a supported city and faction. An unprotected rune and a ready player spell can support a new leg. Actual map observation determines whether to continue locally. |
 | Recurrence | Blizzard's Pix Xizzix weekly reset notice, native `QuestInfo.frequency` and `C_DateAndTime.GetWeeklyResetStartTime` | Each verified In Demand variant uses its current quest occurrence. Group confirmation and the native reward receipt are scoped to that occurrence. |
 | Weekly dungeon stops | Current `C_GossipInfo.GetAvailableQuests`, visible quest detail, `C_QuestLog.GetQuestObjectives` and `C_Item.GetItemNameByID` | Current offer or accepted quest establishes availability. The named dungeon requires matched objective rows. The UI withholds direction when the relevant point is unavailable. |
+| Weekly dungeon entry | `C_Item.GetItemCount` with bank and account-bank options disabled, or explicit group access confirmation | A current carried item or confirmation for the current entrance covers the access check if the group is ready for the same weekly occurrence. |
 | Nearby chain offers | `C_GossipInfo.GetAvailableQuests`, character-scoped `C_QuestLog.IsQuestFlaggedCompleted`, and the client's log capacity | The Hyjal mail chain uses exact quest IDs. Only the currently offered step can be suggested for pickup. |
 | Attunement progression | Character quest flags, `IsOnQuest`, `GetQuestsOnMap`, `QUEST_DETAIL`, `GetQuestID`, and `C_Item.GetItemCount` | A named pickup may come from the reviewed quest record. A compass point requires a matching current-map start marker. An acceptance cue requires a current offer and confirmed log space. |
 | Trade progression | Character quest flags and reward events, `GetQuestObjectives`, `C_Reputation.GetFactionDataByID`, and `C_CurrencyInfo.GetCurrencyInfo` | Trade quest and item identities are faction-scoped. Client objective counts, current standing and current Favor are independent reads. Account-wide and restricted fields stay unknown. |
@@ -100,10 +101,22 @@ confirmation belongs to that one occurrence. A ready turn-in identifies
 Booty Bay and uses the native quest waypoint when it matches that map frame.
 A receipt can complete only the occurrence in the observed current window.
 
+The supported entry checks cover the Seal of Ascension for Upper Blackrock
+Spire, the Skeleton Key for Scholomance and the Crescent Key for Dire Maul
+North and West. The addon checks the player's current carried item for the
+pending stop. If the player has confirmed the group and the item is
+unreadable or absent, **Check dungeon entry** asks the group to confirm who
+can open that gate. An explicit access confirmation applies to that stop
+and occurrence. A changed group, role or loadout requires new confirmation.
+The gate interaction remains a live-client acceptance case.
+[Upper Blackrock Spire entry](https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever) ·
+[Scholomance entry](https://wowfwiki.com/index.php?title=Scholomance&oldid=131978) ·
+[Dire Maul wing doors](https://www.warcrafttavern.com/forever/guides/dire-maul)
+
 The written sources disagree on faction assignment for Blackrock Legal
 Records. The current character's offer and accepted quest determine
-applicability. Dungeon entrance coordinates, access and lockout status,
-reward value, drop odds and future rotation remain outside this pack.
+applicability. Exact entrance directions, current lockout status, reward
+value, drop odds and future rotation remain unresolved in this pack.
 [Blizzard's November 13 reset entry](https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-8-2026) ·
 [Pinned Forever quest and item records](https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua) ·
 [Forever dungeon and wing references](https://wofwforever.com/en/guides/wow-forever-weekly-dungeon-quest/) ·
@@ -253,7 +266,7 @@ Bolts of Linen Cloth per batch.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.21`, game interface 16001, data pack `forever-71346.17`.
+Package `0.1.0-alpha.22`, game interface 16001, data pack `forever-71346.18`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
@@ -263,6 +276,7 @@ the reviewed integration commit, CI runs and artifact checksums.
 | Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05, WN-Q07–Q08 | Four weekly offers, log capacity, matched dungeon item counters, a scoped turn-in waypoint, unavailable and changed windows, occurrence-bound group confirmation and rewards |
+| Packaged Lua 5.1 replay | WN-Q08–Q09 | Carried entrance keys and explicit access confirmation for locked weekly stops, hidden or lost keys, a changed wing, roster and role invalidation, and independent hand-in readiness |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q08–Q10 | Both Onyxia branches, level and faction gates, item-started offers, one shared log slot, alternate and parallel prerequisites, and attunement item evidence |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Both trade introductions, scoped currency and reputation, stale completion flags after a native-shaped reward, and observed retroactive objective counts |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |

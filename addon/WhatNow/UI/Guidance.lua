@@ -133,7 +133,7 @@ function Guidance.create(dispatch, prefs)
                 .. "/whatnow flightbudget copper|auto\n"
                 .. "/whatnow reserve copper\n"
                 .. "/whatnow hearth save|auto\n"
-                .. "/whatnow group ready|solo\n"
+                .. "/whatnow group ready|access|solo\n"
                 .. "/whatnow role auto|tank|healer|damage\n"
                 .. "/whatnow craft recipe amount\n"
                 .. "/whatnow compare item ID or link\n"

@@ -4,6 +4,7 @@ app.Quests = Quests
 local E = app.Evidence
 local byID, weeklyDungeon = {}, {}
 local weekly = app.Pack.weeklyDungeons
+local weeklyEntrances = {}
 for _, chain in ipairs(app.Pack.questChains) do
     if chain.followUp then Quests.tradeFollowUpChain = chain end
     for index, stage in ipairs(chain.stages) do
@@ -13,7 +14,11 @@ for _, chain in ipairs(app.Pack.questChains) do
     end
 end
 for _, quest in ipairs(weekly.quests) do weeklyDungeon[quest.id] = quest end
+for _, entrance in ipairs(weekly.entrances) do
+    for _, dungeon in ipairs(entrance.dungeons) do weeklyEntrances[dungeon] = entrance end
+end
 Quests.chainByID, Quests.weeklyDungeon = byID, weeklyDungeon
+Quests.weeklyEntrances = weeklyEntrances
 
 local function chainIntent(chain)
     return "quest-chain:" .. chain.id
@@ -48,6 +53,13 @@ local function locationNamed(location, destination)
     return location or (destination and { name = destination })
 end
 
+function Quests.nextWeeklyTarget(definition, objectives)
+    if not objectives then return end
+    for _, target in ipairs(definition.targets) do
+        if objectives[target.item] == false then return target end
+    end
+end
+
 local function weeklyAction(quest, occurrence, snapshot, definition)
     local level = E.value(snapshot, "level")
     if not E.integer(level) or level < weekly.minimumLevel
@@ -67,10 +79,10 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
         return "verify", "Check quest log", "Confirm the current weekly's required items in the quest log.", 0
     end
 
-    local remaining, lines = nil, {}
+    local remaining = Quests.nextWeeklyTarget(definition, quest.weeklyObjectives)
+    local lines = {}
     for _, target in ipairs(definition.targets) do
         local complete = quest.weeklyObjectives[target.item]
-        if complete == false and not remaining then remaining = target end
         local count = complete == true and "1/1" or complete == false and "0/1" or "Check count"
         lines[#lines + 1] = target.dungeon .. "  " .. target.boss .. " (" .. count .. ")"
     end
@@ -79,7 +91,24 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
         return "completeObjectives", "Check turn-in", "Check readiness to hand in the collected items.\n" .. details, 3
     end
     local location = { name = remaining.dungeon }
-    if snapshot.groupQuest == quest.id and snapshot.groupOccurrence == occurrence.key then
+    local groupReady = snapshot.groupQuest == quest.id and snapshot.groupOccurrence == occurrence.key
+    local entrance = weeklyEntrances[remaining.dungeon]
+    if entrance then
+        local carried = quest.weeklyKeyCount and quest.weeklyKeyCount > 0
+        local confirmed = groupReady and snapshot.groupEntrance == remaining.item
+        if not carried then location.entranceTarget = remaining.item end
+        if carried then
+            details = "You carry the " .. entrance.name .. " for this entrance.\n" .. details
+        elseif confirmed then
+            details = "You confirmed access for this entrance with your group.\n" .. details
+        else
+            details = "The " .. entrance.name .. " opens this gate. Use /whatnow group access after your group confirms who can open it.\n" .. details
+            if groupReady then
+                return "prepare", "Check dungeon entry", details, 1, location
+            end
+        end
+    end
+    if groupReady then
         return "objectives", "Collect quest item", "Your group is confirmed for this weekly quest.\n" .. details, 2, location
     end
     return "prepare", "Prepare dungeon", "Check the required items and dungeon access with your group.\n" .. details, 1, location
@@ -168,6 +197,7 @@ local function candidate(quest, occurrence, snapshot, state)
         evidence = "Client quest log", phase = phase, manual = not conflict and not weeklyCheck, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = weeklyCheck,
         weekly = quest.weeklyWindow,
+        entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         shareable = quest.shareable and not conflict,
     }
