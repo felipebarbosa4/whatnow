@@ -687,6 +687,30 @@ app.Character.capture(fresh, state, {trade = true, craftRequest = true})
 assert(app.Professions.request(state, fresh, 3755, 1))
 local craft = app.Professions.candidate(state, fresh)
 assert(craft.label == "Craft materials" and craft.costs["bag:2589"] == 6)
+inventory[2320] = 0
+fresh = capture(24, state.prefs)
+app.Character.capture(fresh, state, {trade = true})
+craft = app.Professions.candidate(state, fresh)
+assert(craft.label == "Craft materials" and craft.costs["bag:2589"] == 6,
+    "Missing thread must leave a ready intermediate batch actionable")
+local bolt = app.Professions.recipes[2963]
+local sharedCosts, sharedMissing, sharedBatch = app.Professions.stockCosts(state, fresh, bolt, 2, { ["bag:2589"] = 4 })
+assert(sharedCosts["bag:2589"] == 4 and sharedMissing[1].count == 2 and sharedBatch == 1,
+    "Materials retained for the final stage reduce the current intermediate batch")
+inventory[2589] = 2
+state.prefs.materialBudget = 6
+fresh = capture(24, state.prefs)
+app.Character.capture(fresh, state, {trade = true})
+fresh.facts.cash = app.Evidence.observed(100, "Synthetic purse", fresh.revision)
+fresh.materialBank = { stacks = { [2320] = {} } }
+fresh.materialMerchant = { offers = { [2996] = {
+    {name = "Synthetic bolt offer", price = 2, bundle = 1, bundles = 3, fittingBundles = 3, affordable = true},
+} } }
+craft = app.Professions.candidate(state, fresh)
+assert(craft.label == "Buy materials" and craft.costs.cash == 6 and craft.item == 2996,
+    "A blocked thread transfer must leave an affordable bolt offer accessible")
+state.prefs.materialBudget = nil
+inventory[2320] = 3
 inventory[2996], inventory[2589] = 3, 2
 fresh = capture(25, state.prefs)
 app.Character.capture(fresh, state, {trade = true})
@@ -5155,6 +5179,35 @@ do
     run("BAG_UPDATE_DELAYED")
     assert(WhatNowCharacter.progress[key].client)
     print("PASS exact linen shortage, checkout expiration, spending gates and observed stock advancement")
+
+    local previousCity = city
+    city = false
+    run("ZONE_CHANGED_NEW_AREA")
+    stock[2589], stock[2320], stock[2996], stock[4238] = 9, 0, 0, 0
+    SlashCmdList.WHATNOW("craft 3755 2")
+    local bagKey = WhatNowCharacter.craft.key
+    local objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(hud() == "Craft materials" and currentPlan.reservations["bag:2589"] == 4 and objective.target.item == 2996)
+    assert(not currentPlan.reservations.cash and not WhatNowCharacter.progress[bagKey])
+    stock[2589], stock[2996] = 5, 2
+    run("BAG_UPDATE_DELAYED")
+    assert(hud() == "Gather linen" and objective.target.item == 2589 and not WhatNowCharacter.progress[bagKey])
+    stock[2320], stock[2996] = 3, 3
+    run("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft items" and currentPlan.reservations["bag:2996"] == 3
+        and currentPlan.reservations["bag:2320"] == 3 and objective.target.item == 4238)
+    stock[4238], stock[2320], stock[2996] = 1, 0, 0
+    run("BAG_UPDATE_DELAYED")
+    assert(hud() == "Gather linen" and not WhatNowCharacter.progress[bagKey])
+    stock[2320], stock[2996] = 3, 3
+    run("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft items")
+    stock[4238], stock[2320], stock[2996] = 2, 0, 0
+    run("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[bagKey].client)
+    stock[4238], city = 0, previousCity
+    run("ZONE_CHANGED_NEW_AREA")
+    print("PASS parallel craft shortages support a partial intermediate, local gathering and partial final stock")
 
     stock[2589], stock[2320] = 60, 30
     SlashCmdList.WHATNOW("craft 3755 10")

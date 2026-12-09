@@ -53,25 +53,30 @@ function Professions.request(state, snapshot, id, quantity)
     return true
 end
 
-function Professions.stockCosts(state, snapshot, recipe, quantity)
+function Professions.stockCosts(state, snapshot, recipe, quantity, retained)
     local costs, deficit = {}, {}
     local protected = state.prefs.materialReserve or {}
+    local possible = quantity
+    retained = retained or {}
     for id, input in pairs(recipe.inputs) do
         local key = Professions.resource(id)
         local available = E.value(snapshot, key)
         if not E.integer(available) then return end
         local count = input * quantity
-        if count > available then
+        local keep = retained[key] or 0
+        local shortage = count + keep - available
+        possible = math.min(possible, math.floor(math.max(0, available - keep) / input))
+        if shortage > 0 then
             local item = tonumber(id)
             local carried = snapshot.carried and snapshot.carried[item]
             if not E.integer(carried) then return end
             local replenish = math.max(0, (protected[item] or 0) - carried)
-            deficit[#deficit + 1] = { id = item, count = count - available + replenish }
+            deficit[#deficit + 1] = { id = item, count = shortage + replenish }
         end
         costs[key] = count
     end
     table.sort(deficit, function(a, b) return a.id < b.id end)
-    return costs, deficit
+    return costs, deficit, possible
 end
 
 local function inputValue(snapshot, recipe, quantity)
@@ -250,21 +255,21 @@ local function bestMaterialOffer(merchant, missing, spending)
     return best
 end
 
-local function describeMerchantMaterials(step, state, snapshot, deficits)
+local function merchantMaterialOffer(state, snapshot, deficits)
     local merchant = snapshot.materialMerchant
-    if not merchant then return false end
+    if not merchant then return end
     local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
     local spending = cash and E.integer(cap) and math.min(cash, cap)
     local offer
     for _, missing in ipairs(deficits) do
         local candidate = bestMaterialOffer(merchant, missing, spending)
-        if candidate and candidate.ready then
-            offer = candidate
-            break
-        end
+        if candidate and candidate.ready then return candidate end
         if candidate and (not offer or (candidate.fits and not offer.fits)) then offer = candidate end
     end
-    if not offer then return false end
+    return offer
+end
+
+local function describeMerchantMaterials(step, state, snapshot, offer)
     step.item, step.itemLink, step.itemName = offer.item, offer.itemLink, offer.name
     step.evidence = "Verified recipe, current bag stock and open merchant offer"
     step.reason = "The open merchant offers " .. offer.quantity .. " " .. offer.name .. " for " .. offer.price .. " copper."
@@ -282,10 +287,10 @@ local function describeMerchantMaterials(step, state, snapshot, deficits)
         step.reason = step.reason .. " Check for room for a complete bundle in a matching stack or a free general bag slot."
     else
         step.label = "Review vendor materials"
-        local reason = spendingCheck(cash, cap, offer.price)
+        local reason = spendingCheck(materialCash(state, snapshot), state.prefs.materialBudget, offer.price)
         step.reason = step.reason .. (reason or " Check whether the merchant currently allows the purchase.")
     end
-    return true
+    return step
 end
 
 local function describeBank(step, snapshot, deficits)
@@ -317,6 +322,84 @@ local function checkBankRoom(step, snapshot, id)
     step.evidence = "Open character bank and current bag stock"
     step.label = "Check bag space"
     step.reason = "Your character bank has " .. item .. ". Check for room in a matching stack or a free general bag slot."
+    return step
+end
+
+local function addShortage(options, byItem, shortage)
+    local current = byItem[shortage.id]
+    if current then
+        current.count = math.max(current.count, shortage.count)
+    else
+        current = { id = shortage.id, count = shortage.count }
+        options[#options + 1], byItem[current.id] = current, current
+    end
+    return current
+end
+
+local function prepareIntermediate(step, state, snapshot, deficit, retained)
+    local live = snapshot.recipes or {}
+    local planning = snapshot.recipes or snapshot.materialRecipes or {}
+    local options, byItem = {}, {}
+    for _, missing in ipairs(deficit) do addShortage(options, byItem, missing) end
+    local first = options[1]
+    for _, missing in ipairs(deficit) do
+        local source = producers[missing.id]
+        if source and planning[source.id] then
+            local batch = math.min(source.rollingCooldown and 1 or 10, missing.count)
+            local costs, inputs, possible = Professions.stockCosts(state, snapshot, source, batch, retained)
+            if costs and possible > 0 and live[source.id] and live[source.id].ready then
+                if possible < batch then costs = Professions.stockCosts(state, snapshot, source, possible, retained) end
+                step.label, step.costs = "Craft materials", costs
+                step.item, step.itemName = source.output, source.name
+                step.reason = "Prepare " .. possible .. " " .. source.name
+                    .. " before the final recipe. Output counts will be read again." .. inputValue(snapshot, source, possible)
+                return true
+            end
+            for _, input in ipairs(inputs or {}) do
+                local option = addShortage(options, byItem, input)
+                if #deficit == 1 and #inputs == 1 then first = option end
+            end
+        end
+    end
+    return false, options, first
+end
+
+local function acquireMaterials(step, state, snapshot, options, first, bankBlocked)
+    local offer = merchantMaterialOffer(state, snapshot, options)
+    if offer and offer.ready then return describeMerchantMaterials(step, state, snapshot, offer) end
+    if bankBlocked then return checkBankRoom(step, snapshot, bankBlocked) end
+    local linen = app.Pack.linen.item
+    local source, localNeed, auctionNeed
+    for _, missing in ipairs(options) do
+        if missing.id == linen and snapshot.linenMarket and state.prefs.goal == "professions" then
+            auctionNeed = missing
+        end
+        if not source then
+            source = app.Economy.materialArea(snapshot, missing.id, true)
+            if source then localNeed = missing end
+        end
+    end
+    local nextNeed = localNeed or auctionNeed
+    if offer and (not nextNeed or nextNeed.id == offer.item) then
+        return describeMerchantMaterials(step, state, snapshot, offer)
+    end
+    first = nextNeed or first
+    step.item, step.itemName = first.id, (snapshot.itemNames or {})[first.id]
+    if source then
+        local material = first.id == linen and "linen" or "Felcloth"
+        step.label, step.destination = "Gather " .. material, source.destination
+        step.reason = "Collect " .. first.count .. " more " .. material .. ". " .. source.targets .. " in " .. source.zone
+            .. " can drop it. The next step uses your updated bag count."
+    else
+        step.reason = "The requested batch needs more accessible materials. First shortage: "
+            .. first.count .. " × " .. (step.itemName or ("item " .. first.id)) .. "."
+        local alternate = app.Economy.materialArea(snapshot, first.id)
+        if alternate then
+            step.reason = step.reason .. "\nCheck " .. alternate.destination .. " in " .. alternate.zone
+                .. " for " .. alternate.targets .. ". Travel time and yield are unknown."
+        end
+    end
+    if first.id == linen then describeLinenPurchase(step, state, snapshot, first.count) end
     return step
 end
 
@@ -364,9 +447,10 @@ function Professions.candidate(state, snapshot)
     if not E.integer(amount) or not planning[recipe.id] then return goal end
     local observed = live[recipe.id]
     local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
-    local costs, deficit = Professions.stockCosts(state, snapshot, recipe, quantity)
+    local costs, deficit, possible = Professions.stockCosts(state, snapshot, recipe, quantity)
+    local readyBatch = costs and possible > 0 and observed and observed.ready
     local bankBlocked
-    if deficit then
+    if deficit and not readyBatch then
         local retrieve
         retrieve, bankBlocked = describeBank(goal, snapshot, deficit)
         if retrieve then return goal end
@@ -394,79 +478,27 @@ function Professions.candidate(state, snapshot)
         end
     end
     if not costs then return goal end
-    if #deficit == 0 then
+    if #deficit == 0 or readyBatch then
         if recipe.station and (not observed or observed.requirements ~= true) then
             goal.label, goal.destination = "Check requirements", recipe.station
             goal.reason = "The current recipe requires access to " .. recipe.station
                 .. ". Inspect the required location in your own recipe window."
-        elseif observed and observed.ready then
+        elseif readyBatch then
+            if possible < quantity then costs = Professions.stockCosts(state, snapshot, recipe, possible) end
             goal.label, goal.costs = wanted.gear and "Craft equipment" or "Craft items", costs
-            goal.reason = "Your current recipe and bag stock support " .. quantity .. " craft(s). "
-                .. "Reserved materials remain protected." .. inputValue(snapshot, recipe, quantity)
+            goal.reason = "Your current recipe and bag stock support " .. possible .. " craft(s). "
+                .. "Reserved materials remain protected." .. inputValue(snapshot, recipe, possible)
         elseif observed then
             goal.reason = "The materials are present. The current profession view still reports the recipe unavailable."
         end
         return goal
     end
-    local first = deficit[1]
-    local source = producers[first.id]
-    local merchantDeficits = deficit
-    if #deficit == 1 and source and planning[source.id] then
-        local batch = math.min(10, first.count)
-        local intermediate, missing = Professions.stockCosts(state, snapshot, source, batch)
-        if missing then
-            local retrieve, blocked = describeBank(goal, snapshot, missing)
-            if retrieve then return goal end
-            bankBlocked = bankBlocked or blocked
-        end
-        if intermediate and #missing == 0 and live[source.id] and live[source.id].ready then
-            goal.label, goal.costs = "Craft materials", intermediate
-            goal.item, goal.itemName = source.output, source.name
-            goal.reason = "Prepare " .. batch .. " " .. source.name
-                .. " before the final recipe. Output counts will be read again." .. inputValue(snapshot, source, batch)
-            return goal
-        end
-        if missing and #missing > 0 then
-            merchantDeficits = { first, unpack(missing) }
-            if #missing == 1 then first = missing[1] end
-        end
+    local prepare, options, first = prepareIntermediate(goal, state, snapshot, deficit, costs)
+    if prepare then return goal end
+    if #options > #deficit then
+        local retrieve, blocked = describeBank(goal, snapshot, options)
+        if retrieve then return goal end
+        bankBlocked = bankBlocked or blocked
     end
-    if bankBlocked then return checkBankRoom(goal, snapshot, bankBlocked) end
-    if describeMerchantMaterials(goal, state, snapshot, merchantDeficits) then return goal end
-    goal.item, goal.itemName = first.id, (snapshot.itemNames or {})[first.id]
-    local area = first.id == app.Pack.linen.item and app.Economy.localLinenArea(snapshot)
-    if area then
-        goal.label, goal.destination = "Gather linen", area.destination
-        goal.reason = "Collect " .. first.count .. " more linen. " .. area.targets .. " in " .. area.zone
-            .. " can drop it. The next step uses your updated bag count."
-    else
-        goal.reason = "The requested batch needs more accessible materials. First shortage: "
-            .. first.count .. " × " .. ((snapshot.itemNames or {})[first.id] or ("item " .. first.id)) .. "."
-    end
-    local felcloth = app.Pack.felcloth.item
-    if #deficit == 1 and first.id == felcloth then
-        local area = app.Economy.materialArea(snapshot, felcloth, true)
-        if area then
-            goal.label, goal.destination = "Gather Felcloth", area.destination
-            goal.reason = "Collect " .. first.count .. " more Felcloth for the next craft. " .. area.targets
-                .. " in " .. area.zone .. " can drop it. The next cue uses your carried count."
-        else
-            local alternate = app.Economy.materialArea(snapshot, felcloth)
-            if alternate then
-                goal.reason = goal.reason .. "\nCheck " .. alternate.destination .. " in " .. alternate.zone
-                    .. " for " .. alternate.targets .. ". Travel time and yield are unknown."
-            end
-        end
-    end
-    if #deficit == 1 and first.id == app.Pack.linen.item then
-        if not area then
-            local alternate = app.Economy.eligibleLinenArea(snapshot)
-            if alternate then
-                goal.reason = goal.reason .. "\nCheck " .. alternate.destination .. " in " .. alternate.zone
-                    .. " for " .. alternate.targets .. ". Travel time and yield are unknown."
-            end
-        end
-        describeLinenPurchase(goal, state, snapshot, first.count)
-    end
-    return goal
+    return acquireMaterials(goal, state, snapshot, options, first, bankBlocked)
 end
