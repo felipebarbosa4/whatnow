@@ -311,12 +311,9 @@ local function handComparison(api, item, link, kind, mode, category)
     return item
 end
 
-local function compareEquipment(id, wanted, snapshot)
+local function compareEquipment(link, snapshot)
     local api = C_Item
-    if not api or (bagCount(id) or 0) < 1 then return end
-    local link, ambiguous = carriedLink(id, wanted)
-    if ambiguous then return { ambiguous = true } end
-    if not link then return end
+    if not api then return end
     local title, _, _, _, required, _, _, _, slot = read(api.GetItemInfo, link)
     local level = E.value(snapshot, "level")
     local mode = handModes[slot]
@@ -336,9 +333,54 @@ local function compareEquipment(id, wanted, snapshot)
     if #worn == 2 and category then
         worn[1].limitConflict = sharesItemLimit(api, category, worn[2])
         worn[2].limitConflict = sharesItemLimit(api, category, worn[1])
+        worn[1].limitUnknown = not worn[2].empty and not worn[2].link
+        worn[2].limitUnknown = not worn[1].empty and not worn[1].link
     end
     item.worn = worn
     return item
+end
+
+local function carriedComparison(id, wanted, snapshot)
+    if (bagCount(id) or 0) < 1 then return end
+    local link, ambiguous = carriedLink(id, wanted)
+    if ambiguous then return { ambiguous = true } end
+    if link then return compareEquipment(link, snapshot) end
+end
+
+local function questEquipment(quest, snapshot, kind, countRewards, getReward)
+    local count = read(countRewards, quest.id)
+    if not E.integer(count) or count == 0 then return end
+    local itemType = Enum and Enum.TooltipDataType and F.plain(Enum.TooltipDataType.Item)
+    if not E.integer(itemType) then return end
+    local comparisons = {}
+    for index = 1, math.min(count, 12) do
+        local _, _, quantity, _, usable, id = read(getReward, index, quest.id)
+        if quantity == 1 and usable == true and E.integer(id) and id > 0 then
+            local data = read(C_TooltipInfo.GetQuestLogItem, kind, index, quest.id, false)
+            if field(data, "type", "number") == itemType and field(data, "id", "number") == id then
+                local link = field(data, "hyperlink", "string")
+                local _, linkID = app.Gear.itemReference(link)
+                if linkID == id then
+                    local comparison = compareEquipment(link, snapshot)
+                    if comparison and comparison.title and comparison.worn and not comparison.check then
+                        comparisons[#comparisons + 1] = comparison
+                    end
+                end
+            end
+        end
+    end
+    if #comparisons > 0 then return comparisons end
+end
+
+local function captureQuestEquipment(snapshot)
+    if not C_QuestLog or not C_TooltipInfo or type(C_TooltipInfo.GetQuestLogItem) ~= "function" then return end
+    for _, quest in ipairs(snapshot.quests) do
+        if quest.shareable and read(C_QuestLog.ShouldShowQuestRewards, quest.id) == true then
+            quest.fixedGear = questEquipment(quest, snapshot, "reward", GetNumQuestLogRewards, GetQuestLogRewardInfo)
+            quest.choiceGear = questEquipment(quest, snapshot, "choice", GetNumQuestLogChoices, GetQuestLogChoiceInfo)
+            if quest.fixedGear or quest.choiceGear then snapshot.questGear = true end
+        end
+    end
 end
 
 function Character.capture(snapshot, state, context)
@@ -362,7 +404,9 @@ function Character.capture(snapshot, state, context)
     if context.trade then snapshot.recipes = activeRecipes() end
     if context.merchant and prefs.goal == "gear" then snapshot.vendor = merchantBags() end
     if prefs.compareItem and prefs.goal == "gear" then
-        snapshot.gearComparison = compareEquipment(prefs.compareItem, prefs.compareRef, snapshot)
+        snapshot.gearComparison = carriedComparison(prefs.compareItem, prefs.compareRef, snapshot)
+    elseif not prefs.goal or prefs.goal == "gear" then
+        captureQuestEquipment(snapshot)
     end
     if state.craft or prefs.goal == "professions" or context.craftRequest then
         snapshot.carried = {}

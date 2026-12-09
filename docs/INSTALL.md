@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.14.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.15.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -26,6 +26,11 @@ Click the cue or type `/whatnow` to open details and Next. Use
 `/whatnow settings` for optional settings and Shift-drag the cue to move it.
 The player makes every gameplay decision and performs every gameplay input.
 
+Auto and Gear focus can highlight equipment from a supported quest you have
+accepted. Details show the observed base-stat gains and distinguish a fixed
+reward from a reward choice. Use `/whatnow compare clear` to clear an explicit
+carried-item comparison.
+
 | Command | Purpose |
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` prioritizes Onyxia preparation. `reputation` focuses on the trade introduction. |
@@ -48,7 +53,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.14.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.15.zip
 python3 tests/run_addon.py
 ```
 

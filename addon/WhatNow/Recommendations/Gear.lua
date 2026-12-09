@@ -10,11 +10,14 @@ end
 
 function Gear.itemReference(link)
     if type(link) ~= "string" then return end
-    local ref, id = link:match("|H(item:(%d+)[^|]*)|h")
-    if ref and #ref <= 512 and not ref:find("%c") then return ref, tonumber(id) end
+    local ref = link:match("|H(item:[^|]+)|h") or link:match("^(item:[%d:%-]+)$")
+    if ref and #ref <= 512 and not ref:find("%c") then
+        local id = ref:match("^item:(%d+):") or ref:match("^item:(%d+)$")
+        if id then return ref, tonumber(id) end
+    end
 end
 
-function Gear.decorateQuest(step, quest, snapshot)
+local function decorateQuestBag(step, quest, snapshot)
     if not snapshot.smallestBag then return end
     for _, bag in ipairs(app.Pack.bagOptions) do
         if bag.quest == quest.id and (quest.rewardItems or {})[bag.item] and bag.slots > snapshot.smallestBag then
@@ -22,7 +25,7 @@ function Gear.decorateQuest(step, quest, snapshot)
             step.reason = step.reason .. " The current reward offers a " .. bag.slots
                 .. "-slot general bag. Your smallest general-purpose slot holds " .. snapshot.smallestBag .. "."
             if step.label == "Do quest objectives" then step.label = "Earn bag space" end
-            return
+            return true
         end
     end
 end
@@ -68,6 +71,50 @@ local function combinedHands(main, off)
         if E.finite(mainValue) and E.finite(offValue) then total[key] = mainValue + offValue end
     end
     return total
+end
+
+local function gainsInSlot(item, slot)
+    if slot.limitConflict or slot.limitUnknown then return end
+    local gains = {}
+    for _, stat in ipairs(stats) do
+        local before = observedStat(slot, stat[1])
+        local after = app.Forever.plain(item.stats[stat[1]])
+        if E.finite(before) and E.finite(after) then
+            if after < before then return end
+            if after > before then
+                gains[#gains + 1] = stat[2] .. " " .. string.format("%+g", after - before)
+            end
+        end
+    end
+    if #gains > 0 then
+        local prefix = slot.label and (slot.label .. "  ") or ""
+        return prefix .. table.concat(gains, ", ")
+    end
+end
+
+local function firstRewardGain(comparisons)
+    for _, item in ipairs(comparisons or {}) do
+        local slots = item.worn
+        if item.replaceBoth then
+            slots = { { label = "Both hands", stats = combinedHands(slots[1], slots[2]) } }
+        end
+        for _, slot in ipairs(slots) do
+            local gains = gainsInSlot(item, slot)
+            if gains then return item.title .. "\n" .. gains end
+        end
+    end
+end
+
+function Gear.decorateQuest(step, quest, snapshot)
+    if decorateQuestBag(step, quest, snapshot) then return end
+    local fixed = firstRewardGain(quest.fixedGear)
+    local choice = firstRewardGain(quest.choiceGear)
+    if not (fixed or choice) then return end
+    step.goal, step.priority = "gear", step.priority + 1
+    if step.label == "Do quest objectives" then step.label = fixed and "Earn quest gear" or "Seek quest gear" end
+    if fixed then step.reason = step.reason .. "\nFixed reward  " .. fixed end
+    if choice then step.reason = step.reason .. "\nReward choice  " .. choice end
+    step.reason = step.reason .. "\nReview reward choices and any other stats or effects in the game."
 end
 
 local function slotName(slot)

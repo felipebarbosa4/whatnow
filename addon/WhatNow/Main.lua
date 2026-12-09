@@ -38,6 +38,7 @@ local function dispatch(command, arg, extra)
                 .. " | favor=" .. (app.Evidence.value(snapshot, "tradeFavor") and "readable" or "unknown") or "")
             .. " | taxi=" .. (snapshot.taxi and "open flight map" or "unknown")
             .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
+            .. " | quest equipment=" .. (snapshot.questGear and "observed" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown")
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
@@ -225,6 +226,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
         local observedEvents = {
             "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_POI_UPDATE",
+            "QUEST_ITEM_UPDATE",
             "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
             "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
             "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED", "PLAYER_LEVEL_UP",
@@ -310,7 +312,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trainer = false
         elseif event == "TRAINER_UPDATE" and state.prefs.goal ~= "professions" then
             return
-        elseif event == "SKILL_LINES_CHANGED" and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" then
+        elseif event == "SKILL_LINES_CHANGED" and state.prefs.goal
+            and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" then
             return
         elseif event == "MERCHANT_SHOW" then
             context.merchant = true
