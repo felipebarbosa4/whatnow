@@ -33,6 +33,26 @@ end
 
 Forever.read, Forever.field, Forever.name, Forever.plain = read, field, name, plain
 
+function Forever.performanceUsage(addon)
+    local usage = {}
+    if type(UpdateAddOnMemoryUsage) == "function" and type(GetAddOnMemoryUsage) == "function" then
+        local memory = read(function()
+            UpdateAddOnMemoryUsage()
+            return GetAddOnMemoryUsage(addon)
+        end)
+        if E.finite(memory) and memory > 0 then usage.memory = memory end
+    end
+    local profiler = C_AddOnProfiler
+    local metrics = Enum and plain(Enum.AddOnProfilerMetric)
+    if read(profiler and profiler.IsEnabled) == true then
+        local average = field(metrics, "SessionAverageTime", "number")
+        local peak = field(metrics, "PeakTime", "number")
+        if E.integer(average) then usage.averageTick = read(profiler.GetAddOnMetric, addon, average) end
+        if E.integer(peak) then usage.peakTick = read(profiler.GetAddOnMetric, addon, peak) end
+    end
+    return usage
+end
+
 function Forever.itemCount(id)
     local count = read(C_Item and C_Item.GetItemCount, id, false, false, false, false)
     if E.integer(count) then return count end
