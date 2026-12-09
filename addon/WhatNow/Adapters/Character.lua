@@ -475,7 +475,7 @@ local function fillsEmptySlot(item)
     return slot and slot.empty == true and item.title and singleSlots[item.slot] and not item.limited
 end
 
-local function hasGearBagSpace()
+function Character.hasGeneralBagSpace()
     local api, indexes = C_Container, Enum and Enum.BagIndex
     if not api or not indexes then return end
     for _, key in ipairs(gearBags) do
@@ -517,7 +517,7 @@ local function captureCraftEquipment(snapshot, wanted)
             end
             if item and item.slot == recipe.equipmentSlot and fillsEmptySlot(item) then
                 snapshot.craftEquipment = { recipe = recipe, item = item, owned = owned,
-                    ready = live and live.ready, bagSpace = not owned and hasGearBagSpace() or nil }
+                    ready = live and live.ready, bagSpace = not owned and Character.hasGeneralBagSpace() or nil }
                 return
             end
         end
@@ -548,7 +548,7 @@ local function captureMerchant(snapshot, prefs)
         end
     end
     snapshot.vendor, snapshot.vendorEquipment = bags, equipment
-    if #equipment > 0 then snapshot.gearBagSpace = hasGearBagSpace() end
+    if #equipment > 0 then snapshot.gearBagSpace = Character.hasGeneralBagSpace() end
 end
 
 local function questEquipment(quest, snapshot, kind, countRewards, getReward)

@@ -4222,6 +4222,268 @@ do
 end
 
 do
+    local originalBank, originalFrame, originalContainer, originalItem = C_Bank, BankFrame, C_Container, C_Item
+    local originalTrade, originalHook = C_TradeSkillUI, hooksecurefunc
+    local originalBankTypes, originalBags, originalInteraction = Enum.BankType, Enum.BagIndex, Enum.PlayerInteractionType
+    local character, account = 0, 2
+    local open, bankType, allowed, slots, family = false, character, true, 1, 0
+    local tailors, linked, hook, bankReads, slotReads = false, false, nil, 0, 0
+    local forbiddenCalls = 0
+    local bags = { [2589] = 2, [2320] = 3 }
+    local function stack(id, count, locked)
+        return { itemID = id, stackCount = count, isLocked = locked or false }
+    end
+    local tabs = {
+        [6] = { stack(2589, 40, true), stack(2589, 3), stack(2589, secret) },
+        [7] = { stack(2589, 2), stack(2589, 50, secret) },
+    }
+    Enum.BankType = { Character = character, Account = account }
+    Enum.BagIndex = { Backpack = 0, Bag_1 = 1 }
+    Enum.PlayerInteractionType = { Banker = 8, CharacterBanker = 67, AccountBanker = 68 }
+    local function forbidden()
+        forbiddenCalls = forbiddenCalls + 1
+        error("A recommendation must not interact with bank or account container slots")
+    end
+    BankFrame = {
+        IsVisible = function() return open end,
+        GetActiveBankType = function() return bankType end,
+        SetTab = function(_, kind)
+            bankType = kind
+            if hook then hook() end
+        end,
+    }
+    hooksecurefunc = function(frame, method, callback)
+        if type(frame) == "string" then return end
+        assert(frame == BankFrame and method == "SetTab" and not hook)
+        hook = callback
+    end
+    C_Bank = {
+        CanUseBank = function(kind)
+            assert(kind == character)
+            return allowed
+        end,
+        FetchPurchasedBankTabData = function(kind)
+            if not open or bankType ~= character or kind ~= character or allowed ~= true then forbidden() end
+            bankReads = bankReads + 1
+            return {
+                { ID = 6, bankType = character }, { ID = 7, bankType = character },
+                { ID = 6, bankType = character }, { ID = 12, bankType = account },
+            }
+        end,
+        AutoDepositItemsIntoBank = forbidden,
+    }
+    C_Container = {
+        GetContainerNumSlots = function(id)
+            if id == 0 or id == 1 then return 16 end
+            if not tabs[id] then forbidden() end
+            return #tabs[id]
+        end,
+        GetContainerItemInfo = function(id, slot)
+            if not tabs[id] then forbidden() end
+            slotReads = slotReads + 1
+            return tabs[id][slot]
+        end,
+        GetContainerNumFreeSlots = function(id)
+            if id == 0 then return slots, family end
+            return 0, 0
+        end,
+        PickupContainerItem = forbidden, SplitContainerItem = forbidden, UseContainerItem = forbidden,
+    }
+    C_Item = {
+        GetItemCount = function(id, bank, uses, reagents, shared)
+            if bank ~= false or uses ~= false or reagents ~= false or shared ~= false then forbidden() end
+            return bags[id] or 0
+        end,
+        GetItemInfo = function(id) return "Synthetic " .. id end,
+    }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = tailors and 197 or 129 } end,
+        IsRecipeInSkillLine = function(id)
+            return tailors and (id == 2963 or id == 3755 or id == 18560) or (not tailors and id == 3275)
+        end,
+        GetRecipeInfo = function() return { learned = true, disabled = false, craftable = true } end,
+        GetRecipeSchematic = function(id)
+            local recipe = app.Professions.recipes[id]
+            local reagents = {}
+            for item, count in pairs(recipe.inputs) do
+                reagents[#reagents + 1] = { required = true, quantityRequired = count,
+                    reagents = { { itemID = tonumber(item) } } }
+            end
+            return { outputItemID = recipe.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = reagents }
+        end,
+        GetRecipeCooldown = function() return 120, false end,
+    }
+    local current
+    local function watchPlan()
+        local plan = app.Planner.plan
+        app.Planner.plan = function(...)
+            current = plan(...)
+            return current
+        end
+    end
+    local function transfer(expected)
+        assert(hud() == "Retrieve materials" and not detailsShown())
+        assert(current.current.reason:find("Move " .. expected .. " from your character bank", 1, true))
+        assert(next(current.reservations) == nil and not current.current.flightIntent)
+    end
+    local function verifyNoRetrieval()
+        assert(hud() ~= "Retrieve materials" and not current.reservations["bag:2589"])
+    end
+
+    quests, WhatNowCharacter = {}, nil
+    event = boot()
+    watchPlan()
+    event("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("keep 2589 3")
+    SlashCmdList.WHATNOW("craft 3275 4")
+    local goal = WhatNowCharacter.craft.key
+    event("TRADE_SKILL_CLOSE")
+    assert(hud() == "Check materials" and bankReads == 0)
+    open = true
+    event("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", Enum.PlayerInteractionType.Banker)
+    transfer("3 Synthetic 2589")
+    assert(bankReads == 1 and slotReads == 5, "Only each distinct purchased character tab is read once")
+    BankFrame:SetTab(account)
+    verifyNoRetrieval()
+    assert(bankReads == 1, "Switching to a different bank cannot read its tabs")
+    BankFrame:SetTab(character)
+    transfer("3 Synthetic 2589")
+    allowed = secret
+    event("BANK_TABS_CHANGED", character)
+    verifyNoRetrieval()
+    allowed, slots = true, secret
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space" and next(current.reservations) == nil)
+    slots, family = 1, 8
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space", "Specialty bag room alone cannot authorize retrieval")
+    family = 0
+    event("BAG_UPDATE_DELAYED")
+    transfer("3 Synthetic 2589")
+    tabs[6][2].isLocked = true
+    event("ITEM_LOCK_CHANGED", 6, 2)
+    transfer("2 Synthetic 2589")
+    tabs[6][2].isLocked = false
+    event("PLAYERBANKSLOTS_CHANGED", 2)
+    transfer("3 Synthetic 2589")
+    open = false
+    event("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", Enum.PlayerInteractionType.Banker)
+    assert(hud() == "Check materials")
+    print("PASS only live unlocked character bank stacks qualify retrieval, with general room and pane invalidation")
+
+    open, hook = true, nil
+    event = boot()
+    watchPlan()
+    assert(hud() == "Check materials", "Reload clears verified recipe access")
+    linked = true
+    event("TRADE_SKILL_SHOW")
+    verifyNoRetrieval()
+    linked = false
+    event("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    transfer("3 Synthetic 2589")
+    event("SKILL_LINES_CHANGED")
+    transfer("3 Synthetic 2589")
+    event("TRADE_SKILL_CLOSE")
+    event("SKILL_LINES_CHANGED")
+    verifyNoRetrieval()
+    event("TRADE_SKILL_SHOW")
+    event("TRADE_SKILL_CLOSE")
+    tabs[6][2], bags[2589] = stack(2589, 0), 5
+    event("BAG_UPDATE_DELAYED")
+    transfer("2 Synthetic 2589")
+    tabs[7][1], bags[2589] = stack(2589, 0), 7
+    event("BAG_UPDATE_DELAYED")
+    verifyNoRetrieval()
+    assert(not WhatNowCharacter.progress[goal])
+    open = false
+    event("BANKFRAME_CLOSED")
+    assert(hud() == "Check materials")
+    event("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft items" and current.reservations["bag:2589"] == 4 and not WhatNowCharacter.progress[goal])
+    bags[1251] = 4
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[goal].client)
+    print("PASS observed bag transfers clear shortages and preserve the stock goal until its output is carried")
+
+    tailors, bags[2589] = true, 2
+    SlashCmdList.WHATNOW("keep 2589 0")
+    event("SKILL_LINES_CHANGED")
+    SlashCmdList.WHATNOW("craft 3755 1")
+    tabs[6] = { stack(2589, 9) }
+    event("TRADE_SKILL_CLOSE")
+    open = true
+    event("BANKFRAME_OPENED")
+    transfer("4 Synthetic 2589")
+    assert(not WhatNowCharacter.progress[WhatNowCharacter.craft.key])
+    open = false
+    event("BANKFRAME_CLOSED")
+    event("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("craft 18560 2")
+    assert(hud() == "Check cooldown")
+    event("TRADE_SKILL_CLOSE")
+    tabs[6] = { stack(14256, 9) }
+    open = true
+    event("BANKFRAME_OPENED")
+    transfer("2 Synthetic 14256")
+    bags[14256] = 2
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Craft items" and next(current.reservations) == nil)
+    open = false
+    event("BANKFRAME_CLOSED")
+    event("TRADE_SKILL_SHOW")
+    assert(hud() == "Check cooldown" and next(current.reservations) == nil)
+    assert(forbiddenCalls == 0, "Bank guidance leaves every storage interaction to the player")
+    print("PASS bank retrieval helps a verified intermediate and keeps rolling cooldown evidence independent")
+
+    local clock, originalTime = 400, GetTime
+    GetTime = function() return clock end
+    SlashCmdList.WHATNOW("farm start")
+    clock, bags[2589] = 460, 3
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("farm stop")
+    local samples = WhatNowCharacter.samples
+    assert(#samples == 1 and samples[1].linenDelta == 1)
+
+    SlashCmdList.WHATNOW("farm start")
+    open = true
+    event("BANKFRAME_OPENED")
+    clock, bags[2589] = 520, 12
+    event("BAG_UPDATE_DELAYED")
+    open = false
+    event("BANKFRAME_CLOSED")
+    SlashCmdList.WHATNOW("farm stop")
+    assert(#samples == 1, "A bank withdrawal cannot enter the local yield history")
+
+    open, bankType = true, account
+    SlashCmdList.WHATNOW("farm start")
+    assert(messages[#messages]:find("Close the bank", 1, true))
+    open = false
+    SlashCmdList.WHATNOW("farm start")
+    open = true
+    event("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", Enum.PlayerInteractionType.AccountBanker)
+    open, clock, bags[2589] = false, 580, 15
+    event("BAG_UPDATE_DELAYED")
+    event("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", Enum.PlayerInteractionType.AccountBanker)
+    SlashCmdList.WHATNOW("farm stop")
+    assert(#samples == 1)
+
+    SlashCmdList.WHATNOW("farm start")
+    clock, bags[2589] = 640, 17
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("farm stop")
+    assert(#samples == 2 and samples[1].linenDelta == 1 and samples[2].linenDelta == 2 and forbiddenCalls == 0)
+    GetTime = originalTime
+    print("PASS bank overlaps cannot add farm yield and clean measurements still use carried stock")
+
+    C_Bank, BankFrame, C_Container, C_Item = originalBank, originalFrame, originalContainer, originalItem
+    C_TradeSkillUI, hooksecurefunc = originalTrade, originalHook
+    Enum.BankType, Enum.BagIndex, Enum.PlayerInteractionType = originalBankTypes, originalBags, originalInteraction
+end
+
+do
     local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
     local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType
     local originalMap, originalInfo, originalSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText

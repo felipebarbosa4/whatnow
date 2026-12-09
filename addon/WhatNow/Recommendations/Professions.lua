@@ -180,6 +180,29 @@ local function describeLinenPurchase(step, state, snapshot, quantity)
     end
 end
 
+local function describeBank(step, snapshot, deficits)
+    local bank = snapshot.materialBank
+    if not bank then return false end
+    for _, missing in ipairs(deficits) do
+        local stack = bank.stacks[missing.id]
+        if stack then
+            local item = (snapshot.itemNames or {})[missing.id] or ("item " .. missing.id)
+            step.flightIntent = nil
+            step.evidence = "Open character bank and current bag stock"
+            if bank.bagSpace then
+                step.label = "Retrieve materials"
+                step.reason = "Move " .. math.min(stack, missing.count) .. " " .. item
+                    .. " from your character bank to your bags. Any remaining shortage will be checked again."
+            else
+                step.label = "Check bag space"
+                step.reason = "Your character bank has " .. item .. ". Check for a free general bag slot before you transfer it."
+            end
+            return true
+        end
+    end
+    return false
+end
+
 function Professions.candidate(state, snapshot)
     local wanted = state.craft
     if state.prefs.goal == "professions" and state.prefs.professionFocus then return assessment(state, snapshot) end
@@ -212,6 +235,9 @@ function Professions.candidate(state, snapshot)
     local planning = snapshot.recipes or snapshot.materialRecipes or {}
     if not E.integer(amount) or not planning[recipe.id] then return goal end
     local observed = live[recipe.id]
+    local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
+    local costs, deficit = Professions.stockCosts(state, snapshot, recipe, quantity)
+    if deficit and describeBank(goal, snapshot, deficit) then return goal end
     if recipe.rollingCooldown then
         if not observed then return goal end
         local seconds = observed.cooldown
@@ -233,8 +259,6 @@ function Professions.candidate(state, snapshot)
             return goal
         end
     end
-    local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
-    local costs, deficit = Professions.stockCosts(state, snapshot, recipe, quantity)
     if not costs then return goal end
     if #deficit == 0 then
         if recipe.station and (not observed or observed.requirements ~= true) then
@@ -255,6 +279,7 @@ function Professions.candidate(state, snapshot)
     if #deficit == 1 and source and planning[source.id] then
         local batch = math.min(10, first.count)
         local intermediate, missing = Professions.stockCosts(state, snapshot, source, batch)
+        if missing and describeBank(goal, snapshot, missing) then return goal end
         if intermediate and #missing == 0 and live[source.id] and live[source.id].ready then
             goal.label, goal.costs = "Craft materials", intermediate
             goal.reason = "Prepare " .. batch .. " " .. source.name
