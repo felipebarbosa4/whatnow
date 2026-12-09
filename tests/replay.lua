@@ -210,6 +210,30 @@ SlashCmdList.WHATNOW("owner whatnow")
 assert(hud() == "Do quest objectives")
 print("PASS reload, pause, and explicit navigation ownership")
 
+do
+    local nativeWaypoint = C_Map.HasUserWaypoint
+    local clearWaypoint, setWaypoint = C_Map.ClearUserWaypoint, C_Map.SetUserWaypoint
+    local function disallowWaypointChange()
+        error("Guidance must leave existing waypoints alone")
+    end
+    C_Map.ClearUserWaypoint, C_Map.SetUserWaypoint = disallowWaypointChange, disallowWaypointChange
+    C_Map.HasUserWaypoint = nil
+    SlashCmdList.WHATNOW("owner auto")
+    assert(hud() == "Do quest objectives")
+    C_Map.HasUserWaypoint = function() return secret end
+    event("USER_WAYPOINT_UPDATED")
+    assert(hud() == "Do quest objectives")
+    SlashCmdList.WHATNOW("owner other")
+    assert(hud() == "Other guide active")
+    C_Map.HasUserWaypoint = nativeWaypoint
+    SlashCmdList.WHATNOW("owner auto")
+    assert(hud() == "Other guide active")
+    SlashCmdList.WHATNOW("owner whatnow")
+    assert(hud() == "Do quest objectives")
+    C_Map.ClearUserWaypoint, C_Map.SetUserWaypoint = clearWaypoint, setWaypoint
+    print("PASS optional waypoint observation fallback and preserved route ownership")
+end
+
 local E = app.Evidence
 local fresh = app.Forever.capture(7, {})
 assert(E.value(fresh, "cash") == 123)
@@ -989,9 +1013,17 @@ do
     C_Map.GetBestMapForUnit = function() return playerMap end
     event = boot()
     SlashCmdList.WHATNOW("bind")
+    hearthReady = true
     playerMap = 90001
     event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Use Hearthstone" and not detailsShown())
+    hearthReady, spellCooldown.isActive = false, true
+    event("BAG_UPDATE_COOLDOWN")
+    assert(hud() ~= "Use Astral Recall" and hud() ~= "Use Hearthstone")
+    spellCooldown.isActive = false
+    event("SPELL_UPDATE_COOLDOWN", 556)
     assert(hud() == "Use Astral Recall" and not detailsShown())
+    print("PASS each return ability requires current cooldown evidence after another is ready")
     spellCooldown.isEnabled = false
     event("SPELL_UPDATE_COOLDOWN", 556)
     assert(hud() ~= "Use Astral Recall")
@@ -3296,7 +3328,7 @@ do
     assert(not WhatNowCharacter.samples, "An observed auction purchase interrupts a farm sample")
     print("PASS stable cash quest and farm guidance through price updates, price expiry and current pane changes")
 
-    local learned = true
+    local learned, maxOutput = true, 1
     C_TradeSkillUI = {
         IsTradeSkillLinked = function() return false end,
         IsTradeSkillGuild = function() return false end,
@@ -3313,7 +3345,7 @@ do
             for item, count in pairs(recipe.inputs) do
                 slots[#slots + 1] = { required = true, quantityRequired = count, reagents = { { itemID = tonumber(item) } } }
             end
-            return { outputItemID = recipe.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = slots }
+            return { outputItemID = recipe.output, quantityMin = 1, quantityMax = maxOutput, reagentSlotSchematics = slots }
         end,
     }
     local planner = app.Planner.plan
@@ -3406,6 +3438,14 @@ do
     closeMarket()
     run("TRADE_SKILL_SHOW")
     assert(hud() == "Craft items" and currentPlan.reservations["bag:2589"] == 3)
+    maxOutput = 2
+    run("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Check materials" and not currentPlan.reservations["bag:2589"])
+    assert(not WhatNowCharacter.progress[key], "A variable result cannot advance a fixed-output craft goal")
+    maxOutput = 1
+    run("SKILL_LINES_CHANGED")
+    assert(hud() == "Craft items" and not WhatNowCharacter.progress[key])
+    print("PASS variable recipe output and skill refresh leave progress pending until stock is observed")
     stock[1251] = 3
     run("BAG_UPDATE_DELAYED")
     assert(WhatNowCharacter.progress[key].client)
@@ -3736,6 +3776,21 @@ do
     advance(0)
     assert(hud() == "Collect auction mail" and indexRead == 1 and not detailsShown())
     assert(app.Evidence.value(shownSnapshot, "cash") == 500 and not shownPlan.reservations.cash)
+    local purchaseState = app.State.open(nil)
+    purchaseState.prefs.materialBudget = 600
+    local function boltInputs(snapshot)
+        -- Present a checkout alongside sale evidence to exercise the planner's shared cash gate.
+        return {
+            revision = snapshot.revision, saleInvoice = snapshot.saleInvoice,
+            facts = { cash = snapshot.facts.cash, ["bag:2589"] = E.observed(0, "Synthetic stock", snapshot.revision) },
+            carried = { [2589] = 0, [2996] = 0 },
+            materialRecipes = { [2963] = {} },
+            linenMarket = { quote = { quantity = 2, price = 600 } },
+        }
+    end
+    assert(app.Professions.request(purchaseState, boltInputs(shownSnapshot), 2963, 1))
+    local ingredient = app.Professions.candidate(purchaseState, boltInputs(shownSnapshot))
+    assert(ingredient.label == "Review linen purchase" and not ingredient.costs)
     SlashCmdList.WHATNOW("")
     assert(detailsHave("Net sale proceeds are 228 copper") and detailsHave("deposit return is 15 copper"))
     assert(detailsHave("243 copper attached") and not detailsHave("Synthetic confidential"))
@@ -3749,6 +3804,8 @@ do
     advance(0)
     assert(hud() == "Review pending sale" and indexRead == 2)
     assert(app.Evidence.value(shownSnapshot, "cash") == 500 and not shownPlan.reservations.cash)
+    ingredient = app.Professions.candidate(purchaseState, boltInputs(shownSnapshot))
+    assert(ingredient.label == "Review linen purchase" and not ingredient.costs)
     kind, attached, hasMoney = "seller", 244, true
     observed("MAIL_INBOX_UPDATE")
     assert(hud() == "Gather linen", "Invoice math must agree with attached money")
@@ -3774,6 +3831,10 @@ do
     observed("PLAYER_MONEY")
     observed("MAIL_INBOX_UPDATE")
     assert(hud() == "Gather linen" and app.Evidence.value(shownSnapshot, "cash") == 743)
+    ingredient = app.Professions.candidate(purchaseState, boltInputs(shownSnapshot))
+    assert(ingredient.label == "Buy linen" and ingredient.costs.cash == 600)
+    assert(not purchaseState.progress[purchaseState.craft.key])
+    print("PASS pending and uncollected sale proceeds cannot fund a craft's ingredients")
     observed("MAIL_CLOSED")
     local finalReads = reads
     advance(1)
