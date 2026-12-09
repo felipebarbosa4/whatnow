@@ -2391,6 +2391,55 @@ do
     assert(hud() == "Take flight")
     print("PASS actual paired hand-in guidance compares the same future legs before using Hearthstone")
 
+    firstHearthA.cooldownAfterArrival, firstHearthB.cooldownAfterArrival = 40, 45
+    SlashCmdList.WHATNOW("session 2")
+    local pairSamples = WhatNowCharacter.flightSamples
+    event("TAXIMAP_CLOSED")
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation and not detailsShown(),
+        "A fully measured Hearthstone itinerary needs no first taxi offer")
+    SlashCmdList.WHATNOW("")
+    assert(detailHas("Use Hearthstone first. 92 to 110") and detailHas("30 copper in fares"))
+    SlashCmdList.WHATNOW("")
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("hearth auto")
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("session 2")
+    cash = 29
+    event("PLAYER_MONEY")
+    assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+        "The future fare must still fit the current purse")
+    cash = 30
+    event("PLAYER_MONEY")
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
+    cash = 10000
+    local lastHearthSample = WhatNowCharacter.hearthSamples[4]
+    local lastHearthSampleDate = lastHearthSample.observedAt
+    lastHearthSample.observedAt = epoch + clock - 8 * 86400
+    event("BAG_UPDATE_COOLDOWN")
+    assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+        "The first Hearthstone cannot satisfy the cap when neither return is covered within it")
+    lastHearthSample.observedAt = lastHearthSampleDate
+    forwardB.fare = nil
+    event("PLAYER_MONEY")
+    assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
+    forwardB.fare, fare = 30, 181
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+        "An unaffordable current flight cannot prevent an otherwise qualified return")
+    local firstFlightSample = pairSamples[2]
+    local firstFlightSampleDate = firstFlightSample.observedAt
+    firstFlightSample.observedAt, fare = epoch + clock - 8 * 86400, 50
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+        "An unmeasured first taxi cannot prevent the measured Hearthstone itinerary")
+    firstFlightSample.observedAt = firstFlightSampleDate
+    firstHearthA.cooldownAfterArrival, firstHearthB.cooldownAfterArrival = 1770, 1790
+    assert(WhatNowCharacter.flight.intent == sequence.anchor and WhatNowCharacter.flight.spent == 0
+        and not WhatNowCharacter.progress[sequence.first] and not WhatNowCharacter.progress[sequence.second])
+    print("PASS a measured Hearthstone itinerary can start without a viable first flight")
+
     SlashCmdList.WHATNOW("session 3")
     assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("session 4")

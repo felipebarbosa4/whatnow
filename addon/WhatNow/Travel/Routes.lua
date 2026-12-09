@@ -312,7 +312,7 @@ function Routes.guidance(state, plan, snapshot, home)
     if route and route.edges[1].mode == "hearth" then
         step.label, step.destination = returnLabel, home.bind
         step.reason = "Your observed bind is in the destination map. This is an available return option."
-        if chosen then step.reason = step.reason .. " The compared itinerary favors using it for this leg." end
+        if chosen then step.reason = step.reason .. " The measured itinerary can start with this return." end
     elseif route and route.edges[1].mode == "teleport" then
         step.label, step.destination = "Use Teleport", stop.name
         step.reason = stop.spellName .. " is ready. Travel time is unknown."
