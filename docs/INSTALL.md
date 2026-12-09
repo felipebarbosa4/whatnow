@@ -14,8 +14,8 @@ interface 16001. The release notes identify the exact archive and test scope.
 4. Enter the world. For the first live smoke check, use a character with a
    readable accepted quest and run `/whatnow diagnose`. The diagnostic
    window selects the complete report. Press Ctrl+C (Command+C on macOS) to
-   copy it. The report contains capability status and omits character names,
-   coordinates, quest IDs and balances.
+   copy it. The report contains the addon version, client build and capability
+   status. Character names, coordinates, quest IDs and balances stay private.
 
 To roll back, close the game, move the current `WhatNow` folder out of AddOns,
 and restore its backup. The candidate keeps the earlier character envelope and
@@ -143,10 +143,12 @@ each objective. The addon tracks the carried ring once acquired.
 
 Use `/whatnow raid barrow`, `/whatnow raid hyjal` or `/whatnow raid onyxia`
 to prepare for one of the first raids. Details distinguish the announced
-opening, your character's current saved-instance list and checks you need
-to make with your group. For Onyxia, follow your faction's attunement if
-you need the Drakefire Amulet. The Horde introduction starts with Blood
-and Thunder in Kargath. Use `/whatnow raid auto` to clear raid focus.
+opening, your current saved-instance list and the published approaches.
+After opening, a current matching map pin can guide a group to check a nearby
+entrance. The Barrow Deeps also has an approach through Blackmaw Hold.
+Confirm the passage and entry with your group. For Onyxia, follow your
+faction's attunement if you need the Drakefire Amulet. The Horde introduction
+starts with Blood and Thunder in Kargath. Use `/whatnow raid auto` to clear raid focus.
 
 After You're Hired!, Horde characters can check Special Deliveries with
 Dokimi at the Crossroads trade camp. The addon matches the current quest
@@ -235,7 +237,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.59.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.60.zip
 python3 tests/run_addon.py
 ```
 

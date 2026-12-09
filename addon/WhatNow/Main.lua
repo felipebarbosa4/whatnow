@@ -57,12 +57,17 @@ local function dispatch(command, arg, extra)
         local teleport = snapshot.mageTeleport
         local moonglade = snapshot.druidTeleport
         local market = snapshot.linenMarket
+        local version = app.Forever.read(C_AddOns and C_AddOns.GetAddOnMetadata, addon, "Version")
+        if type(version) ~= "string" or #version > 40 or not version:match("^%d+%.%d+%.%d+[A-Za-z0-9.%-]*$") then
+            version = "unknown"
+        end
         local confirmedBind = app.Timing.currentHearthHome(home, snapshot)
         local bindPosition = confirmedBind and confirmedBind.bind == app.Evidence.value(snapshot, "bind")
             and (confirmedBind.origin == "arrival" and "observed arrival"
                 or confirmedBind.origin == "client" and "observed binding" or "manual") or "unknown"
         local report = "build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
+            .. " | addon=" .. version
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
             .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
@@ -88,6 +93,8 @@ local function dispatch(command, arg, extra)
             .. " | merchant materials=" .. (snapshot.materialMerchant and "observed" or "unknown")
             .. " | linen market=" .. (market and (market.rows or market.quote) and "observed" or "unknown")
             .. " | sale invoice=" .. (snapshot.saleInvoice and "observed" or "unknown")
+            .. (app.Raids.target(state) and (" | raid entrance=" .. (snapshot.raidApproach
+                and (snapshot.raidApproach.point and "map pin" or "published approach") or "unknown")) or "")
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
                     .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or "")

@@ -37,6 +37,9 @@ function Raids.candidate(state, snapshot)
         explain("The current instance matches this raid. Review the group's plan and remaining encounters.")
         return step
     end
+    local approaches = {}
+    for _, approach in ipairs(raid.approaches) do approaches[#approaches + 1] = approach.name end
+    explain("Published approaches include " .. table.concat(approaches, ", ") .. ".")
     if raid.accessItem then
         local carried = snapshot.chainItems and snapshot.chainItems[raid.accessItem]
         if not E.integer(carried) or carried == 0 then
@@ -77,6 +80,17 @@ function Raids.candidate(state, snapshot)
         elseif snapshot.inRaid == false and not (save and save.active) then
             step.label = "Form raid group"
             explain("Coordinate with your group and confirm its lockout before entering.")
+        elseif snapshot.inRaid == true and E.integer(size) and size > 1 and save and not save.active
+            and snapshot.raidApproach then
+            local approach = snapshot.raidApproach
+            step.label, step.point = "Check raid entrance", approach.point
+            step.destination = approach.point and (raid.name .. " entrance") or approach.name
+            if approach.point then
+                step.evidence = "Current world map entrance and personal raid state"
+                explain("Your current map marks this entrance. Confirm the route and entry with your group.")
+            else
+                explain("Your current area matches a published approach. Check the passage with your group.")
+            end
         end
     end
     return step

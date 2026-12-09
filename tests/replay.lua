@@ -1033,6 +1033,136 @@ do
     assert(hud() == "Turn in quest" and not WhatNowCharacter.prefs.raid and not WhatNowCharacter.progress[ordinary])
     print("PASS alternate raid scope, native entry, group size and Horde and Alliance Onyxia prerequisites")
 
+    do
+        local currentMap, currentPosition = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition
+        local journal, addons, currentInstance = C_EncounterJournal, C_AddOns, IsInInstance
+        local map, x, instanceKind, journalReadable = 1452, 0.4, "raid", true
+        local addonVersion
+        for line in io.lines(root .. "/WhatNow.toc") do
+            addonVersion = line:match("^## Version: (%S+)$")
+            if addonVersion then break end
+        end
+        assert(addonVersion, "The packaged TOC supplies the diagnostic version fixture")
+        local publishedMaps = { [3052] = 93081, [2981] = 93082, [249] = 93083 }
+        local function pin(id, journalID, east)
+            return { areaPoiID = id, journalInstanceID = journalID, name = "Synthetic private entrance",
+                position = { GetXY = function() return east, 0.5 end } }
+        end
+        local markers = { pin(93080, 93081, 0.7), pin(93085, 93082, 0.31) }
+        C_Map.GetBestMapForUnit = function() return map end
+        C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
+        IsInInstance = function() return inside ~= nil, inside and instanceKind or "none" end
+        C_EncounterJournal = {
+            GetInstanceForGameMap = function(id) return journalReadable and publishedMaps[id] end,
+            GetDungeonEntrancesForMap = function(uiMap)
+                assert(uiMap == map and (map == 1452 or map == 2482 or map == 1445), "Read only the current approach map")
+                return markers
+            end,
+        }
+        C_AddOns = { GetAddOnMetadata = function(name, field)
+            assert(name == "WhatNow" and field == "Version")
+            return addonVersion
+        end }
+
+        serverTime = opening - 1
+        size, raidGroup = 10, true
+        local flight = WhatNowCharacter.flight
+        SlashCmdList.WHATNOW("raid barrow")
+        assert(hud() == "Prepare for raid" and not detailsShown())
+        SlashCmdList.WHATNOW("details")
+        assert(detailContains("Mount Hyjal, Winterspring, Blackmaw Hold"))
+        SlashCmdList.WHATNOW("details")
+        serverTime = opening
+        event("UPDATE_INSTANCE_INFO")
+        assert(hud() == "Go to destination", "A matching local entrance should offer a direction. Got " .. hud())
+        local label, destination = hud()
+        assert(label == "Go to destination" and destination == "E  The Barrow Deeps entrance")
+        assert(not detailsShown() and not WhatNowCharacter.progress["raid:barrow"])
+        local report = readDiagnostic()
+        assert(report:find("addon=" .. addonVersion, 1, true) and report:find("raid entrance=map pin", 1, true))
+        assert(not report:find("Synthetic private entrance", 1, true) and not report:find("93080", 1, true))
+        addonVersion = secret
+        assert(readDiagnostic():find("addon=unknown", 1, true))
+
+        x = 0.7
+        event("PLAYER_STOPPED_MOVING")
+        label, destination = hud()
+        assert(label == "Check raid entrance" and destination == "The Barrow Deeps entrance")
+        assert(not WhatNowCharacter.progress["raid:barrow"] and WhatNowCharacter.flight == flight)
+        markers[3] = pin(93089, 93081, 0.3)
+        event("ZONE_CHANGED")
+        label, destination = hud()
+        assert(label == "Check raid entrance" and destination == "Winterspring")
+        assert(readDiagnostic():find("raid entrance=published approach", 1, true))
+        markers[3], markers[1].position = nil, secret
+        event("ZONE_CHANGED")
+        label, destination = hud()
+        assert(label == "Check raid entrance" and destination == "Winterspring")
+        markers[1] = pin(93080, 93081, 0.7)
+        markers[3], journalReadable = nil, false
+        event("ZONE_CHANGED")
+        label, destination = hud()
+        assert(label == "Check raid entrance" and destination == "Winterspring")
+        journalReadable, x, map = true, 0.4, 2482
+        event("ZONE_CHANGED_NEW_AREA")
+        label, destination = hud()
+        assert(label == "Go to destination" and destination == "E  The Barrow Deeps entrance")
+        size = 11
+        event("GROUP_ROSTER_UPDATE")
+        assert(hud() == "Check raid size")
+        size, raidGroup = 10, secret
+        event("GROUP_ROSTER_UPDATE")
+        assert(hud() == "Check raid access")
+        raidGroup = true
+        rows = {{ map = 3052, locked = true, reset = 300, total = 8, completed = 2 }}
+        event("UPDATE_INSTANCE_INFO")
+        assert(hud() == "Review lockout")
+        rows = {}
+        event("UPDATE_INSTANCE_INFO")
+        waypoint = true
+        event("USER_WAYPOINT_UPDATED")
+        assert(hud() == "Other guide active")
+        waypoint = false
+        SlashCmdList.WHATNOW("pause")
+        assert(hud() == "Paused")
+        SlashCmdList.WHATNOW("pause")
+        assert(hud() == "Go to destination")
+
+        inside, instanceKind = 2974, "party"
+        event("ZONE_CHANGED_NEW_AREA")
+        label, destination = hud()
+        assert(label == "Check raid entrance" and destination == "Blackmaw Hold")
+        inside = 3052
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Check raid access", "A party instance cannot confirm raid entry")
+        instanceKind = "raid"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Review encounters" and not WhatNowCharacter.progress["raid:barrow"])
+        print("PASS both outdoor Barrow approaches, scoped Blackmaw Hold, and independent verified raid entry")
+
+        inside, size, map, x = nil, 20, 2482, 0.4
+        SlashCmdList.WHATNOW("raid hyjal")
+        label, destination = hud()
+        assert(label == "Go to destination" and destination == "W  Hyjal Summit entrance",
+            "A local marker for a different raid cannot replace the chosen entrance")
+        map, size, amulets = 1445, 40, 0
+        markers = { pin(93084, 93083, 0.8) }
+        SlashCmdList.WHATNOW("raid onyxia")
+        assert(hud() == "Check inventory")
+        amulets = 1
+        event("BAG_UPDATE_DELAYED")
+        label, destination = hud()
+        assert(label == "Go to destination" and destination == "E  Onyxia's Lair entrance")
+        map = 90001
+        event("ZONE_CHANGED_NEW_AREA")
+        label, destination = hud()
+        assert(label == "Check raid access" and destination == "Onyxia's Lair" and not detailsShown())
+        print("PASS Hyjal and Onyxia entrance identity, access item, stale map rejection and redacted versioned diagnostic")
+
+        C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition = currentMap, currentPosition
+        C_EncounterJournal, C_AddOns, IsInInstance = journal, addons, currentInstance
+    end
+
     GetTime, GetServerTime = getTime, getServer
     UnitLevel, UnitFactionGroup, GetNumGroupMembers, IsInRaid = getLevel, getFaction, getGroup, inRaid
     GetInstanceInfo, IsInInstance = getInstanceInfo, inInstance

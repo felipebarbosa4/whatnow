@@ -65,6 +65,27 @@ local function mapPoint(map, x, y)
     end
 end
 
+function Forever.raidEntrance(position, instanceMap)
+    local api = C_EncounterJournal
+    local journal = read(api and api.GetInstanceForGameMap, instanceMap)
+    if not E.integer(journal) or journal == 0 then return end
+    local rows = read(api.GetDungeonEntrancesForMap, position.map)
+    if type(rows) ~= "table" or #rows > 128 then return end
+    local found, foundID
+    for _, row in ipairs(rows) do
+        row = plain(row)
+        if field(row, "journalInstanceID", "number") == journal then
+            local id = field(row, "areaPoiID", "number")
+            local x, y = vector(plain(row.position))
+            local point = mapPoint(position.map, x, y)
+            if not E.integer(id) or id == 0 or not app.Routes.distance(position, point) then return end
+            if found and (id ~= foundID or app.Routes.distance(found, point) ~= 0) then return end
+            found, foundID = point, id
+        end
+    end
+    return found
+end
+
 function Forever.playerMap()
     if read(IsInInstance) ~= false then return end
     local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
