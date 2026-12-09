@@ -3160,6 +3160,147 @@ do
 end
 
 do
+    local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
+    local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType
+    local recipe, item, reagent = 18560, 14342, 14256
+    local clock, recipeReadyAt, dailyResetAt = 100, 120, 110
+    local felcloth, mooncloth, focus = 4, 0, true
+    local craftable, linked, disabled, dailyFlag, restricted = true, false, false, false, false
+    local requirements, wake, timerCount, writes = "focus", nil, 0, 0
+    GetTime = function() return clock end
+    C_DateAndTime = {
+        GetSecondsUntilDailyReset = function()
+            return clock < dailyResetAt and dailyResetAt - clock or dailyResetAt + 86400 - clock
+        end,
+    }
+    Enum.RecipeRequirementType = { SpellFocus = 0, Area = 2 }
+    C_Item.GetItemCount = function(id)
+        if id == item then return mooncloth end
+        if id == reagent then return felcloth end
+        return 0
+    end
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 197 } end,
+        IsRecipeInSkillLine = function(id, skill) return id == recipe and skill == 197 end,
+        GetRecipeInfo = function() return { learned = true, disabled = disabled, craftable = craftable } end,
+        GetRecipeSchematic = function()
+            return { outputItemID = item, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
+                { required = true, quantityRequired = 2, reagents = { { itemID = reagent } } },
+            } }
+        end,
+        GetRecipeRequirements = function()
+            if requirements == "focus" then return { { type = 0, met = focus } } end
+            return { { type = 2, met = true } }
+        end,
+        GetRecipeCooldown = function(id)
+            assert(id == recipe)
+            if restricted then return secret end
+            if clock < recipeReadyAt then return recipeReadyAt - clock, dailyFlag, 0, 1 end
+        end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    C_Timer = {
+        NewTimer = function(wait, callback)
+            timerCount = timerCount + 1
+            wake = { at = clock + wait, callback = callback, Cancel = function(self) self.cancelled = true end }
+            return wake
+        end,
+    }
+    local currentPlan
+    local function trackPlan()
+        local planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            currentPlan = planner(...)
+            return currentPlan
+        end
+    end
+    WhatNowCharacter, quests = nil, {}
+    event = boot()
+    trackPlan()
+    SlashCmdList.WHATNOW("craft 18560 2")
+    local key = WhatNowCharacter.craft.key
+    assert(hud() == "Check materials" and not detailsShown())
+    event("TRADE_SKILL_SHOW")
+    assert(hud() == "Check cooldown" and wake.at == recipeReadyAt and not currentPlan.reservations["bag:14256"])
+    local remainingBeforeReset = C_DateAndTime.GetSecondsUntilDailyReset()
+    clock = dailyResetAt
+    event("QUEST_LOG_UPDATE")
+    assert(C_DateAndTime.GetSecondsUntilDailyReset() > remainingBeforeReset and hud() == "Check cooldown"
+        and wake.at == recipeReadyAt and timerCount == 1 and not WhatNowCharacter.progress[key])
+    local oldWake = wake
+    dailyFlag = true
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check cooldown" and oldWake.cancelled and not currentPlan.current.recipeRecheckAt)
+    dailyFlag, restricted = false, true
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check cooldown" and not currentPlan.current.recipeRecheckAt)
+    restricted = false
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(wake ~= oldWake and not wake.cancelled)
+    focus = false
+    clock = recipeReadyAt
+    wake.callback()
+    assert(hud() == "Check requirements" and not currentPlan.reservations["bag:14256"])
+    print("PASS native recipe cooldown survives a daily reset, with fresh verification at expiry")
+
+    focus, requirements = true, "other"
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check requirements", "A different met requirement cannot stand in for spell focus")
+    requirements, craftable = "focus", false
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check materials")
+    craftable, linked = true, true
+    event("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() == "Check materials")
+    linked = false
+    disabled = true
+    event("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check materials" and not currentPlan.reservations["bag:14256"])
+    disabled = false
+    event("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() == "Craft items" and currentPlan.reservations["bag:14256"] == 2 and not detailsShown())
+    SlashCmdList.WHATNOW("keep 14256 3")
+    assert(hud() == "Check materials" and not currentPlan.reservations["bag:14256"])
+    SlashCmdList.WHATNOW("keep 14256 0")
+    assert(hud() == "Craft items" and currentPlan.reservations["bag:14256"] == 2)
+    print("PASS Mooncloth requires native focus, craftability and accessible reagents for one use")
+
+    event("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+    assert(not WhatNowCharacter.progress[key], "The craft event alone cannot complete the stock target")
+    mooncloth, felcloth, recipeReadyAt = 1, 2, clock + 40
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check cooldown" and not WhatNowCharacter.progress[key])
+    local closedWake = wake
+    event("TRADE_SKILL_CLOSE")
+    assert(closedWake.cancelled and hud() == "Check materials")
+    event("PLAYER_LEAVING_WORLD")
+    event = boot()
+    trackPlan()
+    closedWake.callback()
+    assert(WhatNowCharacter.craft.key == key and hud() == "Check materials" and not WhatNowCharacter.progress[key])
+    local cooldownRead = C_TradeSkillUI.GetRecipeCooldown
+    C_TradeSkillUI.GetRecipeCooldown = nil
+    event("TRADE_SKILL_SHOW")
+    assert(hud() == "Check cooldown" and not currentPlan.current.recipeRecheckAt)
+    C_TradeSkillUI.GetRecipeCooldown = cooldownRead
+    event("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Check cooldown" and currentPlan.current.recipeRecheckAt == recipeReadyAt)
+    clock = recipeReadyAt
+    wake.callback()
+    assert(hud() == "Craft items" and currentPlan.reservations["bag:14256"] == 2)
+    mooncloth, felcloth = 2, 0
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[key].client and not currentPlan.reservations["bag:14256"] and writes == 0)
+    event("PLAYER_LEAVING_WORLD")
+    C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime = originalTrade, originalTimer, originalDate, originalClock
+    C_Item.GetItemCount, Enum.RecipeRequirementType = originalItemCount, originalRequirementType
+    print("PASS Mooncloth stock receipts, closed and reloaded windows, and read-only guidance")
+end
+
+do
     quests, WhatNowCharacter, cash = {}, nil, 500
     local now, stock, timers = 640, 0, {}
     local getTime, getFaction, getLevel = GetTime, UnitFactionGroup, UnitLevel

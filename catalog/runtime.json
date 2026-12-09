@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.24",
-  "predecessor": "forever-71346.23",
+  "revision": "forever-71346.25",
+  "predecessor": "forever-71346.24",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -276,7 +276,9 @@
     {"id": 2963, "name": "Bolt of Linen Cloth", "output": 2996, "inputs": {"2589": 2},
       "source": "https://zephras.com/forever/enUS/spell/2963/"},
     {"id": 3755, "name": "Linen Bag", "output": 4238, "inputs": {"2996": 3, "2320": 3},
-      "source": "https://wow-forever.gg/db/spells/3755-linen-bag/"}
+      "source": "https://wow-forever.gg/db/spells/3755-linen-bag/"},
+    {"id": 18560, "name": "Mooncloth", "output": 14342, "inputs": {"14256": 2},
+      "rollingCooldown": true, "station": "Moonwell", "source": "https://zephras.com/forever/enUS/spell/18560/"}
   ],
   "professionChoices": {
     "tailoring": {"name": "Tailoring", "primary": true, "recipe": 3755,
@@ -327,6 +329,7 @@
     "confirmed cross-map Hearthstone travel measurements and a scoped comparison with current offered flights",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid and tailoring material goals, profession choices and current English trainer steps",
+    "Mooncloth stock with native moonwell requirements and a rolling recipe cooldown",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
     "fixed and choice equipment rewards from current supported solo quests",
@@ -340,6 +343,24 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://zephras.com/forever/enUS/spell/18560/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 Mooncloth spell and output, Felcloth reagent requirements, and moonwell condition; the current recipe interface supplies readiness and time",
+      "reuse": "Recipe, item and requirement facts only. No guide prose, prices or coordinate data redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 native own-recipe data, schematic, requirements and update interfaces",
+      "reuse": "Interface facts only. No game code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua#L568",
+      "reviewed": "2026-12-09",
+      "scope": "Pinned native recipe cooldown read, distinguishing returned remaining time from the daily-reset flag",
+      "reuse": "Interface facts only. No UI text or game code redistributed."
+    },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L970",
       "reviewed": "2026-12-09",

@@ -186,15 +186,43 @@ function Professions.candidate(state, snapshot)
     local live = snapshot.recipes or {}
     local planning = snapshot.recipes or snapshot.materialRecipes or {}
     if not E.integer(amount) or not planning[recipe.id] then return goal end
-    local quantity = math.min(10, wanted.target - amount)
+    local observed = live[recipe.id]
+    if recipe.rollingCooldown then
+        if not observed then return goal end
+        local seconds = observed.cooldown
+        if seconds == nil then
+            goal.label, goal.reason = "Check cooldown", "The current recipe cooldown could not be confirmed."
+            return goal
+        elseif seconds > 0 then
+            local wait = math.ceil(seconds) .. " sec"
+            if seconds >= 3600 then
+                wait = math.ceil(seconds / 3600) .. " hr"
+            elseif seconds >= 60 then
+                wait = math.ceil(seconds / 60) .. " min"
+            end
+            goal.label, goal.reason = "Check cooldown", "Your recipe has about " .. wait
+                .. " remaining. Check the recipe again before crafting."
+            if E.finite(snapshot.observedAt) and seconds <= 300 then
+                goal.recipeRecheckAt = snapshot.observedAt + seconds
+            end
+            return goal
+        end
+    end
+    if recipe.station and (not observed or observed.requirements ~= true) then
+        goal.label, goal.destination = "Check requirements", recipe.station
+        goal.reason = "The current recipe needs a " .. recipe.station:lower()
+            .. ". Inspect the required location in your own recipe window."
+        return goal
+    end
+    local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
     local costs, deficit = stockCosts(state, snapshot, recipe, quantity)
     if not costs then return goal end
     if #deficit == 0 then
-        if live[recipe.id] and live[recipe.id].ready then
+        if observed and observed.ready then
             goal.label, goal.costs = "Craft items", costs
             goal.reason = "Your current recipe and bag stock support " .. quantity .. " craft(s). "
                 .. "Reserved materials remain protected, and used stock has value."
-        elseif live[recipe.id] then
+        elseif observed then
             goal.reason = "The materials are present. The current profession view still reports the recipe unavailable."
         end
         return goal

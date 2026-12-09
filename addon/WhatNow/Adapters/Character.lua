@@ -143,10 +143,37 @@ local function professionContext(snapshot, prefs, context)
     end
 end
 
+local function stationRequirements(api, id)
+    local requirements = read(api.GetRecipeRequirements, id)
+    local focusType = Enum and Enum.RecipeRequirementType and F.plain(Enum.RecipeRequirementType.SpellFocus)
+    if type(requirements) ~= "table" or #requirements > 10 or not E.integer(focusType) then return end
+    local hasFocus, allMet = false, true
+    for _, requirement in ipairs(requirements) do
+        requirement = F.plain(requirement)
+        local kind = field(requirement, "type", "number")
+        local met = field(requirement, "met", "boolean")
+        if not E.integer(kind) or met == nil then return end
+        if kind == focusType then hasFocus = true end
+        allMet = allMet and met
+    end
+    if hasFocus then return allMet end
+end
+
+local function recipeCooldown(api, id)
+    -- A successful nil remaining time differs from an unavailable or restricted read.
+    if type(api.GetRecipeCooldown) ~= "function" then return end
+    local ok, remaining, daily = pcall(api.GetRecipeCooldown, id)
+    if not ok or (issecretvalue and (issecretvalue(remaining) or issecretvalue(daily))) then return end
+    if daily ~= nil and daily ~= false then return end
+    if remaining == nil then return 0 end
+    if E.finite(remaining) and remaining >= 0 then return remaining end
+end
+
 local function checkedSchematic(api, recipe, profession)
     if read(api.IsRecipeInSkillLine, recipe.id, profession) ~= true then return end
     local info = read(api.GetRecipeInfo, recipe.id)
-    if field(info, "learned", "boolean") ~= true or field(info, "disabled", "boolean") ~= false then return end
+    local disabled = field(info, "disabled", "boolean")
+    if field(info, "learned", "boolean") ~= true or disabled == nil or (disabled and not recipe.station) then return end
     local scheme = read(api.GetRecipeSchematic, recipe.id, false)
     if field(scheme, "outputItemID", "number") ~= recipe.output
         or field(scheme, "quantityMin", "number") ~= 1 or field(scheme, "quantityMax", "number") ~= 1 then return end
@@ -168,7 +195,16 @@ local function checkedSchematic(api, recipe, profession)
         requirements[id] = nil
     end
     if next(requirements) then return end
-    return { ready = field(info, "craftable", "boolean") == true }
+    local result = { ready = not disabled and field(info, "craftable", "boolean") == true }
+    if recipe.rollingCooldown then
+        result.cooldown = recipeCooldown(api, recipe.id)
+        result.ready = result.ready and result.cooldown == 0
+    end
+    if recipe.station then
+        result.requirements = stationRequirements(api, recipe.id)
+        result.ready = result.ready and result.requirements == true
+    end
+    return result
 end
 
 local function activeRecipes()

@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.31.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.32.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -101,6 +101,13 @@ Open the recipe book again for current crafting guidance. Gold focus keeps
 the current cash quest or farming cue as listings change. Open details to see
 the current listing estimate and any readable vendor value.
 
+Use `/whatnow craft 18560 amount` for Mooncloth. Open your own Tailoring
+window. Each suggested craft requires a confirmed moonwell, a ready recipe
+and two unreserved Felcloth. The recipe's cooldown is independent of the
+server's daily reset. WhatNow rechecks a near-term expiry while the recipe
+window is open. A larger request remains a stock target and advances with
+the Mooncloth you actually carry.
+
 With Gold focus, open an Auction House seller invoice at the mailbox. The
 cue can guide collection when the attached coins match the invoice. The
 details show the sale amount, house cut and returned deposit. Any cash
@@ -122,7 +129,7 @@ available to spend still comes from the current purse.
 | `/whatnow profession tailoring\|firstaid\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
 | `/whatnow trainingbudget copper\|auto` | Set a per-step training cap. Open the relevant trainer for a current quoted cost. `auto` returns to price review. |
 | `/whatnow materialbudget copper\|auto` | Set a per-purchase material cap in copper. `auto` uses review-only guidance. |
-| `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or mark an item type to keep. The covered recipe IDs are 3275, 3276, 2963 and 3755. |
+| `/whatnow craft recipe amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs or mark an item type to keep. The covered recipe IDs are 3275, 3276, 2963, 3755 and 18560. |
 | `/whatnow farm start\|stop` | Measure net linen and purse change on the current map. Details show observed wallet movements and a separate vendor estimate when available. Death, leaving the area or taking a flight interrupt the sample. |
 
 ## Build and verify
@@ -131,7 +138,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.31.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.32.zip
 python3 tests/run_addon.py
 ```
 
