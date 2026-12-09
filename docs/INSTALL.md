@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.22.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.23.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -49,6 +49,11 @@ If the cue asks you to check entry, use `/whatnow group access` after your group
 confirms who can open that entrance. Details list the encounters and current
 entry requirement. The game confirms turn-in separately.
 
+Both factions can follow the Seal of Ascension quests from level 57. A
+current offer or accepted quest can put the chain in Auto. Check Vaelan's
+gemstones and forging supplies in the details, and confirm your group for
+each objective. The addon tracks the carried ring once acquired.
+
 After You're Hired!, Horde characters can check Special Deliveries with
 Dokimi at the Crossroads trade camp. The addon matches the current quest
 conversation on an English client and follows the game's writ counter after
@@ -63,7 +68,7 @@ the current listing price and any readable vendor value in details.
 
 | Command | Purpose |
 | --- | --- |
-| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` prioritizes Onyxia preparation. `reputation` focuses on the trade quests. |
+| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia and the Upper Spire key. `reputation` focuses on the trade quests. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
 | `/whatnow group ready\|access\|solo` | Confirm group readiness, confirm readiness and access for the displayed locked entrance, or clear the confirmation. A new weekly occurrence, roster, loadout or role calls for new confirmation. |
 | `/whatnow role auto\|tank\|healer\|damage` | Set the role you intend to bring. Auto leaves the role open. |
@@ -84,7 +89,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.22.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.23.zip
 python3 tests/run_addon.py
 ```
 

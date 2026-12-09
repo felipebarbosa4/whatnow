@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.18",
-  "predecessor": "forever-71346.17",
+  "revision": "forever-71346.19",
+  "predecessor": "forever-71346.18",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -46,6 +46,27 @@
       "source": "https://metabot.gg/en/wow-forever/zones/the-barrens"}
   ],
   "questChains": [
+    {
+      "id": "seal-of-ascension",
+      "title": "Upper Spire key",
+      "rewardItem": 12344,
+      "rewardName": "Seal of Ascension",
+      "minimumLevel": 57,
+      "factions": ["Alliance", "Horde"],
+      "requiresPickupEvidence": true,
+      "source": "https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever",
+      "stages": [
+        {"quests": [{"id": 4742, "source": "https://db.icy-veins.com/wow-forever/quests/4742",
+          "pickup": "Lower Blackrock Spire", "objectives": "Lower Blackrock Spire", "handIn": "Lower Blackrock Spire",
+          "group": "dungeon", "handInItems": [12336, 12335, 12337, 12219],
+          "tip": "Vaelan needs the Unadorned Seal and the three gems from Highlord Omokk, War Master Voone and Overlord Wyrmthalak."}]},
+        {"quests": [{"id": 4743, "source": "https://db.icy-veins.com/wow-forever/quests/4743",
+          "pickup": "Lower Blackrock Spire", "objectives": "Wyrmbog, Dustwallow", "handIn": "Lower Blackrock Spire",
+          "group": "group", "handInItems": [12324],
+          "objectiveSupplies": {"items": [12323, 12300], "container": 12339, "name": "Vaelan's Gift"},
+          "tip": "Plan the forge with your group at Emberstrife, then return the forged seal to Vaelan."}]}
+      ]
+    },
     {
       "id": "hyjal-mail",
       "minimumLevel": 56,
@@ -270,6 +291,7 @@
   },
   "coverage": [
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
+    "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
     "In Demand entry preparation for Upper Blackrock Spire, Scholomance and Dire Maul North and West",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
@@ -288,9 +310,27 @@
   ],
   "sources": [
     {
+      "url": "https://db.icy-veins.com/wow-forever/quests/4742",
+      "reviewed": "2026-12-09",
+      "scope": "Forever level-57 Seal of Ascension part one for both factions, quest and four material identities, Vaelan and Lower Blackrock Spire objectives",
+      "reuse": "Quest, item, destination and encounter facts only. No guide text or media reused."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/4743",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Seal of Ascension part two, prerequisite, forging supplies, forged item, Wyrmbog objective and final ring",
+      "reuse": "Quest, item, destination and objective facts only. No guide text or media reused."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/12339",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Vaelan's Gift item identity",
+      "reuse": "Item identity only."
+    },
+    {
       "url": "https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever",
       "reviewed": "2026-12-09",
-      "scope": "Forever live Seal of Ascension used to open Upper Blackrock Spire for the group",
+      "scope": "Forever live Seal of Ascension used to open Upper Blackrock Spire, both quest stops, gift contents and group preparation for the forge",
       "reuse": "Entrance and item relationship only. No guide prose or media reused."
     },
     {

@@ -2079,6 +2079,108 @@ do
 end
 
 do
+    local first, second, ring = 4742, 4743, 12344
+    local faction, level, offer, full = "Alliance", 56, first, false
+    local carried = { [12219] = 0, [12335] = 0, [12336] = 0, [12337] = 0, [12339] = 0,
+        [12300] = 0, [12323] = 0, [12324] = 0, [ring] = 0 }
+    local questLog, gossipInfo, gossipFrame = C_QuestLog, C_GossipInfo, GossipFrame
+    local getFaction, getLevel, getItemCount = UnitFactionGroup, UnitLevel, C_Item.GetItemCount
+    local includesBank = false
+    C_QuestLog = setmetatable({}, { __index = questLog })
+    C_QuestLog.IsAccountQuest = function() return false end
+    C_QuestLog.IsQuestFlaggedCompleted = function(id)
+        if id == first or id == second then return false end
+    end
+    C_QuestLog.GetNumQuestLogEntries = function()
+        return #quests, full and Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT or #quests
+    end
+    C_GossipInfo = { GetAvailableQuests = function()
+        return {{ questID = offer, title = "Synthetic seal offer" }}
+    end }
+    GossipFrame = { IsVisible = function() return true end }
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return level end
+    C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+        if carried[id] ~= nil then
+            includesBank = includesBank or bank ~= false or uses ~= false or reagentBank ~= false or accountBank ~= false
+            return carried[id]
+        end
+        return getItemCount(id, bank, uses, reagentBank, accountBank)
+    end
+
+    for _, token in ipairs({"Alliance", "Horde"}) do
+        faction, level, offer = token, 56, first
+        quests, WhatNowCharacter = {}, nil
+        event = boot()
+        event("GOSSIP_SHOW")
+        assert(hud() == "Check quest log")
+        level = 57
+        event("PLAYER_LEVEL_UP")
+        assert(hud() == "Accept quest" and not detailsShown())
+    end
+    full = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest log")
+    full, offer = false, second
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Check quest log", "A later offer cannot skip the first seal quest")
+    offer = first
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Accept quest")
+    quests = {{ id = first, title = "Synthetic seal gems", ready = false }}
+    event("QUEST_ACCEPTED", first)
+    local gems = WhatNowCharacter.accepted[first].key
+    assert(hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Do quest objectives")
+    carried[12219], carried[12335], carried[12336], carried[12337] = 1, 1, 1, 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[gems])
+    quests[1].ready, carried[12336] = true, secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest items")
+    carried[12336] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[gems])
+    quests, offer = {}, second
+    event("QUEST_TURNED_IN", first)
+    assert(hud() == "Accept quest" and WhatNowCharacter.progress[gems].client)
+
+    quests = {{ id = second, title = "Synthetic seal forge", ready = false }}
+    carried[12339] = 1
+    event("QUEST_ACCEPTED", second)
+    local forge = WhatNowCharacter.accepted[second].key
+    assert(hud() == "Open quest gift" and not detailsShown())
+    carried[12339], carried[12300], carried[12323] = 0, secret, 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check quest supplies")
+    carried[12300] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Prepare group")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Do quest objectives")
+    event = boot()
+    assert(hud() == "Prepare group" and WhatNowCharacter.progress[gems].client and not detailsShown())
+    carried[12324] = 1
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[forge])
+    quests[1].ready = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest")
+    quests = {}
+    event("QUEST_TURNED_IN", second)
+    local intent = "quest-chain:seal-of-ascension"
+    assert(WhatNowCharacter.progress[forge].client and not WhatNowCharacter.progress[intent])
+    carried[ring] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[intent].client and not includesBank)
+
+    C_QuestLog, C_GossipInfo, GossipFrame = questLog, gossipInfo, gossipFrame
+    UnitFactionGroup, UnitLevel, C_Item.GetItemCount = getFaction, getLevel, getItemCount
+    print("PASS both Seal of Ascension stages with carried materials, group, receipt and ring checks")
+end
+
+do
     quests, WhatNowCharacter, cash = {}, nil, 100
     local now, timers = 500, {}
     local function advance(seconds)

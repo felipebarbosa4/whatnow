@@ -34,6 +34,16 @@ function Forever.itemCount(id)
     if E.integer(count) then return count end
 end
 
+local function carriesAll(items)
+    local unknown
+    for _, id in ipairs(items) do
+        local count = Forever.itemCount(id)
+        if count == 0 then return false end
+        if count == nil then unknown = true end
+    end
+    if not unknown then return true end
+end
+
 local function vector(point)
     if type(point) == "table" or type(point) == "userdata" then
         return read(function() return point:GetXY() end)
@@ -340,7 +350,15 @@ local function questSnapshot(playerMap, prefs, week, followUp)
             local tradeFollowUp = followUp and id == followUp.id and followUp.active == true
                 and field(info, "title", "string") == followUp.quest.title and oneTimeFrequency(info)
             local entry = tradeFollowUp and followUp or app.Quests.chainByID[id]
-            local required = entry and entry.quest.objectiveCount
+            local authored = entry and entry.quest
+            local required = authored and authored.objectiveCount
+            local handInReady = authored and authored.handInItems and carriesAll(authored.handInItems)
+            local supplies = authored and authored.objectiveSupplies
+            local suppliesReady, supplyContainerCount
+            if supplies and ready == false and handInReady ~= true then
+                suppliesReady = carriesAll(supplies.items)
+                if suppliesReady ~= true then supplyContainerCount = Forever.itemCount(supplies.container) end
+            end
             local quest = {
                 id = id,
                 title = title,
@@ -357,6 +375,9 @@ local function questSnapshot(playerMap, prefs, week, followUp)
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
+                carriesHandInItems = handInReady,
+                carriesObjectiveSupplies = suppliesReady,
+                supplyContainerCount = supplyContainerCount,
                 tradeFollowUp = tradeFollowUp,
             }
             if not entry and not weekly then quest.shareable = shareableQuestStop(api, quest) end
