@@ -266,6 +266,13 @@ local function weeklyFrequency()
     if E.integer(frequency) then return frequency end
 end
 
+local function oneTimeFrequency(row)
+    local frequency = row.frequency
+    local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
+    if issecretvalue and issecretvalue(frequency) then return false end
+    return frequency == nil or frequency == ordinary
+end
+
 local function weeklyObjectives(api, id, targets)
     local rows = read(api.GetQuestObjectives, id)
     if type(rows) ~= "table" or #rows ~= #targets then return end
@@ -291,7 +298,7 @@ local function weeklyObjectives(api, id, targets)
     return completion
 end
 
-local function questSnapshot(playerMap, prefs, week)
+local function questSnapshot(playerMap, prefs, week, followUp)
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
@@ -327,7 +334,9 @@ local function questSnapshot(playerMap, prefs, week)
             local weekly = app.Quests.weeklyDungeon[id]
             local window = weekly and frequency and recurs == frequency and week or nil
             local ready = read(api.ReadyForTurnIn, id)
-            local entry = app.Quests.chainByID[id]
+            local tradeFollowUp = followUp and id == followUp.id and followUp.active == true
+                and field(info, "title", "string") == followUp.quest.title and oneTimeFrequency(info)
+            local entry = tradeFollowUp and followUp or app.Quests.chainByID[id]
             local required = entry and entry.quest.objectiveCount
             local quest = {
                 id = id,
@@ -344,6 +353,7 @@ local function questSnapshot(playerMap, prefs, week)
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
+                tradeFollowUp = tradeFollowUp,
             }
             if not entry and not weekly then quest.shareable = shareableQuestStop(api, quest) end
             result[#result + 1] = quest
@@ -355,6 +365,7 @@ end
 
 local function questOffers(context)
     local offers, weeklies = {}, {}
+    local rows, visible, detail
     local frequency = weeklyFrequency()
     local function capture(id, title, currentWeeklyOffer)
         if not id or not title then return end
@@ -365,8 +376,8 @@ local function questOffers(context)
         end
     end
     if context.gossip then
-        local visible = GossipFrame and read(function() return GossipFrame:IsVisible() end) == true
-        local rows = read(C_GossipInfo and C_GossipInfo.GetAvailableQuests)
+        visible = GossipFrame and read(function() return GossipFrame:IsVisible() end) == true
+        rows = read(C_GossipInfo and C_GossipInfo.GetAvailableQuests)
         if type(rows) == "table" then
             for index = 1, math.min(#rows, 50) do
                 local entry = plain(rows[index])
@@ -380,10 +391,72 @@ local function questOffers(context)
     if context.questDetail and QuestFrameDetailPanel
         and read(function() return QuestFrameDetailPanel:IsVisible() end) == true then
         local id = Forever.eventQuestID(read(GetQuestID))
-        local title = name(read(GetTitleText))
-        capture(id, title, true)
+        local title = read(GetTitleText)
+        detail = { id = id, title = title }
+        capture(id, name(title), true)
     end
-    return offers, weeklies
+    return offers, weeklies, visible, rows, detail
+end
+
+local function interactionCreature()
+    local guid = read(UnitGUID, "npc")
+    if type(guid) == "string" then
+        return tonumber(guid:match("^Creature%-%w+%-%w+%-%w+%-%w+%-(%d+)%-%w+$"))
+    end
+end
+
+local function findFollowUp(title, available, active)
+    local id, offered
+    for _, list in ipairs({ { rows = available, offered = true }, { rows = active, offered = false } }) do
+        local rows = list.rows
+        if type(rows) ~= "table" or #rows > 50 then return end
+        for index = 1, #rows do
+            local row = plain(rows[index])
+            local rowTitle = field(row, "title", "string")
+            if not rowTitle then return end
+            if rowTitle == title then
+                local repeatable = row.repeatable
+                if id or (issecretvalue and issecretvalue(repeatable))
+                    or (repeatable ~= nil and repeatable ~= false) or not oneTimeFrequency(row) then return end
+                id = Forever.eventQuestID(row.questID)
+                if not id then return end
+                offered = list.offered
+            end
+        end
+    end
+    return true, id, offered
+end
+
+local function tradeFollowUp(snapshot, playerMap, locale, saved, gossipVisible, gossipRows, detail)
+    local chain = app.Quests.tradeFollowUpChain
+    if not chain or (locale ~= "enUS" and locale ~= "enGB") or not app.Quests.applies(chain, snapshot)
+        or snapshot.completedQuests[chain.stages[#chain.stages].quests[1].id] ~= true then return end
+    local quest = chain.followUp
+    local id, offered
+    if playerMap == quest.map and (gossipVisible or detail) and interactionCreature() == quest.giverID then
+        if detail and detail.title == quest.title then
+            id, offered = detail.id, true
+        elseif gossipVisible then
+            local readable
+            readable, id, offered = findFollowUp(quest.title, gossipRows,
+                read(C_GossipInfo and C_GossipInfo.GetActiveQuests))
+            if not readable then return end
+        end
+    end
+    local prior = type(saved) == "table" and saved.build == snapshot.build and Forever.eventQuestID(saved.id) or nil
+    if prior and id and prior ~= id then return end
+    local observed = id ~= nil
+    id = id or prior
+    local api = C_QuestLog
+    if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id]
+        or read(api.IsAccountQuest, id) ~= false or read(api.IsRepeatableQuest, id) ~= false then return end
+    local title = read(api.GetTitleForQuestID, id)
+    if title ~= nil and title ~= quest.title then return end
+    local active, completed = read(api.IsOnQuest, id), read(api.IsQuestFlaggedCompleted, id)
+    if active == true and completed == true then return end
+    if observed and (completed ~= false or active ~= (not offered)) then return end
+    return { id = id, quest = quest, chain = chain, observed = observed, offered = offered,
+        active = active, completed = completed }
 end
 
 local function tradeFacts(snapshot, chain)
@@ -406,9 +479,8 @@ local function tradeFacts(snapshot, chain)
     snapshot.facts.tradeFavor = E.observed(known and quantity or nil, "Current character trade currency", snapshot.revision)
 end
 
-local function chainSnapshot(snapshot, context)
+local function chainSnapshot(snapshot)
     local api = C_QuestLog
-    snapshot.offers, snapshot.weeklyOffers = questOffers(context)
     snapshot.completedQuests, snapshot.activeChainQuests = {}, {}
     snapshot.chainItems, snapshot.chainTitles = {}, {}
     for _, chain in ipairs(app.Pack.questChains) do
@@ -453,7 +525,7 @@ function Forever.compatibility()
     return false
 end
 
-function Forever.capture(revision, prefs, context)
+function Forever.capture(revision, prefs, context, savedFollowUp)
     context = context or {}
     local compatible, build = Forever.compatibility()
     local snapshot = { revision = revision, compatible = compatible, build = build, facts = {}, quests = {} }
@@ -505,24 +577,31 @@ function Forever.capture(revision, prefs, context)
     observe("hearth", hearthSnapshot(clock), "C_Item possession, usability and current-session cooldown")
     snapshot.taxiOpen = context.taxi == true
     if snapshot.taxiOpen then snapshot.taxi = taxiSnapshot() end
-    local count
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if E.integer(groups) and groups > 1 then
         snapshot.groupQuest = context.groupQuest
         snapshot.groupOccurrence = context.groupOccurrence
     end
-    if read(GetLocale) == "enUS" then snapshot.zone = mapLabel(playerMap) end
+    local locale = read(GetLocale)
+    if locale == "enUS" then snapshot.zone = mapLabel(playerMap) end
     snapshot.weeklyWindow = Forever.weeklyWindow()
-    snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts = questSnapshot(playerMap, prefs, snapshot.weeklyWindow)
     if C_QuestLog then
+        local gossipVisible, gossipRows, detail
+        snapshot.offers, snapshot.weeklyOffers, gossipVisible, gossipRows, detail = questOffers(context)
+        chainSnapshot(snapshot)
+        snapshot.tradeFollowUp = tradeFollowUp(snapshot, playerMap, locale, savedFollowUp, gossipVisible, gossipRows, detail)
+        local count
+        snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
+            questSnapshot(playerMap, prefs, snapshot.weeklyWindow, snapshot.tradeFollowUp)
         snapshot.questStarts = snapshot.questStarts or {}
-        chainSnapshot(snapshot, context)
         local limit = Constants and Constants.QuestLogConsts
             and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
         local slots
         if E.integer(count) and E.integer(limit) and limit > 0 then slots = math.max(0, limit - count) end
         observe("questSlots", slots, "Quest log count and the client's quest log limit")
+    else
+        snapshot.questCoverage = "unknown"
     end
     return snapshot
 end

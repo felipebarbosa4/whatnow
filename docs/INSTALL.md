@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.19.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.20.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -46,6 +46,11 @@ Xizzix, then use `/whatnow group ready` with your current group to see the
 next dungeon whose item the quest log still needs. Details list the relevant
 encounters. The game confirms turn-in separately.
 
+After You're Hired!, Horde characters can check Special Deliveries with
+Dokimi at the Crossroads trade camp. The addon matches the current quest
+conversation on an English client and follows the game's writ counter after
+acceptance. The character can resume the accepted quest after a reload.
+
 With a supported craft goal, open your own recipe book once to verify the
 recipe. Open the Linen Cloth buy view in the Auction House to compare prices
 with gathering for a cloth shortage. For purchase guidance, set a material
@@ -55,7 +60,7 @@ the current listing price and any readable vendor value in details.
 
 | Command | Purpose |
 | --- | --- |
-| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` prioritizes Onyxia preparation. `reputation` focuses on the trade introduction. |
+| `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` prioritizes Onyxia preparation. `reputation` focuses on the trade quests. |
 | `/whatnow pause`, `/whatnow resume on\|off` | Toggle a pause or set login behavior. |
 | `/whatnow group ready\|solo` | Confirm your current group for the displayed quest. A new weekly occurrence, roster change, active-loadout change or intended-role change calls for new confirmation. |
 | `/whatnow role auto\|tank\|healer\|damage` | Set the role you intend to bring. Auto leaves the role open. |
@@ -76,7 +81,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.19.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.20.zip
 python3 tests/run_addon.py
 ```
 

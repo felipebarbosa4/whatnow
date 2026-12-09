@@ -1066,6 +1066,187 @@ do
 end
 
 do
+    -- The follow-up ID represents a synthetic client observation.
+    local id, other = 900901, 900902
+    local title = "Special Deliveries"
+    local map, locale, faction, level = 1413, "enUS", "Horde", 60
+    local guid = "Creature-0-1-2-3-256386-0000000000"
+    local giver = guid
+    local available = { { questID = id, title = title, frequency = 0, repeatable = false } }
+    local active, counter = {}, {}
+    local gossipVisible, detailVisible, full = false, false, false
+    local prerequisite, completed, repeatable, account = true, false, false, false
+    local cachedTitle, logFrequency = title, 0
+    local questLog, gossipInfo, bestMap, frequency = C_QuestLog, C_GossipInfo, C_Map.GetBestMapForUnit, Enum.QuestFrequency
+    local gossip, questDetail = GossipFrame, QuestFrameDetailPanel
+    local oldLocale, oldFaction, oldLevel, oldGUID = GetLocale, UnitFactionGroup, UnitLevel, UnitGUID
+    local oldQuestID, oldTitle = GetQuestID, GetTitleText
+    C_QuestLog = setmetatable({}, { __index = questLog })
+    C_GossipInfo = {}
+    GetLocale = function() return locale end
+    UnitFactionGroup = function() return faction end
+    UnitLevel = function() return level end
+    UnitGUID = function(unit) if unit == "npc" then return giver end end
+    C_Map.GetBestMapForUnit = function() return map end
+    GossipFrame = { IsVisible = function() return gossipVisible end }
+    QuestFrameDetailPanel = { IsVisible = function() return detailVisible end }
+    GetQuestID = function() return id end
+    GetTitleText = function() return title end
+    Enum.QuestFrequency = { Default = 0, Weekly = 2 }
+    C_GossipInfo.GetAvailableQuests = function() return available end
+    C_GossipInfo.GetActiveQuests = function() return active end
+    C_QuestLog.IsQuestFlaggedCompleted = function(questID)
+        if questID == id then return completed end
+        if questID == 100361 then return prerequisite end
+        if questID == 98248 then return true end
+    end
+    C_QuestLog.IsAccountQuest = function(questID) return questID == id and account end
+    C_QuestLog.IsRepeatableQuest = function(questID) return questID == id and repeatable end
+    C_QuestLog.GetTitleForQuestID = function(questID) if questID == id then return cachedTitle end end
+    C_QuestLog.GetQuestObjectives = function(questID) if questID == id then return counter end end
+    C_QuestLog.GetNumQuestLogEntries = function()
+        if full then return #quests, Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT end
+        return questLog.GetNumQuestLogEntries()
+    end
+    C_QuestLog.GetInfo = function(index)
+        local row = questLog.GetInfo(index)
+        if row.questID == id then row.frequency = logFrequency end
+        return row
+    end
+
+    WhatNowCharacter, quests = nil, {}
+    event = boot()
+    SlashCmdList.WHATNOW("goal reputation")
+    assert(hud() == "Check trade camp")
+    event("GOSSIP_SHOW")
+    assert(not WhatNowCharacter.tradeFollowUp, "Hidden gossip rows cannot identify a quest")
+    gossipVisible, giver = true, "Creature-0-1-2-3-256385-0000000000"
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    giver, map = guid, 90001
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    map, locale = 1413, "frFR"
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    locale, faction = "enUS", "Alliance"
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    faction, level = "Horde", 9
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    level, prerequisite = 60, secret
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    prerequisite, available[1].frequency = true, 2
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    available[1].frequency, available[1].repeatable = 0, secret
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    available[1].repeatable, repeatable = nil, true
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    repeatable, account = false, true
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp)
+    account, available[1].questID = false, 100362
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp, "The Horde binding must not alias the authored Alliance quest")
+    available[1].questID = id
+    active[1] = { questID = other, title = title, frequency = 0 }
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(not WhatNowCharacter.tradeFollowUp, "An active and available match are ambiguous together")
+    active[1], full = nil, true
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Check quest log" and WhatNowCharacter.tradeFollowUp.id == id)
+    full = false
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Accept quest" and not detailsShown())
+    available[1].questID = other
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Check trade camp" and WhatNowCharacter.tradeFollowUp.id == id)
+    print("PASS Horde follow-up requires current unique, faction, prerequisite and one-time quest evidence")
+
+    gossipVisible, detailVisible, available[1].questID = false, true, id
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept quest")
+    local intro = "quest-chain:trade-horde"
+    local intent = intro .. ":follow-up:" .. id
+    local saved = WhatNowCharacter
+    saved.prefs.flightBudget = 40
+    saved.flight = { intent = intro, allowance = 40, spent = 16, totalSpent = 18 }
+    detailVisible = false
+    quests = { { id = id, title = title, ready = false, map = 1413 } }
+    counter[1] = { numRequired = 3, numFulfilled = 2, finished = false }
+    event("QUEST_ACCEPTED", id)
+    assert(hud() == "Review crafting writs" and not detailsShown())
+    assert(saved.progress[intro].client and not saved.progress[intent] and saved.flight.spent == 16)
+    local occurrence = saved.accepted[id].key
+    SlashCmdList.WHATNOW("")
+    local remaining
+    for _, object in ipairs(frames) do
+        if object.text and object.text:find("fulfill 1 Craftsman's Writ.", 1, true) then remaining = true end
+    end
+    assert(remaining and detailsShown())
+    event = boot()
+    assert(hud() == "Review crafting writs" and not detailsShown() and WhatNowCharacter.accepted[id].key == occurrence)
+    local captured
+    cachedTitle = "A different quest"
+    captured = app.Forever.capture(88, WhatNowCharacter.prefs, {}, WhatNowCharacter.tradeFollowUp)
+    assert(not captured.tradeFollowUp)
+    cachedTitle = title
+    captured = app.Forever.capture(89, WhatNowCharacter.prefs, {}, { id = id, build = 99999 })
+    assert(not captured.tradeFollowUp)
+    logFrequency = 2
+    captured = app.Forever.capture(90, WhatNowCharacter.prefs, {}, WhatNowCharacter.tradeFollowUp)
+    assert(not captured.quests[1].tradeFollowUp)
+    logFrequency, counter[1].numRequired = 0, 4
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest log")
+    counter[1] = { numRequired = 3, numFulfilled = 3, finished = true }
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check turn-in")
+    quests[1].ready = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[occurrence])
+    quests = {}
+    event("QUEST_TURNED_IN", id, 0, 0)
+    event("QUEST_TURNED_IN", id, 0, 0)
+    assert(hud() == "Review trade standing" and WhatNowCharacter.progress[intent].client
+        and WhatNowCharacter.progress[occurrence].client and WhatNowCharacter.flight.totalSpent == 18)
+
+    WhatNowCharacter = assert(app.State.open(nil))
+    WhatNowCharacter.prefs.goal = "reputation"
+    giver, detailVisible = guid, true
+    event = boot()
+    event("QUEST_DETAIL")
+    assert(WhatNowCharacter.tradeFollowUp.id == id and hud() == "Accept quest")
+    detailVisible, completed = false, true
+    event("QUEST_FINISHED")
+    assert(hud() == "Review trade standing" and WhatNowCharacter.progress[intent].client)
+    completed = false
+    event = boot()
+    assert(hud() == "Review trade standing" and WhatNowCharacter.progress[intent].client)
+    print("PASS scoped Horde objective counter, reload, independent turn-in and preserved flight expenses")
+
+    quests, WhatNowCharacter = { { id = id, title = title, ready = false, map = 1413 } }, nil
+    event = boot()
+    assert(not WhatNowCharacter.tradeFollowUp)
+    gossipVisible, available, active = true, {}, { { questID = id, title = title } }
+    event("GOSSIP_SHOW")
+    assert(WhatNowCharacter.tradeFollowUp.id == id and hud() == "Check turn-in")
+    print("PASS active Dokimi gossip identifies an already accepted follow-up")
+
+    C_QuestLog, C_GossipInfo = questLog, gossipInfo
+    C_Map.GetBestMapForUnit, Enum.QuestFrequency = bestMap, frequency
+    GossipFrame, QuestFrameDetailPanel = gossip, questDetail
+    GetLocale, UnitFactionGroup, UnitLevel, UnitGUID = oldLocale, oldFaction, oldLevel, oldGUID
+    GetQuestID, GetTitleText = oldQuestID, oldTitle
+    quests = {}
+end
+
+do
     local prim1, prim2, firstAid = 41, 42, nil
     local profs = {
         [41] = { "Mining", 270, 300, 5001 },
@@ -2369,6 +2550,7 @@ if arg[2] then
     assert(upgraded.packRevision == revision)
     upgraded.prefs.professionFocus, upgraded.prefs.trainingBudget = "firstaid", 30
     upgraded.prefs.materialBudget = 80
+    upgraded.tradeFollowUp = { id = 900901, build = 71346 }
     upgraded.progress["quest:900001:1"] = { client = true, cashAward = 42 }
     upgraded.flight = {
         intent = "quest:900001:1", allowance = 40, spent = 12, totalSpent = 32,
@@ -2379,11 +2561,13 @@ if arg[2] then
     assert(restored.packRevision == previous and restored.prefs.paused)
     assert(restored.prefs.professionFocus == "firstaid" and restored.prefs.trainingBudget == 30)
     assert(restored.prefs.materialBudget == 80)
+    assert(restored.tradeFollowUp.id == 900901 and restored.tradeFollowUp.build == 71346)
     assert(restored.progress["quest:900001:1"].client and restored.progress["quest:900001:1"].cashAward == 42)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)
     boot()
     assert(WhatNowCharacter.packRevision == revision and WhatNowCharacter.progress["quest:900001:1"].client)
     assert(WhatNowCharacter.flight.pending.fare == 15 and WhatNowCharacter.flight.totalSpent == 32)
+    assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
     print("PASS upgrade and rollback with both packaged runtimes")
 end

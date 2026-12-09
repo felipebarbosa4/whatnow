@@ -5,6 +5,7 @@ local E = app.Evidence
 local byID, weeklyDungeon = {}, {}
 local weekly = app.Pack.weeklyDungeons
 for _, chain in ipairs(app.Pack.questChains) do
+    if chain.followUp then Quests.tradeFollowUpChain = chain end
     for index, stage in ipairs(chain.stages) do
         for _, quest in ipairs(stage.quests) do
             byID[quest.id] = { chain = chain, quest = quest, stage = index }
@@ -86,7 +87,7 @@ end
 
 local function candidate(quest, occurrence, snapshot, state)
     if occurrence.removed or occurrence.rewarded or quest.failed ~= false or quest.task ~= false then return end
-    local entry = byID[quest.id]
+    local entry = quest.tradeFollowUp and snapshot.tradeFollowUp or byID[quest.id]
     local authored = entry and entry.quest or {}
     local trade = entry and entry.chain.reputation
     if trade and not Quests.applies(entry.chain, snapshot) then return end
@@ -106,7 +107,12 @@ local function candidate(quest, occurrence, snapshot, state)
         phase, label, priority = "turnIn", "Turn in quest", 5
         detail = "The game reports this accepted quest is ready to turn in."
         if trade then
-            local point = location and location.name == entry.chain.zone and location.point
+            local point = location and location.point
+            if quest.tradeFollowUp then
+                point = point and location.questWaypoint and point.map == authored.map and point or nil
+            elseif location and location.name ~= entry.chain.zone then
+                point = nil
+            end
             location = { name = authored.handIn, point = point or nil }
         else
             location = locationNamed(location, authored.handIn)
@@ -118,10 +124,14 @@ local function candidate(quest, occurrence, snapshot, state)
     elseif trade and authored.activity then
         location = nil
         if quest.remaining and quest.remaining > 0 then
-            label = authored.activity == "crates" and "Check stocked crates" or "Review crafting writs"
-            local task = authored.activity == "crates" and "stocked crate deliveries" or "fulfilled writs"
-            detail = "The quest log shows " .. quest.remaining .. " remaining " .. task
+            local crates = authored.activity == "crates"
+            label = crates and "Check stocked crates" or "Review crafting writs"
+            local action = crates and "deliver " or "fulfill "
+            local unit = crates and "stocked crate" or "Craftsman's Writ"
+            if quest.remaining ~= 1 then unit = unit .. "s" end
+            detail = "The quest log shows you still need to " .. action .. quest.remaining .. " " .. unit
                 .. ". Check the required goods and keep protected materials available."
+            if quest.tradeFollowUp then phase, priority = "objectives", 2 end
         elseif quest.remaining == 0 then
             label, detail = "Check turn-in", "The objective is recorded as complete. Confirm readiness in the quest log."
         end
@@ -142,7 +152,7 @@ local function candidate(quest, occurrence, snapshot, state)
     if conflict then
         label, detail, location = "Check quest status",
             "The current quest state differs from the manual confirmation. Undo it to resume guidance.", nil
-    elseif not location and (phase == "turnIn" or phase == "objectives") then
+    elseif not location and (phase == "turnIn" or (phase == "objectives" and not quest.tradeFollowUp)) then
         label = "Check quest log"
         detail = detail .. " A usable destination is unavailable."
     end
@@ -158,6 +168,7 @@ local function candidate(quest, occurrence, snapshot, state)
         evidence = "Client quest log", phase = phase, manual = not conflict and not weeklyCheck, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = weeklyCheck,
         weekly = quest.weeklyWindow,
+        tradeFollowUp = quest.tradeFollowUp,
         shareable = quest.shareable and not conflict,
     }
     if phase == "objectives" or phase == "turnIn" then
@@ -237,9 +248,9 @@ local function stageComplete(stage, history)
     if not unknown then return not decisive end
 end
 
-local function nextPickup(chain, quest, snapshot)
-    local id = quest.id
-    local offer = snapshot.offers[id]
+local function nextPickup(chain, quest, snapshot, currentFollowUp)
+    local id = currentFollowUp and currentFollowUp.id or quest.id
+    local offer = currentFollowUp and { title = quest.title } or snapshot.offers[id]
     local step = {
         key = "pickup:" .. id, quest = id, title = offer and offer.title or snapshot.chainTitles[id] or chain.title,
         goal = chainGoal(chain), label = "Check quest pickup", priority = 1,
@@ -266,7 +277,7 @@ local function nextPickup(chain, quest, snapshot)
         step.label, step.priority, step.phase = "Accept quest", 5, "offer"
         step.reason, step.evidence = "The game is offering this required quest.", "Current quest offer and character history"
         step.costs = { questSlots = 1 }
-        step.flightIntent = chainIntent(chain)
+        if not currentFollowUp then step.flightIntent = chainIntent(chain) end
     elseif count and count > 0 then
         step.label, step.destination, step.priority = "Read quest item", quest.startName, 3
         step.reason = "You are carrying the item that opens this quest. Inspect it to see the offer."
@@ -288,13 +299,17 @@ local function tradeDetails(step, snapshot)
     return step
 end
 
+local function rewarded(state, id)
+    local occurrence = state.accepted[id]
+    local receipt = occurrence and state.progress[occurrence.key]
+    return occurrence and occurrence.rewarded and receipt and receipt.client
+end
+
 local function progressionHistory(chain, state, snapshot)
     local history = {}
     for _, stage in ipairs(chain.stages) do
         for _, quest in ipairs(stage.quests) do
-            local occurrence = state.accepted[quest.id]
-            local receipt = occurrence and state.progress[occurrence.key]
-            if occurrence and occurrence.rewarded and receipt and receipt.client then
+            if rewarded(state, quest.id) then
                 history[quest.id] = true
             else
                 history[quest.id] = snapshot.completedQuests[quest.id]
@@ -302,6 +317,32 @@ local function progressionHistory(chain, state, snapshot)
         end
     end
     return history
+end
+
+local function tradeFollowUpCandidate(candidates, chain, state, snapshot, visible)
+    local followUp = snapshot.tradeFollowUp
+    if not followUp then return end
+    local id = followUp.id
+    local intent = chainIntent(chain) .. ":follow-up:" .. id
+    local receipt = state.progress[intent]
+    if followUp.completed == true or rewarded(state, id) or (receipt and receipt.client) then
+        app.State.record(state, intent, "client")
+        return "complete"
+    end
+
+    local step = visible[id]
+    if step and step.tradeFollowUp then
+        step.goal = chainGoal(chain)
+        step.flightIntent = step.point and intent or nil
+        tradeDetails(step, snapshot)
+        return "guiding"
+    end
+    if followUp.offered then
+        step = nextPickup(chain, followUp.quest, snapshot, followUp)
+        step.destination = followUp.quest.pickup
+        candidates[#candidates + 1] = tradeDetails(step, snapshot)
+        return "guiding"
+    end
 end
 
 local function progressionCandidates(candidates, chain, state, snapshot, visible)
@@ -318,6 +359,8 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
     if chain.reputation and history[final] == true then app.State.record(state, intent, "client") end
     local prior = state.progress[intent]
     if history[final] == true or (prior and prior.client) then
+        local followUp = chain.followUp and tradeFollowUpCandidate(candidates, chain, state, snapshot, visible)
+        if followUp == "guiding" then return end
         if focused and chain.rewardItem then
             candidates[#candidates + 1] = {
                 key = "item:" .. chain.rewardItem, goal = "unlocks", title = chain.title,
@@ -326,11 +369,12 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
                 evidence = "Character quest history and current carried item coverage", phase = "verify",
             }
         elseif focused then
+            local checkCamp = chain.followUp and followUp ~= "complete"
             candidates[#candidates + 1] = tradeDetails({
                 key = "trade:" .. chain.id, goal = goal, title = chain.title, priority = 0, phase = "verify",
-                label = chain.followUp and "Check trade camp" or "Review trade standing",
-                destination = chain.followUp and chain.stages[#chain.stages].quests[1].handIn or nil,
-                reason = chain.followUp and ("The covered deliveries are complete. Ask the camp officer about " .. chain.followUp .. ".")
+                label = checkCamp and "Check trade camp" or "Review trade standing",
+                destination = checkCamp and chain.followUp.pickup or nil,
+                reason = checkCamp and ("The introduction is complete. Ask the camp officer about " .. chain.followUp.title .. ".")
                     or "The covered one-time trade quests are complete. Review your current standing before choosing another goal.",
                 evidence = "Character quest and faction reads",
             }, snapshot)
