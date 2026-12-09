@@ -21,13 +21,12 @@ local function blocked(state, snapshot)
     end
 end
 
-local function reserve(snapshot, ledger, costs)
+local function reserve(snapshot, ledger, costs, protectedCash)
     for resource, amount in pairs(costs or {}) do
         local available = Evidence.value(snapshot, resource)
-        if not Evidence.integer(amount) or not Evidence.integer(available)
-            or amount + (ledger[resource] or 0) > available then
-            return false
-        end
+        if not Evidence.integer(amount) or not Evidence.integer(available) then return false end
+        if resource == "cash" then available = available - protectedCash end
+        if amount + (ledger[resource] or 0) > available then return false end
     end
     for resource, amount in pairs(costs or {}) do
         ledger[resource] = (ledger[resource] or 0) + amount
@@ -95,8 +94,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     end)
     local used = {}
     local nextIndex
+    local protectedCash = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
     for index, step in ipairs(eligible) do
-        if not used[step.key] and reserve(snapshot, plan.reservations, step.costs) then
+        if not used[step.key] and reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
             if step.finish or (pendingFinish and step.flightIntent == pendingFinish) then break end
