@@ -753,8 +753,25 @@ local function timbermawHandIn(route)
     if count == route.quantity and id == route.item then return link end
 end
 
+local function timbermawExchange(route, id, repeatable, dialogue)
+    local api = C_QuestLog
+    if read(api.IsAccountQuest, id) ~= false or read(api.IsRepeatableQuest, id) ~= repeatable
+        or read(api.IsQuestDisabledForSession, id) ~= false then return end
+    local isGiver = dialogue.npc == route.giverID
+    local exchange = {
+        active = read(api.IsOnQuest, id),
+        requiredMoney = read(api.GetRequiredMoney, id),
+        offer = isGiver and currentOffer(dialogue.gossip, dialogue.rows, dialogue.detail, id),
+        progress = isGiver and dialogue.progressID == id,
+    }
+    if exchange.progress and (exchange.requiredMoney == nil or exchange.requiredMoney == 0) then
+        exchange.readyLink = timbermawHandIn(route)
+    end
+    return exchange
+end
+
 local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows, detail)
-    local profile, api = app.Pack.timbermaw, C_QuestLog
+    local profile = app.Pack.timbermaw
     local map, faction, level = snapshot.playerMap, E.value(snapshot, "faction"), E.value(snapshot, "level")
     if not app.Reputation.maps[map] or not level or (faction ~= "Alliance" and faction ~= "Horde")
         or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "reputation") then return end
@@ -768,36 +785,34 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
     local data = { canProgress = knownRank and rank < 8, routes = {}, panel = progressVisible }
     if data.canProgress and E.finite(current) and E.finite(low) and E.finite(high)
         and low <= current and current < high then data.remaining = high - current end
-    local npc = (snapshot.questDialogue or progressVisible) and creatureID("npc")
-    local turnIn = progressVisible and Forever.eventQuestID(read(GetQuestID))
+    local dialogue = {
+        npc = snapshot.questDialogue and creatureID("npc"),
+        progressID = progressVisible and Forever.eventQuestID(read(GetQuestID)),
+        gossip = gossip, rows = rows, detail = detail,
+    }
     local position = E.value(snapshot, "position")
     local observedItems = {}
     for _, route in ipairs(profile.routes) do
         if map == route.map and level >= route.introLevel then
             local seen = {
                 introComplete = Forever.characterQuestCompletion(route.intro, false),
-                introOffer = npc == route.giverID and currentOffer(gossip, rows, detail, route.intro),
+                introOffer = dialogue.npc == route.giverID and currentOffer(gossip, rows, detail, route.intro),
                 point = position and mapPoint(map, route.x, route.y),
             }
-            if level >= route.minimumLevel and read(api.IsAccountQuest, route.id) == false
-                and read(api.IsRepeatableQuest, route.id) == true
-                and read(api.IsQuestDisabledForSession, route.id) == false then
-                seen.active = read(api.IsOnQuest, route.id)
-                seen.requiredMoney = read(api.GetRequiredMoney, route.id)
-                seen.offer = npc == route.giverID and currentOffer(gossip, rows, detail, route.id)
-                seen.progress = npc == route.giverID and turnIn == route.id
-                if seen.progress and (seen.requiredMoney == nil or seen.requiredMoney == 0) then
-                    seen.readyLink = timbermawHandIn(route)
-                end
-                local item = route.item
-                if not observedItems[item] then
-                    local carried = Forever.itemCount(item)
-                    local protected = (prefs.materialReserve or {})[item] or 0
-                    local resource = app.Professions.resource(item)
-                    snapshot.facts[resource] = E.observed(carried and math.max(0, carried - protected),
-                        "Current carried Timbermaw items after reserves", snapshot.revision)
-                    observedItems[item] = true
-                end
+            if route.introExchange then
+                seen.firstExchange = timbermawExchange(route, route.intro, false, dialogue)
+            end
+            if level >= route.minimumLevel then
+                seen.exchange = timbermawExchange(route, route.id, true, dialogue)
+            end
+            local item = route.item
+            if (seen.exchange or seen.firstExchange) and not observedItems[item] then
+                local carried = Forever.itemCount(item)
+                local protected = (prefs.materialReserve or {})[item] or 0
+                local resource = app.Professions.resource(item)
+                snapshot.facts[resource] = E.observed(carried and math.max(0, carried - protected),
+                    "Current carried Timbermaw items after reserves", snapshot.revision)
+                observedItems[item] = true
             end
             data.routes[route.id] = seen
         end

@@ -860,13 +860,14 @@ do
     local oldGUID, oldID, oldReady = UnitGUID, GetQuestID, IsQuestCompletable
     local oldNumItems, oldNumCurrencies, oldMoney = GetNumQuestItems, GetNumQuestCurrencies, GetQuestMoneyToGet
     local oldQuestItem, oldLink, oldComplete = GetQuestItemInfo, GetQuestItemLink, CompleteQuest
-    local introductions = { [8460] = false, [8461] = false, [8464] = false }
-    local batches = { [8466] = true, [8467] = true, [8469] = true }
+    local introductions = { [8460] = false, [8461] = false, [8464] = false, [86746] = false, [97327] = false }
+    local batches = { [8466] = true, [8467] = true, [8469] = true, [86747] = true, [96246] = true }
     local carried = { [21377] = 2, [21383] = 0 }
     local map, x, y, faction, level = 1448, 0.51, 0.85, "Alliance", 60
     local rank, standing, isShared = 3, -3400, false
     local giver, openID, price, fee, count, itemID, writes = 11554, 8460, 0, 0, 5, 21377, 0
     local marker, offered, requiredReady, enabled = true, false, true, true
+    local markerQuest = 8460
     quests, WhatNowCharacter = {}, nil
     Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
     Constants = setmetatable({ QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } },
@@ -894,7 +895,7 @@ do
     C_QuestLog.GetNextWaypoint = function() return map, x, y end
     C_QuestLog.GetQuestsOnMap = function()
         if marker then
-            return {{ questID = 8460, mapID = 1448, x = 0.51, y = 0.85, isQuestStart = true, inProgress = false,
+            return {{ questID = markerQuest, mapID = map, x = x, y = y, isQuestStart = true, inProgress = false,
                 isDaily = false, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false }}
         end
     end
@@ -906,7 +907,9 @@ do
         if batches[id] or introductions[id] ~= nil then return false end
     end
     C_QuestLog.IsQuestFlaggedCompleted = function(id) return introductions[id] end
-    C_QuestLog.IsQuestDisabledForSession = function(id) if batches[id] then return false end end
+    C_QuestLog.IsQuestDisabledForSession = function(id)
+        if batches[id] or id == 97327 then return false end
+    end
     C_QuestLog.GetRequiredMoney = function(id) return batches[id] and fee or 0 end
     C_GossipInfo = { GetAvailableQuests = function()
         if offered then return {{ questID = openID, title = "Observed offer", isIgnored = false }} end
@@ -1052,6 +1055,106 @@ do
     assert(hud() == "Check turn-in" and samplePlan().current.destination == "Salfa")
     SlashCmdList.WHATNOW("pause")
     assert(hud() == "Paused" and not objective:IsShown() and writes == 0)
+    print("PASS Timbermaw local introductions, both collection supplies, native turn-in gates and repeated progress")
+
+    map, x, y, level = 1447, 0.42, 0.389, 47
+    giver, markerQuest, marker, offered = 235903, 86746, true, false
+    carried[235256], carried[273050] = 2, 5
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Check quest giver" and samplePlan().current.quest == 86746,
+        "Reputation focus should offer Ekkal's current Azshara introduction")
+    marker, quests = false, {{ id = 86746, title = "The Legashi Threat", ready = false }}
+    update("QUEST_ACCEPTED", 86746)
+    assert(hud() == "Do quest objectives")
+    quests[1].ready = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest")
+    quests = {}
+    update("QUEST_TURNED_IN", 86746)
+    local azsharaFlight = WhatNowCharacter.flight.intent
+    assert(hud() == "Collect horns" and objective.target.item == 235256 and not detailsShown())
+    assert(WhatNowCharacter.progress[WhatNowCharacter.accepted[86746].key].client)
+    carried[235256], openID, itemID = 5, 86747, 235256
+    QuestFrameProgressPanel:Show()
+    update("QUEST_PROGRESS")
+    assert(hud() == "Turn in materials" and objective.target.itemLink == "item:235256"
+        and samplePlan().reservations["bag:235256"] == 5)
+    SlashCmdList.WHATNOW("later")
+
+    -- The two pouch quests have identical names, stock and giver.
+    faction, level, openID, itemID = "Alliance", 54, 97327, 273050
+    update("QUEST_PROGRESS")
+    assert(hud() == "Check quest log")
+    level, openID = 55, 96246
+    update("QUEST_PROGRESS")
+    assert(hud() == "Check quest log", "The repeatable pouch pane cannot replace the first quest")
+    QuestFrameProgressPanel:Hide()
+    C_GossipInfo.GetAvailableQuests = function()
+        return {
+            { questID = 96246, title = "Blackmaw Pouches", isIgnored = false },
+            { questID = 97327, title = "Blackmaw Pouches", isIgnored = false },
+        }
+    end
+    GossipFrame:Show()
+    update("GOSSIP_SHOW")
+    local firstOffer = samplePlan()
+    assert(hud() == "Review quest offer" and firstOffer.current.quest == 97327
+        and objective.target.item == 273050 and not firstOffer.reservations["bag:273050"])
+    GossipFrame:Hide()
+    openID, giver = 97327, 11554
+    QuestFrameProgressPanel:Show()
+    update("QUEST_PROGRESS")
+    assert(hud() == "Check quest log", "The right pouch ID at the wrong giver cannot confirm a turn-in")
+    giver = 235903
+    update("QUEST_PROGRESS")
+    assert(hud() == "Turn in materials" and samplePlan().current.quest == 97327
+        and samplePlan().reservations["bag:273050"] == 5)
+    QuestFrameProgressPanel:Hide()
+    carried[273050], quests = 4, {{ id = 97327, title = "Blackmaw Pouches", ready = false }}
+    update("QUEST_ACCEPTED", 97327)
+    assert(hud() == "Check pouch sources" and objective.target.item == 273050
+        and not samplePlan().current.point)
+    carried[273050], quests[1].ready = 6, true
+    SlashCmdList.WHATNOW("keep 273050 2")
+    assert(hud() == "Check pouch sources" and not samplePlan().reservations["bag:273050"])
+    carried[273050] = 7
+    update("BAG_UPDATE_DELAYED")
+    local firstPouches = WhatNowCharacter.accepted[97327].key
+    assert(hud() == "Turn in materials" and not WhatNowCharacter.progress[firstPouches])
+    carried[273050] = 14
+    quests[2] = { id = 96246, title = "Blackmaw Pouches", ready = true }
+    update("QUEST_ACCEPTED", 96246)
+    local earlyRepeat = WhatNowCharacter.accepted[96246].key
+    local confusedLog = samplePlan()
+    assert(confusedLog.current.quest == 97327 and confusedLog.reservations["bag:273050"] == 5,
+        "A premature repeat log entry cannot outrank or reserve stock beside the unfinished first exchange")
+    quests[2] = nil
+    update("QUEST_REMOVED", 96246)
+    carried[273050], quests, standing = 2, {}, -3200
+    update("QUEST_TURNED_IN", 97327)
+    assert(WhatNowCharacter.progress[firstPouches].client and objective.target.item == 273050
+        and samplePlan().current.quest == 96246 and hud() == "Check pouch sources")
+    update = boot()
+    objective = assert(namedFrame("WhatNowObjectiveIcon"))
+    introductions[97327], carried[273050], openID = secret, 7, 96246
+    QuestFrameProgressPanel:Show()
+    update("QUEST_PROGRESS")
+    assert(hud() == "Check quest log", "Unreadable history must leave the repeat unconfirmed")
+    introductions[97327] = true
+    update("QUEST_PROGRESS")
+    assert(hud() == "Turn in materials" and objective.target.itemLink == "item:273050"
+        and samplePlan().current.quest == 96246 and samplePlan().reservations["bag:273050"] == 5)
+    QuestFrameProgressPanel:Hide()
+    quests = {{ id = 96246, title = "Blackmaw Pouches", ready = true }}
+    update("QUEST_ACCEPTED", 96246)
+    local repeatPouches = WhatNowCharacter.accepted[96246].key
+    assert(firstPouches ~= repeatPouches and earlyRepeat ~= repeatPouches
+        and not WhatNowCharacter.progress[earlyRepeat] and not WhatNowCharacter.progress[repeatPouches])
+    carried[273050], quests = 2, {}
+    update("QUEST_TURNED_IN", 96246)
+    assert(WhatNowCharacter.progress[firstPouches].client and WhatNowCharacter.progress[repeatPouches].client)
+    assert(WhatNowCharacter.flight.intent == azsharaFlight and writes == 0)
 
     WhatNowCharacter, quests, C_QuestLog = oldSave, oldQuests, oldLog
     C_Item, C_Reputation, Enum, Constants = oldItem, oldRep, oldEnum, oldConstants
@@ -1061,7 +1164,7 @@ do
     GetNumQuestItems, GetNumQuestCurrencies, GetQuestMoneyToGet = oldNumItems, oldNumCurrencies, oldMoney
     GetQuestItemInfo, GetQuestItemLink, CompleteQuest = oldQuestItem, oldLink, oldComplete
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
-    print("PASS Timbermaw local introductions, both collection supplies, native turn-in gates and repeated progress")
+    print("PASS Ekkal's horn route and separate first and repeatable pouch exchanges protect stock and progress")
 end
 
 event("QUEST_LOG_UPDATE")

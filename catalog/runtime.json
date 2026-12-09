@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.41",
-  "predecessor": "forever-71346.40",
+  "revision": "forever-71346.42",
+  "predecessor": "forever-71346.41",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -44,6 +44,28 @@
         "source": "https://db.icy-veins.com/wow-forever/quests/8469",
         "itemSource": "https://db.icy-veins.com/wow-forever/items/21383",
         "giverSource": "https://db.icy-veins.com/wow-forever/npcs/11556"
+      },
+      {
+        "intro": 86746, "introName": "The Legashi Threat", "introLevel": 47, "id": 86747, "minimumLevel": 47,
+        "item": 235256, "itemName": "Severed Legashi Horn", "quantity": 5, "label": "Collect horns", "sourceArea": "Legashi satyrs",
+        "giverID": 235903, "giver": "Ekkal", "map": 1447, "x": 0.420, "y": 0.389,
+        "sequenceSource": "https://wowfwiki.com/wiki/Ekkal",
+        "introSource": "https://db.icy-veins.com/wow-forever/quests/86746",
+        "source": "https://db.icy-veins.com/wow-forever/quests/86747",
+        "itemSource": "https://db.icy-veins.com/wow-forever/items/235256",
+        "giverSource": "https://db.icy-veins.com/wow-forever/npcs/235903"
+      },
+      {
+        "intro": 97327, "introName": "Blackmaw Pouches", "introLevel": 55, "id": 96246, "minimumLevel": 55,
+        "item": 273050, "itemName": "Blackmaw Pouch", "quantity": 5, "label": "Check pouch sources", "sourceArea": "Blackmaw Hold",
+        "giverID": 235903, "giver": "Ekkal", "map": 1447, "x": 0.420, "y": 0.389,
+        "introExchange": true, "dungeonSupply": true,
+        "supplySource": "https://news.blizzard.com/en-us/article/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever",
+        "sequenceSource": "https://wowfwiki.com/wiki/Ekkal",
+        "introSource": "https://db.icy-veins.com/wow-forever/quests/97327",
+        "source": "https://db.icy-veins.com/wow-forever/quests/96246",
+        "itemSource": "https://db.icy-veins.com/wow-forever/items/273050",
+        "giverSource": "https://db.icy-veins.com/wow-forever/npcs/235903"
       }
     ]
   },
@@ -570,6 +592,7 @@
     "nearby ordinary quest start markers for a confirmed empty log and current native offer guidance through acceptance",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
+    "Azshara's Legashi introduction and horn exchanges, plus Ekkal's distinct first and repeatable Blackmaw pouch quests",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
     "both-faction Scholomance Skeleton Key paths with counted quest inputs and native coin requirement checks",
     "Crescent Key route from Dire Maul East with matching party-map and creature evidence, and current carried key status",
@@ -603,6 +626,60 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://wowfwiki.com/wiki/Ekkal",
+      "reviewed": "2026-12-09",
+      "scope": "Forever first and repeat exchange order for Ekkal's horn and pouch quests",
+      "reuse": "Quest ordering and repeatability only. No walkthrough text or images redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/235903",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Ekkal creature identity and local approach in Azshara",
+      "reuse": "NPC identity and one reported approach point only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/86746",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Ekkal quest 86746, both-faction applicability, minimum level and native objective identity",
+      "reuse": "Individual quest and item requirement facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/86747",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Ekkal quest 86747, both-faction applicability, minimum level and native objective identity",
+      "reuse": "Individual quest and item requirement facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/97327",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Ekkal quest 97327, both-faction applicability, minimum level and native objective identity",
+      "reuse": "Individual quest and item requirement facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/96246",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Ekkal quest 96246, both-faction applicability, minimum level and native objective identity",
+      "reuse": "Individual quest and item requirement facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/235256",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Severed Legashi Horn identity and outdoor satyr source",
+      "reuse": "Item identity and source family only. No drop rates redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/273050",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Blackmaw Pouch identity and the two distinct five-item quests",
+      "reuse": "Item identity and exchange quantities only. No market figures or drop rates redistributed."
+    },
+    {
+      "url": "https://news.blizzard.com/en-us/article/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever",
+      "reviewed": "2026-12-09",
+      "scope": "Blizzard's Forever Blackmaw Hold announcement, group dungeon and Azshara setting",
+      "reuse": "Dungeon scope and applicability facts only."
+    },
     {
       "url": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",

@@ -50,13 +50,19 @@ in the game to see **Accept quest** when the current offer is ready and
 you have space. After you accept, WhatNow follows the observed quest in
 your journal.
 
-In Felwood or Winterspring, choose **Reputation** to focus on the supported
-Timbermaw introductions and feather or bead exchanges. Once the introduction
-is confirmed, the cue can show which item to collect and where to look.
+In Felwood, Winterspring or Azshara, choose **Reputation** to focus on the
+supported Timbermaw introductions and material exchanges. Once the
+introduction is confirmed, the cue can show which item to collect and where
+to look.
 Hover over its icon for the game tooltip. When you carry an unprotected batch
 of five, the cue can point you to the giver. **Turn in materials** follows
 current readiness. Check the next batch after the game updates your stock
 and standing.
+
+In Azshara, Ekkal accepts Severed Legashi Horns and Blackmaw Pouches. The
+first pouch quest has its own completion. Its confirmation opens guidance
+for the repeatable exchange. **Check pouch sources** shows the pouch and
+names Blackmaw Hold when your available stock is short.
 
 Hover over an objective icon to see the item's game tooltip or the quest's
 name. If the game lists an item in the tracker for the current ordinary quest,
@@ -306,7 +312,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.75.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.76.zip
 python3 tests/run_addon.py
 ```
 
