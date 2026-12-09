@@ -80,6 +80,19 @@ def compile_pack(interface):
     chain_ids = set()
     has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
+    raid_release = pack["raidRelease"]
+    raid_maps = [raid["map"] for raid in raid_release["raids"].values()]
+    if (raid_release["source"] not in urls or type(raid_release["opensAt"]) is not int
+            or raid_release["opensAt"] <= 0 or not valid_item_ids(raid_maps)
+            or type(raid_release["minimumLevel"]) is not int or raid_release["minimumLevel"] < 1
+            or not raid_release["openingLabel"].strip()):
+        raise ValueError("Raid release needs a sourced opening time, level and distinct native maps.")
+    for key, raid in raid_release["raids"].items():
+        if (not re.fullmatch(r"[a-z]+", key) or raid["mapSource"] not in urls
+                or type(raid["size"]) is not int or not 2 <= raid["size"] <= 40
+                or any(not isinstance(raid[name], str) or not raid[name].strip() for name in ("name", "area"))
+                or ("accessItem" in raid and not valid_item_ids([raid["accessItem"]]))):
+            raise ValueError(f"Invalid raid profile {key}.")
     weapons = pack["weaponProficiencies"]
     if (weapons["source"] not in urls or not weapons["skills"]
             or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", family) or type(skill) is not int or skill <= 0
@@ -159,11 +172,16 @@ def compile_pack(interface):
                     or follow_up["activity"] != "writs"):
                 raise ValueError(f"Invalid observed trade follow-up for chain {chain['id']}.")
             has_trade_follow_up = True
-        for stage in stages:
+        for index, stage in enumerate(stages):
             quests = stage["quests"]
             if (not quests or type(stage.get("any", False)) is not bool or (stage.get("any") and len(quests) < 2)
                     or ("rewardItem" not in chain and len(quests) != 1)):
                 raise ValueError(f"Invalid quest stage in chain {chain['id']}.")
+            if "acceptNextStarter" in stage:
+                next_quests = stages[index + 1]["quests"] if index + 1 < len(stages) else []
+                if (stage["acceptNextStarter"] is not True or len(quests) != 1 or quests[0].get("source") not in urls
+                        or len(next_quests) != 1 or "startItem" not in next_quests[0]):
+                    raise ValueError(f"An introductory stage needs a sourced prerequisite and an item-started next quest in {chain['id']}.")
             for quest in quests:
                 quest_id = quest["id"]
                 minimum = quest.get("minimumLevel", level)

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.25",
-  "predecessor": "forever-71346.24",
+  "revision": "forever-71346.26",
+  "predecessor": "forever-71346.25",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -11,6 +11,20 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "raidRelease": {
+    "opensAt": 1796857200,
+    "openingLabel": "December 9 at 23:00 UTC",
+    "minimumLevel": 60,
+    "source": "https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9",
+    "raids": {
+      "barrow": {"name": "The Barrow Deeps", "map": 3052, "size": 10, "area": "Mount Hyjal",
+        "mapSource": "https://wowforeverprogress.com/es/news/raid-haritalari-oyunda-hyjal-summit-barrow-deeps-build-71346"},
+      "hyjal": {"name": "Hyjal Summit", "map": 2981, "size": 20, "area": "Mount Hyjal",
+        "mapSource": "https://wowforeverprogress.com/es/news/raid-haritalari-oyunda-hyjal-summit-barrow-deeps-build-71346"},
+      "onyxia": {"name": "Onyxia's Lair", "map": 249, "size": 40, "area": "Dustwallow Marsh", "accessItem": 16309,
+        "mapSource": "https://www.foreverwiki.net/dungeons/onyxias-lair/"}
+    }
+  },
   "astralRecall": {
     "spell": 556,
     "class": "SHAMAN",
@@ -190,6 +204,11 @@
       "factions": ["Horde"],
       "source": "https://playermanual.com/games/world-of-warcraft/forever/dungeons-raids/raid-access/",
       "stages": [
+        {"acceptNextStarter": true, "quests": [
+          {"id": 98325, "source": "https://zephras.com/forever/enUS/quest/98325/", "pickup": "Kargath",
+            "objectives": "Kargath", "handIn": "Kargath",
+            "tip": "Speak with Warlord Goretooth in Kargath. Check your bags for his orders after the conversation."}
+        ]},
         {"quests": [{"id": 4903, "pickup": "Kargath", "startItem": 12563, "startName": "Warlord Goretooth's Command", "group": "dungeon",
           "objectives": "Lower Blackrock Spire", "handIn": "Kargath", "tip": "Ask Goretooth for his orders. Check the documents objective before leaving the dungeon."}]},
         {"quests": [{"id": 4941, "pickup": "Kargath", "objectives": "Orgrimmar", "handIn": "Orgrimmar"}]},
@@ -321,6 +340,7 @@
     "boat and zeppelin boarding checks in six directions with named stops and unknown service timing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
+    "first-raid preparation, scheduled opening, and fresh personal saved-instance evidence for the three advertised raids",
     "In Demand entry preparation for Upper Blackrock Spire, Scholomance and Dire Maul North and West",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
@@ -343,6 +363,30 @@
     "character-local Horde Special Deliveries identity from Dokimi's current conversation"
   ],
   "sources": [
+    {
+      "url": "https://zephras.com/forever/enUS/quest/98325/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Blood and Thunder quest 98325, Horde level 55 and Warlord Goretooth introduction before Warlord's Command",
+      "reuse": "Quest identity, prerequisite and location facts only. No dialogue or map imagery redistributed."
+    },
+    {
+      "url": "https://wowforeverprogress.com/es/news/raid-haritalari-oyunda-hyjal-summit-barrow-deeps-build-71346",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 instance map rows for Hyjal Summit (2981) and The Barrow Deeps (3052)",
+      "reuse": "Instance identifiers only. No artwork, encounter list or entrance coordinates redistributed."
+    },
+    {
+      "url": "https://www.foreverwiki.net/dungeons/onyxias-lair/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever instance map identifier 249 for Onyxia's Lair, with the matching raid entry published by Blizzard",
+      "reuse": "Instance identifier only. No coordinates, loot or guide content redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua#L214",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 native personal saved-instance list and instance map identifier",
+      "reuse": "Public interface facts only. No lockout identifiers, player records or game code redistributed."
+    },
     {
       "url": "https://zephras.com/forever/enUS/spell/18560/",
       "reviewed": "2026-12-09",
@@ -645,8 +689,8 @@
     },
     {
       "url": "https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9",
-      "reviewed": "2026-12-08",
-      "scope": "Official Forever Onyxia access requirement and both faction progression outlines",
+      "reviewed": "2026-12-09",
+      "scope": "Official Forever global raid opening, level and groups for the first three raids, regional weekly resets, and both faction Onyxia progression outlines",
       "reuse": "Factual paraphrases only."
     },
     {

@@ -573,7 +573,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
 
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
-    if context.taxi or context.flightTiming or context.hearthTiming or context.hearthHistory then
+    if context.taxi or context.flightTiming or context.hearthTiming or context.hearthHistory or prefs.goal == "raids" then
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end
     end
