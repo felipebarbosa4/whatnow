@@ -35,6 +35,15 @@ local stats = {
     { "ITEM_MOD_STRENGTH_SHORT", "Strength" }, { "ITEM_MOD_AGILITY_SHORT", "Agility" },
     { "ITEM_MOD_STAMINA_SHORT", "Stamina" }, { "ITEM_MOD_INTELLECT_SHORT", "Intellect" },
     { "ITEM_MOD_SPIRIT_SHORT", "Spirit" },
+    { "RESISTANCE0_NAME", "Armor", defensive = true },
+    { "ITEM_MOD_EXTRA_ARMOR_SHORT", "Bonus Armor", defensive = true },
+    { "ITEM_MOD_BLOCK_VALUE_SHORT", "Block Value", defensive = true },
+    { "RESISTANCE1_NAME", "Holy Resistance", defensive = true },
+    { "RESISTANCE2_NAME", "Fire Resistance", defensive = true },
+    { "RESISTANCE3_NAME", "Nature Resistance", defensive = true },
+    { "RESISTANCE4_NAME", "Frost Resistance", defensive = true },
+    { "RESISTANCE5_NAME", "Shadow Resistance", defensive = true },
+    { "RESISTANCE6_NAME", "Arcane Resistance", defensive = true },
 }
 
 local function baseStats(carried, worn)
@@ -56,36 +65,45 @@ local function baseStats(carried, worn)
         end
     end
     if #summary > 0 then return table.concat(summary, ", ") .. "." end
-    return paired and "Paired base stats are equal." or "Base stat comparisons are unavailable."
+    return paired and "Compared item stats are equal." or "Item stat comparison is unavailable."
 end
 
 local function observedStat(slot, key)
     if slot.empty then return 0 end
-    if type(slot.stats) == "table" then return app.Forever.plain(slot.stats[key]) end
+    local value = type(slot.stats) == "table" and app.Forever.plain(slot.stats[key])
+    if E.finite(value) then return value end
 end
 
 local function combinedHands(main, off)
-    local total = {}
+    local total, partialDefense = {}, {}
     for _, stat in ipairs(stats) do
         local key = stat[1]
         local mainValue, offValue = observedStat(main, key), observedStat(off, key)
-        if E.finite(mainValue) and E.finite(offValue) then total[key] = mainValue + offValue end
+        if mainValue ~= nil and offValue ~= nil then
+            total[key] = mainValue + offValue
+        elseif stat.defensive then
+            local knownValue = mainValue or offValue
+            if knownValue and knownValue ~= 0 then
+                local hand = mainValue and "main hand" or "off hand"
+                partialDefense[#partialDefense + 1] = stat[2] .. " " .. knownValue .. " " .. hand
+            end
+        end
     end
-    return total
+    return total, partialDefense
 end
 
 local function gainsInSlot(item, slot, requireComparable)
-    if slot.limitConflict or slot.limitUnknown then return end
+    if slot.limitConflict or slot.limitUnknown or slot.incompleteDefense then return end
     local gains = {}
     for _, stat in ipairs(stats) do
         local before = observedStat(slot, stat[1])
         local after = app.Forever.plain(item.stats[stat[1]])
-        if E.finite(before) and E.finite(after) then
+        if before ~= nil and E.finite(after) then
             if after < before then return end
             if after > before then
                 gains[#gains + 1] = stat[2] .. " " .. string.format("%+g", after - before)
             end
-        elseif requireComparable and not slot.empty and (E.finite(before) or E.finite(after)) then
+        elseif (requireComparable or stat.defensive) and not slot.empty and (before ~= nil or E.finite(after)) then
             return
         end
     end
@@ -119,7 +137,8 @@ local function firstRewardGain(comparisons, snapshot, prefs)
     for _, item in ipairs(comparisons or {}) do
         local slots = item.worn
         if item.replaceBoth then
-            slots = { { label = "Both hands", stats = combinedHands(slots[1], slots[2]) } }
+            local total, partialDefense = combinedHands(slots[1], slots[2])
+            slots = { { label = "Both hands", stats = total, incompleteDefense = #partialDefense > 0 } }
         end
         for _, slot in ipairs(slots) do
             local gains = gainsInSlot(item, slot)
@@ -133,12 +152,13 @@ end
 
 function Gear.decorateQuest(step, quest, snapshot, prefs)
     if decorateQuestBag(step, quest, snapshot) then return end
-    local fixed, reward = firstRewardGain(quest.fixedGear, snapshot, prefs)
-    local choice = firstRewardGain(quest.choiceGear, snapshot, prefs)
+    local fixed, fixedReward = firstRewardGain(quest.fixedGear, snapshot, prefs)
+    local choice, choiceReward = firstRewardGain(quest.choiceGear, snapshot, prefs)
     if not (fixed or choice) then return end
     step.goal, step.priority = "gear", step.priority + 1
     if step.label == "Do quest objectives" then step.label = fixed and "Earn quest gear" or "Seek quest gear" end
-    if reward then step.item, step.itemLink, step.itemName = reward.id, reward.link, reward.title end
+    local reward = fixedReward or choiceReward
+    step.item, step.itemLink, step.itemName = reward.id, reward.link, reward.title
     if fixed then step.reason = step.reason .. "\nFixed reward  " .. fixed end
     if choice then step.reason = step.reason .. "\nReward choice  " .. choice end
     step.reason = step.reason .. "\nReview reward choices and any other stats or effects in the game."
@@ -164,9 +184,13 @@ local function comparison(state, snapshot)
         label = item.weaponSkill and "Compare weapons" or "Compare equipment"
         if item.replaceBoth then
             local main, off = item.worn[1], item.worn[2]
+            local total, partialDefense = combinedHands(main, off)
             reason = "Compare replacing both hands.\nMain hand  " .. slotName(main)
                 .. "\nOff hand  " .. slotName(off)
-                .. "\nBase stats  " .. baseStats(item.stats, combinedHands(main, off))
+                .. "\nReported stats  " .. baseStats(item.stats, total)
+            if #partialDefense > 0 then
+                reason = reason .. "\nWorn defensive totals are incomplete. " .. table.concat(partialDefense, ", ") .. "."
+            end
         else
             local lines = {}
             for _, current in ipairs(item.worn) do

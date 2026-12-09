@@ -123,14 +123,16 @@ for a route. A usable route or a specific travel check brings it back, and
 its flight allowance stays with it while you work locally.
 
 Auto and Gear focus can highlight equipment from a supported quest you have
-accepted. Details show the observed base-stat gains and distinguish a fixed
-reward from a reward choice. A comparison can also identify items to keep
+accepted. The cue uses the icon of the qualifying reward, including a reward
+choice. Details show the observed gains and losses for primary stats, armor,
+block value and resistances. A comparison can also identify items to keep
 when they are marked with `/whatnow keep` or used by a readable saved equipment
 set. Check which copy the set uses. Use `/whatnow compare clear` to clear an
 explicit carried-item comparison.
 
 **Review carried gear** can appear when a usable item in your bags fits an
-empty equipment slot or offers a confirmed primary-stat gain. A carried
+empty equipment slot or offers a confirmed gain across the supported stats.
+A loss in the compared stats leaves the item for deliberate comparison. A carried
 option for an empty slot takes precedence over buying or starting an
 unplanned craft for the same slot. Open details for the comparison.
 
@@ -272,7 +274,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.68.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.69.zip
 python3 tests/run_addon.py
 ```
 
