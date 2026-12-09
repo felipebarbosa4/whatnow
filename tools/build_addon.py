@@ -134,6 +134,14 @@ def compile_pack(interface):
             raise ValueError(f"Invalid provenance or material chain for recipe {recipe['id']}.")
         outputs.add(recipe["output"])
         recipe_ids.add(recipe["id"])
+    for key, choice in pack["professionChoices"].items():
+        if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls
+                or type(choice["primary"]) is not bool or choice["recipe"] not in recipe_ids
+                or (choice["primary"] and "rosterSlot" in choice)
+                or (not choice["primary"] and choice.get("rosterSlot") not in (3, 4, 5))
+                or not 1 <= len(choice["name"].split()) <= 2
+                or not re.fullmatch(r"[A-Za-z ]+", choice["name"])):
+            raise ValueError(f"Invalid profession choice {key}.")
     for bag in pack["bagOptions"]:
         if (bag["source"] not in urls or not 0 < bag["slots"] <= 100
                 or ("quest" in bag and bag["quest"] not in seen)

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.9",
-  "predecessor": "forever-71346.8",
+  "revision": "forever-71346.10",
+  "predecessor": "forever-71346.9",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -136,6 +136,12 @@
     {"id": 3755, "name": "Linen Bag", "output": 4238, "inputs": {"2996": 3, "2320": 3},
       "source": "https://wow-forever.gg/db/spells/3755-linen-bag/"}
   ],
+  "professionChoices": {
+    "tailoring": {"name": "Tailoring", "primary": true, "recipe": 3755,
+      "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
+    "firstaid": {"name": "First Aid", "primary": false, "rosterSlot": 3, "recipe": 3275,
+      "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"}
+  },
   "bagOptions": [
     {"item": 260307, "slots": 18, "quest": 93269, "name": "Hyjal Postal Satchel",
       "source": "https://www.foreverwiki.net/w/Hyjal_Postal_Satchel/"},
@@ -161,7 +167,8 @@
     "accepted native quests", "Hyjal mail chain", "Titan Relics weekly preparation", "Alliance and Horde Onyxia preparation",
     "local coordinates", "open flight-map offers", "current-session Hearthstone observations",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
-    "First Aid and tailoring material goals", "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
+    "First Aid and tailoring material goals, profession choices and current English trainer steps",
+    "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "quest cash and local purse measurements",
     "four faction-scoped linen sources and measured fallback options",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups"
@@ -171,6 +178,24 @@
       "url": "https://github.com/Gethe/wow-ui-source/tree/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns",
       "reviewed": "2026-12-08",
       "scope": "Forever 1.60.1 (71346), API declarations, Camelot talent and worn-slot frames, spellbook, taxi map and FrameXMLBase Hearthstone constant",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever",
+      "reviewed": "2026-12-09",
+      "scope": "Blizzard's Forever rules for two primary slots, secondary professions and trainer progression",
+      "reuse": "Profession categories and trainer applicability only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBook.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 profession roster positions, observed rank/cap and primary unlearn interaction",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua",
+      "reviewed": "2026-12-09",
+      "scope": "Forever 71346 currently offered trainer step, availability, copper cost and primary slot check",
       "reuse": "Interface facts only. No game UI code redistributed."
     },
     {

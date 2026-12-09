@@ -44,19 +44,53 @@ local function astralRecall()
     return result
 end
 
-local function skillSummary()
-    local seen = {}
-    local indexes = { read(GetProfessions) }
-    for i = 1, 7 do
-        if E.integer(indexes[i]) and indexes[i] > 0 then
-            local title, _, rank, maxRank = read(GetProfessionInfo, indexes[i])
-            title = F.name(title)
-            if title and E.integer(rank) and E.integer(maxRank) then
-                seen[#seen + 1] = title .. " " .. rank .. "/" .. maxRank
-            end
-        end
+local function professionSlot(index)
+    -- GetProfessions uses nil for an empty slot. An unreadable index stays unknown.
+    if type(index) == "nil" then return false end
+    index = F.plain(index)
+    if not E.integer(index) or index < 1 then return end
+    local title, _, rank, cap, _, _, lineID, _, _, _, baseName = read(GetProfessionInfo, index)
+    title = F.name(title)
+    if title and E.integer(lineID) and lineID > 0 and E.integer(rank) and E.integer(cap) and cap > 0 and rank <= cap then
+        return { title = title, name = F.name(baseName) or title, rank = rank, cap = cap, id = lineID }
     end
-    if #seen > 0 then return table.concat(seen, ", ") end
+end
+
+local function professionSlots(ok, ...)
+    if not ok then return end
+    local slots = {}
+    for slot = 1, math.min(7, select("#", ...)) do
+        slots[slot] = professionSlot(select(slot, ...))
+    end
+    if slots[1] and slots[2] and slots[1].id == slots[2].id then slots[2] = nil end
+    return slots
+end
+
+local function trainerOffer(choice)
+    local pet = Enum and Enum.TrainerType and F.plain(Enum.TrainerType.Pet)
+    local kind = read(C_Trainer and C_Trainer.GetTrainerType)
+    if not E.integer(pet) or not E.integer(kind) or kind == pet then return end
+    local index = read(GetTrainerServiceStepIndex)
+    local count = read(GetNumTrainerServices)
+    if not E.integer(index) or index < 1 or not E.integer(count) or index > count then return end
+    local service, status = read(GetTrainerServiceInfo, index)
+    if not F.name(service) or status ~= "available" or read(GetTrainerServiceSkillLine, index) ~= choice.name then return end
+    local cost, opensPrimary = read(GetTrainerServiceCost, index)
+    if E.integer(cost) and type(opensPrimary) == "boolean" then
+        return { cost = cost, opensPrimary = opensPrimary }
+    end
+end
+
+local function professionContext(snapshot, prefs, context)
+    if type(GetProfessions) == "function" then
+        snapshot.professionSlots = professionSlots(pcall(GetProfessions))
+    end
+    local locale = read(GetLocale)
+    snapshot.englishProfessionNames = locale == "enUS" or locale == "enGB"
+    local choice = prefs.professionFocus and app.Pack.professionChoices[prefs.professionFocus]
+    if choice and context.trainer and snapshot.englishProfessionNames then
+        snapshot.training = trainerOffer(choice)
+    end
 end
 
 local function checkedSchematic(api, recipe, profession)
@@ -223,7 +257,7 @@ function Character.capture(snapshot, state, context)
         snapshot.facts.astralRecall = E.observed(astralRecall(), "Player spellbook, form, usability and cooldown", snapshot.revision)
     end
     snapshot.smallestBag = smallestBag()
-    if prefs.goal == "professions" then snapshot.professionSummary = skillSummary() end
+    if prefs.goal == "professions" then professionContext(snapshot, prefs, context) end
     if context.trade then snapshot.recipes = activeRecipes() end
     if context.merchant and prefs.goal == "gear" then snapshot.vendor = merchantBags() end
     if prefs.compareItem and prefs.goal == "gear" then

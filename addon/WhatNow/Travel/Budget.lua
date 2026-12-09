@@ -48,6 +48,11 @@ function Budget.canReserve(budget, prefs, fare, cash, protected)
     return budget.spent + fare <= budget.allowance and fare + protected + (prefs.cashReserve or 0) <= cash
 end
 
+function Budget.outstandingFare(ledger)
+    local trip = ledger and (ledger.pending or ledger.reservation)
+    return trip and not trip.paid and trip.fare or 0
+end
+
 function Budget.book(budget, slot, cash)
     local quote = budget and budget.reservation
     if not quote or quote.slot ~= slot or not E.integer(cash) or budget.pending then return false end

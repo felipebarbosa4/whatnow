@@ -2,7 +2,7 @@
 
 An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
 
-The candidate uses current game evidence to guide accepted quests, both Onyxia preparation chains, the Hyjal mail chain and Titan Relics preparation. It reads locally offered flights, Hearthstone readiness, active talent loadouts and Shaman Astral Recall. Its profession, bag and gold guidance covers a small recipe set and local linen sources for both factions.
+The candidate guides accepted quests, both Onyxia preparation chains, the Hyjal mail chain, Titan Relics preparation and the covered trade reputation introductions. It reads locally offered flights, Hearthstone readiness, active talent loadouts and Shaman Astral Recall. Profession advice compares Tailoring and First Aid against current skills, trainer offers and protected materials. Bag and gold guidance includes a small recipe set and local linen sources for both factions.
 
 Download a candidate for WoW: Forever 1.60.1 build 71346 and check its current coverage before installing. [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [Installation](docs/INSTALL.md) · [Build evidence](docs/validation/FOREVER_71346.md)
 
