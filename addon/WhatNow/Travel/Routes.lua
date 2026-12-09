@@ -169,10 +169,11 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
 
-    local teleport = snapshot.mageTeleport
+    local teleport = snapshot.mageTeleport or snapshot.druidTeleport
+    local stop = teleport and (teleport.destination or teleport.city)
     if teleport and teleport.casting then
-        step.label, step.destination = "Teleporting", teleport.city.name
-        step.reason = teleport.city.spellName .. " is underway. The next leg will use your observed position."
+        step.label, step.destination = "Teleporting", stop.name
+        step.reason = stop.spellName .. " is underway. The next leg will use your observed position."
         return
     end
 
@@ -212,7 +213,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local mage = app.Pack.mageTeleports
     local rune = app.Professions.resource(mage.reagent)
     local reservedRunes = plan.reservations[rune] or 0
-    if teleport and teleport.runes >= reservedRunes + mage.reagentCount then
+    if teleport and (not teleport.runes or teleport.runes >= reservedRunes + mage.reagentCount) then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "teleport", fare = 0 }
     end
     local route = not (lacksReturnTime or returnMissesLimit) and Routes.find(edges, "here", "goal", {
@@ -222,10 +223,13 @@ function Routes.guidance(state, plan, snapshot, home)
         step.label, step.destination = returnLabel, home.bind
         step.reason = "Your observed bind is in the destination map. This is an available return option."
     elseif route and route.edges[1].mode == "teleport" then
-        step.label, step.destination = "Use Teleport", teleport.city.name
-        step.reason = teleport.city.spellName .. " is ready and uses one carried Rune of Teleportation. Travel time is unknown."
+        step.label, step.destination = "Use Teleport", stop.name
+        step.reason = stop.spellName .. " is ready. Travel time is unknown."
+        if teleport.runes then
+            step.reason = step.reason .. " This spell uses one carried Rune of Teleportation."
+            plan.reservations[rune] = reservedRunes + mage.reagentCount
+        end
         if prefs.saveHearth then step.reason = step.reason .. " Your Hearthstone is reserved for later." end
-        plan.reservations[rune] = reservedRunes + mage.reagentCount
     elseif route and taxi then
         step.label, step.destination = "Take flight", taxi.name
         step.reason = "This flight is offered here and fits the remaining fare allowance."

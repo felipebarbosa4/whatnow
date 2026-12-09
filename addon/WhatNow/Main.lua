@@ -48,6 +48,7 @@ local function dispatch(command, arg, extra)
         local loadout = app.Evidence.value(snapshot, "loadout")
         local recall = app.Evidence.value(snapshot, "astralRecall")
         local teleport = snapshot.mageTeleport
+        local moonglade = snapshot.druidTeleport
         local market = snapshot.linenMarket
         line("build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
@@ -63,6 +64,8 @@ local function dispatch(command, arg, extra)
                 or recall.ready == false and "unavailable" or "unknown") or "")
             .. (app.Evidence.value(snapshot, "class") == app.Pack.mageTeleports.class and
                 (" | mage travel=" .. (teleport and (teleport.casting and "casting" or "ready") or "unknown")) or "")
+            .. (app.Evidence.value(snapshot, "class") == app.Pack.druidTeleport.class and
+                (" | druid travel=" .. (moonglade and (moonglade.casting and "casting" or "ready") or "unknown")) or "")
             .. (snapshot.facts.tradeStanding and " | trade standing="
                 .. (app.Evidence.value(snapshot, "tradeStanding") and "readable" or "unknown")
                 .. " | favor=" .. (app.Evidence.value(snapshot, "tradeFavor") and "readable" or "unknown") or "")
@@ -279,6 +282,7 @@ refresh = function()
     app.Planner.commit(state, plan, revision)
     if plan.current then
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
+        app.Character.captureDruidTeleport(snapshot, plan.current.point)
         app.Forever.captureFlightApproach(snapshot, plan.current.point)
     end
     app.Routes.guidance(state, plan, snapshot, home)
@@ -431,15 +435,20 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif castEvents[event] ~= nil then
             if not snapshot or app.Forever.plain(value) ~= "player" then return end
             local castID, spell = ...
+            spell = app.Forever.plain(spell)
             local tracked = app.Timing.hearthCast(context, snapshot, home, event,
-                app.Forever.plain(castID), app.Forever.plain(spell))
-            if not tracked and (not castEvents[event]
-                or app.Evidence.value(snapshot, "class") ~= app.Pack.mageTeleports.class) then return end
+                app.Forever.plain(castID), spell)
+            local class = app.Evidence.value(snapshot, "class")
+            local travelCast = (castEvents[event] and class == app.Pack.mageTeleports.class)
+                or (class == app.Pack.druidTeleport.class and spell == app.Pack.druidTeleport.spell)
+            if not tracked and not travelCast then return end
         elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" then
             local class = snapshot and app.Evidence.value(snapshot, "class")
-            if class ~= app.Pack.astralRecall.class and class ~= app.Pack.mageTeleports.class then return end
+            if class ~= app.Pack.astralRecall.class and class ~= app.Pack.mageTeleports.class
+                and class ~= app.Pack.druidTeleport.class then return end
         elseif event == "UPDATE_SHAPESHIFT_FORM" then
-            if not snapshot or app.Evidence.value(snapshot, "class") ~= app.Pack.astralRecall.class then return end
+            local class = snapshot and app.Evidence.value(snapshot, "class")
+            if class ~= app.Pack.astralRecall.class and class ~= app.Pack.druidTeleport.class then return end
         elseif event == "CURRENCY_DISPLAY_UPDATE" and id and id ~= app.Pack.tradeCurrency then
             return
         elseif event == "TRADE_SKILL_SHOW" then

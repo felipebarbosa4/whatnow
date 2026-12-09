@@ -61,11 +61,22 @@ local function astralRecall()
     return result
 end
 
+local function crossMapGoal(snapshot, goal, class)
+    local position = E.value(snapshot, "position")
+    return goal and goal.frame == nil and position and position.map ~= goal.map and E.value(snapshot, "class") == class
+end
+
+local function teleportState(spell, includeFlyouts)
+    local castingName, _, _, _, _, _, _, _, castingID = read(UnitCastingInfo, "player")
+    if castingID == spell then return "casting" end
+    if castingName or learnedSpell(spell, includeFlyouts) ~= true or spellCooldownClear(spell) ~= true then return end
+    local usable, lacksPower = read(C_Spell and C_Spell.IsSpellUsable, spell)
+    if usable == true and lacksPower == false then return "ready" end
+end
+
 function Character.captureMageTeleport(snapshot, state, goal)
     local profile = app.Pack.mageTeleports
-    local position = E.value(snapshot, "position")
-    if not goal or goal.frame ~= nil or not position or position.map == goal.map
-        or E.value(snapshot, "class") ~= profile.class then return end
+    if not crossMapGoal(snapshot, goal, profile.class) then return end
 
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
     local city
@@ -77,20 +88,32 @@ function Character.captureMageTeleport(snapshot, state, goal)
     end
     if not city or not E.integer(level) or level < city.level then return end
 
-    local castingName, _, _, _, _, _, _, _, castingID = read(UnitCastingInfo, "player")
-    if castingID == city.spell then
+    local activity = teleportState(city.spell, true)
+    if activity == "casting" then
         snapshot.mageTeleport = { city = city, casting = true }
         return
     end
-    if castingName or learnedSpell(city.spell, true) ~= true or spellCooldownClear(city.spell) ~= true then return end
+    if activity ~= "ready" then return end
 
-    local usable, lacksPower = read(C_Spell and C_Spell.IsSpellUsable, city.spell)
     local casts = read(C_Spell and C_Spell.GetSpellCastCount, city.spell)
     local carried = bagCount(profile.reagent)
     local protected = (state.prefs.materialReserve or {})[profile.reagent] or 0
-    if usable == true and lacksPower == false and E.integer(casts) and casts > 0
+    if E.integer(casts) and casts > 0
         and E.integer(carried) and carried - protected >= profile.reagentCount then
         snapshot.mageTeleport = { city = city, runes = carried - protected }
+    end
+end
+
+function Character.captureDruidTeleport(snapshot, goal)
+    local profile = app.Pack.druidTeleport
+    local level = E.value(snapshot, "level")
+    if not crossMapGoal(snapshot, goal, profile.class) or goal.map ~= profile.map
+        or not E.integer(level) or level < profile.level then return end
+    local activity = teleportState(profile.spell)
+    if activity == "casting" then
+        snapshot.druidTeleport = { destination = profile, casting = true }
+    elseif activity == "ready" and read(GetShapeshiftForm) == 0 then
+        snapshot.druidTeleport = { destination = profile }
     end
 end
 

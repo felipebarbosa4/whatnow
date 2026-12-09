@@ -1,6 +1,6 @@
 # Install the WhatNow candidate
 
-Use `WhatNow-0.1.0-alpha.35.zip` for WoW: Forever 1.60.1 build 71346,
+Use `WhatNow-0.1.0-alpha.36.zip` for WoW: Forever 1.60.1 build 71346,
 interface 16001. The candidate has packaged Lua replay and rendered browser
 preview evidence. [Build-specific coverage](validation/FOREVER_71346.md) and
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11) record live-client acceptance.
@@ -29,6 +29,8 @@ The player makes every gameplay decision and performs every gameplay input.
 When your next stop is in one of the six faction capitals, a Mage can get a
 teleport cue if the spell is learned and ready and a Rune of Teleportation is
 available in your bags. Use `/whatnow keep 17031 amount` to protect runes.
+A Druid can use a learned Teleport: Moonglade for a verified destination
+there when the spell is available in caster form.
 Use `/whatnow hearth save` to keep Hearthstone for a later leg.
 For a current route to your verified bind, WhatNow can check the item again
 when its observed cooldown is due. The game still confirms that it can be used.
@@ -154,7 +156,7 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.35.zip
+python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.36.zip
 python3 tests/run_addon.py
 ```
 
