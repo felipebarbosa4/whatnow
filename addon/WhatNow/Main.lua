@@ -314,6 +314,8 @@ local function dispatch(command, arg, extra)
             end
         elseif command == "group" and app.DungeonSets.confirm(context, snapshot, step, arg) then
             -- The confirmation applies to this dungeon and current party.
+        elseif command == "group" and app.LegacyDungeons.confirm(context, state, snapshot, step, arg) then
+            -- The confirmation applies to the selected Legacy dungeon and this roster.
         elseif command == "group" and arg == "access" and step and step.groupAccessKey
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
             context.gearGroupAccess = step.groupAccessKey
@@ -329,6 +331,7 @@ local function dispatch(command, arg, extra)
             context.weeklyGate = nil
         elseif command == "group" and arg == "solo" then
             context.groupQuest, context.gearGroupAccess, context.setGroup = nil, nil, nil
+            context.spelunkerGroup = nil
             context.dungeonVisit = nil
         elseif command == "owner" and (arg == "auto" or arg == "whatnow" or arg == "other") then
             state.prefs.owner = arg ~= "auto" and arg or nil
@@ -511,6 +514,7 @@ refresh = function()
         if changed then home = nil end
         local reviewingLegacy = view.legacyVisible()
         app.Legacy.observe(snapshot, context, reviewingLegacy)
+        app.LegacyDungeons.recordCredit(state, snapshot)
         app.Reputation.observeArgentHandIn(state, snapshot, context)
         candidates = app.Quests.candidates(state, snapshot, currentHome)
         app.Quests.observeCollection(state, snapshot, context)
@@ -550,6 +554,8 @@ refresh = function()
         app.Gear.candidates(state, snapshot, candidates)
         local setStep = app.DungeonSets.candidate(state, snapshot)
         if setStep then candidates[#candidates + 1] = setStep end
+        local legacyDungeon = app.LegacyDungeons.candidate(state, snapshot, context)
+        if legacyDungeon then candidates[#candidates + 1] = legacyDungeon end
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
         for _, step in ipairs(candidates) do
             if step.pvpJourney and (step.battleground or step.battlegroundMap) then
@@ -952,6 +958,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.battlegroundTiming = nil
         end
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
+            if event == "PLAYER_EQUIPMENT_CHANGED" then context.spelunkerGroup = nil end
             context.carriedGearLocations = nil
         end
         if event == "MERCHANT_SHOW" or event == "MERCHANT_CLOSED" or event == "MERCHANT_UPDATE"
@@ -1069,6 +1076,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.questDetail = false
         elseif event == "GROUP_ROSTER_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
             context.groupQuest, context.setGroup = nil, nil
+            context.spelunkerGroup = nil
             if event == "GROUP_ROSTER_UPDATE" then
                 context.gearGroupAccess = nil
                 app.DungeonTiming.rosterChanged(context)
@@ -1079,6 +1087,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local config = context.groupLoadout and context.groupLoadout.config
             if not id or not config or config == id then context.groupQuest = nil end
             context.setGroup, context.dungeonVisit = nil, nil
+            context.spelunkerGroup = nil
         elseif castEvents[event] ~= nil then
             if not snapshot or app.Forever.plain(value) ~= "player" then return end
             if event == "UNIT_SPELLCAST_START" and not inWorld then return end
@@ -1140,9 +1149,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRADE_SHOW" or event == "TRADE_CLOSED" then
             context.playerTrade = event == "TRADE_SHOW"
         elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
-            local weeklyTargetChanged = event == "PLAYER_TARGET_CHANGED" and snapshot.weeklyTargetWatch
+            local dungeonTargetChanged = event == "PLAYER_TARGET_CHANGED"
+                and (snapshot.weeklyTargetWatch or snapshot.spelunkerTargetWatch)
             local currentSetRun = snapshot.dungeonSet and snapshot.dungeonSet.instance
-            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) and not (weeklyTargetChanged or currentSetRun) then return end
+            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) and not (dungeonTargetChanged or currentSetRun) then return end
             if event ~= "PLAYER_TARGET_CHANGED" and app.Forever.plain(value) ~= "target" then return end
             if event == "UNIT_HEALTH" and app.Forever.read(UnitIsDeadOrGhost, "target") == false then return end
         elseif app.Auction.events[event] then

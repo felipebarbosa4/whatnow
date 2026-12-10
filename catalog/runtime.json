@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.91",
-  "predecessor": "forever-71346.90",
+  "revision": "forever-71346.92",
+  "predecessor": "forever-71346.91",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -30,6 +30,61 @@
     "skillCriterion": 7,
     "questCriterion": 27,
     "dungeonSetAchievements": [62054, 64014],
+    "spelunker": {
+      "sources": {
+        "awards": "https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.71346",
+        "criteria": "https://wago.tools/db2/Criteria/csv?build=1.60.1.71346",
+        "criteriaTrees": "https://wago.tools/db2/CriteriaTree/csv?build=1.60.1.71346",
+        "modifier": "https://wago.tools/db2/ModifierTree/csv?build=1.60.1.71346",
+        "maps": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
+        "listings": "https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346",
+        "api": "https://warcraft.wiki.gg/wiki/API_GetAchievementCriteriaInfo"
+      },
+      "bands": [
+        {"achievements": [62031, 64016], "objectives": [
+          {"criterion": [78, 0], "factions": {
+            "Alliance": {"name": "The Hall of Thanes", "map": 3065, "listing": 3273, "boss": "Durgen Dirgehammer", "creature": 261319},
+            "Horde": {"name": "Ragefire Chasm", "map": 389, "listing": 3, "boss": "Bazzalan", "creature": 11519}
+          }},
+          {"criterion": [0, 250657], "name": "Ruins of Lordaeron", "map": 2999, "listing": 3272, "boss": "Rath'mael"},
+          {"criterion": [0, 3654], "name": "Wailing Caverns", "map": 43, "listing": 1, "boss": "Mutanus the Devourer"},
+          {"criterion": [0, 639], "name": "The Deadmines", "map": 36, "listing": 5, "boss": "Edwin VanCleef"},
+          {"criterion": [0, 4275], "name": "Shadowfang Keep", "map": 33, "listing": 7, "boss": "Archmage Arugal"},
+          {"criterion": [0, 260326], "name": "Excavation Site: Wetlands", "map": 2998, "listing": 3274, "boss": "Relic Guardian"}
+        ]},
+        {"achievements": [62032, 64017], "objectives": [
+          {"criterion": [0, 246020], "name": "City of Dalaran", "map": 2959, "listing": 3271, "boss": "Shade of the Archmage"},
+          {"criterion": [0, 4829], "name": "Blackfathom Deeps", "map": 48, "listing": 9, "boss": "Aku'mai"},
+          {"criterion": [0, 7800], "name": "Gnomeregan", "map": 90, "listing": 13, "boss": "Mekgineer Thermaplugg"},
+          {"criterion": [0, 260243], "name": "The Drowned City", "map": 2970, "listing": 3270, "boss": "Min'loth the Serpent"},
+          {"criterion": [0, 4543], "name": "Scarlet Monastery Graveyard", "map": 189, "listing": 17, "boss": "Bloodmage Thalnos"},
+          {"criterion": [0, 6487], "name": "Scarlet Monastery Library", "map": 189, "listing": 17, "boss": "Arcanist Doan"},
+          {"criterion": [0, 3975], "name": "Scarlet Monastery Armory", "map": 189, "listing": 17, "boss": "Herod"},
+          {"criterion": [0, 3976], "name": "Scarlet Monastery Cathedral", "map": 189, "listing": 17, "boss": "Scarlet Commander Mograine"},
+          {"criterion": [0, 4421], "name": "Razorfen Kraul", "map": 47, "listing": 15, "boss": "Charlga Razorflank"},
+          {"criterion": [0, 258968], "name": "Krol'dok Stronghold", "map": 3039, "listing": 3275, "boss": "Overseer Mugg"}
+        ]},
+        {"achievements": [62033, 64018], "objectives": [
+          {"criterion": [0, 7358], "name": "Razorfen Downs", "map": 129, "listing": 19, "boss": "Amnennar the Coldbringer"},
+          {"criterion": [0, 2748], "name": "Uldaman", "map": 70, "listing": 21, "boss": "Archaedas"},
+          {"criterion": [0, 7267], "name": "Zul'Farrak", "map": 209, "listing": 23, "boss": "Chief Ukorz Sandscalp"},
+          {"criterion": [0, 12201], "name": "Maraudon", "map": 349, "listing": 25, "boss": "Princess Theradras"},
+          {"criterion": [0, 255702], "name": "Alcaz Prison", "map": 2994, "listing": 3269, "boss": "Blazeroar"},
+          {"criterion": [0, 5709], "name": "Sunken Temple", "map": 109, "listing": 27, "boss": "Shade of Eranikus"},
+          {"criterion": [0, 9019], "name": "Blackrock Depths", "map": 230, "listing": 29, "boss": "Emperor Dagran Thaurissan"},
+          {"criterion": [0, 247234], "name": "Blackmaw Hold", "map": 2974, "listing": 3268, "boss": "Varrox Bleakhoof"},
+          {"criterion": [0, 9568], "name": "Lower Blackrock Spire", "map": 229, "listing": 31, "boss": "Overlord Wyrmthalak", "partyLimit": 10},
+          {"criterion": [0, 10363], "name": "Upper Blackrock Spire", "map": 229, "listing": 43, "boss": "General Drakkisath", "partyLimit": 10},
+          {"criterion": [0, 1853], "name": "Scholomance", "map": 289, "listing": 2, "boss": "Darkmaster Gandling"},
+          {"criterion": [165, 478], "alternate": [0, 10813], "name": "Stratholme Living", "map": 329, "listing": 39, "boss": "Balnazzar"},
+          {"criterion": [0, 10440], "name": "Stratholme Undead", "map": 329, "listing": 39, "boss": "Baron Rivendare"},
+          {"criterion": [0, 11492], "name": "Dire Maul East", "map": 429, "listing": 33, "boss": "Alzzin the Wildshaper"},
+          {"criterion": [0, 11501], "name": "Dire Maul North", "map": 429, "listing": 37, "boss": "King Gordok"},
+          {"criterion": [0, 11496], "name": "Dire Maul West", "map": 429, "listing": 35, "boss": "Immol'thar"},
+          {"criterion": [0, 261809], "name": "The Shaper's Terrace", "map": 3001, "listing": 3267, "boss": "Nanaya"}
+        ]}
+      ]
+    },
     "study": {"spell": 1225469, "maxSkill": 300, "cooldownSeconds": 82800,
       "source": "https://www.wowhead.com/forever/spell=1225469/dedicated-study"},
     "perks": {
@@ -1045,6 +1100,27 @@
       "party": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L1168"
     },
     "encounters": [
+      {"id": 2735, "map": 389, "name": "Bazzalan"},
+      {"id": 3496, "map": 3065, "name": "Durgen Dirgehammer"},
+      {"id": 3354, "map": 2999, "name": "Rath'mael"},
+      {"id": 592, "map": 43, "name": "Mutanus the Devourer"},
+      {"id": 2747, "map": 36, "name": "Edwin VanCleef"},
+      {"id": 2755, "map": 33, "name": "Archmage Arugal"},
+      {"id": 3482, "map": 2998, "name": "Relic Guardian"},
+      {"id": 3303, "map": 2959, "name": "Shade of the Archmage"},
+      {"id": 2772, "map": 90, "name": "Mekgineer Thermaplugg"},
+      {"id": 3479, "map": 2970, "name": "Min'loth the Serpent"},
+      {"id": 2779, "map": 189, "name": "Bloodmage Thalnos"},
+      {"id": 447, "map": 189, "name": "Arcanist Doan"},
+      {"id": 448, "map": 189, "name": "Herod"},
+      {"id": 2778, "map": 47, "name": "Charlga Razorflank"},
+      {"id": 3451, "map": 3039, "name": "Overseer Mugg"},
+      {"id": 2785, "map": 129, "name": "Amnennar the Coldbringer"},
+      {"id": 554, "map": 70, "name": "Archaedas"},
+      {"id": 600, "map": 209, "name": "Chief Ukorz Sandscalp"},
+      {"id": 429, "map": 349, "name": "Princess Theradras"},
+      {"id": 3409, "map": 2994, "name": "Blazeroar"},
+      {"id": 349, "map": 429, "name": "Immol'thar"},
       {"id": 3584, "map": 109, "name": "Shade of Eranikus"},
       {"id": 3069, "map": 229, "name": "General Drakkisath"},
       {"id": 273, "map": 229, "name": "Gizrul the Slavener"},
@@ -1707,6 +1783,7 @@
     "Arcanite and Legionite stock and short-session review from the own Alchemy window, with a shared rolling cooldown and native tool requirements",
     "travel to a faction Battlemaster for accepted mapped Field of Honor objectives via reviewed crossings, current flight offers and usable capital binds",
     "Stranglethorn Fishing Extravaganza coastal approach, native calendar timing, carried fish, current hand-ins and prize review",
+    "three Spelunker Legacy challenges with exact current dungeon credit, faction and wing matching, native entrances and comparable visit timing",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
     "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
@@ -3323,20 +3400,32 @@
     {
       "url": "https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 Legacy point award identities for the three Field of Honor quests, five PvP ranks and four battleground reputations across the two achievement sets",
+      "scope": "Build 71346 Legacy point award identities for three Spelunker bands, three Field of Honor quests, five PvP ranks and four battleground reputations across the two achievement sets",
       "reuse": "Facts checked against the pinned data. Current awards still require the live trait currency read."
     },
     {
       "url": "https://wago.tools/db2/Criteria/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 skill, single-quest, PvP rank and battleground reputation criterion identities and assets",
+      "scope": "Build 71346 skill, single-quest, PvP rank, battleground reputation and Spelunker criterion identities and assets",
       "reuse": "Numeric identifiers only. Unknown and multi-criterion completions keep their own scope."
     },
     {
       "url": "https://wago.tools/db2/CriteriaTree/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 Legacy PvP rank thresholds and the Alliance or Horde Exalted criterion branches for each battleground",
+      "scope": "Build 71346 Spelunker memberships in both achievement sets, Legacy PvP rank thresholds and the Alliance or Horde Exalted criterion branches",
       "reuse": "Numeric relationships and thresholds only. Current eligibility requires the native criterion read."
+    },
+    {
+      "url": "https://wago.tools/db2/ModifierTree/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 alternative creature checks for the Ragefire Chasm or Hall of Thanes Spelunker criterion",
+      "reuse": "Numeric relationships only. The client determines current credit."
+    },
+    {
+      "url": "https://warcraft.wiki.gg/wiki/API_GetAchievementCriteriaInfo",
+      "reviewed": "2026-12-10",
+      "scope": "Native criterion type, completion, count, asset and eligibility return positions used to match Spelunker progress",
+      "reuse": "Interface facts only. No implementation or interface assets copied."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ReputationInfoDocumentation.lua#L341",

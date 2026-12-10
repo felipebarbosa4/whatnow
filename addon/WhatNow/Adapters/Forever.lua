@@ -132,11 +132,11 @@ function Forever.publicDungeonApproach(instanceMap)
     if approach then return mapPoint(approach.map, approach.x, approach.y), approach.name end
 end
 
-function Forever.instanceEntrance(position, instanceMap)
+function Forever.instanceEntrance(position, instanceMap, rows)
     local api = C_EncounterJournal
     local journal = read(api and api.GetInstanceForGameMap, instanceMap)
     if not E.integer(journal) or journal == 0 then return end
-    local rows = read(api.GetDungeonEntrancesForMap, position.map)
+    if rows == nil then rows = read(api.GetDungeonEntrancesForMap, position.map) end
     if type(rows) ~= "table" or #rows > 128 then return end
     local found, foundID
     for _, row in ipairs(rows) do

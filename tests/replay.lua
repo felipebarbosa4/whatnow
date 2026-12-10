@@ -17646,7 +17646,7 @@ do
     local unknown = { id = 62014, title = "Unreadable account completion", complete = secret }
     local ordinary = { id = 900099, title = "Ordinary achievement", points = 0, complete = false }
     local unavailable = { id = 62015, title = "Unlearned profession", kind = 7, asset = 2938, required = 150, complete = false }
-    local other = { id = 62033, title = "Master Spelunker", complete = false }
+    local other = { id = 910115, title = "Unrelated dungeon challenge", complete = false }
     local rows = { profile, handedIn, account, unknown, ordinary, unavailable, other }
     local byID = {}
     for _, row in ipairs(rows) do byID[row.id] = row end
@@ -17743,7 +17743,7 @@ do
         end
     end
     assert(detailsShown() and visibleText("Earned on your account  12") and visibleText("Available to spend  4"))
-    assert(visibleText("Master Spelunker  3/4 objectives") and not visibleText(account.title)
+    assert(visibleText(other.title .. "  3/4 objectives") and not visibleText(account.title)
         and not visibleText(unknown.title) and not visibleText(ordinary.title))
     unknownBalance = true
     update("TRAIT_TREE_CURRENCY_INFO_UPDATED", 1187)
@@ -17793,6 +17793,162 @@ do
     GetProfessions, GetProfessionInfo, C_TradeSkillUI, GetServerTime, Enum = oldProfessions, oldProfession, oldTrade, oldServer, oldEnum
     C_Map, GetNumGroupMembers, Constants = oldMap, oldGroup, oldConstants
     print("PASS Legacy point opportunities, account awards, spendable balance and exact progression")
+end
+
+do
+    local names = {"C_GameRules", "C_AchievementInfo", "C_MajorFactions", "C_Traits", "GetCategoryList",
+        "GetCategoryNumAchievements", "GetCategoryInfo", "GetAchievementInfo", "GetAchievementNumCriteria",
+        "GetAchievementCriteriaInfo", "C_Map", "C_EncounterJournal", "C_Item", "GetInstanceInfo", "IsInInstance",
+        "GetNumGroupMembers", "IsInRaid", "GetDungeonDifficultyID", "UnitFactionGroup", "UnitGUID", "GetServerTime",
+        "GetTime", "GetPlayerFacing"}
+    local globals = {}
+    for _, name in ipairs(names) do globals[name] = _G[name] end
+    local saved, oldQuests, oldApp, oldFrames, oldSlash = WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW
+    local faction, inside, instance, listing, target = "Alliance", true, 3065, 3273, nil
+    local mode, ambiguous, earned, complete = 123, false, 8, false
+    local map, x, y, gateMap, gate = 1416, 0.4, 0.5, 2959, 0.5
+    local partyCount, roster, entry, clock = 0, "party-a", true, 1000
+    local novice = {{78, 0}, {0, 250657, true}, {0, 3654, true}, {0, 639, true}, {0, 4275, true}, {0, 260326, true}}
+    local experienced = {{0, 246020}, {0, 4543}, {0, 6487, true}}
+    local master = {{165, 478}, {0, 10440, true}, {0, 11496}}
+    local variants = {
+        {62031, "Novice Spelunker", novice}, {62032, "Experienced Spelunker", experienced}, {62033, "Master Spelunker", master},
+        {64016, "Novice Spelunker", novice}, {64017, "Experienced Spelunker", experienced},
+        {64018, "Master Spelunker", {{0, 10813}, {0, 10440, true}, {0, 11496}}},
+    }
+    local byID = {}
+    for _, variant in ipairs(variants) do byID[variant[1]] = variant end
+    C_GameRules = { IsHardcoreActive = function() return false end, GetActiveGameMode = function() return mode end }
+    C_AchievementInfo = { IsValidAchievement = function(id) return ambiguous or (id < 64000) == (mode == 123) end }
+    C_MajorFactions = { GetCurrentRenownLevel = function(track) if track == 2802 then return earned end end }
+    C_Traits = { GetTraitCurrencyForAchievement = function(currency, id)
+        if currency == 4225 and byID[id] then return 1 end
+    end }
+    GetCategoryList = function() return { 15596 } end
+    GetCategoryNumAchievements, GetCategoryInfo = function() return #variants end, function() return "Legacy Dungeons" end
+    GetAchievementInfo = function(_, index)
+        local row = variants[index]
+        return row[1], row[2], 10, complete and row[3] == novice, nil, nil, nil, nil, 0, 236682
+    end
+    GetAchievementNumCriteria = function(id) return #byID[id][3] end
+    GetAchievementCriteriaInfo = function(id, index)
+        local row = byID[id][3][index]
+        local done = row[3] == true
+        return "Current dungeon objective", row[1], done, done and 1 or 0, 1, "", 0, row[2], "", index, row[4] ~= false
+    end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end }, { __index = globals.C_Map })
+    C_EncounterJournal = { GetInstanceForGameMap = function(gameMap) if gameMap == gateMap then return 11111 end end,
+        GetDungeonEntrancesForMap = function(showingMap)
+            if entry and showingMap == map then
+                return {{ journalInstanceID = 11111, areaPoiID = 22222, position = { GetXY = function() return gate, y end } }}
+            end
+            return {}
+        end }
+    C_Item = setmetatable({ GetItemCount = function() return 0 end }, { __index = globals.C_Item })
+    GetInstanceInfo = function() return "Current dungeon", "party", 1, nil, nil, nil, nil, instance, nil, listing end
+    IsInInstance = function() return inside, inside and "party" or "none" end
+    GetNumGroupMembers, IsInRaid = function() return partyCount end, function() return false end
+    GetDungeonDifficultyID = function() return 1 end
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit)
+        if unit == "target" then return target and ("Creature-0-1-2-3-" .. target .. "-0") end
+        return roster .. ":" .. unit
+    end
+    GetTime, GetServerTime = function() return clock end, function() return 1800020000 + clock end
+    GetPlayerFacing = function() return 0 end
+    local function shownText(phrase)
+        for _, control in ipairs(frames) do
+            if control.kind == "FontString" and control.text and control.text:find(phrase, 1, true) then
+                local parent = control
+                while parent and parent ~= UIParent and parent:IsShown() do parent = parent.parent end
+                if parent == UIParent then return true end
+            end
+        end
+    end
+
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    assert(hud() == "Reach legacy boss" and select(2, hud()) == "Durgen Dirgehammer" and not detailsShown(),
+        "Auto should follow the faction's unfinished Legacy objective in the confirmed dungeon")
+    SlashCmdList.WHATNOW("legacy")
+    assert(shownText("5/6 dungeons confirmed") and shownText("Remaining  The Hall of Thanes")
+        and shownText("Experienced Spelunker") and shownText("Master Spelunker"))
+    SlashCmdList.WHATNOW("legacy")
+    faction = "Horde"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Reach legacy boss", "The faction alternative must match the current dungeon")
+    instance, listing = 389, 3
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Reach legacy boss" and select(2, hud()) == "Bazzalan")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Reach legacy boss")
+    SlashCmdList.WHATNOW("content pve")
+    event("ENCOUNTER_END", 2735, "Bazzalan", 1, 5, 1)
+    local key = "legacy-dungeon:62031:11519"
+    assert(not WhatNowCharacter.progress[key] and hud() == "Reach legacy boss")
+    novice[1][3] = true
+    event("CRITERIA_UPDATE")
+    assert(hud() ~= "Reach legacy boss" and WhatNowCharacter.progress[key].client)
+    SlashCmdList.WHATNOW("legacy")
+    assert(shownText("6/6 dungeons confirmed") and shownText("Earned on your account  8"))
+    complete, earned = true, 9
+    event("ACHIEVEMENT_EARNED", 62031)
+    assert(shownText("Earned on your account  9") and not shownText("Novice Spelunker"))
+    SlashCmdList.WHATNOW("legacy")
+
+    inside, partyCount = false, 5
+    SlashCmdList.WHATNOW("goal legacy")
+    assert(hud() == "Plan dungeon group" and select(2, hud()) == "City of Dalaran" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Reach dungeon" and arrow:IsShown())
+    roster = "party-b"
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Plan dungeon group" and not arrow:IsShown(), "Readiness is scoped to the actual roster")
+    SlashCmdList.WHATNOW("group ready")
+    SlashCmdList.WHATNOW("session 10")
+    assert(hud() ~= "Enter dungeon" and hud() ~= "Reach dungeon", "An unmeasured dungeon cannot start in a finite session")
+    x = gate
+    WhatNowCharacter.dungeonSamples = {}
+    for index = 1, 3 do
+        WhatNowCharacter.dungeonSamples[index] = {
+            encounter = 3303, wing = "City of Dalaran", gate = { map = map, x = x, y = y, width = 1000, height = 1000 },
+            size = 5, raid = false, build = 71346, faction = faction, mode = mode, difficulty = 1,
+            seconds = 200 + 10 * index, observedAt = GetServerTime() - (4 - index) * 1000,
+        }
+    end
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Enter dungeon", "A matching measured visit can fit the current session")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("group solo")
+    entry, map, x, y = false, 1444, 0.55, 0.45
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check dungeon entry" and select(2, hud()) == "Dire Maul West" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("group access")
+    assert(hud() == "Reach dungeon" and select(2, hud()) == "Dire Maul main gate" and arrow:IsShown())
+    SlashCmdList.WHATNOW("goal auto")
+    inside, instance, listing, target = true, 329, 39, 10440
+    mode = 124
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Reach legacy boss", "A shared map and wrong encounter cannot claim the Living wing")
+    target = 10813
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Reach legacy boss" and select(2, hud()) == "Balnazzar")
+    variants[6][3][1][4] = false
+    event("CRITERIA_UPDATE")
+    assert(hud() ~= "Reach legacy boss", "The exact open criterion needs current eligibility")
+    variants[6][3][1][4], ambiguous = true, true
+    event("CRITERIA_UPDATE")
+    assert(hud() ~= "Reach legacy boss", "Two valid variants leave the point unverified")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[key].client and #WhatNowCharacter.dungeonSamples == 3)
+    end
+    WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW = saved, oldQuests, oldApp, oldFrames, oldSlash
+    for _, name in ipairs(names) do _G[name] = globals[name] end
+    print("PASS Spelunker criteria, faction, group, measured entrance, wing credit and exact rollback")
 end
 
 do

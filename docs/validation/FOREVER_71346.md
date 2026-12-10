@@ -1499,6 +1499,41 @@ changes and material gains still depend on their own observations.
 [Forever spell data](https://www.wowhead.com/forever/spell=1225469/dedicated-study) ·
 [Native cooldown fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellSharedDocumentation.lua)
 
+### Spelunker challenges
+
+Pack `forever-71346.92` checks the three Spelunker challenges from both
+build-71346 achievement sets. The current valid one-point achievement and
+its exact criterion type and asset qualify an unfinished dungeon. The
+optional Legacy view lists confirmed counts, remaining dungeons and credit
+that needs checking. The first Novice criterion can use Durgen Dirgehammer
+in the Hall of Thanes for Alliance or Bazzalan in Ragefire Chasm for Horde.
+Stratholme Living recognizes the encounter or creature criterion in its
+applicable achievement set. Dire Maul West uses Immol'thar for this goal.
+[Issue #312](https://github.com/felipebarbosa4/whatnow/issues/312) ·
+[Build-pinned criteria](https://wago.tools/db2/Criteria/csv?build=1.60.1.71346) ·
+[Achievement membership](https://wago.tools/db2/CriteriaTree/csv?build=1.60.1.71346) ·
+[Faction alternatives](https://wago.tools/db2/ModifierTree/csv?build=1.60.1.71346) ·
+[Native criterion fields](https://warcraft.wiki.gg/wiki/API_GetAchievementCriteriaInfo)
+
+PvE Auto and Both can follow a verified current dungeon or a previously
+confirmed party for a matching objective. Legacy and Dungeons focus can
+offer preparation before confirming the group. Where game maps are shared,
+the active listing or a matching live creature confirms the wing. Exterior
+direction uses a readable native pin or a reviewed approach. A confirmed
+party and any applicable key gate new entry advice. A finite play window
+needs comparable visits for the exact encounter and entrance. The recorded
+longest visit plus two minutes is the current planning threshold.
+
+Arriving and observing a boss defeat leave the criterion pending. The next
+client criterion read can confirm the dungeon credit and update the Journal.
+The account award is read independently. Exact packaged replay covers the
+faction alternative, both achievement sets, group and access scope, a timed
+approach, the correct Stratholme wing, credit and rollback. Native challenge
+eligibility, revealed entrances and credit remain open in #11.
+[Build-pinned instance maps](https://wago.tools/db2/Map/csv?build=1.60.1.71346) ·
+[Build-pinned encounters](https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346) ·
+[Blizzard's Forever dungeon overview](https://news.blizzard.com/en-us/article/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever)
+
 ## Local Timbermaw reputation
 
 The pack covers Timbermaw Ally, Deadwood of the North and Winterfall
@@ -1883,7 +1918,7 @@ stats, with role-specific performance left for the player to assess.
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
 | PvP | Both factions at level 60. Battlemasters for four battlegrounds in six capitals, Wizzik Dustfizz in Gadgetzan for the first six Field of Honor stages, and faction PvP vendors in Stormwind and Orgrimmar. | Current routes, eligible and measured queues, match and quest receipts use separate evidence. Accessory, armor, seal and weapon advice checks the applicable rank, resources and current gear. |
-| Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, perk balance, learned professions, PvP rank and battleground reputations. | Readable unfinished challenges and progress on request. Verified quest steps, reachable learned skill milestones and contributing battlegrounds can advance points. The optional view can suggest an eligible perk rank with its current cost and purpose. |
+| Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, perk balance, learned professions, PvP rank, battleground reputations and all three Spelunker bands. | Readable unfinished challenges and progress on request. Verified quest steps, learned skill milestones, contributing battlegrounds and matched dungeon objectives can advance points. The optional view can suggest an eligible perk rank with its current cost and purpose. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |

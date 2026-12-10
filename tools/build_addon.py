@@ -266,7 +266,53 @@ def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
         raise ValueError("Base dungeon sets and their pieces need distinct identities.")
 
 
-def validate_dungeon_timing(timing, sets, weekly, urls):
+def validate_spelunker(spelunker, urls):
+    sources, bands = spelunker["sources"], spelunker["bands"]
+    if (set(spelunker) != {"sources", "bands"}
+            or set(sources) != {"awards", "criteria", "criteriaTrees", "modifier", "maps", "listings", "api"}
+            or not set(sources.values()) <= urls or [len(band["objectives"]) for band in bands] != [6, 10, 17]
+            or not valid_item_ids([identity for band in bands for identity in band["achievements"]])):
+        raise ValueError("Spelunker needs three sourced dungeon bands and distinct achievement identities.")
+    targets, names = [], set()
+    place_fields = {"name", "map", "listing", "boss"}
+    for band in bands:
+        if set(band) != {"achievements", "objectives"} or len(band["achievements"]) != 2:
+            raise ValueError("Each Spelunker band needs its two build-specific achievement identities.")
+        seen = set()
+        for entry in band["objectives"]:
+            criteria = [entry["criterion"]] + ([entry["alternate"]] if "alternate" in entry else [])
+            for pair in criteria:
+                if (len(pair) != 2 or any(type(value) is not int for value in pair)
+                        or pair[0] not in (0, 78, 165) or (pair[1] == 0) != (pair[0] == 78)
+                        or pair[1] < 0 or tuple(pair) in seen):
+                    raise ValueError("Spelunker criteria need a distinct type and asset within each band.")
+                seen.add(tuple(pair))
+            if "factions" in entry:
+                if (criteria != [[78, 0]] or set(entry) != {"criterion", "factions"}
+                        or set(entry["factions"]) != {"Alliance", "Horde"}):
+                    raise ValueError("The alternative dungeon criterion needs both faction choices.")
+                places = entry["factions"].values()
+                for place in places:
+                    if set(place) != place_fields | {"creature"} or not valid_item_ids([place["creature"]]):
+                        raise ValueError("A faction dungeon needs its reviewed encounter creature.")
+            else:
+                if (entry["criterion"][0] == 78 or (entry["criterion"][0] == 165 and "alternate" not in entry)
+                        or ("alternate" in entry and (entry["criterion"][0] != 165 or entry["alternate"][0] != 0))
+                        or not set(entry) <= place_fields | {"criterion", "alternate", "partyLimit"}):
+                    raise ValueError("A dungeon criterion needs an exact creature or reviewed encounter alias.")
+                places = [entry]
+            for place in places:
+                name = place["name"]
+                if (name in names or not name.strip() or not place["boss"].strip()
+                        or not all(type(place[key]) is int and place[key] > 0 for key in ("map", "listing"))
+                        or place.get("partyLimit", 5) not in (5, 10)):
+                    raise ValueError("Each Spelunker choice needs a distinct dungeon and exact map and listing.")
+                names.add(name)
+                targets.append(place)
+    return targets
+
+
+def validate_dungeon_timing(timing, sets, weekly, spelunker, urls):
     sources, encounters = timing["sources"], timing["encounters"]
     if (set(sources) != {"identities", "events", "instance", "party"} or not set(sources.values()) <= urls
             or not valid_item_ids([entry["id"] for entry in encounters])):
@@ -275,6 +321,7 @@ def validate_dungeon_timing(timing, sets, weekly, urls):
     targets.update((sets["locations"][stop]["map"], piece["boss"])
                    for profile in sets["classes"].values() for piece in profile["pieces"] if "boss" in piece
                    for stop in piece["locations"])
+    targets.update((place["map"], place["boss"]) for place in spelunker)
     names = set()
     for encounter in encounters:
         game_map = encounter["map"]
@@ -329,10 +376,11 @@ def compile_pack(interface):
         raise ValueError("Endgame activation requires a sourced level cap.")
     legacy = pack["legacy"]
     legacy_fields = {"currency", "rewardTrack", "professionTree", "skillCriterion", "questCriterion"}
-    if (set(legacy) != legacy_fields | {"pvp", "perks", "study", "dungeonSetAchievements"}
+    if (set(legacy) != legacy_fields | {"pvp", "perks", "study", "dungeonSetAchievements", "spelunker"}
             or not valid_item_ids([legacy[key] for key in legacy_fields])
             or len(legacy["dungeonSetAchievements"]) != 2 or not valid_item_ids(legacy["dungeonSetAchievements"])):
         raise ValueError("Legacy guidance needs distinct positive currency, tree and criterion identities.")
+    spelunker_targets = validate_spelunker(legacy["spelunker"], urls)
     study = legacy["study"]
     if (set(study) != {"spell", "maxSkill", "cooldownSeconds", "source"}
             or not valid_item_ids([study["spell"]]) or type(study["maxSkill"]) is not int or study["maxSkill"] <= 0
@@ -537,7 +585,8 @@ def compile_pack(interface):
     validate_dungeon_belt(dungeon_sets["beltChain"], pack["classes"], urls)
     validate_dungeon_anthion(dungeon_sets["anthionChain"], pack["classes"], urls)
     validate_dungeon_bodley(dungeon_sets["bodleyChain"], pack["classes"], urls)
-    validate_dungeon_timing(pack["dungeonTiming"], dungeon_sets["acquisition"], pack["weeklyDungeons"], urls)
+    validate_dungeon_timing(pack["dungeonTiming"], dungeon_sets["acquisition"], pack["weeklyDungeons"],
+                            spelunker_targets, urls)
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]
     if (raid_release["source"] not in urls or type(raid_release["opensAt"]) is not int

@@ -2,6 +2,7 @@ local _, app = ...
 local Legacy = {}
 app.Legacy = Legacy
 local E, F = app.Evidence, app.Forever
+local Dungeons = app.LegacyDungeons
 local read, field = F.read, F.field
 local data, pvp = app.Pack.legacy, app.Pack.legacy.pvp
 local profiles, matchByMap, dungeonSetAchievements = {}, {}, {}
@@ -61,10 +62,11 @@ local function challenges(snapshot)
     local traits = C_Traits
     if type(categories) ~= "table" or #categories == 0 or #categories > 64
         or not traits or type(traits.GetTraitCurrencyForAchievement) ~= "function" then return end
-    local result, seen = { rows = {}, quests = {}, pvp = {} }, {}
+    local result, seen = { rows = {}, quests = {}, pvp = {}, spelunker = {} }, {}
     local scanned = 0
     local achievements = C_AchievementInfo
-    local branch = app.Pack.dungeonSets.bodleyChain[E.value(snapshot, "faction")]
+    local faction = E.value(snapshot, "faction")
+    local branch = app.Pack.dungeonSets.bodleyChain[faction]
     local aliases = branch and branch.quests[E.value(snapshot, "class")]
     for _, category in ipairs(categories) do
         category = F.plain(category)
@@ -75,7 +77,7 @@ local function challenges(snapshot)
             scanned = scanned + count
             local group = F.name(read(GetCategoryInfo, category))
             for index = 1, count do
-                local id, title, _, complete = read(GetAchievementInfo, category, index)
+                local id, title, _, complete, _, _, _, _, _, icon = read(GetAchievementInfo, category, index)
                 if E.integer(id) and id > 0 and not seen[id] then
                     seen[id] = true
                     local points = read(traits.GetTraitCurrencyForAchievement, data.currency, id)
@@ -84,8 +86,13 @@ local function challenges(snapshot)
                         title = F.name(title)
                         local valid = read(achievements and achievements.IsValidAchievement, id)
                         local profile, challenge = profiles[id]
+                        local band = Dungeons.byAchievement[id]
                         if not title or type(complete) ~= "boolean" or valid == nil then
                             result.partial = true
+                        elseif valid == true and band then
+                            challenge = { id = id, title = title, category = group, complete = complete,
+                                icon = E.integer(icon) and icon > 0 and icon or nil }
+                            Dungeons.progress(challenge, band, faction)
                         elseif valid == true and not complete then
                             challenge = { id = id, title = title, category = group }
                             criteria(challenge, profile, dungeonSetAchievements[id] and aliases and aliases[1])
@@ -94,6 +101,13 @@ local function challenges(snapshot)
                                 result.quests[challenge.quest] = not duplicate and challenge or false
                             end
                             result.rows[#result.rows + 1] = challenge
+                        end
+                        if band and valid ~= false then
+                            if result.spelunker[band] ~= nil then
+                                result.spelunker[band], result.partial = false, true
+                            else
+                                result.spelunker[band] = challenge or false
+                            end
                         end
                         if profile and valid ~= false then
                             -- The native validity check selects the achievement set. An ambiguous pair cannot guide a point.
@@ -108,6 +122,10 @@ local function challenges(snapshot)
                 end
             end
         end
+    end
+    for _, band in ipairs(Dungeons.bands) do
+        local row = result.spelunker[band]
+        if row and not row.complete then result.rows[#result.rows + 1] = row end
     end
     if scanned > 0 then return result end
 end
@@ -152,8 +170,10 @@ end
 
 function Legacy.observe(snapshot, context, reviewing)
     if E.value(snapshot, "unsafe") ~= false or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
-    local mode = E.value(snapshot, "gameMode")
-    if context.legacyMode ~= mode then context.legacy, context.legacyMode = nil, mode end
+    local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
+    if context.legacyMode ~= mode or context.legacyFaction ~= faction then
+        context.legacy, context.legacyMode, context.legacyFaction = nil, mode, faction
+    end
     if context.legacy == nil then context.legacy = challenges(snapshot) or false end
     snapshot.legacy = context.legacy or nil
     if reviewing then snapshot.legacyEarned, snapshot.legacySpendable = balances() end
