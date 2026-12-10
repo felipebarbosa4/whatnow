@@ -118,12 +118,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         plan.sessionRecheckAt = snapshot.observedAt + remaining
     end
     local eligible, nearby, deadlines = {}, {}, {}
-    local handInLimits, measured = {}, {}
+    local handInLimits, measured, immediateRewards = {}, {}, {}
     local preference = state.prefs.goal
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
     local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
-    local committedTravel = pendingFinish or (state.flight and state.flight.pending)
-    local canReviewUpgrade = not preference and not committedTravel
+    local ongoingFlight = state.flight and state.flight.pending
+    local committedTravel = pendingFinish or ongoingFlight
+    local canImproveRoutine = not preference and not committedTravel
     local timedTravel = remaining and remaining > 0 and not (committedTravel or state.finish or state.pinned)
     local limited = state.prefs.sessionSeconds ~= nil
     local position = Evidence.value(snapshot, "position")
@@ -139,16 +140,18 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if limited and nearby[step] then return 5 end
         if step.repair then return 6 end
         if measured[step] then return 7 end
-        if handInLimits[step] then return 11 end
-        if preference or (canReviewUpgrade and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
-        if step.key == state.current and not step.fallback then return 9 end
-        return 10
+        if handInLimits[step] then return 12 end
+        if preference or (canImproveRoutine and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
+        if immediateRewards[step] then return 9 end
+        if step.key == state.current and not step.fallback then return 10 end
+        return 11
     end
     local function ahead(col, other)
         local first, second = tier(col), tier(other)
         if first ~= second then return first < second end
         local expiry, otherExpiry = deadlines[col], deadlines[other]
         if expiry and otherExpiry and expiry ~= otherExpiry then return expiry < otherExpiry end
+        if immediateRewards[col] ~= immediateRewards[other] then return immediateRewards[col] == true end
         if col.priority ~= other.priority then return col.priority > other.priority end
         return col.key < other.key
     end
@@ -161,25 +164,28 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
-            if limited and step.sessionWork then
-                if not deferred or ahead(step, deferred) then deferred = step end
-            elseif remaining ~= 0 or step.finish then
-                eligible[#eligible + 1] = step
-                if not pendingFinish and (limited or step.resetIn) and step.phase == "turnIn"
-                    and not (step.conflict or step.fallback) then
-                    local yards = app.Routes.distance(position, step.point)
-                    if yards and yards <= app.Routes.arrivalRange and not step.costs then
-                        nearby[step] = true
-                    elseif timedTravel and (step.resetIn or step.oneTimeQuest) and step.point and position
+            local handIn = not pendingFinish and step.phase == "turnIn" and not (step.conflict or step.fallback)
+            local reward = canImproveRoutine and (step.coinReward ~= nil or step.goal == "gear")
+            local yards = handIn and (limited or step.resetIn or reward) and app.Routes.distance(position, step.point)
+            local close = yards and yards <= app.Routes.arrivalRange and not step.costs
+            local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
+            local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests"
+                or step.key == state.pinned or finishing or currentFlight or (close and reward))
+            if not incidental then
+                if limited and step.sessionWork then
+                    if not deferred or ahead(step, deferred) then deferred = step end
+                elseif remaining ~= 0 or step.finish then
+                    eligible[#eligible + 1] = step
+                    if close then
+                        nearby[step], immediateRewards[step] = true, reward or nil
+                    elseif handIn and timedTravel and (step.resetIn or step.oneTimeQuest) and step.point and position
                         and step.point.map ~= position.map then
                         local limit = math.min(remaining, step.resetIn or remaining) - 1
                         handInLimits[step] = limit
                         measured[step] = app.Routes.measuredHandIn(state, snapshot, step, position, home, limit)
                     end
                     if (nearby[step] or measured[step]) and step.resetIn
-                        and (not limited or (remaining and step.resetIn <= remaining)) then
-                        deadlines[step] = step.resetIn
-                    end
+                        and (not limited or (remaining and step.resetIn <= remaining)) then deadlines[step] = step.resetIn end
                 end
             end
         end
@@ -233,8 +239,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif reset then
             plan.priorityNote = "This hand-in is ready nearby. The current " .. current.resetKind .. " window resets in "
                 .. clockText(reset) .. "."
+        elseif immediateRewards[current] then
+            plan.priorityNote = "The reward is ready nearby and the hand-in costs no coin."
         elseif limited and nearby[current] then
             plan.priorityNote = "This hand-in is ready nearby. You can turn it in before committing to longer work."
+        end
+        if immediateRewards[current] and current.coinReward then
+            local reward = "The quest log shows a reward of " .. current.coinReward .. " copper."
+            plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. reward) or reward
         end
     else
         if remaining == 0 then
@@ -253,10 +265,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("No suitable task", reason)
         elseif state.prefs.content == "pvp" then
             plan.status = status("Check PvP options", "Open the PvP pane to review your character's current eligibility.")
-        elseif state.prefs.content == "pve" then
-            plan.status = status("No verified task", "WhatNow has no verified PvE step for your current progress.")
         else
-            plan.status = status("Check quest log", "No covered step with current evidence. You can review your quest log.")
+            plan.status = status("No verified task", "No covered step currently matches your progress and content choices.")
         end
     end
     return plan

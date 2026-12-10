@@ -413,6 +413,7 @@ local function candidate(quest, occurrence, snapshot, state)
         shareable = quest.shareable and not conflict,
         soloQuest = solo and questAction,
         questCheck = not conflict and (ordinaryCheck or groupCheck),
+        trivialQuest = quest.trivial == true and not groupReady,
     }
     if questAction then
         app.Gear.decorateQuest(step, quest, snapshot, state.prefs)

@@ -693,38 +693,38 @@ do
     assert(hud() == "Check quest giver" and not WhatNowCharacter.accepted[marker])
     x = 0.76
     ticker.run()
-    assert(hud() == "Check quest log", "The moving cue should recheck when it leaves the pickup range")
+    assert(hud() == "No verified task", "The moving cue should recheck when it leaves the pickup range")
     event("PLAYER_STOPPED_MOVING")
     x, mapRows = 0.4, { nearest, pin(marker, 0.55), farther }
     event("QUEST_POI_UPDATE")
     assert(WhatNowCharacter.current == "quest-offer:" .. alternate and select(2, hud()):match("^W  "))
     mapRows, nearest.mapID = { nearest }, 90021
     event("QUEST_POI_UPDATE")
-    assert(hud() == "Check quest log")
+    assert(hud() == "No verified task")
     nearest.mapID, nearest.inProgress = 90001, true
     event("QUEST_POI_UPDATE")
-    assert(hud() == "Check quest log")
+    assert(hud() == "No verified task")
     nearest.inProgress, completed = false, true
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest log")
+    assert(hud() == "No verified task")
     completed, repeatable = false, true
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest log")
+    assert(hud() == "No verified task")
     repeatable, disabled = false, secret
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest log")
+    assert(hud() == "No verified task")
     disabled, scope = false, secret
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest log")
+    assert(hud() == "No verified task")
     scope, total = false, secret
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest log")
+    assert(hud() == "No verified task")
     total, GossipFrame.shown = nil, true
     event("GOSSIP_SHOW")
     assert(hud() == "Review quest offer")
     gossipRows = { ordinary, ordinary }
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(hud() == "Check quest log", "Duplicate available rows should not become a quest offer")
+    assert(hud() == "No verified task", "Duplicate available rows should not become a quest offer")
     gossipRows = { ordinary }
     event("GOSSIP_OPTIONS_REFRESHED")
     GossipFrame:Hide()
@@ -838,7 +838,7 @@ do
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[accepted])
     completed, quests = true, {}
     event("QUEST_TURNED_IN", marker)
-    assert(hud() == "Check quest log" and WhatNowCharacter.progress[accepted].client and writes == 0)
+    assert(hud() == "No verified task" and WhatNowCharacter.progress[accepted].client and writes == 0)
 
     local priorLevel, priorParty = UnitLevel, GetNumGroupMembers
     UnitLevel = function() return 60 end
@@ -1712,7 +1712,7 @@ assert(hud() == "Do quest objectives")
 assert(WhatNowCharacter.progress["quest:900001:1"].client)
 assert(not WhatNowCharacter.progress[WhatNowCharacter.current])
 SlashCmdList.WHATNOW("done")
-assert(hud() == "Check quest log")
+assert(hud() == "No verified task")
 assert(WhatNowCharacter.progress[WhatNowCharacter.lastManual].manual)
 SlashCmdList.WHATNOW("undo")
 assert(hud() == "Do quest objectives")
@@ -4739,7 +4739,7 @@ do
     land(95, city, 0.65)
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[sequence.first])
     SlashCmdList.WHATNOW("done")
-    assert(hud() == "Check quest log" and not WhatNowCharacter.progress[sequence.anchor])
+    assert(hud() == "No verified task" and not WhatNowCharacter.progress[sequence.anchor])
     SlashCmdList.WHATNOW("undo")
     assert(hud() == "Turn in quest")
     quests = { fieldQuest }
@@ -7011,7 +7011,7 @@ do
         visibleGossip, visibleDetail = true, false
         quests, WhatNowCharacter = {}, nil
         event = boot()
-        assert(hud() == "Check quest log")
+        assert(hud() == "No verified task")
         event("GOSSIP_SHOW")
         assert(hud() == "Accept quest" and not detailsShown())
         fullLog = true
@@ -7019,10 +7019,10 @@ do
         assert(hud() == "Check quest log")
         fullLog, listedFrequency = false, 1
         event("GOSSIP_OPTIONS_REFRESHED")
-        assert(hud() == "Check quest log")
+        assert(hud() == "No verified task")
         listedFrequency, visibleGossip = 2, false
         event("GOSSIP_OPTIONS_REFRESHED")
-        assert(hud() == "Check quest log")
+        assert(hud() == "No verified task")
         visibleDetail = true
         event("QUEST_DETAIL")
         assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[variant.id])
@@ -7071,7 +7071,7 @@ do
         assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
         event("QUEST_TURNED_IN", variant.id, 0, 44)
         assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.progress[key].cashAward == 44)
-        assert(hud() == "Check quest log")
+        assert(hud() == "No verified task")
         playerX = 0.4
     end
     print("PASS four current In Demand offers, scoped objective stops, group preparation and native turn-in")
@@ -7581,7 +7581,7 @@ do
     assert(hud() == "Check quest log")
     full, offer = false, second
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(hud() == "Check quest log", "A later offer cannot skip the first seal quest")
+    assert(hud() == "No verified task", "A later offer cannot skip the first seal quest")
     offer = first
     event("GOSSIP_OPTIONS_REFRESHED")
     assert(hud() == "Accept quest")
@@ -12052,6 +12052,117 @@ do
     MerchantFrame, CanMerchantRepair, GetRepairAllCost = savedMerchant, savedCapability, savedQuote
     UnitFactionGroup, GetServerTime, cash, UnitGUID = savedFaction, savedServer, savedCash, savedGUID
     print("PASS Auto uses equipped durability, verified repair vendors and the native quote before resuming the saved routine")
+end
+
+do
+    local savedCharacter, savedQuests, savedLog, savedMap = WhatNowCharacter, quests, C_QuestLog, C_Map
+    local savedReward, savedServer, savedFrequency = GetQuestLogRewardMoney, GetServerTime, Enum.QuestFrequency
+    local savedGroup, savedMoney = GetNumGroupMembers, cash
+    local here = 90001
+    local previous = { id = 954001, title = "Synthetic old quest", ready = false, trivial = false }
+    local reward = { id = 954002, title = "Synthetic quick reward", ready = true, trivial = true, money = 375 }
+    local distant = { id = 954003, title = "Synthetic distant reward", ready = true, trivial = true, x = 0.8, money = 9999 }
+    local fee = { id = 954004, title = "Synthetic paid hand-in", ready = true, trivial = true, fee = 10, money = 750 }
+    local unfinished = { id = 954005, title = "Synthetic unfinished reward", ready = false, trivial = true, money = 850 }
+    WhatNowCharacter, quests, cash = nil, { previous }, 1000
+    GetNumGroupMembers = function() return 0 end
+    GetServerTime = function() return 1796861800 end
+    GetQuestLogRewardMoney = function(id) return questByID(id).money end
+    Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
+    C_Map = setmetatable({ GetBestMapForUnit = function() return here end }, { __index = savedMap })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = savedLog.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        IsQuestTrivial = function(id) return questByID(id).trivial end,
+        GetRequiredMoney = function(id) return questByID(id).fee or 0 end,
+        GetNextWaypoint = function(id)
+            local quest = questByID(id)
+            return here, quest.x or 0.4, 0.5
+        end,
+    }, { __index = savedLog })
+    local event = boot()
+    local character = WhatNowCharacter
+    local oldKey = character.accepted[previous.id].key
+    local ledger = character.flight
+    ledger.spent, ledger.totalSpent = 8, 19
+    assert(hud() == "Do quest objectives" and character.current == oldKey)
+    SlashCmdList.WHATNOW("pin")
+    previous.trivial = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Do quest objectives" and character.pinned == oldKey, "An explicit pin still qualifies")
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "No verified task" and not detailsShown(), "Auto must stop following the now-trivial ordinary quest")
+    assert(character.accepted[previous.id].key == oldKey and not character.progress[oldKey])
+    SlashCmdList.WHATNOW("goal quests")
+    assert(hud() == "Do quest objectives" and character.current == oldKey, "Explicit Quests may still select it")
+    SlashCmdList.WHATNOW("goal auto")
+    previous.trivial = secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Do quest objectives" and character.current == oldKey, "A restricted flag does not classify a quest as trivial")
+
+    previous.trivial = false
+    quests = { previous, distant, fee, unfinished, reward }
+    for index = 1, 20 do
+        quests[#quests + 1] = { id = 954050 + index, title = "Synthetic journal clutter", ready = false, trivial = true }
+    end
+    event("QUEST_LOG_UPDATE")
+    local rewardKey = character.accepted[reward.id].key
+    assert(hud() == "Turn in quest" and character.current == rewardKey and not detailsShown(),
+        "A nearby free hand-in with confirmed coin should outrank the retained ordinary routine")
+    SlashCmdList.WHATNOW("details")
+    local explanation
+    for _, object in ipairs(frames) do
+        if type(object.text) == "string" and object.text:find("375 copper", 1, true) then explanation = object.text end
+    end
+    assert(detailsShown() and explanation and not explanation:find("Synthetic journal clutter", 1, true)
+        and not explanation:find(distant.title, 1, true) and not explanation:find(fee.title, 1, true))
+    SlashCmdList.WHATNOW("details")
+    assert(character.flight == ledger and ledger.spent == 8 and ledger.totalSpent == 19 and not ledger.reservation
+        and not character.progress[rewardKey])
+
+    reward.money = secret
+    event("QUEST_LOG_UPDATE")
+    assert(character.current == oldKey and hud() == "Do quest objectives", "Restricted coin cannot prioritize a reward")
+    reward.money = 375
+    SlashCmdList.WHATNOW("session 10")
+    assert(character.current == rewardKey and hud() == "Turn in quest" and not detailsShown())
+    event = boot()
+    character = WhatNowCharacter
+    assert(character.current == rewardKey and hud() == "Turn in quest" and not character.progress[rewardKey])
+    table.remove(quests, 5)
+    event("QUEST_TURNED_IN", reward.id, 0, 375)
+    assert(character.progress[rewardKey].client and character.progress[rewardKey].cashAward == 375
+        and not character.progress[oldKey] and character.current == oldKey)
+    assert(character.flight.spent == 8 and character.flight.totalSpent == 19 and cash == 1000,
+        "Reward guidance and quest receipts do not fabricate a purse movement or replenish the earlier fare allowance")
+
+    local policyState = app.State.open()
+    local point = { map = here, x = 0.4, y = 0.5, width = 1000, height = 1000 }
+    local observed = app.Evidence.observed
+    local snapshot = { compatible = true, revision = 29, facts = {
+        unsafe = observed(false, "Synthetic safety", 29), position = observed(point, "Synthetic position", 29),
+    } }
+    local routine = { key = "quest:routine", goal = "quests", phase = "objectives", priority = 2 }
+    local gear = { key = "quest:gear-reward", goal = "gear", phase = "turnIn", priority = 5, point = point }
+    local weekly = { key = "quest:weekly-reward", goal = "dungeons", phase = "turnIn", priority = 5,
+        point = point, resetKind = "weekly", resetIn = 57 }
+    policyState.current = routine.key
+    local plan = app.Planner.plan(policyState, snapshot, { routine, gear })
+    assert(plan.current == gear, "A verified ready gear reward can interrupt ordinary work")
+    plan = app.Planner.plan(policyState, snapshot, { routine, gear, weekly })
+    assert(plan.current == weekly and plan.priorityNote:find("57 sec", 1, true), "A current reset deadline outranks the gear reward")
+    routine.trivialQuest, routine.flightIntent = true, routine.key
+    policyState.flight = { intent = routine.key, pending = { fare = 17 } }
+    plan = app.Planner.plan(policyState, snapshot, { routine, gear })
+    assert(plan.current == routine and policyState.flight.pending.fare == 17, "An existing trip keeps its own scoped objective")
+
+    WhatNowCharacter, quests, C_QuestLog, C_Map = savedCharacter, savedQuests, savedLog, savedMap
+    GetQuestLogRewardMoney, GetServerTime, Enum.QuestFrequency = savedReward, savedServer, savedFrequency
+    GetNumGroupMembers, cash = savedGroup, savedMoney
+    print("PASS endgame Auto filters trivial journal work and favors a confirmed local reward without losing player intent")
 end
 
 if arg[2] then
