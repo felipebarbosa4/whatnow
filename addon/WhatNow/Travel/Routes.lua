@@ -297,8 +297,9 @@ function Routes.measuredHandIn(state, snapshot, step, position, home, limit)
     local seconds = travelSeconds(hearthEstimate, distance)
     if seconds and seconds <= limit then return true end
     if not snapshot.taxi then return false end
-    local budget = app.Budget.preview(state, step.flightIntent, snapshot)
-    local _, _, flightSeconds = flightTravel(state, snapshot, step.point, budget, 0, limit)
+    local protected = step.costs and step.costs.cash or 0
+    local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
+    local _, _, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit)
     return flightSeconds and flightSeconds <= limit
 end
 
@@ -430,7 +431,8 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         reserveTaxi(budget, taxi)
     else
-        unconfirmed = not transportFallback(state, plan, snapshot, home, returnLabel, protected)
+        local checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected)
+        unconfirmed = plan.handInTravelLimit ~= nil or not checkAvailable
     end
     if flightEstimate or hearthEstimate then
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")

@@ -883,6 +883,36 @@ do
     assert(hud() == "Go to destination" and namedFrame("WhatNowObjectiveIcon").target.title == otherTitle)
     assert(original.current == originalKey and flight.intent == intent and flight.allowance == allowance
         and flight.spent == 3 and flight.totalSpent == 23 and not original.progress[originalKey] and writes == 0)
+    local priorClock, epoch = GetServerTime, 1801000000
+    GetServerTime = function() return epoch end
+    QuestFrameDetailPanel:Hide()
+    quests, WhatNowCharacter = {{ id = alternate, title = otherTitle, map = 90001, ready = false }}, nil
+    x, mapRows = 0.55, { pin(marker, 0.55) }
+    event = boot()
+    local held = WhatNowCharacter
+    local timedIntent = held.current
+    local timedLedger = held.flight
+    timedLedger.spent, timedLedger.totalSpent = 5, 23
+    SlashCmdList.WHATNOW("session 1")
+    quests[1].map = nil
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest giver" and held.current == timedIntent,
+        "Timed endgame Auto should use a verified offer in its arrival area while the saved quest needs a check")
+    QuestFrameDetailPanel.shown = true
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept quest" and not held.accepted[marker] and not detailsShown())
+    QuestFrameDetailPanel:Hide()
+    x = 0.62
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check quest log", "The timed alternative is limited to the current arrival area")
+    x, epoch = 0.55, epoch + 60
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Session time elapsed" and held.current == timedIntent)
+    assert(held.flight == timedLedger and held.flight.spent == 5 and held.flight.totalSpent == 23
+        and not held.progress[timedIntent] and writes == 0)
+    GetServerTime = priorClock
+    print("PASS a timed nearby quest offer keeps its own acceptance and leaves the saved route and fare intact")
+
     UnitLevel, GetNumGroupMembers = priorLevel, priorParty
     print("PASS live ordinary offers keep Auto useful while its saved quest lacks a route")
 
@@ -5544,11 +5574,96 @@ do
         event("QUEST_TURNED_IN", weekly.id, 0, 32)
         assert(saved.progress[weeklyKey].cashAward == 32 and not saved.progress[ordinaryKey] and ledger.totalSpent == 35)
 
+        local selected = { id = 900561, title = "Synthetic timed one-time hand-in", frequency = 0, x = town.x,
+            account = false, repeatable = false, complete = false, ready = true }
+        known[selected.id] = selected
+        C_QuestLog.GetNextWaypoint = function(id)
+            return id == second.id and 94003 or handInMap, known[id].x, 0.5
+        end
+        local coinRequired = C_QuestLog.GetRequiredMoney
+        C_QuestLog.GetRequiredMoney = function(id) return id == selected.id and 600 or 0 end
+        map, x, quests, WhatNowCharacter = handInMap, town.x, {second}, nil
+        event = boot()
+        SlashCmdList.WHATNOW("goal quests")
+        SlashCmdList.WHATNOW("bind")
+        local held = WhatNowCharacter
+        local heldKey = held.accepted[second.id].key
+        local heldFare = held.flight
+        heldFare.spent, heldFare.totalSpent = 20, 35
+        map, x, quests = originMap, 0.35, {second, selected}
+        event("ZONE_CHANGED_NEW_AREA")
+        SlashCmdList.WHATNOW("reserve 100")
+        SlashCmdList.WHATNOW("session 4")
+        held.flightSamples = { flightSample(68, 110) }
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Check route" and held.current == heldKey and not heldFare.reservation)
+        held.flightSamples[2] = flightSample(75, 55)
+        event("TAXI_NODE_STATUS_CHANGED")
+        local selectedKey = held.accepted[selected.id].key
+        assert(hud() == "Take flight" and held.current == selectedKey and heldFare.reservation.fare == 48,
+            "A verified one-time hand-in that fits should displace an unresolved route in the chosen quest focus")
+        assert(held.flight == heldFare and heldFare.spent == 20 and not held.progress[selectedKey])
+        SlashCmdList.WHATNOW("details")
+        assert(noteContains("Your measured travel to a nearby landing fits") and noteContains("Allow time to turn it in."))
+        SlashCmdList.WHATNOW("details")
+        cash = 740
+        event("PLAYER_MONEY")
+        assert(hud() ~= "Take flight" and not heldFare.reservation,
+            "The plan must leave coin for the hand-in and the explicit reserve before the fare")
+        hearthReady = true
+        held.hearthSamples = { hearthSample(70, 105), hearthSample(72, 50) }
+        event("BAG_UPDATE_COOLDOWN")
+        assert(hud() == "Use Hearthstone" and held.current == selectedKey and not heldFare.reservation)
+        nextWeek, weekStart, quests = epoch + 130, epoch + 130 - 604800, {second, selected, weekly}
+        event("QUEST_LOG_UPDATE")
+        local timedWeekly = held.accepted[weekly.id].key
+        assert(held.current == timedWeekly and hud() == "Use Hearthstone",
+            "A verified recurring deadline can outrank the measured one-time stop within the chosen focus")
+        SlashCmdList.WHATNOW("pin")
+        SlashCmdList.WHATNOW("session 1")
+        assert(held.current == timedWeekly and held.pinned == timedWeekly and hud() == "Check route",
+            "A short window preserves the explicit pin and withholds travel that will not fit")
+        C_QuestLog.GetRequiredMoney = coinRequired
+        print("PASS timed hand-ins within the chosen goal protect coin and usable transport evidence")
+
         GetTime, C_Timer, UnitFactionGroup, C_QuestLog.GetNextWaypoint = clock, timer, faction, waypoint
         C_Item, C_TaxiMap, GetTaxiMapID, TaxiNodeCost = savedItem, savedTaxi, savedMapID, savedPrice
         C_Map.GetMapWorldSize, C_Map.GetMapInfoAtPosition = worldSize, atPosition
         Enum.UIMapType, Enum.FlightPathState = uiTypes, states
         print("PASS measured taxi and Hearthstone travel prioritize ready recurring hand-ins within both limits")
+    end
+
+    do
+        local originalWaypoint = C_QuestLog.GetNextWaypoint
+        local localDaily = { id = 900562, title = "Synthetic nearby daily objective", frequency = 1, x = 0.53,
+            account = false, repeatable = false, complete = false, ready = false }
+        known[localDaily.id] = localDaily
+        first.frequency, first.ready = 0, false
+        map, x, epoch = 90001, localDaily.x, 1802000000
+        dailyBoundary = epoch + 75
+        C_QuestLog.GetNextWaypoint = function(id)
+            if id == localDaily.id then return map, localDaily.x, 0.5 end
+        end
+        quests, WhatNowCharacter = {first}, nil
+        event = boot()
+        local saved = WhatNowCharacter
+        local activeKey = saved.current
+        local budget = saved.flight
+        SlashCmdList.WHATNOW("session 2")
+        quests[2] = localDaily
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Do quest objectives" and saved.current == activeKey and not detailsShown(),
+            "A verified daily objective within arrival range supplies a timed local step")
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() ~= "Do quest objectives" and saved.current == activeKey)
+        SlashCmdList.WHATNOW("content both")
+        assert(hud() == "Do quest objectives")
+        dailyBoundary = nil
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest log" and saved.flight == budget and not saved.progress[activeKey],
+            "A restricted reset leaves the original check available")
+        C_QuestLog.GetNextWaypoint = originalWaypoint
+        print("PASS timed local daily objective requires current recurrence, range and content scope")
     end
 
     cash = priorCash

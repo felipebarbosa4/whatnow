@@ -122,8 +122,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local preference = state.prefs.goal
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
     local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
-    local canReviewUpgrade = not preference and not (pendingFinish or (state.flight and state.flight.pending))
-    local timedAuto = remaining and remaining > 0 and canReviewUpgrade and not (state.finish or state.pinned)
+    local committedTravel = pendingFinish or (state.flight and state.flight.pending)
+    local canReviewUpgrade = not preference and not committedTravel
+    local timedTravel = remaining and remaining > 0 and not (committedTravel or state.finish or state.pinned)
     local limited = state.prefs.sessionSeconds ~= nil
     local position = Evidence.value(snapshot, "position")
     local waitingHandIn = app.Finish.waitingHandIn(state, pendingFinish)
@@ -138,8 +139,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if limited and nearby[step] then return 5 end
         if step.repair then return 6 end
         if measured[step] then return 7 end
-        if preference or (canReviewUpgrade and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
         if handInLimits[step] then return 11 end
+        if preference or (canReviewUpgrade and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
         if step.key == state.current and not step.fallback then return 9 end
         return 10
     end
@@ -165,12 +166,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             elseif remaining ~= 0 or step.finish then
                 eligible[#eligible + 1] = step
                 if not pendingFinish and (limited or step.resetIn) and step.phase == "turnIn"
-                    and not (step.conflict or step.costs or step.fallback) then
+                    and not (step.conflict or step.fallback) then
                     local yards = app.Routes.distance(position, step.point)
-                    if yards and yards <= app.Routes.arrivalRange then
+                    if yards and yards <= app.Routes.arrivalRange and not step.costs then
                         nearby[step] = true
-                    elseif timedAuto and step.resetIn and step.point and position and step.point.map ~= position.map then
-                        local limit = math.min(remaining, step.resetIn) - 1
+                    elseif timedTravel and (step.resetIn or step.oneTimeQuest) and step.point and position
+                        and step.point.map ~= position.map then
+                        local limit = math.min(remaining, step.resetIn or remaining) - 1
                         handInLimits[step] = limit
                         measured[step] = app.Routes.measuredHandIn(state, snapshot, step, position, home, limit)
                     end
@@ -216,13 +218,18 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if current then
         local reset = deadlines[current]
         plan.handInTravelLimit = handInLimits[current]
-        if measured[current] then
+        if measured[current] and current.resetIn then
             plan.priorityNote = "This " .. current.resetKind .. " hand-in is ready. Your measured travel to a nearby "
                 .. "landing fits before the reset and the end of your play window. The reset is in "
                 .. clockText(current.resetIn) .. ". Allow time to turn it in."
-        elseif plan.handInTravelLimit then
+        elseif measured[current] then
+            plan.priorityNote = "This hand-in is ready. Your measured travel to a nearby landing fits the remaining play window."
+                .. " Allow time to turn it in."
+        elseif plan.handInTravelLimit and current.resetIn then
             plan.priorityNote = "The " .. current.resetKind .. " window resets in " .. clockText(current.resetIn)
                 .. ". Travel within the remaining time is unconfirmed."
+        elseif plan.handInTravelLimit then
+            plan.priorityNote = "Travel to this hand-in within your remaining time is unconfirmed."
         elseif reset then
             plan.priorityNote = "This hand-in is ready nearby. The current " .. current.resetKind .. " window resets in "
                 .. clockText(reset) .. "."
@@ -266,17 +273,23 @@ end
 
 function Planner.localQuest(state, snapshot, candidates, waiting)
     local current, prefs = waiting.current, state.prefs
-    if not (current.soloQuest or current.questCheck) or current.costs or prefs.goal or prefs.sessionSeconds or state.pinned
+    if not (current.soloQuest or current.questCheck or waiting.handInTravelLimit) or current.costs or prefs.goal or state.pinned
         or state.finish or waiting.hearthRecheckAt or (state.flight and state.flight.pending)
         or Evidence.value(snapshot, "groupSize") ~= 0 then return end
+    local timed = prefs.sessionSeconds ~= nil
+    local remaining = timed and app.State.sessionRemaining(state, snapshot.serverTime)
+    if timed and (not remaining or remaining <= 0) then return end
     local position = Evidence.value(snapshot, "position")
     if not position or (not current.questCheck and (not current.point or position.map == current.point.map)) then return end
     local nearby, offers = {}, {}
     for _, step in ipairs(candidates) do
         if step.key ~= current.key then
-            if step.soloQuest and not step.questCheck and not step.costs and app.Routes.distance(position, step.point) then
+            local yards = app.Routes.distance(position, step.point)
+            local withinReach = yards and (not timed or yards <= app.Routes.arrivalRange)
+            local shortAction = not timed or step.phase == "turnIn" or (step.resetIn and step.resetIn > 0)
+            if step.soloQuest and not step.questCheck and not step.costs and withinReach and shortAction then
                 nearby[#nearby + 1] = step
-            elseif step.ordinaryPickup and (not step.point or app.Routes.distance(position, step.point)) then
+            elseif step.ordinaryPickup and (not step.point or withinReach) then
                 offers[#offers + 1] = step
             end
         end
@@ -293,6 +306,9 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
         step.travelLabel = "Find quest giver"
     end
     step.reason = step.reason .. "\n\n" .. alternative .. reason
+    if timed and step.phase ~= "turnIn" then
+        step.reason = step.reason .. "\nTime to finish the quest is unknown."
+    end
     app.Routes.localGuidance(step, position)
     return plan
 end
