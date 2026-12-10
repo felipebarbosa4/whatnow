@@ -219,11 +219,12 @@ local function crossingDetails(route)
         .. ". Boarding availability, wait and travel time are unknown."
 end
 
-local function transportFallback(state, plan, snapshot, home, returnLabel, protected)
+local function transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
     local step, prefs = plan.current, state.prefs
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     local road = step.road
-    if road and not prefs.sessionSeconds and guideApproach(step, position, road.point) then
+    local canUseUnmeasuredTravel = not prefs.sessionSeconds and not timedHandIn
+    if road and canUseUnmeasuredTravel and guideApproach(step, position, road.point) then
         step.label = step.direction and (step.travelLabel or "Reach zone road") or "Follow zone road"
         step.destination = road.name
         step.reason = "Use this road to reach " .. road.toward .. ". Follow the road once you arrive at the approach.\n\n"
@@ -245,7 +246,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
         end
         return true
     end
-    if position and position.map ~= step.point.map and not prefs.sessionSeconds then
+    if position and position.map ~= step.point.map and canUseUnmeasuredTravel then
         local taxi, route = taxiToCrossing(snapshot, routes, faction, state.flight, prefs, protected)
         if taxi then
             reserveTaxi(state.flight, taxi)
@@ -273,7 +274,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             return true
         end
     end
-    if not plan.handInTravelLimit then
+    if not timedHandIn then
         local point = app.Forever.projectOutdoorPoint(position, step.point)
         local distance = Routes.distance(position, point)
         local range = math.min(step.localRange or Routes.serviceRange, Routes.serviceRange)
@@ -343,6 +344,15 @@ function Routes.measuredHandIn(state, snapshot, step, position, home, limit)
     return flightSeconds and flightSeconds <= limit
 end
 
+function Routes.resetLimit(step)
+    if step.phase == "turnIn" and step.resetIn then return step.resetIn - 1 end
+end
+
+local function earlier(first, second)
+    if first and second then return math.min(first, second) end
+    return first or second
+end
+
 local function timingDetails(estimate, seconds, cap, singular, plural)
     if not estimate then return "" end
     local count, minimum, maximum = estimate.count, estimate.minimum, estimate.maximum
@@ -392,20 +402,26 @@ function Routes.guidance(state, plan, snapshot, home)
 
     local prefs = state.prefs
     local cash = E.value(snapshot, "cash")
-    local taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, plan.handInTravelLimit)
+    local sessionLimit, unknownLimit = app.State.sessionRemaining(state, snapshot.serverTime)
+    -- The quest reset bounds arrival. The play window also reserves time for the return.
+    local outboundLimit = sessionLimit and sessionLimit - (plan.returnSeconds or 0)
+    local resetLimit = Routes.resetLimit(step)
+    local handInLimit = earlier(plan.handInTravelLimit, resetLimit)
+    local secondLimit = plan.itinerary and plan.itinerary.secondResetLimit
+    local cap = earlier(outboundLimit, handInLimit)
+    local taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap)
     local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
         hearthTravel(state, snapshot, step.point, position, home, plan.reserveHearth and not plan.itinerary)
-    local cap, unknownLimit = app.State.sessionRemaining(state, snapshot.serverTime)
-    if cap and plan.handInTravelLimit then cap = math.min(cap, plan.handInTravelLimit) end
     local chosen
     if plan.itinerary and not unknownLimit then
         chosen = app.Itinerary.choose(state, plan, snapshot, home, taxi, flightEstimate, hearthEstimate, {
-            budget = budget, prefs = prefs, cash = cash, protected = protected, cap = cap,
+            budget = budget, prefs = prefs, cash = cash, protected = protected, cap = sessionLimit,
+            firstResetLimit = resetLimit, secondResetLimit = secondLimit,
         })
     end
-    local lacksReturnTime = cap and plan.finishTravelPending and plan.returnSeconds == nil and not chosen
-    if cap and plan.returnSeconds then cap = cap - plan.returnSeconds end
-    local returnMissesLimit = cap and plan.returnReadyIn and plan.returnReadyIn > cap
+    local needsReturn = sessionLimit and plan.finishTravelPending and plan.returnSeconds == nil
+    local lacksReturnTime = not chosen and (needsReturn or secondLimit)
+    local returnMissesLimit = outboundLimit and plan.returnReadyIn and plan.returnReadyIn > outboundLimit
     local canReturn = possibleReturn and (chosen == "hearth" or (not chosen and not plan.reserveHearth))
     hearthEstimate = canReturn and hearthEstimate
     local hearthSeconds = travelSeconds(hearthEstimate, atHomeGoal)
@@ -414,11 +430,11 @@ function Routes.guidance(state, plan, snapshot, home)
     local edges = {}
     if taxi and (chosen == "taxi" or (not chosen and not preferFreeReturn)) then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare,
-            seconds = (cap or clearlyFasterFlight) and flightSeconds or nil }
+            seconds = (cap or secondLimit or clearlyFasterFlight) and flightSeconds or nil }
     end
     if canReturn then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0,
-            seconds = (cap or clearlyFasterFlight) and hearthSeconds or nil }
+            seconds = (cap or secondLimit or clearlyFasterFlight) and hearthSeconds or nil }
     end
     local mage = app.Pack.mageTeleports
     local rune = app.Professions.resource(mage.reagent)
@@ -429,13 +445,17 @@ function Routes.guidance(state, plan, snapshot, home)
     local route = not (unknownLimit or lacksReturnTime or returnMissesLimit) and Routes.find(edges, "here", "goal", {
         cash = cash, saveHearth = prefs.saveHearth, seconds = cap,
     })
-    if plan.sessionRecheckAt and route and route.seconds then
-        if plan.handInTravelLimit then
-            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt,
-                snapshot.observedAt + plan.handInTravelLimit - route.seconds + 1)
-        else
-            local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
-            if required > 1 then plan.sessionRecheckAt = plan.sessionRecheckAt - required + 1 end
+    if route and route.seconds and E.finite(snapshot.observedAt) then
+        local now = snapshot.observedAt
+        local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
+        if sessionLimit and required > 1 then
+            plan.sessionRecheckAt = earlier(plan.sessionRecheckAt, now + sessionLimit - required + 1)
+        end
+        if handInLimit then
+            plan.sessionRecheckAt = earlier(plan.sessionRecheckAt, now + handInLimit - route.seconds + 1)
+        end
+        if secondLimit and plan.itinerarySecondSeconds then
+            plan.sessionRecheckAt = earlier(plan.sessionRecheckAt, now + secondLimit - plan.itinerarySecondSeconds + 1)
         end
     end
     local unconfirmed
@@ -471,8 +491,9 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         reserveTaxi(budget, taxi)
     else
-        local checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected)
-        unconfirmed = plan.handInTravelLimit ~= nil or not checkAvailable
+        local timedHandIn = handInLimit ~= nil or secondLimit ~= nil
+        local checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
+        unconfirmed = timedHandIn or not checkAvailable
     end
     if flightEstimate or hearthEstimate then
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")

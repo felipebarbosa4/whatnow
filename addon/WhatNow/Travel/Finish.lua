@@ -161,7 +161,11 @@ function Finish.update(state, snapshot, plan, pending, home, candidates)
                     and app.Planner.servesContent(nextStep, state.prefs.content)
                     and not (receipt and (receipt.client or receipt.manual)) then
                     plan.next, plan.queue[2] = nextStep, nextStep
-                    plan.itinerary = { second = nextStep.point, finish = point }
+                    local limit = app.Routes.resetLimit(nextStep)
+                    plan.itinerary = { second = nextStep.point, finish = point, secondResetLimit = limit }
+                    if limit then
+                        plan.finishNote = plan.finishNote .. " The second hand-in must happen before its " .. nextStep.resetKind .. " reset."
+                    end
                     return
                 end
             end

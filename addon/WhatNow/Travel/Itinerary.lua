@@ -35,9 +35,12 @@ end
 
 local function option(first, middle, last, wait, limits)
     if not first or not last then return end
+    if limits.firstResetLimit and (not first.covered or first.maximum > limits.firstResetLimit) then return end
+    local handIns = first.maximum + middle.maximum
+    if limits.secondResetLimit and (not (first.covered and middle.covered) or handIns > limits.secondResetLimit) then return end
     local fare = first.fare + middle.fare + last.fare
     if not app.Budget.canReserve(limits.budget, limits.prefs, fare, limits.cash, limits.protected) then return end
-    local low, high = first.minimum + middle.minimum, first.maximum + middle.maximum
+    local low, high = first.minimum + middle.minimum, handIns
     local fixed = high
     local expectedReady
     if wait then
@@ -50,7 +53,7 @@ local function option(first, middle, last, wait, limits)
     low, high = low + last.minimum, high + last.maximum
     if limits.cap and (high > limits.cap or not (first.covered and middle.covered and last.covered)) then return end
     return { first = first.mode, last = last.mode, minimum = low, maximum = high, fare = fare,
-        fixedSeconds = fixed + last.maximum, ready = expectedReady }
+        fixedSeconds = fixed + last.maximum, secondSeconds = handIns, ready = expectedReady }
 end
 
 local function shorter(first, second)
@@ -127,5 +130,6 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
         .. " Later offers and readiness get a fresh check. Hand-ins and unmeasured local travel can add time."
     if choice.ready then plan.finishNote = plan.finishNote .. " Hearthstone is expected to be ready at the last hand-in." end
     plan.itinerarySeconds = choice.fixedSeconds
+    if limits.secondResetLimit then plan.itinerarySecondSeconds = choice.secondSeconds end
     return choice.first
 end
