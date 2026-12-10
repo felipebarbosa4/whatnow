@@ -118,6 +118,16 @@ local function clockText(seconds)
     return minutes .. " min " .. (seconds % 60) .. " sec"
 end
 
+local function matchTimeNote(step)
+    local timing = step.matchTiming
+    if not timing then return end
+    local range = clockText(timing.minimum)
+    if timing.maximum ~= timing.minimum then range = range .. " to " .. clockText(timing.maximum) end
+    local subject = timing.count == 1 and "Your recent solo run took "
+        or ("Your " .. timing.count .. " recent solo runs took ")
+    return subject .. range .. " from queue to match completion."
+end
+
 function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home)
     local plan = { revision = snapshot.revision, reservations = {}, queue = {} }
     local remaining, unknownTime
@@ -192,9 +202,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
             if not incidental then
-                if limited and step.sessionWork then
+                local matchFits = limited and step.matchBudget and remaining and remaining > step.matchBudget
+                    and not (state.finish or committedTravel)
+                if limited and step.sessionWork and not matchFits then
                     if not deferred or ahead(step, deferred) then deferred = step end
-                elseif remaining ~= 0 or step.finish then
+                elseif remaining ~= 0 or step.finish or step.matchInvite then
                     eligible[#eligible + 1] = step
                     if close then
                         nearby[step], immediateRewards[step] = true, reward or nil
@@ -241,10 +253,23 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local current = plan.current
+    if plan.sessionRecheckAt then
+        for _, step in ipairs(plan.queue) do
+            if step.matchBudget then
+                local recheckIn = math.min(remaining - step.matchBudget, step.matchTiming.expiresAt - snapshot.serverTime)
+                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
+            end
+        end
+    end
     if current then
         local reset = deadlines[current]
         plan.handInTravelLimit = handInLimits[current]
-        if measured[current] and current.resetIn then
+        if current.matchTiming then
+            plan.priorityNote = matchTimeNote(current)
+            if limited and current.matchBudget then
+                plan.priorityNote = plan.priorityNote .. " The longest run plus two minutes fits your remaining play time."
+            end
+        elseif measured[current] and current.resetIn then
             plan.priorityNote = "This " .. current.resetKind .. " hand-in is ready. Your measured travel to a nearby "
                 .. "landing fits before the reset and the end of your play window. The reset is in "
                 .. clockText(current.resetIn) .. ". Allow time to turn it in."
@@ -276,9 +301,24 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("Session time elapsed", "Start another play window in Settings or choose Auto for open-ended planning.")
         elseif deferred then
             local work = deferred.sessionWork
-            plan.status = status("Check " .. work .. " time", "Time for " .. deferred.title
-                .. " is unconfirmed. Allow for preparation, the activity and any travel or return before starting.")
+            local reason = "Time for " .. deferred.title
+                .. " is unconfirmed. Allow for preparation, the activity and any travel or return before starting."
+            if deferred.matchBudget then
+                local budget = "Allow " .. clockText(deferred.matchBudget) .. " based on your longest recent run plus two minutes."
+                if state.finish or committedTravel then
+                    reason = budget .. " Keep time for your current finish or travel."
+                elseif remaining then
+                    reason = budget .. " Your remaining window is too short."
+                else
+                    reason = budget .. " Your remaining time is unavailable."
+                end
+            elseif deferred.matchConfirmation then
+                reason = "Open " .. deferred.matchConfirmation .. "'s " .. deferred.title
+                    .. " queue to compare your recent runs with your play window."
+            end
+            plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath
+            plan.priorityNote = matchTimeNote(deferred)
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference == "legacy" then

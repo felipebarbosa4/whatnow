@@ -1323,6 +1323,46 @@ end
 
 local queueOrder = { queued = 1, confirm = 2, active = 3 }
 
+function Forever.battlefieldQueue()
+    local slots = read(GetMaxBattlefieldID)
+    if not E.integer(slots) or slots == 0 or slots > 16 then return nil, true end
+    local queue, ambiguous
+    for slot = 1, slots do
+        local status, mapName, _, _, suspended, _, _, _, grouped = read(GetBattlefieldStatus, slot)
+        local priority = queueOrder[status]
+        if priority then
+            if queue then ambiguous = true end
+            if not queue or priority > queueOrder[queue.status] then
+                queue = { slot = slot, status = status, name = name(mapName), suspended = suspended == true,
+                    grouped = grouped == true }
+            end
+        elseif status ~= "none" then
+            ambiguous = true
+        end
+    end
+    return queue, ambiguous
+end
+
+function Forever.battlegroundQueueID(title)
+    if not title then return end
+    local api = C_PvP
+    local count = read(GetNumBattlegroundTypes)
+    if not api or not E.integer(count) or count > 32 then return end
+    local match
+    for index = 1, count do
+        local row = read(api.GetBattlegroundInfo, index)
+        if name(field(row, "name", "string")) == title then
+            local id = field(row, "battlegroundID", "number")
+            if not E.integer(id) or id == 0 or (match and match ~= id)
+                or field(row, "isRandom", "boolean") ~= false or field(row, "isTrainingGround", "boolean") ~= false then
+                return
+            end
+            match = id
+        end
+    end
+    return match
+end
+
 local function battlegroundSnapshot(groupSize, wanted, collectOffers)
     local api = C_PvP
     if not api then return end
@@ -1331,18 +1371,7 @@ local function battlegroundSnapshot(groupSize, wanted, collectOffers)
         return { status = "active", name = name(read(GetRealZoneText)), inside = read(api.IsMatchActive) == true,
             map = E.integer(map) and map > 0 and map or nil }
     end
-    local slots = read(GetMaxBattlefieldID)
-    if not E.integer(slots) or slots == 0 or slots > 16 then return end
-    local queue, unknown
-    for slot = 1, slots do
-        local status, mapName = read(GetBattlefieldStatus, slot)
-        local priority = queueOrder[status]
-        if priority and (not queue or priority > queueOrder[queue.status]) then
-            queue = { status = status, name = name(mapName) }
-        elseif not priority and status ~= "none" then
-            unknown = true
-        end
-    end
+    local queue, unknown = Forever.battlefieldQueue()
     if queue then return queue end
     if unknown or groupSize ~= 0 or read(IsInInstance) ~= false then return end
     local count = read(GetNumBattlegroundTypes)
@@ -1456,6 +1485,7 @@ function Forever.capture(revision, prefs, context)
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
     if context.taxi or context.flightTiming or context.flightHistory or context.hearthTiming or context.hearthHistory
+        or context.battlegroundHistory
         or context.finishTiming or context.farm or prefs.sessionSeconds or prefs.goal == "raids" or prefs.goal == "gold" then
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end
@@ -1551,7 +1581,9 @@ function Forever.capture(revision, prefs, context)
         local expected = next(wanted) and wanted or nil
         if not prefs.goal or expected then
             local pvpAuto = not prefs.goal and prefs.content == "pvp"
-            snapshot.battleground, snapshot.journeyMatches, snapshot.battlegroundOffers = battlegroundSnapshot(groups, expected, pvpAuto)
+            local localPanel = prefs.sessionSeconds and context.battlegroundPanel
+            snapshot.battleground, snapshot.journeyMatches, snapshot.battlegroundOffers =
+                battlegroundSnapshot(groups, expected, pvpAuto or localPanel)
         end
         if expected or (not prefs.goal and (prefs.content == "pvp" or snapshot.battleground)) then
             snapshot.battlemasters, snapshot.nearestBattlemaster = battlemasterSnapshot(snapshot, groups)

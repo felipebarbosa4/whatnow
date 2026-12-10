@@ -444,6 +444,7 @@ refresh = function()
     revision = revision + 1
     context.flightHistory = state and type(state.flightSamples) == "table" and #state.flightSamples > 0
     context.hearthHistory = state and state.hearthSamples and home ~= nil
+    context.battlegroundHistory = state and type(state.battlegroundSamples) == "table" and #state.battlegroundSamples > 0
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context)
     if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements
@@ -512,8 +513,18 @@ refresh = function()
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
         local pvpReward = app.PvPRewards.observe(state, snapshot, context)
         local preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward)
+        local panel = state.prefs.sessionSeconds and context.battlegroundPanel
+        if panel and not (preferred or checkBattlemaster) and snapshot.battlegroundOffers then
+            local stop = snapshot.battlemasters and snapshot.battlemasters[panel]
+            if stop and stop.distance <= app.Routes.arrivalRange then
+                preferred = snapshot.battlegroundOffers[panel] or nil
+            end
+        end
         local battleground = app.Planner.battleground(snapshot, state.prefs.content, preferred, checkBattlemaster)
-        if battleground then candidates[#candidates + 1] = battleground end
+        if battleground then
+            app.Timing.describeBattleground(state, snapshot, context, battleground)
+            candidates[#candidates + 1] = battleground
+        end
         app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
         app.PvPRewards.candidates(state, snapshot, pvpReward, candidates)
         local finish
@@ -581,6 +592,19 @@ schedule = function()
     end
 end
 
+local function observeBattlefieldQueue()
+    if not app.Timing.observeBattlegroundQueue(context) or context.battlegroundRecheck
+        or not C_Timer or type(C_Timer.After) ~= "function" then return end
+    local pending = context
+    pending.battlegroundRecheck = true
+    -- The first queue event can arrive before the elapsed counter moves.
+    C_Timer.After(1, function()
+        if context ~= pending or not canGuide() then return end
+        pending.battlegroundRecheck = nil
+        app.Timing.observeBattlegroundQueue(pending)
+    end)
+end
+
 local function observeTaxiRefusal(errorIndex)
     local flight, session = state.flight, context.taxiSession
     if not (inWorld and flight and session) then return end
@@ -624,7 +648,8 @@ local function startRuntime()
         "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
         "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
         "UPDATE_BATTLEFIELD_STATUS", "PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE", "PLAYER_JOINED_PVP_MATCH", "PVP_MATCH_STATE_CHANGED",
-        "BATTLEFIELDS_SHOW", "BATTLEFIELDS_CLOSED",
+        "BATTLEFIELDS_SHOW", "BATTLEFIELDS_CLOSED", "BATTLEFIELD_QUEUE_TIMEOUT", "BATTLEFIELD_AUTO_QUEUE_EJECT",
+        "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PVP_MATCH_INACTIVE",
         "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "RECEIVED_ACHIEVEMENT_LIST", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
         "UPDATE_INSTANCE_INFO",
         "ENCOUNTER_START", "ENCOUNTER_END",
@@ -755,11 +780,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         local reload = ...
         if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then
             context.hearthTiming = nil
+            context.battlegroundTiming = nil
             if home and home.origin == "arrival" then home = nil end
         end
         if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
         if not ready then return end
         context.carriedGearLocations = nil
+        app.Timing.observeBattlegroundEntry(context, true)
         local speed = app.Forever.read(GetUnitSpeed, "player")
         playerMoving = app.Evidence.finite(speed) and speed > 0
         refresh()
@@ -781,7 +808,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         else
             attempt = nil
         end
-        context = { hearthTiming = context.hearthTiming, flightAttempt = attempt }
+        local match = context.battlegroundTiming
+        if match and match.invitedAt and not match.inMatch and not match.transferred then
+            match.transferred = true
+        else
+            match = nil
+        end
+        context = { hearthTiming = context.hearthTiming, flightAttempt = attempt, battlegroundTiming = match }
     elseif inWorld and activationEvents[event] and (not view or not canGuide()
         or event == "PLAYER_LEVEL_UP" or event == "UNIT_LEVEL") then
         if startIfEligible() then
@@ -799,6 +832,21 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         watchMovement()
         if state and not playerMoving then schedule() end
     elseif view and state and canGuide() then
+        if event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
+            observeBattlefieldQueue()
+        elseif event == "BATTLEFIELDS_SHOW" then
+            app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))
+        elseif event == "BATTLEFIELDS_CLOSED" then
+            context.battlegroundPanel = nil
+        elseif event == "PLAYER_JOINED_PVP_MATCH" or event == "PVP_MATCH_ACTIVE" or event == "PVP_MATCH_STATE_CHANGED" then
+            app.Timing.observeBattlegroundEntry(context)
+        elseif event == "PVP_MATCH_COMPLETE" then
+            app.Timing.completeBattleground(state, context, app.Forever.plain(...))
+        elseif event == "BATTLEFIELD_QUEUE_TIMEOUT" or event == "BATTLEFIELD_AUTO_QUEUE_EJECT" then
+            if context.battlegroundTiming and not context.battlegroundTiming.inMatch then context.battlegroundTiming = nil end
+        elseif event == "PVP_MATCH_INACTIVE" and context.battlegroundTiming and context.battlegroundTiming.inMatch then
+            context.battlegroundTiming = nil
+        end
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
             context.carriedGearLocations = nil
         end
