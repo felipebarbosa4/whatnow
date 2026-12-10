@@ -100,6 +100,12 @@ and public node IDs survive reload. Matching observations within seven days can
 inform a new flight. The high end of at least two observations can be compared
 with an explicit time cap if the planned destination is near the landing.
 Conditions can change, and the full work or return horizon remains unknown.
+Starting with alpha.107, a matching recorded trip can also supply a bearing
+to its departure before the player opens the flight map. The exact departure
+and landing must both be currently readable and discovered in their own map
+frames. A current menu that explicitly reports the landing as unavailable
+withdraws the remembered connection in the current map. A new departure check
+can qualify a current offer and fare. [Packaged checks and native scope](https://github.com/felipebarbosa4/whatnow/issues/209)
 [Native clocks](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemTimeDocumentation.lua) · [Taxi state](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L2570)
 
 The published candidate connections pair **Stormwind City and Sentinel

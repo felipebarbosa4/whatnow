@@ -201,6 +201,23 @@ local function taxiSnapshot()
     return { map = map, nodes = nodes, origin = not ambiguous and origin or nil, coverage = "open flight map" }
 end
 
+local function rememberFlightCheck(snapshot, context)
+    local map, faction = snapshot.playerMap, E.value(snapshot, "faction")
+    local mode = E.value(snapshot, "gameMode")
+    local check, taxi = context.flightCheck, snapshot.taxi
+    if check and (check.map ~= map or check.faction ~= faction or check.mode ~= mode or check.build ~= snapshot.build) then
+        check = nil
+    end
+    if map and faction and E.integer(mode) and taxi and taxi.origin then
+        local states = {}
+        for _, node in ipairs(taxi.nodes) do
+            states[node.id] = states[node.id] and "ambiguous" or node.state
+        end
+        check = { map = map, faction = faction, mode = mode, build = snapshot.build, origin = taxi.origin, states = states }
+    end
+    context.flightCheck, snapshot.flightCheck = check, check
+end
+
 local function mapFlightNodes(map, faction)
     local types = Enum and Enum.FlightPathFaction
     local side = types and plain(types[faction])
@@ -1283,8 +1300,8 @@ function Forever.capture(revision, prefs, context)
 
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
-    if context.taxi or context.flightTiming or context.hearthTiming or context.hearthHistory or context.finishTiming
-        or context.farm or prefs.sessionSeconds or prefs.goal == "raids" or prefs.goal == "gold" then
+    if context.taxi or context.flightTiming or context.flightHistory or context.hearthTiming or context.hearthHistory
+        or context.finishTiming or context.farm or prefs.sessionSeconds or prefs.goal == "raids" or prefs.goal == "gold" then
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end
     end
@@ -1319,6 +1336,7 @@ function Forever.capture(revision, prefs, context)
     if snapshot.taxiOpen then
         snapshot.taxi, snapshot.taxiSession = taxiSnapshot(), context.taxiSession
     end
+    if context.flightHistory then rememberFlightCheck(snapshot, context) end
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if prefs.content ~= "pve" and not prefs.goal then snapshot.battleground = battlegroundSnapshot(groups) end

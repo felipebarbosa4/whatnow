@@ -434,6 +434,7 @@ refresh = function()
     local started = sample and performanceTime(sample)
     scheduled = false
     revision = revision + 1
+    context.flightHistory = state and type(state.flightSamples) == "table" and #state.flightSamples > 0
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context)

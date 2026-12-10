@@ -5057,14 +5057,18 @@ do
     local savedMapID, savedPrice, savedFaction = GetTaxiMapID, TaxiNodeCost, UnitFactionGroup
     local savedSide, savedState, savedMapType = Enum.FlightPathFaction, Enum.FlightPathState, Enum.UIMapType
     local savedQuests, savedMoney, savedCharacter = quests, cash, WhatNowCharacter
+    local savedTime, savedMode = GetServerTime, C_GameRules.GetActiveGameMode
     local departure, destination, otherZone = 90100, 90101, 90102
+    local playerMap = departure
     local listedMap, canProject, duplicate, fare = nil, true, false, 40
+    local epoch, mode, offerVisible = 1800000000, 123, true
     local position = { GetXY = function() return 0.4, 0.5 end }
     local origin = { nodeID = 901200, name = "Synthetic origin", faction = 2, isUndiscovered = false, position = position }
     local landing = { nodeID = 901201, name = "Synthetic stop", faction = 0, isUndiscovered = false, position = position }
     local current = { nodeID = origin.nodeID, name = origin.name, state = 0 }
     local offer = { nodeID = landing.nodeID, name = landing.name, state = 1, slotIndex = 6,
         position = position, useSpecialIcon = false, isMapLayerTransition = false }
+    local origins, landings = { origin }, { landing }
     Enum.FlightPathFaction, Enum.FlightPathState, Enum.UIMapType =
         { Alliance = 2, Horde = 1, Neutral = 0 }, { Current = 0, Reachable = 1, Unreachable = 2 }, { Zone = 3, Micro = 5 }
     UnitFactionGroup = function() return "Alliance" end
@@ -5072,7 +5076,7 @@ do
     TaxiNodeCost = function(slot) if slot == 6 then return fare end end
     C_Item = { GetItemCount = function() return 0 end }
     C_Map = setmetatable({
-        GetBestMapForUnit = function() return departure end,
+        GetBestMapForUnit = function() return playerMap end,
         GetPlayerMapPosition = function() return position end,
         GetMapWorldSize = function() return 1000, 1000 end,
         GetMapInfoAtPosition = function() if listedMap then return { mapID = listedMap, mapType = 3 } end end,
@@ -5081,10 +5085,10 @@ do
     }, { __index = savedMap })
     C_QuestLog = setmetatable({ GetNextWaypoint = function() return destination, 0.4, 0.5 end }, { __index = savedLog })
     C_TaxiMap = {
-        GetAllTaxiNodes = function() return { current, offer } end,
+        GetAllTaxiNodes = function() return offerVisible and { current, offer } or { current } end,
         GetTaxiNodesForMap = function(map)
-            if map == departure then return { origin } end
-            if map == destination then return duplicate and { landing, landing } or { landing } end
+            if map == departure then return origins end
+            if map == destination then return duplicate and { landing, landing } or landings end
         end,
     }
     quests, cash, WhatNowCharacter = {{ id = 900148, title = "Synthetic non-corridor quest", ready = true }}, 1000, nil
@@ -5121,12 +5125,92 @@ do
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 41)
     event("TAXIMAP_CLOSED")
     assert(hud() == "Check flight" and not WhatNowCharacter.flight.reservation and not next(WhatNowCharacter.progress))
+    print("PASS exact current map node recovery for an ordinary offered flight outside authored routes")
+
+    GetServerTime = function() return epoch end
+    C_GameRules.GetActiveGameMode = function() return mode end
+    origin.position = { GetXY = function() return 0.8, 0.5 end }
+    local nearby = { nodeID = 901202, name = "Synthetic nearby master", faction = 2, isUndiscovered = false,
+        position = { GetXY = function() return 0.48, 0.5 end } }
+    origins[2] = nearby
+    local trip = { origin = origin.nodeID, landing = landing.nodeID, build = app.Pack.builds[1],
+        faction = "Alliance", mode = mode, observedAt = epoch - 90, seconds = 73, fare = 41 }
+    WhatNowCharacter.flightSamples = { trip }
+
+    local function checking(master)
+        local label, name = hud()
+        return label == "Check flight" and name and name:find(master.name, 1, true) ~= nil
+    end
+    event = boot()
+    local ledger = WhatNowCharacter.flight
+    assert(checking(origin) and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A recent directed flight should guide the closed-map departure past an unrelated nearby master")
+    assert(not ledger.reservation and ledger.totalSpent == 0 and not detailsShown())
+
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight" and ledger.reservation and ledger.reservation.fare == 41)
+    offer.state = Enum.FlightPathState.Unreachable
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and not ledger.reservation)
+    event("TAXIMAP_CLOSED")
+    assert(checking(nearby), "The latest unavailable connection should withdraw this recorded departure")
+    offerVisible = false
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Check route" and not ledger.reservation)
+    event("TAXIMAP_CLOSED")
+    assert(checking(origin), "A partial flight map cannot mark an omitted destination unavailable")
+    offerVisible = true
+    event("TAXIMAP_OPENED")
+    event("TAXIMAP_CLOSED")
+    assert(checking(nearby))
+    playerMap = otherZone
+    event("ZONE_CHANGED_NEW_AREA")
+    playerMap = departure
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(checking(origin), "An unavailable offer check should expire when the player leaves its map")
+    offer.state = Enum.FlightPathState.Reachable
+
+    local recent = trip.observedAt
+    trip.observedAt = epoch - 7 * 24 * 60 * 60
+    event("QUEST_POI_UPDATE")
+    assert(checking(nearby))
+    trip.observedAt, mode = recent, 124
+    event("QUEST_POI_UPDATE")
+    assert(checking(nearby))
+    mode, trip.faction = 123, "Horde"
+    event("QUEST_POI_UPDATE")
+    assert(checking(nearby))
+    trip.faction, trip.origin, trip.landing = "Alliance", landing.nodeID, origin.nodeID
+    event("QUEST_POI_UPDATE")
+    assert(checking(nearby))
+    trip.origin, trip.landing, trip.build = origin.nodeID, landing.nodeID, 1
+    event("QUEST_POI_UPDATE")
+    assert(checking(nearby))
+    trip.build, duplicate = app.Pack.builds[1], true
+    event("QUEST_POI_UPDATE")
+    assert(checking(nearby))
+    duplicate, landing.isUndiscovered = false, secret
+    event("QUEST_POI_UPDATE")
+    assert(checking(nearby))
+    landing.isUndiscovered = false
+
+    local farLanding = { nodeID = 901203, name = "Synthetic farther landing", faction = 0, isUndiscovered = false,
+        position = { GetXY = function() return 0.8, 0.5 end } }
+    landings[2] = farLanding
+    WhatNowCharacter.flightSamples[2] = { origin = nearby.nodeID, landing = farLanding.nodeID, build = trip.build,
+        faction = trip.faction, mode = mode, observedAt = epoch - 120, seconds = 52, fare = 10 }
+    event("QUEST_POI_UPDATE")
+    assert(checking(origin), "A closer master does not necessarily provide the shorter confirmed ground approaches")
+    farLanding.position = { GetXY = function() return 0.5, 0.5 end }
+    event("QUEST_POI_UPDATE")
+    assert(checking(nearby) and not ledger.reservation and ledger.totalSpent == 0 and not next(WhatNowCharacter.progress))
+    print("PASS observed flight history guides a current departure before checking the live offer and fare")
 
     C_Map, C_QuestLog, C_TaxiMap, C_Item = savedMap, savedLog, savedTaxi, savedItem
     GetTaxiMapID, TaxiNodeCost, UnitFactionGroup = savedMapID, savedPrice, savedFaction
     Enum.FlightPathFaction, Enum.FlightPathState, Enum.UIMapType = savedSide, savedState, savedMapType
+    GetServerTime, C_GameRules.GetActiveGameMode = savedTime, savedMode
     quests, cash, WhatNowCharacter = savedQuests, savedMoney, savedCharacter
-    print("PASS exact current map node recovery for an ordinary offered flight outside authored routes")
 end
 
 do

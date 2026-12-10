@@ -18,13 +18,15 @@ local function forecastFlights(snapshot, flights, from, to)
     local radius = app.Routes.arrivalRange
     local range = app.Routes.flightMasterRange
     for _, flight in ipairs(flights) do
-        local origin, landing = app.Forever.flightConnection(snapshot, from, to, flight.origin, flight.landing)
-        if origin and landing then
-            local approach = app.Routes.distance(from, origin.point)
-            local arrival = app.Routes.distance(to, landing.point)
-            if near(approach, range) and near(arrival, range) then
-                options[#options + 1] = trip(flight.timing, "taxi", flight.timing.fare,
-                    near(approach, radius) and near(arrival, radius))
+        if flight.timing.fare then
+            local origin, landing = app.Forever.flightConnection(snapshot, from, to, flight.origin, flight.landing)
+            if origin and landing then
+                local approach = app.Routes.distance(from, origin.point)
+                local arrival = app.Routes.distance(to, landing.point)
+                if near(approach, range) and near(arrival, range) then
+                    options[#options + 1] = trip(flight.timing, "taxi", flight.timing.fare,
+                        near(approach, radius) and near(arrival, radius))
+                end
             end
         end
     end
@@ -89,7 +91,7 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
         and near(app.Routes.distance(home.point, step.point), radius) and trip(hearthTimes, "hearth", 0, true)
     if not currentFlight and not firstHearth then return end
 
-    local flights = app.Timing.flightForecasts(state, snapshot)
+    local flights = app.Timing.flightConnections(state, snapshot)
     local onward = { { minimum = 0, maximum = 0, fare = 0, covered = true } }
     if path.second then
         onward = forecastFlights(snapshot, flights, step.point, path.second)
