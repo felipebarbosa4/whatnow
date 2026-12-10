@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.79",
-  "predecessor": "forever-71346.78",
+  "revision": "forever-71346.80",
+  "predecessor": "forever-71346.79",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -203,6 +203,52 @@
       }
     }
   },
+  "pvpMarkQuests": [
+    {
+      "faction": "Alliance",
+      "giver": "Alliance Brigadier General",
+      "quests": [
+        {
+          "id": 8371,
+          "source": "https://www.wowhead.com/forever/quest=8371/concerted-efforts"
+        },
+        {
+          "id": 8385,
+          "source": "https://www.wowhead.com/forever/quest=8385/concerted-efforts"
+        },
+        {
+          "id": 8375,
+          "source": "https://www.wowhead.com/forever/quest=8375/remember-alterac-valley"
+        },
+        {
+          "id": 8383,
+          "source": "https://www.wowhead.com/forever/quest=8383/remember-alterac-valley"
+        }
+      ]
+    },
+    {
+      "faction": "Horde",
+      "giver": "Horde Warbringer",
+      "quests": [
+        {
+          "id": 8367,
+          "source": "https://www.wowhead.com/forever/quest=8367/for-great-honor"
+        },
+        {
+          "id": 8388,
+          "source": "https://db.icy-veins.com/wow-forever/quests/8388"
+        },
+        {
+          "id": 8369,
+          "source": "https://foreverdb.net/en/quest/8369-invaders-of-alterac-valley"
+        },
+        {
+          "id": 8387,
+          "source": "https://www.wowhead.com/forever/quest=8387/invaders-of-alterac-valley"
+        }
+      ]
+    }
+  ],
   "pvpJourney": {
     "line": 6293,
     "lineSource": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",
@@ -835,6 +881,50 @@
       }
     ]
   },
+  "dungeonTiming": {
+    "sources": {
+      "identities": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346",
+      "events": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L35",
+      "instance": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L80",
+      "party": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L1168"
+    },
+    "encounters": [
+      {"id": 3584, "map": 109, "name": "Shade of Eranikus"},
+      {"id": 3069, "map": 229, "name": "General Drakkisath"},
+      {"id": 273, "map": 229, "name": "Gizrul the Slavener"},
+      {"id": 3063, "map": 229, "name": "Warchief Rend Blackhand", "aliases": [{"name": "Gyth", "source": "https://wowbocho.com/forever/dungeon/ubrs/"}]},
+      {"id": 267, "map": 229, "name": "Highlord Omokk"},
+      {"id": 270, "map": 229, "name": "Mother Smolderweb"},
+      {"id": 275, "map": 229, "name": "Overlord Wyrmthalak"},
+      {"id": 3062, "map": 229, "name": "Pyroguard Emberseer"},
+      {"id": 268, "map": 229, "name": "Shadow Hunter Vosh'gajin"},
+      {"id": 3068, "map": 229, "name": "The Beast"},
+      {"id": 269, "map": 229, "name": "War Master Voone"},
+      {"id": 2790, "map": 230, "name": "Emperor Dagran Thaurissan"},
+      {"id": 2801, "map": 289, "name": "Darkmaster Gandling"},
+      {"id": 2802, "map": 289, "name": "Doctor Theolen Krastinov"},
+      {"id": 2804, "map": 289, "name": "Jandice Barov"},
+      {"id": 2805, "map": 289, "name": "Kirtonos", "aliases": [{"name": "Kirtonos the Herald", "source": "https://wowfwiki.com/wiki/Scholomance"}]},
+      {"id": 2810, "map": 289, "name": "Ras Frostwhisperer", "aliases": [{"name": "Ras Frostwhisper", "source": "https://wowfwiki.com/wiki/Scholomance"}]},
+      {"id": 2811, "map": 289, "name": "Rattlegore"},
+      {"id": 477, "map": 329, "name": "Archivist Galford"},
+      {"id": 478, "map": 329, "name": "Balnazzar", "aliases": [{"name": "Grand Crusader Saidan Dathrohan", "source": "https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026"}]},
+      {"id": 484, "map": 329, "name": "Baron Rivendare"},
+      {"id": 479, "map": 329, "name": "Baroness Anastari"},
+      {"id": 475, "map": 329, "name": "Cannon Master Willey"},
+      {"id": 473, "map": 329, "name": "Hearthsinger Forresten"},
+      {"id": 481, "map": 329, "name": "Maleki the Pallid"},
+      {"id": 480, "map": 329, "name": "Nerub'enkan"},
+      {"id": 483, "map": 329, "name": "Ramstein the Gorger"},
+      {"id": 472, "map": 329, "name": "The Unforgiven"},
+      {"id": 474, "map": 329, "name": "Timmy the Cruel"},
+      {"id": 346, "map": 429, "name": "Alzzin the Wildshaper"},
+      {"id": 368, "map": 429, "name": "King Gordok"},
+      {"id": 361, "map": 429, "name": "Prince Tortheldrin"},
+      {"id": 3334, "map": 2974, "name": "Varrox Bleakhoof"},
+      {"id": 3502, "map": 3001, "name": "Nanaya"}
+    ]
+  },
   "dungeonSets": {
     "membershipSource": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
     "thresholdSource": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
@@ -1191,7 +1281,7 @@
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
-    "Field of Honor quest offers, visual native objective progress, matched battleground checks and native hand-in receipts",
+    "Field of Honor quest offers, visual objectives, matched battlegrounds, reviewed giver return and native reward receipts",
     "verified current Gadgetzan taxi offers and nearby confirmed bind returns for an unfinished Field of Honor start",
     "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first six stages",
     "timed Field of Honor queue review for an exact eligible quest battleground using recent complete personal samples",
@@ -1234,6 +1324,7 @@
     "fixed and choice equipment rewards from current supported solo quests",
     "exact remaining collection items in six reviewed accepted quests with current matching journal objectives",
     "worn piece thresholds for the verified build 71346 Dungeon Set 1 and 2 records across the nine classes",
+    "locally measured round trips through a verified dungeon gate for supported boss objectives",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
@@ -1250,6 +1341,84 @@
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
   "sources": [
+    {
+      "url": "https://www.wowhead.com/forever/quest=8371/concerted-efforts",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8371, Alliance giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8385/concerted-efforts",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8385, Alliance giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8375/remember-alterac-valley",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8375, Alliance giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8383/remember-alterac-valley",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8383, Alliance giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8367/for-great-honor",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8367, Horde giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8388",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8388, Horde giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://foreverdb.net/en/quest/8369-invaders-of-alterac-valley",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8369, Horde giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8387/invaders-of-alterac-valley",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8387, Horde giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://foreverdb.net/quest/96913-field-of-honor-week-2",
+      "reviewed": "2026-12-10",
+      "scope": "Observed Forever Week 2 Warsong objective, Wizzik hand-in in Gadgetzan, and Week 3 relationship",
+      "reuse": "Individual quest relationships and objective facts only. No quest text or character information reused."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L35",
+      "reviewed": "2026-12-10",
+      "scope": "Build-pinned synchronous encounter start and end identity, difficulty and success payloads",
+      "reuse": "Native interface or individual encounter facts only. No source code, guides or character data redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L80",
+      "reviewed": "2026-12-10",
+      "scope": "Build-pinned current dungeon difficulty and native game instance identity",
+      "reuse": "Native interface or individual encounter facts only. No source code, guides or character data redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L1168",
+      "reviewed": "2026-12-10",
+      "scope": "Build-pinned UnitGUID read for ephemeral current party comparison, including restricted values",
+      "reuse": "Native interface or individual encounter facts only. No source code, guides or character data redistributed."
+    },
+    {
+      "url": "https://wowfwiki.com/wiki/Scholomance",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Kirtonos the Herald and Ras Frostwhisper references and their native Scholomance encounter spellings",
+      "reuse": "Native interface or individual encounter facts only. No source code, guides or character data redistributed."
+    },
     {
       "url": "https://www.foreverwiki.net/dungeons/scholomance/",
       "reviewed": "2026-12-10",
@@ -2852,8 +3021,8 @@
     },
     {
       "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 General Drakkisath encounter 3069 on Blackrock Spire map 229",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 native encounter identities and maps for reviewed Dungeon Set 1 and In Demand boss visits",
       "reuse": "Encounter identifier and map binding only."
     },
     {

@@ -188,6 +188,7 @@ function Sets.candidate(state, snapshot)
         step.sessionWork, step.flightIntent = "dungeon", step.key
         step.label = "Enter dungeon"
         step.point = route.point
+        step.dungeonVisit = app.DungeonTiming.target(location.map, location.name, location.listing, piece.boss, route.point)
         if route.approach then
             step.destination = route.approach
             if route.id == "scholo" then

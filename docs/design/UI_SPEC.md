@@ -93,6 +93,10 @@ and choose **Follow piece**, or choose **Follow set** for the whole collection.
 PvE Auto can offer the checklist or continue a confirmed current dungeon stop.
 An unmeasured new dungeon run yields during a timed play window. An eligible
 free daily or weekly hand-in nearby can take priority while following a set.
+For a covered boss visit, Details can show recent round trips from the same
+entrance. At the gate, a current confirmed group and three comparable samples
+allow the longest measured visit plus two minutes to enter the time check.
+Current reset and finish commitments still govern the selection.
 
 Use a consistent warm palette with dark brown surfaces and one aged-gold accent
 for addon panels, highlights and progress meters. Keep state readable in labels

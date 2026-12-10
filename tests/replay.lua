@@ -1470,6 +1470,84 @@ do
 end
 
 do
+    local before, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
+    local oldFaction, oldFacing = UnitFactionGroup, GetPlayerFacing
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local map, x, y = 1455, 0.41, 0.272
+    local stage = { id = 96913, title = "Field of Honor: Week 2", ready = false }
+    local unrelated = { id = 99001, title = "A synthetic unrelated quest", ready = false }
+    local count, competingObjective, faction = 0, false, "Alliance"
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = oldMap })
+    C_QuestLog = setmetatable({
+        GetQuestTagInfo = function() return nil end,
+        IsComplete = function() return false end,
+        GetNextWaypoint = function(id) if id == stage.id then return 1460, 0.4, 0.5 end end,
+        GetQuestObjectives = function(id)
+            if id ~= stage.id then return end
+            local rows = {{ text = count .. "/3 Complete 3 Warsong Gulch Battlegrounds",
+                finished = count == 3, numFulfilled = count, numRequired = 3 }}
+            if competingObjective then rows[2] = { text = "Synthetic unfinished objective", finished = false } end
+            return rows
+        end,
+    }, { __index = oldLog })
+    local exchanges = {
+        { faction = "Alliance", id = 8371, title = "Concerted Efforts", nextID = 8375, nextTitle = "Remember Alterac Valley" },
+        { faction = "Horde", id = 8388, title = "For Great Honor", nextID = 8387, nextTitle = "Invaders of Alterac Valley" },
+    }
+    for _, exchange in ipairs(exchanges) do
+        faction, map, x, count, competingObjective = exchange.faction, 1455, 0.41, 0, true
+        local mark = { id = exchange.id, title = exchange.title, ready = false }
+        local nextMark = { id = exchange.nextID, title = exchange.nextTitle, ready = false }
+        WhatNowCharacter, quests, stage.ready = nil, { stage, mark, nextMark, unrelated }, false
+        local event = boot()
+        SlashCmdList.WHATNOW("content pvp")
+        local key = assert(WhatNowCharacter.accepted[stage.id].key)
+        WhatNowCharacter.current = WhatNowCharacter.accepted[mark.id].key
+        count, competingObjective = 3, false
+        event("QUEST_LOG_UPDATE")
+        local label, destination = hud()
+        local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+        assert(label == "Return to Wizzik" and destination == "Wizzik Dustfizz" and not arrow:IsShown(),
+            "A finished Warsong stage must displace the sticky mark exchange and name the destination before quest readiness")
+        assert(not detailsShown() and not WhatNowCharacter.progress[key], "3/3 establishes neither readiness nor reward receipt")
+        SlashCmdList.WHATNOW("details")
+        local card = namedFrame("WhatNowPvPObjective")
+        assert(card:IsShown() and card.progress:GetText() == "3/3")
+        SlashCmdList.WHATNOW("details")
+
+        map = 1446
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Return to Wizzik" and arrow:IsShown(), "Use the Gadgetzan bearing when the player reaches Tanaris")
+        x, competingObjective = 0.519, true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() ~= "Check turn-in", "An unfinished second objective cannot establish stage completion")
+        competingObjective = false
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check turn-in" and not arrow:IsShown() and not WhatNowCharacter.progress[key])
+        stage.ready = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+        quests = { mark, nextMark, unrelated }
+        event("QUEST_TURNED_IN", stage.id)
+        assert(WhatNowCharacter.progress[key].client and hud() ~= "Check quest log", "The reward must retire the exact stage")
+        SlashCmdList.WHATNOW("content pve")
+        SlashCmdList.WHATNOW("goal quests")
+        assert(hud() ~= "Review PvP marks", "These mark exchanges are PvP for either faction, even without a quest tag")
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() == "Review PvP marks" and not arrow:IsShown(), "An explicit quest goal can review the mark exchange safely")
+    end
+    WhatNowCharacter, quests, C_QuestLog, C_Map = before, oldQuests, oldLog, oldMap
+    UnitFactionGroup, GetPlayerFacing = oldFaction, oldFacing
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS finished Warsong stage, verified Wizzik return, separate reward and faction mark exchange review")
+end
+
+do
     local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local names = { "UnitFactionGroup", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map",
@@ -1620,6 +1698,161 @@ do
     WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     print("PASS focused set loot, scope and access, exact receipts, timed weekly priority, map guidance and rollback")
+end
+
+do
+    local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local globals = { "UnitGUID", "GetInventorySlotInfo", "ItemLocation", "C_Item", "C_Map", "GetNumGroupMembers",
+        "IsInRaid", "IsInInstance", "GetInstanceInfo", "GetDungeonDifficultyID", "GetInstanceLockTimeRemaining",
+        "GetTime", "GetServerTime", "UnitFactionGroup" }
+    local originals = {}
+    for _, name in ipairs(globals) do originals[name] = _G[name] end
+    local clock, origin, x, instanceMap, difficulty = 100, 1800000000, 0.697, nil, 1
+    local changedMember, hiddenRoster, alreadyDefeated
+    local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7,
+        FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
+    class, quests, WhatNowCharacter = "HUNTER", {}, nil
+    UnitFactionGroup = function() return "Alliance" end
+    GetInventorySlotInfo = function(slot) return slots[slot] end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return slot end }
+    C_Item = { DoesItemExist = function() return false end, GetItemCount = function(id) return id == 13704 and 1 or 0 end }
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 1422 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.732 end } end,
+    }, { __index = originals.C_Map })
+    GetNumGroupMembers = function() return 5 end
+    IsInRaid = function() return false end
+    IsInInstance = function() return instanceMap ~= nil, instanceMap and "party" or "none" end
+    GetInstanceInfo = function() return "Synthetic dungeon", "party", difficulty, nil, 5, nil, nil, instanceMap, 5, 2 end
+    GetDungeonDifficultyID = function() return 1 end
+    GetInstanceLockTimeRemaining = function() return 0, false, 14, alreadyDefeated and 1 or 0 end
+    GetTime, GetServerTime = function() return clock end, function() return origin + clock end
+    UnitGUID = function(unit)
+        if unit == "party1" and hiddenRoster then return secret end
+        if unit == "party1" and changedMember then return "Player-synthetic-replacement" end
+        return "Player-synthetic-" .. unit
+    end
+
+    local event = boot()
+    SlashCmdList.WHATNOW("sets")
+    SlashCmdList.WHATNOW("followset 16677")
+    assert(hud() == "Prepare dungeon group")
+    local function sampleCount() return #(WhatNowCharacter.dungeonSamples or {}) end
+    local function encounter(kind, id)
+        event(kind, id, "Synthetic boss", difficulty, 5, kind == "ENCOUNTER_END" and 1 or nil)
+    end
+    local function visit(seconds, interruption)
+        if interruption == "origin" then x = 0.3 end
+        SlashCmdList.WHATNOW("group ready")
+        local samples = sampleCount()
+        local startAt = clock
+        event("PLAYER_LEAVING_WORLD")
+        clock, instanceMap = startAt + 5, interruption == "instance" and 329 or 289
+        difficulty = interruption == "difficulty" and 2 or 1
+        alreadyDefeated = interruption == "backfill"
+        event("PLAYER_ENTERING_WORLD", false, false)
+        changedMember = interruption == "party"
+        event("GROUP_ROSTER_UPDATE")
+        clock = startAt + 500
+        if interruption ~= "partial" then encounter("ENCOUNTER_START", 2801) end
+        clock = startAt + 700
+        local boss = interruption == "boss" and 2804 or 2801
+        encounter("ENCOUNTER_END", boss)
+        encounter("ENCOUNTER_END", boss)
+        assert(sampleCount() == samples and not WhatNowCharacter.progress["set:16677:found"],
+            "A boss event establishes neither a round trip nor ownership")
+        clock = startAt + seconds - 5
+        event("PLAYER_LEAVING_WORLD")
+        clock, instanceMap, difficulty = startAt + seconds, nil, 1
+        x = interruption == "exit" and 0.3 or 0.697
+        event("PLAYER_ENTERING_WORLD", false, false)
+        assert(sampleCount() == samples + (interruption and 0 or 1),
+            "Only a complete scoped visit is counted: " .. (interruption or "complete visit"))
+        changedMember, x = false, 0.697
+        event("GROUP_ROSTER_UPDATE")
+    end
+
+    visit(1000, "boss")
+    visit(1000, "origin")
+    visit(1000, "instance")
+    visit(1000, "difficulty")
+    visit(1000, "backfill")
+    visit(1000, "party")
+    visit(1000, "partial")
+    visit(1000, "exit")
+    visit(1020)
+    visit(1140)
+    visit(1200)
+    local history = WhatNowCharacter.dungeonSamples
+    assert(#history == 3 and history[1].seconds == 1020 and history[3].seconds == 1200)
+    for _, sample in ipairs(history) do
+        assert(sample.encounter == 2801 and sample.wing == "Scholomance" and sample.size == 5
+            and not sample.roster and not sample.target, "Save timing and applicability without party identities")
+    end
+    print("PASS same-gate dungeon timing requires exact entry, encounter start and defeat, unchanged party and observed return")
+
+    SlashCmdList.WHATNOW("group ready")
+    SlashCmdList.WHATNOW("session 20")
+    assert(hud() == "Check dungeon time", "The longest visit plus the margin exceeds 20 minutes")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Enter dungeon", "Three scoped visits permit considering a full 30-minute window")
+    SlashCmdList.WHATNOW("details")
+    assert(assert(namedFrame("WhatNowDetailsSummary")).text:find("17 min to 20 min from this gate and back", 1, true))
+    SlashCmdList.WHATNOW("details")
+    clock = clock + 480
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check dungeon time", "Withdraw a choice at the exact remaining-time boundary")
+    SlashCmdList.WHATNOW("session 30")
+    hiddenRoster = true
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() ~= "Enter dungeon", "An unreadable current party cannot authorize a new run")
+    hiddenRoster = false
+    event("GROUP_ROSTER_UPDATE")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Enter dungeon")
+
+    local weeklyState = app.State.open()
+    weeklyState.prefs.goal, weeklyState.dungeonSamples = "dungeons", history
+    app.State.setSessionTime(weeklyState, 1800, GetServerTime())
+    local definition = app.Quests.weeklyDungeon[96087]
+    local week = GetServerTime() + 3600
+    local occurrence = app.State.accept(weeklyState, definition.id, week)
+    local gate = app.Forever.mapPoint(1422, 0.697, 0.732)
+    local facts = app.Forever.capture(19, weeklyState.prefs, {})
+    facts.groupQuest, facts.groupOccurrence = definition.id, occurrence.key
+    facts.quests = {{
+        id = definition.id, title = "In Demand - Plague Records", failed = false, task = false,
+        ready = false, complete = false, weeklyWindow = week,
+        weeklyTarget = definition.targets[1], weeklyKeyCount = 1, weeklyApproach = { gate = gate, name = "Scholomance door" },
+        weeklyObjectives = { [272023] = false, [272024] = false, [272025] = false },
+        weeklyDeadline = { boundary = week, kind = "weekly", resetIn = 1600 },
+    }}
+    local candidates = app.Quests.candidates(weeklyState, facts)
+    local weekly = assert(candidates[1])
+    assert(weekly.quest == definition.id and weekly.dungeonVisit and weekly.dungeonVisit.encounter == 2801)
+    app.DungeonTiming.describe(weeklyState, facts, weekly)
+    assert(weekly.dungeonBudget == 1320 and app.Planner.plan(weeklyState, facts, { weekly }).current == weekly)
+    assert(weekly.point == gate, "The ready weekly keeps a watched gate after arrival")
+    weekly.resetIn = 1320
+    local waiting = app.Planner.plan(weeklyState, facts, { weekly })
+    assert(not waiting.current and waiting.status.reason:find("current reset", 1, true))
+    weekly.resetIn = nil
+    assert(not app.Planner.plan(weeklyState, facts, { weekly }).current, "An unknown reset cannot establish timed weekly fit")
+    weekly.resetIn = 1600
+    weeklyState.finish = { kind = "bind", key = "finish:1" }
+    assert(not app.Planner.plan(weeklyState, facts, { weekly }).current, "A requested finish retains its own time")
+
+    if arg[2] then
+        boot(arg[2])
+        assert(#WhatNowCharacter.dungeonSamples == 3 and WhatNowCharacter.prefs.setItem == 16677)
+        boot()
+        assert(#WhatNowCharacter.dungeonSamples == 3 and not WhatNowCharacter.progress["set:16677:found"])
+    end
+    for _, name in ipairs(globals) do _G[name] = originals[name] end
+    WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS timed set and weekly dungeon choices use the shared gate, observed history, reset and return constraints")
 end
 
 do
@@ -15161,7 +15394,7 @@ do
     assert(hud() == "Check PvP objective", "An unreadable objective cannot authorize a queue")
     complete, journey.ready, objective, fulfilled = true, false, "3/3 " .. warsongObjective, 3
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Return to Wizzik" and not WhatNowCharacter.progress[key])
     journey.ready, x = true, 0.50
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Go to destination" and namedFrame("WhatNowDirectionArrow"):IsShown())
@@ -15262,6 +15495,10 @@ do
     complete, duels.ready, x = true, true, 0.40
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Return to Wizzik" and select(2, hud()) == "Wizzik Dustfizz" and arrow:IsShown())
+    inside, map, zone = true, 1460, "Warsong Gulch"
+    event("PLAYER_JOINED_PVP_MATCH")
+    assert(hud() == "Battleground active" and not arrow:IsShown(), "Current match guidance precedes a ready hand-in")
+    inside, map, zone = false, 1446, "Tanaris"
     queue = "confirm"
     event("UPDATE_BATTLEFIELD_STATUS", 1)
     assert(hud() == "Review match invite" and not arrow:IsShown())

@@ -15,10 +15,19 @@ for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
 end
 pvpJourney[app.Pack.pvpJourney.duelQuest].duels = true
 Quests.pvpJourney = pvpJourney
+local pvpMarkQuests = {}
+for _, group in ipairs(app.Pack.pvpMarkQuests) do
+    for _, entry in ipairs(group.quests) do pvpMarkQuests[entry.id] = group end
+end
+Quests.pvpMarkQuests = pvpMarkQuests
 local journeyGiver = app.Pack.pvpJourney.giver
 local journeyGiverQuests = {}
 for _, id in ipairs(journeyGiver.quests) do journeyGiverQuests[id] = true end
-Quests.journeyGiverQuests = journeyGiverQuests
+
+function Quests.journeyReturn(quest)
+    return journeyGiverQuests[quest.id] and (quest.ready == true or quest.complete == true
+        or (quest.pvpObjective and quest.pvpObjective.complete == true))
+end
 
 local journeyBenefit = "Field of Honor can award Honor and Rank Points. Check the current rewards in the game."
 for _, chain in ipairs(app.Pack.questChains) do
@@ -258,6 +267,8 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
         local route = quest.weeklyApproach
         if route then
             location.point, location.reviewed = route.point, true
+            location.dungeonVisit = app.DungeonTiming.target(remaining.map, remaining.dungeon, remaining.dungeonID,
+                remaining.boss, route.gate)
             if route.name then
                 location.name, location.travelLabel = route.name, "Reach main gate"
                 local stop = route.point and "Meet at the public main gate. " or "You reached the public main gate. "
@@ -323,6 +334,7 @@ local function candidate(quest, occurrence, snapshot, state)
     if heldReward and heldReward > 0 then return end
     local weeklyQuest = weeklyDungeon[quest.id]
     local journey = pvpJourney[quest.id]
+    local journeyReturn = Quests.journeyReturn(quest)
     local dungeon = weeklyQuest or quest.dungeonTag or authored.group == "dungeon" or authored.group == "escort"
     local group = dungeon or authored.group == "group"
     local ready = quest.ready == true
@@ -330,8 +342,17 @@ local function candidate(quest, occurrence, snapshot, state)
     local groupReady = snapshot.groupQuest == quest.id
         and (not occurrence.calendar or snapshot.groupOccurrence == occurrence.key)
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
+    if journey then
+        label, detail = "Check PvP objective", "The game has yet to confirm the next step for this PvP quest."
+    end
     local location = quest.location
-    if journey and ready and location and journey.map and location.waypointMap == journey.map then location = nil end
+    if journeyReturn then
+        if not (ready and location and location.point and location.waypointMap ~= journey.map) then location = nil end
+        if not location then
+            local point = snapshot.pvpJourneyGiver and snapshot.pvpJourneyGiver.point
+            location = { name = journeyGiver.name, point = point, reviewed = point ~= nil, travelLabel = "Return to Wizzik" }
+        end
+    end
     local collectionItem
     if not entry and not weeklyQuest and not journey then
         local reviewed, item = app.Forever.collectionRoute(snapshot, quest)
@@ -359,13 +380,15 @@ local function candidate(quest, occurrence, snapshot, state)
                 reviewed = point ~= nil
             end
             location = { name = authored.handIn, point = point, reviewed = reviewed, travelLabel = "Reach trade camp" }
-        elseif journeyGiverQuests[quest.id] and snapshot.pvpJourneyGiver
-            and (not location or (not location.point and location.waypointMap == journeyGiver.map)) then
-            location = { name = journeyGiver.name, point = snapshot.pvpJourneyGiver.point,
-                reviewed = true, travelLabel = "Return to Wizzik" }
+        elseif journeyReturn then
+            detail = "The game reports your Field of Honor quest is ready to turn in."
         else
             location = locationNamed(location, authored.handIn)
         end
+    elseif journeyReturn then
+        phase, label, priority = "completeObjectives", "Check turn-in", 5
+        detail = "Your Field of Honor objective is complete. Check the turn-in with " .. journeyGiver.name
+            .. " in " .. journeyGiver.site .. "."
     elseif quest.complete == true then
         phase, label, priority = "completeObjectives", "Check turn-in", 3
         detail = "Objectives are complete. The game has yet to confirm readiness to turn in."
@@ -434,7 +457,9 @@ local function candidate(quest, occurrence, snapshot, state)
                 detail = detail .. " " .. charge
             end
         end
-        if costCheck then
+        if costCheck and journeyReturn then
+            phase, label, detail = "verify", "Check turn-in", detail .. " " .. costCheck
+        elseif costCheck then
             phase, label, detail, priority, location = "verify", "Check quest cost", costCheck, 0, nil
         end
     end
@@ -460,7 +485,7 @@ local function candidate(quest, occurrence, snapshot, state)
         detail = detail .. " Your planned role is " .. snapshot.groupRole .. "."
     end
     local weeklyCheck = weeklyQuest and phase == "verify" and not costCheck
-    local fallback = weeklyCheck or costCheck ~= nil
+    local fallback = weeklyCheck or costCheck ~= nil or (journeyReturn and not ready)
     local questAction = phase == "objectives" or phase == "turnIn"
     local ordinaryCheck = solo and quest.ordinaryFrequency and not entry and not costCheck
         and (not ready or quest.requiredMoney == 0)
@@ -490,11 +515,13 @@ local function candidate(quest, occurrence, snapshot, state)
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
         pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
+        journeyReturn = journeyReturn and not conflict,
         battleground = queueReview and journey.id or nil,
         battlegroundMap = followingMatch and not conflict and journey.map or nil,
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         dungeonQuest = weeklyQuest ~= nil or quest.dungeonTag or authored.group == "dungeon",
+        dungeonVisit = location and location.dungeonVisit,
         inDungeon = location and location.inDungeon,
         sessionWork = queueReview and "match" or group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
             and (dungeon and "dungeon" or "group") or nil,
@@ -1299,7 +1326,19 @@ function Quests.candidates(state, snapshot, home)
         local occurrence = observed and app.QuestCalendar.observe(state, quest.id, observed)
             or app.State.syncQuest(state, quest.id, quest.weeklyWindow)
         local step
-        if not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
+        local marks = pvpMarkQuests[quest.id]
+        if marks then
+            if (state.prefs.goal == "quests" or state.pinned == occurrence.key) and quest.failed == false
+                and quest.task == false and not occurrence.removed and not occurrence.rewarded
+                and marks.faction == E.value(snapshot, "faction") then
+                step = {
+                    key = occurrence.key, quest = quest.id, goal = "pvp", content = "pvp", title = quest.title,
+                    label = "Review PvP marks", destination = marks.giver, phase = "verify", priority = 0, fallback = true,
+                    reason = "This exchange uses battleground marks. Review its current requirements and the gear you want before handing in marks.",
+                    evidence = "Reviewed Forever battleground quest",
+                }
+            end
+        elseif not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
             and not app.QuestCalendar.matches(occurrence, observed) then
             step = {
                 key = "quest-reset:" .. quest.id, goal = "quests", title = quest.title,

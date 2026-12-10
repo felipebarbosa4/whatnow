@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: WhatNow
 ## Notes: A small endgame guide for your next useful step in WoW: Forever.
-## Version: 0.1.0-alpha.142
+## Version: 0.1.0-alpha.143
 ## SavedVariablesPerCharacter: WhatNowCharacter
 ## X-WhatNow-Asset: Media/Waypoint.tga
 ## X-WhatNow-Asset: Media/Destination.tga
@@ -13,6 +13,7 @@ State/QuestCalendar.lua
 Core/Planner.lua
 Travel/Budget.lua
 Travel/Timing.lua
+Travel/DungeonTiming.lua
 Travel/Finish.lua
 Travel/Itinerary.lua
 Travel/Routes.lua

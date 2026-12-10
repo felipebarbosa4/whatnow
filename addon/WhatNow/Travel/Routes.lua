@@ -557,7 +557,12 @@ function Routes.guidance(state, plan, snapshot, home)
         reserveTaxi(budget, taxi)
     else
         local timedHandIn = handInLimit ~= nil or secondLimit ~= nil
+        local returnReason = step.journeyReturn and step.travelLabel == "Return to Wizzik" and step.reason
         local checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
+        if returnReason and step.label == "Check route" then
+            step.label = step.travelLabel
+            step.reason = returnReason .. "\n\n" .. step.reason
+        end
         unconfirmed = timedHandIn or not checkAvailable
     end
     if flightEstimate or hearthEstimate then

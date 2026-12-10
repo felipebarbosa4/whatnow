@@ -114,6 +114,30 @@ def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
         raise ValueError("Base dungeon sets and their pieces need distinct identities.")
 
 
+def validate_dungeon_timing(timing, sets, weekly, urls):
+    sources, encounters = timing["sources"], timing["encounters"]
+    if (set(sources) != {"identities", "events", "instance", "party"} or not set(sources.values()) <= urls
+            or not valid_item_ids([entry["id"] for entry in encounters])):
+        raise ValueError("Dungeon visit timing needs distinct native encounters and reviewed interfaces.")
+    targets = {(target["map"], target["boss"]) for quest in weekly["quests"] for target in quest["targets"]}
+    targets.update((sets["locations"][stop]["map"], piece["boss"])
+                   for profile in sets["classes"].values() for piece in profile["pieces"] if "boss" in piece
+                   for stop in piece["locations"])
+    names = set()
+    for encounter in encounters:
+        game_map = encounter["map"]
+        declared = [(game_map, encounter["name"])]
+        for alias in encounter.get("aliases", []):
+            if alias["source"] not in urls:
+                raise ValueError("A dungeon encounter alias needs reviewed identity evidence.")
+            declared.append((game_map, alias["name"]))
+        if (not valid_item_ids([game_map]) or not targets.intersection(declared)
+                or any(not label.strip() for _, label in declared)
+                or len(set(declared)) != len(declared) or names.intersection(declared)):
+            raise ValueError("Dungeon visit timing needs a unique mapping to a sourced boss objective.")
+        names.update(declared)
+
+
 def valid_pvp_mark_reward(reward, urls, battleground_ids):
     mark = reward["mark"]
     return (valid_item_ids([reward["requiredRank"], reward["honorTarget"], mark["item"], mark["count"]])
@@ -196,6 +220,13 @@ def compile_pack(interface):
             or not valid_item_ids(giver["quests"]) or not set(giver["quests"]).issubset(journey["quests"])
             or journey["duelSource"] not in urls or journey["duelQuest"] not in giver["quests"]):
         raise ValueError("Reviewed PvP quest giver guidance needs a sourced destination and exact quest associations.")
+    mark_groups = pack["pvpMarkQuests"]
+    mark_quests = [quest["id"] for group in mark_groups for quest in group["quests"]]
+    if (len(mark_groups) != len(factions) or {group["faction"] for group in mark_groups} != set(factions)
+            or not valid_item_ids(mark_quests + journey["quests"])
+            or any(not group["quests"] or not group["giver"].strip()
+                   or any(quest["source"] not in urls for quest in group["quests"]) for group in mark_groups)):
+        raise ValueError("PvP mark exchanges need distinct sourced quest identities for both factions.")
     battlegrounds = journey["battlegrounds"]
     if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
         raise ValueError("Each journey battleground needs distinct queue and UI map identities.")
@@ -336,6 +367,7 @@ def compile_pack(interface):
             raise ValueError("Each dungeon set comparison needs a distinct ID and ordered piece thresholds.")
         set_ids.add(profile["id"])
     validate_dungeon_set_acquisition(dungeon_sets["acquisition"], pack["classes"], set_ids, pack["weeklyDungeons"], urls)
+    validate_dungeon_timing(pack["dungeonTiming"], dungeon_sets["acquisition"], pack["weeklyDungeons"], urls)
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]
     if (raid_release["source"] not in urls or type(raid_release["opensAt"]) is not int

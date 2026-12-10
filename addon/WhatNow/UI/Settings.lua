@@ -75,7 +75,7 @@ end
 
 local function availableForGroup(_, plan, snapshot, option)
     if option == "solo" then return true end
-    local step = plan.current
+    local step = plan.current or plan.deferredDungeon
     if not step or (E.value(snapshot, "groupSize") or 0) <= 1 then return false end
     if step.setDungeon then return app.DungeonSets.canConfirm(snapshot, step, option) end
     if option == "access" and step.groupAccessKey then return true end
