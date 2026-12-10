@@ -509,10 +509,12 @@ refresh = function()
         if marketReview then candidates[#candidates + 1] = marketReview end
         app.Gear.candidates(state, snapshot, candidates)
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
-        local battleground = app.Planner.battleground(snapshot, state.prefs.content)
+        local insignia = app.PvPInsignia.observe(state, snapshot, context)
+        local preferred, checkRankQueue = app.PvPInsignia.preferredQueue(snapshot, insignia)
+        local battleground = app.Planner.battleground(snapshot, state.prefs.content, preferred, checkRankQueue)
         if battleground then candidates[#candidates + 1] = battleground end
         app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
-        app.PvPInsignia.candidates(state, snapshot, context, candidates)
+        app.PvPInsignia.candidates(state, snapshot, insignia, candidates)
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end

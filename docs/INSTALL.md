@@ -61,8 +61,11 @@ game's queue and match timing before committing to a new match.
 
 PvP Auto can guide you toward your faction's Greater Insignia. Hover the
 item icon for its tooltip or open Details to see the control-break benefit,
-your PvP rank and your available Honor. At Rank 2 with enough Honor,
-guidance can point to your faction's vendor. At the counter, Details shows
+your PvP rank and your available Honor. The guide favors an eligible
+battleground that can advance the rank requirement. While Honor is short,
+it uses a current bonus Honor flag to choose between comparable options.
+Details explains the reward and any reached weekly rank cap. At Rank 2 with
+enough Honor, guidance can point to your faction's vendor. At the counter, Details shows
 the current coin and Honor price when it can read the offer. The purchase
 cue uses your equipment cap, protected coin and free bag space. You choose
 whether to buy the item.

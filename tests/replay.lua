@@ -11939,13 +11939,15 @@ do
     local rank, earned, cap, honor, count, equipped = 0, 25, 1, 200, 0, false
     local queue, inside, npc, visible, writes = "none", false, 12781, false, 0
     local slots, terms, currency, usesLink = 1, 1, 1792, false
+    local offers = {}
     local token = { price = 15000, stackCount = 1, numAvailable = -1, hasExtendedCost = true,
         isPurchasable = true, isUsable = true }
     C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
         GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
         GetMapWorldSize = function() return 1000, 1000 end }, { __index = old.C_Map })
     C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
-    C_PvP = { IsBattleground = function() return inside end, IsMatchActive = function() return inside end }
+    C_PvP = { IsBattleground = function() return inside end, IsMatchActive = function() return inside end,
+        GetBattlegroundInfo = function(index) return offers[index] end }
     C_MajorFactions = {
         GetMajorFactionProgressionInfo = function(id)
             assert(id == 2800)
@@ -11973,7 +11975,7 @@ do
     UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
     GetPlayerFacing, GetNumGroupMembers = function() return 0 end, function() return 0 end
     GetServerTime = function() return 1800020000 end
-    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 0 end
+    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return #offers end
     GetBattlefieldStatus = function() return queue, "Warsong Gulch" end
     MerchantFrame = { IsVisible = function() return visible end }
     C_MerchantFrame = { GetItemInfo = function() return token end }
@@ -12007,6 +12009,61 @@ do
     SlashCmdList.WHATNOW("goal unlocks")
     assert(hud() == "No suitable task" and not icon.target)
     SlashCmdList.WHATNOW("goal auto")
+
+    local valley = { battlegroundID = 1, name = "Alterac Valley", canEnter = true, isHoliday = true,
+        isRandom = false, isTrainingGround = false }
+    local gulch = { battlegroundID = 2, name = "Warsong Gulch", canEnter = true, isHoliday = false,
+        isRandom = false, isTrainingGround = false }
+    local basin = { battlegroundID = 3, name = "Arathi Basin", canEnter = false, isHoliday = true,
+        isRandom = false, isTrainingGround = false }
+    offers = { valley, gulch, basin }
+    update("BATTLEFIELDS_SHOW")
+    assert(select(2, hud()) == "Aethalas" and arrow:IsShown(),
+        "An eligible Warsong Gulch queue advances missing Rank even when Alterac Valley is listed first with bonus Honor")
+    basin.canEnter = true
+    update("PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE")
+    assert(select(2, hud()) == "Keras Wolfheart", "A confirmed bonus Honor flag breaks the tie between rank-earning options")
+    basin.isHoliday = secret
+    update("PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE")
+    assert(select(2, hud()) == "Aethalas", "Restricted holiday status cannot prove a bonus")
+    basin.isHoliday = true
+    offers[4] = { battlegroundID = 3, name = "Arathi Basin", canEnter = false, isHoliday = false,
+        isRandom = false, isTrainingGround = false }
+    update("PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE")
+    assert(select(2, hud()) == "Aethalas", "Conflicting rows for the same battleground cannot prove a preference")
+    offers[4], x, y = nil, 0.58, 0.368
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Review battleground" and select(2, hud()) == "Arathi Basin" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("bonus Honor for Arathi Basin") and detailContains("Rank Points toward the Insignia"))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check match time", "An active bonus does not establish queue or match length")
+    SlashCmdList.WHATNOW("session auto")
+    queue = "confirm"
+    update("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and not arrow:IsShown())
+
+    queue, rank, x, y = "none", 1, 0.83, 0.36
+    offers = { gulch, valley }
+    update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    assert(select(2, hud()) == "Brogun Stoneshield" and icon.target.item == 274445,
+        "At the weekly rank cap, a verified Honor bonus can advance the remaining Honor requirement")
+    honor = 5250
+    update("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(select(2, hud()) == "Aethalas" and not icon.target, "A reached cap and sufficient Honor retire the match benefit")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("This week's rank cap is 1"))
+    SlashCmdList.WHATNOW("details")
+
+    offers, cap = { valley }, 3
+    update("UPDATE_FACTION")
+    assert(select(2, hud()) == "Aethalas" and icon.target.item == 274445,
+        "A reviewed local rank queue check is useful when the only confirmed queue would not help the remaining rank requirement")
+    SlashCmdList.WHATNOW("content both")
+    assert(select(2, hud()) == "Brogun Stoneshield" and not icon.target)
+    SlashCmdList.WHATNOW("content pvp")
+    offers, rank, cap = {}, 0, 1
 
     map, inside, honor = 1459, true, 5250
     update("PVP_MATCH_STATE_CHANGED")

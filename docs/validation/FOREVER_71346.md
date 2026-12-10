@@ -943,6 +943,15 @@ Valley match rewards can advance the Honor requirement. Match duration,
 queue continuity and explicit goals keep their existing priority checks.
 [Native Rank pane](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.lua#L133) · [Build-pinned currencies](https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346) · [Battleground rewards](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
 
+Alpha.116 checks the currently eligible specific battlegrounds in PvP
+Auto. While Rank Points can advance the Insignia, an eligible battleground
+that awards them comes first. Among comparable options, a readable `isHoliday`
+flag can favor the bonus Honor while Honor is short. The comparison keeps
+current rank cap, active queue and accepted quest objectives separate.
+Unavailable, restricted or conflicting eligibility cannot establish a
+preference. A reviewed local Battlemaster can still support a queue check.
+[Build-pinned battleground row](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L1688) · [Blizzard's holiday Honor bonus](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Issue #227](https://github.com/felipebarbosa4/whatnow/issues/227)
+
 Rank 2 and 5250 Honor can qualify a visit to Master Sergeant Biggins in
 Stormwind or Brave Stonehide in Orgrimmar. The local bearing uses reviewed
 vendor sightings and readable map geometry. A purchase cue requires the
@@ -1131,7 +1140,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-Q05–Q07, WN-S01 and WN-S03 | An untagged Field of Honor stage stays in PvP. The replay covers a marked giver, open offer, fresh acceptance, exact available queue, wrong or inactive match, finite time, a native hand-in bearing and separate quest receipt. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q03, WN-T01–T03 and WN-S03 | Capital Battlemaster cues need compatible faction, scope and position. Replays exercise arrival, native queue refresh, player-controlled invite and the exact active match map with outdoor position suppressed. |
-| Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific icon and vendor guidance, separate rank and Honor progress, a live merchant quote, protected funds, stock and bag gates, and current possession retirement. |
+| Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific guidance, separate rank and Honor progress, and a current merchant quote. A new queue uses current rank cap, confirmed eligibility and bonus Honor. Stock, protected funds, bag space and possession use separate gates. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |
