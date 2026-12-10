@@ -8,7 +8,7 @@ Open `index.html` in a modern browser, keeping `waypoint.png` and the `vendor/` 
 
 The example starts after the character's welcome with an illustrative level-60 quest check. Click the cue to open Details and Next. The demo banner and combat switch identify the browser simulation.
 
-Choose **Simulate waypoint** from the open cue to preview the floating arrow. The PNG is a browser copy of WhatNow's game texture. The heading is illustrative and uses no live route or character data.
+Choose **Simulate waypoint** from the open cue to preview the floating arrow and its distance readout. The PNG is a browser copy of WhatNow's game texture. The heading and distance are illustrative.
 
 ## Explore the controls
 

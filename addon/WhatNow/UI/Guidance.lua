@@ -262,6 +262,7 @@ function Guidance.create(dispatch, prefs)
     local arrow = CreateFrame("Frame", "WhatNowDirectionArrow", UIParent)
     arrow:SetSize(64, 64)
     arrow:SetClampedToScreen(true)
+    arrow:SetClampRectInsets(0, 0, 0, -16)
     arrow:SetMovable(true)
     arrow:EnableMouse(true)
     arrow:RegisterForDrag("LeftButton")
@@ -269,6 +270,8 @@ function Guidance.create(dispatch, prefs)
     local pointer = arrow:CreateTexture(nil, "ARTWORK")
     pointer:SetAllPoints()
     local pointerLoaded = pointer:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Waypoint.tga")
+    local distanceText = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    distanceText:SetPoint("TOP", arrow, "BOTTOM", 0, 2)
     local updatePins = app.MapPins.create()
     local arrowPlaced, draggingArrow, placedX, placedY
     local function placeArrow(x, y)
@@ -438,6 +441,7 @@ function Guidance.create(dispatch, prefs)
     end
 
     function view.updateDirection(step, position)
+        local distance = step and app.Evidence.finite(step.bearing) and app.Routes.distance(position, step.approachPoint)
         if pointerLoaded and step and step.destination and app.Evidence.finite(step.bearing) then
             directedStep = step
             orientArrow()
@@ -447,7 +451,8 @@ function Guidance.create(dispatch, prefs)
             directedStep = nil
             showDestination(step)
         end
-        updatePins(step, position)
+        distanceText:SetText(directedStep and app.Evidence.finite(distance) and string.format("%.0f yd", distance) or "")
+        updatePins(step, distance)
     end
 
     function view.render(plan, state, snapshot)

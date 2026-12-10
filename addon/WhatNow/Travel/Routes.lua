@@ -42,7 +42,10 @@ end
 
 function Routes.localGuidance(step, position, point)
     if not guideApproach(step, position, point or step.point, step.localRange) then return false end
-    if step.direction then step.label = step.travelLabel or "Go to destination" end
+    if step.direction then
+        step.approachAction = step.label
+        step.label = step.travelLabel or "Go to destination"
+    end
     return true
 end
 
@@ -385,6 +388,7 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
+    step.approachAction = nil
     local protected = plan.reservations.cash or 0
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)

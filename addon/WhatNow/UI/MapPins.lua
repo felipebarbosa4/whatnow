@@ -6,10 +6,17 @@ local E, F = app.Evidence, app.Forever
 local texture = "Interface\\AddOns\\WhatNow\\Media\\Destination.tga"
 local minimapPinSize = 16
 
-local function createPin(name, parent, size)
+local function createPin(name, parent, size, onEnter)
     local pin = CreateFrame("Frame", name, parent)
     pin:SetSize(size, size)
     pin:EnableMouse(false)
+    if pin.SetMouseClickEnabled and pin.SetMouseMotionEnabled then
+        pin:SetMouseClickEnabled(false)
+        pin:SetMouseMotionEnabled(true)
+        pin:SetScript("OnEnter", onEnter)
+        pin:SetScript("OnLeave", app.GoalIcon.dismiss)
+        pin:SetScript("OnHide", app.GoalIcon.dismiss)
+    end
     pin:Hide()
     local art = pin:CreateTexture(nil, "OVERLAY")
     art:SetAllPoints()
@@ -17,11 +24,31 @@ local function createPin(name, parent, size)
 end
 
 function MapPins.create()
-    local point, distance, bearing
+    local point, distance, currentStep
     local provider, mapPin, mapArt
     local minimap, miniDriver, miniPin, miniArt
     local lastX, lastY
     local mapLoader
+
+    local function showTooltip(pin)
+        local tip, step = GameTooltip, currentStep
+        if not (tip and step and pin:IsShown()) then return end
+        local objective = F.name(step.title)
+        local destination = F.name(step.destination) or objective or "WhatNow destination"
+        local action = F.name(step.approachAction or step.label)
+        local item = F.name(step.itemName)
+        tip:SetOwner(pin, "ANCHOR_RIGHT")
+        tip:ClearLines()
+        tip:SetText(destination)
+        if action and action ~= destination then tip:AddLine(action, 0.92, 0.94, 1, true) end
+        if objective and objective ~= destination and objective ~= action then
+            tip:AddLine(objective, 0.82, 0.87, 0.92, true)
+        end
+        if item and item ~= objective and item ~= destination and item ~= action then
+            tip:AddLine(item, 0.82, 0.87, 0.92, true)
+        end
+        tip:Show()
+    end
 
     local function refreshMap(self)
         local map = self:GetMap()
@@ -32,7 +59,7 @@ function MapPins.create()
             if mapPin then mapPin:Hide() end
             return
         end
-        if not mapPin then mapPin, mapArt = createPin("WhatNowWorldWaypoint", canvas, 22) end
+        if not mapPin then mapPin, mapArt = createPin("WhatNowWorldWaypoint", canvas, 22, showTooltip) end
         if not mapArt then return end
         mapPin:SetParent(canvas)
         mapPin:SetFrameLevel(canvas:GetFrameLevel() + 12)
@@ -48,6 +75,9 @@ function MapPins.create()
         provider = CreateFromMixins(MapCanvasDataProviderMixin)
         provider.RefreshAllData = refreshMap
         provider.OnCanvasSizeChanged = refreshMap
+        provider.OnHide = function()
+            if mapPin then mapPin:Hide() end
+        end
         map:AddDataProvider(provider)
         if mapLoader then mapLoader:UnregisterEvent("ADDON_LOADED") end
         refreshMap(provider)
@@ -72,7 +102,7 @@ function MapPins.create()
             miniPin:Hide()
             return
         end
-        local angle = bearing + facing
+        local angle = currentStep.bearing + facing
         local x, y = offset * math.sin(angle), offset * math.cos(angle)
         if x ~= lastX or y ~= lastY then
             miniPin:ClearAllPoints()
@@ -89,7 +119,7 @@ function MapPins.create()
         miniDriver = CreateFrame("Frame", nil, minimap)
         miniDriver:SetAllPoints()
         miniDriver:Hide()
-        miniPin, miniArt = createPin("WhatNowMinimapWaypoint", miniDriver, minimapPinSize)
+        miniPin, miniArt = createPin("WhatNowMinimapWaypoint", miniDriver, minimapPinSize, showTooltip)
         miniPin:SetFrameLevel(minimap:GetFrameLevel() + 6)
         local elapsed = 0
         miniDriver:SetScript("OnUpdate", function(_, delta)
@@ -100,9 +130,11 @@ function MapPins.create()
         end)
     end
 
-    return function(step, position)
-        local target = step and E.finite(step.bearing) and step.approachPoint or nil
+    return function(step, yards)
+        local target = step and E.finite(step.bearing) and E.finite(yards) and step.approachPoint or nil
         if target and (target.frame or not E.point(target.map, target.x, target.y)) then target = nil end
+        local previous = currentStep
+        currentStep, distance = target and step or nil, target and yards or nil
         if target ~= point then
             point = target
             if provider then refreshMap(provider) end
@@ -116,15 +148,19 @@ function MapPins.create()
             end
         end
         if point and not miniDriver then attachMinimap() end
-        if not miniArt then return end
-        distance = app.Routes.distance(position, point)
-        bearing = point and step.bearing
-        if distance then
-            miniDriver:Show()
-            refreshMinimap()
-        else
-            miniPin:Hide()
-            miniDriver:Hide()
+        if miniArt then
+            if distance then
+                miniDriver:Show()
+                refreshMinimap()
+            else
+                miniPin:Hide()
+                miniDriver:Hide()
+            end
+        end
+        if currentStep and currentStep ~= previous then
+            local tip = GameTooltip
+            local owner = F.read(tip and tip.GetOwner, tip)
+            if owner and (owner == mapPin or owner == miniPin) then showTooltip(owner) end
         end
     end
 end
