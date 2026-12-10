@@ -203,6 +203,52 @@
       }
     }
   },
+  "pvpMarkQuests": [
+    {
+      "faction": "Alliance",
+      "giver": "Alliance Brigadier General",
+      "quests": [
+        {
+          "id": 8371,
+          "source": "https://www.wowhead.com/forever/quest=8371/concerted-efforts"
+        },
+        {
+          "id": 8385,
+          "source": "https://www.wowhead.com/forever/quest=8385/concerted-efforts"
+        },
+        {
+          "id": 8375,
+          "source": "https://www.wowhead.com/forever/quest=8375/remember-alterac-valley"
+        },
+        {
+          "id": 8383,
+          "source": "https://www.wowhead.com/forever/quest=8383/remember-alterac-valley"
+        }
+      ]
+    },
+    {
+      "faction": "Horde",
+      "giver": "Horde Warbringer",
+      "quests": [
+        {
+          "id": 8367,
+          "source": "https://www.wowhead.com/forever/quest=8367/for-great-honor"
+        },
+        {
+          "id": 8388,
+          "source": "https://db.icy-veins.com/wow-forever/quests/8388"
+        },
+        {
+          "id": 8369,
+          "source": "https://foreverdb.net/en/quest/8369-invaders-of-alterac-valley"
+        },
+        {
+          "id": 8387,
+          "source": "https://www.wowhead.com/forever/quest=8387/invaders-of-alterac-valley"
+        }
+      ]
+    }
+  ],
   "pvpJourney": {
     "line": 6293,
     "lineSource": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",
@@ -1235,7 +1281,7 @@
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
-    "Field of Honor quest offers, visual native objective progress, matched battleground checks and native hand-in receipts",
+    "Field of Honor quest offers, visual objectives, matched battlegrounds, reviewed giver return and native reward receipts",
     "verified current Gadgetzan taxi offers and nearby confirmed bind returns for an unfinished Field of Honor start",
     "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first six stages",
     "timed Field of Honor queue review for an exact eligible quest battleground using recent complete personal samples",
@@ -1295,6 +1341,60 @@
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
   "sources": [
+    {
+      "url": "https://www.wowhead.com/forever/quest=8371/concerted-efforts",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8371, Alliance giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8385/concerted-efforts",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8385, Alliance giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8375/remember-alterac-valley",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8375, Alliance giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8383/remember-alterac-valley",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8383, Alliance giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8367/for-great-honor",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8367, Horde giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8388",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8388, Horde giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://foreverdb.net/en/quest/8369-invaders-of-alterac-valley",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8369, Horde giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8387/invaders-of-alterac-valley",
+      "reviewed": "2026-12-10",
+      "scope": "Forever battleground-mark exchange quest 8387, Horde giver and PvP scope",
+      "reuse": "Quest classification and giver name only. No text, rewards, quantities or geographic pins copied."
+    },
+    {
+      "url": "https://foreverdb.net/quest/96913-field-of-honor-week-2",
+      "reviewed": "2026-12-10",
+      "scope": "Observed Forever Week 2 Warsong objective, Wizzik hand-in in Gadgetzan, and Week 3 relationship",
+      "reuse": "Individual quest relationships and objective facts only. No quest text or character information reused."
+    },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L35",
       "reviewed": "2026-12-10",

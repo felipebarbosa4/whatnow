@@ -220,6 +220,13 @@ def compile_pack(interface):
             or not valid_item_ids(giver["quests"]) or not set(giver["quests"]).issubset(journey["quests"])
             or journey["duelSource"] not in urls or journey["duelQuest"] not in giver["quests"]):
         raise ValueError("Reviewed PvP quest giver guidance needs a sourced destination and exact quest associations.")
+    mark_groups = pack["pvpMarkQuests"]
+    mark_quests = [quest["id"] for group in mark_groups for quest in group["quests"]]
+    if (len(mark_groups) != len(factions) or {group["faction"] for group in mark_groups} != set(factions)
+            or not valid_item_ids(mark_quests + journey["quests"])
+            or any(not group["quests"] or not group["giver"].strip()
+                   or any(quest["source"] not in urls for quest in group["quests"]) for group in mark_groups)):
+        raise ValueError("PvP mark exchanges need distinct sourced quest identities for both factions.")
     battlegrounds = journey["battlegrounds"]
     if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
         raise ValueError("Each journey battleground needs distinct queue and UI map identities.")

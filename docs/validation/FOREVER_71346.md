@@ -985,6 +985,17 @@ quest frequency and readiness. The numbered stages carry separate quest
 identities and the quest turn-in confirms completion. The signed-in
 check is tracked in [#217](https://github.com/felipebarbosa4/whatnow/issues/217).
 
+Pack `forever-71346.80` keeps a completed Field of Honor objective in Auto
+and uses the reviewed Wizzik Dustfizz return for the first six stages when
+the client has no usable hand-in waypoint. A single consistent finished
+objective can support checking the turn-in while readiness is pending. The
+game must confirm readiness and report the reward separately. Finite
+sessions still favor reachable work when a remote route is unmeasured.
+Concerted Efforts, Remember Alterac Valley and their Horde counterparts
+are battleground mark exchanges. They are available for optional review
+under Quests, with current requirements left to the game.
+[Issue #286](https://github.com/felipebarbosa4/whatnow/issues/286) · [Field of Honor Week 2](https://foreverdb.net/quest/96913-field-of-honor-week-2)
+
 PvP Details directs the player to a capital-city Battlemaster when the game
 has supplied no eligible queue or quest. The native Rank pane shows Rank
 Points and available rewards. [Blizzard's PvP overview](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Battlemaster queue path](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)

@@ -1470,6 +1470,84 @@ do
 end
 
 do
+    local before, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
+    local oldFaction, oldFacing = UnitFactionGroup, GetPlayerFacing
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local map, x, y = 1455, 0.41, 0.272
+    local stage = { id = 96913, title = "Field of Honor: Week 2", ready = false }
+    local unrelated = { id = 99001, title = "A synthetic unrelated quest", ready = false }
+    local count, competingObjective, faction = 0, false, "Alliance"
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = oldMap })
+    C_QuestLog = setmetatable({
+        GetQuestTagInfo = function() return nil end,
+        IsComplete = function() return false end,
+        GetNextWaypoint = function(id) if id == stage.id then return 1460, 0.4, 0.5 end end,
+        GetQuestObjectives = function(id)
+            if id ~= stage.id then return end
+            local rows = {{ text = count .. "/3 Complete 3 Warsong Gulch Battlegrounds",
+                finished = count == 3, numFulfilled = count, numRequired = 3 }}
+            if competingObjective then rows[2] = { text = "Synthetic unfinished objective", finished = false } end
+            return rows
+        end,
+    }, { __index = oldLog })
+    local exchanges = {
+        { faction = "Alliance", id = 8371, title = "Concerted Efforts", nextID = 8375, nextTitle = "Remember Alterac Valley" },
+        { faction = "Horde", id = 8388, title = "For Great Honor", nextID = 8387, nextTitle = "Invaders of Alterac Valley" },
+    }
+    for _, exchange in ipairs(exchanges) do
+        faction, map, x, count, competingObjective = exchange.faction, 1455, 0.41, 0, true
+        local mark = { id = exchange.id, title = exchange.title, ready = false }
+        local nextMark = { id = exchange.nextID, title = exchange.nextTitle, ready = false }
+        WhatNowCharacter, quests, stage.ready = nil, { stage, mark, nextMark, unrelated }, false
+        local event = boot()
+        SlashCmdList.WHATNOW("content pvp")
+        local key = assert(WhatNowCharacter.accepted[stage.id].key)
+        WhatNowCharacter.current = WhatNowCharacter.accepted[mark.id].key
+        count, competingObjective = 3, false
+        event("QUEST_LOG_UPDATE")
+        local label, destination = hud()
+        local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+        assert(label == "Return to Wizzik" and destination == "Wizzik Dustfizz" and not arrow:IsShown(),
+            "A finished Warsong stage must displace the sticky mark exchange and name the destination before quest readiness")
+        assert(not detailsShown() and not WhatNowCharacter.progress[key], "3/3 establishes neither readiness nor reward receipt")
+        SlashCmdList.WHATNOW("details")
+        local card = namedFrame("WhatNowPvPObjective")
+        assert(card:IsShown() and card.progress:GetText() == "3/3")
+        SlashCmdList.WHATNOW("details")
+
+        map = 1446
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Return to Wizzik" and arrow:IsShown(), "Use the Gadgetzan bearing when the player reaches Tanaris")
+        x, competingObjective = 0.519, true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() ~= "Check turn-in", "An unfinished second objective cannot establish stage completion")
+        competingObjective = false
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check turn-in" and not arrow:IsShown() and not WhatNowCharacter.progress[key])
+        stage.ready = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+        quests = { mark, nextMark, unrelated }
+        event("QUEST_TURNED_IN", stage.id)
+        assert(WhatNowCharacter.progress[key].client and hud() ~= "Check quest log", "The reward must retire the exact stage")
+        SlashCmdList.WHATNOW("content pve")
+        SlashCmdList.WHATNOW("goal quests")
+        assert(hud() ~= "Review PvP marks", "These mark exchanges are PvP for either faction, even without a quest tag")
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() == "Review PvP marks" and not arrow:IsShown(), "An explicit quest goal can review the mark exchange safely")
+    end
+    WhatNowCharacter, quests, C_QuestLog, C_Map = before, oldQuests, oldLog, oldMap
+    UnitFactionGroup, GetPlayerFacing = oldFaction, oldFacing
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS finished Warsong stage, verified Wizzik return, separate reward and faction mark exchange review")
+end
+
+do
     local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local names = { "UnitFactionGroup", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map",
@@ -15316,7 +15394,7 @@ do
     assert(hud() == "Check PvP objective", "An unreadable objective cannot authorize a queue")
     complete, journey.ready, objective, fulfilled = true, false, "3/3 " .. warsongObjective, 3
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Return to Wizzik" and not WhatNowCharacter.progress[key])
     journey.ready, x = true, 0.50
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Go to destination" and namedFrame("WhatNowDirectionArrow"):IsShown())
@@ -15417,6 +15495,10 @@ do
     complete, duels.ready, x = true, true, 0.40
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Return to Wizzik" and select(2, hud()) == "Wizzik Dustfizz" and arrow:IsShown())
+    inside, map, zone = true, 1460, "Warsong Gulch"
+    event("PLAYER_JOINED_PVP_MATCH")
+    assert(hud() == "Battleground active" and not arrow:IsShown(), "Current match guidance precedes a ready hand-in")
+    inside, map, zone = false, 1446, "Tanaris"
     queue = "confirm"
     event("UPDATE_BATTLEFIELD_STATUS", 1)
     assert(hud() == "Review match invite" and not arrow:IsShown())

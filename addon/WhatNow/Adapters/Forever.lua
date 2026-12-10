@@ -562,7 +562,7 @@ end
 
 local function ordinaryPickup(id)
     local api = C_QuestLog
-    return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id]
+    return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -592,7 +592,7 @@ local function dungeonTag(tag)
 end
 
 local function questContent(id)
-    if app.Quests.pvpJourney[id] then return "pvp" end
+    if app.Quests.pvpJourney[id] or app.Quests.pvpMarkQuests[id] then return "pvp" end
     local info, observed = questFlag(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
@@ -657,7 +657,8 @@ end
 
 local function collectionRequirements(snapshot, pane)
     local id = Forever.eventQuestID(read(GetQuestID))
-    if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id] then return end
+    if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id]
+        or app.Quests.pvpMarkQuests[id] then return end
     local quest = activeCollectionQuest(snapshot, id, true)
     if not quest or quest.tradeFollowUp then return end
 
@@ -788,13 +789,15 @@ local function weeklyApproach(target, position, context, window)
     end
 end
 
-local function currentPvpObjective(api, id, finished)
+local function currentPvpObjective(api, id, preferFinished)
     local objectives = read(api.GetQuestObjectives, id)
     if type(objectives) ~= "table" or #objectives > 10 then return end
+    local complete
     for _, objective in ipairs(objectives) do
         local row = plain(objective)
         local text = name(field(row, "text", "string"))
-        if text and #text <= 240 and field(row, "finished", "boolean") == finished then
+        local finished = field(row, "finished", "boolean")
+        if text and #text <= 240 and type(finished) == "boolean" then
             local count = field(row, "numFulfilled", "number")
             local total = field(row, "numRequired", "number")
             local first, last, sentence = text:match("^%s*(%d+)%s*/%s*(%d+)%s+(.+)$")
@@ -804,13 +807,17 @@ local function currentPvpObjective(api, id, finished)
             local consistent = not first or (tonumber(first) == count and tonumber(last) == total)
             local measured = E.integer(count) and E.integer(total) and total > 0 and count <= total
                 and finished == (count == total) and consistent
-            return {
+            local observation = {
                 text = sentence and sentence:gsub("[:%s]+$", "") or text,
                 count = measured and count or nil,
                 total = measured and total or nil,
+                complete = #objectives == 1 and measured and finished or nil,
             }
+            if finished == preferFinished then return observation end
+            if observation.complete then complete = observation end
         end
     end
+    return complete
 end
 
 local function questSnapshot(playerMap, prefs, snapshot, limit, context)
@@ -841,7 +848,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                     local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
                     if label and point then questStarts[id] = { name = label, point = point } end
                 elseif (pickupOrigin or app.Reputation.introductions[id]) and id > 0 and inProgress == false and isStart == true
-                    and not app.Quests.weeklyDungeon[id]
+                    and not (app.Quests.weeklyDungeon[id] or app.Quests.pvpMarkQuests[id])
                     and (app.Quests.pvpJourney[id] or field(poi, "isDaily", "boolean") == false)
                     and field(poi, "isCombatAllyQuest", "boolean") == false and field(poi, "isMeta", "boolean") == false
                     and field(poi, "isMapIndicatorQuest", "boolean") == false then
@@ -944,7 +951,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 weeklyApproach = nextTarget and not inside and snapshot.groupQuest == id
                     and weeklyApproach(nextTarget, E.value(snapshot, "position"), context, window) or nil,
                 weeklyKeyCount = weeklyKeyCount,
-                pvpObjective = journey and prefs.content ~= "pve" and (type(ready) == "boolean" or complete == true)
+                pvpObjective = journey and prefs.content ~= "pve"
                     and currentPvpObjective(api, id, ready == true or complete == true) or nil,
                 location = questLocation(id, api, ready == false and mapPOIs or {}, entry and entry.chain.camp),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
@@ -1566,22 +1573,22 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     end
     local match = snapshot.battleground
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
-    if prefs.content == "pve" or (match and match.status ~= "available") or not position
-        or (faction ~= "Alliance" and faction ~= "Horde") or E.value(snapshot, "level") ~= app.Pack.levelCap
-        or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
+    if prefs.content == "pve" or not position or (faction ~= "Alliance" and faction ~= "Horde")
+        or E.value(snapshot, "level") ~= app.Pack.levelCap then return end
 
     local accepted
     for _, quest in ipairs(snapshot.quests) do
         if app.Quests.pvpJourney[quest.id] then
             accepted = true
-            if quest.ready == true and app.Quests.journeyGiverQuests[quest.id] then
+            if app.Quests.journeyReturn(quest) then
                 local point = mapPoint(giver.map, giver.x, giver.y)
                 return point and { point = point }
             end
         end
     end
     local slots = E.value(snapshot, "questSlots")
-    if accepted or prefs.goal or prefs.content ~= "pvp"
+    if accepted or prefs.goal or prefs.content ~= "pvp" or (match and match.status ~= "available")
+        or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false
         or snapshot.questCoverage ~= "visible log" or not E.integer(slots) or slots == 0 then return end
     local localVisit = position.map == giver.map
     if not localVisit then
@@ -1715,7 +1722,7 @@ function Forever.capture(revision, prefs, context, home)
         for _, quest in ipairs(snapshot.quests) do
             local journey = app.Quests.pvpJourney[quest.id]
             if journey and journey.map and quest.pvpObjective and quest.ready == false
-                and quest.complete == false and quest.failed == false then
+                and quest.complete == false and quest.failed == false and not quest.pvpObjective.complete then
                 wanted[journey.id] = true
             end
         end

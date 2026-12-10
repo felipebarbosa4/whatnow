@@ -77,7 +77,7 @@ function Planner.servesContent(step, preference)
 end
 
 local battlegroundActions = {
-    active = { "Battleground active", "You are in a PvP match. Follow your team's objectives in the game.", 8 },
+    active = { "Battleground active", "You are in a PvP match. Follow your team's objectives in the game.", 0 },
     confirm = { "Review match invite", "The game has a match offer. Review it in the game's invite. Match duration is unknown.", 8 },
     queued = { "PvP queue active", "Your PvP queue is active. Check the game for its status or to leave. Wait time is unknown.", 2 },
     available = { "Review battleground", "The game lists this battleground as available. Review its queue with a Battlemaster. "
@@ -112,6 +112,7 @@ function Planner.battleground(snapshot, content, preferred, checkBattlemaster)
         label = action[1], reason = action[2], priority = action[3],
         evidence = "Current battleground or queue state", fallback = observed.status ~= "active",
         battleground = observed.id, battlegroundMap = observed.inside and observed.map or nil, holidayHonor = holiday,
+        inBattleground = observed.status == "active",
         matchInvite = observed.status == "confirm", sessionWork = observed.status == "available" and "match" or nil,
     }
 end
@@ -186,6 +187,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.repair then return 6 end
         if measured[step] then return 7 end
         if handInLimits[step] then return 12 end
+        if step.journeyReturn and canImproveRoutine then return 7 end
         if preference or (canImproveRoutine and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
         if immediateRewards[step] or (canImproveRoutine and step.merchantGearReview) then return 9 end
         if step.key == state.current and not step.fallback then return 10 end
@@ -237,8 +239,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     eligible[#eligible + 1] = step
                     if close then
                         nearby[step], immediateRewards[step] = true, reward or nil
-                    elseif handIn and timedTravel and (step.resetIn or step.oneTimeQuest) and step.point and position
-                        and step.point.map ~= position.map then
+                    elseif timedTravel and step.point and position and step.point.map ~= position.map
+                        and (step.journeyReturn or (handIn and (step.resetIn or step.oneTimeQuest))) then
                         local limit = math.min(remaining, step.resetIn or remaining) - 1
                         handInLimits[step] = limit
                         measured[step] = app.Routes.measuredHandIn(state, snapshot, step, position, home, limit)
