@@ -11927,6 +11927,171 @@ do
 end
 
 do
+    local saved, oldQuests, oldCash, oldClass = WhatNowCharacter, quests, cash, class
+    local globals = { "C_Map", "C_GameRules", "C_PvP", "C_MajorFactions", "C_CurrencyInfo", "C_Item", "C_Container",
+        "Enum", "UnitFactionGroup", "UnitGUID", "GetPlayerFacing", "GetNumGroupMembers", "GetServerTime",
+        "GetMaxBattlefieldID", "GetNumBattlegroundTypes", "GetBattlefieldStatus", "MerchantFrame", "C_MerchantFrame",
+        "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
+        "C_TooltipInfo", "CanAffordMerchantItem", "BuyMerchantItem" }
+    local old = {}
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local faction, map, x, y = "Alliance", 1457, 0.83, 0.36
+    local rank, earned, cap, honor, count, equipped = 0, 25, 1, 200, 0, false
+    local queue, inside, npc, visible, writes = "none", false, 12781, false, 0
+    local slots, terms, currency, usesLink = 1, 1, 1792, false
+    local token = { price = 15000, stackCount = 1, numAvailable = -1, hasExtendedCost = true,
+        isPurchasable = true, isUsable = true }
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end }, { __index = old.C_Map })
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
+    C_PvP = { IsBattleground = function() return inside end, IsMatchActive = function() return inside end }
+    C_MajorFactions = {
+        GetMajorFactionProgressionInfo = function(id)
+            assert(id == 2800)
+            return { renownLevel = rank, renownReputationEarned = earned, currentWeekProgressiveMaxLevel = cap }
+        end,
+        GetTotalReputationForRenownLevel = function(id, level)
+            assert(id == 2800)
+            return ({ [0] = 0, [1] = 750, [2] = 1650 })[level]
+        end,
+    }
+    C_CurrencyInfo = setmetatable({ GetCurrencyInfo = function(id)
+        if id == 1792 then return { quantity = honor } end
+        local get = old.C_CurrencyInfo and old.C_CurrencyInfo.GetCurrencyInfo
+        if get then return get(id) end
+    end }, { __index = old.C_CurrencyInfo })
+    local function factionItem() return faction == "Alliance" and 274445 or 274444 end
+    C_Item = setmetatable({ GetItemCount = function(id)
+        if id == factionItem() then return count end
+        return old.C_Item.GetItemCount(id)
+    end, IsEquippedItem = function(id) if id == factionItem() then return equipped end end,
+        GetItemIconByID = function(id) if id == factionItem() then return 134501 end end }, { __index = old.C_Item })
+    Enum = setmetatable({ BagIndex = { Backpack = 0 }, TooltipDataType = { Item = 0, Currency = 4 } }, { __index = old.Enum })
+    C_Container = { GetContainerNumFreeSlots = function() return slots, 0 end }
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    GetPlayerFacing, GetNumGroupMembers = function() return 0 end, function() return 0 end
+    GetServerTime = function() return 1800020000 end
+    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 0 end
+    GetBattlefieldStatus = function() return queue, "Warsong Gulch" end
+    MerchantFrame = { IsVisible = function() return visible end }
+    C_MerchantFrame = { GetItemInfo = function() return token end }
+    GetMerchantNumItems = function() return 1 end
+    GetMerchantItemLink = function() return "|Hitem:" .. factionItem() .. ":0|h[Insignia]|h" end
+    GetMerchantItemCostInfo = function() return terms end
+    GetMerchantItemCostItem = function()
+        return 132281, 5400, usesLink and ("|Hcurrency:" .. currency .. "|h[Currency]|h") or nil
+    end
+    C_TooltipInfo = { GetMerchantCostItem = function() return { type = 4, id = currency } end }
+    CanAffordMerchantItem, BuyMerchantItem = function() return true end, function() writes = writes + 1 end
+    WhatNowCharacter, quests, cash = nil, {}, 20000
+    local update = boot()
+    local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local function detailContains(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then return true end
+        end
+        return false
+    end
+    assert(hud() == "No verified task" and not icon.target)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() == "Find Battlemaster" and icon.target and icon.target.item == 274445 and arrow:IsShown(),
+        "The current Alliance PvP step should show the missing Insignia as an attainable gear milestone")
+    assert(icon.art.texture == 134501 and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("removes movement impairments") and detailContains("1625 Rank Points to go")
+        and detailContains("Honor 200 / 5250") and detailContains("This week's rank cap is 1"))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("goal unlocks")
+    assert(hud() == "No suitable task" and not icon.target)
+    SlashCmdList.WHATNOW("goal auto")
+
+    map, inside, honor = 1459, true, 5250
+    update("PVP_MATCH_STATE_CHANGED")
+    assert(hud() == "Battleground active" and not icon.target, "Alterac Valley match rewards cannot supply missing Rank Points")
+    map = 1460
+    update("PVP_MATCH_STATE_CHANGED")
+    assert(hud() == "Battleground active" and icon.target.item == 274445)
+    inside, map, rank, cap = false, 1453, 2, 3
+    update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    local cue, destination = hud()
+    assert(cue == "Find PvP vendor" and destination == "Champion's Hall" and arrow:IsShown())
+    honor = 0
+    update("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(hud() == "Find Battlemaster")
+    queue, honor = "queued", 5250
+    update("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "PvP queue active" and not arrow:IsShown())
+    queue, x, y = "none", 0.751, 0.674
+    update("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Check trinket price" and not arrow:IsShown())
+
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = makePlan(...)
+        return plan
+    end
+    visible = true
+    update("MERCHANT_SHOW")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("5400 Honor and 15000 copper") and hud() == "Check trinket price")
+    assert(detailContains("You need 150 more Honor"))
+    SlashCmdList.WHATNOW("gearbudget 18000")
+    assert(hud() == "Check trinket price" and not next(plan.reservations), "The live quote can exceed the reviewed Honor target")
+    honor = 5400
+    update("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(hud() == "Buy PvP trinket" and plan.reservations.pvpHonor == 5400 and plan.reservations.cash == 15000)
+    SlashCmdList.WHATNOW("reserve 6000")
+    assert(hud() == "Check trinket price" and not next(plan.reservations))
+    SlashCmdList.WHATNOW("reserve 0")
+    slots = 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check trinket price" and not next(plan.reservations) and detailContains("free slot in a general bag"))
+    slots, token.numAvailable = 1, 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check trinket price", "No stock withdraws the purchase cue even with free space")
+    token.numAvailable, terms = 1, 2
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check trinket price" and not next(plan.reservations))
+    terms, usesLink, currency = 1, true, 3402
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check trinket price" and not next(plan.reservations))
+    currency, npc = 1792, 1323
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check trinket price" and not next(plan.reservations), "A different merchant cannot confirm this offer")
+    npc = 12781
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Buy PvP trinket", "The exact native currency hyperlink supplies the same cost evidence")
+    honor = secret
+    update("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(hud() == "Check trinket price" and not next(plan.reservations))
+    count = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Find Battlemaster" and not icon.target and not next(WhatNowCharacter.progress) and writes == 0)
+
+    visible, faction, map, x, y, count, honor = false, "Horde", 1454, 0.58, 0.30, 0, 5400
+    update("MERCHANT_CLOSED")
+    local hordeCue, hall = hud()
+    assert(hordeCue == "Find PvP vendor" and hall == "Hall of Legends" and icon.target.item == 274444 and arrow:IsShown())
+    for _, playable in ipairs(app.Pack.classes) do
+        class = playable
+        update("PLAYER_EQUIPMENT_CHANGED")
+        assert(icon.target.item == 274444, "PvP trinkets apply to every supported class")
+    end
+    equipped = true
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Find Battlemaster" and not icon.target and writes == 0)
+    equipped = secret
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Find Battlemaster" and not icon.target, "Restricted ownership cannot establish a missing item")
+    WhatNowCharacter, quests, cash, class = saved, oldQuests, oldCash, oldClass
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS PvP trinket purpose, faction bearings, exact merchant costs and observed possession")
+end
+
+do
     local saved, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
     local oldPvP, oldQueue, oldSlots, oldCount = C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes
     local oldTime, oldEnum, oldConstants, oldGroup = GetServerTime, Enum, Constants, GetNumGroupMembers

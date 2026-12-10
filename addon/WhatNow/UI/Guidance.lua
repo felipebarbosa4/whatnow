@@ -529,6 +529,7 @@ function Guidance.create(dispatch, prefs)
                 renderLegacy(snapshot, step)
             else
                 local text = step.reason
+                if step.pvpMilestone then text = step.pvpMilestone .. "\n\n" .. text end
                 if step.unlockSummary then text = step.unlockSummary .. "\n\n" .. text end
                 if step.lootPath then text = step.lootPath .. "\n\n" .. text end
                 if step.unlockStock then text = text .. "\n\n" .. step.unlockStock end
