@@ -259,18 +259,62 @@ function Guidance.create(dispatch, prefs)
     destination:SetJustifyH("LEFT")
     destination:SetWordWrap(true)
     destination:SetMaxLines(2)
-    local arrow = CreateFrame("Frame", "WhatNowDirectionArrow", hud)
-    arrow:SetSize(20, 20)
+    local arrow = CreateFrame("Frame", "WhatNowDirectionArrow", UIParent)
+    arrow:SetSize(60, 60)
+    arrow:SetClampedToScreen(true)
+    arrow:SetMovable(true)
+    arrow:EnableMouse(true)
+    arrow:RegisterForDrag("LeftButton")
     arrow:Hide()
     local strokes = {}
     if type(arrow.CreateLine) == "function" then
-        for index = 1, 3 do
-            local line = arrow:CreateLine(nil, "OVERLAY")
-            line:SetThickness(2.5)
-            line:SetColorTexture(0.54, 0.88, 1, 1)
-            strokes[index] = line
+        local styles = {
+            { layer = "ARTWORK", width = 11, r = 0.024, g = 0.055, b = 0.09 },
+            { layer = "OVERLAY", width = 5.5, r = 0.45, g = 0.87, b = 1 },
+        }
+        for _, style in ipairs(styles) do
+            for _ = 1, 3 do
+                local line = arrow:CreateLine(nil, style.layer)
+                line:SetThickness(style.width)
+                line:SetColorTexture(style.r, style.g, style.b, 1)
+                strokes[#strokes + 1] = line
+            end
         end
     end
+    local arrowPlaced, draggingArrow, placedX, placedY
+    local function placeArrow(x, y)
+        if not (app.Evidence.finite(x) and app.Evidence.finite(y)) then x, y = nil, nil end
+        if draggingArrow or (arrowPlaced and placedX == x and placedY == y) then return end
+        arrow:ClearAllPoints()
+        if x then
+            arrow:SetPoint("CENTER", UIParent, "CENTER", x, y)
+        else
+            arrow:SetPoint("TOP", UIParent, "TOP", 0, -126)
+        end
+        arrowPlaced, placedX, placedY = true, x, y
+    end
+    arrow:SetScript("OnDragStart", function(self)
+        draggingArrow = true
+        self:StartMoving()
+    end)
+    local function stopArrow(self)
+        if not draggingArrow then return end
+        self:StopMovingOrSizing()
+        draggingArrow, arrowPlaced = false, false
+        return true
+    end
+    arrow:SetScript("OnDragStop", function(self)
+        if not stopArrow(self) then return end
+        local x, y = app.Forever.read(self.GetCenter, self)
+        local cx, cy = app.Forever.read(UIParent.GetCenter, UIParent)
+        if app.Evidence.finite(x) and app.Evidence.finite(y) and app.Evidence.finite(cx) and app.Evidence.finite(cy) then
+            dispatch("arrow", x - cx, y - cy)
+        else
+            placeArrow(placedX, placedY)
+        end
+    end)
+    arrow:SetScript("OnHide", stopArrow)
+    placeArrow(prefs.arrowX, prefs.arrowY)
     local directedStep, drawnAngle, displayedDestination
     local function showDestination(step, playerRelative)
         local text = destinationText(step, playerRelative) or ""
@@ -286,10 +330,12 @@ function Guidance.create(dispatch, prefs)
         local angle = directedStep.bearing + (relative and facing or 0)
         if angle ~= drawnAngle then
             local east, north = math.sin(angle), math.cos(angle)
-            local x, y = 8 * east, 8 * north
-            strokes[1]:SetStartPoint("CENTER", arrow, -7 * east, -7 * north)
-            strokes[2]:SetStartPoint("CENTER", arrow, -east + 5 * north, -north - 5 * east)
-            strokes[3]:SetStartPoint("CENTER", arrow, -east - 5 * north, -north + 5 * east)
+            local x, y = 20 * east, 20 * north
+            for first = 1, #strokes, 3 do
+                strokes[first]:SetStartPoint("CENTER", arrow, -18 * east, -18 * north)
+                strokes[first + 1]:SetStartPoint("CENTER", arrow, -north * 14, east * 14)
+                strokes[first + 2]:SetStartPoint("CENTER", arrow, north * 14, -east * 14)
+            end
             for _, line in ipairs(strokes) do line:SetEndPoint("CENTER", arrow, x, y) end
             drawnAngle = angle
         end
@@ -300,7 +346,7 @@ function Guidance.create(dispatch, prefs)
         facingElapsed = facingElapsed + elapsed
         if facingElapsed < 0.125 then return end
         facingElapsed = 0
-        orientArrow()
+        if directedStep then orientArrow() end
     end)
     local label = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     label:SetPoint("BOTTOMRIGHT", -12, 8)
@@ -371,18 +417,14 @@ function Guidance.create(dispatch, prefs)
         if enabled then control:Enable() else control:Disable() end
     end
 
-    local inset = 12
     function view.updateDirection(step)
         if #strokes > 0 and step and step.destination and app.Evidence.finite(step.bearing) then
             directedStep = step
-            arrow:SetPoint("TOPLEFT", inset, -5)
-            destination:SetPoint("TOPLEFT", inset + 24, -8)
             orientArrow()
             arrow:Show()
         else
             arrow:Hide()
             directedStep = nil
-            destination:SetPoint("TOPLEFT", inset, -8)
             showDestination(step)
         end
     end
@@ -393,8 +435,10 @@ function Guidance.create(dispatch, prefs)
         local size = state and state.prefs.scale
         hud:SetScale(type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1)
         hud:SetSize(model.icon and 258 or 232, model.destination and 63 or (model.icon and 48 or 38))
-        inset = model.icon and 54 or 12
+        local inset = model.icon and 54 or 12
         label:SetPoint("BOTTOMLEFT", inset, 8)
+        destination:SetPoint("TOPLEFT", inset, -8)
+        if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         view.updateDirection(plan.current or plan.status)
         label:SetText(model.label)
         Icon.render(objective, model.icon)

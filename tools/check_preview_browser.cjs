@@ -55,8 +55,30 @@ async function check() {
     assert.equal(await cue.evaluate((node) => node.scrollHeight <= node.clientHeight), true);
     assert.equal(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth), true);
     await page.screenshot({ path: path.join(root, "build", "preview-compact.png") });
+    const waypoint = page.locator("#wn-waypoint");
+    for (const width of [320, 960]) {
+      await page.setViewportSize({ width, height: 660 });
+      await page.reload();
+      assert.equal(await waypoint.isVisible(), false);
+      await cue.click();
+      await page.locator("#wn-demo-arrow").click();
+      assert.equal(await waypoint.isVisible(), true);
+      assert.equal(await details.isVisible(), false);
+      assert.equal(await cue.innerText(), "Booty Bay\nGo to destination");
+      const arrowBox = await waypoint.boundingBox();
+      const cardBox = await cue.boundingBox();
+      assert.ok(arrowBox.y + arrowBox.height < cardBox.y);
+      assert.equal(await cue.locator("#wn-waypoint").count(), 0);
+      if (width === 960) {
+        await page.screenshot({ path: path.join(root, "build", "preview-floating-waypoint.png") });
+      }
+      await page.locator("#wn-combat").check();
+      assert.equal(await waypoint.isVisible(), false);
+      await page.locator("#wn-combat").uncheck();
+      assert.equal(await waypoint.isVisible(), true);
+    }
     assert.deepEqual(errors, []);
-    console.log("PASS rendered preview at 320 px with keyboard, 200% text, long destination, and hidden details");
+    console.log("PASS rendered preview with keyboard, 200% text, hidden details, and an independent waypoint at 320 and 960 px");
   } finally {
     await browser.close();
   }
