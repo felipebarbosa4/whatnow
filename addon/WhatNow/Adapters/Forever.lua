@@ -131,6 +131,38 @@ function Forever.playerPosition(map)
     return mapPoint(map, x, y)
 end
 
+function Forever.projectOutdoorPoint(position, target)
+    local api = C_Map
+    local zone = field(Enum and plain(Enum.UIMapType), "Zone", "number")
+    if not api or not zone or not position or not target or position.map == target.map
+        or position.frame or target.frame or not E.point(position.map, position.x, position.y)
+        or not E.point(target.map, target.x, target.y) then return end
+    local currentMap, targetMap = read(api.GetMapInfo, position.map), read(api.GetMapInfo, target.map)
+    if field(currentMap, "mapID", "number") ~= position.map or field(currentMap, "mapType", "number") ~= zone
+        or field(targetMap, "mapID", "number") ~= target.map or field(targetMap, "mapType", "number") ~= zone then return end
+
+    local from = read(CreateVector2D, position.x, position.y)
+    local to = read(CreateVector2D, target.x, target.y)
+    if not from or not to then return end
+    local continent, playerWorld = read(api.GetWorldPosFromMapPos, position.map, from)
+    local destinationContinent, destinationWorld = read(api.GetWorldPosFromMapPos, target.map, to)
+    local playerX, playerY = vector(playerWorld)
+    local destinationX, destinationY = vector(destinationWorld)
+    if not E.integer(continent) or destinationContinent ~= continent
+        or not E.finite(playerX) or not E.finite(playerY) or not E.finite(destinationX) or not E.finite(destinationY) then return end
+
+    local map, projected = read(api.GetMapPosFromWorldPos, continent, destinationWorld, position.map)
+    if map ~= position.map then return end
+    local x, y = vector(projected)
+    local point = mapPoint(map, x, y)
+    if not point then return end
+    -- Let native coordinates round-trip with sub-yard rounding tolerance.
+    local checkedContinent, checked = read(api.GetWorldPosFromMapPos, map, projected)
+    local checkedX, checkedY = vector(checked)
+    if checkedContinent == continent and E.finite(checkedX) and E.finite(checkedY)
+        and (checkedX - destinationX)^2 + (checkedY - destinationY)^2 <= 1 then return point end
+end
+
 local function questLocation(questID, api, mapPOIs, camp)
     local map, x, y = read(api.GetNextWaypoint, questID)
     if camp then

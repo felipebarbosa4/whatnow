@@ -233,6 +233,8 @@ Recompute after a material event: bind change, transport discovery, cooldown upd
 
 Ordinary movement updates the bearing of an active same-frame approach with a position sample every 0.4 seconds while moving. Quest, budget and route decisions still use the event-driven planner. Entering or leaving the arrival range of a local goal revalidates the action. A movement stop, unsafe state, other navigation owner or lost approach ends sampling. Validate timing and responsiveness in the target client.
 
+For a nearby point on another outdoor zone map, the client can project the destination into the player's current map. Require matching world instances, valid in-map coordinates and agreement with the original world position when converted back. Use the existing 250-yard local approach range after checking the applicable transport choices. Crossing that range or switching maps revalidates the bearing. Follow local paths, and keep travel estimates and objective completion tied to their own evidence. [Build-pinned map conversion API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L359)
+
 The leg state machine is:
 
 ```mermaid
