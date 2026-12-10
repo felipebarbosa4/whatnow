@@ -172,7 +172,7 @@ local function questLocation(questID, api, mapPOIs, camp)
         return { name = camp.name, waypointMap = waypointMap, point = point }
     end
     local label = mapLabel(map)
-    if label then return { name = label, point = mapPoint(map, x, y), questWaypoint = true } end
+    if label then return { name = label, point = mapPoint(map, x, y), waypointMap = map, questWaypoint = true } end
     local poi = mapPOIs[questID]
     label = poi and mapLabel(poi.map)
     if label then return { name = label, point = poi } end
@@ -1401,6 +1401,48 @@ local function battlemasterSnapshot(snapshot, groups)
     return stops, nearest
 end
 
+local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)
+    local giver = app.Pack.pvpJourney.giver
+    if snapshot.playerMap ~= giver.map then context.pvpGiverEmpty = nil end
+    local match = snapshot.battleground
+    local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
+    if prefs.content == "pve" or (match and match.status ~= "available") or not position
+        or (faction ~= "Alliance" and faction ~= "Horde") or E.value(snapshot, "level") ~= app.Pack.levelCap
+        or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
+
+    local accepted
+    for _, quest in ipairs(snapshot.quests) do
+        if app.Quests.pvpJourney[quest.id] then
+            accepted = true
+            if quest.ready == true and app.Quests.journeyGiverQuests[quest.id] then
+                local point = mapPoint(giver.map, giver.x, giver.y)
+                return point and { point = point }
+            end
+        end
+    end
+    local slots = E.value(snapshot, "questSlots")
+    if accepted or prefs.goal or prefs.content ~= "pvp" or position.map ~= giver.map
+        or snapshot.questCoverage ~= "visible log" or not E.integer(slots) or slots == 0 then return end
+    local week = snapshot.weeklyWindow
+    if context.pvpGiverEmpty and week and context.pvpGiverEmpty.week ~= week then context.pvpGiverEmpty = nil end
+    if gossipVisible and creatureID("npc") == giver.id and type(rows) == "table" then
+        context.pvpGiverEmpty = #rows == 0 and { week = week } or nil
+    end
+    if snapshot.questDialogue or context.pvpGiverEmpty then return end
+
+    local point = mapPoint(giver.map, giver.x, giver.y)
+    local distance = app.Routes.distance(position, point)
+    if not distance then return end
+    local unfinished = {}
+    for _, id in ipairs(giver.quests) do
+        if Forever.characterQuestCompletion(id, false) == false
+            and read(C_QuestLog.IsQuestDisabledForSession, id) == false and read(C_QuestLog.IsQuestTask, id) == false then
+            unfinished[id] = true
+        end
+    end
+    if next(unfinished) then return { point = point, distance = distance, unfinished = unfinished } end
+end
+
 function Forever.capture(revision, prefs, context)
     context = context or {}
     local compatible, build = Forever.compatibility()
@@ -1472,8 +1514,9 @@ function Forever.capture(revision, prefs, context)
     if locale == "enUS" then snapshot.zone = mapLabel(playerMap) end
     snapshot.weeklyWindow = Forever.weeklyWindow()
     keySnapshot(snapshot, prefs)
+    local gossipVisible, gossipRows
     if C_QuestLog then
-        local gossipVisible, gossipRows, detail
+        local detail
         snapshot.offers, snapshot.weeklyOffers, gossipVisible, gossipRows, detail = questOffers(context)
         chainSnapshot(snapshot)
         snapshot.tradeFollowUp = tradeFollowUp(snapshot, playerMap, gossipVisible, gossipRows, detail)
@@ -1514,6 +1557,7 @@ function Forever.capture(revision, prefs, context)
             snapshot.battlemasters, snapshot.nearestBattlemaster = battlemasterSnapshot(snapshot, groups)
         end
     end
+    snapshot.pvpJourneyGiver = journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, gossipRows)
     return snapshot
 end
 

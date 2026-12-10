@@ -117,6 +117,12 @@ def compile_pack(interface):
     if (type(journey["line"]) is not int or journey["line"] <= 0 or not valid_item_ids(journey["quests"])
             or any(journey[key] not in urls for key in ("lineSource", "membershipSource", "battlegroundSource", "mapSource"))):
         raise ValueError("PvP journey guidance needs sourced quest line and map identities.")
+    giver = journey["giver"]
+    if (giver["source"] not in urls or not valid_route_point(giver, {"id", "name", "site", "map", "x", "y", "quests", "source"})
+            or not valid_item_ids([giver["id"]]) or not isinstance(giver["site"], str) or not giver["site"].strip()
+            or not valid_item_ids(giver["quests"]) or not set(giver["quests"]).issubset(journey["quests"])
+            or journey["duelSource"] not in urls or journey["duelQuest"] not in giver["quests"]):
+        raise ValueError("Reviewed PvP quest giver guidance needs a sourced destination and exact quest associations.")
     battlegrounds = journey["battlegrounds"]
     if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
         raise ValueError("Each journey battleground needs distinct queue and UI map identities.")

@@ -928,6 +928,22 @@ reach and scope transitions. Signed-in navigation remains tracked in
 [#221](https://github.com/felipebarbosa4/whatnow/issues/221).
 [Native Battlefield events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L1246)
 
+Pack `forever-71346.59` locates the neutral Field of Honor quest giver and
+receiver for the first four stages. In Tanaris, PvP Auto can point to Wizzik
+Dustfizz when personal history shows an unfinished covered stage, the
+current log has room and the player has no accepted seasonal stage. A
+finite play window keeps the offer check nearby. Current markers and the
+native offer panel govern actual availability. After an empty offer panel
+at Wizzik, a new visit or observed weekly reset can qualify another check.
+[Wizzik's quest relationships](https://azeroth.wiki/forever/creatures/wizzik-dustfizz) · [Player-sighting sources](https://wowfah.com/npc/wizzik-dustfizz-267525) · [Blizzard's season journey](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works)
+
+The accepted first stage can show its duel objective from the current
+journal. The covered ready stages can use the reviewed Gadgetzan return
+point when native route evidence is unavailable or it still identifies
+the associated battleground. A usable current hand-in waypoint takes
+precedence. The native reward receipt remains separate from the visit or
+ready state. [First stage objective](https://azeroth.wiki/forever/quests/field-of-honor-week-1) · [Issue #229](https://github.com/felipebarbosa4/whatnow/issues/229)
+
 ## Greater Insignia in PvP Auto
 
 Pack `forever-71346.58` adds the faction's Greater Insignia as an early PvP
@@ -1121,7 +1137,7 @@ stats, with role-specific performance left for the player to assess.
 | Domain | Faction, level and geography | Packaged behavior |
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
-| PvP | Both factions at level 60. Local solo Battlemaster approaches in six faction capitals, current Field of Honor observations and faction trinket vendors in Stormwind and Orgrimmar. | Local bearings, current queue and match, ready hand-in, native receipt, rank, Honor and available trinket offers each use their own checks. |
+| PvP | Both factions at level 60. Local Battlemasters in six capitals, Wizzik Dustfizz in Gadgetzan for the first four Field of Honor stages, and faction trinket vendors in Stormwind and Orgrimmar. | Local bearings, current offer and readiness, queue and match, native receipt, rank, Honor and trinket stock each use their own checks. |
 | Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, character perk balance and readable profession rank. | Readable unfinished challenges and progress on request. Verified quest steps and reachable learned skill milestones can earn points. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop and the matched Maraudon encounter for Blackstone Ring. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
@@ -1139,6 +1155,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-Q05–Q07, WN-S01 and WN-S03 | An untagged Field of Honor stage stays in PvP. The replay covers a marked giver, open offer, fresh acceptance, exact available queue, wrong or inactive match, finite time, a native hand-in bearing and separate quest receipt. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | A reviewed Gadgetzan check uses current personal history and nearby time scope for both factions. It distinguishes empty gossip at the exact NPC, new visits and observed resets, a current duel objective, missing or stale hand-in routes and a separate native receipt. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q03, WN-T01–T03 and WN-S03 | Capital Battlemaster cues need compatible faction, scope and position. Replays exercise arrival, native queue refresh, player-controlled invite and the exact active match map with outdoor position suppressed. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific guidance, separate rank and Honor progress, and a current merchant quote. A new queue uses current rank cap, confirmed eligibility and bonus Honor. Stock, protected funds, bag space and possession use separate gates. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
