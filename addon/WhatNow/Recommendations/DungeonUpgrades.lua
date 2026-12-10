@@ -1,16 +1,26 @@
 local _, app = ...
-local Belt = {}
-app.DungeonBelt = Belt
+local Upgrades = {}
+app.DungeonUpgrades = Upgrades
 
-local E, Wrist = app.Evidence, app.DungeonWrist
+local E, Wrist, Anthion = app.Evidence, app.DungeonWrist, app.DungeonAnthion
 local catalog = app.Pack.dungeonSets.beltChain
 local paths, quests = {}, {}
-Belt.quests = quests
+Upgrades.quests = quests
 
-local function stage(ids, name, giver, handIn, items, cost)
+local function stage(ids, name, giver, handIn, items, cost, chain)
     for _, id in ipairs(ids) do quests[id] = true end
     return { ids = ids, name = name, giver = giver, handIn = handIn, items = items, cost = cost,
-        key = "set:belt:" .. ids[1] }
+        chain = chain, key = "set:" .. (chain or "belt") .. ":" .. ids[1] }
+end
+
+local function originals(class, slots)
+    local items = {}
+    for _, piece in ipairs(app.Pack.dungeonSets.acquisition.classes[class].pieces) do
+        if slots[piece.slot] then
+            items[#items + 1] = { id = piece.item, name = piece.name, quantity = 1, gear = piece }
+        end
+    end
+    return items
 end
 
 local common = {}
@@ -26,18 +36,16 @@ for _, faction in ipairs({ "Alliance", "Horde" }) do
     local returnHome = stage({ data.returnQuest }, "Return to " .. home.name, catalog.mux, home, { catalog.reveal }, 0)
     paths[faction] = {}
     for class, ids in pairs(data.quests) do
-        local items = {}
-        for _, piece in ipairs(app.Pack.dungeonSets.acquisition.classes[class].pieces) do
-            if piece.slot == "WaistSlot" or piece.slot == "HandsSlot" then
-                items[#items + 1] = { id = piece.item, name = piece.name, quantity = 1, gear = piece }
-            end
-        end
-        paths[faction][class] = { delivery, common[1], common[2], common[3], common[4], returnHome,
-            stage(ids, "Just Compensation", home, home, items, 0) }
+        local items = originals(class, { WaistSlot = true, HandsSlot = true })
+        local exchange = stage(ids, "Just Compensation", home, home, items, 0)
+        exchange.exchange = "belt"
+        local path = { delivery, common[1], common[2], common[3], common[4], returnHome, exchange }
+        Anthion.append(path, stage, faction, class, home, originals(class, { FeetSlot = true, LegsSlot = true, ShoulderSlot = true }))
+        paths[faction][class] = path
     end
 end
 
-function Belt.path(snapshot)
+function Upgrades.path(snapshot)
     if E.value(snapshot, "level") ~= app.Pack.levelCap then return end
     local faction = paths[E.value(snapshot, "faction")]
     return faction and faction[E.value(snapshot, "class")]
@@ -53,14 +61,14 @@ local function publishedItems(entry)
     local parts = {}
     for _, item in ipairs(entry.items) do parts[#parts + 1] = item.quantity .. " × " .. item.name end
     if entry.cost > 0 then parts[#parts + 1] = (entry.cost / 10000) .. " gold" end
-    return table.concat(parts, " · ")
+    if #parts > 0 then return table.concat(parts, " · ") end
 end
 
-function Belt.capture(state, snapshot, context, model)
-    local path = Belt.path(snapshot)
+function Upgrades.capture(state, snapshot, context, model)
+    local path = Upgrades.path(snapshot)
     if not path then return end
-    local dialogue = snapshot.beltDialogue or {}
-    local active, duplicate, progress = {}, {}, {}
+    local dialogue = snapshot.setDialogue or {}
+    local active, duplicate, progress, exchanges = {}, {}, {}, {}
     for _, quest in ipairs(snapshot.quests) do
         if quests[quest.id] then
             local occurrence = state.accepted[quest.id]
@@ -74,12 +82,13 @@ function Belt.capture(state, snapshot, context, model)
         for _, id in ipairs(entry.ids) do
             if completed(state, id) then progress[i] = true end
         end
+        if progress[i] and entry.exchange then exchanges[entry.exchange] = true end
         if progress[i] and state.flight and state.flight.intent == entry.key and not (state.progress[entry.key] or {}).client then
             app.State.record(state, entry.key, "client")
         end
         if progress[i] and state.pinned == entry.key then state.pinned = nil end
     end
-    if progress[#path] then return { complete = true, entry = path[#path] } end
+    if progress[#path] then return { complete = true, entry = path[#path], exchanges = exchanges } end
 
     local stageIndex = model.wrist and model.wrist.complete and 1 or nil
     local quest, ambiguous
@@ -99,13 +108,14 @@ function Belt.capture(state, snapshot, context, model)
     end
     if not stageIndex then return end
     local entry = path[stageIndex]
-    local data = { entry = entry, quest = quest, ambiguous = ambiguous, next = path[stageIndex + 1] }
+    local data = { entry = entry, quest = quest, ambiguous = ambiguous, next = path[stageIndex + 1], exchanges = exchanges }
     if not Wrist.selected(state.prefs) then return data end
 
-    local giverMap = entry.giver.map
-    if giverMap ~= snapshot.playerMap or dialogue.offer then context.beltEmpty = nil end
-    if dialogue.empty and dialogue.place == entry.giver then context.beltEmpty = entry.key end
-    data.checked = context.beltEmpty == entry.key
+    local giver, party = entry.giver, snapshot.setParty
+    local sameMap = giver.instance and party and giver.instance == party.map or giver.map and giver.map == snapshot.playerMap
+    if not sameMap or dialogue.offer then context.setOfferChecked = nil end
+    if dialogue.empty and dialogue.place == giver then context.setOfferChecked = entry.key end
+    data.checked = context.setOfferChecked == entry.key
     data.dialogue = dialogue
     if not quest then return data end
 
@@ -117,7 +127,7 @@ function Belt.capture(state, snapshot, context, model)
         if item.gear then app.Character.captureSavedGear(snapshot) end
     end
     if entry.device then data.fuel = F.handInStock(snapshot, state.prefs, catalog.fuel.id) end
-    if entry.items[1].merchant and context.merchant then
+    if entry.items[1] and entry.items[1].merchant and context.merchant then
         data.quote = app.Character.questMerchantQuote(snapshot, catalog.vendor, entry.items[1].id)
     end
     return data
@@ -184,6 +194,9 @@ local function collect(state, snapshot, data, step, item)
         step.label, step.reason = "Check item reserve", "The exchange needs enough unreserved items."
     elseif item.merchant then
         vendorStep(state, snapshot, data, step, item, stock)
+    elseif item.activity then
+        Anthion.objective(state, snapshot, step, item.activity)
+        step.reason = stock.count .. "/" .. item.quantity .. " carried. " .. step.reason
     elseif not item.point then
         step.label, step.reason = item.gear and "Retrieve original gear" or "Find quest materials",
             item.hint or "Carry the original set piece before returning for this exchange."
@@ -204,19 +217,28 @@ local function collect(state, snapshot, data, step, item)
     return step
 end
 
-function Belt.candidate(state, snapshot, model)
-    local data = model.belt
+local function approach(state, snapshot, step, entry, place)
+    if entry.chain == "anthion" then
+        if place.approach and not step.quest then step.quest = entry.ids[1] end
+        if Anthion.approach(state, snapshot, step, place) then return end
+    end
+    Wrist.approach(state, snapshot, step, place, "Find quest giver", "Check travel time")
+end
+
+function Upgrades.candidate(state, snapshot, model)
+    local data = model.upgrade
     if not data then return end
     local entry, dialogue, quest = data.entry, data.dialogue, data.quest
     local step = {
         key = entry.key, title = entry.name, goal = "sets", content = "pve", label = "Check quest offer",
         priority = 3, phase = "verify", fallback = true, evidence = "Reviewed Forever quest chain and current character evidence",
         chainNext = data.next and data.next.name, exchangeRequirements = publishedItems(entry),
-        reason = "This step advances your Dungeon Set 2 belt and glove upgrades.",
+        reason = entry.chain == "anthion" and "This step advances your Dungeon Set 2 boots, legs and shoulder upgrades."
+            or "This step advances your Dungeon Set 2 belt and glove upgrades.",
     }
     if data.complete then
         step.key, step.label, step.exchangeRequirements = entry.key .. ":rewarded", "Set exchange complete", nil
-        step.reason = "The game confirms Just Compensation was rewarded. Check your items for the set reward you chose."
+        step.reason = "The game confirms Anthion's Parting Words was rewarded. Check your bags for the upgraded set pieces."
         return step
     end
     if #entry.items == 1 then targetItem(step, entry.items[1]) end
@@ -236,7 +258,7 @@ function Belt.candidate(state, snapshot, model)
         elseif data.checked then
             step.label, step.reason = "No quest offer", "The giver has no offer in this visit."
         elseif snapshot.questCoverage == "visible log" and not snapshot.questDialogue then
-            Wrist.approach(state, snapshot, step, entry.giver, "Find quest giver", "Check travel time")
+            approach(state, snapshot, step, entry, entry.giver)
         end
         return step
     end
@@ -244,6 +266,13 @@ function Belt.candidate(state, snapshot, model)
     app.Gear.decorateQuest(step, quest, snapshot, state.prefs)
     if quest.failed ~= false or quest.task ~= false then
         step.label = "Check quest status"
+        return step
+    end
+    if entry.activity and quest.ready ~= true then
+        if quest.ready == false and quest.complete == false then
+            return Anthion.objective(state, snapshot, step, entry.activity)
+        end
+        step.label = "Check quest readiness"
         return step
     end
 
@@ -290,7 +319,7 @@ function Belt.candidate(state, snapshot, model)
     if quest.ready == true and hasTerms(data) then
         step.label, step.phase = "Turn in quest", "turnIn"
     elseif not snapshot.questDialogue then
-        Wrist.approach(state, snapshot, step, entry.handIn, "Find quest giver", "Check travel time")
+        approach(state, snapshot, step, entry, entry.handIn)
     else
         step.reason = "Check the required items and the current Complete control in the native quest window."
     end

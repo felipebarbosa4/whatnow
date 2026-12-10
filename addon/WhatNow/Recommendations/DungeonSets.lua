@@ -3,7 +3,7 @@ local Sets = {}
 app.DungeonSets = Sets
 local E = app.Evidence
 local catalog = app.Pack.dungeonSets.acquisition
-local Wrist, Belt = app.DungeonWrist, app.DungeonBelt
+local Wrist, Upgrades = app.DungeonWrist, app.DungeonUpgrades
 
 local function wantsSets(prefs)
     return prefs.content ~= "pvp" and (prefs.goal == "sets" or (not prefs.goal and prefs.content == "pve"))
@@ -66,12 +66,14 @@ function Sets.capture(state, snapshot, context, reviewing)
         end
     end
     model.wrist = Wrist.capture(state, snapshot, context, wristRow)
-    model.belt = Belt.capture(state, snapshot, context, model)
+    model.upgrade = Upgrades.capture(state, snapshot, context, model)
     local wristDone = model.wrist and model.wrist.complete
+    local completed = model.upgrade and model.upgrade.exchanges or {}
     for _, row in ipairs(model.rows) do
         local slot = row.piece.slot
         local exchanged = (wristDone and slot == "WristSlot")
-            or (model.belt and model.belt.complete and (slot == "WaistSlot" or slot == "HandsSlot"))
+            or (completed.belt and (slot == "WaistSlot" or slot == "HandsSlot"))
+            or (completed.anthion and (slot == "FeetSlot" or slot == "LegsSlot" or slot == "ShoulderSlot"))
         if exchanged and row.owned == false then
             row.status, row.exchanged = "Exchanged", true
             model.missing, model.exchanged = model.missing - 1, model.exchanged + 1
@@ -160,8 +162,8 @@ function Sets.candidate(state, snapshot)
     local prerequisite
     if Wrist.selected(state.prefs) then
         local upgrade, needsBase
-        if model.belt then
-            upgrade, prerequisite = Belt.candidate(state, snapshot, model)
+        if model.upgrade then
+            upgrade, prerequisite = Upgrades.candidate(state, snapshot, model)
         else
             upgrade, needsBase = Wrist.candidate(state, snapshot, model.wrist)
             prerequisite = needsBase and model.wrist.base.piece.item
@@ -235,7 +237,7 @@ function Sets.candidate(state, snapshot)
     end
     if piece.note then step.reason = step.reason .. " " .. piece.note end
     if prerequisite then
-        local title = model.belt and model.belt.entry.name or "An Earnest Proposition"
+        local title = model.upgrade and model.upgrade.entry.name or "An Earnest Proposition"
         step.reason = "The original set piece is needed for " .. title .. ". " .. step.reason
     end
     return step
@@ -264,9 +266,9 @@ function Sets.select(state, snapshot, option)
     local selected
     if upgrade then
         local wrist = model.wrist
-        if model.belt then
-            if model.belt.complete then return false end
-            local entry = model.belt.entry
+        if model.upgrade then
+            if model.upgrade.complete then return false end
+            local entry = model.upgrade.entry
             state.later[entry.key] = nil
             for _, item in ipairs(entry.items) do if item.gear then state.later[key(item.id)] = nil end end
         else
@@ -283,7 +285,7 @@ function Sets.select(state, snapshot, option)
     end
     state.prefs.goal, state.prefs.setItem, state.prefs.setUpgrade = "sets", selected, upgrade or nil
     if type(state.pinned) == "string" and (state.pinned:match("^set:%d+$") or state.pinned:match("^set:wrist:")
-        or state.pinned:match("^set:belt:")) then
+        or state.pinned:match("^set:belt:") or state.pinned:match("^set:anthion:")) then
         state.pinned = nil
     end
     return true

@@ -141,6 +141,45 @@ def validate_dungeon_belt(data, classes, urls):
         raise ValueError("Belt route quest identities must be distinct.")
 
 
+def validate_dungeon_anthion(data, classes, urls):
+    if any(data[field] not in urls for field in ("source", "questSource", "legacySource")) or len(data["shared"]) != 7:
+        raise ValueError("The Anthion route needs its seven common quest identities and versioned sources.")
+    points = {"name", "map", "x", "y", "source"}
+    places, approaches = data["places"], data["approaches"]
+    for approach in approaches.values():
+        point = {field: approach[field] for field in points}
+        if (not valid_route_point(point, points) or approach["source"] not in urls
+                or not valid_item_ids([approach["instance"]])
+                or ("listings" in approach and not valid_item_ids(approach["listings"]))
+                or ("key" in approach and not valid_quest_items([{**approach["key"], "quantity": 1}]))):
+            raise ValueError("An Anthion dungeon approach needs a sourced outdoor point and scoped access facts.")
+    for place in places.values():
+        if (place["source"] not in urls or not valid_item_ids(place["npcs"])
+                or ("instance" in place and (place["approach"] not in approaches
+                    or place["instance"] != approaches[place["approach"]]["instance"]))
+                or ("instance" not in place and not valid_route_point(place, points | {"npcs"}))):
+            raise ValueError("An Anthion quest contact needs exact identities and a matching approach.")
+    if not valid_quest_items([{**data["banner"], "quantity": 1}]):
+        raise ValueError("The Challenge needs the exact carried banner.")
+    identities = []
+    for entry in data["shared"]:
+        identities.append(entry["id"])
+        items = [{key: item[key] for key in ("id", "name", "quantity")} for item in entry["items"]]
+        if (not entry["name"].strip() or entry["giver"] not in places or entry["handIn"] not in places
+                or (items and not valid_quest_items(items))
+                or entry.get("activity") not in (None, "rescue", "arena")
+                or any(item.get("activity") not in (None, "beads", "essence") for item in entry["items"])):
+            raise ValueError("An Anthion stage needs exact contacts and supported objective requirements.")
+    for faction in ("Alliance", "Horde"):
+        branch = data[faction]
+        if set(branch["quests"]) != set(classes) or any(not valid_item_ids(ids) for ids in branch["quests"].values()):
+            raise ValueError(f"{faction} Anthion exchanges need every class variant.")
+        identities.append(branch["intro"])
+        identities.extend(quest_id for ids in branch["quests"].values() for quest_id in ids)
+    if not valid_item_ids(identities):
+        raise ValueError("Anthion route quest identities must be distinct.")
+
+
 def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
     slots = {"HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot"}
     sources, locations, profiles = data["sources"], data["locations"], data["classes"]
@@ -449,6 +488,7 @@ def compile_pack(interface):
     validate_dungeon_set_acquisition(dungeon_sets["acquisition"], pack["classes"], set_ids, pack["weeklyDungeons"], urls)
     validate_dungeon_wrist(dungeon_sets["wristUpgrade"], pack["classes"], urls)
     validate_dungeon_belt(dungeon_sets["beltChain"], pack["classes"], urls)
+    validate_dungeon_anthion(dungeon_sets["anthionChain"], pack["classes"], urls)
     validate_dungeon_timing(pack["dungeonTiming"], dungeon_sets["acquisition"], pack["weeklyDungeons"], urls)
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]

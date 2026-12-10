@@ -475,7 +475,7 @@ refresh = function()
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
-    if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements or snapshot.wristDialogue or snapshot.beltDialogue
+    if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
@@ -1000,7 +1000,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if rewarded then
                 local occurrence = state.accepted[id]
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
-                if (app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id] or app.DungeonBelt.quests[id])
+                if (app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id] or app.DungeonUpgrades.quests[id])
                     and state.pinned == occurrence.key then
                     state.pinned = nil
                 end
