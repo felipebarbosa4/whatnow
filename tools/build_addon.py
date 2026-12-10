@@ -126,6 +126,18 @@ def compile_pack(interface):
     battlegrounds = journey["battlegrounds"]
     if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
         raise ValueError("Each journey battleground needs distinct queue and UI map identities.")
+    cloaks = pack["pvpCloaks"]
+    mark, variants = cloaks["mark"], cloaks["variants"]
+    if (not valid_item_ids([cloaks["requiredRank"], cloaks["honorTarget"], mark["item"], mark["count"]])
+            or mark["battleground"] not in {entry["id"] for entry in battlegrounds} or not mark["name"].strip()
+            or any(url not in urls for url in (mark["source"], cloaks["itemSource"], cloaks["costSource"]))
+            or not variants or not valid_item_ids([item for variant in variants for item in variant["items"].values()])):
+        raise ValueError("Rank 3 PvP cloak guidance needs sourced rank, item and battleground mark identities.")
+    for variant in variants:
+        if (set(variant["items"]) != set(factions) or set(variant["sources"]) != set(factions) or not variant["name"].strip()
+                or any(url not in urls for url in variant["sources"].values()) or not variant["stats"]
+                or any(not key or type(value) is not int or value <= 0 for key, value in variant["stats"].items())):
+            raise ValueError("Each PvP cloak needs both faction variants and sourced positive gear stats.")
     unmapped = set(journey["quests"])
     master_ids, capital_factions = [], {}
     for entry in battlegrounds:

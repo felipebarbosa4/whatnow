@@ -1,0 +1,302 @@
+local _, app = ...
+local PvPRewards = {}
+app.PvPRewards = PvPRewards
+
+local E, F = app.Evidence, app.Forever
+local read, field = F.read, F.field
+local insignia, cloaks = app.Pack.pvpInsignia, app.Pack.pvpCloaks
+local byQueue, byMap = {}, {}
+for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
+    byQueue[battleground.id], byMap[battleground.map] = battleground, battleground
+end
+
+local function rankProgress(requiredRank)
+    local api = C_MajorFactions
+    local track = read(api and api.GetMajorFactionProgressionInfo, insignia.rankTrack)
+    local rank = field(track, "renownLevel", "number")
+    if not E.integer(rank) then return end
+    local cap = field(track, "currentWeekProgressiveMaxLevel", "number")
+    if not E.integer(cap) or cap < rank then cap = nil end
+    if rank >= requiredRank then return rank, nil, cap end
+    local total = read(api.GetTotalReputationForRenownLevel, insignia.rankTrack, rank)
+    local required = read(api.GetTotalReputationForRenownLevel, insignia.rankTrack, requiredRank)
+    local earned = field(track, "renownReputationEarned", "number")
+    local remaining
+    if E.integer(total) and E.integer(required) and E.integer(earned) and total + earned < required then
+        remaining = required - total - earned
+    end
+    return rank, remaining, cap
+end
+
+local function milestone(target, points, cap)
+    local profile, rank, requiredRank = target.profile, target.rank, target.gear.requiredRank
+    local rankText = rank and ("PvP Rank " .. rank .. " / " .. requiredRank .. ".")
+        or ("Check your PvP rank in the game. This item requires Rank " .. requiredRank .. ".")
+    if points then rankText = rankText .. " " .. points .. " Rank Points to go." end
+    if rank and rank < requiredRank and cap and cap < requiredRank then
+        rankText = rankText .. " This week's rank cap is " .. cap .. "."
+        if cap == rank then rankText = rankText .. " You have reached that cap." end
+    end
+    local honorText = target.honor and ("Honor " .. target.honor .. " / " .. target.honorCost .. ".")
+        or ("Check your Honor balance in the game. This item costs " .. target.honorCost .. " Honor.")
+    local description = profile.name .. " removes movement impairments and effects that cause loss of control."
+    if target.cloakReview then
+        description = profile.name .. ". " .. target.cloakReview .. " Review enhancements and effects in the game."
+        if target.alternative then description = description .. " Also compare " .. target.alternative .. "." end
+    end
+    local marks = ""
+    if target.gear.mark then
+        marks = "\n" .. target.gear.mark.name .. " available " .. (target.marks or "unknown") .. " / " .. target.markCost .. "."
+        if target.protectedMarks > 0 then marks = marks .. " " .. target.protectedMarks .. " reserved." end
+    end
+    return description .. "\n" .. rankText .. "\n" .. honorText .. marks
+end
+
+local function costItem(index, term)
+    local _, amount, link = read(GetMerchantItemCostItem, index, term)
+    if not E.integer(amount) or amount == 0 then return end
+    if type(link) == "string" then
+        local currency = link:match("|Hcurrency:(%d+)[|:]")
+        if currency then return "Currency", tonumber(currency), amount end
+        local _, item = app.Gear.itemReference(link)
+        if item then return "Item", item, amount end
+    end
+    local types = Enum and F.plain(Enum.TooltipDataType)
+    local info = read(C_TooltipInfo and C_TooltipInfo.GetMerchantCostItem, index, term)
+    local kind, id = field(info, "type", "number"), field(info, "id", "number")
+    if not kind or not id then return end
+    if kind == field(types, "Currency", "number") then return "Currency", id, amount end
+    if kind == field(types, "Item", "number") then return "Item", id, amount end
+end
+
+local function merchantCosts(index, mark)
+    local terms = mark and 2 or 1
+    if read(GetMerchantItemCostInfo, index) ~= terms then return end
+    local honor, marks
+    for term = 1, terms do
+        local kind, id, amount = costItem(index, term)
+        if kind == "Currency" and id == insignia.honorCurrency and not honor then
+            honor = amount
+        elseif mark and kind == "Item" and id == mark.item and not marks then
+            marks = amount
+        else
+            return
+        end
+    end
+    if honor and (not mark or marks) then return honor, marks end
+end
+
+local function merchantOffer(item, mark)
+    local count = read(GetMerchantNumItems)
+    if not E.integer(count) or count > 80 then return end
+    local offer
+    for index = 1, count do
+        local link = read(GetMerchantItemLink, index)
+        local _, id = app.Gear.itemReference(link)
+        if id == item then
+            if offer then return end
+            local row = read(C_MerchantFrame and C_MerchantFrame.GetItemInfo, index)
+            if type(row) ~= "table" or type(row.currencyID) ~= "nil" or type(row.spellID) ~= "nil"
+                or field(row, "stackCount", "number") ~= 1 or field(row, "hasExtendedCost", "boolean") ~= true then return end
+            local cash = field(row, "price", "number")
+            local honor, marks = merchantCosts(index, mark)
+            if not E.integer(cash) or not honor or read(GetMerchantItemLink, index) ~= link then return end
+            local stock = field(row, "numAvailable", "number")
+            offer = { link = link, cash = cash, honor = honor, marks = marks, ready = (stock == -1 or (E.integer(stock) and stock > 0))
+                and field(row, "isUsable", "boolean") == true and field(row, "isPurchasable", "boolean") == true
+                and read(CanAffordMerchantItem, index) == true }
+        end
+    end
+    return offer
+end
+
+local function purchaseBlocker(target, state, snapshot)
+    local offer, honor = target.offer, target.honor
+    if honor == nil then return "Check your available Honor in the game." end
+    if honor < offer.honor then return "You need " .. (offer.honor - honor) .. " more Honor." end
+    if offer.marks then
+        local marks = target.gear.mark.name
+        if target.marks == nil then return "Check your carried " .. marks .. "." end
+        if target.marks < offer.marks then return "You need " .. (offer.marks - target.marks) .. " more available " .. marks .. "." end
+        local stats = read(C_Item and C_Item.GetItemStats, offer.link)
+        if not app.Gear.reviewPvPCloak(stats, target.worn, snapshot, state.prefs) then
+            return "Compare the current item and your back slot before buying."
+        end
+    end
+    if not offer.ready then return "Check the stock and purchase requirements in the merchant window." end
+    local prefs, cash = state.prefs, E.value(snapshot, "cash")
+    local cap = prefs.gearBudget
+    if not E.integer(cap) then return "Set an equipment cap under Settings and Spending to allow purchase guidance." end
+    if offer.cash > cap then return "This price is above your " .. cap .. " copper equipment cap." end
+    local protected = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    if not E.integer(cash) then return "Check your available coin in the game." end
+    if offer.cash + protected > cash then return "Keep " .. protected .. " copper for your reserve and any committed flight." end
+    if app.Character.hasGeneralBagSpace() ~= true then return "Check for a free slot in a general bag." end
+end
+
+local function vendorStep(target, state, snapshot)
+    local profile, offer = target.profile, target.offer
+    local vendor, viewingVendor = profile.vendor, target.viewingVendor
+    local noun = target.gear.mark and "cloak" or "trinket"
+    local key = (target.gear.mark and "pvp-cloak:" or "pvp-insignia:") .. profile.item
+    local point = not viewingVendor and F.mapPoint(vendor.map, vendor.x, vendor.y) or nil
+    local ready, reason
+    if offer then
+        local blocker = purchaseBlocker(target, state, snapshot)
+        ready = blocker == nil
+        local price = offer.honor .. " Honor"
+        if offer.marks then price = price .. ", " .. offer.marks .. " " .. target.gear.mark.name end
+        reason = "The merchant lists this " .. noun .. " for " .. price .. " and " .. offer.cash .. " copper. "
+            .. (blocker or "This fits your equipment cap, coin reserve and free bag space. Buy it from the merchant.")
+    elseif viewingVendor then
+        reason = "Check the " .. noun .. " in the open merchant window for its current price, requirements and stock."
+    else
+        reason = "Speak with " .. vendor.name .. " in " .. vendor.hall .. " to check the current " .. noun .. " offer."
+    end
+    local costs = ready and { cash = offer.cash, pvpHonor = offer.honor } or nil
+    if costs and offer.marks then costs[target.markResource] = offer.marks end
+    return {
+        key = key, goal = "gear", content = "pvp", title = profile.name, item = profile.item,
+        itemName = profile.name, itemLink = offer and offer.link,
+        label = ready and ("Buy PvP " .. noun) or ("Check " .. noun .. " price"), travelLabel = "Find PvP vendor",
+        destination = viewingVendor and vendor.name or vendor.hall, point = point, flightIntent = point and key,
+        phase = ready and "buy" or "verify", priority = 6, fallback = not ready, pvpMilestone = target.note,
+        reason = reason, evidence = offer and "Current offer at the faction PvP vendor"
+            or "Current PvP rank and reviewed faction vendor",
+        costs = costs,
+    }
+end
+
+local function cloakTarget(state, snapshot, faction, vendor)
+    local worn = app.Character.pvpBackSlot(snapshot)
+    if not (worn and (worn.link or worn.empty)) then return end
+    local _, equipped = app.Gear.itemReference(worn.link)
+    local target
+    for _, variant in ipairs(cloaks.variants) do
+        local item = variant.items[faction]
+        if equipped == item or F.itemCount(item) ~= 0 then return end
+        local review = app.Gear.reviewPvPCloak(variant.stats, worn, snapshot, state.prefs)
+        if review then
+            if target then
+                target.alternative = variant.name
+            else
+                target = { gear = cloaks, worn = worn, cloakReview = review,
+                    profile = { item = item, name = variant.name, vendor = vendor } }
+            end
+        end
+    end
+    return target
+end
+
+local function needsMarksFrom(target, battleground)
+    return target.needsMarks and battleground == target.gear.mark.battleground
+end
+
+local function contributes(step, target, battleground)
+    if step.goal ~= "pvp" or step.conflict then return false end
+    if app.Quests.pvpJourney[step.quest] and (step.ordinaryPickup or step.phase == "turnIn" or step.phase == "objectives") then
+        return target.rankOpen or target.needsHonor
+    end
+    return battleground and (target.needsHonor or (target.rankOpen and battleground.rankPoints)
+        or needsMarksFrom(target, battleground.id))
+end
+
+function PvPRewards.observe(state, snapshot, context)
+    if state.prefs.goal or state.prefs.content ~= "pvp" or E.value(snapshot, "unsafe") ~= false
+        or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
+    local faction = E.value(snapshot, "faction")
+    local trinket = insignia.factions[faction]
+    if not trinket then return end
+    local count = F.itemCount(trinket.item)
+    local equipped = read(C_Item and C_Item.IsEquippedItem, trinket.item)
+    local target
+    if equipped == true or (count and count > 0) then
+        target = cloakTarget(state, snapshot, faction, trinket.vendor)
+    elseif count == 0 and equipped == false then
+        target = { gear = insignia, profile = trinket }
+    end
+    if not target then return end
+    local gear, profile = target.gear, target.profile
+
+    local rank, points, cap = rankProgress(gear.requiredRank)
+    local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, insignia.honorCurrency)
+    local honor = field(wallet, "quantity", "number")
+    if not E.integer(honor) then honor = nil end
+    snapshot.facts.pvpHonor = E.observed(honor, "Honor currency", snapshot.revision)
+    target.viewingVendor = context.merchant and MerchantFrame and read(MerchantFrame.IsVisible, MerchantFrame) == true
+        and F.creatureID("npc") == profile.vendor.id
+    local offer = target.viewingVendor and merchantOffer(profile.item, gear.mark)
+    target.offer, target.rank, target.honor = offer, rank, honor
+    target.honorCost = offer and offer.honor or gear.honorTarget
+    local needsRank = rank and rank < gear.requiredRank
+    target.capped = needsRank and cap == rank
+    target.rankOpen = needsRank and not target.capped
+    target.needsHonor = honor and honor < target.honorCost
+    if gear.mark then
+        local mark, reserve = gear.mark, state.prefs.materialReserve or {}
+        local held = F.itemCount(mark.item)
+        target.protectedMarks = reserve[mark.item] or 0
+        target.marks = held and math.max(0, held - target.protectedMarks)
+        target.markCost = offer and offer.marks or mark.count
+        target.needsMarks = target.marks and target.marks < target.markCost
+        target.markResource = app.Professions.resource(mark.item)
+        snapshot.facts[target.markResource] = E.observed(target.marks, "Available carried Arathi Basin marks", snapshot.revision)
+    end
+    target.note = milestone(target, points, cap)
+    snapshot.pvpMilestone = target.note
+    return target
+end
+
+function PvPRewards.preferredQueue(snapshot, target)
+    local observed, offers = snapshot.battleground, snapshot.battlegroundOffers
+    if not target or (observed and observed.status ~= "available") then return end
+    local localMarkStop = target.needsMarks and (snapshot.battlemasters or {})[target.gear.mark.battleground]
+    if not (offers and observed) then return nil, localMarkStop end
+    local picked, score = nil, 0
+    for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
+        local offer = offers[battleground.id]
+        if offer then
+            local advancesRank = target.rankOpen and battleground.rankPoints
+            local bonusHonor = target.needsHonor and offer.holiday == true
+            local priority = (needsMarksFrom(target, battleground.id) and 4 or 0)
+                + (advancesRank and 2 or 0) + (bonusHonor and 1 or 0)
+            if priority > score or (priority > 0 and priority == score and offer.id == observed.id) then
+                picked, score = offer, priority
+            end
+        end
+    end
+    if picked then return picked end
+    return nil, localMarkStop or (target.rankOpen and not target.needsHonor and snapshot.nearestBattlemaster)
+end
+
+function PvPRewards.candidates(state, snapshot, target, candidates)
+    if not target then return end
+    local profile, rank, honor = target.profile, target.rank, target.honor
+    local battleground = snapshot.battleground
+    local busy = battleground and battleground.status ~= "available"
+    local hasMarks = not target.gear.mark or (target.marks and target.marks >= target.markCost)
+    if not busy and rank and rank >= target.gear.requiredRank
+        and (target.viewingVendor or (hasMarks and honor and honor >= target.honorCost)) then
+        candidates[#candidates + 1] = vendorStep(target, state, snapshot)
+        return
+    end
+    for _, step in ipairs(candidates) do
+        local match = byMap[step.battlegroundMap] or byQueue[step.battleground]
+        if contributes(step, target, match) then
+            if not step.item then step.item, step.itemName = profile.item, profile.name end
+            step.pvpMilestone = target.note
+            if match and match.rankPoints and target.rankOpen then
+                step.reason = step.reason .. " This battleground can earn Rank Points toward the "
+                    .. (target.gear.mark and "cloak." or "Insignia.")
+            end
+            if match and needsMarksFrom(target, match.id) then
+                step.reason = step.reason .. " Arathi Basin awards the marks this cloak requires."
+            end
+            if step.holidayHonor and target.needsHonor then
+                step.reason = step.reason .. " The game shows bonus Honor for " .. step.title .. "."
+            end
+        elseif match and target.capped then
+            step.pvpMilestone = target.note
+        end
+    end
+end

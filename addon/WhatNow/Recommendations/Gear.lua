@@ -181,6 +181,24 @@ local function canReviewStatGain(item, worn, snapshot, prefs)
     return true
 end
 
+function Gear.reviewPvPCloak(attributes, worn, snapshot, prefs)
+    if type(attributes) ~= "table" then return end
+    if worn.empty then
+        for _, stat in ipairs(stats) do
+            local amount = statValue(attributes, stat[1])
+            if amount and amount > 0 then return "Your back slot is empty. " .. baseStats(attributes, {}, "on this item") end
+        end
+    elseif worn.link and worn.kind == "INVTYPE_CLOAK"
+        and canReviewStatGain({ stats = attributes, setID = false }, worn, snapshot, prefs) then
+        for _, stat in ipairs(stats) do
+            local before, after = statValue(worn.stats, stat[1]), statValue(attributes, stat[1])
+            if before and after and after > before then
+                return "Compared with " .. slotName(worn) .. ", the cloak offers " .. baseStats(attributes, worn.stats, "on this item")
+            end
+        end
+    end
+end
+
 local function setChanges(item, slots, snapshot)
     local changes, unknownWorn = {}, false
     if item.setID then changes[item.setID] = 1 end
