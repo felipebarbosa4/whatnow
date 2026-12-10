@@ -97,6 +97,10 @@ def compile_pack(interface):
     urls = {source["url"] for source in pack["sources"]}
     if type(pack["levelCap"]) is not int or pack["levelCap"] < 1 or pack["levelCapSource"] not in urls:
         raise ValueError("Endgame activation requires a sourced level cap.")
+    legacy = pack["legacy"]
+    if (set(legacy) != {"currency", "rewardTrack", "professionTree", "skillCriterion", "questCriterion"}
+            or not valid_item_ids(list(legacy.values()))):
+        raise ValueError("Legacy guidance needs distinct positive currency, tree and criterion identities.")
     journey = pack["pvpJourney"]
     if (type(journey["line"]) is not int or journey["line"] <= 0 or not valid_item_ids(journey["quests"])
             or any(journey[key] not in urls for key in ("lineSource", "membershipSource", "battlegroundSource", "mapSource"))):

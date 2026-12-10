@@ -11747,6 +11747,9 @@ do
     queue, canEnter = "none", secret
     event("UPDATE_BATTLEFIELD_STATUS", 1)
     assert(hud() == "Check PvP options")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Battlemaster in a capital city") and detailContains("Honor and Rank Points"))
+    SlashCmdList.WHATNOW("details")
     queue, canEnter, partySize = secret, true, 0
     event("UPDATE_BATTLEFIELD_STATUS", 1)
     assert(hud() == "Check PvP options", "Unknown queue state does not establish a fresh opportunity")
@@ -11931,6 +11934,172 @@ do
     C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton = oldGossip, oldFrame, oldDetail, oldAccept
     GetQuestID, GetTitleText, QuestGetAutoAccept = oldID, oldTitle, oldAuto
     print("PASS current Field of Honor offers, objectives, match scope, time window and quest receipt")
+end
+
+do
+    local saved, oldQuests, oldRules, oldLog = WhatNowCharacter, quests, C_GameRules, C_QuestLog
+    local oldTraits, oldFactions, oldAchievements = C_Traits, C_MajorFactions, C_AchievementInfo
+    local oldCategories, oldCategoryCount, oldCategory = GetCategoryList, GetCategoryNumAchievements, GetCategoryInfo
+    local oldAchievement, oldCriteriaCount, oldCriteria = GetAchievementInfo, GetAchievementNumCriteria, GetAchievementCriteriaInfo
+    local oldProfessions, oldProfession, oldTrade, oldServer, oldEnum = GetProfessions, GetProfessionInfo, C_TradeSkillUI, GetServerTime, Enum
+    local oldMap, oldGroup, oldConstants = C_Map, GetNumGroupMembers, Constants
+    local rank, cap, spendable, earned, scans = 149, 150, 4, 12, 0
+    local hardcore, unknownBalance = false, false
+    local marker, rewarded = false, false
+    local map, questID, ordinaryID = 1446, 96915, 900098
+    local profile = { id = 62012, title = "Journeyman Alchemist", kind = 7, asset = 2937, required = 150, complete = false }
+    local handedIn = { id = 63340, title = "Legacy Field of Honor", kind = 27, asset = questID, required = 1, complete = false }
+    local account = { id = 62013, title = "Already earned by another character", complete = true }
+    local unknown = { id = 62014, title = "Unreadable account completion", complete = secret }
+    local ordinary = { id = 900099, title = "Ordinary achievement", points = 0, complete = false }
+    local unavailable = { id = 62015, title = "Unlearned profession", kind = 7, asset = 2938, required = 150, complete = false }
+    local other = { id = 62033, title = "Master Spelunker", complete = false }
+    local rows = { profile, handedIn, account, unknown, ordinary, unavailable, other }
+    local byID = {}
+    for _, row in ipairs(rows) do byID[row.id] = row end
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return hardcore end }, { __index = oldRules })
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = oldEnum })
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    GetServerTime = function() return 1800010000 end
+    GetNumGroupMembers = function() return 0 end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetMapInfo = function() return { name = "Tanaris" } end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = oldMap })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local result = oldLog.GetInfo(index)
+            result.frequency = 0
+            return result
+        end,
+        GetQuestTagInfo = function() return nil end,
+        IsAccountQuest = function() return false end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestTask = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestTrivial = function() return false end,
+        IsQuestFlaggedCompleted = function(id)
+            if id == questID then return rewarded end
+            if id == ordinaryID then return false end
+        end,
+        GetTitleForQuestID = function(id)
+            if id == questID then return "Field of Honor: Week 4" end
+            if id == ordinaryID then return "Ordinary quest" end
+        end,
+        GetQuestsOnMap = function()
+            if marker then return {
+                { questID = questID, mapID = map, x = 0.5, y = 0.5, inProgress = false, isQuestStart = true,
+                    isDaily = true, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false },
+                { questID = ordinaryID, mapID = map, x = 0.41, y = 0.5, inProgress = false, isQuestStart = true,
+                    isDaily = false, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false },
+            } end
+        end,
+    }, { __index = oldLog })
+    C_Traits = {
+        GetTraitCurrencyForAchievement = function(currency, id)
+            assert(currency == 4225)
+            return byID[id].points or 1
+        end,
+        GetConfigIDByTreeID = function(tree) assert(tree == 1187) return unknownBalance and secret or 12 end,
+        GetTreeCurrencyInfo = function(config, tree, committed)
+            assert(config == 12 and tree == 1187 and committed == true)
+            return {{ traitCurrencyID = 4225, quantity = spendable }}
+        end,
+    }
+    C_MajorFactions = { GetCurrentRenownLevel = function(track) assert(track == 2802) return earned end }
+    C_AchievementInfo = { IsValidAchievement = function(id) return byID[id] ~= nil end }
+    GetCategoryList = function() scans = scans + 1 return {15596} end
+    GetCategoryNumAchievements = function() return #rows end
+    GetCategoryInfo = function() return "Legacy" end
+    GetAchievementInfo = function(_, index)
+        local row = assert(rows[index])
+        return row.id, row.title, 10, row.complete, nil, nil, nil, nil, 0, nil, nil, false, false
+    end
+    GetAchievementNumCriteria = function(id) return id == other.id and 4 or 1 end
+    GetAchievementCriteriaInfo = function(id, index)
+        local row = byID[id]
+        if id == other.id then return "Synthetic dungeon", 0, index <= 3, 1, 1 end
+        return row.title, row.kind, row.complete, id == profile.id and rank or 0, row.required,
+            nil, 0, row.asset, nil, id, true
+    end
+    GetProfessions = function() return 7, nil end
+    GetProfessionInfo = function(index)
+        assert(index == 7)
+        return "Alchemy", nil, rank, cap, nil, nil, 171
+    end
+    C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function(skill)
+        return { professionID = skill, parentProfessionID = skill == 2937 and 171 or 164,
+            skillLevel = rank, maxSkillLevel = cap, isPrimaryProfession = true }
+    end }
+
+    quests, WhatNowCharacter = {}, nil
+    local update = boot()
+    assert(hud() == "Review skill gains" and not detailsShown(), "Auto should surface the reachable Legacy skill milestone")
+    local priorScans = scans
+    update("BAG_UPDATE_DELAYED")
+    assert(scans == priorScans, "An unrelated bag update must reuse the last Legacy read")
+    SlashCmdList.WHATNOW("legacy")
+    local function visibleText(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then
+                local parent = object
+                while parent and parent ~= UIParent and parent:IsShown() do parent = parent.parent end
+                if parent == UIParent then return true end
+            end
+        end
+    end
+    assert(detailsShown() and visibleText("Earned on your account  12") and visibleText("Available to spend  4"))
+    assert(visibleText("Master Spelunker  3/4 objectives") and not visibleText(account.title)
+        and not visibleText(unknown.title) and not visibleText(ordinary.title))
+    unknownBalance = true
+    update("TRAIT_TREE_CURRENCY_INFO_UPDATED", 1187)
+    assert(visibleText("Available to spend  Unknown") and visibleText("Earned on your account  12"))
+    SlashCmdList.WHATNOW("legacy")
+    SlashCmdList.WHATNOW("goal legacy")
+    cap = 149
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Check Legacy points", "An owned profession with an insufficient cap cannot authorize the next skill milestone")
+
+    marker = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Check PvP giver", "An unrelated closer marker cannot hide the available Legacy start")
+    local quest = { id = questID, title = "Field of Honor: Week 4", map = map, ready = true }
+    quests, marker = {quest}, false
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Turn in quest")
+    SlashCmdList.WHATNOW("details")
+    assert(visibleText("This quest can earn a Legacy Point for " .. handedIn.title))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Check Legacy points", "A PvP challenge must respect PvE focus")
+    SlashCmdList.WHATNOW("content both")
+    local key = WhatNowCharacter.accepted[quest.id].key
+    quests, rewarded = {}, true
+    update("QUEST_TURNED_IN", quest.id)
+    SlashCmdList.WHATNOW("legacy")
+    assert(WhatNowCharacter.progress[key].client and visibleText(handedIn.title) and visibleText("Earned on your account  12"),
+        "A quest receipt is separate from the Legacy award")
+    handedIn.complete, earned = true, 13
+    update("ACHIEVEMENT_EARNED", handedIn.id)
+    assert(not visibleText(handedIn.title) and visibleText("Earned on your account  13"))
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.prefs.goal == "legacy")
+    end
+    update = boot()
+    assert(not detailsShown() and WhatNowCharacter.progress[key].client)
+    hardcore = true
+    SlashCmdList.WHATNOW("legacy")
+    assert(visibleText("Challenge progress is unavailable.") and not visibleText("Earned on your account  13"))
+
+    WhatNowCharacter, quests, C_GameRules, C_QuestLog = saved, oldQuests, oldRules, oldLog
+    C_Traits, C_MajorFactions, C_AchievementInfo = oldTraits, oldFactions, oldAchievements
+    GetCategoryList, GetCategoryNumAchievements, GetCategoryInfo = oldCategories, oldCategoryCount, oldCategory
+    GetAchievementInfo, GetAchievementNumCriteria, GetAchievementCriteriaInfo = oldAchievement, oldCriteriaCount, oldCriteria
+    GetProfessions, GetProfessionInfo, C_TradeSkillUI, GetServerTime, Enum = oldProfessions, oldProfession, oldTrade, oldServer, oldEnum
+    C_Map, GetNumGroupMembers, Constants = oldMap, oldGroup, oldConstants
+    print("PASS Legacy point opportunities, account awards, spendable balance and exact progression")
 end
 
 do

@@ -62,6 +62,7 @@ end
 local function servesGoal(step, goal)
     return not goal or step.goal == goal or step.progressionGoal == goal
         or (goal == "quests" and step.quest ~= nil) or (goal == "dungeons" and step.dungeonQuest)
+        or (goal == "legacy" and step.legacyPoint ~= nil)
 end
 
 function Planner.servesContent(step, preference)
@@ -74,7 +75,7 @@ local battlegroundActions = {
     active = { "Battleground active", "You are in a PvP match. Follow your team's objectives in the game.", 8 },
     confirm = { "Review match invite", "The game has a match offer. Review it in the game's invite. Match duration is unknown.", 8 },
     queued = { "PvP queue active", "Your PvP queue is active. Check the game for its status or to leave. Wait time is unknown.", 2 },
-    available = { "Review battleground", "The game lists this battleground as available. Review it in the PvP pane. "
+    available = { "Review battleground", "The game lists this battleground as available. Review its queue with a Battlemaster. "
         .. "Battlegrounds can award Honor and Rank Points. Queue and match times are unknown.", 0 },
 }
 
@@ -165,11 +166,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
             local handIn = not pendingFinish and step.phase == "turnIn" and not (step.conflict or step.fallback)
-            local reward = canImproveRoutine and (step.coinReward ~= nil or step.goal == "gear" or step.pvpJourney)
+            local reward = canImproveRoutine and (step.coinReward ~= nil or step.goal == "gear" or step.pvpJourney or step.legacyPoint)
             local yards = handIn and (limited or step.resetIn or reward) and app.Routes.distance(position, step.point)
             local close = yards and yards <= app.Routes.arrivalRange and not step.costs
             local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
-            local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests"
+            local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
             if not incidental then
                 if limited and step.sessionWork then
@@ -258,13 +259,16 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status.lootPath = deferred.lootPath
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
+        elseif preference == "legacy" then
+            plan.status = status("Check Legacy points", "Open Legacy Points in Settings to review the current challenges.")
         elseif preference then
             local reason = state.prefs.content == "pvp"
                 and "No covered PvP step advances this goal. Choose Auto to review eligible battlegrounds and PvP quests."
                 or "No covered task with current evidence advances your selected goal."
             plan.status = status("No suitable task", reason)
         elseif state.prefs.content == "pvp" then
-            plan.status = status("Check PvP options", "Open the PvP pane to review your character's current eligibility.")
+            plan.status = status("Check PvP options", "Visit a Battlemaster in a capital city to check available queues. "
+                .. "Battlegrounds award Honor and Rank Points.")
         else
             plan.status = status("No verified task", "No covered step currently matches your progress and content choices.")
         end

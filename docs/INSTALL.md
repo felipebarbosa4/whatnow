@@ -53,6 +53,15 @@ Use **Auto** for the default choice among qualified tasks.
 Choose **PvP** or **Both** to include Field of Honor. A current offer, a
 nearby quest marker or an accepted objective can provide guidance. Open
 Details to see the current objective and why the quest is relevant.
+When no queue or quest is confirmed, speak to a Battlemaster in a capital
+city to check available queues. Battlegrounds can advance Honor and Rank Points.
+
+Use `/whatnow legacy` or **Goals → Legacy Points** to view current challenges.
+The panel shows account-earned points and the confirmed balance available to
+spend on this character when the game supplies both readings. Choose the
+**Legacy** focus to guide a covered quest or a milestone in a profession you
+already know. PvP focus keeps profession recommendations out of the routine.
+
 **Travel** exposes navigation ownership, Hearthstone, group choices,
 session minutes and finish options. Enter whole copper in **Spending** and
 press **Apply** or Enter. Your reserve protects coin. Flight cap applies to

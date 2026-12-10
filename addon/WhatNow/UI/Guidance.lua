@@ -392,6 +392,44 @@ function Guidance.create(dispatch, prefs)
     body:SetJustifyH("LEFT")
     body:SetJustifyV("TOP")
     body:SetWordWrap(true)
+    local legacyRows = {}
+    local function renderLegacy(snapshot, step)
+        local earned, available = snapshot.legacyEarned, snapshot.legacySpendable
+        local text = "Earned on your account  " .. (earned or "Unknown")
+            .. "\nAvailable to spend  " .. (available or "Unknown")
+        if step.legacyPoint then
+            text = text .. "\n\nRecommended  " .. step.legacyPoint.title .. "\n" .. step.reason
+        elseif snapshot.legacyMilestone then
+            local milestone = snapshot.legacyMilestone
+            text = text .. "\n\nReachable skill milestone  " .. milestone.name .. " " .. milestone.rank .. "/" .. milestone.challenge.required
+        end
+        local challenges = snapshot.legacy
+        if not challenges then
+            text = text .. "\n\nChallenge progress is unavailable."
+        elseif #challenges.rows > 0 then
+            text = text .. "\n\nUnfinished challenges"
+        elseif not challenges.partial then
+            text = text .. "\n\nThe game reports no unfinished Legacy Challenges."
+        end
+        if challenges and challenges.partial then text = text .. "\nSome Legacy Challenges could not be read." end
+        body:SetText(text)
+        local height = math.max(1, body:GetStringHeight())
+        for index, challenge in ipairs(challenges and challenges.rows or {}) do
+            local row = legacyRows[index]
+            if not row then
+                row = bodyContent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                row:SetJustifyH("LEFT")
+                row:SetWordWrap(true)
+                legacyRows[index] = row
+            end
+            row:SetPoint("TOPLEFT", 0, -height - 7)
+            row:SetPoint("TOPRIGHT", 0, -height - 7)
+            row:SetText(challenge.title .. (challenge.progress and ("  " .. challenge.progress) or ""))
+            row:Show()
+            height = height + math.max(1, row:GetStringHeight()) + 7
+        end
+        bodyContent:SetHeight(height)
+    end
 
     local actions = {
         { "Settings", "settings", 75 }, { "Later", "later", 57 },
@@ -451,9 +489,11 @@ function Guidance.create(dispatch, prefs)
         if view.mode == "rewards" and not step.questRewards then view.mode = "details" end
         local settings = view.mode == "settings"
         local comparing = view.mode == "rewards"
-        local showRewardsButton = not settings and step.questRewards ~= nil
+        local reviewingLegacy = view.mode == "legacy"
+        local showRewardsButton = not settings and not reviewingLegacy and step.questRewards ~= nil
         heading:SetPoint("TOPRIGHT", showRewardsButton and -160 or -82, -16)
-        heading:SetText(settings and "Settings" or comparing and "Quest rewards" or (step.title or step.label))
+        heading:SetText(settings and "Settings" or comparing and "Quest rewards"
+            or reviewingLegacy and "Legacy Points" or (step.title or step.label))
         if showRewardsButton then
             rewardsButton:SetText(comparing and "Details" or "Rewards")
             rewardsButton:Show()
@@ -461,6 +501,7 @@ function Guidance.create(dispatch, prefs)
             rewardsButton:Hide()
         end
         if not comparing and rewards then rewards.hide() end
+        for _, row in ipairs(legacyRows) do row:Hide() end
         local controlScale = 1
         if settings then
             local width = math.min(460, UIParent:GetWidth() - 20)
@@ -483,26 +524,30 @@ function Guidance.create(dispatch, prefs)
             details:SetSize(width, math.min(365, UIParent:GetHeight() - 20))
             controlScale = math.min(1, (width - 44) / (88 + 88 + 108))
             bodyScroll:Show()
-            local text = step.reason
-            if step.unlockSummary then text = step.unlockSummary .. "\n\n" .. text end
-            if step.lootPath then text = step.lootPath .. "\n\n" .. text end
-            if step.unlockStock then text = text .. "\n\n" .. step.unlockStock end
-            local handInCost = step.phase == "turnIn" and step.costs and step.costs.cash
-            if handInCost then text = text .. "\n\nThe hand-in costs " .. handInCost .. " copper." end
-            if step.evidence then text = text .. "\n\nEvidence  " .. step.evidence end
-            if plan.priorityNote then text = text .. "\n\n" .. plan.priorityNote end
-            if plan.sessionNote then text = text .. "\n\n" .. plan.sessionNote end
-            if plan.marketComparison then text = text .. "\n\n" .. plan.marketComparison end
-            if plan.farmNote then text = text .. "\n\n" .. plan.farmNote end
-            if plan.finishNote then text = text .. "\n\n" .. plan.finishNote end
-            if plan.next then
-                text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)
-                if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
-            end
             bodyContent:SetWidth(width - 51)
-            body:SetText(text)
-            bodyContent:SetHeight(math.max(1, body:GetStringHeight()))
-            local currentKey = step.key or step.label
+            if reviewingLegacy then
+                renderLegacy(snapshot, step)
+            else
+                local text = step.reason
+                if step.unlockSummary then text = step.unlockSummary .. "\n\n" .. text end
+                if step.lootPath then text = step.lootPath .. "\n\n" .. text end
+                if step.unlockStock then text = text .. "\n\n" .. step.unlockStock end
+                local handInCost = step.phase == "turnIn" and step.costs and step.costs.cash
+                if handInCost then text = text .. "\n\nThe hand-in costs " .. handInCost .. " copper." end
+                if step.evidence then text = text .. "\n\nEvidence  " .. step.evidence end
+                if plan.priorityNote then text = text .. "\n\n" .. plan.priorityNote end
+                if plan.sessionNote then text = text .. "\n\n" .. plan.sessionNote end
+                if plan.marketComparison then text = text .. "\n\n" .. plan.marketComparison end
+                if plan.farmNote then text = text .. "\n\n" .. plan.farmNote end
+                if plan.finishNote then text = text .. "\n\n" .. plan.finishNote end
+                if plan.next then
+                    text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)
+                    if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
+                end
+                body:SetText(text)
+                bodyContent:SetHeight(math.max(1, body:GetStringHeight()))
+            end
+            local currentKey = reviewingLegacy and "legacy" or (step.key or step.label)
             if detailKey ~= currentKey then
                 detailKey = currentKey
                 bodyScroll:SetVerticalScroll(0)
@@ -512,7 +557,7 @@ function Guidance.create(dispatch, prefs)
             local action = spec[2]
             local control = controls[action]
             control:SetWidth(spec[3] * controlScale)
-            if comparing or (settings and action ~= "settings" and action ~= "pause") then
+            if comparing or ((settings or reviewingLegacy) and action ~= "settings" and action ~= "pause") then
                 control:Hide()
             else
                 control:Show()
@@ -530,6 +575,10 @@ function Guidance.create(dispatch, prefs)
 
     function view.settingsVisible()
         return details:IsShown() and view.mode == "settings"
+    end
+
+    function view.legacyVisible()
+        return details:IsShown() and view.mode == "legacy"
     end
 
     function view.toggle(mode)

@@ -897,6 +897,29 @@ quest frequency and readiness. The numbered stages carry separate quest
 identities and the quest turn-in confirms completion. The signed-in
 check is tracked in [#217](https://github.com/felipebarbosa4/whatnow/issues/217).
 
+PvP Details directs the player to a capital-city Battlemaster when the game
+has supplied no eligible queue or quest. The native Rank pane shows Rank
+Points and available rewards. [Blizzard's PvP overview](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Battlemaster queue path](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
+
+## Legacy Points
+
+Pack `forever-71346.56` checks the current non-Hardcore client's Legacy
+challenges for valid achievements with exactly one Legacy Point and readable
+account completion. Incomplete criteria can show observed progress. The
+review panel reads the account reward track and the character's available
+committed perk currency separately. An unreadable value remains unknown.
+[Blizzard's Legacy system](https://news.blizzard.com/en-us/article/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system) · [Native award read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_LegacySystem/Blizzard_LegacyAchievementOverrides.lua#L21) · [Native balance reads](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_LegacySystem/Blizzard_LegacySystemUtil.lua#L39)
+
+An eligible single-quest challenge can qualify a verified nearby start,
+current offer or accepted quest. In Auto a ready local hand-in can take
+priority. A profession recommendation needs a learned primary profession,
+readable rank and enough trained capacity to reach the threshold. It is a
+recipe review with the point benefit, subject to current focus and content.
+The activity and account award are confirmed separately. Signed-in balance,
+challenge progress and point award remain tracked in
+[#219](https://github.com/felipebarbosa4/whatnow/issues/219).
+[Build-pinned point sources](https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.71346) · [Profession rank fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua#L361)
+
 ## Local Timbermaw reputation
 
 The pack covers Timbermaw Ally, Deadwood of the North and Winterfall
@@ -1035,6 +1058,7 @@ stats, with role-specific performance left for the player to assess.
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
 | PvP | Both factions at level 60 with current PvP or Both scope, readable battleground state, and an observed Field of Honor offer or journal entry. | Current objectives, matched queue eligibility, an active match, ready hand-in and native receipt each have their own checks. |
+| Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, character perk balance and readable profession rank. | Readable unfinished challenges and progress on request. Verified quest steps and reachable learned skill milestones can earn points. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop and the matched Maraudon encounter for Blackstone Ring. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. The selected native buy view can review a current commodity shortage. |
@@ -1051,6 +1075,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-Q05–Q07, WN-S01 and WN-S03 | An untagged Field of Honor stage stays in PvP. The replay covers a marked giver, open offer, fresh acceptance, exact available queue, wrong or inactive match, finite time, a native hand-in bearing and separate quest receipt. |
+| Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |
 | Packaged Lua 5.1 replay | WN-Q03 and WN-S01–S03 | The first missing collection item supplies the icon and tooltip from known identity and matching progress. Equal quantities in a multi-item quest, inconsistent or duplicate rows, supplied items, reload and native turn-in have separate outcomes. |
