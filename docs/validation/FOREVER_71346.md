@@ -1054,6 +1054,28 @@ approach and quest log space. Timed guidance uses the nearby or measured
 travel rules. A readable empty offer stops repeat checks during that visit.
 Current invites, matches and explicit pins take priority.
 
+Pack `forever-71346.90` can route an accepted, readable battleground objective
+to a matching faction Battlemaster. From Tanaris, the Alliance can check
+the boat to Powderfuse Port, then the Stormwind flight from Farholde Keep.
+The published network connects nodes 3276, 5 and 2. The Horde can check the
+Gadgetzan flight from node 40 to Orgrimmar node 23. The Theramore crossing
+also has an Ironforge option via Menethil Harbor nodes 7 and 6. A current
+eligible flight offer or a usable matching capital bind can qualify an
+approach from another zone. Boarding, discovery, flight availability and
+fare remain current client checks.
+
+The cue follows the observed map through each stop. In the capital the
+matching local NPC and native queue take over. The cross-zone check stays
+out of finite sessions with unmeasured travel. A matching open queue pane
+can take priority over routing. Current invites, queues and matches retain
+priority. The quest log still controls objective progress.
+Signed-in navigation and queue acceptance remain open.
+[Issue #308](https://github.com/felipebarbosa4/whatnow/issues/308) ·
+[Blizzard's crossing](https://news.blizzard.com/en-us/article/24304071/world-of-warcraft-forever-found-photos-panel-recap) ·
+[Directed flight connections](https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346) ·
+[Flight nodes and faction scope](https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346) ·
+[Battlemaster venues](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
+
 PvP Details directs the player to a capital-city Battlemaster when the game
 has supplied no eligible queue or quest. The native Rank pane shows Rank
 Points and available rewards. [Blizzard's PvP overview](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Battlemaster queue path](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)

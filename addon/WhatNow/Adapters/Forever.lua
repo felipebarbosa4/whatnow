@@ -1647,30 +1647,73 @@ local function battlegroundSnapshot(groupSize, wanted, collectOffers)
     return available, matched, offers
 end
 
-local function battlemasterSnapshot(snapshot, groups)
+local function capitalAccess(snapshot, position, point, faction, home)
+    local hearth = home and E.value(snapshot, "hearth")
+    if hearth and hearth.ready and home.bind == E.value(snapshot, "bind")
+        and app.Routes.distance(home.point, point) then return 0, true end
+
+    local taxi = snapshot.taxiOpen and snapshot.taxi
+    if taxi and taxi.origin and discoveredFlightNode(snapshot, position.map, faction, taxi.origin) then
+        scopeOfferLandings(snapshot, point.map, faction)
+        local fare
+        for _, offer in ipairs(taxi.nodes) do
+            if offer.slot and Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) == offer
+                and app.Routes.distance(offer.point, point) then
+                fare = math.min(fare or offer.fare, offer.fare)
+            end
+        end
+        if fare then return fare, true end
+    end
+    local distance, corridor = app.Routes.reviewedDepartureDistance(position, point.map, faction)
+    if distance and corridor then
+        local check = snapshot.flightCheck
+        local landing = matchingFlightNode(observedFlightNodes(snapshot, point.map, faction), nil, corridor.toID)
+        if (landing and landing.undiscovered == true)
+            or (check and check.origin == corridor.fromID and check.states[corridor.toID] == "unreachable") then return end
+    end
+    return distance, false
+end
+
+local function battlemasterSnapshot(snapshot, groups, travelGoals, home, openBattleground)
     local match = snapshot.battleground
     local position = E.value(snapshot, "position")
     if groups ~= 0 or not position or (match and match.status ~= "available")
         or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
     local faction = E.value(snapshot, "faction")
-    local stops, nearest = {}, nil
+    local stops, travel, nearest = {}, {}, nil
     for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
         local masters = battleground.battlemasters
         for _, venue in ipairs(masters and masters.venues or {}) do
-            if venue.map == position.map and venue.faction == faction then
-                local point = { map = venue.map, x = venue.x, y = venue.y, width = position.width, height = position.height }
-                local distance = app.Routes.distance(position, point)
-                if distance then
-                    local stop = { id = venue.id, name = venue.name, queue = masters.name, battleground = battleground.id,
-                        rankPoints = battleground.rankPoints,
-                        point = point, distance = distance }
-                    stops[battleground.id] = stop
-                    if stop.rankPoints and (not nearest or distance < nearest.distance) then nearest = stop end
+            if venue.faction == faction then
+                if venue.map == position.map then
+                    local point = { map = venue.map, x = venue.x, y = venue.y, width = position.width, height = position.height }
+                    local distance = app.Routes.distance(position, point)
+                    if distance then
+                        local stop = { id = venue.id, name = venue.name, queue = masters.name, battleground = battleground.id,
+                            rankPoints = battleground.rankPoints, point = point, distance = distance }
+                        stops[battleground.id] = stop
+                        if stop.rankPoints and (not nearest or distance < nearest.distance) then nearest = stop end
+                    end
+                elseif travelGoals and travelGoals[battleground.id] and not stops[battleground.id]
+                    and not (openBattleground == battleground.id and (snapshot.journeyMatches or {})[battleground.id]) then
+                    local point = mapPoint(venue.map, venue.x, venue.y)
+                    if point then
+                        -- Compare fares for current travel and departure distances for route checks.
+                        local estimate, confirmed = capitalAccess(snapshot, position, point, faction, home)
+                        local best = travel[battleground.id]
+                        local preferred = not best or (confirmed and not best.confirmed)
+                        if estimate and (preferred or (confirmed == best.confirmed and estimate < best.estimate)) then
+                            travel[battleground.id] = {
+                                name = venue.name, queue = masters.name, point = point,
+                                confirmed = confirmed, estimate = estimate,
+                            }
+                        end
+                    end
                 end
             end
         end
     end
-    return stops, nearest
+    return stops, nearest, travel
 end
 
 local function noWeeklyOffer(rows)
@@ -1827,7 +1870,7 @@ function Forever.capture(revision, prefs, context, home)
     if snapshot.taxiOpen then
         snapshot.taxi, snapshot.taxiSession = taxiSnapshot(), context.taxiSession
     end
-    if context.flightHistory then rememberFlightCheck(snapshot, context) end
+    if snapshot.taxiOpen or context.flightCheck or context.flightHistory then rememberFlightCheck(snapshot, context) end
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if app.DungeonWrist.selected(prefs) then
@@ -1905,7 +1948,9 @@ function Forever.capture(revision, prefs, context, home)
                 battlegroundSnapshot(groups, expected, pvpAuto or legacyFocus or localPanel)
         end
         if expected or legacyFocus or (not prefs.goal and (prefs.content == "pvp" or snapshot.battleground)) then
-            snapshot.battlemasters, snapshot.nearestBattlemaster = battlemasterSnapshot(snapshot, groups)
+            local travelGoals = not prefs.sessionSeconds and expected
+            snapshot.battlemasters, snapshot.nearestBattlemaster, snapshot.battlemasterTravel =
+                battlemasterSnapshot(snapshot, groups, travelGoals, not prefs.saveHearth and home, context.battlegroundPanel)
         end
     end
     snapshot.pvpJourneyGiver = journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, gossipRows, home)

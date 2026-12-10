@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.89",
-  "predecessor": "forever-71346.88",
+  "revision": "forever-71346.90",
+  "predecessor": "forever-71346.89",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -579,6 +579,18 @@
     {"faction": "Horde", "fromMap": 1454, "fromNode": "Orgrimmar, Durotar", "fromID": 23,
       "fromPoint": {"x": 0.4528, "y": 0.6375, "assignment": 46764},
       "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 40, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Horde", "fromMap": 1446, "fromNode": "Gadgetzan, Tanaris", "fromID": 40,
+      "fromPoint": {"x": 0.51618, "y": 0.25519, "assignment": 46756},
+      "toMap": 1454, "toNode": "Orgrimmar, Durotar", "toID": 23, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Alliance", "fromMap": 2548, "fromNode": "Farholde Keep, Riverglades", "fromID": 3276,
+      "fromPoint": {"x": 0.60594, "y": 0.81570, "assignment": 69323},
+      "toMap": 1453, "toNode": "Stormwind, Elwynn", "toID": 2, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Alliance", "fromMap": 1437, "fromNode": "Menethil Harbor, Wetlands", "fromID": 7,
+      "fromPoint": {"x": 0.0952, "y": 0.59659, "assignment": 46747},
+      "toMap": 1455, "toNode": "Ironforge, Dun Morogh", "toID": 6, "onward": true,
       "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"}
   ],
   "transportMapSource": "https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346",
@@ -1679,6 +1691,7 @@
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
     "learned Dedicated Study as a short PvE profession action based on current skills, readiness and rolling cooldown",
     "Arcanite and Legionite stock and short-session review from the own Alchemy window, with a shared rolling cooldown and native tool requirements",
+    "travel to a faction Battlemaster for accepted mapped Field of Honor objectives via reviewed crossings, current flight offers and usable capital binds",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
     "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
@@ -2389,13 +2402,13 @@
     {
       "url": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 public flight master identities, faction scope and the position of the reviewed onward stations toward Gadgetzan",
+      "scope": "Forever 71346 public flight master identities, faction scope and the position of reviewed stations toward Gadgetzan and the capitals",
       "reuse": "Node and faction facts, with derived local points for the reviewed stations. Source tables and prices are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Directed Forever 71346 taxi connectivity to faction Gadgetzan nodes, from Auberdine to Everlook, from Stormwind to Ironforge, and between Orgrimmar and Horde Cenarion Hold",
+      "scope": "Directed Forever 71346 taxi connectivity to Gadgetzan, from Auberdine to Everlook, between Orgrimmar and Horde Cenarion Hold, from Stormwind or Menethil to Ironforge, from Horde Gadgetzan to Orgrimmar, and from Farholde Keep via Lakeshire to Stormwind",
       "reuse": "Directed connection facts only. Fares, discovery and availability are left to the current client."
     },
     {
