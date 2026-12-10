@@ -66,7 +66,10 @@ spend on this character when the game supplies both readings. Choose the
 already know. PvP focus keeps profession recommendations out of the routine.
 
 **Travel** exposes navigation ownership, Hearthstone, group choices,
-session minutes and finish options. Enter whole copper in **Spending** and
+session minutes and finish options. A ready daily or weekly hand-in uses its
+own reset deadline. An optional measured return uses the remaining play
+window. Open Details to see the applicable limits and choose a different
+activity when travel needs checking. Enter whole copper in **Spending** and
 press **Apply** or Enter. Your reserve protects coin. Flight cap applies to
 the active goal. Other caps apply to one purchase, and the equipment cap
 also applies to Repair All. **Commands** includes the diagnostic button.

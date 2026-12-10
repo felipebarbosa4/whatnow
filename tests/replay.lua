@@ -4830,6 +4830,63 @@ do
         and WhatNowCharacter.flight.spent == 65 and WhatNowCharacter.flight.totalSpent == 65)
     print("PASS using Hearthstone first can lead to a verified paid return without relaxing the actual fare checks")
 
+    do
+        local oldTimes, oldFrequency, oldInfo, oldTimer = C_DateAndTime, Enum.QuestFrequency, C_QuestLog.GetInfo, C_Timer
+        local now = epoch + clock
+        local dailyReset, weeklyReset = now + 55, now + 115
+        local wake
+        C_Timer = { NewTimer = function(delay, callback)
+            wake = { at = clock + delay, run = callback, Cancel = function() end }
+            return wake
+        end }
+        C_DateAndTime = {
+            GetSecondsUntilDailyReset = function() return dailyReset - epoch - clock end,
+            GetSecondsUntilWeeklyReset = function() return weeklyReset - epoch - clock end,
+            GetWeeklyResetStartTime = function() return weeklyReset - 604800 end,
+        }
+        Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
+        C_QuestLog.GetInfo = function(index)
+            local info = oldInfo(index)
+            if info.questID == cityQuest.id then info.frequency = 1 elseif info.questID == fieldQuest.id then info.frequency = 2 end
+            return info
+        end
+        playerMap, playerX, WhatNowCharacter, cooldownStart, cash = city, 0.65, nil, nil, 10000
+        quests = { cityQuest, fieldQuest }
+        event = boot()
+        SlashCmdList.WHATNOW("bind")
+        SlashCmdList.WHATNOW("flightbudget 180")
+        WhatNowCharacter.flightSamples = {
+            flightSample(7111, 7102, 90, 50), flightSample(7111, 7102, 100, 50),
+            flightSample(7102, 7101, 60, 30), flightSample(7102, 7101, 70, 30),
+            flightSample(7101, 7102, 35, 35), flightSample(7101, 7102, 40, 35),
+        }
+        WhatNowCharacter.hearthSamples = {
+            hearthSample(startMap, 20, 1770), hearthSample(startMap, 25, 1790),
+            hearthSample(field, 12, 1790), hearthSample(field, 15, 1786),
+        }
+        SlashCmdList.WHATNOW("finish bind next")
+        local recurring = assert(WhatNowCharacter.finish)
+        assert(recurring.first == WhatNowCharacter.accepted[cityQuest.id].key
+            and recurring.second == WhatNowCharacter.accepted[fieldQuest.id].key)
+        playerMap, playerX, fare = startMap, 0.4, 50
+        event("ZONE_CHANGED_NEW_AREA")
+        event("TAXIMAP_OPENED")
+        SlashCmdList.WHATNOW("session 4")
+        assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+            "A measured return may end after both hand-in resets when each hand-in and the play window still fit")
+        local scheduled = wake
+        clock = clock + 20
+        if scheduled and scheduled.at == clock then scheduled.run() else event("BAG_UPDATE_COOLDOWN") end
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+            "A combined itinerary must stop recommending travel when the second arrival reaches the weekly reset")
+        assert(scheduled and scheduled.at == clock and WhatNowCharacter.finish == recurring
+            and WhatNowCharacter.flight.spent == 0 and not WhatNowCharacter.progress[recurring.first]
+            and not WhatNowCharacter.progress[recurring.second] and not WhatNowCharacter.progress[recurring.key])
+
+        C_DateAndTime, Enum.QuestFrequency, C_QuestLog.GetInfo, C_Timer = oldTimes, oldFrequency, oldInfo, oldTimer
+        print("PASS paired recurring hand-ins use separate reset deadlines and a measured return")
+    end
+
     C_TaxiMap.GetAllTaxiNodes, GetTaxiMapID, C_Map.GetMapInfoAtPosition = oldOffer, oldTaxiMap, oldMapAt
     GetNumGroupMembers, C_QuestLog.GetQuestObjectives, C_QuestLog.GetRequiredMoney = oldGroup, oldObjectives, oldRequiredMoney
 
@@ -5794,6 +5851,21 @@ do
         SlashCmdList.WHATNOW("session 1")
         assert(held.current == timedWeekly and held.pinned == timedWeekly and hud() == "Check route",
             "A short window preserves the explicit pin and withholds travel that will not fit")
+        SlashCmdList.WHATNOW("session 4")
+        assert(hud() == "Use Hearthstone")
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Use Hearthstone", "The known reset still bounds the pinned route in an open-ended session")
+        local scheduled = wake
+        local delta = nextWeek - epoch - 72
+        epoch, uptime = epoch + delta, uptime + delta
+        if scheduled and scheduled.at == uptime then scheduled.run() else event("QUEST_LOG_UPDATE") end
+        assert(held.pinned == timedWeekly and hud() == "Check route" and not heldFare.reservation,
+            "Pinning a ready hand-in cannot keep a departure that reaches the reset")
+        assert(scheduled and scheduled.at == uptime and held.flight == heldFare and heldFare.spent == 20
+            and not held.progress[timedWeekly], "The pinned route needs its own earlier deadline recheck without changing progress or spending")
+        SlashCmdList.WHATNOW("details")
+        assert(noteContains("weekly window resets in 1 min 12 sec"))
+        SlashCmdList.WHATNOW("details")
         C_QuestLog.GetRequiredMoney = coinRequired
         print("PASS timed hand-ins within the chosen goal protect coin and usable transport evidence")
 

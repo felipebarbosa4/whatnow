@@ -282,6 +282,15 @@ remains the choice when two qualified ranges overlap or the player has
 explicitly saved it.
 [Pinned flight-map interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Pinned item cooldown](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L434)
 
+A cross-map daily or weekly hand-in requires measured arrival before its
+current reset, including when pinned or paired with a finish. An explicit
+return uses the play window, so the return can occur after the quest reset.
+Two hand-ins in an itinerary each have their own arrival limit. The planner
+rechecks at the earliest point when the measured route would reach a reset
+or exceed the play window. It withdraws the route and prospective fare and
+keeps the quest and finish requests. The player's interaction time remains
+additional. [Native reset clocks](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/DateAndTimeDocumentation.lua#L93) · [Live acceptance #223](https://github.com/felipebarbosa4/whatnow/issues/223)
+
 Two accepted quests can share a stop when their current phase and native
 waypoint agree. The planner keeps the selected action and groups a comparable
 quest in the on-demand Next view. It follows through only after the client
@@ -1170,6 +1179,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-T13 | Hearthstone and Astral Recall use current separate cooldown observations. A ready option grants no forecast for the other ability. |
 | Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T11 | Confirmed selection, fare and arrival produce recent directed flight timings. Insufficient or stale observations, farther destinations and wrong landings preserve uncertainty or withhold the cue. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q05–Q07, WN-T06 | A ready daily hand-in can use matching Hearthstone observations and a ready weekly hand-in can use the current measured taxi offer. Both need a nearby landing before the play window and reset. Missing observations, a changed departure, a farther landing and an unaffordable fare withdraw the timed preference. The expiry check runs before another trip can arrive at the reset. Arrival and the hand-in receipt stay separate. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q05–Q07, WN-T06 and WN-T16 | The deadline withdraws pinned travel in an open-ended session. Paired daily and weekly hand-ins allow a measured return after the resets when both arrivals and the play window fit. An arrival at the second reset rechecks and withdraws the itinerary while preserving the chosen requests and fare ledger. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-P10, WN-Q05, WN-T06 | Timed guidance can prefer a ready one-time hand-in or a confirmed recurring deadline in the chosen focus. The forecast protects the known hand-in fee and balances the current fare or usable Hearthstone. A short solo Auto window can also offer a local daily objective or current quest offer when the saved step needs a check. The local choice preserves the saved routine, and finished work remains unconfirmed until the game records it. |
 | Packaged Lua 5.1 replay | WN-T05–T06, WN-T11, WN-T15 | A reopened flight map and node-status changes invalidate the old offer before the deferred refresh. The same-pane selection still matches after a synchronous close. Exact node and fare prevent stale bookings, with departure, debit, arrival and quest completion observed separately. |
 | Packaged Lua 5.1 replay | WN-T05–T06, WN-T11, WN-S04 | Native-shaped refusal before or after the selection callback releases an unpaid fare on matching evidence and preserves the allowance. Generic or replaced-scope results, competing selections, an unreadable purse and a later trip's debit keep ambiguous older fares separate. |

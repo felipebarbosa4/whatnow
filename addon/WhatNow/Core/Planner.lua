@@ -257,6 +257,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif reset then
             plan.priorityNote = "This hand-in is ready nearby. The current " .. current.resetKind .. " window resets in "
                 .. clockText(reset) .. "."
+        elseif current.phase == "turnIn" and current.resetIn then
+            plan.priorityNote = "The " .. current.resetKind .. " window resets in " .. clockText(current.resetIn)
+                .. ". Allow time to turn it in before the reset."
         elseif immediateRewards[current] then
             plan.priorityNote = "The reward is ready nearby and the hand-in costs no coin."
         elseif limited and nearby[current] then
