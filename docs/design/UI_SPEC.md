@@ -98,6 +98,19 @@ entrance. At the gate, a current confirmed group and three comparable samples
 allow the longest measured visit plus two minutes to enter the time check.
 Current reset and finish commitments still govern the selection.
 
+**Follow wrist upgrade** starts the first Dungeon Set 2 quest from the same
+view. Show the class's original wrist piece and the faction's sample item
+with their icons when they are the current requirement. The reviewed giver
+approach leads to Deliana or Mokvar and the native pane confirms acceptance.
+Details explains the original piece, samples, cost and purpose. A timed
+window restricts unmeasured trips to nearby approaches.
+
+The exchange uses current quest requirements and carried stock. Equipped
+gear, saved sets, protected stock, the cash reserve and outstanding fare stay
+protected. The player chooses any reward in the native quest window. A quest
+receipt marks the exchange and the original slot history. Individual gear
+ownership still comes from the character's equipment and inventory.
+
 Use a consistent warm palette with dark brown surfaces and one aged-gold accent
 for addon panels, highlights and progress meters. Keep state readable in labels
 and counts as well as color. Use the game's objective and item icons and tooltips.

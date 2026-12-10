@@ -47,6 +47,7 @@ local function detailText(step, plan)
     local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")
     if step.lootPath then action = action .. "\n" .. step.lootPath end
     if step.handInPlace then action = action .. "\nHand in to " .. step.handInPlace end
+    if step.exchangeRequirements then action = action .. "\n" .. step.exchangeRequirements end
     if step.journeyStage then action = action .. "\n" .. journeyStageDetails(step.journeyStage) end
     local rationale = step.reason or ""
     local reason, rest

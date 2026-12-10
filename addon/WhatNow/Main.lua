@@ -409,7 +409,7 @@ local function dispatch(command, arg, extra)
             if app.DungeonSets.select(state, snapshot, arg) then
                 if app.Finish.completed(state) then state.finish = nil end
             else
-                line("Open /whatnow sets to follow a piece with PvE or Both selected.")
+                line("Open /whatnow sets to follow a piece or the wrist upgrade with PvE or Both selected.")
             end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
@@ -475,7 +475,7 @@ refresh = function()
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
-    if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements
+    if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements or snapshot.wristDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
@@ -1000,7 +1000,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if rewarded then
                 local occurrence = state.accepted[id]
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
-                if app.Reputation.argentQuests[id] and state.pinned == occurrence.key then state.pinned = nil end
+                if (app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]) and state.pinned == occurrence.key then
+                    state.pinned = nil
+                end
             end
             if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
             if context.groupQuest == id then context.groupQuest = nil end

@@ -1350,6 +1350,7 @@ function Quests.candidates(state, snapshot, home)
             or app.State.syncQuest(state, quest.id, quest.weeklyWindow)
         local step
         local marks = pvpMarkQuests[quest.id]
+        local wrist = app.DungeonWrist.quests[quest.id]
         if marks then
             if (state.prefs.goal == "quests" or state.pinned == occurrence.key) and quest.failed == false
                 and quest.task == false and not occurrence.removed and not occurrence.rewarded
@@ -1361,7 +1362,7 @@ function Quests.candidates(state, snapshot, home)
                     evidence = "Reviewed Forever battleground quest",
                 }
             end
-        elseif not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
+        elseif not wrist and not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
             and not app.QuestCalendar.matches(occurrence, observed) then
             step = {
                 key = "quest-reset:" .. quest.id, goal = "quests", title = quest.title,
@@ -1369,7 +1370,7 @@ function Quests.candidates(state, snapshot, home)
                 reason = "The game could not confirm the current reset window for this accepted quest.",
             }
             if pvpJourney[quest.id] then step.quest, step.goal = quest.id, "pvp" end
-        else
+        elseif not wrist then
             step = candidate(quest, occurrence, snapshot, state)
             if step and observed then
                 step.evidence = "Client quest log and current " .. observed.kind .. " reset window"
