@@ -144,7 +144,7 @@ function Auction.capture(snapshot, state, context, refresh)
     local wanted = state.craft
     if goal == "professions" and wanted and not state.prefs.professionFocus then
         local receipt = state.progress[wanted.key]
-        if not (receipt and receipt.client) then recipe = app.Professions.stockRecipe(wanted) end
+        if not (receipt and receipt.client) then recipe = app.Professions.stockRecipe(wanted, context.nativeRecipe) end
     end
     market.gold, market.recipe = goal == "gold", recipe
     market.active = E.value(snapshot, "unsafe") == false and not app.State.isPaused(state)

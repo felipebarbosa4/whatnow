@@ -860,6 +860,20 @@ unavailable, the cue indicates a goal check and details give the
 recovery options. The stored request, completion history and spent
 fare survive rollback and re-upgrade.
 
+Alpha.110 can also plan stock from an ordinary learned item recipe selected
+in the character's own crafting window. The build-pinned form reports the
+selected recipe and recraft mode. The live recipe API must confirm the
+profession, one fixed output and each required item slot with a single fixed
+input. Current requirements and any remaining charges govern craft readiness.
+[Crafting selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.lua#L436) · [Recipe form](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua#L419) · [Recipe types and requirements](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua#L243)
+
+A confirmed same-session material list can support sourcing after the player
+closes the profession window. Readiness requires a current recipe view.
+After reload, reopen and select that recipe to verify sources again. The saved
+material requirements continue to protect stock, and a fresh carried count
+of the exact output can confirm the target. The packaged replay covers these
+transitions. The signed-in check is tracked in [#215](https://github.com/felipebarbosa4/whatnow/issues/215).
+
 ## Local Timbermaw reputation
 
 The pack covers Timbermaw Ally, Deadwood of the North and Winterfall
@@ -1070,6 +1084,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-G03, WN-G04, WN-G07 | A native-shaped bank opening or currently visible bank prevents stock transfers from becoming measured farm yield. Earlier samples and later clean measurements keep their original carried-stock results. |
 | Packaged Lua 5.1 replay | WN-A01–A05, WN-G05, WN-S01 | The three consumable goals use exact learned profession and material checks. An unavailable station, wrong profession window and unaffordable training remain separate. Confirmed output changes advance the requested target. An unrelated craft leaves the measured Linen Cloth vendor estimate available. |
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-P09, WN-S03 | Stock settings lists both verified Runecloth bandage recipes in a current own First Aid window and rechecks the selection before saving. A partial batch keeps the Runecloth reserve. The exact output target and fare history survive compatible rollback. |
+| Packaged Lua 5.1 replay | WN-A01–A04, WN-G05, WN-S01–S03 | An ordinary learned recipe outside the catalog supports a fixed multi-item yield. Current selection, input slots, available charges, requirements, room for whole batches, source and purchase eligibility, and saved material protection are checked. The carried output target survives rollback and governs completion. |
 | Packaged Lua 5.1 replay | WN-S03, WN-S05, WN-T06 | A saved stock goal retains recipe and output identity, history and travel spending across withdrawal, renamed data, changed requirements, rollback and re-upgrade. A valid current schematic gates reservations and the matched output gates completion. |
 | Packaged Lua 5.1 replay | WN-G05, WN-T06 | Two individually eligible purchases use one reservation ledger. The combined amount protects the cash floor and unpaid fare. Confirmed payments keep their expense history, and current affordability uses the observed purse. |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |
