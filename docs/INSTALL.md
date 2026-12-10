@@ -170,6 +170,12 @@ WhatNow rechecks the item before recommending the return and uses your
 actual position to confirm the finish. Time to complete the activity
 stays unknown.
 
+With a play window in Auto, a ready daily or weekly hand-in can gain
+priority when the game confirms its reset and your matching flight or
+Hearthstone trips place you near the giver before both deadlines. The
+current offer and fare must still qualify. Allow time to turn it in and
+open Details to see why the hand-in was selected.
+
 When a current objective requires crossing between the covered zones, the
 cue can give a straight-line bearing to the dock or tower from the departure
 zone. Close to the boarding area it shows the name alone. Both factions can

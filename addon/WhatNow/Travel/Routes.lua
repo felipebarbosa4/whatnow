@@ -94,14 +94,15 @@ function Routes.find(edges, origin, goal, limits)
     return best
 end
 
-local function taxiOption(taxi, goal, budget, prefs, cash, protected)
+local function taxiOption(taxi, goal, budget, prefs, cash, protected, fits)
     if not taxi or not taxi.origin then return end
     local picked, bestDistance
     for _, node in ipairs(taxi.nodes) do
         local distance = Routes.distance(node.point, goal)
         if node.state == "reachable" and distance
             and app.Budget.canReserve(budget, prefs, node.fare, cash, protected)
-            and (not bestDistance or distance < bestDistance or (distance == bestDistance and node.id < picked.id)) then
+            and (not bestDistance or distance < bestDistance or (distance == bestDistance and node.id < picked.id))
+            and (not fits or fits(node, distance)) then
             picked, bestDistance = node, distance
         end
     end
@@ -251,6 +252,56 @@ local function travelSeconds(estimate, distance)
     if estimate and estimate.count >= 2 and distance and distance <= Routes.arrivalRange then return estimate.maximum end
 end
 
+local function flightTravel(state, snapshot, point, budget, protected, limit)
+    local offers = snapshot.taxi
+    if not offers or not offers.origin then return end
+    local cash = E.value(snapshot, "cash")
+    if limit and limit > 0 then
+        local timing, seconds
+        local function fits(node, distance)
+            if distance > Routes.arrivalRange then return false end
+            local estimate = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id)
+            local duration = travelSeconds(estimate, distance)
+            if duration and duration <= limit then
+                timing, seconds = estimate, duration
+                return true
+            end
+        end
+        local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected, fits)
+        if taxi then return taxi, timing, seconds end
+    end
+    local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected)
+    local estimate = taxi and app.Timing.flightEstimate(state, snapshot, offers.origin, taxi.id)
+    return taxi, estimate, travelSeconds(estimate, taxi and Routes.distance(taxi.point, point))
+end
+
+local function hearthTravel(state, snapshot, point, position, home, reserved)
+    local hearth = E.value(snapshot, "hearth")
+    local recall = E.value(snapshot, "astralRecall")
+    local label
+    if hearth and hearth.ready then
+        label = "Use Hearthstone"
+    elseif recall and recall.ready then
+        label = "Use Astral Recall"
+    end
+    local distance = home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, point)
+    local available = label and distance and position and not state.prefs.saveHearth
+    local estimate = available and not reserved and label == "Use Hearthstone"
+        and app.Timing.hearthEstimate(state, snapshot, home)
+    return hearth, label, distance, available, estimate
+end
+
+function Routes.measuredHandIn(state, snapshot, step, position, home, limit)
+    if limit <= 0 then return false end
+    local _, _, distance, _, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false)
+    local seconds = travelSeconds(hearthEstimate, distance)
+    if seconds and seconds <= limit then return true end
+    if not snapshot.taxi then return false end
+    local budget = app.Budget.preview(state, step.flightIntent, snapshot)
+    local _, _, flightSeconds = flightTravel(state, snapshot, step.point, budget, 0, limit)
+    return flightSeconds and flightSeconds <= limit
+end
+
 local function timingDetails(estimate, seconds, cap, singular, plural)
     if not estimate then return "" end
     local count, minimum, maximum = estimate.count, estimate.minimum, estimate.maximum
@@ -300,22 +351,11 @@ function Routes.guidance(state, plan, snapshot, home)
 
     local prefs = state.prefs
     local cash = E.value(snapshot, "cash")
-    local taxi = taxiOption(snapshot.taxi, step.point, budget, prefs, cash, protected)
-    local hearth = E.value(snapshot, "hearth")
-    local recall = E.value(snapshot, "astralRecall")
-    local returnLabel
-    if hearth and hearth.ready then
-        returnLabel = "Use Hearthstone"
-    elseif recall and recall.ready then
-        returnLabel = "Use Astral Recall"
-    end
-    local atHomeGoal = home and home.bind == E.value(snapshot, "bind")
-        and Routes.distance(home.point, step.point)
+    local taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, plan.handInTravelLimit)
+    local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
+        hearthTravel(state, snapshot, step.point, position, home, plan.reserveHearth and not plan.itinerary)
     local cap, unknownLimit = app.State.sessionRemaining(state, snapshot.serverTime)
-    local possibleReturn = returnLabel and atHomeGoal and position and not prefs.saveHearth
-    local flightEstimate = taxi and app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, taxi.id)
-    local hearthEstimate = possibleReturn and (not plan.reserveHearth or plan.itinerary)
-        and returnLabel == "Use Hearthstone" and app.Timing.hearthEstimate(state, snapshot, home)
+    if cap and plan.handInTravelLimit then cap = math.min(cap, plan.handInTravelLimit) end
     local chosen
     if plan.itinerary and not unknownLimit then
         chosen = app.Itinerary.choose(state, plan, snapshot, home, taxi, flightEstimate, hearthEstimate, {
@@ -327,7 +367,6 @@ function Routes.guidance(state, plan, snapshot, home)
     local returnMissesLimit = cap and plan.returnReadyIn and plan.returnReadyIn > cap
     local canReturn = possibleReturn and (chosen == "hearth" or (not chosen and not plan.reserveHearth))
     hearthEstimate = canReturn and hearthEstimate
-    local flightSeconds = travelSeconds(flightEstimate, taxi and Routes.distance(taxi.point, step.point))
     local hearthSeconds = travelSeconds(hearthEstimate, atHomeGoal)
     local clearlyFasterFlight = hearthSeconds and flightSeconds and flightSeconds < hearthEstimate.minimum
     local preferFreeReturn = cap and hearthSeconds and hearthSeconds <= cap and not clearlyFasterFlight
@@ -350,8 +389,13 @@ function Routes.guidance(state, plan, snapshot, home)
         cash = cash, saveHearth = prefs.saveHearth, seconds = cap,
     })
     if plan.sessionRecheckAt and route and route.seconds then
-        local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
-        if required > 1 then plan.sessionRecheckAt = plan.sessionRecheckAt - required + 1 end
+        if plan.handInTravelLimit then
+            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt,
+                snapshot.observedAt + plan.handInTravelLimit - route.seconds + 1)
+        else
+            local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
+            if required > 1 then plan.sessionRecheckAt = plan.sessionRecheckAt - required + 1 end
+        end
     end
     local unconfirmed
     if route and route.edges[1].mode == "hearth" then

@@ -5390,6 +5390,157 @@ do
         UnitLevel = level
     end
 
+    do
+        local originMap, handInMap = 94001, 94002
+        local clock, timer, faction, waypoint = GetTime, C_Timer, UnitFactionGroup, C_QuestLog.GetNextWaypoint
+        local savedItem, savedTaxi, savedMapID, savedPrice = C_Item, C_TaxiMap, GetTaxiMapID, TaxiNodeCost
+        local uiTypes, states = Enum.UIMapType, Enum.FlightPathState
+        local worldSize, atPosition = C_Map.GetMapWorldSize, C_Map.GetMapInfoAtPosition
+        local uptime, wake, hearthReady, fare = 420, nil, true, 48
+        local landingX, extraOffer = first.x, false
+        local source, landing = 940020, 940021
+        local town = { map = handInMap, x = first.x, y = 0.5, width = 1000, height = 1000 }
+        local weekly = { id = 900559, title = "Synthetic remote weekly", x = first.x, frequency = 2,
+            account = false, repeatable = false, complete = false, ready = true }
+        known[weekly.id] = weekly
+        C_QuestLog.GetNextWaypoint = function(id)
+            return id == second.id and originMap or handInMap, known[id].x, 0.5
+        end
+        C_Map.GetMapWorldSize = function() return 1000, 1000 end
+        C_Map.GetMapInfoAtPosition = function() return { mapID = handInMap, mapType = 3 } end
+        Enum.UIMapType, Enum.FlightPathState = { Zone = 3, Micro = 5 }, { Current = 0, Reachable = 1, Unreachable = 2 }
+        C_TaxiMap = { GetAllTaxiNodes = function()
+            local nodes = {
+                { nodeID = source, name = "Synthetic origin", state = 0 },
+                { nodeID = landing, name = "Synthetic weekly landing", state = 1, slotIndex = 2,
+                    useSpecialIcon = false, isMapLayerTransition = false,
+                    position = { GetXY = function() return landingX, 0.5 end } },
+            }
+            if extraOffer then
+                nodes[3] = { nodeID = landing + 1, name = "Synthetic unmeasured landing", state = 1, slotIndex = 3,
+                    useSpecialIcon = false, isMapLayerTransition = false,
+                    position = { GetXY = function() return first.x, 0.5 end } }
+            end
+            return nodes
+        end }
+        GetTaxiMapID, TaxiNodeCost = function() return handInMap end, function(slot)
+            if slot == 2 then return fare end
+            if slot == 3 then return 30 end
+        end
+        C_Item = setmetatable({
+            GetItemCount = function(id) return id == 6948 and 1 or 0 end,
+            GetItemCooldown = function() return 0, 0, true end,
+            IsUsableItem = function() return hearthReady end,
+            GetItemSpell = function() return "Hearthstone", 8690 end,
+        }, { __index = savedItem })
+        UnitFactionGroup = function() return "Alliance" end
+        GetTime = function() return uptime end
+        C_Timer = { NewTimer = function(delay, callback)
+            wake = { at = uptime + delay, run = callback, Cancel = function() end }
+            return wake
+        end }
+        local function noteContains(phrase)
+            for _, object in ipairs(frames) do
+                if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then return true end
+            end
+        end
+
+        epoch, mode, map, x = 1801000000, 123, handInMap, first.x
+        dailyBoundary = epoch + 140
+        first.frequency, first.ready, first.complete = 1, true, false
+        second.frequency, second.ready, second.complete = 0, true, false
+        cash, quests, WhatNowCharacter = 1000, {first}, nil
+        event = boot()
+        SlashCmdList.WHATNOW("bind")
+        local saved = WhatNowCharacter
+        local dailyKey = saved.accepted[first.id].key
+        saved.flight.spent, saved.flight.totalSpent = 20, 35
+        local ledger, allowance = saved.flight, saved.flight.allowance
+        local function hearthSample(seconds, ago)
+            return { origin = originMap, spell = 8690, bind = "Synthetic finish inn", point = town,
+                seconds = seconds, observedAt = epoch - ago, build = 71346, faction = "Alliance", mode = mode }
+        end
+        saved.hearthSamples = { hearthSample(81, 100) }
+        map, x, quests = originMap, second.x, {first, second}
+        event("ZONE_CHANGED_NEW_AREA")
+        SlashCmdList.WHATNOW("session 4")
+        local ordinaryKey = saved.accepted[second.id].key
+        assert(hud() == "Turn in quest" and saved.current == ordinaryKey, "One journey cannot prove a timed route")
+        saved.hearthSamples[2] = hearthSample(90, 55)
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Use Hearthstone" and saved.current == dailyKey and not detailsShown(),
+            "A measured daily hand-in with a nearer reset should receive priority")
+        SlashCmdList.WHATNOW("details")
+        assert(noteContains("This daily hand-in is ready") and noteContains("reset is in 2 min 20 sec"))
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() == "Turn in quest", "A saved Hearthstone cannot qualify the remote hand-in")
+        SlashCmdList.WHATNOW("hearth auto")
+        assert(hud() == "Use Hearthstone")
+        assert(wake.at == uptime + 50, "Recheck at the first instant when the journey reaches the reset")
+        epoch, uptime = epoch + 50, wake.at
+        wake.run()
+        assert(hud() == "Turn in quest" and saved.current == ordinaryKey, "A landing at the reset is too late")
+        quests = {first}
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check route", "The only ready quest must still honor its earlier reset")
+
+        hearthReady, quests = false, { weekly, second }
+        nextWeek = epoch + 155
+        weekStart = nextWeek - 604800
+        local function flightSample(seconds, ago)
+            return { origin = source, landing = landing, fare = fare, seconds = seconds,
+                observedAt = epoch - ago, build = 71346, mode = mode, faction = "Alliance" }
+        end
+        saved.flightSamples = { flightSample(68, 110), flightSample(75, 55) }
+        event("QUEST_LOG_UPDATE")
+        local weeklyKey = saved.accepted[weekly.id].key
+        assert(hud() == "Turn in quest" and saved.current == ordinaryKey, "A historical taxi price is not a current offer")
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Take flight" and saved.current == weeklyKey and saved.flight.reservation.fare == 48)
+        assert(saved.flight == ledger and ledger.intent == dailyKey and ledger.spent == 20 and ledger.allowance == allowance)
+        landingX, extraOffer = town.x - 0.015, true
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and ledger.reservation.id == landing,
+            "A nearer unmeasured landing cannot displace a measured route that fits")
+        landingX, extraOffer = town.x, false
+        source = source + 2
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Turn in quest" and not ledger.reservation, "A different live departure cannot reuse the timing")
+        source = source - 2
+        fare = allowance - ledger.spent + 1
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Turn in quest" and not ledger.reservation, "An unaffordable route releases the foreseen fare")
+        fare, landingX = 48, town.x + 0.075
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Turn in quest", "A farther landing leaves the onward approach unmeasured")
+        landingX = town.x
+        SlashCmdList.WHATNOW("session 1")
+        assert(hud() == "Turn in quest" and not ledger.reservation, "The shorter play window also limits the journey")
+        SlashCmdList.WHATNOW("session 4")
+        assert(hud() == "Take flight")
+        local reset = nextWeek
+        nextWeek = nil
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest", "An unreadable reset cannot qualify for the timed priority")
+        nextWeek = reset
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Take flight" and not saved.progress[weeklyKey])
+        map, x = handInMap, town.x
+        event("TAXIMAP_CLOSED")
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Turn in quest" and not saved.progress[weeklyKey])
+        quests = {second}
+        event("QUEST_TURNED_IN", weekly.id, 0, 32)
+        assert(saved.progress[weeklyKey].cashAward == 32 and not saved.progress[ordinaryKey] and ledger.totalSpent == 35)
+
+        GetTime, C_Timer, UnitFactionGroup, C_QuestLog.GetNextWaypoint = clock, timer, faction, waypoint
+        C_Item, C_TaxiMap, GetTaxiMapID, TaxiNodeCost = savedItem, savedTaxi, savedMapID, savedPrice
+        C_Map.GetMapWorldSize, C_Map.GetMapInfoAtPosition = worldSize, atPosition
+        Enum.UIMapType, Enum.FlightPathState = uiTypes, states
+        print("PASS measured taxi and Hearthstone travel prioritize ready recurring hand-ins within both limits")
+    end
+
     cash = priorCash
     C_QuestLog, Enum.QuestFrequency = questLog, frequencies
     C_DateAndTime, GetServerTime = oldCalendar, oldServerTime

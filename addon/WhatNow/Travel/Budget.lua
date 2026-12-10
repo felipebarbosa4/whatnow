@@ -40,6 +40,16 @@ function Budget.open(state, intent, snapshot, protected)
     return budget
 end
 
+function Budget.preview(state, intent, snapshot)
+    local current = state.flight
+    -- Guidance revalidates an unbooked offer. Keep confirmed spending and pending trips in the preview.
+    local flight = current and {
+        intent = current.intent, allowance = current.allowance, spent = current.spent,
+        totalSpent = current.totalSpent, pending = current.pending,
+    }
+    return Budget.open({ flight = flight, prefs = state.prefs, progress = state.progress }, intent, snapshot, 0)
+end
+
 function Budget.canReserve(budget, prefs, fare, cash, protected)
     if not budget or budget.pending or not E.integer(budget.allowance) or not E.integer(fare)
         or not E.integer(cash) or not E.integer(protected) or not E.integer(prefs.cashReserve or 0) then
