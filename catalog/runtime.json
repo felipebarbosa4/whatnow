@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.62",
-  "predecessor": "forever-71346.61",
+  "revision": "forever-71346.63",
+  "predecessor": "forever-71346.62",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -693,6 +693,27 @@
       {"id": 1778, "name": "Battlegear of Heroism", "thresholds": [2, 3, 4, 5, 6]}
     ]
   },
+  "herbalism": {
+    "skill": 182,
+    "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "itemSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
+    "herbs": [
+      {
+        "item": 13463, "name": "Dreamfoil", "minimumSkill": 270,
+        "source": "https://zephras.com/forever/enUS/object/176584/",
+        "sites": [
+          {"map": 1447, "x": 0.526, "y": 0.302, "name": "Northern Azshara"},
+          {"map": 1423, "x": 0.624, "y": 0.583, "name": "Central Eastern Plaguelands"}
+        ]
+      },
+      {
+        "item": 13467, "name": "Icecap", "minimumSkill": 290,
+        "source": "https://zephras.com/forever/enUS/object/176588/",
+        "sites": [{"map": 1452, "x": 0.624, "y": 0.317, "name": "North of Everlook"}]
+      }
+    ]
+  },
   "recipes": [
     {"id": 3275, "name": "Linen Bandage", "output": 1251, "inputs": {"2589": 1},
       "source": "https://wow-forever.gg/db/spells/3275-linen-bandage/"},
@@ -728,6 +749,12 @@
       "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
     {"id": 17574, "name": "Greater Fire Protection Potion", "output": 13457, "profession": 171,
       "inputs": {"7068": 1, "8925": 1, "13463": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
+    {"id": 17580, "name": "Major Mana Potion", "output": 13444, "profession": 171,
+      "inputs": {"13463": 3, "13467": 2, "8925": 1},
       "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
       "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
       "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
@@ -818,6 +845,7 @@
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
+    "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
@@ -1172,27 +1200,39 @@
     },
     {
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17574, 18629, 18630, 24801 and 1244436",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17574, 17580, 18629, 18630, 24801 and 1244436",
       "reuse": "Recipe identity and input facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 created item IDs and quantities for spells 2402, 17574, 18629, 18630, 24801 and 1244436",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 created item IDs and quantities for spells 2402, 17574, 17580, 18629, 18630, 24801 and 1244436",
       "reuse": "Recipe output facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 exact profession skill-line assignments for spells 17574, 18629, 18630, 24801 and 1244436",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 Herbalism skill line 182 and profession assignments for spells 17574, 17580, 18629, 18630, 24801 and 1244436",
       "reuse": "Skill-line and spell identities only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 English spell names for spells 17574, 18629, 18630, 24801 and 1244436",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 English spell names for spells 17574, 17580, 18629, 18630, 24801 and 1244436",
       "reuse": "Short identifying names only. Source tables are not redistributed."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/object/176584/",
+      "reviewed": "2026-12-10",
+      "scope": "Herbalism 270 and historical build 71346 observations in Azshara and Eastern Plaguelands",
+      "reuse": "Two factual search approaches and the required skill. No spawn timetable, probability, imagery or aggregate locations bundled."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/object/176588/",
+      "reviewed": "2026-12-10",
+      "scope": "Herbalism 290 and a build 71346 Icecap observation north of Everlook in Winterspring",
+      "reuse": "One factual search approach and the required skill. No live occupancy, imagery or spawn timetable bundled."
     },
     {
       "url": "https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346",
@@ -1220,8 +1260,8 @@
     },
     {
       "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 inventory type of Woolen Cape item 2584 and the eight armor slots used by the reviewed dungeon sets",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 Woolen Cape and dungeon set inventory types, and item records for Dreamfoil 13463 and Icecap 13467",
       "reuse": "Item identity and slot facts only. Source tables are not redistributed."
     },
     {
@@ -1454,8 +1494,8 @@
     },
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 UI map records for capitals, quest, transport and gathering zones, raid approaches, Feralas 1444 and Eastern Plaguelands 1423",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 UI map records for capitals, quest, transport and gathering zones, including Eastern Plaguelands 1423, Azshara 1447 and Winterspring 1452",
       "reuse": "Map identifiers and place names only. Landing coordinates are not asserted."
     },
     {

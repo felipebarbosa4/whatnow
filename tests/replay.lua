@@ -9995,6 +9995,236 @@ do
 end
 
 do
+    local globals = {
+        "C_Map", "C_Item", "C_Container", "C_TradeSkillUI", "Enum", "bit", "GetProfessions", "GetProfessionInfo",
+        "GetServerTime", "GetPlayerFacing", "IsInInstance", "C_MerchantFrame", "GetMerchantNumItems", "GetMerchantItemLink",
+        "GetMerchantItemMaxStack", "CanAffordMerchantItem", "BuyMerchantItem",
+    }
+    local old, savedState, savedQuests, savedClass = {}, WhatNowCharacter, quests, class
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local dreamfoil, icecap, vial, fire = 13463, 13467, 8925, 7068
+    local recipes = { [17574] = { output = 13457, [dreamfoil] = 1, [fire] = 1, [vial] = 1 },
+        [17580] = { output = 13444, [dreamfoil] = 3, [icecap] = 2, [vial] = 1 } }
+    local names = { [dreamfoil] = "Dreamfoil", [icecap] = "Icecap", [vial] = "Crystal Vial",
+        [13457] = "Greater Fire Protection Potion", [13444] = "Major Mana Potion" }
+    local stock = { [dreamfoil] = 0, [icecap] = 0, [vial] = 2, [fire] = 1 }
+    local skill, herbProfession, alchemyProfession, learned, readable, linked = 270, 182, 171, true, true, false
+    local map, x, y, inInstance, now = 1447, 0.426, 0.302, false, 1800020000
+    local free, herbFree, bagFamily, itemFamily, stack, locked = 1, 0, 32, 32, nil, false
+    local offer, buys = false, 0
+    local function link(id) return "|Hitem:" .. id .. ":0|h[" .. (names[id] or "Synthetic item") .. "]|h" end
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
+        ItemBind = { None = 0 } }, { __index = old.Enum })
+    bit = { band = function(left, right) return left == right and left or 0 end }
+    GetProfessions = function() return 1, 2 end
+    GetProfessionInfo = function(index)
+        if index == 1 then return "Synthetic Alchemy", nil, 300, 300, nil, nil, alchemyProfession end
+        if index == 2 then return "Synthetic Herbalism", nil, skill, 300, nil, nil, herbProfession end
+    end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = old.C_Map })
+    GetServerTime = function() return now end
+    GetPlayerFacing = function() return 0 end
+    IsInInstance = function() return inInstance end
+    C_Item = setmetatable({
+        GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemFamily = function(id) if id == dreamfoil or id == icecap then return itemFamily end end,
+        GetItemMaxStackSizeByID = function() return 20 end,
+        GetItemInfo = function(item)
+            local id = item
+            if type(item) == "string" then local _, parsed = app.Gear.itemReference(item) id = parsed end
+            if id then return names[id], link(id), nil, nil, nil, nil, nil, 20, nil, nil, 10, nil, nil, 0 end
+        end,
+    }, { __index = old.C_Item })
+    C_Container = {
+        GetContainerNumFreeSlots = function(bag)
+            if bag == 0 then return free, 0 elseif bag == 1 then return herbFree, bagFamily end
+            return 0, 0
+        end,
+        GetContainerNumSlots = function(bag) return bag == 1 and 8 or 0 end,
+        GetContainerItemInfo = function(bag, index)
+            if bag == 1 and index == 1 and stack then
+                return { itemID = dreamfoil, hyperlink = link(dreamfoil), stackCount = stack, isLocked = locked, isBound = false }
+            end
+        end,
+    }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 171 } end,
+        IsRecipeInSkillLine = function(id, line) return recipes[id] ~= nil and line == 171 end,
+        GetRecipeInfo = function(id)
+            local recipe = recipes[id]
+            if readable and recipe then
+                local ready = true
+                for item, count in pairs(recipe) do
+                    if type(item) == "number" and stock[item] < count then ready = false end
+                end
+                return { recipeID = id, learned = learned, disabled = false, craftable = ready }
+            end
+        end,
+        GetRecipeSchematic = function(id)
+            local recipe = recipes[id]
+            if readable and recipe then
+                local inputs = {}
+                for item, count in pairs(recipe) do
+                    if type(item) == "number" then
+                        inputs[#inputs + 1] = { required = true, quantityRequired = count, reagents = {{ itemID = item }} }
+                    end
+                end
+                return { outputItemID = recipe.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = inputs }
+            end
+        end,
+    }
+    GetMerchantNumItems = function() return offer and 1 or 0 end
+    GetMerchantItemLink = function() return link(dreamfoil) end
+    GetMerchantItemMaxStack = function() return 20 end
+    CanAffordMerchantItem = function() return true end
+    BuyMerchantItem = function() buys = buys + 1 end
+    C_MerchantFrame = { GetItemInfo = function()
+        return { name = "Dreamfoil", stackCount = 1, price = 11, numAvailable = -1, isUsable = true,
+            hasExtendedCost = false, isPurchasable = true, isQuestStartItem = false }
+    end }
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    local function arrow() return namedFrame("WhatNowDirectionArrow"):IsShown() end
+    update("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("craft 17574 1")
+    local goal = assert(WhatNowCharacter.craft)
+    assert(hud() == "Find Dreamfoil" and select(2, hud()) == "Northern Azshara" and arrow(),
+        "A nearby learned Herbalism source should route the current Dreamfoil shortage")
+    SlashCmdList.WHATNOW("keep 13463 1")
+    update("TRADE_SKILL_CLOSE")
+    assert(hud() == "Find Dreamfoil" and WhatNowCharacter.craft == goal)
+    local plan, planner = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = planner(...)
+        return plan
+    end
+    for _, token in ipairs(app.Pack.classes) do
+        class = token
+        update("SKILL_LINES_CHANGED")
+        assert(hud() == "Find Dreamfoil" and not next(plan.reservations)
+            and plan.current.reason:find("Collect 2 more Dreamfoil", 1, true))
+    end
+    x = 0.526
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Gather Dreamfoil" and not arrow() and not detailsShown()
+        and namedFrame("WhatNowObjectiveIcon").target.item == dreamfoil)
+
+    stock[dreamfoil], free, herbFree = 1, 0, 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Gather Dreamfoil", "An empty compatible herb bag can hold the missing materials")
+    bagFamily = 64
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space" and not arrow())
+    bagFamily, itemFamily = 32, secret
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space")
+    itemFamily, herbFree, stack = 32, 0, 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Gather Dreamfoil", "A compatible unlocked partial stack can hold the next herb")
+    locked = true
+    update("ITEM_LOCK_CHANGED", 1, 1)
+    assert(hud() == "Check bag space")
+    locked, free = false, 1
+    herbProfession, skill, learned = 182, 269, true
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Check materials")
+    skill, alchemyProfession = secret, 171
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Check materials")
+    skill, alchemyProfession = 270, 164
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Check materials")
+    alchemyProfession, learned = 171, false
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Check materials")
+    learned, linked = true, true
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Check materials")
+    linked = false
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() == "Gather Dreamfoil")
+    update("TRADE_SKILL_CLOSE")
+    offer = true
+    SlashCmdList.WHATNOW("materialbudget 100")
+    update("MERCHANT_SHOW")
+    assert(hud() == "Buy materials" and plan.reservations.cash == 11 and not arrow())
+    update("MERCHANT_CLOSED")
+    assert(hud() == "Gather Dreamfoil" and not next(plan.reservations) and buys == 0)
+
+    map, x, y = 1423, 0.624, 0.503
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find Dreamfoil" and select(2, hud()) == "Central Eastern Plaguelands" and arrow())
+    SlashCmdList.WHATNOW("session 30")
+    now = now + 1800
+    update("PLAYER_MONEY")
+    assert(hud() ~= "Find Dreamfoil" and not arrow(), "An expired window withdraws the search")
+    SlashCmdList.WHATNOW("session auto")
+    inInstance = true
+    update("ZONE_CHANGED")
+    assert(hud() == "Check materials" and not arrow())
+    inInstance = false
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Find Dreamfoil" and not arrow())
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Find Dreamfoil")
+
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.craft.key == goal.key and WhatNowCharacter.prefs.materialReserve[dreamfoil] == 1)
+    end
+    update = boot()
+    assert(hud() == "Find Dreamfoil" and WhatNowCharacter.craft.key == goal.key,
+        "Revalidate the learned curated schematic on reload with current skill and stock")
+    readable = false
+    update = boot()
+    assert(hud() == "Check materials" and not arrow())
+    readable = true
+    stock[dreamfoil] = 2
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Open profession" and not WhatNowCharacter.progress[goal.key])
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft items")
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+    assert(not WhatNowCharacter.progress[goal.key])
+    stock[13457] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[goal.key].client)
+
+    map, x, y, skill = 1452, 0.624, 0.417, 289
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("craft 17580 1")
+    local manaGoal = assert(WhatNowCharacter.craft)
+    assert(manaGoal.output == 13444 and hud() == "Check materials")
+    skill = 290
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Find Icecap" and select(2, hud()) == "North of Everlook" and arrow())
+    x, y = 0.624, 0.317
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Gather Icecap" and not arrow())
+    stock[icecap] = 2
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check materials" and not WhatNowCharacter.progress[manaGoal.key],
+        "Covering Icecap leaves the other shortage open")
+    stock[dreamfoil] = 4
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft items" and not WhatNowCharacter.progress[manaGoal.key])
+    stock[13444] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[manaGoal.key].client and buys == 0)
+
+    WhatNowCharacter, quests, class = savedState, savedQuests, savedClass
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS verified local herbs serve a stock shortage through bag and recipe changes, reload and completion")
+end
+
+do
     local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
     local restoreOutputSlots = mockFreeOutputSlots()
     local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType
