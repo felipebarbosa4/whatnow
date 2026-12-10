@@ -553,6 +553,10 @@ local function carriedLink(id, wanted)
     return found
 end
 
+function Character.carriedItemLink(id)
+    return carriedLink(id)
+end
+
 local function currentBagDrop(drop, snapshot)
     local position = E.value(snapshot, "position")
     local level = E.value(snapshot, "level")
@@ -1264,10 +1268,11 @@ local function questEquipment(quest, snapshot, kind, countRewards, getReward)
     if #comparisons > 0 then return comparisons end
 end
 
-local function captureQuestEquipment(snapshot)
+local function captureQuestEquipment(snapshot, wristQuest)
     if not C_QuestLog or not C_TooltipInfo or type(C_TooltipInfo.GetQuestLogItem) ~= "function" then return end
     for _, quest in ipairs(snapshot.quests) do
-        if quest.shareable and read(C_QuestLog.ShouldShowQuestRewards, quest.id) == true then
+        if (wristQuest == quest.id or (not wristQuest and quest.shareable))
+            and read(C_QuestLog.ShouldShowQuestRewards, quest.id) == true then
             quest.fixedGear = questEquipment(quest, snapshot, "reward", GetNumQuestLogRewards, GetQuestLogRewardInfo)
             quest.choiceGear = questEquipment(quest, snapshot, "choice", GetNumQuestLogChoices, GetQuestLogChoiceInfo)
             if quest.fixedGear or quest.choiceGear then snapshot.questGear = true end
@@ -1560,6 +1565,8 @@ function Character.capture(snapshot, state, context)
     elseif not prefs.goal or prefs.goal == "gear" then
         captureQuestEquipment(snapshot)
         if not app.State.isPaused(state) then captureCarriedEquipment(snapshot, context) end
+    elseif snapshot.wristDialogue and snapshot.wristDialogue.progress then
+        captureQuestEquipment(snapshot, snapshot.wristDialogue.progress)
     end
     captureUndermineGear(snapshot, state, context, loot)
     if craft or prefs.goal == "professions" or context.craftRequest

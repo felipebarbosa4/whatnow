@@ -72,6 +72,7 @@ local function preferences(prefs)
         or not count(prefs.sessionSeconds) or not count(prefs.compareItem) or not count(prefs.setItem)
         or not count(prefs.flightPercent) or (prefs.flightPercent and prefs.flightPercent > 100) then return false end
     if prefs.professionFocus ~= nil and type(prefs.professionFocus) ~= "string" then return false end
+    if prefs.setUpgrade ~= nil and type(prefs.setUpgrade) ~= "boolean" then return false end
     local ref = prefs.compareRef
     if ref ~= nil and (not prefs.compareItem or type(ref) ~= "string" or #ref > 512) then return false end
     local reserve = prefs.materialReserve

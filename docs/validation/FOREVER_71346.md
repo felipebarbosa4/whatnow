@@ -1669,6 +1669,32 @@ time-limited weekly priority, access loss and compatible rollback. The
 current slot and bank reads, geometry of the in-game panel and actual
 entrance, encounter and loot sequence still need signed-in checks.
 
+## Dungeon Set 2 wrist exchange
+
+With pack `forever-71346.85`, the Dungeon Set Journal can follow **An
+Earnest Proposition**. The pack binds the 18 reviewed Forever class and
+faction variants and the 16 retained original aliases to the same first
+exchange for each character. It includes Alliance Shaman and Horde Paladin.
+Each alias needs current native evidence for offers, activity or completion.
+Deliana in Ironforge and Mokvar in Orgrimmar use their reviewed approaches
+and exact native NPC identities. The base piece reuses the Dungeon Set 1
+source. The sample approaches use Frostsaber Rock in Winterspring and the
+Stonelash Pincer area in Silithus. Current loot governs progress.
+The Alliance route can use the reviewed Stormwind and Auberdine docks and
+check the onward Everlook or Ironforge flight. The Horde route can check
+Orgrimmar and Cenarion Hold flights. Discovery, availability and fare require
+current client evidence. The boat wait remains unknown.
+
+The native offer and enabled Accept control qualify acceptance guidance.
+The turn-in requires a current matching progress pane, readable original
+wrist and 15 sample requirements, the 20-gold charge, and protected carried
+stock and finances. Current quest reward comparisons can appear in Details
+when the native item data is readable. The reward is chosen in the game.
+The quest receipt retires the exchange without assigning ownership of a
+specific reward. Signed-in offerings, map cues, counts and exchange choices
+are tracked in the QA Issue.
+[Issue #298](https://github.com/felipebarbosa4/whatnow/issues/298) · [Forever wrist quest terms](https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards) · [Alliance quest variants](https://www.foreverwiki.net/w/Deliana/) · [Horde quest variants](https://www.foreverwiki.net/w/Mokvar/) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 ## Timed PvE dungeon visits
 
 Pack `forever-71346.80` binds 36 named Dungeon Set 1 and In Demand objectives
@@ -1694,7 +1720,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.148`, game interface 16001, data pack `forever-71346.84`.
+Package `0.1.0-alpha.149`, game interface 16001, data pack `forever-71346.85`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

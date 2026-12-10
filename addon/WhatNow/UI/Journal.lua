@@ -97,12 +97,15 @@ function JournalView.create(openDetails, openSets, followSet)
         followSet(selected and tostring(selected) or "all")
     end)
     follow:SetPoint("BOTTOMRIGHT", -16, 11)
+    local upgrade = control("WhatNowJournalFollowWrist", "Follow wrist upgrade", 135, function() followSet("upgrade") end)
+    upgrade:SetPoint("BOTTOMLEFT", 16, 11)
     local previous, following, render
     render = function()
         local data, title = {}, ""
         local today = currentSnapshot.dailyWindow
         content:SetWidth(width - 50)
         follow:Hide()
+        upgrade:Hide()
         if mode == "today" then
             if currentPlan.current then
                 data[#data + 1] = stepRow(currentPlan.current, true)
@@ -144,6 +147,7 @@ function JournalView.create(openDetails, openSets, followSet)
                 title = "Set information is unavailable. Check again when your character is ready."
             end
             if not selectionAvailable then selected = nil end
+            if set and canFollow and set.wrist and not set.wrist.complete then upgrade:Show() end
             if set and canFollow and hasTarget then
                 follow:SetText(selected and "Follow piece" or "Follow set")
                 follow:Show()

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.84",
-  "predecessor": "forever-71346.83",
+  "revision": "forever-71346.85",
+  "predecessor": "forever-71346.84",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -554,6 +554,22 @@
       "fromPoint": {"x": 0.364, "y": 0.4562, "assignment": 46749},
       "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 39, "onward": true,
       "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Alliance", "fromMap": 1439, "fromNode": "Auberdine, Darkshore", "fromID": 26,
+      "fromPoint": {"x": 0.364, "y": 0.4562, "assignment": 46749},
+      "toMap": 1452, "toNode": "Everlook, Winterspring", "toID": 52, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Alliance", "fromMap": 1453, "fromNode": "Stormwind, Elwynn", "fromID": 2,
+      "fromPoint": {"x": 0.7161, "y": 0.7225, "assignment": 46763},
+      "toMap": 1455, "toNode": "Ironforge, Dun Morogh", "toID": 6, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Horde", "fromMap": 1454, "fromNode": "Orgrimmar, Durotar", "fromID": 23,
+      "fromPoint": {"x": 0.4528, "y": 0.6375, "assignment": 46764},
+      "toMap": 1451, "toNode": "Cenarion Hold, Silithus", "toID": 72, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Horde", "fromMap": 1451, "fromNode": "Cenarion Hold, Silithus", "fromID": 72,
+      "fromPoint": {"x": 0.4883, "y": 0.3672, "assignment": 46761},
+      "toMap": 1454, "toNode": "Orgrimmar, Durotar", "toID": 23, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
     {"faction": "Horde", "fromMap": 1411, "fromNode": "Orgrimmar, Durotar", "fromID": 23,
       "fromPoint": {"x": 0.4451, "y": 0.0371, "assignment": 46721},
       "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 40, "onward": true,
@@ -622,6 +638,8 @@
       "fromMap": 1453, "fromStop": "Stormwind Harbor", "fromPathNode": 177218,
       "fromPoint": {"x": 0.2178, "y": 0.5686, "assignment": 46763},
       "toMap": 1439, "toStop": "Auberdine docks", "toPathNode": 177206,
+      "fromFlightNodes": {"Alliance": 2},
+      "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "source": "https://foreverwowmap.com/transport/"},
     {"mode": "boat", "faction": "Alliance", "path": 11616,
       "fromMap": 1439, "fromStop": "Auberdine docks", "fromPathNode": 177206,
@@ -1051,6 +1069,39 @@
     ]
   },
   "dungeonSets": {
+    "wristUpgrade": {
+      "name": "An Earnest Proposition",
+      "cost": 200000,
+      "quantity": 15,
+      "source": "https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards",
+      "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+      "Alliance": {
+        "questSource": "https://www.foreverwiki.net/w/Deliana/",
+        "legacySource": "https://foreverquestlog.com/npcs/16013/",
+        "quests": {
+          "DRUID": [84147, 8905], "HUNTER": [84148, 8906], "MAGE": [84149, 8907],
+          "PALADIN": [84150, 8908], "PRIEST": [84151, 8909], "ROGUE": [84152, 8910],
+          "SHAMAN": [97447], "WARLOCK": [84153, 8911], "WARRIOR": [84154, 8912]
+        },
+        "giver": {"name": "Deliana", "city": "Ironforge", "map": 1455, "x": 0.435, "y": 0.526,
+          "npcs": [16013, 230319], "source": "https://azeroth.wiki/forever/creatures/deliana"},
+        "sample": {"item": 21928, "name": "Winterspring Blood Sample", "area": "Frostsaber Rock", "enemy": "Frostsaber Cubs",
+          "map": 1452, "x": 0.516, "y": 0.113, "source": "https://azeroth.wiki/forever/map/winterspring"}
+      },
+      "Horde": {
+        "questSource": "https://www.foreverwiki.net/w/Mokvar/",
+        "legacySource": "https://foreverquestlog.com/npcs/16012/",
+        "quests": {
+          "DRUID": [84155, 8913], "HUNTER": [84156, 8914], "MAGE": [84157, 8915],
+          "PALADIN": [97411], "PRIEST": [84158, 8916], "ROGUE": [84159, 8917],
+          "SHAMAN": [84160, 8918], "WARLOCK": [84161, 8919], "WARRIOR": [84162, 8920]
+        },
+        "giver": {"name": "Mokvar", "city": "Orgrimmar", "map": 1454, "x": 0.350, "y": 0.383,
+          "npcs": [16012, 230317], "source": "https://azeroth.wiki/forever/creatures/mokvar"},
+        "sample": {"item": 22381, "name": "Silithus Venom Sample", "area": "Silithus", "enemy": "Stonelash Pincers",
+          "map": 1451, "x": 0.404, "y": 0.540, "source": "https://azeroth.wiki/forever/map/silithus"}
+      }
+    },
     "membershipSource": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
     "thresholdSource": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
     "slotSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
@@ -1455,6 +1506,7 @@
     "worn piece thresholds for the verified build 71346 Dungeon Set 1 and 2 records across the nine classes",
     "locally measured round trips through a verified dungeon gate for supported boss objectives",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
+    "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
@@ -2085,7 +2137,7 @@
     {
       "url": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Directed Forever 71346 node connections from Ratchet, Theramore, Auberdine and Orgrimmar toward the correct faction Gadgetzan node",
+      "scope": "Directed Forever 71346 taxi connectivity to faction Gadgetzan nodes, from Auberdine to Everlook, from Stormwind to Ironforge, and between Orgrimmar and Horde Cenarion Hold",
       "reuse": "Directed connection facts only. Fares, discovery and availability are left to the current client."
     },
     {
@@ -3285,6 +3337,51 @@
       "reviewed": "2026-12-09",
       "scope": "Forever Horde repair merchant Sana in Orgrimmar, cross-checked with the Azeroth map and Forever Atlas on map 1454",
       "reuse": "Merchant identity, service and approximate point facts only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards", "reviewed": "2026-12-10",
+      "scope": "Forever An Earnest Proposition wrist exchange, faction sample items and drop families, 15 samples and 20 gold",
+      "reuse": "Individual quest, cost, item and source facts. Current acceptance and turn-in terms come from the game."
+    },
+    {
+      "url": "https://www.foreverwiki.net/w/Deliana/", "reviewed": "2026-12-10",
+      "scope": "Forever 71139 Alliance wrist upgrade quest IDs and the Deliana identity 230319, using the nine linked class records including Shaman",
+      "reuse": "Individual identities and requirements only. Quest text, media and reward speculation excluded."
+    },
+    {
+      "url": "https://www.foreverwiki.net/w/Mokvar/", "reviewed": "2026-12-10",
+      "scope": "Forever 71139 Horde wrist upgrade quest IDs and the Mokvar identity 230317, using the nine linked class records including Paladin",
+      "reuse": "Individual identities and requirements only. Quest text, media and reward speculation excluded."
+    },
+    {
+      "url": "https://foreverquestlog.com/npcs/16013/", "reviewed": "2026-12-10",
+      "scope": "Retained Alliance quest identities 8905 to 8912 and Deliana identity 16013 in Forever client exports",
+      "reuse": "Legacy identity aliases only. Current offers and completed character history require native confirmation."
+    },
+    {
+      "url": "https://foreverquestlog.com/npcs/16012/", "reviewed": "2026-12-10",
+      "scope": "Retained Horde quest identities 8913 to 8920 and Mokvar identity 16012 in Forever client exports",
+      "reuse": "Legacy identity aliases only. Current offers and completed character history require native confirmation."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/deliana", "reviewed": "2026-12-10",
+      "scope": "Deliana's reported Ironforge approach for the Forever wrist hand-in",
+      "reuse": "Individual approximate approach point only."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/mokvar", "reviewed": "2026-12-10",
+      "scope": "Mokvar's reported Orgrimmar approach for the Forever wrist hand-in",
+      "reuse": "Individual approximate approach point only."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/map/winterspring", "reviewed": "2026-12-10",
+      "scope": "Forever Frostsaber Cub area at Frostsaber Rock in Winterspring, an Alliance wrist-upgrade sample approach",
+      "reuse": "One approximate sample area point only. No drop rates, atlas media or travel estimates."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/map/silithus", "reviewed": "2026-12-10",
+      "scope": "Forever Stonelash Pincer area in Silithus, a Horde wrist-upgrade sample approach",
+      "reuse": "One approximate sample area point only. No drop rates, atlas media or travel estimates."
     }
   ]
 }

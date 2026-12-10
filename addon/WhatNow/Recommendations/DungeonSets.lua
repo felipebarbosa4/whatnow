@@ -3,6 +3,7 @@ local Sets = {}
 app.DungeonSets = Sets
 local E = app.Evidence
 local catalog = app.Pack.dungeonSets.acquisition
+local Wrist = app.DungeonWrist
 
 local function wantsSets(prefs)
     return prefs.content ~= "pvp" and (prefs.goal == "sets" or (not prefs.goal and prefs.content == "pve"))
@@ -44,9 +45,12 @@ function Sets.capture(state, snapshot, context, reviewing)
     if not class or (faction ~= "Alliance" and faction ~= "Horde") then return end
 
     local model = { name = app.Gear.dungeonSets[class.set].name, count = 0, missing = 0, rows = {} }
+    local wristRow
     for _, piece in ipairs(class.pieces) do
         local status, owned = stock(piece)
-        model.rows[#model.rows + 1] = { piece = piece, status = status, owned = owned }
+        local row = { piece = piece, status = status, owned = owned }
+        model.rows[#model.rows + 1] = row
+        if piece.slot == "WristSlot" then wristRow = row end
         if owned then
             model.count = model.count + 1
             if state.prefs.setItem == piece.item then state.prefs.setItem = nil end
@@ -59,6 +63,11 @@ function Sets.capture(state, snapshot, context, reviewing)
         elseif owned == false then
             model.missing = model.missing + 1
         end
+    end
+    model.wrist = Wrist.capture(state, snapshot, context, wristRow)
+    if model.wrist and model.wrist.complete and wristRow.owned == false then
+        wristRow.status, wristRow.exchanged = "Exchanged", true
+        model.missing = model.missing - 1
     end
     snapshot.dungeonSet = model
     if not pursuing then return end
@@ -117,12 +126,13 @@ local function routeFor(model, snapshot, piece, id)
     }
 end
 
-local function bestRoute(state, model, snapshot)
+local function bestRoute(state, model, snapshot, prerequisite)
     local selected, best
-    local requested = state.prefs.goal == "sets" and state.prefs.setItem
+    local requested = prerequisite or (state.prefs.goal == "sets" and state.prefs.setItem)
     for _, row in ipairs(model.rows) do
         local piece = row.piece
-        if row.owned == false and not state.later[key(piece.item)] then
+        if row.owned == false and (not prerequisite or piece.item == prerequisite)
+            and (not row.exchanged or piece.item == requested) and not state.later[key(piece.item)] then
             for _, id in ipairs(piece.locations) do
                 local route = routeFor(model, snapshot, piece, id)
                 if state.current == key(piece.item) then route.score = route.score + 5 end
@@ -139,10 +149,16 @@ function Sets.candidate(state, snapshot)
     local model = snapshot.dungeonSet
     if not model or not wantsSets(state.prefs) then return end
     local following = state.prefs.goal == "sets"
+    local prerequisite
+    if Wrist.selected(state.prefs) then
+        local upgrade, needsBase = Wrist.candidate(state, snapshot, model.wrist)
+        if not needsBase then return upgrade end
+        prerequisite = model.wrist.base.piece.item
+    end
     local piece, route
     if following or model.instance or model.group then
         model.approaches = {}
-        piece, route = bestRoute(state, model, snapshot)
+        piece, route = bestRoute(state, model, snapshot, prerequisite)
     end
     if not (following or (route and (route.inside or route.group))) then
         if model.missing == 0 then return end
@@ -154,10 +170,12 @@ function Sets.candidate(state, snapshot)
     end
     if not piece then
         local complete = model.count == #model.rows
+        local exchanged = model.wrist and model.wrist.base.exchanged and model.count == #model.rows - 1
         return {
             key = "sets:review", goal = "sets", content = "pve", title = model.name, priority = 0, fallback = true,
-            label = complete and "Dungeon set collected" or "Check set items",
+            label = complete and "Dungeon set collected" or exchanged and "Set route complete" or "Check set items",
             reason = complete and "All eight pieces are confirmed. You can choose your next goal in Settings."
+                or exchanged and "Seven original pieces and the wrist exchange are confirmed."
                 or "Open Journal > Dungeon Set to check unreadable items or restore skipped pieces.",
         }
     end
@@ -203,6 +221,7 @@ function Sets.candidate(state, snapshot)
         step.reason = "Use /whatnow group ready after your group agrees on this route. " .. why
     end
     if piece.note then step.reason = step.reason .. " " .. piece.note end
+    if prerequisite then step.reason = "The original wrist piece is needed for An Earnest Proposition. " .. step.reason end
     return step
 end
 
@@ -225,8 +244,13 @@ function Sets.select(state, snapshot, option)
     if state.prefs.content == "pvp" then return false end
     local model = snapshot.dungeonSet
     if not model then return false end
+    local upgrade = option == "upgrade"
     local selected
-    if option ~= "all" then
+    if upgrade then
+        local wrist = model.wrist
+        if not wrist or wrist.complete then return false end
+        state.later[wrist.key], state.later[key(wrist.base.piece.item)] = nil, nil
+    elseif option ~= "all" then
         local item = tonumber(option)
         for _, row in ipairs(model.rows) do
             if row.piece.item == item and row.owned == false then selected = item break end
@@ -234,8 +258,10 @@ function Sets.select(state, snapshot, option)
         if not selected then return false end
         state.later[key(selected)] = nil
     end
-    state.prefs.goal, state.prefs.setItem = "sets", selected
-    if type(state.pinned) == "string" and state.pinned:match("^set:%d+$") then state.pinned = nil end
+    state.prefs.goal, state.prefs.setItem, state.prefs.setUpgrade = "sets", selected, upgrade or nil
+    if type(state.pinned) == "string" and (state.pinned:match("^set:%d+$") or state.pinned:match("^set:wrist:")) then
+        state.pinned = nil
+    end
     return true
 end
 

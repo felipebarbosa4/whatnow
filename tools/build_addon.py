@@ -80,6 +80,34 @@ def valid_transport_point(point):
             and (point["x"] != 0 or point["y"] != 0))
 
 
+def validate_dungeon_wrist(data, classes, urls):
+    factions = ("Alliance", "Horde")
+    if (set(data) != {*factions, "name", "cost", "quantity", "source", "mapSource"}
+            or not isinstance(data["name"], str) or not data["name"].strip()
+            or any(type(data[key]) is not int or data[key] <= 0 for key in ("cost", "quantity"))
+            or any(data[key] not in urls for key in ("source", "mapSource"))):
+        raise ValueError("A dungeon wrist exchange needs sourced terms and both factions.")
+    quests, npcs, items = [], [], []
+    point = {"name", "map", "x", "y", "source"}
+    for faction in factions:
+        profile = data[faction]
+        giver, sample = profile["giver"], profile["sample"]
+        aliases = profile["quests"]
+        if (set(aliases) != set(classes) or any(not valid_item_ids(ids) for ids in aliases.values())
+                or not valid_route_point(giver, point | {"city", "npcs"})
+                or not valid_route_point(sample, point | {"item", "area", "enemy"})
+                or not giver["city"].strip() or not sample["area"].strip() or not sample["enemy"].strip()
+                or giver["map"] == sample["map"] or not valid_item_ids(giver["npcs"])
+                or any(source not in urls for source in (profile["questSource"], profile["legacySource"],
+                                                         giver["source"], sample["source"]))):
+            raise ValueError(f"Invalid {faction} wrist aliases, source or approach.")
+        quests.extend(id for ids in aliases.values() for id in ids)
+        npcs.extend(giver["npcs"])
+        items.append(sample["item"])
+    if not (valid_item_ids(quests) and valid_item_ids(npcs) and valid_item_ids(items)):
+        raise ValueError("Dungeon wrist identities must be distinct within their own domain.")
+
+
 def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
     slots = {"HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot"}
     sources, locations, profiles = data["sources"], data["locations"], data["classes"]
@@ -386,6 +414,7 @@ def compile_pack(interface):
             raise ValueError("Each dungeon set comparison needs a distinct ID and ordered piece thresholds.")
         set_ids.add(profile["id"])
     validate_dungeon_set_acquisition(dungeon_sets["acquisition"], pack["classes"], set_ids, pack["weeklyDungeons"], urls)
+    validate_dungeon_wrist(dungeon_sets["wristUpgrade"], pack["classes"], urls)
     validate_dungeon_timing(pack["dungeonTiming"], dungeon_sets["acquisition"], pack["weeklyDungeons"], urls)
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]

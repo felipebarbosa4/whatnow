@@ -1835,6 +1835,248 @@ do
 end
 
 do
+    local oldState, oldQuests, oldClass, oldCash = WhatNowCharacter, quests, class, cash
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local names = { "UnitFactionGroup", "UnitGUID", "GetPlayerFacing", "C_Map", "C_Item", "C_Container", "C_EquipmentSet", "Enum",
+        "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_QuestLog", "Constants", "GetServerTime", "GossipFrame",
+        "C_GossipInfo", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestGetAutoAccept", "GetQuestID", "GetTitleText",
+        "QuestFrameProgressPanel", "QuestFrameCompleteButton", "C_QuestOffer", "GetNumQuestItems", "GetNumQuestCurrencies",
+        "GetQuestItemInfo", "GetQuestItemLink", "IsQuestItemHidden", "IsQuestCompletable" }
+    local old = {}
+    for _, name in ipairs(names) do old[name] = _G[name] end
+    local faction, npc, map, x, y = "Alliance", 230319, 1455, 0.36, 0.526
+    local wrist, sample, id, samples, carried = 16681, 21928, 84148, 0, 1
+    local worn, banked, protected, unreadable, complete, disputed, ready, open = nil, 0, false, false, {}, false, false, "none"
+    local fee, requirement, writes, paneReady = 200000, 15, 0, true
+    local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7, FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
+    local title = "An Earnest Proposition"
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    UnitGUID = function(unit) if unit == "npc" and npc then return "Creature-0-0-0-0-" .. npc .. "-AABBCC" end end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end, GetMapWorldSize = function() return 1000, 1000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end }, { __index = old.C_Map })
+    GetInventorySlotInfo = function(slot) return slots[slot] end
+    GetInventoryItemLink = function(_, slot) if slot == 9 and worn then return "item:" .. worn end end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return slot end }
+    C_Item = setmetatable({ DoesItemExist = function(slot) return slot == 9 and worn ~= nil end,
+        GetItemCount = function(item, includeBank)
+            if item == wrist then return carried + (includeBank and banked or 0) end
+            if item == sample then return unreadable and secret or samples end
+            return 0
+        end }, { __index = old.C_Item or {} })
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
+        QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = old.Enum })
+    C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and carried or 0 end,
+        GetContainerItemID = function() return wrist end,
+        GetContainerItemLink = function() return disputed and "item:99035" or "item:" .. wrist end }
+    C_EquipmentSet = { CanUseEquipmentSets = function() return true end, GetEquipmentSetIDs = function() return {1} end,
+        GetItemIDs = function() return protected and {[9] = wrist} or {} end }
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    GetServerTime = function() return 1800000000 end
+    C_QuestLog = setmetatable({ GetInfo = function(index)
+        local entry = old.C_QuestLog.GetInfo(index)
+        entry.frequency = 0
+        return entry
+    end, IsAccountQuest = function() return false end, IsRepeatableQuest = function() return false end,
+        IsQuestDisabledForSession = function() return false end, IsQuestTask = function() return false end,
+        IsQuestFlaggedCompleted = function(quest) return complete[quest] == true end,
+        GetRequiredMoney = function(quest) return quest == id and fee or 0 end }, { __index = old.C_QuestLog })
+    GossipFrame = { IsVisible = function() return open == "gossip" or open == "empty" end }
+    C_GossipInfo = { GetAvailableQuests = function()
+        return open == "gossip" and {{ questID = id, title = title, isIgnored = false }} or {}
+    end }
+    QuestFrameDetailPanel = { IsVisible = function() return open == "detail" end }
+    QuestFrameAcceptButton = { IsVisible = function() return open == "detail" end, IsEnabled = function() return ready end,
+        Click = function() writes = writes + 1 end }
+    QuestGetAutoAccept = function() return false end
+    QuestFrameProgressPanel = { IsVisible = function() return open == "progress" end }
+    QuestFrameCompleteButton = { IsVisible = function() return open == "progress" end, IsEnabled = function() return paneReady end,
+        Click = function() writes = writes + 1 end }
+    GetQuestID, GetTitleText = function() return id end, function() return title end
+    C_QuestOffer = { GetHideRequiredItems = function() return false end }
+    GetNumQuestItems, GetNumQuestCurrencies = function() return 2 end, function() return 0 end
+    IsQuestItemHidden, IsQuestCompletable = function() return 0 end, function() return true end
+    GetQuestItemInfo = function(_, index)
+        if index == 1 then return "Synthetic wrist piece", 132001, 1, nil, nil, wrist end
+        return "Synthetic samples", 132002, requirement, nil, nil, sample
+    end
+    GetQuestItemLink = function(_, index) return "item:" .. (index == 1 and wrist or sample) end
+
+    local function start()
+        SlashCmdList.WHATNOW("sets")
+        local follow = assert(namedFrame("WhatNowJournalFollowWrist"), "The Journal needs the wrist upgrade action")
+        assert(follow:IsShown())
+        follow.scripts.OnClick(follow)
+        assert(WhatNowCharacter.prefs.setUpgrade == true)
+    end
+    local function icon()
+        return namedFrame("WhatNowObjectiveIcon").target.item
+    end
+    local matrix = {
+        DRUID = {84147, 84155, 16714}, HUNTER = {84148, 84156, 16681}, MAGE = {84149, 84157, 16683},
+        PALADIN = {84150, 97411, 16722}, PRIEST = {84151, 84158, 16697}, ROGUE = {84152, 84159, 16710},
+        SHAMAN = {97447, 84160, 16671}, WARLOCK = {84153, 84161, 16703}, WARRIOR = {84154, 84162, 16735},
+    }
+    for index, side in ipairs({ "Alliance", "Horde" }) do
+        faction = side
+        local giver = side == "Alliance" and "Deliana" or "Mokvar"
+        map, npc, y = index == 1 and 1455 or 1454, index == 1 and 230319 or 230317, index == 1 and 0.526 or 0.383
+        x = 0.26
+        for token, route in pairs(matrix) do
+            class, id, wrist, WhatNowCharacter, quests, open = token, route[index], route[3], nil, {}, "none"
+            local event = boot()
+            start()
+            local label, destination = hud()
+            assert(label == "Find " .. giver and destination == giver and icon() == wrist and not detailsShown(),
+                "Use the verified giver and exact original piece for " .. side .. " " .. token .. ": " .. label
+                    .. ", " .. tostring(destination) .. ", " .. tostring(icon()))
+            open, ready = "detail", true
+            event("QUEST_DETAIL")
+            assert(hud() == "Accept wrist quest" and not WhatNowCharacter.accepted[id], "The live class offer is still unaccepted")
+        end
+    end
+    print("PASS Dungeon Set 2 wrist offers and original item identities for all nine classes on both factions")
+
+    class, faction, map, npc, x, y = "HUNTER", "Alliance", 1455, 16013, 0.435, 0.526
+    id, wrist, sample, ready, open, carried, cash = 8906, 16681, 21928, false, "none", 0, 220000
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    start()
+    assert(hud() == "Prepare dungeon group" and icon() == wrist, "An absent base wrist uses its own Dungeon Set 1 route")
+    carried = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check wrist offer")
+    open = "empty"
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(hud() == "No wrist offer")
+    open, npc = "detail", 99938
+    event("QUEST_DETAIL")
+    assert(hud() ~= "Accept wrist quest", "An unrelated NPC cannot verify the offer")
+    npc = 16013
+    event("QUEST_DETAIL")
+    assert(hud() == "Review wrist offer")
+    ready = true
+    id = 84147
+    event("QUEST_DETAIL")
+    assert(hud() ~= "Accept wrist quest", "The matching title of a different class is insufficient")
+    id = 8906
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept wrist quest")
+    Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 0
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest space")
+    Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25
+
+    open, quests = "none", {{ id = id, title = title, ready = false }}
+    event("QUEST_ACCEPTED", id)
+    local receipt = WhatNowCharacter.accepted[id].key
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check farm time" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    SlashCmdList.WHATNOW("session auto")
+    map, x, y = 1453, 0.30, 0.5686
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check boat" and select(2, hud()) == "Stormwind Harbor" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    SlashCmdList.WHATNOW("details")
+    local summary = namedFrame("WhatNowDetailsSummary").text
+    assert(summary:find("Everlook, Winterspring", 1, true) and summary:find("20 gold", 1, true))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("session 30")
+    map, x, y = 1452, 0.45, 0.113
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Collect quest samples" and icon() == sample and namedFrame("WhatNowDirectionArrow"):IsShown())
+    unreadable = true
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check sample stock")
+    unreadable, samples = false, 15
+    quests[1].ready, carried, banked = true, 0, 1
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Retrieve set bracers")
+    worn, carried, banked = wrist, 1, 0
+    event("PLAYER_EQUIPMENT_CHANGED", 9)
+    assert(hud() == "Review worn bracers")
+    worn, carried = nil, 2
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review spare bracers")
+    carried, disputed = 1, true
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check carried bracers")
+    disputed, protected = false, true
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review saved gear")
+    protected = false
+    WhatNowCharacter.prefs.materialReserve = { [sample] = 1 }
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check sample reserve")
+    WhatNowCharacter.prefs.materialReserve = { [wrist] = 1 }
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check carried bracers")
+    WhatNowCharacter.prefs.materialReserve = {}
+    WhatNowCharacter.prefs.cashReserve = 20001
+    event("PLAYER_MONEY")
+    assert(hud() == "Check coin reserve")
+    WhatNowCharacter.prefs.cashReserve = 20000
+    WhatNowCharacter.prefs.gearBudget = 199999
+    event("PLAYER_MONEY")
+    assert(hud() == "Check gear budget")
+    WhatNowCharacter.prefs.gearBudget = nil
+    local checkedState = app.State.open(WhatNowCharacter)
+    checkedState.flight = { pending = { fare = 1 } }
+    local checkedSnapshot = app.Forever.capture(1, checkedState.prefs)
+    app.DungeonSets.capture(checkedState, checkedSnapshot, {}, false)
+    local checkedStep = app.DungeonWrist.candidate(checkedState, checkedSnapshot, checkedSnapshot.dungeonSet.wrist)
+    assert(checkedStep.label == "Check coin reserve", "An outstanding fare keeps its own copper")
+    SlashCmdList.WHATNOW("session auto")
+    map, x, y = 1439, 0.40, 0.4088
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check boat" and select(2, hud()) == "Auberdine docks" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    map, x, y = 1455, 0.36, 0.526
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find Deliana" and namedFrame("WhatNowDirectionArrow"):IsShown())
+
+    open, x, requirement = "progress", 0.435, 14
+    event("QUEST_PROGRESS")
+    assert(hud() == "Review wrist exchange", "A changed native material count cannot enable hand-in guidance")
+    requirement, fee = 15, 199999
+    event("QUEST_PROGRESS")
+    assert(hud() == "Check exchange cost")
+    fee, paneReady = 200000, false
+    event("QUEST_PROGRESS")
+    assert(hud() == "Review wrist exchange")
+    paneReady = true
+    event("QUEST_PROGRESS")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[receipt] and writes == 0)
+
+    open, quests, carried, samples = "none", {}, 0, 0
+    event("QUEST_TURNED_IN", id)
+    assert(hud() == "Wrist upgrade complete" and WhatNowCharacter.progress[receipt].client)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.setUpgrade and WhatNowCharacter.progress[receipt].client)
+    end
+    boot()
+    assert(hud() == "Wrist upgrade complete" and WhatNowCharacter.progress[receipt].client)
+
+    class, faction, map, x, y = "PALADIN", "Horde", 1454, 0.40, 0.6375
+    id, wrist, sample, carried, samples = 97411, 16722, 22381, 1, 3
+    WhatNowCharacter, quests = nil, {{ id = id, title = title, ready = false }}
+    event = boot()
+    start()
+    assert(hud() == "Check flight" and select(2, hud()) == "Orgrimmar, Durotar",
+        "The Horde departure points to its flight master before a live fare is available")
+    map, x, y = 1451, 0.35, 0.540
+    event("ZONE_CHANGED_NEW_AREA")
+    local label, destination = hud()
+    assert(label == "Collect quest samples" and destination == "Silithus" and icon() == sample,
+        "The Horde variant uses its own sample and reviewed Silithus approach")
+    for _, name in ipairs(names) do _G[name] = old[name] end
+    WhatNowCharacter, quests, class, cash = oldState, oldQuests, oldClass, oldCash
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS wrist acquisition, current conditions, protected exchange, exact native receipt and predecessor rollback")
+end
+
+do
     local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local globals = { "UnitGUID", "GetInventorySlotInfo", "ItemLocation", "C_Item", "C_Map", "GetNumGroupMembers",
