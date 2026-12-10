@@ -73,6 +73,13 @@ def valid_route_point(point, fields):
             and all(type(point[key]) in (int, float) and 0 < point[key] < 1 for key in ("x", "y")))
 
 
+def valid_transport_point(point):
+    return (isinstance(point, dict) and set(point) == {"x", "y", "assignment"}
+            and valid_item_ids([point["assignment"]])
+            and all(type(point[axis]) in (int, float) and 0 <= point[axis] <= 1 for axis in ("x", "y"))
+            and (point["x"] != 0 or point["y"] != 0))
+
+
 def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
     slots = {"HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot"}
     sources, locations, profiles = data["sources"], data["locations"], data["classes"]
@@ -211,6 +218,13 @@ def compile_pack(interface):
     if (type(journey["line"]) is not int or journey["line"] <= 0 or not valid_item_ids(journey["quests"])
             or any(journey[key] not in urls for key in ("lineSource", "membershipSource", "battlegroundSource", "mapSource"))):
         raise ValueError("PvP journey guidance needs sourced quest line and map identities.")
+    stages = journey["stages"]
+    if (journey["stageSource"] not in urls or not stages
+            or [stage["quest"] for stage in stages] != journey["quests"][:len(stages)]
+            or any(not stage["title"].strip() or not stage["objective"].strip()
+                   or any(type(stage[key]) is not int or stage[key] <= 0 for key in ("honor", "rankPoints"))
+                   for stage in stages)):
+        raise ValueError("Stage previews need the reviewed early quest sequence, objectives and rewards.")
     giver = journey["giver"]
     if (any(giver[key] not in urls for key in ("source", "questSource", "flightNodeSource"))
             or not valid_route_point(giver, {"id", "name", "site", "map", "x", "y", "quests", "source", "questSource",
@@ -408,6 +422,10 @@ def compile_pack(interface):
                 or any(not isinstance(corridor[name], str) or not corridor[name].strip()
                        for name in ("fromNode", "toNode"))):
             raise ValueError("A flight corridor needs distinct map frames, named ends and a sourced direction.")
+        if corridor.get("onward") and (corridor["onward"] is not True
+                or not valid_item_ids([corridor.get("fromID"), corridor.get("toID")])
+                or not valid_transport_point(corridor.get("fromPoint")) or pack["transportMapSource"] not in urls):
+            raise ValueError("An onward flight needs exact node identities and a sourced local departure point.")
         directions.add(route)
     transport_directions = set()
     for transport in pack["transportRoutes"]:
@@ -422,10 +440,7 @@ def compile_pack(interface):
                        for field in ("fromStop", "toStop"))):
             raise ValueError("A boat or zeppelin direction needs scoped maps, distinct stop nodes and a source.")
         point = transport.get("fromPoint")
-        if "fromPoint" in transport and (not isinstance(point, dict) or set(point) != {"x", "y", "assignment"}
-                or not valid_item_ids([point["assignment"]]) or pack.get("transportMapSource") not in urls
-                or any(type(point[axis]) not in (int, float) or not 0 <= point[axis] <= 1 for axis in ("x", "y"))
-                or (point["x"] == 0 and point["y"] == 0)):
+        if "fromPoint" in transport and (not valid_transport_point(point) or pack["transportMapSource"] not in urls):
             raise ValueError("A boarding bearing needs a sourced map assignment and normalized departure coordinates.")
         factions = ("Alliance", "Horde") if faction == "Neutral" else (faction,)
         flight_nodes = transport.get("fromFlightNodes")

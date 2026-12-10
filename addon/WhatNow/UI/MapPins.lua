@@ -131,10 +131,11 @@ function MapPins.create()
     end
 
     return function(step, yards)
-        local target = step and E.finite(step.bearing) and E.finite(yards) and step.approachPoint or nil
+        local hasBearing = step and E.finite(step.bearing) and E.finite(yards)
+        local target = hasBearing and step.approachPoint or step and step.worldPin
         if target and (target.frame or not E.point(target.map, target.x, target.y)) then target = nil end
         local previous = currentStep
-        currentStep, distance = target and step or nil, target and yards or nil
+        currentStep, distance = target and step or nil, target and hasBearing and yards or nil
         if target ~= point then
             point = target
             if provider then refreshMap(provider) end

@@ -322,14 +322,6 @@ local function matchingFlightNode(nodes, label, id)
     return match
 end
 
-local function flightCorridor(fromMap, toMap, faction)
-    for _, candidate in ipairs(app.Pack.flightCorridors) do
-        if candidate.faction == faction and candidate.fromMap == fromMap and candidate.toMap == toMap then
-            return candidate
-        end
-    end
-end
-
 local function observedFlightNodes(snapshot, map, faction)
     snapshot.flightNodes = snapshot.flightNodes or {}
     if not snapshot.flightNodes[map] then snapshot.flightNodes[map] = mapFlightNodes(map, faction) end
@@ -358,7 +350,7 @@ function Forever.flightConnection(snapshot, from, to, originID, landingID)
     if landing then return origin, landing end
 end
 
-function Forever.captureFlightApproach(snapshot, goal)
+function Forever.captureFlightApproach(snapshot, goal, journeyReturn)
     local position = E.value(snapshot, "position")
     local faction = E.value(snapshot, "faction")
     if not goal or not position or goal.map == position.map or not faction then return end
@@ -377,16 +369,23 @@ function Forever.captureFlightApproach(snapshot, goal)
         return
     end
     local nodes = observedFlightNodes(snapshot, position.map, faction)
-    local corridor = flightCorridor(position.map, goal.map, faction)
+    local corridor = app.Routes.flightCorridor(position.map, goal.map, faction)
     if corridor then
-        local origin = matchingFlightNode(nodes, corridor.fromNode)
-        local landing = matchingFlightNode(observedFlightNodes(snapshot, goal.map, faction), corridor.toNode)
-        snapshot.flightCorridor = { origin = origin, landing = landing, destination = corridor.toNode }
+        local origin = matchingFlightNode(nodes, not corridor.fromID and corridor.fromNode or nil, corridor.fromID)
+        local landing = matchingFlightNode(observedFlightNodes(snapshot, goal.map, faction),
+            not corridor.toID and corridor.toNode or nil, corridor.toID)
+        if corridor.onward and not (origin and origin.point) then
+            local point = mapPoint(position.map, corridor.fromPoint.x, corridor.fromPoint.y)
+            if point then origin = { name = corridor.fromNode, point = point, undiscovered = origin and origin.undiscovered } end
+        end
+        snapshot.flightCorridor = {
+            origin = origin, landing = landing, destination = corridor.toNode, onward = corridor.onward, approach = corridor.approach,
+        }
     end
     local nearest, range
     for _, node in ipairs(nodes) do
         local distance = app.Routes.distance(position, node.point)
-        if node.undiscovered == false and distance and distance <= app.Routes.flightMasterRange
+        if node.undiscovered == false and distance and (journeyReturn or distance <= app.Routes.flightMasterRange)
             and (not range or distance < range) then
             nearest, range = node, distance
         end
@@ -1573,7 +1572,7 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     end
     local match = snapshot.battleground
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
-    if prefs.content == "pve" or not position or (faction ~= "Alliance" and faction ~= "Horde")
+    if prefs.content == "pve" or (faction ~= "Alliance" and faction ~= "Horde")
         or E.value(snapshot, "level") ~= app.Pack.levelCap then return end
 
     local accepted
@@ -1587,7 +1586,7 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
         end
     end
     local slots = E.value(snapshot, "questSlots")
-    if accepted or prefs.goal or prefs.content ~= "pvp" or (match and match.status ~= "available")
+    if accepted or not position or prefs.goal or prefs.content ~= "pvp" or (match and match.status ~= "available")
         or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false
         or snapshot.questCoverage ~= "visible log" or not E.integer(slots) or slots == 0 then return end
     local localVisit = position.map == giver.map

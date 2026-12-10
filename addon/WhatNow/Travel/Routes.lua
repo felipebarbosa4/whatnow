@@ -115,6 +115,7 @@ end
 local function flightMasterCue(step, position, master, label, reason, limit)
     step.label, step.destination, step.reason = label, master.name, reason
     guideApproach(step, position, master.point, limit)
+    if step.journeyReturn then step.worldPin = master.point end
 end
 
 local function recordedDeparture(state, snapshot, position, goal)
@@ -137,6 +138,12 @@ local function recordedDeparture(state, snapshot, position, goal)
     return departure, arrival
 end
 
+function Routes.flightCorridor(fromMap, toMap, faction)
+    for _, corridor in ipairs(app.Pack.flightCorridors) do
+        if corridor.faction == faction and corridor.fromMap == fromMap and corridor.toMap == toMap then return corridor end
+    end
+end
+
 local function flightVerification(state, step, position, snapshot)
     if snapshot.taxiOpen then
         step.label = "Check route"
@@ -152,7 +159,17 @@ local function flightVerification(state, step, position, snapshot)
     local corridor = snapshot.flightCorridor
     local origin = corridor and corridor.origin
     local landing = corridor and corridor.landing
-    if landing and landing.undiscovered == true then
+    if corridor and corridor.onward and origin then
+        local label = origin.undiscovered == true and "Learn flight path" or "Check flight"
+        local reason = "Check the flight to " .. corridor.destination .. " with this flight master."
+        if corridor.approach then reason = corridor.approach .. " " .. reason end
+        if landing and landing.undiscovered == true then
+            reason = corridor.destination .. " is undiscovered. " .. (corridor.approach or
+                "Ask about available flights, or reach Tanaris through the Shimmering Flats in Thousand Needles.")
+        end
+        flightMasterCue(step, position, origin, label, reason .. "\n\n" .. step.reason)
+        return true
+    elseif landing and landing.undiscovered == true then
         step.label = "Check route"
         step.reason = corridor.destination .. " is undiscovered. Check another way to continue."
     elseif origin and origin.undiscovered == true and landing and landing.undiscovered == false then
@@ -166,8 +183,10 @@ local function flightVerification(state, step, position, snapshot)
         flightMasterCue(step, position, origin, "Check flight", detail, Routes.flightMasterRange)
         return true
     elseif snapshot.flightMaster then
-        flightMasterCue(step, position, snapshot.flightMaster, "Check flight",
-            "A discovered flight master is nearby. Open the flight map to check for a usable connection.", Routes.flightMasterRange)
+        local limit = not step.journeyReturn and Routes.flightMasterRange or nil
+        local detail = "Open the flight map to check for a usable connection."
+        if step.journeyReturn then detail = detail .. "\n\n" .. step.reason end
+        flightMasterCue(step, position, snapshot.flightMaster, "Check flight", detail, limit)
         return true
     else
         step.label = "Check route"
@@ -179,17 +198,25 @@ function Routes.transportsTo(map, faction)
     local routes = {}
     if faction ~= "Alliance" and faction ~= "Horde" then return routes end
     for _, route in ipairs(app.Pack.transportRoutes) do
-        if route.toMap == map and (route.faction == "Neutral" or route.faction == faction) then
-            routes[#routes + 1] = route
+        if route.faction == "Neutral" or route.faction == faction then
+            local corridor = Routes.flightCorridor(route.toMap, map, faction)
+            if route.toMap == map or (corridor and corridor.onward) then routes[#routes + 1] = route end
         end
     end
     return routes
 end
 
-local function crossingFrom(routes, map)
+local function crossingFrom(routes, map, position)
+    local closest, nearest
     for _, route in ipairs(routes) do
-        if route.fromMap == map then return route end
+        if route.fromMap == map then
+            local anchor = route.fromPoint
+            local point = anchor and app.Forever.mapPoint(route.fromMap, anchor.x, anchor.y)
+            local distance = Routes.distance(position, point) or math.huge
+            if not closest or distance < nearest then closest, nearest = route, distance end
+        end
     end
+    return closest
 end
 
 local function taxiToCrossing(snapshot, routes, faction, budget, prefs, protected)
@@ -217,9 +244,13 @@ local function reserveTaxi(budget, taxi)
     budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
 end
 
-local function crossingDetails(route)
-    return "Check the " .. route.mode .. " to " .. route.toStop
-        .. ". Boarding availability, wait and travel time are unknown."
+local function crossingDetails(route, goal, faction)
+    local details = "Check the " .. route.mode .. " to " .. route.toStop .. "."
+    local corridor = Routes.flightCorridor(route.toMap, goal, faction)
+    if corridor and corridor.onward then
+        details = details .. " After disembarking, check a flight to " .. corridor.toNode .. "."
+    end
+    return details .. " Boarding availability, wait and travel time are unknown."
 end
 
 local function transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
@@ -235,17 +266,15 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
         return true
     end
     local routes = Routes.transportsTo(step.point.map, faction)
-    local localCrossing = crossingFrom(routes, snapshot.playerMap or (position and position.map))
+    local localCrossing = crossingFrom(routes, snapshot.playerMap or (position and position.map), position)
     if localCrossing then
         step.label, step.destination = localCrossing.mode == "boat" and "Check boat" or "Check zeppelin", localCrossing.fromStop
-        step.reason = crossingDetails(localCrossing) .. "\n\n" .. step.reason
+        step.reason = crossingDetails(localCrossing, step.point.map, faction) .. "\n\n" .. step.reason
         local anchor = localCrossing.fromPoint
-        local point = anchor and E.point(localCrossing.fromMap, anchor.x, anchor.y)
-        if position and point then
-            point.width, point.height = position.width, position.height
-            if guideApproach(step, position, point) then
-                step.reason = step.reason .. "\nThe straight-line bearing points toward the boarding area."
-            end
+        local point = anchor and app.Forever.mapPoint(localCrossing.fromMap, anchor.x, anchor.y)
+        if step.journeyReturn then step.worldPin = point end
+        if guideApproach(step, position, point) and step.direction then
+            step.reason = step.reason .. "\nThe straight-line bearing points toward the boarding area."
         end
         return true
     end
@@ -255,18 +284,18 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             reserveTaxi(state.flight, taxi)
             step.label, step.destination = "Take flight", taxi.name
             step.reason = "This current flight goes to the departure zone and fits the fare allowance. Continue at "
-                .. route.fromStop .. ". " .. crossingDetails(route) .. "\n\n" .. step.reason
+                .. route.fromStop .. ". " .. crossingDetails(route, step.point.map, faction) .. "\n\n" .. step.reason
             return true
         end
         local boundCrossing
         if home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, home.point) == 0
             and not (prefs.saveHearth or plan.reserveHearth) and E.value(snapshot, "groupSize") == 0 then
-            boundCrossing = crossingFrom(routes, home.point.map)
+            boundCrossing = crossingFrom(routes, home.point.map, home.point)
         end
         if boundCrossing and returnLabel then
             step.label, step.destination = returnLabel, home.bind
             step.reason = "Your confirmed bind is in the departure zone. Continue at " .. boundCrossing.fromStop .. ". "
-                .. crossingDetails(boundCrossing) .. "\n\n" .. step.reason
+                .. crossingDetails(boundCrossing, step.point.map, faction) .. "\n\n" .. step.reason
             return true
         end
         local hearth = boundCrossing and E.value(snapshot, "hearth")
@@ -454,7 +483,10 @@ function Routes.guidance(state, plan, snapshot, home)
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
     if not step.point then return end
     local position = E.value(snapshot, "position")
-    if Routes.localGuidance(step, position) then return end
+    if Routes.localGuidance(step, position) then
+        if step.journeyReturn then step.worldPin = step.point end
+        return
+    end
     if step.giverFlightNode then return guideGiverTravel(state, plan, snapshot, home, budget, protected) end
 
     local teleport = snapshot.mageTeleport or snapshot.druidTeleport
@@ -562,6 +594,7 @@ function Routes.guidance(state, plan, snapshot, home)
         if returnReason and step.label == "Check route" then
             step.label = step.travelLabel
             step.reason = returnReason .. "\n\n" .. step.reason
+            step.worldPin = step.point
         end
         unconfirmed = timedHandIn or not checkAvailable
     end

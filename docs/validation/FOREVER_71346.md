@@ -996,6 +996,22 @@ are battleground mark exchanges. They are available for optional review
 under Quests, with current requirements left to the game.
 [Issue #286](https://github.com/felipebarbosa4/whatnow/issues/286) · [Field of Honor Week 2](https://foreverdb.net/quest/96913-field-of-honor-week-2)
 
+Pack `forever-71346.81` guides a Gadgetzan hand-in through the eligible
+boarding point, then checks the current onward flight from the observed
+arrival. It covers the Ratchet, Theramore and Auberdine connections, the
+Horde zeppelins that land near Orgrimmar and the direct Powderfuse Port
+boat to Tanaris. Local bearings use points derived from the pinned build.
+The game still determines flight discovery and offers. The boarding point
+guides the approach while the actual departure and wait remain unknown.
+[Issue #288](https://github.com/felipebarbosa4/whatnow/issues/288) · [Official route additions](https://news.blizzard.com/en-us/article/24304071/world-of-warcraft-forever-found-photos-panel-recap) · [Build-pinned stops](https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346)
+
+Details can preview the next reviewed Field of Honor stage, its objective
+and published rewards before a native offer. PvP Auto gives the evidenced
+stage priority over incidental journal work. The verified Claiming and
+Conquering Arathi Basin quests are eligible for deliberate mark review.
+The quest pane and native events still govern acceptance and rewards.
+[Issue #289](https://github.com/felipebarbosa4/whatnow/issues/289) · [Season journey objectives and rewards](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
+
 PvP Details directs the player to a capital-city Battlemaster when the game
 has supplied no eligible queue or quest. The native Rank pane shows Rank
 Points and available rewards. [Blizzard's PvP overview](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Battlemaster queue path](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
@@ -1616,7 +1632,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.143`, game interface 16001, data pack `forever-71346.80`.
+Package `0.1.0-alpha.144`, game interface 16001, data pack `forever-71346.81`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
