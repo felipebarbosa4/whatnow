@@ -8,6 +8,8 @@ Open `index.html` in a modern browser, keeping the `vendor/` folder beside it. T
 
 The example starts after the character's welcome with an illustrative level-60 quest check. Click the cue to open Details and Next. The demo banner and combat switch identify the browser simulation.
 
+Choose **Simulate waypoint** from the open cue to preview the floating arrow. The heading is illustrative and uses no live route or character data.
+
 ## Explore the controls
 
 - **Plan:** open goal, available-time, and group-preference choices.
@@ -37,8 +39,8 @@ This focused regression check executes the actual inline application JavaScript 
 The small task list is an illustrative fixture. Its ordering demonstrates interactions; it is not the production recommendation engine and is not loaded from the repository's catalog database. Checks remain marked **Needs verification**. The preview does not claim a current weekly variant, real prices, exact travel time, coordinates, eligibility, or a working navigation arrow. No background updater is active.
 
 The separate [Chromium check](../../tools/check_preview_browser.cjs) exercises
-keyboard access and dismissal, hidden hover details, a 320-pixel viewport,
-200% text size and a long destination. Run it with an installed Chromium
+keyboard access and dismissal, hidden hover details, independent waypoint
+placement at 320 and 960 pixels, 200% text size and a long destination. Run it with an installed Chromium
 executable and the local `playwright-core` package directory. Screen-reader
 and native game UI coverage are listed separately in the [acceptance record](../validation/FOREVER_71346.md).
 

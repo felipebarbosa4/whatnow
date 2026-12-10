@@ -217,7 +217,8 @@ function Settings.create(parent, dispatch, makeButton)
     local stockLimits, stockChoices = { minimum = 1, maximum = 10 }, {}
 
     local travel = controls.Travel
-    line(travel, "Set who guides your route and how WhatNow uses your return options.", 32, "GameFontHighlightSmall")
+    line(travel, "Drag the waypoint arrow to move it. These settings control navigation and travel.", 32, "GameFontHighlightSmall")
+    choices(travel, "Waypoint arrow", "arrow", { { "Reset position", "reset" } })
     choices(travel, "Navigation", "owner",
         { { "Auto", "auto" }, { "WhatNow", "whatnow" }, { "Other guide", "other" } }, preference("owner", "auto"))
     choices(travel, "Hearthstone", "hearth", { { "Auto", "auto" }, { "Save", "save" } },

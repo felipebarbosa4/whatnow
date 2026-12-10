@@ -38,6 +38,19 @@
     }
     #whatnow-preview .r-cue-destination { color:#f5f9ff; font-size:.9em; }
     #whatnow-preview .r-cue-label { font-weight:700; }
+    #whatnow-preview .r-waypoint {
+      width:60px; height:60px; margin:4px auto 18px; display:grid; place-items:center;
+      filter:drop-shadow(0 1px 1px #0008);
+    }
+    #whatnow-preview .r-waypoint span {
+      display:block; position:relative; width:44px; height:44px; transform:rotate(32deg);
+    }
+    #whatnow-preview .r-waypoint span::before,
+    #whatnow-preview .r-waypoint span::after {
+      content:""; position:absolute; inset:0; background:#071525;
+      clip-path:polygon(50% 0, 92% 48%, 77% 62%, 61% 43%, 61% 100%, 39% 100%, 39% 43%, 23% 62%, 8% 48%);
+    }
+    #whatnow-preview .r-waypoint span::after { inset:4px; background:#74ddff; }
     #whatnow-preview :focus-visible { outline:2px solid light-dark(#135779,#a9e3ff); outline-offset:3px; }
     #whatnow-preview .r-bar { display:flex; align-items:center; flex-wrap:wrap; gap:7px; padding:8px 10px; border-bottom:1px solid var(--r-line); }
     #whatnow-preview .r-brand { color:var(--r-gold); font-weight:500; letter-spacing:.4px; display:flex; align-items:center; gap:6px; }
@@ -118,6 +131,7 @@
     <span>Design preview · simulated session</span>
     <label class="whatnow-interactive"><input type="checkbox" id="wn-combat"> Simulate combat</label>
   </div>
+  <div id="wn-waypoint" class="r-waypoint" role="img" aria-label="Simulated waypoint heading northeast" hidden><span></span></div>
   <button id="wn-cue" class="r-cue whatnow-interactive" type="button" aria-controls="wn-compact">
     <span id="wn-cue-destination" class="r-cue-destination">Booty Bay</span>
     <span id="wn-cue-label" class="r-cue-label">Check weekly quest</span>
@@ -145,6 +159,7 @@
         <button type="button" id="wn-advance" class="r-primary whatnow-interactive">Preview a plan</button>
         <button type="button" id="wn-detail" class="whatnow-interactive" hidden>Why this?</button>
         <button type="button" id="wn-skip" class="whatnow-interactive" hidden>Defer</button>
+        <button id="wn-demo-arrow" type="button" class="whatnow-interactive">Simulate waypoint</button>
       </div>
       <div class="r-next"><span class="r-next-label">Up next</span><span id="wn-next">Review available training</span></div>
     </div>
@@ -339,15 +354,18 @@
         drawCompact();
         if (focus) element("cue").focus();
       }
+      let showWaypoint = false;
       function drawCompact() {
         queue = queue.filter(isPending);
         const inCombat = element("combat").checked;
         const halted = inCombat || manuallyPaused;
         const [label, destination] = manuallyPaused ? ["Paused"] : inCombat ? ["Waiting"]
           : (cues[queue[0]] || ["Plan complete"]);
-        element("cue-label").textContent = label;
+        const waypointVisible = !halted && !!destination && showWaypoint && !element("cue").hidden;
+        element("cue-label").textContent = waypointVisible ? "Go to destination" : label;
         element("cue-destination").textContent = destination || "";
         element("cue-destination").hidden = !destination;
+        element("waypoint").hidden = !waypointVisible;
         element("active").hidden = halted;
         element("paused").hidden = !halted;
         element("pause-title").textContent = inCombat ? "In combat · plan suspended" : "Plan paused";
@@ -374,10 +392,15 @@
       }
       element("cue").addEventListener("click", () => {
         element("cue").hidden = true;
+        element("waypoint").hidden = true;
         element("compact").hidden = false;
         element("collapse").focus();
       });
       element("collapse").addEventListener("click", closePlan);
+      element("demo-arrow").addEventListener("click", () => {
+        showWaypoint = true;
+        closePlan();
+      });
       element("plan").addEventListener("click", () => openPlan());
       element("close").addEventListener("click", closePlan);
       element("data").addEventListener("click", () => setDataPanel(element("data-panel").hidden));

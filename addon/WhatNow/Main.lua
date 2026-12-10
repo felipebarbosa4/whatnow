@@ -310,6 +310,12 @@ local function dispatch(command, arg, extra)
             app.State.setResume(state, arg == "on")
         elseif command == "position" then
             state.prefs.x, state.prefs.y = arg, extra
+        elseif command == "arrow" then
+            if arg == "reset" then
+                state.prefs.arrowX, state.prefs.arrowY = nil, nil
+            elseif app.Evidence.finite(arg) and app.Evidence.finite(extra) then
+                state.prefs.arrowX, state.prefs.arrowY = arg, extra
+            end
         elseif command == "bind" then
             local point = app.Evidence.value(snapshot, "position")
             local bind = app.Evidence.value(snapshot, "bind")

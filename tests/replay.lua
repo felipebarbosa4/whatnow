@@ -40,6 +40,10 @@ function widget:SetPoint(anchor, ...)
     self.points = self.points or {}
     self.points[anchor] = {...}
 end
+function widget:ClearAllPoints() self.points = {} end
+function widget:StartMoving() self.moving = true end
+function widget:StopMovingOrSizing() self.moving = false end
+function widget:GetCenter() return self.centerX, self.centerY end
 function widget:Hide()
     if not self.shown then return end
     self.shown = false
@@ -61,7 +65,8 @@ function widget:SetFocus() self.focused = true end
 function widget:ClearFocus() self.focused = false end
 function widget:HighlightText(start, stop) self.selection = {start or 0, stop or -1} end
 CreateFrame = frame
-UIParent = { GetWidth = function() return 960 end, GetHeight = function() return 600 end }
+UIParent = { GetWidth = function() return 960 end, GetHeight = function() return 600 end,
+    GetCenter = function() return UIParent:GetWidth() / 2, UIParent:GetHeight() / 2 end }
 SlashCmdList = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) messages[#messages + 1] = message end }
 WOW_PROJECT_ID, WOW_PROJECT_CAMELOT = 10, 10
@@ -11419,20 +11424,58 @@ do
     local event = boot()
     local character = WhatNowCharacter
     local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local card = assert(namedFrame("WhatNowGuidance"))
+    local cardAnchor = card.points.CENTER
+    assert(arrow.parent == UIParent and arrow.points.TOP and arrow.width >= 54,
+        "The verified waypoint arrow must be anchored independently from the guidance card")
     assert(hud() == "Go to destination" and not detailsShown())
+
+    arrow.scripts.OnDragStart(arrow)
+    local arrowAnchor = arrow.points.TOP
+    event("QUEST_LOG_UPDATE")
+    assert(arrow.moving and arrow.points.TOP == arrowAnchor, "A routine refresh must respect an arrow drag")
+    arrow.centerX, arrow.centerY = 615, 425
+    arrow.scripts.OnDragStop(arrow)
+    assert(not arrow.moving and character.prefs.arrowX == 135 and character.prefs.arrowY == 125)
+    assert(arrow.points.CENTER[3] == 135 and arrow.points.CENTER[4] == 125 and card.points.CENTER == cardAnchor)
+    event = boot()
+    character = WhatNowCharacter
+    arrow, card = assert(namedFrame("WhatNowDirectionArrow")), assert(namedFrame("WhatNowGuidance"))
+    assert(arrow.points.CENTER[3] == 135 and arrow.points.CENTER[4] == 125)
+    assert(card.points.CENTER[3] == 0 and card.points.CENTER[4] == -165 and arrow:IsShown())
+    SlashCmdList.WHATNOW("settings")
+    local function visibleButton(label)
+        for _, current in ipairs(frames) do
+            if current.kind == "Button" and current.text == label and current.enabled then
+                local owner = current
+                while owner ~= UIParent and owner and owner:IsShown() do owner = owner.parent end
+                if owner == UIParent then return current end
+            end
+        end
+    end
+    local travelTab = assert(visibleButton("Travel"))
+    travelTab.scripts.OnClick(travelTab)
+    local resetArrow = assert(visibleButton("Reset position"))
+    resetArrow.scripts.OnClick(resetArrow)
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("details")
+    assert(character.prefs.arrowX == nil and character.prefs.arrowY == nil and arrow.points.TOP[4] == -126)
+    assert(card.points.CENTER[4] == -165 and not detailsShown())
+    print("PASS floating waypoint arrow moves and resets independently across reloads")
+
     local shaft
     for _, object in ipairs(frames) do
         if object.kind == "Line" and object.parent == arrow then shaft = object break end
     end
-    assert(arrow:IsShown() and math.abs(shaft.finish[2] - 8) < 0.001 and math.abs(shaft.finish[3]) < 0.001)
+    assert(arrow:IsShown() and math.abs(shaft.finish[2] - 20) < 0.001 and math.abs(shaft.finish[3]) < 0.001)
     facing = math.pi / 2
     arrow.scripts.OnUpdate(arrow, 0.2)
-    assert(math.abs(shaft.finish[2]) < 0.001 and shaft.finish[3] < -7.9,
+    assert(math.abs(shaft.finish[2]) < 0.001 and shaft.finish[3] < -19.9,
         "An eastward destination is behind a west-facing player")
     assert(select(2, hud()) == "Synthetic zone 90001")
     facing = secret
     arrow.scripts.OnUpdate(arrow, 0.2)
-    assert(select(2, hud()):match("^E  ") and shaft.finish[2] > 7.9)
+    assert(select(2, hud()):match("^E  ") and shaft.finish[2] > 19.9)
     y = 0.48
     event("PLAYER_STARTED_MOVING")
     sample()
@@ -11480,9 +11523,10 @@ do
     waypoint, map = false, 1446
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Go to destination" and select(2, hud()):match("Tran'rek") and arrow:IsShown())
+    arrow.scripts.OnDragStart(arrow)
     combat = true
     event("PLAYER_REGEN_DISABLED")
-    assert(hud() == "Waiting" and not arrow:IsShown())
+    assert(hud() == "Waiting" and not arrow:IsShown() and not arrow.moving, "Suspending guidance ends the arrow drag")
     combat = false
     event("PLAYER_REGEN_ENABLED")
     assert(arrow:IsShown())
