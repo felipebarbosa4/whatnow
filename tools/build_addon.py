@@ -585,6 +585,13 @@ def compile_pack(interface):
     return generate_pack(pack), pack
 
 
+def toc_assets(toc):
+    assets = re.findall(r"^## X-WhatNow-Asset: (.*)$", toc, re.MULTILINE)
+    if len(set(assets)) != len(assets) or any(not re.fullmatch(r"Media/[A-Za-z]+\.tga", name) for name in assets):
+        raise ValueError("Unexpected TOC asset declaration.")
+    return assets
+
+
 def package(folder):
     toc = (ADDON / "WhatNow.toc").read_text(encoding="utf-8")
     version = re.search(r"^## Version: ([0-9][0-9A-Za-z.-]+)$", toc, re.MULTILINE).group(1)
@@ -602,6 +609,8 @@ def package(folder):
             entries[name] = (ADDON / path).read_text(encoding="utf-8").encode()
     if list(entries)[1:2] != [GENERATED]:
         raise ValueError("Generated pack must load before the Lua runtime.")
+    for name in toc_assets(toc):
+        entries[name] = (ADDON / name).read_bytes()
     manifest = {
         "addon_version": version,
         "interface": interface,
@@ -633,9 +642,11 @@ def verify(path):
         actual = archive.namelist()
         if len(actual) != len(expected) or set(actual) != expected or archive.testzip() is not None:
             raise ValueError("Package entries or ZIP checksums are invalid.")
-        toc = archive.read("WhatNow/WhatNow.toc").decode().splitlines()
+        toc_text = archive.read("WhatNow/WhatNow.toc").decode()
+        toc = toc_text.splitlines()
         load_order = [line.strip() for line in toc if line.strip() and not line.startswith("#")]
-        if not load_order or load_order[0] != GENERATED or set(load_order) | {"WhatNow.toc"} != set(files):
+        declared = {"WhatNow.toc", *load_order, *toc_assets(toc_text)}
+        if not load_order or load_order[0] != GENERATED or declared != set(files):
             raise ValueError("The package manifest does not match the addon TOC.")
         for name, digest in files.items():
             if hashlib.sha256(archive.read(f"WhatNow/{name}")).hexdigest() != digest:

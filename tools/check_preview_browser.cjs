@@ -63,6 +63,7 @@ async function check() {
       await cue.click();
       await page.locator("#wn-demo-arrow").click();
       assert.equal(await waypoint.isVisible(), true);
+      assert.equal(await waypoint.locator("img").evaluate((image) => image.decode().then(() => image.naturalWidth)), 128);
       assert.equal(await details.isVisible(), false);
       assert.equal(await cue.innerText(), "Booty Bay\nGo to destination");
       const arrowBox = await waypoint.boundingBox();

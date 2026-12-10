@@ -17,7 +17,7 @@ local function frame(kind, name, parent)
 end
 for _, method in ipairs({
     "SetSize", "SetPoint", "SetClampedToScreen", "SetMovable", "RegisterForClicks", "RegisterForDrag",
-    "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture", "SetThickness",
+    "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture", "SetThickness", "SetStartPoint", "SetEndPoint",
     "SetJustifyH", "SetJustifyV", "SetWordWrap", "SetMaxLines", "SetTextColor", "SetFrameStrata", "EnableMouse", "SetScale",
     "SetMultiLine", "SetMaxLetters", "SetAutoFocus", "SetFontObject", "SetCursorPosition",
 }) do
@@ -28,8 +28,7 @@ function widget:RegisterEvent(event) self.events[event] = true end
 function widget:UnregisterEvent(event) self.events[event] = nil end
 function widget:CreateTexture() return frame("Texture", nil, self) end
 function widget:CreateLine() return frame("Line", nil, self) end
-function widget:SetStartPoint(_, anchor, x, y) self.start = { anchor, x, y } end
-function widget:SetEndPoint(_, anchor, x, y) self.finish = { anchor, x, y } end
+function widget:SetRotation(radians) self.rotation = radians end
 function widget:CreateFontString() return frame("FontString", nil, self) end
 function widget:SetSize(width, height) self.width, self.height = width, height end
 function widget:SetWidth(width) self.width = width end
@@ -59,7 +58,10 @@ function widget:GetStringHeight()
     local _, breaks = (self.text or ""):gsub("\n", "")
     return 12 * (breaks + 1)
 end
-function widget:SetTexture(texture) self.texture = texture end
+function widget:SetTexture(texture)
+    self.texture = texture
+    return true
+end
 function widget:SetTexCoord() end
 function widget:SetFocus() self.focused = true end
 function widget:ClearFocus() self.focused = false end
@@ -12864,23 +12866,27 @@ do
     assert(card.points.CENTER[4] == -165 and not detailsShown())
     print("PASS floating waypoint arrow moves and resets independently across reloads")
 
-    local shaft
+    local pointer
     for _, object in ipairs(frames) do
-        if object.kind == "Line" and object.parent == arrow then shaft = object break end
+        if object.kind == "Texture" and object.parent == arrow then pointer = object break end
     end
-    assert(arrow:IsShown() and math.abs(shaft.finish[2] - 20) < 0.001 and math.abs(shaft.finish[3]) < 0.001)
+    assert(pointer and pointer.texture == "Interface\\AddOns\\WhatNow\\Media\\Waypoint.tga",
+        "Use the faceted waypoint artwork")
+    local media = assert(io.open(root .. "/Media/Waypoint.tga", "rb"), "The ZIP must include its waypoint artwork")
+    media:close()
+    assert(arrow:IsShown() and math.abs(pointer.rotation + math.pi / 2) < 0.001)
     facing = math.pi / 2
     arrow.scripts.OnUpdate(arrow, 0.2)
-    assert(math.abs(shaft.finish[2]) < 0.001 and shaft.finish[3] < -19.9,
+    assert(math.abs(pointer.rotation + math.pi) < 0.001,
         "An eastward destination is behind a west-facing player")
     assert(select(2, hud()) == "Synthetic zone 90001")
     facing = secret
     arrow.scripts.OnUpdate(arrow, 0.2)
-    assert(select(2, hud()):match("^E  ") and shaft.finish[2] > 19.9)
+    assert(select(2, hud()):match("^E  ") and math.abs(pointer.rotation + math.pi / 2) < 0.001)
     y = 0.48
     event("PLAYER_STARTED_MOVING")
     sample()
-    assert(select(2, hud()):match("^E  ") and shaft.finish[3] < -0.5,
+    assert(select(2, hud()):match("^E  ") and math.cos(pointer.rotation) < -0.025,
         "Movement inside the same compass band changes the displayed angle")
     x, y = 0.6, 0.5
     sample()
@@ -12933,7 +12939,7 @@ do
     local observations = transformations
     y = 0.45
     sample()
-    assert(arrow:IsShown() and shaft.finish[3] < -0.5 and transformations == observations,
+    assert(arrow:IsShown() and math.cos(pointer.rotation) < -0.025 and transformations == observations,
         "During ordinary movement the arrow reuses the validated local point")
     x, y = 0.56, 0.5
     sample()
