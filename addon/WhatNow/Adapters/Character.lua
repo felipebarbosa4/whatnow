@@ -881,6 +881,68 @@ function Character.observeGearEncounter(state, context, event, id, difficulty, s
     return true
 end
 
+local repairSlots = {
+    "MainHandSlot", "SecondaryHandSlot", "RangedSlot", "HeadSlot", "ShoulderSlot", "ChestSlot",
+    "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot", "BackSlot",
+}
+
+local function repairLocation(snapshot, prefs, context)
+    local refusedVendor
+    local frame = F.plain(MerchantFrame)
+    if context.merchant and read(field(frame, "IsVisible", "function"), frame) == true then
+        local service = read(CanMerchantRepair)
+        if service == true then return { name = F.name(read(UnitName, "npc")) or "Repair vendor", open = true } end
+        if service == false then
+            refusedVendor = F.creatureID("npc")
+            if not refusedVendor then return end
+        end
+    end
+    local position = E.value(snapshot, "position")
+    if not position then return end
+    local faction = E.value(snapshot, "faction")
+    local range = prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
+    local best, bestDistance
+    for _, vendor in ipairs(app.Pack.repairVendors.venues) do
+        if vendor.map == position.map and vendor.id ~= refusedVendor and (not vendor.faction or vendor.faction == faction) then
+            local data = read(C_Reputation and C_Reputation.GetFactionDataByID, vendor.reputation)
+            local rank = field(data, "reaction", "number")
+            if field(data, "factionID", "number") == vendor.reputation and field(data, "atWarWith", "boolean") == false
+                and field(data, "isAccountWide", "boolean") == false and E.integer(rank) and rank >= 4 and rank <= 8 then
+                local point = E.point(vendor.map, vendor.x, vendor.y)
+                point.width, point.height = position.width, position.height
+                local distance = app.Routes.distance(position, point)
+                if distance and distance <= range and (not best or distance < bestDistance) then
+                    best, bestDistance = { name = vendor.name, point = point, range = range }, distance
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function repairSnapshot(snapshot, state, context)
+    local prefs = state.prefs
+    local flight = state.flight
+    if prefs.goal or state.pinned or state.finish or (flight and (flight.pending or (flight.reservation and snapshot.taxiOpen)))
+        or type(GetInventoryItemDurability) ~= "function" then return end
+    local repair = repairLocation(snapshot, prefs, context)
+    if not repair then return end
+    for _, name in ipairs(repairSlots) do
+        local slot = read(GetInventorySlotInfo, name)
+        if E.integer(slot) and slot > 0 then
+            local current, maximum = read(GetInventoryItemDurability, slot)
+            if current == 0 and E.integer(maximum) and maximum > 0 then
+                repair.maximum = maximum
+                local link = read(GetInventoryItemLink, "player", slot)
+                local _, item = app.Gear.itemReference(link)
+                if item then repair.item, repair.itemLink = item, link end
+                if repair.open then repair.quote, repair.ready = read(GetRepairAllCost) end
+                return repair
+            end
+        end
+    end
+end
+
 function Character.capture(snapshot, state, context)
     if E.value(snapshot, "unsafe") ~= false then return end
     local prefs = state.prefs
@@ -898,6 +960,7 @@ function Character.capture(snapshot, state, context)
         snapshot.facts.astralRecall = E.observed(astralRecall(), "Player spellbook, form, usability and cooldown", snapshot.revision)
     end
     snapshot.smallestBag = smallestBag()
+    snapshot.repair = repairSnapshot(snapshot, state, context)
     if prefs.goal == "professions" then professionContext(snapshot, prefs, context) end
     if context.trade then
         snapshot.recipes = activeRecipes()

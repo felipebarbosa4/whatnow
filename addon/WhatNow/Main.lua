@@ -252,7 +252,7 @@ local function dispatch(command, arg, extra)
             if state.pinned == step.key then state.pinned = nil end
         elseif command == "restore" then
             state.later = {}
-        elseif command == "pin" and step and not step.finish then
+        elseif command == "pin" and step and not step.finish and not step.repair then
             if state.pinned == step.key then state.pinned = nil else state.pinned = step.key end
         elseif command == "done" and step and step.manual then
             app.State.record(state, step.key, "manual")
@@ -612,6 +612,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
             "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
             "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED",
+            "UPDATE_INVENTORY_DURABILITY",
             "ITEM_DATA_LOAD_RESULT",
             "PLAYER_TARGET_CHANGED", "UNIT_FLAGS", "UNIT_HEALTH",
         }

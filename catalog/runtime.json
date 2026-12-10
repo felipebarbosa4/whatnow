@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.50",
-  "predecessor": "forever-71346.49",
+  "revision": "forever-71346.51",
+  "predecessor": "forever-71346.50",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -13,6 +13,18 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "repairVendors": {
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "reputationSource": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",
+    "venues": [
+      {"id": 8131, "name": "Blizrik Buckshot", "map": 1446, "x": 0.508, "y": 0.276, "reputation": 369,
+        "source": "https://azeroth.wiki/forever/map/tanaris/blizrik-buckshot"},
+      {"id": 1323, "name": "Osric Strang", "map": 1453, "x": 0.772, "y": 0.610, "reputation": 72, "faction": "Alliance",
+        "source": "https://foreverbase.org/en/db/npc/1323/"},
+      {"id": 3319, "name": "Sana", "map": 1454, "x": 0.560, "y": 0.727, "reputation": 76, "faction": "Horde",
+        "source": "https://foreverbase.org/en/db/npc/3319/"}
+    ]
+  },
   "timbermaw": {
     "faction": 576,
     "name": "Timbermaw Hold",
@@ -674,6 +686,7 @@
     "confirmed cross-map Hearthstone travel measurements and a scoped comparison with current offered flights",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid, tailoring, Alchemy and Cooking material goals, profession choices and current English trainer steps",
+    "broken equipped weapons and armor, scoped repair approaches near merchants in Tanaris, Stormwind City and Orgrimmar, and current native Repair All price checks",
     "learned Major Healing Potion, Greater Fire Protection Potion and Smoked Desert Dumplings stock goals with current bag and station checks",
     "Mooncloth stock with native moonwell requirements and a rolling recipe cooldown",
     "Woolen Cape acquisition for a confirmed empty back slot from a current learned tailoring recipe and accessible materials",
@@ -1745,6 +1758,24 @@
       "reviewed": "2026-12-09",
       "scope": "Map-local approach points on either end of the road between Tanaris and Un'Goro Crater, cross-checked against the Warcraft Wiki and Gryphon Atlas Forever routes",
       "reuse": "Connection and approximate map points only. No guide text, maps, timing or pathfinding claims."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/map/tanaris/blizrik-buckshot",
+      "reviewed": "2026-12-09",
+      "scope": "Forever repair merchant Blizrik Buckshot in Tanaris, cross-checked with the Efficient Games entry for NPC 8131 and The Forever Era's Gadgetzan faction listing",
+      "reuse": "Merchant identity, service and approximate point facts. The current character's standing and price require native reads."
+    },
+    {
+      "url": "https://foreverbase.org/en/db/npc/1323/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Alliance repair merchant Osric Strang in Stormwind City, with the current map frame and point cross-checked against the Azeroth map",
+      "reuse": "Merchant identity, service and approximate point facts only."
+    },
+    {
+      "url": "https://foreverbase.org/en/db/npc/3319/",
+      "reviewed": "2026-12-09",
+      "scope": "Forever Horde repair merchant Sana in Orgrimmar, cross-checked with the Azeroth map and Forever Atlas on map 1454",
+      "reuse": "Merchant identity, service and approximate point facts only."
     }
   ]
 }

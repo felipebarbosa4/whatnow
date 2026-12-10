@@ -219,7 +219,7 @@ function Settings.create(parent, dispatch, makeButton)
     numberField(spending, "Training cap (copper)", "trainingbudget", "trainingBudget", "Unset")
     line(spending, "Flight cap applies to the active goal. Auto starts at 10% of unreserved coin by default.", 43,
         "GameFontHighlightSmall")
-    line(spending, "The other caps apply to one purchase. Unset keeps offers at review. 10,000 copper equals 1 gold.", 43,
+    line(spending, "Equipment cap also covers Repair All. Unset keeps purchases at review. 10,000 copper equals 1 gold.", 43,
         "GameFontHighlightSmall")
     spending.error = line(spending, "", 29, "GameFontHighlightSmall")
 
