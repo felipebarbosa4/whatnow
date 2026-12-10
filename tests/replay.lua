@@ -11782,15 +11782,90 @@ do
 end
 
 do
+    local saved, oldQuests, oldMap, oldFaction = WhatNowCharacter, quests, C_Map, UnitFactionGroup
+    local oldRules, oldPvP, oldGroup, oldInstance = C_GameRules, C_PvP, GetNumGroupMembers, IsInInstance
+    local oldStatus, oldSlots, oldCount, oldTime = GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes, GetServerTime
+    local oldFacing = GetPlayerFacing
+    local city, faction, x, y = 1457, "Alliance", 0.83, 0.36
+    local eligible, group, hardcore, queue, writes = false, 0, false, "none", 0
+    local row = { battlegroundID = 2, name = "Warsong Gulch", isRandom = false, isTrainingGround = false }
+    C_Map = setmetatable({ GetBestMapForUnit = function() return city end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = oldMap })
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return hardcore end }, { __index = oldRules })
+    C_PvP = {
+        IsBattleground = function() return false end,
+        GetBattlegroundInfo = function() row.canEnter = eligible return row end,
+        JoinBattleground = function() writes = writes + 1 end,
+    }
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    IsInInstance = function() return false end
+    GetNumGroupMembers = function() return group end
+    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 1 end
+    GetBattlefieldStatus = function() return queue, row.name end
+    GetServerTime = function() return 1800020000 end
+    quests, WhatNowCharacter = {}, nil
+    local update = boot()
+    assert(hud() == "No verified task", "An unconfirmed local queue should not direct a player with default Both scope")
+    SlashCmdList.WHATNOW("content pvp")
+    local cue, destination = hud()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    assert(cue == "Find Battlemaster" and destination == "Aethalas" and arrow:IsShown() and not detailsShown(),
+        "PvP Auto should provide a named local Battlemaster and bearing before the first queue is readable")
+
+    x, y = 0.588, 0.368
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check PvP queue" and not arrow:IsShown() and writes == 0 and not next(WhatNowCharacter.progress))
+    eligible = true
+    update("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Review battleground", "Opening the native queue must refresh its current eligibility")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check match time", "A local stop does not establish queue or match duration")
+    queue, eligible = "queued", false
+    update("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "PvP queue active" and not arrow:IsShown())
+    queue = "confirm"
+    update("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and not arrow:IsShown())
+
+    queue, city, faction, x, y = "none", 1454, "Horde", 0.58, 0.30
+    SlashCmdList.WHATNOW("session auto")
+    cue, destination = hud()
+    assert(cue == "Find Battlemaster" and destination == "Deze Snowbane")
+    group = 2
+    update("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Check PvP options" and not arrow:IsShown())
+    group, hardcore = 0, true
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check PvP options" and not arrow:IsShown())
+    hardcore, faction = false, "Alliance"
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check PvP options" and not arrow:IsShown())
+    city = 1446
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check PvP options" and not arrow:IsShown() and writes == 0)
+
+    WhatNowCharacter, quests, C_Map, UnitFactionGroup = saved, oldQuests, oldMap, oldFaction
+    C_GameRules, C_PvP, GetNumGroupMembers, IsInInstance = oldRules, oldPvP, oldGroup, oldInstance
+    GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes, GetServerTime = oldStatus, oldSlots, oldCount, oldTime
+    GetPlayerFacing = oldFacing
+    print("PASS capital Battlemaster bearing, arrival, queue panel, time window and scope")
+end
+
+do
     local saved, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
     local oldPvP, oldQueue, oldSlots, oldCount = C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes
     local oldTime, oldEnum, oldConstants, oldGroup = GetServerTime, Enum, Constants, GetNumGroupMembers
     local oldGossip, oldFrame, oldDetail, oldAccept = C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton
     local oldID, oldTitle, oldAuto = GetQuestID, GetTitleText, QuestGetAutoAccept
+    local oldInstance, oldRules, oldFaction, oldFacing = IsInInstance, C_GameRules, UnitFactionGroup, GetPlayerFacing
     local journey = { id = 96913, title = "Field of Honor: Week 2", ready = false }
     local nextWeek = { id = 96914, title = "Field of Honor: Week 3" }
     local open, map, x, zone = "none", 1446, 0.4, "Tanaris"
     local eligible, inside, queue, matchActive = true, false, "none", true
+    local indoorPositionReads = 0
     local marker, complete, gameReward, objective = false, false, false, "Warsong Gulch matches 1/3"
     local writes = 0
     local row = { name = "Warsong Gulch", battlegroundID = 2, isRandom = false, isTrainingGround = false }
@@ -11799,9 +11874,17 @@ do
     Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
     GetServerTime = function() return 1800000000 end
     GetNumGroupMembers = function() return 0 end
+    IsInInstance = function() return inside, inside and "pvp" or "none" end
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = oldRules })
+    UnitFactionGroup = function() return "Alliance" end
+    GetPlayerFacing = function() return 0 end
     C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
         GetMapInfo = function() return { name = zone } end,
-        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetPlayerMapPosition = function()
+            if inside then indoorPositionReads = indoorPositionReads + 1 end
+            return { GetXY = function() return x, 0.5 end }
+        end,
     }, { __index = oldMap })
     C_QuestLog = setmetatable({
         GetInfo = function(index)
@@ -11886,6 +11969,13 @@ do
     end
     assert(detailsContain(objective) and detailsContain("Honor and Rank Points"))
     SlashCmdList.WHATNOW("details")
+    map, x, zone = 1457, 0.82, "Darnassus"
+    eligible = false
+    event("ZONE_CHANGED_NEW_AREA")
+    label, destination = hud()
+    assert(label == "Find Battlemaster" and destination == "Aethalas" and WhatNowCharacter.pinned == key,
+        "A current Warsong quest needs the matching local Battlemaster")
+    map, x, zone, eligible = 1446, 0.4, "Tanaris", true
     SlashCmdList.WHATNOW("session 30")
     assert(hud() == "Check PvP time" and WhatNowCharacter.pinned == key)
     inside, map, zone = true, 1461, "Arathi Basin"
@@ -11893,7 +11983,8 @@ do
     assert(hud() == "Battleground active" and not WhatNowCharacter.progress[key])
     map, zone = 1460, "Warsong Gulch"
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Continue PvP objective" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Continue PvP objective" and not WhatNowCharacter.progress[key] and indoorPositionReads == 0,
+        "An active native battleground map must match the quest while outdoor position remains suppressed")
     matchActive = false
     event("PVP_MATCH_STATE_CHANGED")
     assert(hud() == "Battleground active" and not WhatNowCharacter.progress[key])
@@ -11933,6 +12024,7 @@ do
     GetNumGroupMembers = oldGroup
     C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton = oldGossip, oldFrame, oldDetail, oldAccept
     GetQuestID, GetTitleText, QuestGetAutoAccept = oldID, oldTitle, oldAuto
+    IsInInstance, C_GameRules, UnitFactionGroup, GetPlayerFacing = oldInstance, oldRules, oldFaction, oldFacing
     print("PASS current Field of Honor offers, objectives, match scope, time window and quest receipt")
 end
 

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.56",
-  "predecessor": "forever-71346.55",
+  "revision": "forever-71346.57",
+  "predecessor": "forever-71346.56",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -28,10 +28,55 @@
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "quests": [96912, 96913, 96914, 96915, 96916, 96917, 96918, 96919, 96920, 96921],
     "battlegrounds": [
-      {"id": 2, "map": 1460, "quests": [96913, 96914], "source": "https://www.wowhead.com/forever/quests/battlegrounds/warsong-gulch"},
-      {"id": 3, "map": 1461, "quests": [96915, 96916], "source": "https://legacyofwarcraft.com/db/forever/quests/arathi-basin.html"},
+      {
+        "id": 2, "map": 1460, "quests": [96913, 96914],
+        "source": "https://www.wowhead.com/forever/quests/battlegrounds/warsong-gulch",
+        "battlemasters": {
+          "name": "Warsong Gulch", "rankPoints": true,
+          "source": "https://www.wowhead.com/forever/guide/pvp/warsong-gulch-overview-guide",
+          "venues": [
+            {"id": 14981, "map": 1453, "faction": "Alliance", "name": "Elfarran", "x": 0.806, "y": 0.394},
+            {"id": 3890, "map": 1454, "faction": "Horde", "name": "Brakgul Deathbringer", "x": 0.796, "y": 0.306},
+            {"id": 14982, "map": 1455, "faction": "Alliance", "name": "Lylandris", "x": 0.704, "y": 0.896},
+            {"id": 10360, "map": 1456, "faction": "Horde", "name": "Kergul Bloodaxe", "x": 0.570, "y": 0.776},
+            {"id": 2302, "map": 1457, "faction": "Alliance", "name": "Aethalas", "x": 0.588, "y": 0.368},
+            {"id": 2804, "map": 1458, "faction": "Horde", "name": "Kurden Bloodclaw", "x": 0.548, "y": 0.950}
+          ]
+        }
+      },
+      {
+        "id": 3, "map": 1461, "quests": [96915, 96916],
+        "source": "https://legacyofwarcraft.com/db/forever/quests/arathi-basin.html",
+        "battlemasters": {
+          "name": "Arathi Basin", "rankPoints": true,
+          "source": "https://www.wowhead.com/forever/guide/pvp/arathi-basin-overview-guide",
+          "venues": [
+            {"id": 15008, "map": 1453, "faction": "Alliance", "name": "Lady Hoteshem", "x": 0.796, "y": 0.376},
+            {"id": 15006, "map": 1454, "faction": "Horde", "name": "Deze Snowbane", "x": 0.796, "y": 0.296},
+            {"id": 857, "map": 1455, "faction": "Alliance", "name": "Donal Osgood", "x": 0.706, "y": 0.902},
+            {"id": 12198, "map": 1456, "faction": "Horde", "name": "Martin Lindsey", "x": 0.288, "y": 0.210},
+            {"id": 907, "map": 1457, "faction": "Alliance", "name": "Keras Wolfheart", "x": 0.580, "y": 0.368},
+            {"id": 15007, "map": 1458, "faction": "Horde", "name": "Sir Malory Wheeler", "x": 0.612, "y": 0.924}
+          ]
+        }
+      },
       {"id": 1157, "map": 2524, "quests": [96917, 96918], "source": "https://legacyofwarcraft.com/db/forever/quests/darkspear-islands.html"},
-      {"id": 1, "map": 1459, "quests": [96920], "source": "https://legacyofwarcraft.com/db/forever/quests/alterac-valley.html"}
+      {
+        "id": 1, "map": 1459, "quests": [96920],
+        "source": "https://legacyofwarcraft.com/db/forever/quests/alterac-valley.html",
+        "battlemasters": {
+          "name": "Alterac Valley", "rankPoints": false,
+          "source": "https://www.wowhead.com/forever/guide/pvp/alterac-valley-overview-guide",
+          "venues": [
+            {"id": 7410, "map": 1453, "faction": "Alliance", "name": "Thelman Slatefist", "x": 0.814, "y": 0.374},
+            {"id": 14942, "map": 1454, "faction": "Horde", "name": "Kartra Bloodsnarl", "x": 0.796, "y": 0.310},
+            {"id": 12197, "map": 1455, "faction": "Alliance", "name": "Glordrum Steelbeard", "x": 0.710, "y": 0.908},
+            {"id": 7427, "map": 1456, "faction": "Horde", "name": "Taim Ragetotem", "x": 0.592, "y": 0.780},
+            {"id": 5118, "map": 1457, "faction": "Alliance", "name": "Brogun Stoneshield", "x": 0.588, "y": 0.448},
+            {"id": 347, "map": 1458, "faction": "Horde", "name": "Grizzle Halfmane", "x": 0.566, "y": 0.866}
+          ]
+        }
+      }
     ]
   },
   "repairVendors": {
@@ -724,6 +769,7 @@
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
+    "local bearings to reviewed Battleground NPCs in six faction capitals, and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
     "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
@@ -1907,6 +1953,24 @@
       "reviewed": "2026-12-10",
       "scope": "Warsong Gulch association for Field of Honor weeks two and three",
       "reuse": "Zone association only. Exact rewards and quest text stay with the current client."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/pvp/warsong-gulch-overview-guide",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 1.60.1 Warsong Gulch Battlemaster names and positions in the six faction capitals, and scoped Honor and Rank Point benefits",
+      "reuse": "Local factual approach points and NPC identities only. Live eligibility and queue state come from the game."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/pvp/arathi-basin-overview-guide",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 1.60.1 Arathi Basin Battlemaster names and positions in the six faction capitals, and scoped Honor and Rank Point benefits",
+      "reuse": "Local factual approach points and NPC identities only. Live eligibility and queue state come from the game."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/pvp/alterac-valley-overview-guide",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 1.60.1 Alterac Valley Battlemaster names and positions in the six faction capitals, and Honor rewards",
+      "reuse": "Local factual approach points and NPC identities only. Live eligibility and queue state come from the game."
     },
     {
       "url": "https://legacyofwarcraft.com/db/forever/quests/arathi-basin.html",

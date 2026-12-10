@@ -1326,7 +1326,9 @@ local function battlegroundSnapshot(groupSize, wanted)
     local api = C_PvP
     if not api then return end
     if read(api.IsBattleground) == true then
-        return { status = "active", name = name(read(GetRealZoneText)), inside = read(api.IsMatchActive) == true }
+        local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
+        return { status = "active", name = name(read(GetRealZoneText)), inside = read(api.IsMatchActive) == true,
+            map = E.integer(map) and map > 0 and map or nil }
     end
     local slots = read(GetMaxBattlefieldID)
     if not E.integer(slots) or slots == 0 or slots > 16 then return end
@@ -1356,6 +1358,31 @@ local function battlegroundSnapshot(groupSize, wanted)
         end
     end
     return available, matched
+end
+
+local function battlemasterSnapshot(snapshot, groups)
+    local match = snapshot.battleground
+    local position = E.value(snapshot, "position")
+    if groups ~= 0 or not position or (match and match.status ~= "available")
+        or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
+    local faction = E.value(snapshot, "faction")
+    local stops, nearest = {}, nil
+    for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
+        local masters = battleground.battlemasters
+        for _, venue in ipairs(masters and masters.venues or {}) do
+            if venue.map == position.map and venue.faction == faction then
+                local point = { map = venue.map, x = venue.x, y = venue.y, width = position.width, height = position.height }
+                local distance = app.Routes.distance(position, point)
+                if distance then
+                    local stop = { id = venue.id, name = venue.name, queue = masters.name, rankPoints = masters.rankPoints,
+                        point = point, distance = distance }
+                    stops[battleground.id] = stop
+                    if masters.rankPoints and (not nearest or distance < nearest.distance) then nearest = stop end
+                end
+            end
+        end
+    end
+    return stops, nearest
 end
 
 function Forever.capture(revision, prefs, context)
@@ -1464,6 +1491,9 @@ function Forever.capture(revision, prefs, context)
         end
         local expected = next(wanted) and wanted or nil
         if not prefs.goal or expected then snapshot.battleground, snapshot.journeyMatches = battlegroundSnapshot(groups, expected) end
+        if expected or (not prefs.goal and (prefs.content == "pvp" or snapshot.battleground)) then
+            snapshot.battlemasters, snapshot.nearestBattlemaster = battlemasterSnapshot(snapshot, groups)
+        end
     end
     return snapshot
 end

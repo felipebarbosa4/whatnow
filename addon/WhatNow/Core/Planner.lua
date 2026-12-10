@@ -79,8 +79,25 @@ local battlegroundActions = {
         .. "Battlegrounds can award Honor and Rank Points. Queue and match times are unknown.", 0 },
 }
 
-function Planner.battleground(snapshot)
+function Planner.battleground(snapshot, content)
     local observed = snapshot.battleground
+    local stop
+    if not observed and content == "pvp" then
+        stop = snapshot.nearestBattlemaster
+    elseif observed and observed.status == "available" then
+        stop = (snapshot.battlemasters or {})[observed.id]
+        if stop and stop.distance <= app.Routes.arrivalRange then stop = nil end
+    end
+    if stop then
+        local reward = stop.rankPoints and "Honor and Rank Points" or "Honor"
+        return {
+            key = "pvp-battlemaster:" .. stop.id, goal = "pvp", content = "pvp", phase = "verify",
+            title = stop.queue, destination = stop.name, point = stop.point,
+            label = "Check PvP queue", travelLabel = "Find Battlemaster", priority = -1, fallback = true,
+            reason = "Speak with " .. stop.name .. " to check the " .. stop.queue .. " queue. It can award " .. reward .. ".",
+            evidence = "Current map and reviewed Battlemaster location",
+        }
+    end
     if not observed then return end
     local action = battlegroundActions[observed.status]
     return {
