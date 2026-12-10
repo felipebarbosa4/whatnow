@@ -25,17 +25,6 @@ local function seasonScope(snapshot)
     if E.integer(season) and season > 0 and E.integer(mode) then return season, mode end
 end
 
-local function eligibleScope(state, snapshot)
-    local prefs = state.prefs
-    local queue = snapshot.battleground or (prefs.goal == "gear" and F.battlefieldQueue())
-    return prefs.content ~= "pve" and (not prefs.goal or prefs.goal == "gear")
-        and not prefs.compareItem and not app.Gear.lootGoal(state)
-        and not (state.craft and state.craft.gear and not (state.progress[state.craft.key] or {}).client)
-        and E.value(snapshot, "unsafe") == false and not app.State.isPaused(state)
-        and read(C_GameRules and C_GameRules.IsHardcoreActive) == false and read(C_PvP and C_PvP.IsBattleground) ~= true
-        and not (queue and queue.status ~= "available")
-end
-
 local function offerIndex(context, vendor)
     local count = read(GetMerchantNumItems)
     if not E.integer(count) or count > 512 then return end
@@ -96,15 +85,7 @@ local function liveOffer(entry, snapshot, slots)
         listed = listed, available = available, reference = entry.reference }
 end
 
-local function coinBlocker(coin, state, snapshot)
-    if coin == 0 then return end
-    local prefs, cash = state.prefs, E.value(snapshot, "cash")
-    local reserve = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
-    if not E.integer(prefs.gearBudget) or coin > prefs.gearBudget then
-        return "Check the equipment cap for the coin price."
-    end
-    if not E.integer(cash) or coin + reserve > cash then return "Keep your coin reserve and any committed fare." end
-end
+local coinBlocker = app.PvPRewards.gearCoinBlocker
 
 local function purchaseBlocker(offer, state, snapshot, honor, held, space)
     if not E.integer(honor) then return "Check your current Honor balance." end
@@ -310,12 +291,6 @@ function PvPArmor.describeProgress(candidates, pursuit)
     end
 end
 
-local function armorMerchant(context, vendor)
-    if not context.merchant then return end
-    local frame = F.plain(MerchantFrame)
-    return read(field(frame, "IsVisible", "function"), frame) == true and F.creatureID("npc") == vendor.id
-end
-
 local function sealTarget(seal, state, snapshot, entry, honor)
     local worn = app.Character.pvpEquipmentSlot(snapshot, seal.slot)
     local _, id = app.Gear.itemReference(worn and worn.link)
@@ -405,11 +380,11 @@ local function sealStep(target, state, snapshot, context, vendor, position, hono
 end
 
 function PvPArmor.epicCandidate(state, snapshot, context)
-    if not pvpAuto(state) or not eligibleScope(state, snapshot) then return end
+    if not pvpAuto(state) or not app.PvPRewards.gearScope(state, snapshot) then return end
     local vendor = app.Pack.pvpArmor.vendors[E.value(snapshot, "faction")]
     if not vendor then return end
     local position = E.value(snapshot, "position")
-    local entries = armorMerchant(context, vendor) and offerIndex(context, vendor) or {}
+    local entries = app.PvPRewards.openQuartermaster(context, vendor) and offerIndex(context, vendor) or {}
     local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, honorCurrency)
     local honor = field(wallet, "quantity", "number")
     local bestStep, bestTarget, bestRank
@@ -426,7 +401,7 @@ function PvPArmor.epicCandidate(state, snapshot, context)
 end
 
 function PvPArmor.candidate(state, snapshot, context)
-    if not eligibleScope(state, snapshot) then return end
+    if not app.PvPRewards.gearScope(state, snapshot) then return end
     local faction = E.value(snapshot, "faction")
     local vendor = app.Pack.pvpArmor.vendors[faction]
     if not vendor then return end
@@ -442,7 +417,7 @@ function PvPArmor.candidate(state, snapshot, context)
     if not atCap then context.pvpArmorReviewed = nil end
     local position = E.value(snapshot, "position")
     if context.merchant then
-        if armorMerchant(context, vendor) then
+        if app.PvPRewards.openQuartermaster(context, vendor) then
             if atCap then context.pvpArmorReviewed = vendor.id end
             return armorOffer(state, snapshot, context, vendor, honor, faction)
         end

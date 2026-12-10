@@ -539,6 +539,15 @@ local function equipmentSlot(api, native)
     return observed
 end
 
+local function observedEquipmentSlot(api, native, slots)
+    local observed = slots and slots[native.key]
+    if not observed then
+        observed = equipmentSlot(api, native)
+        if slots then slots[native.key] = observed end
+    end
+    return observed
+end
+
 local dungeonSetSlots = {
     "HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot",
 }
@@ -593,7 +602,7 @@ local function sharesItemLimit(api, category, retained)
     return category and retained.link and read(api.GetItemUniqueness, retained.link) == category
 end
 
-local function handComparison(api, item, link, kind, mode, category)
+local function handComparison(api, item, link, kind, mode, category, slots)
     if kind ~= "INVTYPE_SHIELD" and kind ~= "INVTYPE_HOLDABLE" then
         item.weaponSkill = learnedWeaponSkill(api, link, kind)
         if not item.weaponSkill then
@@ -605,12 +614,12 @@ local function handComparison(api, item, link, kind, mode, category)
         if read(C_PaperDollInfo and C_PaperDollInfo.IsRangedSlotShown) ~= true then
             item.check = "ranged"
         else
-            item.worn = { equipmentSlot(api, handSlots.ranged) }
+            item.worn = { observedEquipmentSlot(api, handSlots.ranged, slots) }
         end
         return item
     end
-    local main = equipmentSlot(api, handSlots.main)
-    local off = equipmentSlot(api, handSlots.off)
+    local main = observedEquipmentSlot(api, handSlots.main, slots)
+    local off = observedEquipmentSlot(api, handSlots.off, slots)
     if mode == "both" then
         item.worn, item.replaceBoth = { main, off }, true
         return item
@@ -637,13 +646,17 @@ local function handComparison(api, item, link, kind, mode, category)
     return item
 end
 
-local function compareEquipment(link, snapshot, slotCache)
+local function compareEquipment(link, snapshot, slotCache, useOffHand)
     local api = C_Item
     if not api then return end
     local title, required, slot, setID, quality = equipmentInfo(api, link)
     local level = E.value(snapshot, "level")
     local mode = handModes[slot]
     local nativeSlots = pairedSlots[slot] or (singleSlots[slot] and {{ key = singleSlots[slot] }})
+    if useOffHand then
+        if slot ~= "INVTYPE_WEAPON" or read(CanDualWield) ~= true then return end
+        mode = "off"
+    end
     if not (nativeSlots or mode) or not E.integer(required) or not E.integer(level) or required > level
         or read(api.IsEquippableItem, link) ~= true or read(api.IsUsableItem, link) ~= true then return end
     local stats = read(api.GetItemStats, link)
@@ -655,16 +668,11 @@ local function compareEquipment(link, snapshot, slotCache)
     item.limited = E.integer(category) and category > 0
     if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end
     if mode then
-        return observeDungeonSets(api, handComparison(api, item, link, slot, mode, category), snapshot)
+        return observeDungeonSets(api, handComparison(api, item, link, slot, mode, category, slotCache), snapshot)
     end
     local worn = {}
     for _, native in ipairs(nativeSlots) do
-        local observation = slotCache and slotCache[native.key]
-        if not observation then
-            observation = equipmentSlot(api, native)
-            if slotCache then slotCache[native.key] = observation end
-        end
-        worn[#worn + 1] = observation
+        worn[#worn + 1] = observedEquipmentSlot(api, native, slotCache)
     end
     if #worn == 2 and category then
         worn[1].limitConflict = sharesItemLimit(api, category, worn[2])
@@ -778,6 +786,19 @@ function Character.carriedPvPArmor(record, snapshot)
     if (bagCount(record.id) or 0) == 0 then return end
     local link = carriedLink(record.id, record.reference)
     if link then return Character.comparePvPArmor(link, snapshot) end
+end
+
+function Character.pvpWeapon(link, snapshot, slots, offHand)
+    local item = compareEquipment(link, snapshot, slots, offHand)
+    local profile = app.Pack.pvpWeapons
+    if item and handModes[item.slot] and item.title and item.link and item.worn and not item.check and not item.limited
+        and item.quality == 4 and item.requiredLevel == app.Pack.levelCap
+        and read(C_Item.GetDetailedItemLevelInfo, link) == profile.itemLevel then return item end
+end
+
+function Character.carriedPvPWeapon(id)
+    local link, ambiguous = carriedLink(id)
+    if not ambiguous then return link end
 end
 
 local function realOffer(index, row, link, snapshot)

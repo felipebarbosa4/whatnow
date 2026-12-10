@@ -12,6 +12,33 @@ for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     byQueue[battleground.id], byMap[battleground.map] = battleground, battleground
 end
 
+function PvPRewards.gearScope(state, snapshot)
+    local prefs = state.prefs
+    local queue = snapshot.battleground or (prefs.goal == "gear" and F.battlefieldQueue())
+    return prefs.content ~= "pve" and (not prefs.goal or prefs.goal == "gear")
+        and not prefs.compareItem and not app.Gear.lootGoal(state)
+        and not (state.craft and state.craft.gear and not (state.progress[state.craft.key] or {}).client)
+        and E.value(snapshot, "unsafe") == false and not app.State.isPaused(state)
+        and read(C_GameRules and C_GameRules.IsHardcoreActive) == false and read(C_PvP and C_PvP.IsBattleground) ~= true
+        and not (queue and queue.status ~= "available")
+end
+
+function PvPRewards.openQuartermaster(context, vendor)
+    if not context.merchant then return end
+    local frame = F.plain(MerchantFrame)
+    return read(field(frame, "IsVisible", "function"), frame) == true and F.creatureID("npc") == vendor.id
+end
+
+function PvPRewards.gearCoinBlocker(coin, state, snapshot)
+    if coin == 0 then return end
+    local prefs, cash = state.prefs, E.value(snapshot, "cash")
+    local reserve = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    if not E.integer(prefs.gearBudget) or coin > prefs.gearBudget then
+        return "Check the equipment cap for the coin price."
+    end
+    if not E.integer(cash) or coin + reserve > cash then return "Keep your coin reserve and any committed fare." end
+end
+
 function PvPRewards.rankProgress(requiredRank)
     local api = C_MajorFactions
     local track = read(api and api.GetMajorFactionProgressionInfo, insignia.rankTrack)

@@ -516,13 +516,16 @@ refresh = function()
         local armor, pursuit = app.PvPArmor.candidate(state, snapshot, context)
         local seal, epic
         if not (pvpReward or pursuit) then seal, epic = app.PvPArmor.epicCandidate(state, snapshot, context) end
+        local armorProgress = epic and (epic.rankOpen or epic.needsHonor)
+        local weapon, weaponProgress = app.PvPWeapons.candidate(state, snapshot, context,
+            not (pvpReward or pursuit or armor or seal or armorProgress))
         local legacyPvP = app.Legacy.pvpOpportunities(state, snapshot)
         local panel = state.prefs.sessionSeconds and context.battlegroundPanel
         local preferred, checkBattlemaster
         if pursuit then
             preferred, checkBattlemaster = app.PvPArmor.queue(snapshot, pursuit)
         else
-            preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward or epic)
+            preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward or weaponProgress or epic)
             if not (preferred or checkBattlemaster) then
                 preferred, checkBattlemaster = app.Legacy.preferredPvPQueue(snapshot, legacyPvP, panel)
             end
@@ -548,8 +551,10 @@ refresh = function()
         app.PvPArmor.describeProgress(candidates, pursuit)
         app.PvPRewards.candidates(state, snapshot, pvpReward, candidates)
         app.PvPRewards.describeProgress(candidates, epic)
+        app.PvPRewards.describeProgress(candidates, weaponProgress)
         if armor then candidates[#candidates + 1] = armor end
         if seal then candidates[#candidates + 1] = seal end
+        if weapon then candidates[#candidates + 1] = weapon end
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end
