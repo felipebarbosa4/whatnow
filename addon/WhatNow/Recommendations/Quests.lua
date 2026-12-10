@@ -563,7 +563,12 @@ end
 
 local function ordinaryPickups(candidates, snapshot, state)
     local focus = state.prefs.goal
-    if focus and focus ~= "quests" then return end
+    if focus and focus ~= "quests" and focus ~= "legacy" then return end
+    local legacyQuests
+    if focus == "legacy" then
+        if not snapshot.legacy then return end
+        legacyQuests = snapshot.legacy.quests
+    end
     local slots = E.value(snapshot, "questSlots")
     local hasSpace = E.integer(slots) and slots > 0
     for id, offer in pairs(snapshot.ordinaryOffers or {}) do
@@ -596,7 +601,8 @@ local function ordinaryPickups(candidates, snapshot, state)
         local isPinned = state.pinned == key
         local content = pvpJourney[id] and "pvp" or "pve"
         local preference = state.prefs.content
-        if (not preference or preference == "both" or preference == content) and not state.later[key] and (isPinned or (not pinned and
+        if (not legacyQuests or legacyQuests[id]) and (not preference or preference == "both" or preference == content)
+            and not state.later[key] and (isPinned or (not pinned and
             (not best or start.distance < best.distance or (start.distance == best.distance and id < quest)))) then
             best, quest, pinned = start, id, isPinned
         end

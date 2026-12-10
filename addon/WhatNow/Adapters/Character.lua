@@ -139,6 +139,10 @@ local function professionSlots(ok, ...)
     return slots
 end
 
+function Character.professionSlots()
+    if type(GetProfessions) == "function" then return professionSlots(pcall(GetProfessions)) end
+end
+
 local function trainerOffer(choice)
     local pet = Enum and Enum.TrainerType and F.plain(Enum.TrainerType.Pet)
     local kind = read(C_Trainer and C_Trainer.GetTrainerType)
@@ -155,9 +159,7 @@ local function trainerOffer(choice)
 end
 
 local function professionContext(snapshot, prefs, context)
-    if type(GetProfessions) == "function" then
-        snapshot.professionSlots = professionSlots(pcall(GetProfessions))
-    end
+    snapshot.professionSlots = Character.professionSlots()
     local locale = read(GetLocale)
     snapshot.englishProfessionNames = locale == "enUS" or locale == "enGB"
     local choice = prefs.professionFocus and app.Pack.professionChoices[prefs.professionFocus]

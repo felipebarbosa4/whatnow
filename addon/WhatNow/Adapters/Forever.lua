@@ -764,7 +764,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
     local periods = {}
     local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
     local mapPOIs, questStarts, pickupPoints = {}, {}, {}
-    local pickupOrigin = E.integer(limit) and total < limit and (not prefs.goal or prefs.goal == "quests")
+    local pickupOrigin = E.integer(limit) and total < limit and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy")
         and not snapshot.questDialogue and E.value(snapshot, "position")
     local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
     if type(rows) == "table" then
@@ -1437,7 +1437,7 @@ function Forever.capture(revision, prefs, context)
         local progress = plain(QuestFrameProgressPanel)
         local progressVisible = read(field(progress, "IsVisible", "function"), progress) == true
         snapshot.questDialogue = gossipVisible or detail ~= nil or progressVisible
-        if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests") then
+        if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
             snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail)
         end
         local limit = Constants and Constants.QuestLogConsts
@@ -1454,7 +1454,7 @@ function Forever.capture(revision, prefs, context)
     else
         snapshot.questCoverage = "unknown"
     end
-    if prefs.content ~= "pve" and (not prefs.goal or prefs.goal == "quests") then
+    if prefs.content ~= "pve" and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
         local wanted = {}
         for _, quest in ipairs(snapshot.quests) do
             local journey = app.Quests.pvpJourney[quest.id]

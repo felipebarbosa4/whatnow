@@ -196,6 +196,13 @@ local function dispatch(command, arg, extra)
         if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
+    elseif command == "legacy" then
+        view.toggle("legacy")
+        if view.legacyVisible() then
+            context.legacy = nil
+            refresh()
+            return
+        end
     elseif command == "attune" then
         view.toggleAttunements(arg and arg ~= "" and arg or (step and step.attunement))
     elseif command == "diagnose" then
@@ -270,7 +277,7 @@ local function dispatch(command, arg, extra)
         elseif command == "undo" then
             app.State.undo(state)
         elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons" or arg == "unlocks"
-            or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold") then
+            or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold" or arg == "legacy") then
             state.prefs.goal = arg ~= "auto" and arg or nil
             if app.Finish.completed(state) then state.finish = nil end
         elseif command == "content" and (arg == "both" or arg == "pve" or arg == "pvp") then
@@ -470,6 +477,8 @@ refresh = function()
         local changed
         currentHome, changed = app.Timing.currentHearthHome(home, snapshot)
         if changed then home = nil end
+        local reviewingLegacy = view.legacyVisible()
+        app.Legacy.observe(snapshot, context, reviewingLegacy)
         candidates = app.Quests.candidates(state, snapshot)
         app.Quests.observeCollection(state, snapshot, context)
         local raid = app.Raids.candidate(state, snapshot)
@@ -502,6 +511,7 @@ refresh = function()
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
         local battleground = app.Planner.battleground(snapshot)
         if battleground then candidates[#candidates + 1] = battleground end
+        app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end
@@ -607,6 +617,7 @@ local function startRuntime()
         "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
         "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
         "UPDATE_BATTLEFIELD_STATUS", "PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE", "PLAYER_JOINED_PVP_MATCH", "PVP_MATCH_STATE_CHANGED",
+        "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "RECEIVED_ACHIEVEMENT_LIST", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
         "UPDATE_INSTANCE_INFO",
         "ENCOUNTER_START", "ENCOUNTER_END",
         "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
@@ -909,9 +920,14 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trainer = false
         elseif event == "TRAINER_UPDATE" and state.prefs.goal ~= "professions" then
             return
+        elseif event == "ACHIEVEMENT_EARNED" or event == "CRITERIA_UPDATE" or event == "RECEIVED_ACHIEVEMENT_LIST" then
+            context.legacy = nil
+        elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" and not view.legacyVisible() then
+            return
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe = nil, nil
-            if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" then return end
+            if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
+                and state.prefs.goal ~= "legacy" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then
             context.merchant = true
         elseif event == "MERCHANT_CLOSED" then

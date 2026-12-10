@@ -6,7 +6,7 @@ local E = app.Evidence
 Settings.goalChoices = {
     { "Auto", "auto" }, { "Quests", "quests" }, { "Unlocks", "unlocks" },
     { "Dungeons", "dungeons" }, { "Reputation", "reputation" }, { "Professions", "professions" },
-    { "Gear", "gear" }, { "Gold", "gold" },
+    { "Gear", "gear" }, { "Gold", "gold" }, { "Legacy", "legacy" },
 }
 Settings.contentChoices = { { "Both", "both" }, { "PvE", "pve" }, { "PvP", "pvp" } }
 local goalHelp = {
@@ -18,6 +18,7 @@ local goalHelp = {
     professions = "Review your skills, learned recipes and ways to get the materials you need.",
     gear = "Compare usable equipment and find a supported way to get an upgrade.",
     gold = "Find verified coin rewards and supported ways to gather or sell materials.",
+    legacy = "Follow current quests and reachable milestones in professions you already know to earn Legacy Points.",
     raids = "Prepare the selected raid using current access requirements and lockout evidence.",
 }
 local contentHelp = {
@@ -170,6 +171,9 @@ function Settings.create(parent, dispatch, makeButton)
     local goalDescription = line(goals, "", 48, "GameFontHighlightSmall")
     choices(goals, "Content", "content", Settings.contentChoices, preference("content", "both"))
     local contentDescription = line(goals, "", 45, "GameFontHighlightSmall")
+    local legacy = makeButton(goals.frame, "Legacy Points", 114, function() dispatch("legacy") end)
+    legacy:SetPoint("TOPLEFT", 0, -goals.offset)
+    goals.offset = goals.offset + 35
     local dungeonGear = app.Pack.dungeonGear
     local itemChoices = { { "None", "clear" }, { dungeonGear.name, tostring(dungeonGear.item) } }
     for _, profile in ipairs(dungeonGear.accessTargets or {}) do

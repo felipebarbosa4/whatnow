@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.55",
-  "predecessor": "forever-71346.54",
+  "revision": "forever-71346.56",
+  "predecessor": "forever-71346.55",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -13,6 +13,13 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "legacy": {
+    "currency": 4225,
+    "rewardTrack": 2802,
+    "professionTree": 1187,
+    "skillCriterion": 7,
+    "questCriterion": 27
+  },
   "pvpJourney": {
     "line": 6293,
     "lineSource": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",
@@ -717,6 +724,7 @@
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
+    "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
     "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
@@ -1845,6 +1853,36 @@
       "reviewed": "2026-12-10",
       "scope": "Forever PvP progression from battlegrounds and seasonal quest stages can award Honor and Rank Points",
       "reuse": "Factual summary of the reward types. No exact rewards, queue timing or season dates inferred."
+    },
+    {
+      "url": "https://news.blizzard.com/en-us/article/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system",
+      "reviewed": "2026-12-10",
+      "scope": "Account-wide earned Legacy Points, per-character perk spending, and current challenge categories",
+      "reuse": "Factual scope and terminology only. Live progress and availability come from the client."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/LegacyConstantsDocumentation.lua",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 identities for the Legacy trait currency, reward track and Professions trait tree",
+      "reuse": "Numeric identifiers only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_LegacySystem/Blizzard_LegacyTree.lua#L317",
+      "reviewed": "2026-12-10",
+      "scope": "Native Legacy point display uses the current tree currency quantity and reward track renown",
+      "reuse": "Read semantics only. No interface assets copied."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 independent Legacy award identity confirmation, including the three Field of Honor point quests",
+      "reuse": "Facts checked against the pinned data. Current awards still require the live trait currency read."
+    },
+    {
+      "url": "https://wago.tools/db2/Criteria/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 exact skill and single-quest achievement criterion types, cross-checked with the associated Legacy achievements",
+      "reuse": "Criterion-type identifiers only. Unknown and multi-criterion completions keep their own scope."
     },
     {
       "url": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",
