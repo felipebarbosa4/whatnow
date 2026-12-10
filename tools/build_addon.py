@@ -159,6 +159,20 @@ def compile_pack(interface):
             or not valid_item_ids(accessory_ids + [profile["item"] for profile in necklace_profiles.values()])
             or any(not profile["name"].strip() or profile["source"] not in urls for profile in necklace_profiles.values())):
         raise ValueError("Rank 4 PvP necklace guidance needs both sourced items, stats and battleground mark terms.")
+    armor = pack["pvpArmor"]
+    armor_vendors, armor_marks = armor["vendors"], armor["marks"]
+    if (armor["itemSource"] not in urls or type(armor["quality"]) is not int or armor["quality"] <= 0
+            or type(armor["minimumLevel"]) is not int or not 0 < armor["minimumLevel"] <= pack["levelCap"]
+            or set(armor_vendors) != set(factions) or len(armor_marks) != 4
+            or not valid_item_ids([mark["item"] for mark in armor_marks])
+            or not valid_item_ids([vendor["id"] for vendor in armor_vendors.values()])):
+        raise ValueError("PvP armor guidance needs both quartermasters, sourced equipment criteria and distinct marks.")
+    for faction, vendor in armor_vendors.items():
+        if (not valid_route_point(vendor, {"id", "name", "map", "x", "y", "source"}) or vendor["source"] not in urls
+                or vendor["map"] != factions[faction]["vendor"]["map"]):
+            raise ValueError("Each armor quartermaster needs a reviewed point in its faction capital.")
+    if any(not isinstance(mark["name"], str) or not mark["name"].strip() or mark["source"] not in urls for mark in armor_marks):
+        raise ValueError("Each recognized PvP armor mark needs a name and provenance.")
     unmapped = set(journey["quests"])
     master_ids, capital_factions = [], {}
     for entry in battlegrounds:

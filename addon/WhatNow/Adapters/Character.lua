@@ -344,6 +344,10 @@ local singleSlots = {
     INVTYPE_LEGS = "LegsSlot", INVTYPE_FEET = "FeetSlot", INVTYPE_WRIST = "WristSlot",
     INVTYPE_HAND = "HandsSlot", INVTYPE_CLOAK = "BackSlot",
 }
+local armorSlots = {
+    HeadSlot = true, ShoulderSlot = true, ChestSlot = true, WristSlot = true,
+    HandsSlot = true, WaistSlot = true, LegsSlot = true, FeetSlot = true,
+}
 
 local pairedSlots = {
     INVTYPE_FINGER = {{ key = "Finger0Slot", label = "First ring" }, { key = "Finger1Slot", label = "Second ring" }},
@@ -451,15 +455,15 @@ end
 
 local function equipmentInfo(api, link)
     return read(function()
-        local title, returned, _, _, level, _, _, _, kind, _, _, _, _, _, _, set, reagent = api.GetItemInfo(link)
+        local title, returned, quality, _, level, _, _, _, kind, _, _, _, _, _, _, set, reagent = api.GetItemInfo(link)
         local setID, reagentFlag = F.plain(set), F.plain(reagent)
         local _, expectedID = app.Gear.itemReference(link)
         local _, returnedID = app.Gear.itemReference(F.plain(returned))
         if expectedID and returnedID == expectedID then
-            if E.integer(setID) and setID > 0 then return title, level, kind, setID end
+            if E.integer(setID) and setID > 0 then return title, level, kind, setID, quality end
             if (type(set) == "nil" or setID == 0) and type(reagentFlag) == "boolean"
                 and not (issecretvalue and issecretvalue(set)) then
-                return title, level, kind, false
+                return title, level, kind, false, quality
             end
         end
         return title, level, kind
@@ -587,7 +591,7 @@ end
 local function compareEquipment(link, snapshot, slotCache)
     local api = C_Item
     if not api then return end
-    local title, required, slot, setID = equipmentInfo(api, link)
+    local title, required, slot, setID, quality = equipmentInfo(api, link)
     local level = E.value(snapshot, "level")
     local mode = handModes[slot]
     local nativeSlots = pairedSlots[slot] or (singleSlots[slot] and {{ key = singleSlots[slot] }})
@@ -597,7 +601,7 @@ local function compareEquipment(link, snapshot, slotCache)
     if type(stats) ~= "table" then return end
     local reference, id = app.Gear.itemReference(link)
     local item = { title = F.name(title), stats = stats, slot = slot, inventorySlot = singleSlots[slot],
-        id = id, link = reference and link or nil, setID = setID }
+        id = id, link = reference and link or nil, setID = setID, quality = quality, requiredLevel = required }
     local category, limit = read(api.GetItemUniqueness, link)
     item.limited = E.integer(category) and category > 0
     if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end
@@ -690,9 +694,9 @@ end
 
 local realCurrency = app.Pack.undermineGear.currency
 
-local function realEquipment(link, snapshot)
+local function ordinaryEquipment(link, snapshot, slots)
     local api = C_Item
-    local item = compareEquipment(link, snapshot)
+    local item = compareEquipment(link, snapshot, slots)
     if not (item and item.id and item.title and item.link and item.worn
         and (singleSlots[item.slot] or pairedSlots[item.slot])) then return end
     -- A shared limit can include items in other slots. Leave those offers for manual review.
@@ -710,6 +714,23 @@ local function realEquipment(link, snapshot)
     return item, unique
 end
 
+function Character.isPvPArmorSlot(kind)
+    return armorSlots[singleSlots[kind]] == true
+end
+
+function Character.comparePvPArmor(link, snapshot, slots)
+    local item, unique = ordinaryEquipment(link, snapshot, slots)
+    local armor = app.Pack.pvpArmor
+    if item and armorSlots[item.inventorySlot] and item.quality == armor.quality
+        and item.requiredLevel == armor.minimumLevel then return item, unique end
+end
+
+function Character.carriedPvPArmor(record, snapshot)
+    if (bagCount(record.id) or 0) == 0 then return end
+    local link = carriedLink(record.id, record.reference)
+    if link then return Character.comparePvPArmor(link, snapshot) end
+end
+
 local function realOffer(index, row, link, snapshot)
     if type(row) ~= "table" or type(row.currencyID) ~= "nil" or type(row.spellID) ~= "nil"
         or field(row, "price", "number") ~= 0 or field(row, "stackCount", "number") ~= 1
@@ -717,7 +738,7 @@ local function realOffer(index, row, link, snapshot)
         or read(GetMerchantItemCostInfo, index) ~= 1 then return end
     local kind, currency, amount = F.merchantCostTerm(index, 1)
     if kind ~= "Currency" or currency ~= realCurrency or read(GetMerchantItemLink, index) ~= link then return end
-    local item, unique = realEquipment(link, snapshot)
+    local item, unique = ordinaryEquipment(link, snapshot)
     if not item or (unique and read(C_Item.GetItemCount, item.id, true, false, false, false) ~= 0) then return end
     local stock = field(row, "numAvailable", "number")
     local available = (stock == -1 or (E.integer(stock) and stock > 0))
@@ -1163,7 +1184,7 @@ local function captureUndermineGear(snapshot, state, context, loot)
             state.undermineGearItems[id] = nil
         elseif (bagCount(id) or 0) > 0 then
             local link = carriedLink(id, record.reference)
-            local item = link and realEquipment(link, snapshot)
+            local item = link and ordinaryEquipment(link, snapshot)
             if item then items[#items + 1] = item end
         end
     end
@@ -1267,12 +1288,16 @@ local function repairSnapshot(snapshot, state, context)
     end
 end
 
+function Character.captureSavedGear(snapshot)
+    if snapshot.savedSetsReadable == nil then
+        snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()
+    end
+end
+
 function Character.pvpEquipmentSlot(snapshot, key)
     if not C_Item then return end
     local worn = equipmentSlot(C_Item, { key = key })
-    if worn.link and snapshot.savedSetsReadable == nil then
-        snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()
-    end
+    if worn.link then Character.captureSavedGear(snapshot) end
     return worn
 end
 

@@ -528,6 +528,8 @@ refresh = function()
         end
         app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
         app.PvPRewards.candidates(state, snapshot, pvpReward, candidates)
+        local armor = app.PvPArmor.candidate(state, snapshot, context)
+        if armor then candidates[#candidates + 1] = armor end
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end
@@ -551,6 +553,7 @@ refresh = function()
                 state.undermineGearItems = state.undermineGearItems or {}
                 state.undermineGearItems[offer.id] = { reference = app.Gear.itemReference(offer.link), slot = offer.slot }
             end
+            if plan.current.pvpArmorItem then state.pvpArmorItem = plan.current.pvpArmorItem end
         end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
@@ -861,6 +864,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
             context.carriedGearLocations = nil
         end
+        if event == "MERCHANT_SHOW" or event == "MERCHANT_CLOSED" or event == "MERCHANT_UPDATE"
+            or event == "MERCHANT_FILTER_ITEM_UPDATE" or event == "ITEM_DATA_LOAD_RESULT" then
+            context.pvpArmorIndex = nil
+        end
         if event == "QUEST_TURNED_IN" then context.merchantBaseline = nil end
         if context.farm then
             if farmComparisonEvents[event] then context.farm.comparisonBlocked = true end
@@ -973,7 +980,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.druidTeleport.class then return end
         elseif event == "CURRENCY_DISPLAY_UPDATE" and id and id ~= app.Pack.tradeCurrency
             and id ~= app.Pack.undermineGear.currency
-            and (id ~= app.Pack.pvpInsignia.honorCurrency or state.prefs.goal or state.prefs.content ~= "pvp") then
+            and (id ~= app.Pack.pvpInsignia.honorCurrency or (state.prefs.goal and state.prefs.goal ~= "gear")
+                or state.prefs.content == "pve" or (state.prefs.content ~= "pvp" and not context.merchant)) then
             return
         elseif event == "TRADE_SKILL_SHOW" then
             context.trade = true

@@ -7904,6 +7904,240 @@ do
 end
 
 do
+    local globals = {
+        "C_Map", "C_GameRules", "C_PvP", "C_CurrencyInfo", "C_Item", "C_Container", "C_EquipmentSet", "C_MerchantFrame",
+        "Enum", "ItemLocation", "MerchantFrame", "UnitGUID", "UnitFactionGroup", "GetPlayerFacing", "GetNumGroupMembers",
+        "GetMaxBattlefieldID", "GetNumBattlegroundTypes", "GetBattlefieldStatus", "GetInventorySlotInfo", "GetInventoryItemLink",
+        "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
+        "CanAffordMerchantItem", "BuyMerchantItem",
+    }
+    local old, saved, savedQuests, savedCash, savedClass = {}, WhatNowCharacter, quests, cash, class
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local classItems = { DRUID = 272461, HUNTER = 272483, MAGE = 272454, PALADIN = 272721, PRIEST = 272567,
+        ROGUE = 272465, SHAMAN = 272497, WARLOCK = 272551, WARRIOR = 272579 }
+    local boots, wornItem, worn, owned = 272496, 990301, nil, nil
+    local item, primaryIndex, coin, stock, terms = classItems.HUNTER, 105, 0, -1, 2
+    local mark, marks, darkMarks, bankCopy = 20558, 10, 1, false
+    local map, x, y, vendor, faction = 1453, 0.64, 0.670, 12777, "Alliance"
+    local honor, cap, earnedMax, visible, usable, equipable, protected = 25000, 25000, false, false, true, true, false
+    local duplicates, wornSet, rareQuality, freeSlots, queue, highReads, writes = false, nil, 3, 1, "none", 0, 0
+    local wornStamina = 8
+    local function link(id, variant) return "|Hitem:" .. id .. ":" .. (variant or 0) .. "|h[Test armor]|h" end
+    local function itemID(value) local _, id = app.Gear.itemReference(value) return id end
+    local function kind(id) return id == boots and "INVTYPE_FEET" or "INVTYPE_WRIST" end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = old.C_Map })
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
+    C_PvP = {
+        IsBattleground = function() return false end,
+        GetBattlegroundInfo = function()
+            return { battlegroundID = 2, name = "Warsong Gulch", canEnter = true, isRandom = false, isTrainingGround = false }
+        end,
+    }
+    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 1 end
+    GetBattlefieldStatus = function() return queue, "Warsong Gulch" end
+    GetNumGroupMembers, GetPlayerFacing = function() return 0 end, function() return 0 end
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. vendor .. "-4" end end
+    C_CurrencyInfo = { GetCurrencyInfo = function(id)
+        if id == 1792 then return { quantity = honor, maxQuantity = cap, useTotalEarnedForMaxQty = earnedMax } end
+    end }
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }, { __index = old.Enum })
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    local inventory = { WristSlot = 9, FeetSlot = 8 }
+    GetInventorySlotInfo = function(slot) return inventory[slot] end
+    GetInventoryItemLink = function(_, index) if index == 9 then return worn end end
+    C_Item = setmetatable({
+        GetItemCount = function(id, includeBank)
+            if id == 20558 then return marks end
+            if id == 274895 then return darkMarks end
+            if id == item then return (owned or (includeBank and bankCopy)) and 1 or 0 end
+            return 0
+        end,
+        GetItemInfoInstant = function(value)
+            local id = itemID(value)
+            if id == item or id == boots or id == wornItem then return id, nil, nil, kind(id) end
+        end,
+        GetItemInfo = function(value)
+            local id = itemID(value)
+            if not id then return end
+            local set = id == wornItem and wornSet or nil
+            if id == item then set = 546 end
+            return "Synthetic armor " .. id, value, id == item and rareQuality or 3, 60, 55, "Armor", nil, 1,
+                kind(id), nil, nil, nil, nil, nil, nil, set, false
+        end,
+        IsUsableItem = function() return usable end,
+        IsEquippableItem = function() return equipable end,
+        GetItemStats = function(value)
+            return { ITEM_MOD_STAMINA_SHORT = itemID(value) == wornItem and wornStamina or 16 }
+        end,
+        DoesItemExist = function(location) return location.index == 9 and worn ~= nil end,
+        GetItemUniquenessByID = function() return true end,
+        GetItemIconByID = function() return 134501 end,
+    }, { __index = old.C_Item })
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return true end,
+        GetEquipmentSetIDs = function() return protected and {1} or {} end,
+        GetItemIDs = function() return {wornItem} end,
+    }
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 4 or 0 end,
+        GetContainerItemID = function(bag, slot) if bag == 0 and slot == 1 and owned then return itemID(owned) end end,
+        GetContainerItemLink = function(bag, slot) if bag == 0 and slot == 1 then return owned end end,
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and freeSlots or 0, 0 end,
+    }
+    MerchantFrame = { IsVisible = function() return visible end }
+    GetMerchantNumItems = function() return 120 end
+    GetMerchantItemLink = function(index)
+        if index > 80 then highReads = highReads + 1 end
+        if index == primaryIndex or (index == 120 and duplicates) then return link(item) end
+        if index == 119 then return link(boots) end
+    end
+    GetMerchantItemCostInfo = function(index) return index == primaryIndex and terms or 2 end
+    GetMerchantItemCostItem = function(index, term)
+        local isBoots = index == 119
+        if term == 1 then return 134501, 10, link(isBoots and 274895 or mark) end
+        return 134501, isBoots and 7500 or 4500, "|Hcurrency:1792|h[Honor]|h"
+    end
+    C_MerchantFrame = { GetItemInfo = function(index)
+        return { price = index == primaryIndex and coin or 0, numAvailable = stock, stackCount = 1,
+            isPurchasable = true, isUsable = usable, hasExtendedCost = true }
+    end }
+    CanAffordMerchantItem, BuyMerchantItem = function() return true end, function() writes = writes + 1 end
+
+    WhatNowCharacter, quests, cash, class = nil, {}, 500, "HUNTER"
+    local event = boot()
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() == "Find armor vendor" and select(2, hud()) == "Captain Dirgehammer"
+        and namedFrame("WhatNowDirectionArrow"):IsShown(), "At the Honor limit, PvP Auto should suggest the reviewed local armor vendor")
+    earnedMax = true
+    event("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(hud() ~= "Find armor vendor", "A lifetime-earned limit does not justify an armor detour")
+    earnedMax = false
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() ~= "Find armor vendor", "The short window keeps an unmeasured merchant detour nearby")
+    SlashCmdList.WHATNOW("session auto")
+    x, visible, vendor = 0.759, true, 12781
+    event("MERCHANT_SHOW")
+    assert(hud() ~= "Compare PvP armor", "An accessory merchant does not authorize an armor offer")
+    vendor = 12777
+
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...) plan = makePlan(...) return plan end
+    local icon = namedFrame("WhatNowObjectiveIcon")
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Compare PvP armor" and icon.target.item == item and not detailsShown()
+        and plan.reservations.pvpHonor == 4500 and plan.reservations["bag:20558"] == 10 and not plan.reservations.cash)
+    local before = highReads
+    event("PLAYER_MONEY")
+    assert(highReads - before <= 4, "A wallet refresh must reuse the large native offer index")
+    for _, token in ipairs(app.Pack.classes) do
+        class, item = token, classItems[token]
+        event("MERCHANT_FILTER_ITEM_UPDATE")
+        assert(icon.target.item == item and plan.reservations["bag:20558"] == 10)
+    end
+    class, item, primaryIndex = "HUNTER", classItems.HUNTER, 117
+    event("MERCHANT_FILTER_ITEM_UPDATE")
+    assert(icon.target.item == item and plan.reservations.pvpHonor == 4500, "A changed filter refreshes the exact offer location")
+    SlashCmdList.WHATNOW("keep 20558 1")
+    assert(not plan.reservations.pvpHonor and hud() == "Compare PvP armor")
+    SlashCmdList.WHATNOW("details")
+    local reason
+    for _, widget in ipairs(frames) do
+        if type(widget.text) == "string" and widget.text:find("Stamina +16", 1, true)
+            and widget.text:find("You are 1 short on Warsong Gulch marks", 1, true) then reason = true end
+    end
+    assert(reason and detailsShown())
+    SlashCmdList.WHATNOW("details")
+    darkMarks = 10
+    event("BAG_UPDATE_DELAYED")
+    assert(icon.target.item == boots and plan.reservations["bag:274895"] == 10, "A current affordable piece beats the blocked offer")
+    SlashCmdList.WHATNOW("keep 20558 0")
+    darkMarks = 1
+
+    worn = link(wornItem)
+    event("PLAYER_EQUIPMENT_CHANGED", 9)
+    assert(icon.target.item == item and plan.reservations.pvpHonor == 4500, "An improving piece can start a set in a non-set slot")
+    protected = true
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(not plan.reservations["bag:20558"])
+    protected, wornSet = false, 9903
+    event("PLAYER_EQUIPMENT_CHANGED", 9)
+    assert(not plan.reservations["bag:20558"], "A new item cannot silently lose a worn set")
+    wornSet, wornStamina = nil, 18
+    event("PLAYER_EQUIPMENT_CHANGED", 9)
+    assert(not plan.reservations["bag:20558"], "The current offer cannot silently lose equipped Stamina")
+    wornStamina, stock = 8, 0
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    stock, duplicates = -1, true
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations["bag:20558"], "Ambiguous duplicate rows cannot reserve a price")
+    duplicates, mark = false, 2589
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations["bag:2589"], "A different item cannot be treated as a battleground mark")
+    mark, equipable = 20558, false
+    event("MERCHANT_UPDATE")
+    assert(hud() ~= "Compare PvP armor")
+    equipable, rareQuality, bankCopy = true, 4, false
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    rareQuality, bankCopy, freeSlots = 3, true, 1
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor, "An already-owned unique bank copy blocks duplicate purchase guidance")
+    bankCopy, freeSlots, coin = false, 0, 120
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    freeSlots = 1
+    SlashCmdList.WHATNOW("gearbudget 100")
+    assert(not plan.reservations.cash)
+    SlashCmdList.WHATNOW("gearbudget 120")
+    SlashCmdList.WHATNOW("reserve 400")
+    assert(not plan.reservations.cash)
+    SlashCmdList.WHATNOW("reserve 300")
+    assert(plan.reservations.cash == 120 and plan.reservations["bag:20558"] == 10)
+    queue = "confirm"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and not plan.reservations.pvpHonor)
+    queue, faction, map, x, y, vendor, coin = "none", "Horde", 1454, 0.372, 0.647, 12792, 0
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Compare PvP armor" and select(2, hud()) == "Lady Palanseer")
+    SlashCmdList.WHATNOW("content both")
+    assert(hud() == "Compare PvP armor" and plan.reservations.pvpHonor == 4500)
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() ~= "Compare PvP armor")
+    SlashCmdList.WHATNOW("content pvp")
+
+    local savedOffer = WhatNowCharacter.pvpArmorItem
+    visible, honor = false, 20500
+    event("MERCHANT_CLOSED")
+    assert(hud() ~= "Review carried armor", "A currency decrease does not establish possession")
+    event = boot()
+    owned = link(item, 8)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review carried armor", "An unrelated variant cannot advance the purchase")
+    owned = link(item)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review carried armor" and not detailsShown() and writes == 0)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.pvpArmorItem == savedOffer, "Rollback retains the observed variant record")
+        event = boot()
+        assert(hud() == "Review carried armor")
+    end
+    worn, owned = owned, nil
+    event("PLAYER_EQUIPMENT_CHANGED", 9)
+    assert(hud() ~= "Review carried armor" and writes == 0)
+
+    WhatNowCharacter, quests, cash, class = saved, savedQuests, savedCash, savedClass
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS current Honor armor offers, nine classes, both capitals and exact carried acquisition")
+end
+
+do
     local getFaction, getLevel, getGUID = UnitFactionGroup, UnitLevel, UnitGUID
     local getInstance, isInside, isDead = GetInstanceInfo, IsInInstance, UnitIsDeadOrGhost
     local itemCount, itemIcon, originalTooltip = C_Item.GetItemCount, C_Item.GetItemIconByID, GameTooltip
