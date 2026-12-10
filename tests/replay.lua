@@ -5397,7 +5397,7 @@ do
         local uiTypes, states = Enum.UIMapType, Enum.FlightPathState
         local worldSize, atPosition = C_Map.GetMapWorldSize, C_Map.GetMapInfoAtPosition
         local uptime, wake, hearthReady, fare = 420, nil, true, 48
-        local landingX = first.x
+        local landingX, extraOffer = first.x, false
         local source, landing = 940020, 940021
         local town = { map = handInMap, x = first.x, y = 0.5, width = 1000, height = 1000 }
         local weekly = { id = 900559, title = "Synthetic remote weekly", x = first.x, frequency = 2,
@@ -5410,14 +5410,23 @@ do
         C_Map.GetMapInfoAtPosition = function() return { mapID = handInMap, mapType = 3 } end
         Enum.UIMapType, Enum.FlightPathState = { Zone = 3, Micro = 5 }, { Current = 0, Reachable = 1, Unreachable = 2 }
         C_TaxiMap = { GetAllTaxiNodes = function()
-            return {
+            local nodes = {
                 { nodeID = source, name = "Synthetic origin", state = 0 },
                 { nodeID = landing, name = "Synthetic weekly landing", state = 1, slotIndex = 2,
                     useSpecialIcon = false, isMapLayerTransition = false,
                     position = { GetXY = function() return landingX, 0.5 end } },
             }
+            if extraOffer then
+                nodes[3] = { nodeID = landing + 1, name = "Synthetic unmeasured landing", state = 1, slotIndex = 3,
+                    useSpecialIcon = false, isMapLayerTransition = false,
+                    position = { GetXY = function() return first.x, 0.5 end } }
+            end
+            return nodes
         end }
-        GetTaxiMapID, TaxiNodeCost = function() return handInMap end, function(slot) if slot == 2 then return fare end end
+        GetTaxiMapID, TaxiNodeCost = function() return handInMap end, function(slot)
+            if slot == 2 then return fare end
+            if slot == 3 then return 30 end
+        end
         C_Item = setmetatable({
             GetItemCount = function(id) return id == 6948 and 1 or 0 end,
             GetItemCooldown = function() return 0, 0, true end,
@@ -5490,6 +5499,11 @@ do
         event("TAXIMAP_OPENED")
         assert(hud() == "Take flight" and saved.current == weeklyKey and saved.flight.reservation.fare == 48)
         assert(saved.flight == ledger and ledger.intent == dailyKey and ledger.spent == 20 and ledger.allowance == allowance)
+        landingX, extraOffer = town.x - 0.015, true
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and ledger.reservation.id == landing,
+            "A nearer unmeasured landing cannot displace a measured route that fits")
+        landingX, extraOffer = town.x, false
         source = source + 2
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Turn in quest" and not ledger.reservation, "A different live departure cannot reuse the timing")

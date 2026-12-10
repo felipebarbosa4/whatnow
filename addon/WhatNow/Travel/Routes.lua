@@ -94,14 +94,15 @@ function Routes.find(edges, origin, goal, limits)
     return best
 end
 
-local function taxiOption(taxi, goal, budget, prefs, cash, protected)
+local function taxiOption(taxi, goal, budget, prefs, cash, protected, fits)
     if not taxi or not taxi.origin then return end
     local picked, bestDistance
     for _, node in ipairs(taxi.nodes) do
         local distance = Routes.distance(node.point, goal)
         if node.state == "reachable" and distance
             and app.Budget.canReserve(budget, prefs, node.fare, cash, protected)
-            and (not bestDistance or distance < bestDistance or (distance == bestDistance and node.id < picked.id)) then
+            and (not bestDistance or distance < bestDistance or (distance == bestDistance and node.id < picked.id))
+            and (not fits or fits(node, distance)) then
             picked, bestDistance = node, distance
         end
     end
@@ -251,9 +252,26 @@ local function travelSeconds(estimate, distance)
     if estimate and estimate.count >= 2 and distance and distance <= Routes.arrivalRange then return estimate.maximum end
 end
 
-local function flightTravel(state, snapshot, point, budget, protected)
-    local taxi = taxiOption(snapshot.taxi, point, budget, state.prefs, E.value(snapshot, "cash"), protected)
-    local estimate = taxi and app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, taxi.id)
+local function flightTravel(state, snapshot, point, budget, protected, limit)
+    local offers = snapshot.taxi
+    if not offers or not offers.origin then return end
+    local cash = E.value(snapshot, "cash")
+    if limit and limit > 0 then
+        local timing, seconds
+        local function fits(node, distance)
+            if distance > Routes.arrivalRange then return false end
+            local estimate = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id)
+            local duration = travelSeconds(estimate, distance)
+            if duration and duration <= limit then
+                timing, seconds = estimate, duration
+                return true
+            end
+        end
+        local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected, fits)
+        if taxi then return taxi, timing, seconds end
+    end
+    local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected)
+    local estimate = taxi and app.Timing.flightEstimate(state, snapshot, offers.origin, taxi.id)
     return taxi, estimate, travelSeconds(estimate, taxi and Routes.distance(taxi.point, point))
 end
 
@@ -280,7 +298,7 @@ function Routes.measuredHandIn(state, snapshot, step, position, home, limit)
     if seconds and seconds <= limit then return true end
     if not snapshot.taxi then return false end
     local budget = app.Budget.preview(state, step.flightIntent, snapshot)
-    local _, _, flightSeconds = flightTravel(state, snapshot, step.point, budget, 0)
+    local _, _, flightSeconds = flightTravel(state, snapshot, step.point, budget, 0, limit)
     return flightSeconds and flightSeconds <= limit
 end
 
@@ -333,7 +351,7 @@ function Routes.guidance(state, plan, snapshot, home)
 
     local prefs = state.prefs
     local cash = E.value(snapshot, "cash")
-    local taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected)
+    local taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, plan.handInTravelLimit)
     local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
         hearthTravel(state, snapshot, step.point, position, home, plan.reserveHearth and not plan.itinerary)
     local cap, unknownLimit = app.State.sessionRemaining(state, snapshot.serverTime)
