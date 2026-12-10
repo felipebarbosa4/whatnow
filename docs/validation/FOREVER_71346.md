@@ -1024,6 +1024,15 @@ Conquering Arathi Basin quests are eligible for deliberate mark review.
 The quest pane and native events still govern acceptance and rewards.
 [Issue #289](https://github.com/felipebarbosa4/whatnow/issues/289) · [Season journey objectives and rewards](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
 
+In alpha.148, PvP Auto can point to Wizzik for the reviewed successor after
+the preceding stage is confirmed by a reward receipt or character history.
+Details names the stage, gives its objective and lists published rewards.
+The cue switches to acceptance guidance when the current quest pane confirms
+the offer and its Accept control is ready. The visit requires a verified
+approach and quest log space. Timed guidance uses the nearby or measured
+travel rules. A readable empty offer stops repeat checks during that visit.
+Current invites, matches and explicit pins take priority.
+
 PvP Details directs the player to a capital-city Battlemaster when the game
 has supplied no eligible queue or quest. The native Rank pane shows Rank
 Points and available rewards. [Blizzard's PvP overview](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Battlemaster queue path](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
@@ -1685,7 +1694,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.147`, game interface 16001, data pack `forever-71346.84`.
+Package `0.1.0-alpha.148`, game interface 16001, data pack `forever-71346.84`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

@@ -741,7 +741,7 @@ local function ordinaryPickups(candidates, snapshot, state)
             label = label, destination = offer.giver or "Quest offer",
             priority = hasSpace and (journey and 4 or ordinaryPickupPriority) or 0,
             phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
-            reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace,
+            reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace, journeyStage = journeyStages[id],
         }
     end
     if not hasSpace or snapshot.questDialogue then return end
@@ -766,7 +766,7 @@ local function ordinaryPickups(candidates, snapshot, state)
             label = journey and "Check PvP giver" or "Check quest giver", travelLabel = journey and "Check PvP giver" or nil,
             destination = best.name, point = best.point, localRange = Quests.pickupRange,
             priority = journey and 4 or ordinaryPickupPriority, phase = "verify", fallback = true, ordinaryPickup = true,
-            reason = reason, evidence = "Current matching quest start marker",
+            reason = reason, evidence = "Current matching quest start marker", journeyStage = journeyStages[quest],
         }
     end
 end
@@ -785,29 +785,42 @@ local function journeyGiverCheck(candidates, snapshot, state, home)
     for id in pairs(snapshot.ordinaryStarts or {}) do
         if pvpJourney[id] then return end
     end
-    for _, id in ipairs(journeyGiver.quests) do
+    local firstUnfinished, lastCompleted
+    for _, id in ipairs(app.Pack.pvpJourney.quests) do
         local occurrence = state.accepted[id]
-        if visit.unfinished[id] and not (occurrence and occurrence.rewarded) then
-            local step = {
-                key = "pvp-journey-giver:" .. journeyGiver.id, goal = "pvp", content = "pvp", title = "Field of Honor",
-                label = "Check PvP quests", travelLabel = "Find Wizzik", destination = journeyGiver.name,
-                point = visit.point, priority = 2, phase = "verify", fallback = true,
-                reason = "Check the current Field of Honor offers with " .. journeyGiver.name .. " in " .. journeyGiver.site
-                    .. ". " .. journeyBenefit,
-                evidence = "Personal quest history and reviewed Forever quest giver",
-            }
-            if not visit.distance then
-                if app.State.isPaused(state) or (state.pinned and state.pinned ~= step.key) then return end
-                step.flightIntent = journeyFlightIntent(snapshot, id)
-                if not step.flightIntent or (state.progress[step.flightIntent] or {}).client then return end
-                step.giverFlightNode = journeyGiver.flightNodes[E.value(snapshot, "faction")]
-                if snapshot.taxiOpen then app.Forever.captureFlightApproach(snapshot, step.point) end
-                if not app.Routes.canReachGiver(state, snapshot, step, home) then return end
-            end
-            candidates[#candidates + 1] = step
-            return
+        local receipt = occurrence and occurrence.rewarded and state.progress[occurrence.key]
+        if visit.completed[id] or (journeyGiverQuests[id] and receipt and receipt.client) then
+            lastCompleted = id
+        elseif visit.unfinished[id] and not (occurrence and occurrence.rewarded) then
+            firstUnfinished = firstUnfinished or id
         end
     end
+    local stage = nextJourney[lastCompleted]
+    local occurrence = stage and state.accepted[stage.quest]
+    if stage and (not visit.unfinished[stage.quest] or (occurrence and occurrence.rewarded)) then stage = nil end
+    local id = stage and stage.quest or firstUnfinished
+    if not id then return end
+
+    local step = {
+        key = "pvp-journey-giver:" .. journeyGiver.id, goal = "pvp", content = "pvp",
+        title = stage and stage.title or "Field of Honor", quest = stage and stage.quest,
+        label = stage and "Check next quest" or "Check PvP quests", travelLabel = "Find Wizzik", destination = journeyGiver.name,
+        point = visit.point, priority = stage and 3 or 2, phase = "verify", fallback = true,
+        journeyCheck = stage ~= nil, journeyStage = stage,
+        reason = stage and "Your Field of Honor history points to this stage. In Gadgetzan, check whether Wizzik offers it."
+            or ("Check the current Field of Honor offers with " .. journeyGiver.name .. " in " .. journeyGiver.site
+                .. ". " .. journeyBenefit),
+        evidence = "Personal quest history and reviewed Forever quest giver",
+    }
+    if not visit.distance then
+        if app.State.isPaused(state) or (state.pinned and state.pinned ~= step.key) then return end
+        step.flightIntent = journeyFlightIntent(snapshot, id)
+        if not step.flightIntent or (state.progress[step.flightIntent] or {}).client then return end
+        step.giverFlightNode = journeyGiver.flightNodes[E.value(snapshot, "faction")]
+        if snapshot.taxiOpen then app.Forever.captureFlightApproach(snapshot, step.point) end
+        if not app.Routes.canReachGiver(state, snapshot, step, home) then return end
+    end
+    candidates[#candidates + 1] = step
 end
 
 local function mailOffers(candidates, snapshot)
