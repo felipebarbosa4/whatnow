@@ -7909,7 +7909,7 @@ do
         "Enum", "ItemLocation", "MerchantFrame", "UnitGUID", "UnitFactionGroup", "GetPlayerFacing", "GetNumGroupMembers",
         "GetMaxBattlefieldID", "GetNumBattlegroundTypes", "GetBattlefieldStatus", "GetInventorySlotInfo", "GetInventoryItemLink",
         "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
-        "CanAffordMerchantItem", "BuyMerchantItem",
+        "CanAffordMerchantItem", "BuyMerchantItem", "GetCurrentArenaSeason", "GetServerTime", "IsInInstance", "GetRealZoneText",
     }
     local old, saved, savedQuests, savedCash, savedClass = {}, WhatNowCharacter, quests, cash, class
     for _, name in ipairs(globals) do old[name] = _G[name] end
@@ -7922,6 +7922,9 @@ do
     local honor, cap, earnedMax, visible, usable, equipable, protected = 25000, 25000, false, false, true, true, false
     local duplicates, wornSet, rareQuality, freeSlots, queue, highReads, writes = false, nil, 3, 1, "none", 0, 0
     local wornStamina = 8
+    local season, mode, inside, requiredMarks, showBootOffer = 1, 123, false, 10, true
+    local gulch = { battlegroundID = 2, name = "Warsong Gulch", canEnter = true, isRandom = false, isTrainingGround = false }
+    local options = { gulch }
     local function link(id, variant) return "|Hitem:" .. id .. ":" .. (variant or 0) .. "|h[Test armor]|h" end
     local function itemID(value) local _, id = app.Gear.itemReference(value) return id end
     local function kind(id) return id == boots and "INVTYPE_FEET" or "INVTYPE_WRIST" end
@@ -7930,15 +7933,19 @@ do
         GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
         GetMapWorldSize = function() return 1000, 1000 end,
     }, { __index = old.C_Map })
-    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end, GetActiveGameMode = function() return mode end },
+        { __index = old.C_GameRules })
     C_PvP = {
-        IsBattleground = function() return false end,
-        GetBattlegroundInfo = function()
-            return { battlegroundID = 2, name = "Warsong Gulch", canEnter = true, isRandom = false, isTrainingGround = false }
-        end,
+        IsBattleground = function() return inside end,
+        IsMatchActive = function() return inside end,
+        GetBattlegroundInfo = function(index) return options[index] end,
     }
-    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 1 end
+    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return #options end
     GetBattlefieldStatus = function() return queue, "Warsong Gulch" end
+    GetCurrentArenaSeason = function() return season end
+    GetServerTime = function() return 1800020000 end
+    IsInInstance = function() return inside, inside and "pvp" or "none" end
+    GetRealZoneText = function() return inside and "Warsong Gulch" or "Synthetic capital" end
     GetNumGroupMembers, GetPlayerFacing = function() return 0 end, function() return 0 end
     UnitFactionGroup = function() return faction end
     UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. vendor .. "-4" end end
@@ -7952,7 +7959,7 @@ do
     GetInventoryItemLink = function(_, index) if index == 9 then return worn end end
     C_Item = setmetatable({
         GetItemCount = function(id, includeBank)
-            if id == 20558 then return marks end
+            if id == 20558 or id == 20560 then return marks end
             if id == 274895 then return darkMarks end
             if id == item then return (owned or (includeBank and bankCopy)) and 1 or 0 end
             return 0
@@ -7994,12 +8001,12 @@ do
     GetMerchantItemLink = function(index)
         if index > 80 then highReads = highReads + 1 end
         if index == primaryIndex or (index == 120 and duplicates) then return link(item) end
-        if index == 119 then return link(boots) end
+        if index == 119 and showBootOffer then return link(boots) end
     end
     GetMerchantItemCostInfo = function(index) return index == primaryIndex and terms or 2 end
     GetMerchantItemCostItem = function(index, term)
         local isBoots = index == 119
-        if term == 1 then return 134501, 10, link(isBoots and 274895 or mark) end
+        if term == 1 then return 134501, isBoots and 10 or requiredMarks, link(isBoots and 274895 or mark) end
         return 134501, isBoots and 7500 or 4500, "|Hcurrency:1792|h[Honor]|h"
     end
     C_MerchantFrame = { GetItemInfo = function(index)
@@ -8131,10 +8138,121 @@ do
     worn, owned = owned, nil
     event("PLAYER_EQUIPMENT_CHANGED", 9)
     assert(hud() ~= "Review carried armor" and writes == 0)
+    print("PASS current Honor armor offers, nine classes, both capitals and exact carried acquisition")
+
+    local valley = { battlegroundID = 1, name = "Alterac Valley", canEnter = true,
+        isRandom = false, isTrainingGround = false, isHoliday = false }
+    local islands = { battlegroundID = 1157, name = "Darkspear Islands", canEnter = true,
+        isRandom = false, isTrainingGround = false, isHoliday = true }
+    options = { valley, gulch, islands }
+    map, faction, vendor, x, y = 1453, "Alliance", 12777, 0.759, 0.670
+    honor, marks, worn, owned, visible, showBootOffer = 5000, 4, nil, nil, true, false
+    CanAffordMerchantItem = function() return honor >= 4500 and marks >= requiredMarks end
+    WhatNowCharacter = nil
+    event = boot()
+    SlashCmdList.WHATNOW("content pvp")
+    event("MERCHANT_SHOW")
+    assert(hud() == "Compare PvP armor" and not WhatNowCharacter.pvpArmorItem)
+    visible = false
+    event("MERCHANT_CLOSED")
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "Elfarran"
+        and namedFrame("WhatNowObjectiveIcon").target and namedFrame("WhatNowObjectiveIcon").target.item == item,
+        "The remembered armor should guide the matching mark queue after closing the merchant")
+    local pursuit = WhatNowCharacter.pvpArmorTarget
+    assert(pursuit.mark == 20558 and pursuit.quantity == 10 and pursuit.season == 1 and pursuit.mode == 123)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.pvpArmorTarget == pursuit, "Rollback preserves the prior scope and planning terms")
+    end
+    event = boot()
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "Elfarran" and not detailsShown())
+    SlashCmdList.WHATNOW("keep 20558 2")
+    marks = 7
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("details")
+    local targetNote
+    for _, widget in ipairs(frames) do
+        if type(widget.text) == "string" and widget.text:find("You are 5 short on Warsong Gulch marks", 1, true)
+            and widget.text:find("Last checked at Captain Dirgehammer", 1, true) then targetNote = true end
+    end
+    assert(targetNote and detailsShown())
+    SlashCmdList.WHATNOW("details")
+    gulch.canEnter, map = secret, 1446
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check PvP options", "An unrelated available queue cannot stand in for unreadable mark eligibility")
+    map, x, y = 1453, 0.806, 0.394
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check PvP queue" and select(2, hud()) == "Elfarran", "A reviewed local check remains available")
+    gulch.canEnter = true
+    SlashCmdList.WHATNOW("session 30")
+    event("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Check match time", "The mark goal supplies no duration estimate on its own")
+    local observations = {}
+    for _, seconds in ipairs({600, 900, 1200}) do
+        observations[#observations + 1] = { map = 1460, mode = mode, faction = faction, build = 71346,
+            seconds = seconds, observedAt = GetServerTime() - 30 }
+    end
+    WhatNowCharacter.battlegroundSamples = observations
+    event("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Review battleground" and select(2, hud()) == "Warsong Gulch")
+    queue = "confirm"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and WhatNowCharacter.pvpArmorTarget == pursuit)
+    queue, inside, map = "active", true, 1460
+    event("PLAYER_JOINED_PVP_MATCH")
+    assert(hud() == "Battleground active" and not WhatNowCharacter.pvpArmorItem)
+    queue, inside, map, marks, honor, x, y = "none", false, 1453, 12, 4000, 0.65, 0.60
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "James Battlewing",
+        "A current Honor bonus can help after the marks are covered")
+    honor = 5100
+    event("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(hud() == "Find armor vendor" and select(2, hud()) == "Captain Dirgehammer"
+        and not WhatNowCharacter.pvpArmorItem, "Sufficient resources lead only to a current offer recheck")
+    x, y, visible, requiredMarks = 0.759, 0.670, true, 13
+    event("MERCHANT_SHOW")
+    assert(hud() == "Compare PvP armor" and WhatNowCharacter.pvpArmorTarget.quantity == 13
+        and not WhatNowCharacter.pvpArmorItem, "The current quote replaces the old mark target")
+    visible = false
+    event("MERCHANT_CLOSED")
+    assert(select(2, hud()) == "Elfarran")
+    season = 2
+    event("UPDATE_FACTION")
+    assert(not WhatNowCharacter.pvpArmorTarget, "The previous season's offer cannot keep directing current queues")
+
+    map, faction, vendor, x, y, mark, requiredMarks = 1454, "Horde", 12792, 0.372, 0.647, 20560, 15
+    visible, marks = true, 4
+    event("MERCHANT_SHOW")
+    assert(WhatNowCharacter.pvpArmorTarget.faction == "Horde" and WhatNowCharacter.pvpArmorTarget.mark == 20560)
+    visible = false
+    event("MERCHANT_CLOSED")
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "Kartra Bloodsnarl")
+    visible, terms = true, 3
+    event("MERCHANT_SHOW")
+    assert(not WhatNowCharacter.pvpArmorTarget and hud() ~= "Compare PvP armor",
+        "A readable vendor recheck that cannot confirm the prior offer retires its planning terms")
+    terms = 2
+    event("MERCHANT_UPDATE")
+    local hordePlan = assert(WhatNowCharacter.pvpArmorTarget)
+    visible, mode = false, nil
+    event("MERCHANT_CLOSED")
+    local shown = namedFrame("WhatNowObjectiveIcon").target
+    assert(WhatNowCharacter.pvpArmorTarget == hordePlan and (not shown or shown.item ~= item),
+        "An unreadable ruleset withholds the pursuit without inventing a scope change")
+    mode = 124
+    event("UPDATE_FACTION")
+    assert(not WhatNowCharacter.pvpArmorTarget, "A confirmed different ruleset retires the previous plan")
+    visible, marks = true, 15
+    event("MERCHANT_SHOW")
+    assert(WhatNowCharacter.pvpArmorTarget and WhatNowCharacter.pvpArmorItem)
+    owned = link(item)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review carried armor" and not WhatNowCharacter.pvpArmorTarget)
+    assert(writes == 0)
 
     WhatNowCharacter, quests, cash, class = saved, savedQuests, savedCash, savedClass
     for _, name in ipairs(globals) do _G[name] = old[name] end
-    print("PASS current Honor armor offers, nine classes, both capitals and exact carried acquisition")
+    print("PASS remembered PvP armor, exact mark routes, timed queues, season and live return quotes")
 end
 
 do

@@ -165,6 +165,8 @@ def compile_pack(interface):
             or type(armor["minimumLevel"]) is not int or not 0 < armor["minimumLevel"] <= pack["levelCap"]
             or set(armor_vendors) != set(factions) or len(armor_marks) != 4
             or not valid_item_ids([mark["item"] for mark in armor_marks])
+            or not valid_item_ids([mark["battleground"] for mark in armor_marks])
+            or not set(mark["battleground"] for mark in armor_marks).issubset(battleground_ids)
             or not valid_item_ids([vendor["id"] for vendor in armor_vendors.values()])):
         raise ValueError("PvP armor guidance needs both quartermasters, sourced equipment criteria and distinct marks.")
     for faction, vendor in armor_vendors.items():

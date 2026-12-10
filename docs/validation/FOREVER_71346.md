@@ -1119,6 +1119,28 @@ remain open.
 [Current native merchant fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua) ·
 [Issue #251](https://github.com/felipebarbosa4/whatnow/issues/251)
 
+### Follow the missing Honor or battleground marks
+
+PvP Auto can continue from the exact armor offer it reviewed. The item must
+remain a useful, usable choice for the current gear. The prior terms are
+scoped to the character's build, faction, game mode and native PvP season.
+Current carried amounts and protected reserves determine the remaining
+Honor and marks. Details names the item and where the terms were last checked.
+[Native season read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.lua#L97)
+
+Missing marks lead to the matching eligible battleground or a reviewed
+local Battlemaster check. Once the marks are covered, missing Honor can
+favor a current bonus queue or a contributing Field of Honor action.
+Existing invitations, matches, accepted quests and play-window rules remain
+in effect. When current resources cover the earlier quote, the cue can
+guide a return to the quartermaster. A short play window keeps this check
+nearby. The current merchant supplies the actual terms before the player
+can buy. Possession, an incompatible season and a new merchant review can
+end or replace the remembered pursuit.
+[Blizzard's Honor sources](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) ·
+[Forever battleground rewards](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards#battlegrounds-in-forever) ·
+[Issue #253](https://github.com/felipebarbosa4/whatnow/issues/253)
+
 ## Observed solo battleground duration
 
 The native queue slot supplies elapsed time while it is queued. WhatNow
@@ -1351,6 +1373,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The Rank 3 cloak path distinguishes both faction items, current worn losses, saved sets, Arathi Basin queue and required marks, changed live terms, reservations and acquired retirement. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05, WN-T01–T03 and WN-S03 | The Rank 4 necklace path covers both faction items, the six Darkspear Islands approaches, equipped gear, a timing gate, mark reserves, exact merchant terms, possession and rollback. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The current Honor armor review exercises the holding cap, both local vendors, all nine class tokens, large and changed offer lists, a prior set or protected item, mixed costs, current queue continuity and exact variant acquisition. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-G01–G05, WN-S01–S03 and WN-T01–T05 | An exact prior armor quote can lead to its mark queue, scoped timed review or contributing Honor queue. Kept marks, unknown eligibility, the current season, current equipment and the fresh vendor quote control advancement. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |

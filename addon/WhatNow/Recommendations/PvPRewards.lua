@@ -280,7 +280,7 @@ function PvPRewards.candidates(state, snapshot, target, candidates)
     end
     for _, step in ipairs(candidates) do
         local match = byMap[step.battlegroundMap] or byQueue[step.battleground]
-        if contributes(step, target, match) then
+        if not step.pvpMilestone and contributes(step, target, match) then
             if not step.item then step.item, step.itemName = profile.item, profile.name end
             step.pvpMilestone = target.note
             if match and match.rankPoints and target.rankOpen then
@@ -294,7 +294,7 @@ function PvPRewards.candidates(state, snapshot, target, candidates)
             if step.holidayHonor and target.needsHonor then
                 step.reason = step.reason .. " The game shows bonus Honor for " .. step.title .. "."
             end
-        elseif match and target.capped then
+        elseif not step.pvpMilestone and match and target.capped then
             step.pvpMilestone = target.note
         end
     end
