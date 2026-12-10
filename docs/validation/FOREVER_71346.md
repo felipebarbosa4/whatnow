@@ -971,6 +971,15 @@ The other stages use current quest observations and a native destination when
 available. [Issue #266](https://github.com/felipebarbosa4/whatnow/issues/266)
 [Battleground identities](https://wago.tools/db2/BattleMasterList/csv?build=1.60.1.71346) · [Native objective read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L477) · [Native match state](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L978)
 
+Pack `forever-71346.76` shows Field of Honor progress in a Details card. It uses
+the client objective's fulfilled and required counts and its finished flag.
+The four mapped battlegrounds reference their own achievement icons and
+loading screen art. The duel stage uses the client duel achievement icon.
+These texture references are visual only. Replay covers zero, partial,
+finished and unreadable counts, icon hover and stage changes. Native texture
+rendering and the live meter refresh are pending signed-in QA.
+[Issue #274](https://github.com/felipebarbosa4/whatnow/issues/274) · [Objective fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1580) · [Achievement icons](https://wago.tools/db2/Achievement/csv?build=1.60.1.71346) · [Loading screen artwork](https://wago.tools/db2/LoadingScreens/csv?build=1.60.1.71346)
+
 A ready nearby hand-in can take priority. The client supplies the actual
 quest frequency and readiness. The numbered stages carry separate quest
 identities and the quest turn-in confirms completion. The signed-in

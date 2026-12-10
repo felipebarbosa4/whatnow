@@ -17,7 +17,7 @@ local function frame(kind, name, parent)
 end
 for _, method in ipairs({
     "SetSize", "SetPoint", "SetClampedToScreen", "SetMovable", "RegisterForClicks", "RegisterForDrag",
-    "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture", "SetThickness", "SetStartPoint", "SetEndPoint",
+    "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetThickness", "SetStartPoint", "SetEndPoint",
     "SetJustifyH", "SetJustifyV", "SetWordWrap", "SetMaxLines", "SetTextColor", "SetFrameStrata", "EnableMouse", "SetScale",
     "SetMultiLine", "SetMaxLetters", "SetAutoFocus", "SetFontObject", "SetCursorPosition",
 }) do
@@ -69,6 +69,7 @@ function widget:SetTexture(texture)
     self.texture = texture
     return true
 end
+function widget:SetColorTexture(...) self.color = {...} end
 function widget:SetTexCoord() end
 function widget:SetFocus() self.focused = true end
 function widget:ClearFocus() self.focused = false end
@@ -14436,7 +14437,9 @@ do
     local serverNow, stages, conflicting = 1800000000, {}, false
     local eligible, inside, queue, matchActive = true, false, "none", true
     local indoorPositionReads = 0
-    local marker, complete, gameReward, objective = false, false, false, "Warsong Gulch matches 1/3"
+    local warsongObjective = "Complete 3 Warsong Gulch Battlegrounds"
+    local marker, complete, gameReward, objective = false, false, false, "0/3 " .. warsongObjective
+    local fulfilled, required = 0, 3
     local writes = 0
     local row = { name = "Warsong Gulch", battlegroundID = 2, isRandom = false, isTrainingGround = false }
     local other = { name = "Arathi Basin", battlegroundID = 3, isRandom = false, isTrainingGround = false, canEnter = true }
@@ -14471,8 +14474,12 @@ do
         GetQuestTagInfo = function() return nil end,
         IsComplete = function() return complete end,
         GetQuestObjectives = function(id)
-            if (id == journey.id or id == duels.id) and objective then return {{ text = objective, finished = complete }} end
-            if id == basinQuest.id then return {{ text = "Arathi Basin matches 2/3", finished = false }} end
+            if (id == journey.id or id == duels.id) and objective then
+                return {{ text = objective, finished = complete, numFulfilled = fulfilled, numRequired = required }}
+            end
+            if id == basinQuest.id then
+                return {{ text = "Complete Arathi Basin matches: 2/3", finished = false, numFulfilled = 2, numRequired = 3 }}
+            end
         end,
         IsAccountQuest = function() return false end,
         IsQuestDisabledForSession = function() return false end,
@@ -14552,14 +14559,59 @@ do
     assert(not WhatNowCharacter.accepted[journey.id].calendar, "The week in a quest title does not establish a reset")
     local label, destination = hud()
     assert(label == "Review battleground" and destination == row.name and WhatNowCharacter.pinned == key)
+    local badge = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(badge.art.texture == 236396, "The accepted Warsong Gulch objective should use its battleground icon")
+    local card = assert(namedFrame("WhatNowPvPObjective"))
+    assert(not card:IsShown() and not detailsShown())
+    do
+        local previousTooltip, tooltip = GameTooltip, frame("Tooltip")
+        function tooltip:SetOwner(owner) self.owner = owner end
+        function tooltip:GetOwner() return self.owner end
+        function tooltip:ClearLines() self.text, self.line = nil, nil end
+        function tooltip:AddLine(text) self.line = text end
+        GameTooltip = tooltip
+        badge.scripts.OnEnter(badge)
+        assert(tooltip:IsShown() and tooltip.text == row.name and tooltip.line == warsongObjective .. "\n0/3"
+            and not card:IsShown(), "Hover shows the observed objective and count without opening Details")
+        objective, fulfilled = "1/3 " .. warsongObjective, 1
+        event("QUEST_LOG_UPDATE")
+        assert(tooltip.line == warsongObjective .. "\n1/3")
+        badge.scripts.OnLeave(badge)
+        assert(not tooltip:IsShown())
+        GameTooltip = previousTooltip
+        objective, fulfilled = "0/3 " .. warsongObjective, 0
+        event("QUEST_LOG_UPDATE")
+    end
     SlashCmdList.WHATNOW("details")
     local function detailsContain(phrase)
         for _, control in ipairs(frames) do
             if control.text and control.text:find(phrase, 1, true) then return true end
         end
     end
-    assert(detailsContain(objective) and detailsContain("Honor and Rank Points"))
+    assert(card:IsShown() and card.art.texture == 131883 and card.title:GetText() == row.name
+        and card.badge.art.texture == 236396 and card.objective:GetText() == warsongObjective
+        and card.progress:GetText() == "0/3" and detailsContain("Honor and Rank Points"))
+    assert(card.segments[1]:IsShown() and card.segments[3]:IsShown() and not card.segments[4]:IsShown()
+        and card.segments[1].color[1] == card.segments[3].color[1] and not card.fill:IsShown())
+    objective, fulfilled = warsongObjective .. ": 1/3", 1
+    event("QUEST_LOG_UPDATE")
+    assert(card.progress:GetText() == "1/3" and card.objective:GetText() == warsongObjective
+        and card.segments[1].color[1] > card.segments[2].color[1] and not WhatNowCharacter.progress[key])
+    fulfilled = secret
+    event("QUEST_LOG_UPDATE")
+    assert(card.progress:GetText() == "Progress unavailable" and not card.segments[1]:IsShown())
+    fulfilled = 2
+    event("QUEST_LOG_UPDATE")
+    assert(card.progress:GetText() == "Progress unavailable" and not card.fill:IsShown(),
+        "Conflicting objective text and native counters must not produce a progress meter")
+    fulfilled = 1
+    SlashCmdList.WHATNOW("settings")
+    event("QUEST_LOG_UPDATE")
+    assert(not card:IsShown(), "Settings should hide the objective card")
     SlashCmdList.WHATNOW("details")
+    assert(card:IsShown() and card.progress:GetText() == "1/3")
+    SlashCmdList.WHATNOW("details")
+    assert(not card:IsShown())
 
     local plan, makePlan = nil, app.Planner.plan
     app.Planner.plan = function(...) plan = makePlan(...) return plan end
@@ -14577,7 +14629,7 @@ do
         and (not plan.next or plan.next.battleground ~= 2) and WhatNowCharacter.pinned == key,
         "Use measured time on the exact accepted Field of Honor step when the matching open local queue fits")
     SlashCmdList.WHATNOW("details")
-    assert(detailsContain(objective) and detailsContain("This estimate covers one match"))
+    assert(card:IsShown() and card.objective:GetText() == warsongObjective and detailsContain("This estimate covers one match"))
     SlashCmdList.WHATNOW("details")
     event("BATTLEFIELDS_SHOW", false, 3)
     assert(not plan.current or plan.current.quest ~= journey.id)
@@ -14588,13 +14640,17 @@ do
     assert(not plan.current or not (plan.current.quest == journey.id and plan.current.matchBudget))
     conflicting = false
     SlashCmdList.WHATNOW("session 15")
-    assert(hud() == "Check match time" and plan.status.reason:find("Your remaining window is too short", 1, true)
-        and plan.status.reason:find(objective, 1, true))
+    assert(hud() == "Check match time" and plan.status.reason:find("Your remaining window is too short", 1, true))
+    SlashCmdList.WHATNOW("details")
+    assert(card:IsShown() and card.objective:GetText() == warsongObjective and card.progress:GetText() == "1/3")
     runs[4], runs[5], runs[6] = run(480, 1461), run(540, 1461), run(600, 1461)
     quests = {journey, basinQuest}
     event("BATTLEFIELDS_SHOW", false, 3)
     assert(plan.current and plan.current.quest == basinQuest.id and plan.current.matchBudget == 720
         and WhatNowCharacter.pinned == key, "A different measured weekly can fit even while the pinned quest stays pending")
+    assert(card.title:GetText() == other.name and card.progress:GetText() == "2/3"
+        and card.art.texture == 131820 and badge.art.texture == 236712)
+    SlashCmdList.WHATNOW("details")
     quests, runs[4], runs[5], runs[6] = {journey}, nil, nil, nil
     event("BATTLEFIELDS_SHOW", false, 2)
     SlashCmdList.WHATNOW("session 30")
@@ -14631,11 +14687,13 @@ do
     assert(hud() == "Review match invite")
     queue, eligible = "none", false
     SlashCmdList.WHATNOW("session auto")
-    assert(hud() == "Check PvP objective", "An ineligible matching queue cannot replace the current quest")
+    label, destination = hud()
+    assert(label == "Check PvP queue" and destination == row.name and not namedFrame("WhatNowDirectionArrow"):IsShown()
+        and badge.art.texture == 236396, "Name the battleground in Tanaris without an eligible queue or a verified route")
     eligible, objective = true, nil
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check PvP objective", "An unreadable objective cannot authorize a queue")
-    complete, journey.ready = true, false
+    complete, journey.ready, objective, fulfilled = true, false, "3/3 " .. warsongObjective, 3
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[key])
     journey.ready, x = true, 0.50
@@ -14644,10 +14702,14 @@ do
     x = 0.4
     SlashCmdList.WHATNOW("session 30")
     assert(hud() == "Turn in quest")
+    SlashCmdList.WHATNOW("details")
+    assert(card:IsShown() and card.progress:GetText() == "3/3"
+        and card.segments[1].color[1] == card.segments[3].color[1])
     assert(not WhatNowCharacter.progress[key])
     quests, gameReward = {}, true
     event("QUEST_TURNED_IN", journey.id)
     assert(WhatNowCharacter.progress[key].client and not WhatNowCharacter.progress["quest:96914:1"])
+    assert(not card:IsShown(), "The quest receipt should retire this objective card")
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.prefs.content == "pvp")
@@ -14656,6 +14718,7 @@ do
     open = "gossip"
     event("GOSSIP_SHOW")
     assert(hud() == "Review PvP quest" and WhatNowCharacter.progress[key].client and writes == 0 and not detailsShown())
+    print("PASS Field of Honor battleground art, hover, native progress, unknowns, stage changes and separate receipt")
     print("PASS current Field of Honor offers, objectives, match scope, time window and quest receipt")
 
     WhatNowCharacter, quests, open, x, y = nil, {}, "none", 0.40, 0.272
@@ -14717,11 +14780,18 @@ do
     open = "detail"
     event("QUEST_DETAIL")
     assert(hud() == "Accept PvP quest" and writes == 0)
-    quests, open, objective = {duels}, "none", "Win 10 duels (1/10)"
+    quests, open, objective, fulfilled, required = {duels}, "none", "Win 10 duels (1/10)", 1, 10
     event("QUEST_ACCEPTED", duels.id)
     assert(hud() == "Check PvP time", "The known objective does not establish duel duration")
     SlashCmdList.WHATNOW("session auto")
     assert(hud() == "Win duels" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("details")
+    card = assert(namedFrame("WhatNowPvPObjective"))
+    assert(card.title:GetText() == "Duels" and card.objective:GetText() == "Win 10 duels"
+        and card.badge.art.texture == 136243 and not card.art:IsShown() and card.progress:GetText() == "1/10")
+    assert(card.fill:IsShown() and card.segments[1]:IsShown() and not card.segments[2]:IsShown()
+        and math.abs(card.fill.width / card.segments[1].width - 0.1) < 0.0001)
+    SlashCmdList.WHATNOW("details")
     local duelKey = WhatNowCharacter.accepted[duels.id].key
     complete, duels.ready, x = true, true, 0.40
     event("QUEST_LOG_UPDATE")

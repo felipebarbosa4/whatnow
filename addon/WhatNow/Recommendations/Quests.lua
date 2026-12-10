@@ -303,7 +303,7 @@ local function journeyObjective(quest, stage, snapshot)
         if match and match.status == "queued" then
             return "PvP queue active", "A PvP queue is active. Check its current battleground and status in the game."
         end
-        return "Check PvP objective", "Review the objective and check available queues with a Battlemaster."
+        return "Check PvP queue", "Speak with a Battlemaster to check this battleground's queue."
     end
     if quest.location and quest.location.point then
         return "Follow PvP objective", "The quest log supplies a current objective and location.", quest.location
@@ -442,9 +442,18 @@ local function candidate(quest, occurrence, snapshot, state)
         label = journey and "Check turn-in" or "Check quest log"
         detail = detail .. " A usable destination is unavailable."
     end
+    local pvpObjective
     if journey and not conflict then
         detail = detail .. " " .. journeyBenefit
-        if quest.pvpObjective then detail = detail .. "\nCurrent objective  " .. quest.pvpObjective end
+        local objective = quest.pvpObjective
+        pvpObjective = {
+            title = journey.battlemasters and journey.battlemasters.name or (journey.duels and "Duels" or "Quest objective"),
+            icon = journey.icon or (journey.duels and app.Pack.pvpJourney.duelIcon) or nil,
+            art = journey.art,
+            text = objective and objective.text,
+            count = objective and objective.count,
+            total = objective and objective.total,
+        }
     end
     if authored.tip and not conflict then detail = detail .. " " .. authored.tip end
     if group and snapshot.groupRole and (phase == "prepare" or phase == "objectives") then
@@ -471,7 +480,8 @@ local function candidate(quest, occurrence, snapshot, state)
     local step = {
         key = occurrence.key, quest = quest.id, goal = journey and "pvp" or (weeklyQuest and "dungeons" or "quests"),
         title = quest.title,
-        destination = location and location.name, point = location and location.point,
+        destination = location and location.name or (label == "Check PvP queue" and pvpObjective and pvpObjective.title) or nil,
+        point = location and location.point,
         road = location and location.road, travelLabel = location and location.travelLabel, collectionItem = collectionItem,
         item = location and location.item, itemName = location and location.itemName,
         attunement = location and location.attunement,
@@ -479,7 +489,7 @@ local function candidate(quest, occurrence, snapshot, state)
         evidence = evidence, phase = phase, manual = not conflict and not fallback, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
-        pvpJourney = journey ~= nil, inBattleground = followingMatch and not conflict,
+        pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
         battleground = queueReview and journey.id or nil,
         battlegroundMap = followingMatch and not conflict and journey.map or nil,
         entranceTarget = location and location.entranceTarget,

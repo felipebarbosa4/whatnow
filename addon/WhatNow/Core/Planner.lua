@@ -329,6 +329,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             if deferred.legacyPvPReason then reason = reason .. "\n\n" .. deferred.legacyPvPReason end
             plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath
+            plan.status.pvpObjective = deferred.pvpObjective
             plan.priorityNote = matchTimeNote(deferred)
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")

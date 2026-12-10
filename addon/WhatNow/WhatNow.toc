@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: WhatNow
 ## Notes: A small endgame guide for your next useful step in WoW: Forever.
-## Version: 0.1.0-alpha.138
+## Version: 0.1.0-alpha.139
 ## SavedVariablesPerCharacter: WhatNowCharacter
 ## X-WhatNow-Asset: Media/Waypoint.tga
 ## X-WhatNow-Asset: Media/Destination.tga
@@ -35,6 +35,7 @@ Recommendations/PvPRewards.lua
 Recommendations/PvPArmor.lua
 Recommendations/PvPWeapons.lua
 UI/GoalIcon.lua
+UI/PvPObjective.lua
 UI/QuestRewards.lua
 UI/Attunements.lua
 UI/Settings.lua

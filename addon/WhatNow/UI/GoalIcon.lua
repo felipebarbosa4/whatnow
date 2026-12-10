@@ -78,8 +78,10 @@ function GoalIcon.render(button, target)
         return
     end
     button.target = target
-    local icon = target.item and (target.itemTexture
-        or F.read(C_Item and C_Item.GetItemIconByID, itemLink(target) or target.item))
+    local icon = target.texture
+    if target.item then
+        icon = target.itemTexture or F.read(C_Item and C_Item.GetItemIconByID, itemLink(target) or target.item)
+    end
     if E.integer(icon) and icon > 0 then
         button.art:SetTexture(icon)
         button.art:SetTexCoord(0.06, 0.94, 0.06, 0.94)

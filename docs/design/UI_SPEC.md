@@ -75,6 +75,8 @@ Hovering over the objective icon opens a small native-style tooltip for that obj
 
 Known step materials and quest starters have their own hover icons inside the chain view. Show carried counts when readable and a question mark for a checked count the client could not provide. The HUD shows a confirmed missing requirement during item collection, the gift when the current step is to open it, and the entrance key during a covered weekly access check.
 
+For a current Field of Honor objective, use the known battleground or duel icon on the cue when it has no item target. Details shows the objective in a card with a readable count and a meter from the current quest's native progress. Each unit gets a segment for counts up to six. Larger counts use one proportional meter. Keep the meter hidden when the counts are unavailable or inconsistent. The objective icon's tooltip shows the current objective and any readable count.
+
 For the current quest with readable equipment comparisons, **Rewards** in details and `/whatnow rewards` open a scrollable list of fixed rewards and choose-one options. Each row shows the exact native item tooltip and observed changes for the relevant equipped slots. A qualifying fixed reward or sole qualifying choice can supply the cue's item. Several qualifying choices with no qualifying fixed item keep the cue on the quest or its current objective. Reward selection stays in the game's quest window.
 
 Expanded information can include the next step, reasons, requirements, cost/time estimates, source scope, recurrence and alternatives. Keep the existing proposed Today, Goals, Gear, Professions, Gold, Quests, Travel, Sources and Settings views behind this deliberate navigation. None is opened automatically by ordinary travel or login.
