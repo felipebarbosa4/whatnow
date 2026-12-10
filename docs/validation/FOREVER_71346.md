@@ -1552,9 +1552,37 @@ why and next in larger text. **More** shows the supporting evidence and reward
 context on request. Native layout and text density remain a separate signed-in
 check. [Details](https://github.com/felipebarbosa4/whatnow/issues/282)
 
+## Dungeon Set 1 acquisition
+
+Pack `forever-71346.79` links all 72 original pieces to the nine exact build
+71346 base-set records and native armor slots. The reviewed acquisition rows
+retain each named boss or the documented dungeon-enemy alternatives for that
+piece. PvE Auto keeps an ordinary group quest's unconfirmed preparation out
+of the routine unless it serves a qualified goal or an active commitment.
+Explicit quest focus still offers the correct group route.
+The four dungeon wings and Scholomance share their acquisition routes
+between Alliance and Horde. Routes include the carried or equipped Seal of
+Ascension, Skeleton Key or confirmed group access where required. The
+Stratholme main gate supports a public approach. Choosing the Service Gate
+and opening interior doors requires the applicable group access.
+[Issue](https://github.com/felipebarbosa4/whatnow/issues/281) · [Build ItemSet](https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346) · [Build Item](https://wago.tools/db2/Item/csv?build=1.60.1.71346) · [Forever loot routes](https://www.method.gg/wow-forever/dungeon-tier-sets-and-full-tier-dungeon-set-quest-chain-guide-in-wow-forever)
+
+The checklist follows exact equipped links and native carried or personal
+bank-inclusive counts. Its count represents confirmed pieces. Unreadable
+stock leaves the corresponding goal unqualified. A selected piece needs
+its own positive possession observation after pursuit. An encounter or
+approach can refine guidance while the item is still outstanding.
+
+The packaged replay opens the checklist across nine class profiles and
+both factions, follows an exact Hunter item from the Journal, checks the
+shared Stratholme wing, a defeated target without the item, acquisition,
+time-limited weekly priority, access loss and compatible rollback. The
+current slot and bank reads, geometry of the in-game panel and actual
+entrance, encounter and loot sequence still need signed-in checks.
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.141`, game interface 16001, data pack `forever-71346.78`.
+Package `0.1.0-alpha.142`, game interface 16001, data pack `forever-71346.79`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

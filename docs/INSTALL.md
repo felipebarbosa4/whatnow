@@ -49,6 +49,14 @@ already recorded for this character. The list identifies game confirmation and
 manual marks. **Undo done** removes the manual mark. Earlier records may have
 no date. The Today list follows the game's daily reset when the timer is readable.
 
+Open **Dungeon Set** in the Journal or run `/whatnow sets` for the eight pieces
+of your class's Dungeon Set 1. Hover an item for its loot source and access
+details. With **PvE** or **Both** selected, choose **Follow set**, or select a
+row and choose **Follow piece**. After your group agrees on the dungeon, use
+**Travel → Current group → Ready** or `/whatnow group ready`. Use **Access**
+or `/whatnow group access` after the group confirms a required gate. The list
+updates when the client reports the exact piece in your equipment or inventory.
+
 With your own profession window open, use **Settings → Stock** to select a
 verified learned recipe and the number of additional items to plan.
 

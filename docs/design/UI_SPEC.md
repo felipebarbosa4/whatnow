@@ -84,6 +84,16 @@ dated entries first. Use visible labels for game-confirmed and manually marked
 entries. Show undated completion records without adding a date. Opening the
 Journal leaves the character's planning and navigation selections intact.
 
+**Dungeon Set** opens from the Journal, Goals or `/whatnow sets`. Show the
+character's eight Dungeon Set 1 pieces, confirmed count, exact item icons,
+and the dungeon and loot source for each piece. A tooltip carries access notes
+and item details. Mark pieces as equipped, carried, reported in the personal
+bank, not found in the current reads, or unknown. The player can select a row
+and choose **Follow piece**, or choose **Follow set** for the whole collection.
+PvE Auto can offer the checklist or continue a confirmed current dungeon stop.
+An unmeasured new dungeon run yields during a timed play window. An eligible
+free daily or weekly hand-in nearby can take priority while following a set.
+
 Use a consistent warm palette with dark brown surfaces and one aged-gold accent
 for addon panels, highlights and progress meters. Keep state readable in labels
 and counts as well as color. Use the game's objective and item icons and tooltips.

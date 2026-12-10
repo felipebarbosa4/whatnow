@@ -69,7 +69,7 @@ end
 local function preferences(prefs)
     if not count(prefs.flightBudget) or not count(prefs.cashReserve) or not count(prefs.gearBudget)
         or not count(prefs.trainingBudget) or not count(prefs.materialBudget)
-        or not count(prefs.sessionSeconds) or not count(prefs.compareItem)
+        or not count(prefs.sessionSeconds) or not count(prefs.compareItem) or not count(prefs.setItem)
         or not count(prefs.flightPercent) or (prefs.flightPercent and prefs.flightPercent > 100) then return false end
     if prefs.professionFocus ~= nil and type(prefs.professionFocus) ~= "string" then return false end
     local ref = prefs.compareRef

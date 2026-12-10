@@ -75,8 +75,8 @@ function Forever.performanceUsage(addon)
     return usage
 end
 
-function Forever.itemCount(id)
-    local count = read(C_Item and C_Item.GetItemCount, id, false, false, false, false)
+function Forever.itemCount(id, includeBank)
+    local count = read(C_Item and C_Item.GetItemCount, id, includeBank == true, false, false, false)
     if E.integer(count) then return count end
 end
 
@@ -126,6 +126,11 @@ local function mapPoint(map, x, y)
     end
 end
 Forever.mapPoint = mapPoint
+
+function Forever.publicDungeonApproach(instanceMap)
+    local approach = weeklyApproaches[instanceMap]
+    if approach then return mapPoint(approach.map, approach.x, approach.y), approach.name end
+end
 
 function Forever.instanceEntrance(position, instanceMap)
     local api = C_EncounterJournal
@@ -761,13 +766,12 @@ end
 
 local function weeklyApproach(target, position, context, window)
     if not position then return end
-    local approach = weeklyApproaches[target.map]
-    if approach then
-        local point = mapPoint(approach.map, approach.x, approach.y)
+    local point, approachName = Forever.publicDungeonApproach(target.map)
+    if approachName then
         if not point then return end
-        if position.map ~= approach.map then
+        if position.map ~= point.map then
             -- Offer the destination to the travel planner until a local bearing is possible.
-            return { point = point, name = approach.name }
+            return { point = point, name = approachName }
         end
         local distance = app.Routes.distance(position, point)
         if not distance then return end
@@ -776,7 +780,7 @@ local function weeklyApproach(target, position, context, window)
         end
         local gate = context.weeklyGate
         local reached = gate and gate.item == target.item and gate.window == window
-        return { point = not reached and point or nil, name = approach.name }
+        return { point = not reached and point or nil, name = approachName }
     end
     if #app.Quests.weeklyMaps[target.map] == 1 or target.map == app.Pack.weeklyDungeons.commonPortal.map then
         local point = Forever.instanceEntrance(position, target.map)

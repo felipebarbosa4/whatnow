@@ -73,6 +73,47 @@ def valid_route_point(point, fields):
             and all(type(point[key]) in (int, float) and 0 < point[key] < 1 for key in ("x", "y")))
 
 
+def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
+    slots = {"HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot"}
+    sources, locations, profiles = data["sources"], data["locations"], data["classes"]
+    if (set(profiles) != set(classes) or not {"loot", "listing", "party"} <= set(sources)
+            or not set(sources.values()) <= urls):
+        raise ValueError("Dungeon set acquisition needs sourced coverage for every supported class.")
+
+    targets = {target["dungeon"]: target for quest in weekly["quests"] for target in quest["targets"]}
+    maps = {target["map"] for target in targets.values()}
+    for location in locations.values():
+        target = targets.get(location["name"])
+        if (location["map"] not in maps or not location["name"].strip() or location["partyLimit"] not in (5, 10)
+                or (target and target["map"] != location["map"])
+                or ("listing" in location and (not target or location["listing"] != target["dungeonID"]
+                                               or location.get("sharedWing")))
+                or ("sharedWing" in location and (location["sharedWing"] is not True or not target))):
+            raise ValueError("Dungeon set locations need scoped instance identities and wing evidence.")
+        approach = location.get("approach")
+        if approach and (not valid_route_point(approach, {"name", "map", "x", "y", "source"})
+                         or approach["source"] not in urls):
+            raise ValueError("A dungeon set approach needs a reviewed outdoor point.")
+
+    sets, items = [], []
+    for token, profile in profiles.items():
+        pieces = profile["pieces"]
+        if len(pieces) != len(slots) or {piece["slot"] for piece in pieces} != slots or profile["set"] not in set_ids:
+            raise ValueError(f"{token} needs all eight base dungeon set slots.")
+        sets.append(profile["set"])
+        for piece in pieces:
+            routes = piece["locations"]
+            if (not piece["name"].strip() or not valid_item_ids([piece["icon"]]) or not routes or len(routes) != len(set(routes))
+                    or not set(routes) <= locations.keys()
+                    or (("boss" in piece) != ("creature" in piece))
+                    or ("boss" in piece and (not piece["boss"].strip() or not valid_item_ids([piece["creature"]])))
+                    or ("note" in piece and (not piece["note"].strip() or piece.get("noteSource") not in sources))):
+                raise ValueError(f"Invalid dungeon set route for item {piece['item']}.")
+            items.append(piece["item"])
+    if not valid_item_ids(sets) or not valid_item_ids(items):
+        raise ValueError("Base dungeon sets and their pieces need distinct identities.")
+
+
 def valid_pvp_mark_reward(reward, urls, battleground_ids):
     mark = reward["mark"]
     return (valid_item_ids([reward["requiredRank"], reward["honorTarget"], mark["item"], mark["count"]])
@@ -294,6 +335,7 @@ def compile_pack(interface):
                 or thresholds != sorted(thresholds) or thresholds[0] < 2 or thresholds[-1] > 8):
             raise ValueError("Each dungeon set comparison needs a distinct ID and ordered piece thresholds.")
         set_ids.add(profile["id"])
+    validate_dungeon_set_acquisition(dungeon_sets["acquisition"], pack["classes"], set_ids, pack["weeklyDungeons"], urls)
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]
     if (raid_release["source"] not in urls or type(raid_release["opensAt"]) is not int

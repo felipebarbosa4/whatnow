@@ -17,6 +17,7 @@ local goalHelp = {
     reputation = "Advance a supported faction through available introductions and repeatable exchanges.",
     professions = "Review your skills, learned recipes and ways to get the materials you need.",
     gear = "Compare usable equipment and find a supported way to get an upgrade.",
+    sets = "Follow the missing pieces of your class's Dungeon Set 1. Open Dungeon Set to see your pieces and sources.",
     gold = "Find verified coin rewards and supported ways to gather or sell materials.",
     legacy = "Earn points through eligible quests, profession milestones and PvP challenges. Review available perk ranks in Legacy Points.",
     raids = "Prepare the selected raid using current access requirements and lockout evidence.",
@@ -68,6 +69,7 @@ local function selectedGroup(group, state)
         if choice.value == active then current = choice.label end
     end
     if active == "raids" and group.command == "goal" then current = "Raids" end
+    if active == "sets" and group.command == "goal" then current = "Dungeon Set" end
     return active, current
 end
 
@@ -75,6 +77,7 @@ local function availableForGroup(_, plan, snapshot, option)
     if option == "solo" then return true end
     local step = plan.current
     if not step or (E.value(snapshot, "groupSize") or 0) <= 1 then return false end
+    if step.setDungeon then return app.DungeonSets.canConfirm(snapshot, step, option) end
     if option == "access" and step.groupAccessKey then return true end
     return step.quest and step.groupConfirmation ~= false and (option ~= "access" or step.entranceTarget ~= nil)
 end
@@ -173,6 +176,8 @@ function Settings.create(parent, dispatch, makeButton)
     local contentDescription = line(goals, "", 45, "GameFontHighlightSmall")
     local legacy = makeButton(goals.frame, "Legacy Points", 114, function() dispatch("legacy") end)
     legacy:SetPoint("TOPLEFT", 0, -goals.offset)
+    local dungeonSet = makeButton(goals.frame, "Dungeon Set", 104, function() dispatch("sets") end)
+    dungeonSet:SetPoint("LEFT", legacy, "RIGHT", 8, 0)
     goals.offset = goals.offset + 35
     local dungeonGear = app.Pack.dungeonGear
     local itemChoices = { { "None", "clear" }, { dungeonGear.name, tostring(dungeonGear.item) } }

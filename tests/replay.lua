@@ -1433,12 +1433,17 @@ do
         quests, WhatNowCharacter = {theolen, blocked}, nil
         local event = boot()
         SlashCmdList.WHATNOW("content pve")
+        assert(hud() == "No verified task", "PvE Auto needs a purpose or confirmed group before recommending ordinary group preparation")
+        SlashCmdList.WHATNOW("goal quests")
         local label, place = hud()
         assert(label == "Prepare dungeon" and place == "Scholomance" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
             "Theolen is a group objective for both factions even without a native tag")
         quests = {tagged}
         event("QUEST_LOG_UPDATE")
+        SlashCmdList.WHATNOW("goal dungeons")
         assert(hud() == "Prepare dungeon", "Readable native dungeon tags must prevent solo advice")
+        SlashCmdList.WHATNOW("goal auto")
+        assert(hud() == "No verified task", "A native Dungeon tag alone does not establish a purpose in PvE Auto")
         quests = {blocked}
         event("QUEST_LOG_UPDATE")
         assert(hud() == "No verified task")
@@ -1462,6 +1467,159 @@ do
     WhatNowCharacter, quests, C_QuestLog, Enum, UnitFactionGroup = before, oldQuests, oldLog, oldEnum, oldFaction
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     print("PASS PvE group classification and qualified Auto advice with concise optional Details")
+end
+
+do
+    local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local names = { "UnitFactionGroup", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map",
+        "GetNumGroupMembers", "IsInRaid", "IsInInstance", "GetInstanceInfo", "UnitGUID", "UnitIsDeadOrGhost", "GetServerTime" }
+    local originals = {}
+    for _, name in ipairs(names) do originals[name] = _G[name] end
+    local faction, map, size, instanceMap, listing, creature, defeated = "Alliance", 1423, 0
+    local carried, stored, worn = {}, {}, {}
+    local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7, FeetSlot = 8,
+        WristSlot = 9, HandsSlot = 10, Finger0Slot = 11, Finger1Slot = 12 }
+    quests = {{ id = 5382, title = "Doctor Theolen Krastinov, the Butcher", ready = false }}
+    UnitFactionGroup = function() return faction end
+    GetInventorySlotInfo = function(slot) return slots[slot] end
+    GetInventoryItemLink = function(_, slot) return worn[slot] end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return slot end }
+    C_Item = setmetatable({
+        DoesItemExist = function(slot) return worn[slot] ~= nil end,
+        GetItemCount = function(id, bank)
+            local count = carried[id]
+            if count == secret then return count end
+            return (count or 0) + (bank and stored[id] or 0)
+        end,
+    }, { __index = originals.C_Item or {} })
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end }, { __index = originals.C_Map })
+    GetNumGroupMembers = function() return size end
+    IsInRaid = function() return false end
+    IsInInstance = function() return instanceMap ~= nil, instanceMap and "party" or "none" end
+    GetInstanceInfo = function() return "Synthetic dungeon", "party", 1, nil, nil, nil, nil, instanceMap, nil, listing end
+    UnitGUID = function(unit)
+        if unit == "target" and creature then return "Creature-0-0-0-0-" .. creature .. "-AABBCC" end
+    end
+    UnitIsDeadOrGhost = function(unit) if unit == "target" then return defeated == true end return false end
+    GetServerTime = function() return 1800000000 end
+
+    local function journalShows(value)
+        local panel = assert(namedFrame("WhatNowJournal"))
+        assert(panel:IsShown(), "The Dungeon Set checklist should open in the Journal")
+        for _, object in ipairs(frames) do
+            if object.text and object.text:find(value, 1, true) then
+                local parent = object.parent
+                while parent and parent ~= panel do parent = parent.parent end
+                if parent then return true end
+            end
+        end
+    end
+
+    local expectations = {
+        DRUID = { "Wildheart Raiment", 16706 }, HUNTER = { "Beaststalker Armor", 16674 },
+        MAGE = { "Magister's Regalia", 16688 }, PALADIN = { "Lightforge Armor", 16726 },
+        PRIEST = { "Vestments of the Devout", 16690 }, ROGUE = { "Shadowcraft Armor", 16721 },
+        SHAMAN = { "The Elements", 16666 }, WARLOCK = { "Dreadmist Raiment", 16700 },
+        WARRIOR = { "Battlegear of Valor", 16730 },
+    }
+    for _, side in ipairs({ "Alliance", "Horde" }) do
+        faction = side
+        for token, expected in pairs(expectations) do
+            class, WhatNowCharacter, worn[5] = token, nil, "item:" .. expected[2]
+            stored[16675], carried[16676] = token == "HUNTER" and 1 or nil, token == "HUNTER" and secret or nil
+            boot()
+            assert(not namedFrame("WhatNowJournal"), "Checklist is hidden at login")
+            SlashCmdList.WHATNOW("content pve")
+            assert(hud() == "Review dungeon set")
+            SlashCmdList.WHATNOW("sets")
+            assert(journalShows(expected[1]) and journalShows("Equipped"))
+            local count = 0
+            for _, object in ipairs(frames) do
+                if object.target and object.target.item and object.target.itemTexture and object.parent.select then
+                    count = count + 1
+                end
+            end
+            assert(count == (token == "HUNTER" and 5 or 7), "The other pieces are individually sourced and selectable")
+            if token == "HUNTER" then assert(journalShows("In bank") and journalShows("Unknown")) end
+        end
+    end
+    print("PASS full Dungeon Set 1 checklist for nine classes and both factions with observed equipped, banked and unknown pieces")
+
+    quests = {}
+    class, WhatNowCharacter, worn[5], carried, stored = "HUNTER", nil, nil, {}, {}
+    local event = boot()
+    SlashCmdList.WHATNOW("sets")
+    assert(journalShows("Beaststalker's Boots") and journalShows("Nerub'enkan") and journalShows("Stratholme Undead"))
+    SlashCmdList.WHATNOW("content pvp")
+    assert(not namedFrame("WhatNowJournalFollowSet"):IsShown())
+    SlashCmdList.WHATNOW("followset 16675")
+    assert(not WhatNowCharacter.prefs.goal, "PvP keeps the guide browsable without starting PvE")
+    SlashCmdList.WHATNOW("content pve")
+    for _, object in ipairs(frames) do
+        if object.target and object.target.item == 16675 and object.parent.select then
+            object.scripts.OnClick(object)
+            break
+        end
+    end
+    local follow = assert(namedFrame("WhatNowJournalFollowSet"))
+    assert(follow.text == "Follow piece")
+    follow.scripts.OnClick(follow)
+    assert(WhatNowCharacter.prefs.setItem == 16675 and hud() == "Prepare dungeon group")
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    size = 5
+    event("GROUP_ROSTER_UPDATE")
+    assert(not arrow:IsShown(), "Party size alone must not start a set route")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Reach main gate" and arrow:IsShown(), "The public Stratholme approach follows a confirmation")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check dungeon time" and not arrow:IsShown(), "An unknown dungeon duration cannot start within a timed window")
+    local position = { map = map, x = 0.4, y = 0.5, width = 1000, height = 1000 }
+    local snapshot = { revision = 1, compatible = true, serverTime = GetServerTime(), facts = {
+        unsafe = app.Evidence.observed(false, "Safe synthetic player", 1),
+        position = app.Evidence.observed(position, "Synthetic position", 1),
+    } }
+    local timedRun = { key = "set:16675", sessionWork = "dungeon", goal = "sets", title = "Stratholme", priority = 2 }
+    local handIn = { key = "weekly:same-stop", goal = "dungeons", content = "pve", phase = "turnIn", priority = 3,
+        point = position, resetIn = 80, resetKind = "weekly" }
+    local plan = app.Planner.plan(WhatNowCharacter, snapshot, { timedRun, handIn })
+    assert(plan.current == handIn and plan.priorityNote:find("weekly", 1, true), "Explain the ready nearby reset")
+    SlashCmdList.WHATNOW("session auto")
+    event("GROUP_ROSTER_UPDATE")
+    assert(not arrow:IsShown(), "A changed roster removes the confirmation")
+
+    instanceMap, listing = 329, 39
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check dungeon wing", "Stratholme's shared map and listing cannot prove the Undead wing alone")
+    creature, defeated = 10437, true
+    event("PLAYER_TARGET_CHANGED")
+    local receipt = "set:16675:found"
+    assert(hud() == "Check set loot" and not WhatNowCharacter.progress[receipt])
+    carried[16675] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[receipt].clientJournal.item == 16675 and not WhatNowCharacter.prefs.setItem)
+    assert(WhatNowCharacter.current ~= "set:16675", "Only the exact piece advances the set")
+
+    instanceMap, creature, defeated, map = nil, nil, nil, 1422
+    event("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("followset 16674")
+    assert(hud() == "Check dungeon entry", "Drakkisath needs Upper Spire access")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Check dungeon entry")
+    worn[11] = "item:12344"
+    event("PLAYER_EQUIPMENT_CHANGED", 11)
+    assert(hud() == "Enter dungeon" and not arrow:IsShown(), "Equipped Seal confirms entry, without inventing an entrance point")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.setItem == 16674 and WhatNowCharacter.progress[receipt].client)
+        boot()
+        assert(WhatNowCharacter.prefs.setItem == 16674 and WhatNowCharacter.progress[receipt].client)
+        assert(hud() == "Prepare dungeon group", "Rollback preserves the goal and receipt without retaining current party confirmation")
+    end
+    for _, name in ipairs(names) do _G[name] = originals[name] end
+    WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS focused set loot, scope and access, exact receipts, timed weekly priority, map guidance and rollback")
 end
 
 do
