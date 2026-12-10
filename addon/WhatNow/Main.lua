@@ -381,7 +381,9 @@ local function dispatch(command, arg, extra)
                 refresh()
                 context.craftRequest = nil
             end
-            if not recipe or not app.Professions.request(state, snapshot, recipe.id, quantity) then
+            if extra == "stock" and recipe and not (snapshot.recipes and snapshot.recipes[recipe.id]) then
+                line("Open your own profession window to confirm this recipe.")
+            elseif not recipe or not app.Professions.request(state, snapshot, recipe.id, quantity) then
                 line("Use a supported English recipe name or ID, an amount of 1–10 and readable carried stock.")
             end
         elseif command == "keep" then
@@ -889,7 +891,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRADE_SKILL_DETAILS_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED"
             or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then
             local goal = state.prefs.goal
-            if not context.trade or (not state.craft and goal and goal ~= "gear") then return end
+            if not context.trade or (not state.craft and goal and goal ~= "gear" and not view.settingsVisible()) then return end
         elseif event == "TRAINER_SHOW" then
             context.trainer = true
         elseif event == "TRAINER_CLOSED" then

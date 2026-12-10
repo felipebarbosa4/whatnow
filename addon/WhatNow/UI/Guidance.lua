@@ -484,6 +484,10 @@ function Guidance.create(dispatch, prefs)
         setEnabled(controls.undo, state and state.lastManual ~= nil)
     end
 
+    function view.settingsVisible()
+        return details:IsShown() and view.mode == "settings"
+    end
+
     function view.toggle(mode)
         if timeline then timeline.hide() end
         if details:IsShown() and view.mode == mode then

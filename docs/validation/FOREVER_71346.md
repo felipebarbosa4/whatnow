@@ -785,6 +785,16 @@ trainer costs and actual changes in carried output remain distinct
 evidence.
 [Recipe reagents](https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346) · [Created items](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346) · [Profession assignment](https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346) · [Iron Oven requirement](https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346) · [Blizzard's profession slots](https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever)
 
+Pack `forever-71346.52` adds Runecloth Bandage (spell 18629, item 14529) and
+Heavy Runecloth Bandage (spell 18630, item 14530). The build's recipe tables
+associate both with First Aid and give one and two Runecloth per craft,
+respectively. Use **Settings → Stock** while your own profession window is
+open to choose a recipe and a quantity. The game must confirm the learned
+recipe and matching schematic when you choose it. WhatNow plans the next
+step after protected materials are accounted for. Carried output confirms
+progress toward the stock target.
+[Spell names](https://wago.tools/db2/SpellName/csv?build=1.60.1.71346) · [Inputs](https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346) · [Outputs](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346) · [First Aid assignment](https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346)
+
 A new stock request stores the recipe spell and the exact output item.
 Display-name changes keep the same request. Changed materials require
 a fresh matching schematic. When the recipe or the saved output is
@@ -988,6 +998,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G05, WN-S01 | A matching unlocked, unbound stack in a full general bag supports one manual bank transfer or a whole merchant bundle. Lock, binding, variant, size, budget and specialty bag checks restrict the quantity. A feasible bank ingredient for an intermediate can advance the goal when the direct ingredient has no room. |
 | Packaged Lua 5.1 replay | WN-G03, WN-G04, WN-G07 | A native-shaped bank opening or currently visible bank prevents stock transfers from becoming measured farm yield. Earlier samples and later clean measurements keep their original carried-stock results. |
 | Packaged Lua 5.1 replay | WN-A01–A05, WN-G05, WN-S01 | The three consumable goals use exact learned profession and material checks. An unavailable station, wrong profession window and unaffordable training remain separate. Confirmed output changes advance the requested target. An unrelated craft leaves the measured Linen Cloth vendor estimate available. |
+| Packaged Lua 5.1 replay | WN-A01–A04, WN-P09, WN-S03 | Stock settings lists both verified Runecloth bandage recipes in a current own First Aid window and rechecks the selection before saving. A partial batch keeps the Runecloth reserve. The exact output target and fare history survive compatible rollback. |
 | Packaged Lua 5.1 replay | WN-S03, WN-S05, WN-T06 | A saved stock goal retains recipe and output identity, history and travel spending across withdrawal, renamed data, changed requirements, rollback and re-upgrade. A valid current schematic gates reservations and the matched output gates completion. |
 | Packaged Lua 5.1 replay | WN-G05, WN-T06 | Two individually eligible purchases use one reservation ledger. The combined amount protects the cash floor and unpaid fare. Confirmed payments keep their expense history, and current affordability uses the observed purse. |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |

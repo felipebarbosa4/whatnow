@@ -25,7 +25,7 @@ local contentHelp = {
     pve = "Focus on PvE quests, dungeons, gear and other character progression.",
     pvp = "Focus on flagged PvP quests and available battlegrounds. Choose the Auto goal to see eligible PvP options.",
 }
-local pages = { "Goals", "Travel", "Spending", "Commands" }
+local pages = { "Goals", "Stock", "Travel", "Spending", "Commands" }
 
 local function setEnabled(widget, enabled)
     if enabled then widget:Enable() else widget:Disable() end
@@ -189,6 +189,33 @@ function Settings.create(parent, dispatch, makeButton)
         { { "Barrow Deeps", "barrow" }, { "Hyjal Summit", "hyjal" }, { "Onyxia", "onyxia" }, { "Off", "auto" } },
         function(state) return state.prefs.goal == "raids" and state.prefs.raid or "auto" end)
 
+    local stock = controls.Stock
+    local stockTarget = line(stock, "", 35, "GameFontNormal")
+    stockTarget:SetPoint("TOPRIGHT", -90, -3)
+    local clearStock = makeButton(stock.frame, "Clear goal", 82, function() dispatch("craft", "clear") end)
+    clearStock:SetPoint("TOPRIGHT", 0, -3)
+    local stockHelp = line(stock, "", 42, "GameFontHighlightSmall")
+    local stockStatusHeight = stock.offset
+    local quantityLabel = line(stock, "Additional items (1–10)", 30)
+    quantityLabel:SetPoint("TOPRIGHT", -80, -stockStatusHeight)
+    local stockAmount = CreateFrame("EditBox", "WhatNowStockAmount", stock.frame, "InputBoxTemplate")
+    stockAmount:SetSize(66, 22)
+    stockAmount:SetPoint("TOPRIGHT", 0, -stockStatusHeight)
+    stockAmount:SetAutoFocus(false)
+    stockAmount:SetMaxLetters(2)
+    stockAmount:SetText("1")
+    stockAmount:EnableMouse(true)
+    stock.error = line(stock, "", 24, "GameFontHighlightSmall")
+    stockAmount:SetScript("OnEnterPressed", function() stockAmount:ClearFocus() end)
+    stockAmount:SetScript("OnTextChanged", function(_, userInput)
+        if userInput then stock.error:SetText("") end
+    end)
+    stockAmount:SetScript("OnEscapePressed", function()
+        stockAmount:ClearFocus()
+        stock.error:SetText("")
+    end)
+    local stockLimits, stockChoices = { minimum = 1, maximum = 10 }, {}
+
     local travel = controls.Travel
     line(travel, "Set who guides your route and how WhatNow uses your return options.", 32, "GameFontHighlightSmall")
     choices(travel, "Navigation", "owner",
@@ -241,26 +268,96 @@ function Settings.create(parent, dispatch, makeButton)
     commands.offset = commands.offset + 28
 
     local activePage, width, plan, state, snapshot
+    local function renderStock(contentWidth)
+        local wanted = state and state.craft
+        local active = app.Professions.stockRecipe(wanted)
+        if wanted then
+            local carried = snapshot.carried and snapshot.carried[wanted.output]
+            local progress = E.integer(carried) and (carried .. "/" .. wanted.target) or (wanted.target .. " target")
+            stockTarget:SetText((active and active.name or "Saved stock goal") .. "  " .. progress)
+            clearStock:Enable()
+            clearStock:Show()
+        else
+            stockTarget:SetText("No stock goal")
+            clearStock:Hide()
+        end
+
+        local count = 0
+        local live = state and snapshot.recipes
+        for _, recipe in ipairs(app.Pack.recipes) do
+            if live and live[recipe.id] then
+                count = count + 1
+                local option = stockChoices[count]
+                if not option then
+                    option = {}
+                    option.button = makeButton(stock.frame, recipe.name, contentWidth, function()
+                        local chosen = option.recipe
+                        if not chosen then return end
+                        local amount = inputValue(stockLimits, stockAmount:GetText())
+                        if not amount then
+                            stock.error:SetText("Enter a whole number from 1 to 10.")
+                            return
+                        end
+                        stock.error:SetText("")
+                        stockAmount:ClearFocus()
+                        dispatch("craft", chosen.id .. " " .. amount, "stock")
+                    end)
+                    stockChoices[count] = option
+                end
+                option.recipe = recipe
+                option.button:SetText(recipe.name)
+                option.button:SetWidth(contentWidth)
+                option.button:SetPoint("TOPLEFT", 0, -stock.offset - (count - 1) * 29)
+                option.button:Enable()
+                option.button:Show()
+            end
+        end
+        for index = count + 1, #stockChoices do
+            local option = stockChoices[index]
+            option.recipe = nil
+            option.button:Hide()
+        end
+        if count > 0 then
+            stockHelp:SetText("Choose a learned recipe to plan more items.")
+            quantityLabel:Show()
+            stockAmount:Show()
+            stock.error:Show()
+            return stock.offset + count * 29
+        end
+        stockHelp:SetText(live and "No matching learned recipes are visible."
+            or "Open your own profession window to find supported recipes.")
+        quantityLabel:Hide()
+        stockAmount:ClearFocus()
+        stockAmount:Hide()
+        stock.error:Hide()
+        return stockStatusHeight
+    end
+
     local function render()
         local page = controls[selected]
         if page ~= activePage then
             if activePage then
                 for _, field in ipairs(activePage.fields) do field.edit:ClearFocus() end
+                if activePage == stock then stockAmount:ClearFocus() end
                 activePage.frame:Hide()
             end
             activePage = page
             page.frame:Show()
             scroll:SetVerticalScroll(0)
         end
-        local tabWidth = (width - 18) / #pages
+        local columns = width < 346 and 3 or #pages
+        local tabWidth = (width - 6 * (columns - 1)) / columns
+        local tabRows = math.ceil(#pages / columns)
+        scroll:SetPoint("TOPLEFT", 0, -34 - (tabRows - 1) * 30)
         for index, name in ipairs(pages) do
             local tab = tabButtons[name]
             tab:SetSize(tabWidth, 24)
-            tab:SetPoint("TOPLEFT", (index - 1) * (tabWidth + 6), 0)
+            local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
+            tab:SetPoint("TOPLEFT", column * (tabWidth + 6), -row * 30)
             setEnabled(tab, name ~= selected)
         end
         local contentWidth = width - 24
-        canvas:SetSize(contentWidth, page.offset)
+        local contentHeight = page.offset
         if page == goals then
             local focus = state and state.prefs.goal or "auto"
             goalDescription:SetText(goalHelp[focus])
@@ -268,7 +365,10 @@ function Settings.create(parent, dispatch, makeButton)
             contentDescription:SetText(contentHelp[content] or contentHelp.both)
         elseif page == travel then
             sessionDescription:SetText(plan.sessionNote or "Open-ended planning.")
+        elseif page == stock then
+            contentHeight = renderStock(contentWidth)
         end
+        canvas:SetSize(contentWidth, contentHeight)
         for _, group in ipairs(page.groups) do
             local active, current = selectedGroup(group, state)
             group.label:SetText(current and (group.title .. "  " .. current) or group.title)
@@ -309,6 +409,7 @@ function Settings.create(parent, dispatch, makeButton)
         hide = function()
             if not container:IsShown() then return end
             container:Hide()
+            stockAmount:ClearFocus()
             for _, page in pairs(controls) do
                 if page.error then page.error:SetText("") end
                 for _, field in ipairs(page.fields) do

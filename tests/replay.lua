@@ -8546,6 +8546,122 @@ do
 end
 
 do
+    local previousTrade, previousItem, previousLevel = C_TradeSkillUI, C_Item, UnitLevel
+    local previousState, previousQuests, previousWidth = WhatNowCharacter, quests, UIParent.GetWidth
+    local regular, heavy, cloth = 18629, 18630, 14047
+    local native = {
+        [regular] = { output = 14529, count = 1, learned = false },
+        [heavy] = { output = 14530, count = 2, learned = false },
+    }
+    local bags = { [cloth] = 9, [14530] = 2 }
+    local linked, writes = false, 0
+    UnitLevel = function() return 60 end
+    UIParent.GetWidth = function() return 320 end
+    C_Item = setmetatable({
+        GetItemCount = function(id, bank, uses, reagent, shared)
+            assert(bank == false and uses == false and reagent == false and shared == false)
+            return bags[id] or 0
+        end,
+    }, { __index = previousItem })
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 129 } end,
+        IsRecipeInSkillLine = function(id, skill) return skill == 129 and native[id] ~= nil end,
+        GetRecipeInfo = function(id) return { learned = native[id].learned, disabled = false, craftable = true } end,
+        GetRecipeSchematic = function(id)
+            local formula = native[id]
+            return { outputItemID = formula.output, quantityMin = 1, quantityMax = 1,
+                reagentSlotSchematics = {{ required = true, quantityRequired = formula.count,
+                    reagents = {{ itemID = cloth }} }} }
+        end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    quests = {{ id = 943042, title = "Synthetic preceding quest", map = 90001, ready = false }}
+    WhatNowCharacter = nil
+    local update = boot()
+    local saved = WhatNowCharacter
+    local ledger = { intent = saved.current, allowance = 30, spent = 7, totalSpent = 18 }
+    saved.flight = ledger
+    SlashCmdList.WHATNOW("goal quests")
+    SlashCmdList.WHATNOW("keep 14047 4")
+    local current
+    local originalPlan = app.Planner.plan
+    app.Planner.plan = function(...)
+        current = originalPlan(...)
+        return current
+    end
+    SlashCmdList.WHATNOW("settings")
+    local panel = assert(namedFrame("WhatNowSettings"))
+    local function button(label)
+        for _, object in ipairs(frames) do
+            if object.kind == "Button" and object.text == label and object.enabled then
+                local node = object
+                while node and node ~= panel and node:IsShown() do node = node.parent end
+                if node == panel and panel:IsShown() then return object end
+            end
+        end
+    end
+    local tab = assert(button("Stock"), "Settings must offer a stock-goal page")
+    tab.scripts.OnClick(tab)
+    assert(tab.width >= 74 and button("Commands").points.TOPLEFT[2] < 0,
+        "The stock tab must fit by wrapping the navigation on a narrow screen")
+    assert(not button("Runecloth Bandage") and not button("Heavy Runecloth Bandage"))
+    update("TRADE_SKILL_SHOW")
+    assert(not button("Runecloth Bandage"))
+    native[regular].learned, native[heavy].learned = true, true
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(button("Runecloth Bandage"), "Late profession data should populate verified recipes in open Settings")
+    local chooseHeavy = assert(button("Heavy Runecloth Bandage"))
+    local amount = assert(namedFrame("WhatNowStockAmount"))
+    amount:SetText("11")
+    chooseHeavy.scripts.OnClick(chooseHeavy)
+    assert(not saved.craft)
+    amount:SetText("3")
+    chooseHeavy.scripts.OnClick(chooseHeavy)
+    local target = assert(saved.craft)
+    assert(target.output == 14530 and target.target == 5 and hud() == "Craft items")
+    assert(current.reservations["bag:14047"] == 4, "A partial batch must leave four Runecloth protected")
+    assert(not current.reservations.cash and saved.flight == ledger and ledger.totalSpent == 18
+        and not saved.progress[target.key] and writes == 0)
+
+    local chooseRegular = assert(button("Runecloth Bandage"))
+    native[regular].count = 2
+    chooseRegular.scripts.OnClick(chooseRegular)
+    assert(saved.craft == target and not button("Runecloth Bandage"),
+        "Selection rechecks the schematic even if the displayed button was stale")
+    native[regular].count = 1
+    linked = true
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(not button("Heavy Runecloth Bandage") and not next(current.reservations))
+    linked = false
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+    assert(not saved.progress[target.key], "A craft event without the target stock cannot finish the goal")
+    bags[cloth], bags[14530] = 5, 4
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check materials" and not current.reservations["bag:14047"] and not saved.progress[target.key])
+    bags[14530] = 5
+    update("BAG_UPDATE_DELAYED")
+    assert(saved.progress[target.key].client)
+    local clear = assert(button("Clear goal"))
+    clear.scripts.OnClick(clear)
+    assert(not saved.craft and saved.progress[target.key].client)
+    SlashCmdList.WHATNOW("craft 18629 1")
+    assert(saved.craft.output == 14529 and saved.craft.target == 1 and hud() == "Craft items"
+        and current.reservations["bag:14047"] == 1 and writes == 0)
+    update("TRADE_SKILL_CLOSE")
+    assert(hud() == "Check materials" and not current.reservations["bag:14047"])
+    assert(not button("Runecloth Bandage"))
+    assert(ledger.totalSpent == 18)
+
+    C_TradeSkillUI, C_Item, UnitLevel = previousTrade, previousItem, previousLevel
+    WhatNowCharacter, quests, UIParent.GetWidth = previousState, previousQuests, previousWidth
+    print("PASS endgame First Aid stock menu, fresh recipes, protected Runecloth and observed completion")
+end
+
+do
     local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
     local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType
     local originalMap, originalInfo, originalSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText
@@ -11219,6 +11335,17 @@ if arg[2] then
     boot()
     assert(WhatNowCharacter.craft.key == key and WhatNowCharacter.craft.target == 3)
     assert(WhatNowCharacter.flight.totalSpent == 32 and not WhatNowCharacter.progress[key] and hud() == "Check materials")
-    C_Item.GetItemCount = savedCount
     print("PASS the exact predecessor preserves a newly requested recipe and the earlier flight ledger")
+
+    SlashCmdList.WHATNOW("craft Heavy Runecloth Bandage 2")
+    local bandageKey = WhatNowCharacter.craft.key
+    assert(WhatNowCharacter.craft.output == 14530 and WhatNowCharacter.craft.target == 2)
+    boot(arg[2])
+    assert(hud() == "Check craft goal" and WhatNowCharacter.craft.key == bandageKey
+        and WhatNowCharacter.craft.output == 14530 and not WhatNowCharacter.progress[bandageKey])
+    boot()
+    assert(hud() == "Check materials" and WhatNowCharacter.craft.key == bandageKey
+        and WhatNowCharacter.craft.target == 2 and WhatNowCharacter.flight.totalSpent == 32)
+    C_Item.GetItemCount = savedCount
+    print("PASS a new endgame First Aid goal survives rollback to a pack without the recipe")
 end

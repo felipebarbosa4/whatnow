@@ -163,15 +163,14 @@ local function assessment(state, snapshot)
             .. " This path supports " .. recipe.name .. " after the recipe and materials are confirmed."
         describeTraining(step, state, snapshot, choice, true)
     else
-        step.reason = step.reason .. "\nKeep " .. choice.name .. " and review " .. recipe.name .. " in your own recipe book."
+        step.reason = step.reason .. "\nKeep " .. choice.name
+            .. ". Open your profession window and use Stock in Settings to choose a verified recipe."
         local observed = snapshot.recipes and snapshot.recipes[recipe.id]
-        if observed then
-            step.reason = step.reason .. " Use /whatnow craft " .. recipe.name .. " 1 to set a stock goal."
-        end
         if observed and observed.ready then
             local costs, deficits = Professions.stockCosts(state, snapshot, recipe, 1)
             if costs and #deficits == 0 then
-                step.reason = step.reason .. " Current bag stock covers one craft after protected materials."
+                step.reason = step.reason .. " Current bag stock covers one craft of " .. recipe.name
+                    .. " after protected materials."
                     .. inputValue(snapshot, recipe, 1)
             end
         end
