@@ -293,11 +293,15 @@ local function selectedRecipe(api, profession, id)
         profession = profession, inputs = inputs, native = true }, result
 end
 
-local function activeRecipes()
-    local result = {}
+local function ownTradeSkillAPI()
     local api = C_TradeSkillUI
     if api and read(api.IsTradeSkillLinked) == false and read(api.IsTradeSkillGuild) == false
-        and read(api.IsNPCCrafting) == false then
+        and read(api.IsNPCCrafting) == false then return api end
+end
+
+local function activeRecipes()
+    local result, api = {}, ownTradeSkillAPI()
+    if api then
         local profession = field(read(api.GetBaseProfessionInfo), "professionID", "number")
         if E.integer(profession) and profession > 0 then
             for _, recipe in ipairs(app.Pack.recipes) do
@@ -691,7 +695,7 @@ local function fillsEmptySlot(item)
     return slot and slot.empty == true and item.title and singleSlots[item.slot] and not item.limited
 end
 
-local function generalBags()
+local function generalBags(itemFamily)
     local api, indexes = C_Container, Enum and Enum.BagIndex
     if not api or not indexes then return end
     local freeSlots, bags = 0, {}
@@ -699,7 +703,9 @@ local function generalBags()
         local bag = F.plain(indexes[key])
         if E.integer(bag) then
             local free, family = read(api.GetContainerNumFreeSlots, bag)
-            if family == 0 then
+            local compatible = E.integer(family) and E.integer(itemFamily) and itemFamily > 0
+                and read(bit and bit.band, family, itemFamily)
+            if family == 0 or (type(compatible) == "number" and compatible ~= 0) then
                 if E.integer(free) then freeSlots = freeSlots + free end
                 bags[#bags + 1] = bag
             end
@@ -755,8 +761,8 @@ local function reagentStack(row, materials, carried)
     if E.integer(limit) and limit > count then return reference, limit - count, limit end
 end
 
-function Character.reagentBagRoom(materials, carried)
-    local free, bags = generalBags()
+function Character.reagentBagRoom(materials, carried, itemFamily)
+    local free, bags = generalBags(itemFamily)
     local partial = {}
     if free and free > 0 then return true, partial end
     if not bags or not carried then return nil, partial end
@@ -774,6 +780,62 @@ function Character.reagentBagRoom(materials, carried)
         end
     end
     return nil, partial
+end
+
+local function gatheringRecipeKnown(snapshot, context, recipe)
+    if snapshot.recipes then return snapshot.recipes[recipe.id] ~= nil end
+    if context.materialRecipes and context.materialRecipes[recipe.id] then return true end
+    local api = not recipe.native and ownTradeSkillAPI()
+    return api and checkedSchematic(api, recipe, recipe.profession) ~= nil
+end
+
+local function captureHerbGathering(snapshot, state, context)
+    local wanted, prefs = state.craft, state.prefs
+    if not wanted or wanted.gear or prefs.goal ~= "professions" or prefs.professionFocus or prefs.content == "pvp"
+        or state.progress[wanted.key] or state.later[wanted.key] or app.State.isPaused(state)
+        or context.merchant or context.auction or context.mail or context.playerTrade or app.Bank.isOpen() then return end
+    local recipe = app.Professions.stockRecipe(wanted, snapshot.nativeRecipe)
+    local output = recipe and snapshot.carried[recipe.output]
+    if not recipe or not recipe.profession or not E.integer(output) or output >= wanted.target then return end
+    local position = E.value(snapshot, "position")
+    if not position or read(IsInInstance) ~= false then return end
+    if prefs.sessionSeconds then
+        local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+        if not remaining or remaining == 0 then return end
+    end
+
+    local profile = app.Pack.herbalism
+    local approaches = {}
+    for _, herb in ipairs(profile.herbs) do
+        if E.integer(snapshot.carried[herb.item]) and app.Professions.usesMaterial(recipe, herb.item) then
+            for _, site in ipairs(herb.sites) do
+                if site.map == position.map then
+                    local point = F.mapPoint(site.map, site.x, site.y)
+                    local distance = app.Routes.distance(position, point)
+                    if distance and distance <= app.Routes.serviceRange then
+                        approaches[herb.item] = { herb = herb, point = point, name = site.name }
+                    end
+                end
+            end
+        end
+    end
+    if not next(approaches) then return end
+
+    local herbalism, hasProfession
+    for _, skill in pairs(snapshot.professionSlots or Character.professionSlots() or {}) do
+        if skill.id == profile.skill then herbalism = skill.rank end
+        if skill.id == recipe.profession and skill.rank > 0 then hasProfession = true end
+    end
+    if not (herbalism and hasProfession and gatheringRecipeKnown(snapshot, context, recipe)) then return end
+    for id, option in pairs(approaches) do
+        if herbalism >= option.herb.minimumSkill then
+            local family = read(C_Item and C_Item.GetItemFamily, id)
+            local empty, stacks = Character.reagentBagRoom({ [id] = true }, snapshot.carried, family)
+            option.space, option.rank = empty == true or next(stacks) ~= nil, herbalism
+            snapshot.herbGathering = snapshot.herbGathering or {}
+            snapshot.herbGathering[id] = option
+        end
+    end
 end
 
 local function captureCraftEquipment(snapshot, wanted)
@@ -1287,6 +1349,7 @@ function Character.capture(snapshot, state, context)
         end
         if snapshot.selectedRecipe and snapshot.selectedRecipe ~= native then item(snapshot.selectedRecipe.output) end
     end
+    if craft then captureHerbGathering(snapshot, state, context) end
     if craft and not (state.progress[craft.key] and state.progress[craft.key].client) then
         captureCraftOutputRoom(snapshot, craft)
     end

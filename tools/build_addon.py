@@ -523,6 +523,18 @@ def compile_pack(interface):
                        for key in ("id", "zone", "destination", "targets"))):
             raise ValueError("Felcloth areas need sourced targets and level scope.")
         area_ids.add(area["id"])
+    herbalism = pack["herbalism"]
+    herbs = herbalism["herbs"]
+    if (not valid_item_ids([herbalism["skill"]]) or not valid_item_ids([herb["item"] for herb in herbs])
+            or any(herbalism[key] not in urls for key in ("source", "mapSource", "itemSource"))):
+        raise ValueError("Herb guidance needs sourced profession, item and map identities.")
+    for herb in herbs:
+        if (set(herb) != {"item", "name", "minimumSkill", "source", "sites"}
+                or herb["source"] not in urls or not valid_item_ids([herb["minimumSkill"]])
+                or not isinstance(herb["name"], str) or not 1 <= len(herb["name"].split()) <= 2
+                or not herb["sites"] or not all(valid_route_point(site, {"map", "x", "y", "name"}) for site in herb["sites"])
+                or not valid_item_ids([site["map"] for site in herb["sites"]])):
+            raise ValueError("Each supported herb needs sourced rank and distinct local approaches.")
     outputs = set()
     recipe_ids = set()
     recipe_names = set()

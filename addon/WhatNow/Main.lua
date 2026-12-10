@@ -1011,6 +1011,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.Mail.observe(context, event)
         elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
+                or (snapshot and snapshot.herbGathering)
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
             return
         elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then

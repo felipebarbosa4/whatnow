@@ -393,19 +393,39 @@ local function prepareIntermediate(step, state, snapshot, deficit, retained)
     return false, options, first, blockedRecipe
 end
 
+local function gatherHerb(step, missing, option)
+    local herb = option.herb
+    step.item, step.itemName = herb.item, herb.name
+    step.evidence = "Reviewed herb approach, current Herbalism and bag stock"
+    if not option.space then
+        step.label = "Check bag space"
+        step.reason = "Make room for " .. herb.name .. " in a compatible bag or stack."
+        return step
+    end
+    step.destination, step.point, step.localRange = option.name, option.point, app.Routes.serviceRange
+    step.label, step.travelLabel = "Gather " .. herb.name, "Find " .. herb.name
+    step.reason = "Collect " .. missing.count .. " more " .. herb.name .. " for your stock target. "
+        .. "Your Herbalism is " .. option.rank .. " and this herb requires " .. herb.minimumSkill .. ". "
+        .. "Search the area around the marked approach. Current plants and yield are unknown."
+    return step
+end
+
 local function acquireMaterials(step, state, snapshot, options, first, bankBlocked, blockedRecipe)
     local offer = merchantMaterialOffer(state, snapshot, options)
     if offer and offer.ready then return describeMerchantMaterials(step, state, snapshot, offer) end
     if bankBlocked then return checkBankRoom(step, snapshot, bankBlocked) end
     local linen = app.Pack.linen.item
     local market = snapshot.commodityMarket
-    local source, localNeed, auctionNeed
+    local source, localNeed, auctionNeed, noRoom
+    local herbs = snapshot.herbGathering or {}
     for _, missing in ipairs(options) do
         if market and market.item == missing.id and state.prefs.goal == "professions" then
             auctionNeed = missing
         end
+        local herb = herbs[missing.id]
+        if herb and not herb.space and not noRoom then noRoom = missing end
         if not source then
-            source = app.Economy.materialArea(snapshot, missing.id, true)
+            source = (herb and herb.space and herb) or app.Economy.materialArea(snapshot, missing.id, true)
             if source then localNeed = missing end
         end
     end
@@ -413,6 +433,10 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     if blockedRecipe and not nextNeed then return checkCraftRoom(step, blockedRecipe) end
     if offer and (not nextNeed or nextNeed.id == offer.item) then
         return describeMerchantMaterials(step, state, snapshot, offer)
+    end
+    if not auctionNeed then
+        if localNeed and source.herb then return gatherHerb(step, localNeed, source) end
+        if not localNeed and noRoom then return gatherHerb(step, noRoom, herbs[noRoom.id]) end
     end
     first = nextNeed or first
     step.item, step.itemName = first.id, (snapshot.itemNames or {})[first.id]
@@ -486,7 +510,7 @@ function Professions.candidate(state, snapshot)
     end
     local live = snapshot.recipes or {}
     local planning = snapshot.recipes or snapshot.materialRecipes or {}
-    if not E.integer(amount) or not planning[recipe.id] then return goal end
+    if not E.integer(amount) or not (planning[recipe.id] or snapshot.herbGathering) then return goal end
     local observed = live[recipe.id]
     local quantity = Professions.craftCount(recipe, wanted.target - amount)
     if recipe.native and observed then
@@ -548,6 +572,8 @@ function Professions.candidate(state, snapshot)
             return checkCraftRoom(goal, blockedRecipe)
         elseif observed then
             goal.reason = "The materials are present. The current profession view still reports the recipe unavailable."
+        elseif snapshot.herbGathering then
+            goal.label, goal.reason = "Open profession", "The carried materials are ready. Open your own recipe to check crafting."
         end
         return goal
     end

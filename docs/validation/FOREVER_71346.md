@@ -1052,6 +1052,29 @@ window must exceed the longest sample plus two minutes. Current invites,
 nearby ready work and chosen finishes retain priority. The player controls
 joining. The next wait and match length can vary. [Issue #233](https://github.com/felipebarbosa4/whatnow/issues/233)
 
+## Local Herbalism for stock goals
+
+In PvE or Both, a learned stock recipe that needs Dreamfoil or Icecap can
+guide a character with the required Herbalism rank to a nearby observed
+approach in Azshara, Eastern Plaguelands or Winterspring. The current map and
+coordinate frame, remaining play window and compatible bag or carried stack
+govern the cue. Details identify the missing quantity after protected stock.
+The marker identifies a search area. Current plants, collection time and
+yield require observation.
+
+The plan can use a verified learned recipe after its window closes.
+After reload a curated recipe can revalidate from the native schematic.
+A recipe with unavailable observations asks for the player's own recipe
+window. Current bank, merchant and auction routes keep their own checks.
+The included Major Mana Potion recipe has one fixed output and uses three
+Dreamfoil, two Icecap and one Crystal Vial. Material counts and the final
+carried output advance independently. Signed-in gathering and bag
+verification remain in QA.
+[Dreamfoil](https://zephras.com/forever/enUS/object/176584/) ·
+[Icecap](https://zephras.com/forever/enUS/object/176588/) ·
+[Major Mana Potion](https://zephras.com/forever/enUS/spell/17580/) ·
+[Acceptance](https://github.com/felipebarbosa4/whatnow/issues/243)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy
@@ -1212,7 +1235,7 @@ stats, with role-specific performance left for the player to assess.
 | Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, character perk balance and readable profession rank. | Readable unfinished challenges and progress on request. Verified quest steps and reachable learned skill milestones can earn points. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop and the matched Maraudon encounter for Blackstone Ring. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
-| Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. The selected native buy view can review a current commodity shortage. |
+| Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Repeated local samples, observed wallet changes, unsold stock, the open Linen Cloth or Felcloth market and matching seller invoices use separate current evidence. |
 | Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
