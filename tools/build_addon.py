@@ -112,8 +112,24 @@ def compile_pack(interface):
         raise ValueError("Endgame activation requires a sourced level cap.")
     legacy = pack["legacy"]
     legacy_fields = {"currency", "rewardTrack", "professionTree", "skillCriterion", "questCriterion"}
-    if set(legacy) != legacy_fields | {"pvp"} or not valid_item_ids([legacy[key] for key in legacy_fields]):
+    if set(legacy) != legacy_fields | {"pvp", "perks"} or not valid_item_ids([legacy[key] for key in legacy_fields]):
         raise ValueError("Legacy guidance needs distinct positive currency, tree and criterion identities.")
+    perks = legacy["perks"]
+    trees = [legacy["professionTree"], perks["adventureTree"], perks["resourcefulnessTree"]]
+    choices, gate = perks["choices"], perks["resourcefulnessGate"]
+    identities = {"node", "entry", "definition", "spell"}
+    perk_fields = identities | {"tree", "ranks", "name", "benefit"}
+    if (set(perks) != {"adventureTree", "resourcefulnessTree", "choices", "resourcefulnessGate"}
+            or not valid_item_ids(trees)
+            or set(choices) != {"skill", "gather", "discount", "outdoors", "flying", "reinforce", "reputation", "honor"}
+            or any(set(row) != perk_fields or row["tree"] not in trees or not valid_item_ids([row["ranks"]])
+                   or any(not isinstance(row[field], str) or not row[field].strip() for field in ("name", "benefit"))
+                   for row in choices.values())
+            or not valid_item_ids([row[field] for row in choices.values() for field in identities])
+            or any(choices[key]["tree"] != perks["resourcefulnessTree"] for key in ("reinforce", "reputation", "honor"))
+            or set(gate) != {"condition", "perkGroup", "qualifyingGroup", "required", "rankCost"}
+            or not valid_item_ids(list(gate.values()))):
+        raise ValueError("Legacy perk guidance needs sourced distinct perk identities, tree ranks and a Resourcefulness gate.")
     insignia = pack["pvpInsignia"]
     factions = insignia["factions"]
     if (set(factions) != {"Alliance", "Horde"} or not valid_item_ids([row["item"] for row in factions.values()])

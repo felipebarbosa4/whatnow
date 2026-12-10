@@ -605,6 +605,7 @@ refresh = function()
     local merchantRecheck = snapshot.merchantRecheckAt
     if merchantRecheck and (not recheck or merchantRecheck < recheck) then recheck = merchantRecheck end
     watchRecheck(recheck)
+    if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     view.render(plan, state, snapshot)
     watchMovement()
     if started then recordPerformance(sample, started, candidates) end
@@ -682,6 +683,7 @@ local function startRuntime()
         "BATTLEFIELDS_SHOW", "BATTLEFIELDS_CLOSED", "BATTLEFIELD_QUEUE_TIMEOUT", "BATTLEFIELD_AUTO_QUEUE_EJECT",
         "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PVP_MATCH_INACTIVE",
         "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "RECEIVED_ACHIEVEMENT_LIST", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
+        "TRAIT_NODE_CHANGED", "TRAIT_NODE_CHANGED_PARTIAL",
         "UPDATE_INSTANCE_INFO",
         "ENCOUNTER_START", "ENCOUNTER_END",
         "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
@@ -1017,8 +1019,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             return
         elseif event == "ACHIEVEMENT_EARNED" or event == "CRITERIA_UPDATE" or event == "RECEIVED_ACHIEVEMENT_LIST" then
             context.legacy = nil
-        elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" and not view.legacyVisible() then
-            return
+        elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" or event == "TRAIT_NODE_CHANGED" or event == "TRAIT_NODE_CHANGED_PARTIAL" then
+            if not view.legacyVisible() then return end
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe = nil, nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"

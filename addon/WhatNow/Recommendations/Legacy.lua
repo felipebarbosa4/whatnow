@@ -99,22 +99,25 @@ local function challenges()
     if scanned > 0 then return result end
 end
 
-local function balances()
-    local factions = C_MajorFactions
-    local total = read(factions and factions.GetCurrentRenownLevel, data.rewardTrack)
-    local traits = C_Traits
-    local config = read(traits and traits.GetConfigIDByTreeID, data.professionTree)
-    local currency = E.integer(config) and config > 0 and read(traits.GetTreeCurrencyInfo, config, data.professionTree, true)
-    local available
-    if type(currency) == "table" and #currency <= 10 then
-        for _, record in ipairs(currency) do
-            record = F.plain(record)
-            if field(record, "traitCurrencyID", "number") == data.currency then
-                available = field(record, "quantity", "number")
-                break
-            end
+function Legacy.currency(rows)
+    if type(rows) ~= "table" or #rows > 10 then return end
+    local found
+    for _, record in ipairs(rows) do
+        record = F.plain(record)
+        if field(record, "traitCurrencyID", "number") == data.currency then
+            if found then return end
+            found = record
         end
     end
+    return found
+end
+
+local function balances()
+    local factions, traits = C_MajorFactions, C_Traits
+    local total = read(factions and factions.GetCurrentRenownLevel, data.rewardTrack)
+    local config = read(traits and traits.GetConfigIDByTreeID, data.professionTree)
+    local rows = E.integer(config) and config > 0 and read(traits.GetTreeCurrencyInfo, config, data.professionTree, true)
+    local available = field(Legacy.currency(rows), "quantity", "number")
     return E.integer(total) and total or nil, E.integer(available) and available or nil
 end
 

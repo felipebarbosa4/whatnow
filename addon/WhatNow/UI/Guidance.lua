@@ -382,6 +382,15 @@ function Guidance.create(dispatch, prefs)
         local earned, available = snapshot.legacyEarned, snapshot.legacySpendable
         local text = "Earned on your account  " .. (earned or "Unknown")
             .. "\nAvailable to spend  " .. (available or "Unknown")
+        local offer = snapshot.legacyPerk
+        if offer then
+            local costUnit = offer.cost == 1 and " Legacy Point." or " Legacy Points."
+            text = text .. "\n\nSuggested perk  " .. offer.perk.name .. " (Rank " .. offer.rank .. ")"
+                .. "\n" .. offer.perk.benefit .. " This rank costs " .. offer.cost .. costUnit
+            if offer.purpose then text = text .. "\n" .. offer.purpose end
+        elseif snapshot.legacyPerkNote then
+            text = text .. "\n\n" .. snapshot.legacyPerkNote
+        end
         if step.legacyPoint then
             text = text .. "\n\nRecommended  " .. step.legacyPoint.title .. "\n" .. step.reason
         else

@@ -14449,6 +14449,188 @@ do
 end
 
 do
+    local saved, oldQuests, oldRules = WhatNowCharacter, quests, C_GameRules
+    local oldTraits, oldRenown, oldProfessions, oldProfession = C_Traits, C_MajorFactions, GetProfessions, GetProfessionInfo
+    local hardcore, staged, unknownConfig, conflict, writes = false, false, false, false, 0
+    local available, totalSpent, toward, skill, nodeReads = 3, 2, 2, 130, 0
+    local nodes, entries, definitions = {}, {}, {}
+    local function perk(tree, nodeID, entryID, definitionID, spellID, max, gated)
+        local row = {tree = tree, node = nodeID, entry = entryID, definition = definitionID, spell = spellID, max = max,
+            rank = 0, cost = 1, gated = gated, visible = true, eligible = true, error = false}
+        nodes[nodeID], entries[entryID], definitions[definitionID] = row, row, row
+        return row
+    end
+    local reinforcement = perk(1189, 110318, 136865, 141628, 1225497, 5)
+    local honor = perk(1189, 110319, 136869, 141632, 1225501, 5, true)
+    perk(1189, 110314, 136868, 141631, 1225485, 5, true)
+    perk(1187, 110290, 136841, 141604, 1225451, 5)
+    perk(1187, 110291, 136848, 141611, 1225435, 5)
+    perk(1187, 110286, 136843, 141606, 1225459, 2)
+    perk(1188, 110300, 136853, 141616, 1225490, 1)
+    perk(1188, 110296, 136864, 141627, 1225472, 5)
+    reinforcement.rank = 1
+    local function canBuy(row)
+        return row.eligible and row.rank < row.max and (not row.gated or toward >= 5)
+    end
+    local function write()
+        writes = writes + 1
+    end
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return hardcore end }, { __index = oldRules })
+    C_MajorFactions = { GetCurrentRenownLevel = function(track) if track == 2802 then return 12 end end }
+    GetProfessions = function() return 7, nil end
+    GetProfessionInfo = function(index)
+        if index == 7 then return "Alchemy", nil, skill, 150, nil, nil, 171 end
+    end
+    C_Traits = {
+        GetConfigIDByTreeID = function(tree) return tree + 500 end,
+        ConfigHasStagedChanges = function(config)
+            if config == 1687 and unknownConfig then return secret end
+            return config == 1687 and staged
+        end,
+        CanEditConfig = function() return true end,
+        GetTreeCurrencyInfo = function(config, tree, committed)
+            assert(config == tree + 500 and committed == true)
+            local treeSpent = tree == 1189 and toward or (tree == 1187 and totalSpent - toward or 0)
+            return {{ traitCurrencyID = 4225, quantity = conflict and tree == 1189 and available + 1 or available,
+                spent = totalSpent, spentInTree = treeSpent, maxQuantity = 16 }}
+        end,
+        GetNodeInfo = function(config, id)
+            local row = nodes[id]
+            if not row then return end
+            nodeReads = nodeReads + 1
+            assert(config == row.tree + 500)
+            return { ID = id, entryIDs = { row.entry }, currentRank = row.rank, isVisible = row.visible,
+                canPurchaseRank = canBuy(row), isAvailable = canBuy(row), isDisplayError = row.error, meetsEdgeRequirements = true,
+                groupIDs = row.tree == 1189 and {12450, row.gated and 12453 or 12451} or {},
+                conditionIDs = row.gated and {49264} or {} }
+        end,
+        GetEntryInfo = function(config, id)
+            local row = entries[id]
+            assert(config == row.tree + 500)
+            return { definitionID = row.definition, maxRanks = row.max, isAvailable = canBuy(row), isDisplayError = false,
+                conditionIDs = {} }
+        end,
+        GetDefinitionInfo = function(id) return { spellID = definitions[id].spell } end,
+        GetNodeCost = function(_, id) return {{ ID = 4225, amount = nodes[id].cost }} end,
+        CanPurchaseRank = function(config, id, entry)
+            local row = nodes[id]
+            return config == row.tree + 500 and entry == row.entry and canBuy(row)
+        end,
+        GetConditionInfo = function(config, id)
+            if config == 1689 and id == 49264 then
+                return { condID = id, isMet = toward >= 5, traitCurrencyID = 4225, spentAmountRequired = 5 }
+            end
+        end,
+        GetGroupCurrencyInfo = function(config, groups)
+            assert(config == 1689 and #groups == 1 and groups[1] == 12450)
+            return {{ traitNodeGroupID = 12450, currencyInfos = {{ traitCurrencyID = 4225, spent = toward }} }}
+        end,
+        PurchaseRank = write, CommitConfig = write, ResetTree = write,
+    }
+    local function visibleText(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then
+                local parent = object
+                while parent and parent ~= UIParent and parent:IsShown() do parent = parent.parent end
+                if parent == UIParent then return true end
+            end
+        end
+    end
+
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    SlashCmdList.WHATNOW("content pvp")
+    local originalCue = hud()
+    update("TRAIT_NODE_CHANGED", 110318)
+    assert(nodeReads == 0 and not detailsShown(), "The default UI does not read or show perk offers")
+    SlashCmdList.WHATNOW("legacy")
+    assert(visibleText("Suggested perk  Reinforce (Rank 2)") and visibleText("This rank costs 1 Legacy Point.")
+        and visibleText("counts toward For Great Honor") and visibleText("2/5 qualifying points")
+        and visibleText("Earned on your account  12") and visibleText("Available to spend  3") and hud() == originalCue,
+        "PvP needs an eligible next rank toward the locked Honor perk, with its current cost and purpose")
+
+    totalSpent, available = 14, 2
+    update("TRAIT_TREE_CURRENCY_INFO_UPDATED", 1189)
+    assert(not visibleText("Suggested perk") and visibleText("Available to spend  2"),
+        "Do not start a prerequisite when the committed capacity cannot reach the target")
+    totalSpent, available, toward = 5, 2, 5
+    staged = true
+    update("TRAIT_NODE_CHANGED_PARTIAL", 110290)
+    assert(not visibleText("Suggested perk") and visibleText("Finish your pending Legacy changes"),
+        "A staged change in another tree affects the shared budget")
+    staged, unknownConfig = false, true
+    update("TRAIT_CONFIG_UPDATED", 1687)
+    assert(not visibleText("Suggested perk"))
+    unknownConfig, honor.cost, available = false, 2, 1
+    update("TRAIT_TREE_CURRENCY_INFO_UPDATED", 1189)
+    assert(not visibleText("Suggested perk"), "Native eligibility does not replace an independent live cost check")
+    available = 2
+    update("TRAIT_TREE_CURRENCY_INFO_UPDATED", 1189)
+    assert(visibleText("Suggested perk  For Great Honor (Rank 1)") and visibleText("This rank costs 2 Legacy Points.")
+        and visibleText("Earn more Honor from PvP.") and not visibleText("counts toward For Great Honor"))
+    honor.visible = false
+    update("TRAIT_NODE_CHANGED", 110319)
+    assert(not visibleText("Suggested perk"), "A hidden node cannot authorize a recommendation")
+    honor.visible, honor.error = true, true
+    update("TRAIT_NODE_CHANGED", 110319)
+    assert(not visibleText("Suggested perk"))
+    honor.error, conflict = false, true
+    update("TRAIT_CONFIG_UPDATED", 1689)
+    assert(not visibleText("Suggested perk"), "Conflicting committed balances cannot authorize advice")
+    conflict, honor.rank, honor.cost, available, totalSpent, toward = false, 1, 1, 1, 6, 6
+    update("TRAIT_CONFIG_UPDATED", 1689)
+    assert(visibleText("Suggested perk  For Great Honor (Rank 2)") and visibleText("Available to spend  1"),
+        "A current allocation refreshes the next rank when the game reports it")
+    available = 0
+    update("TRAIT_TREE_CURRENCY_INFO_UPDATED", 1189)
+    assert(not visibleText("Suggested perk") and visibleText("Available to spend  0"))
+
+    available = 2
+    SlashCmdList.WHATNOW("content pve")
+    assert(not visibleText("For Great Honor"))
+    SlashCmdList.WHATNOW("goal reputation")
+    assert(visibleText("Suggested perk  Diplomat (Rank 1)"))
+    SlashCmdList.WHATNOW("goal professions")
+    assert(visibleText("Suggested perk  Working Overtime (Rank 1)"))
+    skill = 150
+    update("SKILL_LINES_CHANGED")
+    assert(not visibleText("Suggested perk"), "A capped known profession supplies no skill-up purpose")
+    hardcore = true
+    SlashCmdList.WHATNOW("goal reputation")
+    assert(not visibleText("Suggested perk") and visibleText("Available to spend  Unknown"))
+    hardcore = false
+    update("ZONE_CHANGED_NEW_AREA")
+    local snapshot = { legacySpendable = available }
+    app.LegacyPerks.observe({ prefs = { content = "pve", goal = "professions" } }, snapshot, { gatherHerb = 13463 })
+    assert(snapshot.legacyPerk.perk.name == "Bountiful Harvest", "An eligible herb objective can tip the purpose toward gathering")
+    snapshot.legacyPerk = nil
+    app.LegacyPerks.observe({ prefs = { content = "pve" }, flight = { reservation = { fare = 50 } } }, snapshot, nil)
+    assert(snapshot.legacyPerk.perk.name == "Frequent Flier")
+    snapshot.legacyPerk = nil
+    app.LegacyPerks.observe({ prefs = { content = "pve" } }, snapshot, { phase = "buy", costs = { cash = 50 } })
+    assert(snapshot.legacyPerk.perk.name == "Bartering")
+    snapshot.legacyPerk, snapshot.timedFarm = nil, { site = "timed-farm" }
+    app.LegacyPerks.observe({ prefs = { content = "pve" } }, snapshot, { key = "timed-farm" })
+    assert(snapshot.legacyPerk.perk.name == "Thrill of Adventure")
+
+    WhatNowCharacter.progress["existing-legacy-test"] = { client = true }
+    SlashCmdList.WHATNOW("session 30")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.goal == "reputation" and WhatNowCharacter.prefs.sessionSeconds == 1800
+            and WhatNowCharacter.progress["existing-legacy-test"].client and not detailsShown())
+    end
+    boot()
+    assert(not detailsShown() and WhatNowCharacter.progress["existing-legacy-test"].client and writes == 0)
+    SlashCmdList.WHATNOW("legacy")
+    assert(visibleText("Suggested perk  Diplomat (Rank 1)") and writes == 0)
+
+    WhatNowCharacter, quests, C_GameRules = saved, oldQuests, oldRules
+    C_Traits, C_MajorFactions, GetProfessions, GetProfessionInfo = oldTraits, oldRenown, oldProfessions, oldProfession
+    print("PASS Legacy perk rank costs, staged allocations, focused recommendations and rollback")
+end
+
+do
     local savedState, savedQuests, savedLog, savedMap = WhatNowCharacter, quests, C_QuestLog, C_Map
     local savedLevel, savedCombat, savedTimer = UnitLevel, combat, C_Timer
     local level, observed = 59, 0
