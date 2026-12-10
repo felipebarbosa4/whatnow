@@ -588,7 +588,9 @@ function Forever.captureQuestContent(candidates)
         if id then
             if types[id] == nil then types[id] = questContent(id) or false end
             step.content = types[id] or nil
-            if step.content == "pvp" and step.phase == "objectives" and not step.inBattleground then step.sessionWork = "PvP" end
+            if step.content == "pvp" and step.phase == "objectives" and not step.inBattleground then
+                step.sessionWork = step.sessionWork or "PvP"
+            end
         end
     end
 end
@@ -1399,8 +1401,8 @@ local function battlegroundSnapshot(groupSize, wanted, collectOffers)
     if unknown or groupSize ~= 0 or read(IsInInstance) ~= false then return end
     local count = read(GetNumBattlegroundTypes)
     if not E.integer(count) or count > 32 then return end
-    local available, matched = nil, {}
-    local offers = collectOffers and {} or nil
+    local order, matched = {}, {}
+    local offers = (wanted or collectOffers) and {} or nil
     for index = 1, count do
         local row = read(api.GetBattlegroundInfo, index)
         local id, title = field(row, "battlegroundID", "number"), name(field(row, "name", "string"))
@@ -1409,19 +1411,24 @@ local function battlegroundSnapshot(groupSize, wanted, collectOffers)
                 and field(row, "isRandom", "boolean") == false and field(row, "isTrainingGround", "boolean") == false
             local offer = eligible and { status = "available", id = id, name = title,
                 holiday = field(row, "isHoliday", "boolean") } or nil
-            if offer then
-                available = available or offer
-                if not (wanted or offers) then return available end
-                if wanted and wanted[id] then matched[id] = title end
-            end
+            if offer and not offers then return offer end
             if offers then
                 local previous = offers[id]
                 if previous == nil then
                     offers[id] = offer or false
+                    if offer then order[#order + 1] = id end
                 elseif not (previous and offer and previous.name == offer.name and previous.holiday == offer.holiday) then
                     offers[id] = false
                 end
             end
+        end
+    end
+    local available
+    for _, id in ipairs(order) do
+        local offer = offers[id]
+        if offer then
+            available = available or offer
+            if wanted and wanted[id] then matched[id] = offer.name end
         end
     end
     return available, matched, offers

@@ -297,8 +297,8 @@ local function journeyObjective(quest, stage, snapshot)
                 { name = stop.name, point = stop.point, travelLabel = "Find Battlemaster", reviewed = true }
         end
         if eligible then
-            return "Review battleground", "The game lists the battleground for this quest as available. Review it with a Battlemaster."
-                .. " Queue and match times are unknown.", { name = eligible }
+            return "Review battleground", "The game lists this quest's battleground as available. One match can advance the objective.",
+                { name = eligible }
         end
         if match and match.status == "queued" then
             return "PvP queue active", "A PvP queue is active. Check its current battleground and status in the game."
@@ -467,6 +467,7 @@ local function candidate(quest, occurrence, snapshot, state)
     elseif location and (location.reviewed or location.road) then
         evidence = "Client quest log and reviewed Forever route"
     end
+    local queueReview = journey and label == "Review battleground" and not conflict
     local step = {
         key = occurrence.key, quest = quest.id, goal = journey and "pvp" or (weeklyQuest and "dungeons" or "quests"),
         title = quest.title,
@@ -479,11 +480,13 @@ local function candidate(quest, occurrence, snapshot, state)
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
         pvpJourney = journey ~= nil, inBattleground = followingMatch and not conflict,
+        battleground = queueReview and journey.id or nil,
+        battlegroundMap = followingMatch and not conflict and journey.map or nil,
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         dungeonQuest = weeklyQuest ~= nil or authored.group == "dungeon",
         inDungeon = location and location.inDungeon,
-        sessionWork = group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
+        sessionWork = queueReview and "match" or group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
             and (dungeon and "dungeon" or "group") or nil,
         shareable = quest.shareable and not conflict,
         soloQuest = not journey and solo and questAction,

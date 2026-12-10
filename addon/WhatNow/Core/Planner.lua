@@ -230,7 +230,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local current = plan.queue[1]
         local sameUnlock = preference ~= "unlocks" or not current or not current.attunement
             or step.attunement == current.attunement
-        if sameUnlock and not used[step.key] and reserve(snapshot, plan.reservations, step.costs, protectedCash) then
+        local sameMatch = current and current.sessionWork == "match" and step.sessionWork == "match"
+            and current.battleground and current.battleground == step.battleground
+        if sameUnlock and not sameMatch and not used[step.key] and reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
             if step.finish or (pendingFinish and step.flightIntent == pendingFinish) or (not current and measured[step]) then break end
@@ -268,6 +270,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.priorityNote = matchTimeNote(current)
             if limited and current.matchBudget then
                 plan.priorityNote = plan.priorityNote .. " The longest run plus two minutes fits your remaining play time."
+                if current.quest then plan.priorityNote = plan.priorityNote .. " This estimate covers one match." end
             end
         elseif measured[current] and current.resetIn then
             plan.priorityNote = "This " .. current.resetKind .. " hand-in is ready. Your measured travel to a nearby "
@@ -301,7 +304,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("Session time elapsed", "Start another play window in Settings or choose Auto for open-ended planning.")
         elseif deferred then
             local work = deferred.sessionWork
-            local reason = "Time for " .. deferred.title
+            local activity = work == "match" and (deferred.matchName or deferred.destination) or deferred.title
+            local reason = "Time for " .. activity
                 .. " is unconfirmed. Allow for preparation, the activity and any travel or return before starting."
             if deferred.matchBudget then
                 local budget = "Allow " .. clockText(deferred.matchBudget) .. " based on your longest recent run plus two minutes."
@@ -313,9 +317,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     reason = budget .. " Your remaining time is unavailable."
                 end
             elseif deferred.matchConfirmation then
-                reason = "Open " .. deferred.matchConfirmation .. "'s " .. deferred.title
+                reason = "Open " .. deferred.matchConfirmation .. "'s " .. activity
                     .. " queue to compare your recent runs with your play window."
             end
+            if work == "match" and deferred.quest then reason = reason .. "\n\n" .. deferred.reason end
             if deferred.legacyPvPReason then reason = reason .. "\n\n" .. deferred.legacyPvPReason end
             plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath

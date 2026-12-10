@@ -147,7 +147,8 @@ def compile_pack(interface):
             or any(journey[key] not in urls for key in ("lineSource", "membershipSource", "battlegroundSource", "mapSource"))):
         raise ValueError("PvP journey guidance needs sourced quest line and map identities.")
     giver = journey["giver"]
-    if (giver["source"] not in urls or not valid_route_point(giver, {"id", "name", "site", "map", "x", "y", "quests", "source"})
+    if (giver["source"] not in urls or giver["questSource"] not in urls
+            or not valid_route_point(giver, {"id", "name", "site", "map", "x", "y", "quests", "source", "questSource"})
             or not valid_item_ids([giver["id"]]) or not isinstance(giver["site"], str) or not giver["site"].strip()
             or not valid_item_ids(giver["quests"]) or not set(giver["quests"]).issubset(journey["quests"])
             or journey["duelSource"] not in urls or journey["duelQuest"] not in giver["quests"]):

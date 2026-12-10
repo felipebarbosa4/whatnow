@@ -340,8 +340,12 @@ function Timing.describeBattleground(state, snapshot, context, step)
     local timing = estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
     if not timing then return end
     step.matchTiming = timing
-    local stop = snapshot.battlemasters and snapshot.battlemasters[step.battleground]
-    if step.sessionWork == "match" and stop and stop.distance <= app.Routes.arrivalRange and timing.count >= matchSampleMinimum then
+    local id = step.battleground
+    local stop = (snapshot.battlemasters or {})[id]
+    local offer = (snapshot.battlegroundOffers or {})[id]
+    if step.sessionWork == "match" and offer and offer.status == "available"
+        and stop and stop.distance <= app.Routes.arrivalRange and timing.count >= matchSampleMinimum then
+        step.matchName = offer.name
         if context.battlegroundPanel == step.battleground then
             step.matchBudget = timing.maximum + matchMargin
         else

@@ -14251,9 +14251,11 @@ do
     local journey = { id = 96913, title = "Field of Honor: Week 2", ready = false }
     local nextWeek = { id = 96914, title = "Field of Honor: Week 3" }
     local duels = { id = 96912, title = "Field of Honor: Week 1", ready = false }
+    local basinQuest = { id = 96915, title = "Field of Honor: Week 4", ready = false }
     local open, map, x, zone = "none", 1446, 0.4, "Tanaris"
     local y, npc, faction, noOffer, otherStagesDone, staleMatchPoint = 0.5, nil, "Alliance", false, false, false
     local week, duelHistory = 1799000000, false
+    local serverNow, stages, conflicting = 1800000000, {}, false
     local eligible, inside, queue, matchActive = true, false, "none", true
     local indoorPositionReads = 0
     local marker, complete, gameReward, objective = false, false, false, "Warsong Gulch matches 1/3"
@@ -14262,11 +14264,12 @@ do
     local other = { name = "Arathi Basin", battlegroundID = 3, isRandom = false, isTrainingGround = false, canEnter = true }
     Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = oldEnum })
     Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
-    GetServerTime = function() return 1800000000 end
+    GetServerTime = function() return serverNow end
     C_DateAndTime = setmetatable({ GetWeeklyResetStartTime = function() return week end }, { __index = oldDate })
     GetNumGroupMembers = function() return 0 end
     IsInInstance = function() return inside, inside and "pvp" or "none" end
-    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = oldRules })
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end, GetActiveGameMode = function() return 123 end },
+        { __index = oldRules })
     UnitFactionGroup = function() return faction end
     UnitGUID = function(unit)
         if unit == "npc" and npc then return "Creature-0-1-2-3-" .. npc .. "-4" end
@@ -14291,19 +14294,24 @@ do
         IsComplete = function() return complete end,
         GetQuestObjectives = function(id)
             if (id == journey.id or id == duels.id) and objective then return {{ text = objective, finished = complete }} end
+            if id == basinQuest.id then return {{ text = "Arathi Basin matches 2/3", finished = false }} end
         end,
         IsAccountQuest = function() return false end,
         IsQuestDisabledForSession = function() return false end,
         IsQuestTask = function() return false end,
         IsRepeatableQuest = function() return false end,
         IsQuestFlaggedCompleted = function(id)
+            if stages[id] ~= nil then return stages[id] end
             if id == journey.id then return gameReward end
             if id == nextWeek.id or id == 96915 then return otherStagesDone end
             if id == duels.id then return duelHistory end
         end,
         GetTitleForQuestID = function(id) if id == journey.id then return journey.title end end,
         GetNextWaypoint = function(id)
-            if id == journey.id and journey.ready then return staleMatchPoint and 1460 or 1446, 0.4, 0.5 end
+            if id == journey.id and journey.ready then
+                local objectiveMap = journey.id == 96917 and 2524 or 1460
+                return staleMatchPoint and objectiveMap or 1446, 0.4, 0.5
+            end
         end,
         GetQuestsOnMap = function()
             if marker then return {{ questID = journey.id, mapID = 1446, x = 0.5, y = 0.5, inProgress = false,
@@ -14311,11 +14319,16 @@ do
         end,
     }, { __index = oldLog })
     C_PvP = { IsBattleground = function() return inside end, IsMatchActive = function() return matchActive end,
-        GetBattlegroundInfo = function(index) row.canEnter = eligible return index == 2 and row or other end,
+        GetBattlegroundInfo = function(index)
+            row.canEnter = eligible
+            if index == 3 then return { name = row.name, battlegroundID = row.battlegroundID, canEnter = false,
+                isRandom = false, isTrainingGround = false } end
+            return index == 2 and row or other
+        end,
         JoinBattleground = function() writes = writes + 1 end,
     }
     GetBattlefieldStatus = function() return queue, row.name end
-    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 2 end
+    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return conflicting and 3 or 2 end
     GossipFrame = { IsVisible = function() return open == "gossip" end }
     local chosenOffer
     C_GossipInfo = { GetAvailableQuests = function()
@@ -14369,15 +14382,62 @@ do
     end
     assert(detailsContain(objective) and detailsContain("Honor and Rank Points"))
     SlashCmdList.WHATNOW("details")
+
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...) plan = makePlan(...) return plan end
+    map, x, y, zone = 1457, 0.588, 0.368, "Darnassus"
+    SlashCmdList.WHATNOW("session 30")
+    assert(not plan.current or plan.current.quest ~= journey.id)
+    local function run(seconds, matchMap)
+        return { map = matchMap or 1460, build = 71346, faction = "Alliance", mode = 123,
+            observedAt = GetServerTime() - 10, seconds = seconds }
+    end
+    local runs = {run(1080), run(1200), run(1440)}
+    WhatNowCharacter.battlegroundSamples = runs
+    event("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Review battleground" and plan.current.quest == journey.id and plan.current.matchBudget == 1560
+        and (not plan.next or plan.next.battleground ~= 2) and WhatNowCharacter.pinned == key,
+        "Use measured time on the exact accepted Field of Honor step when the matching open local queue fits")
+    SlashCmdList.WHATNOW("details")
+    assert(detailsContain(objective) and detailsContain("This estimate covers one match"))
+    SlashCmdList.WHATNOW("details")
+    event("BATTLEFIELDS_SHOW", false, 3)
+    assert(not plan.current or plan.current.quest ~= journey.id)
+    event("BATTLEFIELDS_SHOW", false, 2)
+    assert(plan.current.quest == journey.id)
+    conflicting = true
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(not plan.current or not (plan.current.quest == journey.id and plan.current.matchBudget))
+    conflicting = false
+    SlashCmdList.WHATNOW("session 15")
+    assert(hud() == "Check match time" and plan.status.reason:find("Your remaining window is too short", 1, true)
+        and plan.status.reason:find(objective, 1, true))
+    runs[4], runs[5], runs[6] = run(480, 1461), run(540, 1461), run(600, 1461)
+    quests = {journey, basinQuest}
+    event("BATTLEFIELDS_SHOW", false, 3)
+    assert(plan.current and plan.current.quest == basinQuest.id and plan.current.matchBudget == 720
+        and WhatNowCharacter.pinned == key, "A different measured weekly can fit even while the pinned quest stays pending")
+    quests, runs[4], runs[5], runs[6] = {journey}, nil, nil, nil
+    event("BATTLEFIELDS_SHOW", false, 2)
+    SlashCmdList.WHATNOW("session 30")
+    runs[3].observedAt = GetServerTime() - 7 * 86400 + 1
+    serverNow = serverNow + 1
+    event("QUEST_LOG_UPDATE")
+    assert(not plan.current or plan.current.quest ~= journey.id)
+    assert(#WhatNowCharacter.battlegroundSamples == 3 and not WhatNowCharacter.progress[key] and writes == 0)
+    WhatNowCharacter.battlegroundSamples = nil
+    event("BATTLEFIELDS_CLOSED")
+    SlashCmdList.WHATNOW("session auto")
+
     map, x, zone = 1457, 0.82, "Darnassus"
     eligible = false
     event("ZONE_CHANGED_NEW_AREA")
     label, destination = hud()
     assert(label == "Find Battlemaster" and destination == "Aethalas" and WhatNowCharacter.pinned == key,
         "A current Warsong quest needs the matching local Battlemaster")
-    map, x, zone, eligible = 1446, 0.4, "Tanaris", true
+    map, x, y, zone, eligible = 1446, 0.4, 0.5, "Tanaris", true
     SlashCmdList.WHATNOW("session 30")
-    assert(hud() == "Check PvP time" and WhatNowCharacter.pinned == key)
+    assert(hud() == "Check match time" and WhatNowCharacter.pinned == key)
     inside, map, zone = true, 1461, "Arathi Basin"
     event("PLAYER_JOINED_PVP_MATCH")
     assert(hud() == "Battleground active" and not WhatNowCharacter.progress[key])
@@ -14518,6 +14578,34 @@ do
     assert(hud() == "Continue PvP objective" and not arrow:IsShown()
         and not WhatNowCharacter.progress[WhatNowCharacter.accepted[journey.id].key] and writes == 0)
     print("PASS accepted Darkspear Field of Honor stage uses its capital approach and exact match")
+
+    WhatNowCharacter, quests, inside, open, marker = nil, {}, false, "none", false
+    map, x, y, zone, eligible = 1446, 0.40, 0.272, "Tanaris", true
+    stages, gameReward, duelHistory, otherStagesDone = { [96913] = true, [96916] = true, [96918] = false }, false, true, true
+    event = boot()
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() == "Find Wizzik" and select(2, hud()) == "Wizzik Dustfizz",
+        "Week 6 can lead to Wizzik after the earlier covered stages are complete")
+    open, npc, chosenOffer, detailID = "gossip", 267525, journey, journey.id
+    event("GOSSIP_SHOW")
+    assert(hud() == "Review PvP quest")
+    open = "detail"
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept PvP quest" and writes == 0)
+    open, quests, complete, journey.ready, staleMatchPoint = "none", {journey}, true, true, true
+    event("QUEST_ACCEPTED", journey.id)
+    assert(hud() == "Return to Wizzik" and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A ready Week 6 stage can use its reviewed turn-in when the objective map lingers")
+    local lateKey = WhatNowCharacter.accepted[journey.id].key
+    assert(not WhatNowCharacter.progress[lateKey])
+    quests, gameReward = {}, true
+    event("QUEST_TURNED_IN", journey.id)
+    assert(WhatNowCharacter.progress[lateKey].client and select(2, hud()) ~= "Wizzik Dustfizz",
+        "An unfinished stage with an unreviewed giver relationship cannot supply this fallback")
+    stages[96916] = false
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Find Wizzik", "The reviewed Week 5 giver relationship is independent of Week 6")
+    print("PASS current Week 5 and 6 Wizzik relationships, timely accepted quest goals and exact evidence")
 
     WhatNowCharacter, quests, C_QuestLog, C_Map = saved, oldQuests, oldLog, oldMap
     C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes = oldPvP, oldQueue, oldSlots, oldCount

@@ -943,9 +943,15 @@ Seasonal progression can award Honor and Rank Points.
 The accepted quest supplies its current unfinished objective. The pack maps
 weeks two through seven and week nine to four battlegrounds. A matched queue
 needs current solo eligibility. A matched active battleground can continue
-an objective within the play window. A new match with unknown duration stays
-at a time check when the player set a limit. The other stages use current quest
-observations and a native destination when available.
+an objective within the play window. Pack `forever-71346.72` also gives the
+accepted objective the same measured queue check as a general battleground
+step. The exact open local queue, three recent complete personal observations
+and sufficient time for the longest observation plus two minutes qualify
+one match. Details shows the current quest objective and the scope of the
+estimate. The client still determines quest progress and readiness. A closed
+or conflicting queue and expired observations withhold the measured start.
+The other stages use current quest observations and a native destination when
+available. [Issue #266](https://github.com/felipebarbosa4/whatnow/issues/266)
 [Battleground identities](https://wago.tools/db2/BattleMasterList/csv?build=1.60.1.71346) · [Native objective read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L477) · [Native match state](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L978)
 
 A ready nearby hand-in can take priority. The client supplies the actual
@@ -994,6 +1000,16 @@ finite play window keeps the offer check nearby. Current markers and the
 native offer panel govern actual availability. After an empty offer panel
 at Wizzik, a new visit or observed weekly reset can qualify another check.
 [Wizzik's quest relationships](https://azeroth.wiki/forever/creatures/wizzik-dustfizz) · [Player-sighting sources](https://wowfah.com/npc/wizzik-dustfizz-267525) · [Blizzard's season journey](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works)
+
+Pack `forever-71346.72` extends the same reviewed giver and hand-in
+fallback to Week 5 in Arathi Basin and Week 6 in Darkspear Islands. The
+matching quest panel still establishes availability. The reviewed giver
+fallback covers the first six stages. The remaining journey identities
+continue to use their applicable native quest data.
+[Current Wizzik quest relationships](https://www.wowhead.com/forever/npc=267525/wizzik-dustfizz) ·
+[Week 5](https://www.wowhead.com/forever/quest=96916/field-of-honor-week-5) ·
+[Week 6](https://www.wowhead.com/forever/quest=96917/field-of-honor-week-6) ·
+[Issue #229](https://github.com/felipebarbosa4/whatnow/issues/229)
 
 The accepted first stage can show its duel objective from the current
 journal. The covered ready stages can use the reviewed Gadgetzan return
@@ -1481,7 +1497,7 @@ stats, with role-specific performance left for the player to assess.
 | Domain | Faction, level and geography | Packaged behavior |
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
-| PvP | Both factions at level 60. Battlemasters for four battlegrounds in six capitals, Wizzik Dustfizz in Gadgetzan for the first four Field of Honor stages, and faction accessory vendors in Stormwind and Orgrimmar. | Current routes, queues, match and quest receipts use separate evidence. The trinket, Rank 3 cloak and Rank 4 necklace paths check available rank, Honor, stock and applicable marks. |
+| PvP | Both factions at level 60. Battlemasters for four battlegrounds in six capitals, Wizzik Dustfizz in Gadgetzan for the first six Field of Honor stages, and faction PvP vendors in Stormwind and Orgrimmar. | Current routes, eligible and measured queues, match and quest receipts use separate evidence. Accessory, armor, seal and weapon advice checks the applicable rank, resources and current gear. |
 | Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, perk balance, learned professions, PvP rank and battleground reputations. | Readable unfinished challenges and progress on request. Verified quest steps, reachable learned skill milestones and contributing battlegrounds can advance points. The optional view can suggest an eligible perk rank with its current cost and purpose. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
@@ -1500,6 +1516,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-Q05–Q07, WN-S01 and WN-S03 | An untagged Field of Honor stage stays in PvP. The replay covers a marked giver, open offer, fresh acceptance, exact available queue, wrong or inactive match, finite time, a native hand-in bearing and separate quest receipt. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | A reviewed Gadgetzan check uses current personal history and nearby time scope for both factions. It distinguishes empty gossip at the exact NPC, new visits and observed resets, a current duel objective, missing or stale hand-in routes and a separate native receipt. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | The accepted Field of Honor step can qualify one match with scoped history and its exact open nearby queue. A conflicting, mismatched or closed queue, short session and expired sample stay gated. Week 5 and Week 6 giver coverage uses current offers and receipts. A later unreviewed stage uses its own native evidence. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q03, WN-T01–T03 and WN-S03 | Capital Battlemaster cues need compatible faction, scope and position. Replays exercise arrival, native queue refresh, player-controlled invite and the exact active match map with outdoor position suppressed. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific guidance, separate rank and Honor progress, and a current merchant quote. A new queue uses current rank cap, confirmed eligibility and bonus Honor. Stock, protected funds, bag space and possession use separate gates. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The Rank 3 cloak path distinguishes both faction items, current worn losses, saved sets, Arathi Basin queue and required marks, changed live terms, reservations and acquired retirement. |

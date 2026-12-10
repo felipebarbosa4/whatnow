@@ -512,6 +512,11 @@ refresh = function()
         if marketReview then candidates[#candidates + 1] = marketReview end
         app.Gear.candidates(state, snapshot, candidates)
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
+        for _, step in ipairs(candidates) do
+            if step.pvpJourney and (step.battleground or step.battlegroundMap) then
+                app.Timing.describeBattleground(state, snapshot, context, step)
+            end
+        end
         local pvpReward = app.PvPRewards.observe(state, snapshot, context)
         local armor, pursuit = app.PvPArmor.candidate(state, snapshot, context)
         local seal, epic
