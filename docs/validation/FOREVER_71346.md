@@ -944,6 +944,17 @@ Current approach evidence never supplies a quest receipt.
 [Movement events and speed](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua) ·
 [Timer API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UITimerDocumentation.lua)
 
+Alpha.108 extends the local approach to a destination within 250 yards
+whose outdoor zone map differs from the player's. The live map APIs
+must report the same world instance for both points, place the target
+inside the current map and reproduce its world position within one yard.
+The arrow uses the converted point during movement. Map, range and
+arrival changes can trigger a fresh comparison. Verified transport
+choices, play-window qualification and quest receipts retain their own
+checks. The signed-in overlap and orientation remain pending.
+[Native map transforms](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L359) ·
+[Native vector creation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXML/Vector2D.lua#L51)
+
 ## Deliberate settings and login pause
 
 The available preferences use native buttons and edit boxes and run the
@@ -1095,6 +1106,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-S08 | A 600-event burst performs one capped quest-log read. Superseded callbacks skip observation after immediate commands and world transitions, and current receipts survive |
 | Packaged Lua 5.1 replay | WN-S08 and WN-S10 | The requested performance sample times ordinary refreshes with the client clock. The fixture covers aggregation, 24 refreshes, the 30-second window, missing reads, native addon timing and memory scope, reload and complete report selection. The timing and memory values in this replay are synthetic. [Signed-in measurement issue](https://github.com/felipebarbosa4/whatnow/issues/161) |
 | Packaged Lua 5.1 replay | WN-T01, WN-S01–S02, WN-S04, WN-S08–S09 | A continuous detour updates the bearing, with no quest-log reads during 25 position samples. Entering or leaving arrival range rechecks the action. The replay covers a restricted position, current flight-master range, a game waypoint, combat, pause, world entry while moving, movement stop and a late cancelled callback. |
+| Packaged Lua 5.1 replay | WN-T01, WN-T04, WN-T06, WN-S01 and WN-S08 | Synthetic overlapping outdoor maps project a current destination, with movement, arrival and map-change checks. Restricted, inconsistent, out-of-range, wrong-world and instance data withhold the projection. A simulated current flight offer, saved coin, a timed hand-in and a distinct quest receipt retain their scope. |
 | Packaged Lua 5.1 replay | WN-S09 | Missing or restricted native waypoint reads preserve ordinary guidance and manual owner controls. A readable existing waypoint still suppresses competing guidance in Auto. No third-party adapter is claimed. |
 | Chrome 158.0.8127.108 | Browser portions of WN-S01, WN-S11 and WN-S12 | Local simulated cue at a 320-pixel viewport, keyboard opening and dismissal, deliberate Next visibility, long destination and computed 200% text size |
 | Authoring catalog | WN-C10, WN-P04, WN-S07 | Full Blizzard source review for the writ override, retired earlier rule, 26 schema/evidence regressions including dependency-cycle rejection, and zero runtime rows |

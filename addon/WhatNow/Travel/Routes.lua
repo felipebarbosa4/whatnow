@@ -40,8 +40,8 @@ local function guideApproach(step, position, point, limit)
     return true
 end
 
-function Routes.localGuidance(step, position)
-    if not guideApproach(step, position, step.point, step.localRange) then return false end
+function Routes.localGuidance(step, position, point)
+    if not guideApproach(step, position, point or step.point, step.localRange) then return false end
     if step.direction then step.label = step.travelLabel or "Go to destination" end
     return true
 end
@@ -270,6 +270,18 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             plan.hearthRecheckAt = hearth.recheckAt
             flightVerification(state, step, position, snapshot)
             step.reason = step.reason .. "\nYour bind is in the departure zone. The game must confirm when Hearthstone is ready."
+            return true
+        end
+    end
+    if not plan.handInTravelLimit then
+        local point = app.Forever.projectOutdoorPoint(position, step.point)
+        local distance = Routes.distance(position, point)
+        local range = math.min(step.localRange or Routes.serviceRange, Routes.serviceRange)
+        if distance and distance <= range then
+            step.localRange = range
+            Routes.localGuidance(step, position, point)
+            step.reason = (step.reason or "") .. "\n\nThe game locates the destination on your current outdoor map."
+            if step.direction then step.reason = step.reason .. " Follow local paths using the straight-line bearing." end
             return true
         end
     end

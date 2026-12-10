@@ -11781,6 +11781,120 @@ do
     assert(not arrow:IsShown() and not character.progress[character.current], "Arrival ends only the travel cue")
     event("PLAYER_STOPPED_MOVING")
 
+    local savedVector, savedTypes = CreateVector2D, Enum.UIMapType
+    Enum.UIMapType = { Zone = 3, Dungeon = 4 }
+    CreateVector2D = function(u, v) return { GetXY = function() return u, v end } end
+    local world, targetType, offset, translate = 0, Enum.UIMapType.Zone, 260, "exact"
+    local transformations = 0
+    C_Map.GetMapInfo = function(id)
+        return { mapID = id, mapType = id == 90002 and targetType or Enum.UIMapType.Zone, name = "Synthetic zone " .. id }
+    end
+    C_Map.GetMapWorldSize = function(id)
+        if id == 90002 then return 500, 500 end
+        return 1000, 1000
+    end
+    C_Map.GetWorldPosFromMapPos = function(id, point)
+        transformations = transformations + 1
+        local u, v = point:GetXY()
+        if id == 90002 then return world, CreateVector2D(-10250 - v * 500, 1500 - offset - u * 500) end
+        return 0, CreateVector2D(-10000 - v * 1000, 1500 - u * 1000)
+    end
+    C_Map.GetMapPosFromWorldPos = function(continent, point, id)
+        assert(continent == 0 and id == 90001)
+        if translate == "restricted" then return id, secret end
+        local north, west = point:GetXY()
+        if translate == "wrong map" then return 90003, CreateVector2D(0.56, 0.5) end
+        if translate == "inconsistent" then north = north + 25 end
+        return id, CreateVector2D((1500 - west) / 1000, (-10000 - north) / 1000)
+    end
+    localQuest.map, x, y = 90002, 0.4, 0.5
+    local key, ledger = character.current, character.flight
+    ledger.spent, ledger.totalSpent = 3, 9
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Go to destination" and arrow:IsShown() and select(2, hud()) == "E  Synthetic zone 90002",
+        "The verified nearby point should supply a bearing when its UI map differs")
+    assert(not detailsShown() and character.current == key and character.flight == ledger and not ledger.reservation)
+    SlashCmdList.WHATNOW("details")
+    local hasBearingReason
+    for _, control in ipairs(frames) do
+        if type(control.text) == "string" and control.text:find("straight-line bearing", 1, true) then
+            hasBearingReason = true
+        end
+    end
+    assert(detailsShown() and hasBearingReason)
+    SlashCmdList.WHATNOW("details")
+    event("PLAYER_STARTED_MOVING")
+    local observations = transformations
+    y = 0.45
+    sample()
+    assert(arrow:IsShown() and shaft.finish[3] < -0.5 and transformations == observations,
+        "During ordinary movement the arrow reuses the validated local point")
+    x, y = 0.56, 0.5
+    sample()
+    assert(hud() == "Do quest objectives" and not arrow:IsShown() and not character.progress[key])
+    x = 0.6
+    sample()
+    assert(arrow:IsShown() and select(2, hud()):match("^W  "))
+    x = 0.2
+    sample()
+    assert(hud() == "Check route" and not arrow:IsShown(), "Leaving local range must recheck the route")
+    event("PLAYER_STOPPED_MOVING")
+
+    x = 0.4
+    for _, failure in ipairs({ "restricted", "wrong map", "inconsistent" }) do
+        translate = failure
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check route" and not arrow:IsShown(), failure)
+    end
+    translate, world = "exact", 1
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route" and not arrow:IsShown(), "Matching numbers across continents are insufficient")
+    world, targetType = 0, Enum.UIMapType.Dungeon
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route" and not arrow:IsShown(), "An instance UI map cannot supply a projected outdoor bearing")
+    targetType, offset = Enum.UIMapType.Zone, 1000
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check route" and not arrow:IsShown(), "A point outside the current map must not be clamped")
+    offset = 260
+    event("QUEST_LOG_UPDATE")
+    assert(arrow:IsShown())
+
+    local taxi, taxiMap, taxiFare, clock = C_TaxiMap, GetTaxiMapID, TaxiNodeCost, GetServerTime
+    C_Map.GetMapInfoAtPosition = C_Map.GetMapInfo
+    GetTaxiMapID = function() return 90002 end
+    TaxiNodeCost = function() return 4 end
+    C_TaxiMap = { GetAllTaxiNodes = function()
+        return {
+            { nodeID = 90101, name = "Synthetic departure", state = Enum.FlightPathState.Current },
+            { nodeID = 90102, name = "Synthetic landing", state = Enum.FlightPathState.Reachable, slotIndex = 2,
+                isMapLayerTransition = false, useSpecialIcon = false, position = CreateVector2D(0.6, 0.5) },
+        }
+    end }
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight" and ledger.reservation.fare == 4 and not arrow:IsShown(),
+        "A usable native flight keeps its normal travel and fare checks")
+    event("TAXIMAP_CLOSED")
+    assert(arrow:IsShown() and not ledger.reservation)
+    C_TaxiMap, GetTaxiMapID, TaxiNodeCost, C_Map.GetMapInfoAtPosition = taxi, taxiMap, taxiFare, nil
+
+    GetServerTime = function() return 1796861800 end
+    localQuest.ready = true
+    SlashCmdList.WHATNOW("session 10")
+    assert(hud() == "Check route" and not arrow:IsShown(), "Coordinate compatibility does not prove time for a hand-in")
+    SlashCmdList.WHATNOW("session auto")
+    localQuest.ready, GetServerTime = false, clock
+    map, x = 90002, 0.5
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(arrow:IsShown() and select(2, hud()):match("^E  ") and not character.progress[key],
+        "A changed map must use its own current geometry without marking the objective complete")
+    assert(ledger.spent == 3 and ledger.totalSpent == 9 and not ledger.reservation)
+    quests = {}
+    event("QUEST_TURNED_IN", localQuest.id, 0)
+    assert(character.progress[key] and character.progress[key].client, "A native receipt still completes the quest")
+    CreateVector2D, Enum.UIMapType = savedVector, savedTypes
+    C_Map.GetMapInfo, C_Map.GetMapWorldSize, C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos = nil, nil, nil, nil
+    print("PASS compatible outdoor map points guide a nearby destination and revalidate at the map and range boundaries")
+
     map, x, y = 1446, 0.52, 0.42
     local sticky = { id = 4504, title = "Super Sticky", ready = false }
     local item = "Super Sticky Tar"
