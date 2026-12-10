@@ -147,20 +147,38 @@ local function slotName(slot)
     return slot.title or (slot.empty and "empty") or (slot.link and "equipped item") or "unreadable"
 end
 
-local function retentionNotes(slots, snapshot, prefs)
+local function keepReason(slot, snapshot, prefs)
     local reserved, saved = prefs.materialReserve or {}, snapshot.savedSetItems or {}
+    local _, id = Gear.itemReference(slot.link)
+    if E.integer(reserved[id]) and reserved[id] > 0 then
+        return "You marked this item type to keep."
+    elseif saved[id] then
+        return "A saved equipment set uses this item type. Check which copy it uses."
+    end
+end
+
+local function retentionNotes(slots, snapshot, prefs)
     local lines = {}
     for _, slot in ipairs(slots) do
-        local _, id = Gear.itemReference(slot.link)
-        local note
-        if E.integer(reserved[id]) and reserved[id] > 0 then
-            note = "You marked this item type to keep."
-        elseif saved[id] then
-            note = "A saved equipment set uses this item type. Check which copy it uses."
-        end
+        local note = keepReason(slot, snapshot, prefs)
         if note then lines[#lines + 1] = "\nKeep " .. slotName(slot) .. " if replaced. " .. note end
     end
     return table.concat(lines)
+end
+
+local function canReviewStatGain(item, worn, snapshot, prefs)
+    if worn.setID == nil or worn.setID ~= item.setID or snapshot.savedSetsReadable ~= true
+        or keepReason(worn, snapshot, prefs) or type(worn.stats) ~= "table" then return false end
+    -- Guard the whole reported table, including stats the details panel does not display.
+    for token, raw in pairs(worn.stats) do
+        local key, before = app.Forever.plain(token), app.Forever.plain(raw)
+        local after = type(key) == "string" and statValue(item.stats, key) or nil
+        if not (E.finite(before) and after ~= nil and after >= before) then return false end
+    end
+    for token, raw in pairs(item.stats) do
+        if type(app.Forever.plain(token)) ~= "string" or not E.finite(app.Forever.plain(raw)) then return false end
+    end
+    return true
 end
 
 local function setChanges(item, slots, snapshot)
@@ -360,18 +378,27 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
             local review = reviewLoss or not gains
             if (gains or setGain) and (not review or state.prefs.goal == "gear") then
                 if worn.empty then filled[item.inventorySlot] = true end
+                local autoGain = not state.prefs.goal and not worn.empty and not review
+                    and canReviewStatGain(item, worn, snapshot, state.prefs)
                 local detail = worn.empty and "This carried item fits an empty slot. "
                     or "Compare with " .. slotName(worn) .. ". "
                 local priority = state.prefs.goal == "gear" and (worn.empty and 4 or 2) or 1
+                local label = "Review carried gear"
+                if review then
+                    label, priority = "Review set bonus", 1
+                elseif autoGain then
+                    label, priority = "Review stat gain", 0
+                end
+                local caveat = autoGain and "Review enhancements, effects and role-specific value before changing gear."
+                    or "Effects and role-specific value need review."
                 candidates[#candidates + 1] = {
                     key = key, goal = "gear", title = item.title,
-                    label = review and "Review set bonus" or "Review carried gear", priority = review and 1 or priority,
+                    label = label, priority = priority,
                     item = item.id, itemLink = item.link, itemName = item.title,
-                    fillsEmptySlot = worn.empty and not review,
+                    fillsEmptySlot = worn.empty and not review, carriedStatGain = autoGain,
                     fallback = true, evidence = "Current carried variant and equipped slot",
                     reason = detail .. (gains and (gains .. ".") or "Compare the item stats.") .. sets
-                        .. "\nEffects and role-specific value need review."
-                        .. retentionNotes(item.worn, snapshot, state.prefs),
+                        .. "\n" .. caveat .. retentionNotes(item.worn, snapshot, state.prefs),
                 }
             end
         end

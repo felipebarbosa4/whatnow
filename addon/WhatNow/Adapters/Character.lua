@@ -832,17 +832,24 @@ local function savedSetItems()
     if type(sets) ~= "table" then return end
     local result = {}
     -- The 71346 Equipment Manager allows ten saved sets.
+    local readable = #sets <= 10
     for index = 1, math.min(#sets, 10) do
         local id = F.plain(sets[index])
         local items = E.integer(id) and read(api.GetItemIDs, id)
         if type(items) == "table" then
             for _, item in pairs(items) do
                 item = F.plain(item)
-                if E.integer(item) and item > 0 then result[item] = true end
+                if not E.integer(item) then
+                    readable = false
+                elseif item > 0 then
+                    result[item] = true
+                end
             end
+        else
+            readable = false
         end
     end
-    return result
+    return result, readable
 end
 
 local function lootDifficulty(profile)
@@ -1017,7 +1024,7 @@ function Character.capture(snapshot, state, context)
     end
     local comparison = snapshot.gearComparison
     if snapshot.questGear or snapshot.carriedEquipment or (comparison and comparison.worn and not comparison.check) then
-        snapshot.savedSetItems = savedSetItems()
+        snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()
     end
     if craft or prefs.goal == "professions" or context.craftRequest
         or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then

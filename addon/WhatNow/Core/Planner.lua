@@ -138,7 +138,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if limited and nearby[step] then return 5 end
         if step.repair then return 6 end
         if measured[step] then return 7 end
-        if preference or (canReviewUpgrade and step.fillsEmptySlot) then return 8 end
+        if preference or (canReviewUpgrade and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
         if handInLimits[step] then return 11 end
         if step.key == state.current and not step.fallback then return 9 end
         return 10
@@ -257,7 +257,10 @@ end
 
 function Planner.commit(state, plan, currentRevision)
     if not state or plan.revision ~= currentRevision then return false end
-    if plan.current and not plan.current.repair then state.current = plan.current.key end
+    local current = plan.current
+    if current and not current.repair and (not current.carriedStatGain or state.pinned == current.key) then
+        state.current = current.key
+    end
     return true
 end
 

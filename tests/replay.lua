@@ -10220,6 +10220,103 @@ do
     end
 
     do
+        local previous, previousQuests, previousEquipped = WhatNowCharacter, quests, equipped
+        local getInfo, getStats, equipmentSets = C_Item.GetItemInfo, C_Item.GetItemStats, C_EquipmentSet
+        local wornBonus, carriedBonus, newSet = 4, 4, 0
+        local setIDs, setItems = {}, {}
+        C_Item.GetItemInfo = function(link)
+            local item = gearInfo(link)
+            if not item then return getInfo(link) end
+            local setID = item == foundCape and newSet or 0
+            return item.title, link, nil, nil, 10, nil, nil, nil, "INVTYPE_CLOAK",
+                nil, nil, nil, nil, nil, nil, setID, false
+        end
+        C_Item.GetItemStats = function(link)
+            local stats = getStats(link)
+            if stats then
+                stats.ITEM_MOD_HIT_RATING_SHORT = wornBonus
+                if gearInfo(link) == foundCape then stats.ITEM_MOD_HIT_RATING_SHORT = carriedBonus end
+            end
+            return stats
+        end
+        C_EquipmentSet = {
+            CanUseEquipmentSets = function() return true end,
+            GetEquipmentSetIDs = function() return setIDs end,
+            GetItemIDs = function() return setItems end,
+        }
+        local task = { id = 930096, title = "Synthetic endgame routine", map = 90001, ready = false }
+        WhatNowCharacter, quests, equipped, carried = nil, {task}, gearLink(cheap), nil
+        event = boot()
+        trackPlan()
+        local saved = WhatNowCharacter
+        local routine = saved.accepted[task.id].key
+        saved.flight.spent, saved.flight.totalSpent = 3, 13
+        SlashCmdList.WHATNOW("pin")
+        local upgrade = gearLink(foundCape.id, 7)
+        carried = upgrade
+        event("BAG_UPDATE_DELAYED")
+        assert(currentPlan.current.key == routine, "A gear review cannot displace a pinned routine")
+        SlashCmdList.WHATNOW("pin")
+        assert(hud() == "Review stat gain" and not detailsShown(),
+            "Endgame Auto should surface a carried stat gain for an occupied slot")
+        assert(currentPlan.current.itemLink == upgrade and namedFrame("WhatNowObjectiveIcon").target.itemLink == upgrade
+            and not next(currentPlan.reservations) and equipped == gearLink(cheap))
+        assert(saved.current == routine and saved.flight.intent == routine and saved.flight.spent == 3)
+        assert(currentPlan.current.reason:find("Stamina +3", 1, true)
+            and currentPlan.current.reason:find("enhancements", 1, true))
+
+        SlashCmdList.WHATNOW("goal quests")
+        assert(currentPlan.current.key == routine)
+        SlashCmdList.WHATNOW("goal auto")
+        assert(hud() == "Review stat gain")
+        local booked = { fare = 2, cashBefore = cash, point = { map = 90001, x = 0.4, y = 0.5 } }
+        saved.flight.pending = booked
+        event("PLAYER_MONEY")
+        assert(currentPlan.current.key == routine and saved.flight.pending == booked,
+            "A carried stat gain cannot displace committed travel")
+        saved.flight.pending = nil
+        carriedBonus = 3
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(currentPlan.current.key == routine, "A reported loss outside the display model blocks Auto priority")
+        carriedBonus = nil
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(currentPlan.current.key == routine, "A missing counterpart leaves the worn stat unresolved")
+        carriedBonus = secret
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(currentPlan.current.key == routine, "A restricted reported stat stays unknown")
+        carriedBonus, newSet = 4, secret
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(currentPlan.current.key == routine, "Both set identities must be readable")
+        newSet = 999999
+        event("ITEM_DATA_LOAD_RESULT", foundCape.id, true)
+        assert(currentPlan.current.key == routine, "A set change takes deliberate review")
+        newSet, setIDs, setItems = 0, {1}, {[15] = cheap}
+        event("EQUIPMENT_SETS_CHANGED")
+        assert(currentPlan.current.key == routine, "Protect the worn item when it belongs to a saved set")
+        setItems = secret
+        event("EQUIPMENT_SETS_CHANGED")
+        assert(currentPlan.current.key == routine, "Unknown saved-set membership cannot authorize priority")
+        setItems = {[16] = costly}
+        event("EQUIPMENT_SETS_CHANGED")
+        assert(hud() == "Review stat gain")
+        SlashCmdList.WHATNOW("keep " .. cheap .. " 1")
+        assert(currentPlan.current.key == routine)
+        SlashCmdList.WHATNOW("keep " .. cheap .. " 0")
+        assert(hud() == "Review stat gain")
+        SlashCmdList.WHATNOW("later")
+        assert(currentPlan.current.key == routine)
+        SlashCmdList.WHATNOW("restore")
+        assert(hud() == "Review stat gain")
+        equipped, carried = upgrade, nil
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(currentPlan.current.key == routine and not saved.progress[routine] and saved.flight.totalSpent == 13)
+
+        WhatNowCharacter, quests, equipped = previous, previousQuests, previousEquipped
+        C_Item.GetItemInfo, C_Item.GetItemStats, C_EquipmentSet = getInfo, getStats, equipmentSets
+        print("PASS Auto reviews occupied-slot stat gains and preserves the routine, saved loadouts and spending")
+    end
+
+    do
         local trade, getLevel = C_TradeSkillUI, UnitLevel
         local recipe, cloth, thread = 2402, 2997, 2321
         local learned, linked, outputID, level = false, false, cape.id, 60
