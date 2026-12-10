@@ -221,10 +221,12 @@ function Settings.create(parent, dispatch, makeButton)
     local stockLimits, stockChoices = { minimum = 1, maximum = 10 }, {}
 
     local travel = controls.Travel
-    line(travel, "Drag the waypoint arrow to move it. These settings control navigation and travel.", 32, "GameFontHighlightSmall")
+    line(travel, "Drag the waypoint arrow to move it.", 25, "GameFontHighlightSmall")
     choices(travel, "Waypoint arrow", "arrow", { { "Reset position", "reset" } })
     choices(travel, "Navigation", "owner",
         { { "Auto", "auto" }, { "WhatNow", "whatnow" }, { "Other guide", "other" } }, preference("owner", "auto"))
+    line(travel, "Auto waits while a map waypoint is active. Choose WhatNow to follow its route or Other guide to pause its navigation.",
+        43, "GameFontHighlightSmall")
     choices(travel, "Hearthstone", "hearth", { { "Auto", "auto" }, { "Save", "save" } },
         function(state) return state.prefs.saveHearth and "save" or "auto" end)
     choices(travel, "Resume on login", "resume", { { "On", "on" }, { "Off", "off" } },

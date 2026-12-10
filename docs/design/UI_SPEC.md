@@ -22,7 +22,7 @@ A confirmed item in the native tracker can supply the current quest's icon durin
 
 At a verified arrival, replace the travel cue with the relevant action cue. Reaching an NPC is not proof of training, purchase, quest turn-in or reward receipt. Advance automatically only after appropriate completion evidence. A manual **Mark done** action is available on demand when supported observation cannot establish completion; it records manual provenance and supports undo.
 
-Status replaces the current phrase instead of adding another explanation line: **Paused**, **Needs check**, **Route unavailable** or **Other guide active**. A pending or blocked state must not retain a misleading executable arrow. Icons and words carry meaning as well as color. Time, quantities and a detected key binding are optional additions, off by default, and require appropriate current evidence. A timer reaching zero does not itself prove an action is usable.
+**Paused**, **Needs check**, **Route unavailable**, **Map marker active** and **Other guide selected** are examples of a status replacing the current phrase. A pending or blocked state must not retain a misleading executable arrow. Icons and words carry meaning as well as color. Time, quantities and a detected key binding are optional additions, off by default, and require appropriate current evidence. A timer reaching zero does not itself prove an action is usable.
 
 ## Guidance autopilot
 
@@ -86,6 +86,8 @@ Source-supported, observed, manually confirmed, estimated, unknown and unavailab
 Require a verified destination in the correct map/floor frame. Do not produce a precise arrow from an NPC name or generic map knowledge alone. For boats, portals, flights or instances, point to the next valid leg or entrance. An unavailable destination produces a qualified alternative or neutral status.
 
 Keep one active route owner. If another guide is driving navigation, preserve its markers and suppress competing WhatNow guidance. The user can deliberately choose WhatNow once; remember that choice where applicable. Automatic resume does not silently take ownership from another guide, clear its route or imply that its steps are completed.
+
+In Auto, a readable game waypoint shows **Map marker active**. The saved **Other guide** choice shows **Other guide selected**. Both states explain the cause in Details, where **Follow WhatNow** makes the existing deliberate navigation choice.
 
 ## Acceptance and preview boundary
 

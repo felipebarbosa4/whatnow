@@ -87,7 +87,10 @@ spend on this character when the game supplies both readings. Choose the
 already know. PvP focus keeps profession recommendations out of the routine.
 
 **Travel** exposes navigation ownership, Hearthstone, group choices,
-session minutes and finish options. A ready daily or weekly hand-in uses its
+session minutes and finish options. **Map marker active** means a game waypoint
+is taking priority in Auto. **Other guide selected** reflects the saved
+navigation choice. Open Details and press **Follow WhatNow** to use its arrow.
+A ready daily or weekly hand-in uses its
 own reset deadline. An optional measured return uses the remaining play
 window. Open Details to see the applicable limits and choose a different
 activity when travel needs checking. Enter whole copper in **Spending** and

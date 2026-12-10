@@ -217,6 +217,9 @@ local function dispatch(command, arg, extra)
         local marketLabel = profile and (profile.term .. " market") or (market and "material market" or "linen market")
         local confirmedBind = app.Timing.currentHearthHome(home, snapshot)
         local level = app.Evidence.value(snapshot, "level")
+        local mapWaypoint = app.Evidence.value(snapshot, "mapWaypoint")
+        local owner = state and state.prefs.owner
+        local navigation = owner == "whatnow" and "WhatNow" or owner == "other" and "Other guide" or "Auto"
         local bindPosition = confirmedBind and confirmedBind.bind == app.Evidence.value(snapshot, "bind")
             and (confirmedBind.origin == "arrival" and "observed arrival"
                 or confirmedBind.origin == "client" and "observed binding" or "manual") or "unknown"
@@ -225,6 +228,8 @@ local function dispatch(command, arg, extra)
             .. " | addon=" .. addonVersion()
             .. " | level=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
             .. " | direction=" .. (step and step.bearing and "mapped" or "none")
+            .. (state and " | navigation=" .. navigation or "")
+            .. " | map waypoint=" .. (mapWaypoint == true and "active" or mapWaypoint == false and "clear" or "unknown")
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
             .. " | quest offer=" .. (snapshot.ordinaryOffers and next(snapshot.ordinaryOffers) and "observed" or "unknown")
