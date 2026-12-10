@@ -98,7 +98,7 @@ local function clockText(seconds)
     return minutes .. " min " .. (seconds % 60) .. " sec"
 end
 
-function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
+function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home)
     local plan = { revision = snapshot.revision, reservations = {}, queue = {} }
     local remaining, unknownTime
     if state then remaining, unknownTime = app.State.sessionRemaining(state, snapshot.serverTime) end
@@ -118,10 +118,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
         plan.sessionRecheckAt = snapshot.observedAt + remaining
     end
     local eligible, nearby, deadlines, experience = {}, {}, {}, {}
+    local handInLimits, measured = {}, {}
     local preference = state.prefs.goal
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
     local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
     local canReviewUpgrade = not preference and not (pendingFinish or (state.flight and state.flight.pending))
+    local timedAuto = remaining and remaining > 0 and canReviewUpgrade and not (state.finish or state.pinned)
     local limited = state.prefs.sessionSeconds ~= nil
     local position = Evidence.value(snapshot, "position")
     local level = Evidence.value(snapshot, "level")
@@ -138,10 +140,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
         if step.repair then return 6 end
-        if preference or (canReviewUpgrade and step.fillsEmptySlot) then return 7 end
-        if experience[step] then return 8 end
-        if step.key == state.current and not step.fallback then return 9 end
-        return 10
+        if measured[step] then return 7 end
+        if preference or (canReviewUpgrade and step.fillsEmptySlot) then return 8 end
+        if experience[step] then return 9 end
+        if handInLimits[step] then return 12 end
+        if step.key == state.current and not step.fallback then return 10 end
+        return 11
     end
     local function ahead(col, other)
         local first, second = tier(col), tier(other)
@@ -183,9 +187,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
                     local yards = app.Routes.distance(position, step.point)
                     if yards and yards <= app.Routes.arrivalRange then
                         nearby[step] = true
-                        if step.resetIn and (not limited or (remaining and step.resetIn <= remaining)) then
-                            deadlines[step] = step.resetIn
-                        end
+                    elseif timedAuto and step.resetIn and step.point and position and step.point.map ~= position.map then
+                        local limit = math.min(remaining, step.resetIn) - 1
+                        handInLimits[step] = limit
+                        measured[step] = app.Routes.measuredHandIn(state, snapshot, step, position, home, limit)
+                    end
+                    if (nearby[step] or measured[step]) and step.resetIn
+                        and (not limited or (remaining and step.resetIn <= remaining)) then
+                        deadlines[step] = step.resetIn
                     end
                 end
             end
@@ -202,7 +211,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
         if sameUnlock and not used[step.key] and reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
-            if step.finish or (pendingFinish and step.flightIntent == pendingFinish) then break end
+            if step.finish or (pendingFinish and step.flightIntent == pendingFinish) or (not current and measured[step]) then break end
             if #plan.queue == 2 then
                 nextIndex = index
                 break
@@ -224,7 +233,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
     local current = plan.current
     if current then
         local reset = deadlines[current]
-        if reset then
+        plan.handInTravelLimit = handInLimits[current]
+        if measured[current] then
+            plan.priorityNote = "This " .. current.resetKind .. " hand-in is ready. Your measured travel to a nearby "
+                .. "landing fits before the reset and the end of your play window. The reset is in "
+                .. clockText(current.resetIn) .. ". Allow time to turn it in."
+        elseif plan.handInTravelLimit then
+            plan.priorityNote = "The " .. current.resetKind .. " window resets in " .. clockText(current.resetIn)
+                .. ". Travel within the remaining time is unconfirmed."
+        elseif reset then
             plan.priorityNote = "This hand-in is ready nearby. The current " .. current.resetKind .. " window resets in "
                 .. clockText(reset) .. "."
         elseif limited and nearby[current] then

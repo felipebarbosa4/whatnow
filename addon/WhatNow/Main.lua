@@ -491,7 +491,7 @@ refresh = function()
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end
     end
-    plan = app.Planner.plan(state, snapshot, candidates, plan, pendingFinish)
+    plan = app.Planner.plan(state, snapshot, candidates, plan, pendingFinish, currentHome)
     if app.Finish.arrive(state, snapshot, plan.current) then
         plan = app.Planner.plan(state, snapshot, {})
     elseif pendingFinish then
