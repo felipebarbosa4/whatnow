@@ -191,6 +191,7 @@ end
 local function dispatch(command, arg, extra)
     if not (canGuide() and view and plan) then return end
     local step = plan.current
+    if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")
     elseif command == "detailmore" then
@@ -323,6 +324,7 @@ local function dispatch(command, arg, extra)
             context.weeklyGate = nil
         elseif command == "group" and arg == "solo" then
             context.groupQuest, context.gearGroupAccess, context.setGroup = nil, nil, nil
+            context.dungeonVisit = nil
         elseif command == "owner" and (arg == "auto" or arg == "whatnow" or arg == "other") then
             state.prefs.owner = arg ~= "auto" and arg or nil
         elseif command == "scale" and app.Evidence.finite(tonumber(arg)) then
@@ -370,7 +372,7 @@ local function dispatch(command, arg, extra)
             app.State.setSessionTime(state, seconds, seconds and app.Forever.read(GetServerTime))
         elseif command == "role" and (arg == "auto" or arg == "tank" or arg == "healer" or arg == "damage") then
             local role = arg ~= "auto" and arg or nil
-            if role ~= state.prefs.role then context.groupQuest, context.setGroup = nil, nil end
+            if role ~= state.prefs.role then context.groupQuest, context.setGroup, context.dungeonVisit = nil, nil, nil end
             state.prefs.role = role
         elseif command == "gearbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             state.prefs.gearBudget = tonumber(arg)
@@ -464,8 +466,10 @@ refresh = function()
     context.flightHistory = state and type(state.flightSamples) == "table" and #state.flightSamples > 0
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     context.battlegroundHistory = state and type(state.battlegroundSamples) == "table" and #state.battlegroundSamples > 0
+    context.dungeonHistory = state and type(state.dungeonSamples) == "table" and #state.dungeonSamples > 0
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
+    if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements
         or (snapshot.timbermaw and snapshot.timbermaw.panel)) then
         app.Forever.watchQuestPanes(schedule)
@@ -539,6 +543,7 @@ refresh = function()
             if step.pvpJourney and (step.battleground or step.battlegroundMap) then
                 app.Timing.describeBattleground(state, snapshot, context, step)
             end
+            if step.dungeonVisit then app.DungeonTiming.describe(state, snapshot, step) end
         end
         local pvpReward = app.PvPRewards.observe(state, snapshot, context)
         local armor, pursuit = app.PvPArmor.candidate(state, snapshot, context)
@@ -645,6 +650,7 @@ refresh = function()
     if merchantRecheck and (not recheck or merchantRecheck < recheck) then recheck = merchantRecheck end
     watchRecheck(recheck)
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
+    if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
     view.render(plan, state, snapshot)
     watchMovement()
     if started then recordPerformance(sample, started, candidates) end
@@ -853,6 +859,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then
             context.hearthTiming = nil
             context.battlegroundTiming = nil
+            context.dungeonVisit = nil
             if home and home.origin == "arrival" then home = nil end
         end
         if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
@@ -863,6 +870,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         playerMoving = app.Evidence.finite(speed) and speed > 0
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
+        local dungeonVisit = app.DungeonTiming.leave(context)
         inWorld = false
         if welcome then welcome.hide() end
         if view then view.updateDirection() end
@@ -886,7 +894,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         else
             match = nil
         end
-        context = { hearthTiming = context.hearthTiming, flightAttempt = attempt, battlegroundTiming = match }
+        context = {
+            hearthTiming = context.hearthTiming, flightAttempt = attempt, battlegroundTiming = match,
+            dungeonVisit = dungeonVisit,
+        }
     elseif inWorld and activationEvents[event] and (not view or not canGuide()
         or event == "PLAYER_LEVEL_UP" or event == "UNIT_LEVEL") then
         if startIfEligible() then
@@ -995,7 +1006,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "PLAYER_DEAD" then
             context.flightTiming, context.hearthTiming = nil, nil
             context.flightAttempt, context.taxiRefusal = nil, nil
-            context.setGroup = nil
+            context.setGroup, context.dungeonVisit = nil, nil
             if context.farm then context.farm.interrupted = true end
         elseif event == "HEARTHSTONE_BOUND" then
             -- Use the event's position before the next refresh can observe another zone.
@@ -1006,7 +1017,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.RaidInfo.observe(context)
         elseif event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then
             local _, difficulty, _, success = ...
-            if not inWorld or not app.Character.observeGearEncounter(state, context, event, value, difficulty, success) then return end
+            if not inWorld then return end
+            local F = app.Forever
+            local measured = app.DungeonTiming.encounter(context, event, F.plain(value), F.plain(difficulty), F.plain(success))
+            if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success) and not measured then return end
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true
             context.questDetail = false
@@ -1020,11 +1034,16 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.questDetail = false
         elseif event == "GROUP_ROSTER_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
             context.groupQuest, context.setGroup = nil, nil
-            if event == "GROUP_ROSTER_UPDATE" then context.gearGroupAccess = nil end
+            if event == "GROUP_ROSTER_UPDATE" then
+                context.gearGroupAccess = nil
+                app.DungeonTiming.rosterChanged(context)
+            else
+                context.dungeonVisit = nil
+            end
         elseif event == "TRAIT_CONFIG_UPDATED" then
             local config = context.groupLoadout and context.groupLoadout.config
             if not id or not config or config == id then context.groupQuest = nil end
-            context.setGroup = nil
+            context.setGroup, context.dungeonVisit = nil, nil
         elseif castEvents[event] ~= nil then
             if not snapshot or app.Forever.plain(value) ~= "player" then return end
             if event == "UNIT_SPELLCAST_START" and not inWorld then return end

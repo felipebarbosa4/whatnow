@@ -133,6 +133,15 @@ local function matchTimeNote(step)
     return subject .. range .. " from queue to match completion."
 end
 
+local function dungeonTimeNote(step)
+    local timing = step.dungeonTiming
+    if not timing then return end
+    local duration = clockText(timing.minimum)
+    if timing.maximum ~= timing.minimum then duration = duration .. " to " .. clockText(timing.maximum) end
+    local past = timing.count == 1 and "Your last visit to " or ("Your " .. timing.count .. " recent visits to ")
+    return past .. step.dungeonVisit.boss .. " took " .. duration .. " from this gate and back."
+end
+
 function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home)
     local plan = { revision = snapshot.revision, reservations = {}, queue = {} }
     local remaining, unknownTime
@@ -217,9 +226,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
             if not incidental then
-                local matchFits = limited and step.matchBudget and remaining and remaining > step.matchBudget
+                local workBudget = step.matchBudget or step.dungeonBudget
+                local resetFits = not step.dungeonVisit or not step.weekly
+                    or (step.resetIn and workBudget and step.resetIn > workBudget)
+                local workFits = limited and workBudget and remaining and remaining > workBudget and resetFits
                     and not (state.finish or committedTravel)
-                if limited and step.sessionWork and not matchFits then
+                if limited and step.sessionWork and not workFits then
                     if not deferred or ahead(step, deferred) then deferred = step end
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
                     eligible[#eligible + 1] = step
@@ -247,7 +259,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or step.attunement == current.attunement
         local sameMatch = current and current.sessionWork == "match" and step.sessionWork == "match"
             and current.battleground and current.battleground == step.battleground
-        if sameUnlock and not sameMatch and not used[step.key]
+        local firstVisit, otherVisit = current and current.dungeonVisit, step.dungeonVisit
+        local sameVisit = firstVisit and otherVisit and firstVisit.encounter == otherVisit.encounter
+            and firstVisit.wing == otherVisit.wing and app.Routes.distance(firstVisit.gate, otherVisit.gate) == 0
+        if sameUnlock and not (sameMatch or sameVisit) and not used[step.key]
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
@@ -280,6 +295,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             if step.matchBudget then
                 local recheckIn = math.min(remaining - step.matchBudget, step.matchTiming.expiresAt - snapshot.serverTime)
                 plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
+            elseif step.dungeonBudget then
+                local recheckIn = math.min(remaining, step.resetIn or remaining) - step.dungeonBudget
+                recheckIn = math.min(recheckIn, step.dungeonTiming.expiresAt - snapshot.serverTime)
+                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
             end
         end
     end
@@ -291,6 +310,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             if limited and current.matchBudget then
                 plan.priorityNote = plan.priorityNote .. " The longest run plus two minutes fits your remaining play time."
                 if current.quest then plan.priorityNote = plan.priorityNote .. " This estimate covers one match." end
+            end
+        elseif current.dungeonTiming then
+            plan.priorityNote = dungeonTimeNote(current)
+            if limited and current.dungeonBudget then
+                plan.priorityNote = plan.priorityNote .. " The longest visit plus two minutes fits. Current loot still determines progress."
             end
         elseif measured[current] and current.resetIn then
             plan.priorityNote = "This " .. current.resetKind .. " hand-in is ready. Your measured travel to a nearby "
@@ -336,6 +360,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 else
                     reason = budget .. " Your remaining time is unavailable."
                 end
+            elseif deferred.dungeonBudget then
+                local budget = "Allow " .. clockText(deferred.dungeonBudget) .. " for the gate-to-gate visit with the planning margin."
+                if state.finish or committedTravel then
+                    reason = budget .. " Keep time for your current finish or travel."
+                elseif deferred.weekly and (not deferred.resetIn or deferred.resetIn <= deferred.dungeonBudget) then
+                    reason = budget .. " The current reset leaves insufficient confirmed time."
+                elseif remaining then
+                    reason = budget .. " Your remaining window is too short."
+                else
+                    reason = budget .. " Your remaining time is unavailable."
+                end
             elseif deferred.matchConfirmation then
                 reason = "Open " .. deferred.matchConfirmation .. "'s " .. activity
                     .. " queue to compare your recent runs with your play window."
@@ -345,7 +380,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath
             plan.status.pvpObjective = deferred.pvpObjective
-            plan.priorityNote = matchTimeNote(deferred)
+            plan.priorityNote = matchTimeNote(deferred) or dungeonTimeNote(deferred)
+            if work == "dungeon" and (deferred.weekly or deferred.dungeonVisit) then plan.deferredDungeon = deferred end
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference == "legacy" then

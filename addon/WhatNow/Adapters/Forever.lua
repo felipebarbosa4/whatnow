@@ -771,7 +771,7 @@ local function weeklyApproach(target, position, context, window)
         if not point then return end
         if position.map ~= point.map then
             -- Offer the destination to the travel planner until a local bearing is possible.
-            return { point = point, name = approachName }
+            return { point = point, gate = point, name = approachName }
         end
         local distance = app.Routes.distance(position, point)
         if not distance then return end
@@ -780,11 +780,11 @@ local function weeklyApproach(target, position, context, window)
         end
         local gate = context.weeklyGate
         local reached = gate and gate.item == target.item and gate.window == window
-        return { point = not reached and point or nil, name = approachName }
+        return { point = not reached and point or nil, gate = point, name = approachName }
     end
     if #app.Quests.weeklyMaps[target.map] == 1 or target.map == app.Pack.weeklyDungeons.commonPortal.map then
         local point = Forever.instanceEntrance(position, target.map)
-        if point then return { point = point } end
+        if point then return { point = point, gate = point } end
     end
 end
 
@@ -1623,7 +1623,7 @@ function Forever.capture(revision, prefs, context, home)
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
     if context.taxi or context.flightTiming or context.flightHistory or context.hearthTiming or context.hearthHistory
-        or context.battlegroundHistory
+        or context.battlegroundHistory or context.dungeonHistory or context.dungeonVisit
         or context.finishTiming or context.farm or prefs.sessionSeconds or prefs.goal == "raids" or prefs.goal == "gold" then
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end

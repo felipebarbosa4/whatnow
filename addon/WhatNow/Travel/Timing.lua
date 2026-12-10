@@ -12,7 +12,7 @@ for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     battlegroundMaps[battleground.id] = battleground.map
 end
 
-local function append(prior, sample)
+function Timing.append(prior, sample)
     local history = type(prior) == "table" and prior or {}
     local retained = {}
     for index = math.max(1, #history - historyLimit + 2), #history do
@@ -56,7 +56,7 @@ function Timing.observeFlight(state, context, snapshot)
     if not arrived or not timing.trip.paid or seconds <= 0
         or not E.integer(observedAt) or observedAt == 0 then return end
 
-    state.flightSamples = append(state.flightSamples, {
+    state.flightSamples = Timing.append(state.flightSamples, {
         origin = timing.origin, landing = timing.landing, faction = timing.faction, mode = timing.mode, build = timing.build,
         seconds = seconds, fare = timing.trip.fare, observedAt = observedAt,
     })
@@ -125,7 +125,7 @@ function Timing.observeHearth(state, context, snapshot, home)
         return
     end
     if E.integer(observedAt) and observedAt > 0 then
-        state.hearthSamples = append(state.hearthSamples, {
+        state.hearthSamples = Timing.append(state.hearthSamples, {
             spell = timing.spell, origin = timing.origin, bind = bind, point = home.point,
             faction = timing.faction, mode = timing.mode, build = timing.build,
             seconds = clock - timing.startedAt, observedAt = observedAt, cooldownAfterArrival = hearth.remaining,
@@ -147,7 +147,7 @@ function Timing.currentHearthHome(home, snapshot)
     if bind == home.bind and mode == home.mode and faction == home.faction then return home end
 end
 
-local function estimate(history, snapshot, matches)
+function Timing.estimate(history, snapshot, matches)
     local now, faction = snapshot.serverTime, E.value(snapshot, "faction")
     local mode = E.value(snapshot, "gameMode")
     if type(history) ~= "table" or not E.integer(now) or now == 0 or not E.integer(mode)
@@ -186,7 +186,7 @@ local function estimate(history, snapshot, matches)
 end
 
 function Timing.flightEstimate(state, snapshot, origin, landing)
-    return estimate(state.flightSamples, snapshot, function(sample) return sample.origin == origin and sample.landing == landing end)
+    return Timing.estimate(state.flightSamples, snapshot, function(sample) return sample.origin == origin and sample.landing == landing end)
 end
 
 function Timing.flightConnections(state, snapshot)
@@ -217,7 +217,7 @@ function Timing.hearthEstimate(state, snapshot, home, originMap)
     originMap = originMap or (position and position.map)
     local spell = app.Forever.hearthSpell()
     if not spell or not originMap then return end
-    return estimate(state.hearthSamples, snapshot, function(sample)
+    return Timing.estimate(state.hearthSamples, snapshot, function(sample)
         if sample.origin ~= originMap or sample.spell ~= spell or sample.bind ~= home.bind
             or type(sample.point) ~= "table" then return false end
         local distance = app.Routes.distance(home.point, sample.point)
@@ -321,7 +321,7 @@ function Timing.completeBattleground(state, context, duration)
     local seconds = math.ceil(now - attempt.queuedAt)
     local observedAt = F.read(GetServerTime)
     if duration > seconds or not E.integer(observedAt) or observedAt == 0 then return end
-    state.battlegroundSamples = append(state.battlegroundSamples, {
+    state.battlegroundSamples = Timing.append(state.battlegroundSamples, {
         map = attempt.map, faction = faction, mode = mode, build = build, seconds = seconds, observedAt = observedAt,
     })
 end
@@ -337,7 +337,7 @@ function Timing.describeBattleground(state, snapshot, context, step)
         map = battlegroundMaps[app.Forever.battlegroundQueueID(step.destination)]
     end
     if not map then return end
-    local timing = estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
+    local timing = Timing.estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
     if not timing then return end
     step.matchTiming = timing
     local id = step.battleground

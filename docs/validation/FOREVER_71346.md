@@ -1580,9 +1580,32 @@ time-limited weekly priority, access loss and compatible rollback. The
 current slot and bank reads, geometry of the in-game panel and actual
 entrance, encounter and loot sequence still need signed-in checks.
 
+## Timed PvE dungeon visits
+
+Pack `forever-71346.80` binds 36 named Dungeon Set 1 and In Demand objectives
+to 34 build-pinned encounter records. For a supported step, the existing
+group and access checks qualify the approach. A complete observation uses the
+verified gate on departure, the matching dungeon, same party, encounter start
+and successful end, and a return to that exterior gate. Group identities
+exist in memory during the visit. The saved sample holds scope and elapsed
+time. A readable saved-instance defeat at entry rules out the observation.
+[Issue](https://github.com/felipebarbosa4/whatnow/issues/285) · [DungeonEncounter](https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346) · [Encounter events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L35)
+
+At least three compatible observations from the last seven days can qualify
+another visit at the same gate with a confirmed group. The longest elapsed
+time plus 120 seconds must fit the remaining play window and any applicable
+weekly reset. A chosen finish or committed trip keeps its own time. Current
+item and quest receipts continue to govern loot and quest progression.
+
+The packaged replay covers exact entry, wrong map and difficulty, a roster
+change of the same size, unmatched and partial encounters, a different exit,
+the measured range, timer and reset boundaries, and compatible rollback.
+Sign-in is required to confirm that the current client supplies these
+observations during an actual party visit.
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.142`, game interface 16001, data pack `forever-71346.79`.
+Package `0.1.0-alpha.143`, game interface 16001, data pack `forever-71346.80`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

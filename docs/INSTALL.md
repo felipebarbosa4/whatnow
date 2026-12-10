@@ -238,6 +238,12 @@ Hearthstone trips place you near the giver before both deadlines. The
 current offer and fare must still qualify. Allow time to turn it in and
 open Details to see why the hand-in was selected.
 
+For a covered class-set or In Demand boss, confirm your group at the entrance
+and return through the same gate after defeating the boss. WhatNow can record
+that visit. With three recent visits in the same scope, a future timed visit
+at that entrance can use the longest observation plus two minutes. Details
+shows the measured range. Loot still advances through current item evidence.
+
 When a current objective requires crossing between the covered zones, the
 cue can give a straight-line bearing to the dock or tower from the departure
 zone. Close to the boarding area it shows the name alone. Both factions can

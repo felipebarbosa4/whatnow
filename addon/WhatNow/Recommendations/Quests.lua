@@ -258,6 +258,8 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
         local route = quest.weeklyApproach
         if route then
             location.point, location.reviewed = route.point, true
+            location.dungeonVisit = app.DungeonTiming.target(remaining.map, remaining.dungeon, remaining.dungeonID,
+                remaining.boss, route.gate)
             if route.name then
                 location.name, location.travelLabel = route.name, "Reach main gate"
                 local stop = route.point and "Meet at the public main gate. " or "You reached the public main gate. "
@@ -495,6 +497,7 @@ local function candidate(quest, occurrence, snapshot, state)
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         dungeonQuest = weeklyQuest ~= nil or quest.dungeonTag or authored.group == "dungeon",
+        dungeonVisit = location and location.dungeonVisit,
         inDungeon = location and location.inDungeon,
         sessionWork = queueReview and "match" or group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
             and (dungeon and "dungeon" or "group") or nil,
