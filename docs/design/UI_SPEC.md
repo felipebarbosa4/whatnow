@@ -71,6 +71,11 @@ When completion is confirmed, promote the next feasible step without asking whet
 
 Click the cue or use an explicit keyboard-accessible action to open the current step's details. A context menu provides **Pause**, **Resume**, **Later**, **Change goal** and **Details**, as applicable. Hovering must not open a large panel or diagnostic text. Closing a detail view returns to the single cue.
 
+Details uses **Current**, **Why** and **Next**, with larger body type and space
+between the sections. Show the actionable destination and the reason the current
+step qualifies. Use **More** for supporting evidence, account or reward metrics
+and secondary context. Selecting another step restores the compact view.
+
 Open **Journal** from Details or with `/whatnow journal`. **Today** shows
 the live current step, the next eligible step when available and recent
 completions from the current confirmed daily reset window. Click the current row

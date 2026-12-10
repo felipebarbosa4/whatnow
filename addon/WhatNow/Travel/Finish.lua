@@ -31,7 +31,7 @@ end
 
 local function readyHandIn(step)
     return step and step.phase == "turnIn" and step.shareable and step.flightIntent == step.key
-        and not step.costs and app.Routes.distance(step.point, step.point) == 0
+        and not (step.costs and step.costs.cash) and app.Routes.distance(step.point, step.point) == 0
 end
 
 function Finish.completed(state)
@@ -159,7 +159,8 @@ function Finish.update(state, snapshot, plan, pending, home, candidates)
                 local receipt = state.progress[nextStep.key]
                 if nextStep.key == saved.second and readyHandIn(nextStep) and not state.later[nextStep.key]
                     and app.Planner.servesContent(nextStep, state.prefs.content)
-                    and not (receipt and (receipt.client or receipt.manual)) then
+                    and not (receipt and (receipt.client or receipt.manual))
+                    and app.Planner.reserve(snapshot, plan.reservations, nextStep.costs, 0) then
                     plan.next, plan.queue[2] = nextStep, nextStep
                     local limit = app.Routes.resetLimit(nextStep)
                     plan.itinerary = { second = nextStep.point, finish = point, secondResetLimit = limit }

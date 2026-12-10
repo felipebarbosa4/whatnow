@@ -24,3 +24,9 @@ function Theme.panel(frame)
     face:SetPoint("BOTTOMRIGHT", -1, 1)
     face:SetColorTexture(unpack(Theme.base))
 end
+
+function Theme.readable(font, size)
+    font:SetFontHeight(size or 14)
+    font:SetSpacing(3)
+    return font
+end

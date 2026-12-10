@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.77",
-  "predecessor": "forever-71346.76",
+  "revision": "forever-71346.78",
+  "predecessor": "forever-71346.77",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -519,6 +519,26 @@
     }
   ],
   "questChains": [
+    {
+      "id": "scholomance-theolen",
+      "title": "Doctor Theolen Krastinov, the Butcher",
+      "minimumLevel": 55,
+      "factions": ["Alliance", "Horde"],
+      "source": "https://db.icy-veins.com/wow-forever/quests/5382",
+      "stages": [
+        {"quests": [{"id": 5382, "minimumLevel": 55, "group": "dungeon", "pickup": "Eva Sarkhoff",
+          "objectives": "Scholomance", "handIn": "Eva Sarkhoff",
+          "tip": "Defeat Doctor Theolen Krastinov with your group, then burn both sets of remains before returning to Eva."}]},
+        {"quests": [{"id": 5515, "minimumLevel": 55, "group": "dungeon", "pickup": "Eva Sarkhoff",
+          "objectives": "Scholomance", "handIn": "Eva Sarkhoff",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5515",
+          "tip": "Recover the bag from Jandice Barov in Scholomance."}]},
+        {"quests": [{"id": 5384, "minimumLevel": 55, "group": "dungeon", "pickup": "Eva Sarkhoff",
+          "objectives": "Scholomance", "handIn": "Eva Sarkhoff",
+          "source": "https://db.icy-veins.com/wow-forever/quests/5384",
+          "tip": "Use the provided blood at the Scholomance porch brazier to summon Kirtonos with your group."}]}
+      ]
+    },
     {
       "id": "seal-of-ascension",
       "title": "Upper Spire key",
@@ -1045,6 +1065,8 @@
     ]
   },
   "coverage": [
+    "shared carried-item reservations for exact quest turn-ins and craft inputs",
+    "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
     "on-demand current routine and per-character completion history with refresh at a readable native daily reset",
     "distinct map waypoint and navigation preference cues, with deliberate handoff in Details",
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
@@ -1704,7 +1726,7 @@
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "scope": "Forever 71346 item counting and the native bank, reagent bank and account bank options",
       "reuse": "Interface facts only. No game UI code redistributed."
     },
@@ -1818,9 +1840,27 @@
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua",
-      "reviewed": "2026-12-09",
-      "scope": "Build-pinned shared quest detail lifecycle, delayed native Accept control and conditional PvP confirmation",
+      "reviewed": "2026-12-10",
+      "scope": "Build-pinned shared quest detail lifecycle, delayed native Accept control, conditional PvP confirmation and visible required-item terms",
       "reuse": "UI lifecycle and interface facts only. No game UI text or code redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5382",
+      "reviewed": "2026-12-10",
+      "scope": "Forever quest 5382 for both factions, its Scholomance objective and Eva Sarkhoff pickup and hand-in",
+      "reuse": "Individual quest, faction, character level and objective facts only. No route pin implied."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5515",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Western Plaguelands variant 5515, its Jandice Barov bag objective and Eva Sarkhoff",
+      "reuse": "Quest identity and objective facts only. The named variant is separate from other quest IDs."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/5384",
+      "reviewed": "2026-12-10",
+      "scope": "Forever quest 5384 for both factions, its summon objective in Scholomance and Eva Sarkhoff",
+      "reuse": "Quest identity, objective and group scope only. No eligibility or loot promise."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerShared.lua#L88",

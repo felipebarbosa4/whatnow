@@ -80,6 +80,17 @@ function Forever.itemCount(id)
     if E.integer(count) then return count end
 end
 
+function Forever.handInStock(snapshot, prefs, item)
+    local resource = app.Professions.resource(item)
+    if not snapshot.facts[resource] then
+        local carried = Forever.itemCount(item)
+        local protected = (prefs.materialReserve or {})[item] or 0
+        local available = carried and math.max(0, carried - protected)
+        snapshot.facts[resource] = E.observed(available, "Accessible carried items after protected reserve", snapshot.revision)
+    end
+    return E.value(snapshot, resource), resource
+end
+
 local function carriedQuestItems(items)
     local allCarried, counts = true, {}
     for _, item in ipairs(items) do
@@ -570,15 +581,19 @@ local function questFlagClear(fn, ...)
     return observed == true and (result == nil or result == false)
 end
 
+local function dungeonTag(tag)
+    local tags = Enum and Enum.QuestTag
+    return tag and tags and (tag == plain(tags.Dungeon) or tag == plain(tags.Heroic))
+end
+
 local function questContent(id)
     if app.Quests.pvpJourney[id] then return "pvp" end
     local info, observed = questFlag(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
     if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id]
-        or (observed and (info == nil or info == false))
-        or (tag and tags and (tag == plain(tags.Dungeon) or tag == plain(tags.Heroic) or tag == plain(tags.Raid)
-            or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
+        or (observed and (info == nil or info == false)) or dungeonTag(tag)
+        or (tag and tags and (tag == plain(tags.Raid) or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
 end
 
 function Forever.captureQuestContent(candidates)
@@ -604,7 +619,7 @@ local function itemObjectiveLabel(text)
     return text
 end
 
-local function activeCollectionQuest(snapshot, id)
+local function activeCollectionQuest(snapshot, id, allowReady)
     local quest
     for _, entry in ipairs(snapshot.quests) do
         if entry.id == id then
@@ -612,39 +627,44 @@ local function activeCollectionQuest(snapshot, id)
             quest = entry
         end
     end
-    if not quest or not quest.ordinaryFrequency or quest.task ~= false or quest.failed ~= false
-        or quest.ready ~= false or quest.complete ~= false then return end
+    if not quest or not quest.ordinaryFrequency or quest.task ~= false or quest.failed ~= false then return end
+    if not (allowReady and quest.ready == true) and (quest.ready ~= false or quest.complete ~= false) then return end
     return quest
 end
 
-local function collectionRequirements(snapshot, pane)
-    local id = Forever.eventQuestID(read(GetQuestID))
-    if not id or collectionProfiles[id] or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] then return end
-    local quest = activeCollectionQuest(snapshot, id)
-    if not quest or quest.tradeFollowUp then return end
-
-    local observed = { id = id }
-    local offer = C_QuestOffer
-    if read(offer and offer.GetHideRequiredItems) ~= false then return observed end
-    local count = read(GetNumQuestItems)
-    if not E.integer(count) or count == 0 or count > 32 then return observed end
+local function requiredQuestItems(count)
     local items, seen = {}, {}
     for index = 1, count do
-        if read(IsQuestItemHidden, index) ~= 0 then return observed end
+        if read(IsQuestItemHidden, index) ~= 0 then return end
         local label, texture, quantity, _, _, reportedID = read(GetQuestItemInfo, "required", index)
         local link = read(GetQuestItemLink, "required", index)
         local _, itemID = app.Gear.itemReference(link)
         if type(label) ~= "string" or not label:match("%S") or not E.integer(quantity) or quantity < 1
             or not E.integer(itemID) or itemID < 1 or seen[itemID] or (reportedID and reportedID ~= itemID) then
-            return observed
+            return
         end
         seen[itemID] = true
         items[index] = { id = itemID, name = label, quantity = quantity, link = link,
             texture = E.integer(texture) and texture > 0 and texture or nil }
     end
-    if pane == plain(QuestFrameProgressPanel) and read(field(pane, "IsVisible", "function"), pane) == true
-        and read(GetQuestID) == id and read(GetNumQuestItems) == count then observed.items = items end
-    return observed
+    return items
+end
+
+local function collectionRequirements(snapshot, pane)
+    local id = Forever.eventQuestID(read(GetQuestID))
+    if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id] then return end
+    local quest = activeCollectionQuest(snapshot, id, true)
+    if not quest or quest.tradeFollowUp then return end
+
+    local offer = C_QuestOffer
+    local hidden = read(offer and offer.GetHideRequiredItems)
+    local count = read(GetNumQuestItems)
+    local readable = hidden == false and E.integer(count)
+    local items = readable and count > 0 and count <= 32 and requiredQuestItems(count) or nil
+    if items and (read(GetNumQuestItems) ~= count or read(offer.GetHideRequiredItems) ~= false) then items = nil end
+    if pane ~= plain(QuestFrameProgressPanel) or read(field(pane, "IsVisible", "function"), pane) ~= true
+        or read(GetQuestID) ~= id then return end
+    return { id = id, items = items, requiresItems = not readable or count > 0 }
 end
 
 function Forever.collectionItem(snapshot, id, observed)
@@ -883,6 +903,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
             local entry = app.Quests.chainByID[id]
             local journey = app.Quests.pvpJourney[id]
             local authored = entry and entry.quest
+            local tag = not (entry or weekly or journey) and field(read(api.GetQuestTagInfo, id), "tagID", "number")
             local trivial
             if not (prefs.goal or entry or weekly or calendar or journey) then trivial = read(api.IsQuestTrivial, id) end
             local required = authored and authored.objectiveCount
@@ -907,6 +928,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 task = field(info, "isTask", "boolean"),
                 trivial = trivial,
                 groupSize = field(info, "suggestedGroup", "number"),
+                dungeonTag = dungeonTag(tag) or nil,
                 elite = read(api.IsEliteQuest, id),
                 ordinaryFrequency = E.integer(ordinary) and recurs == ordinary or nil,
                 calendar = not weekly and calendar and periods[calendar] or nil,

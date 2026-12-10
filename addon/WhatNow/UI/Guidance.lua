@@ -38,6 +38,39 @@ local function button(parent, label, width, action)
     return control
 end
 
+local function detailText(step, plan)
+    local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")
+    if step.lootPath then action = action .. "\n" .. step.lootPath end
+    local rationale = step.reason or ""
+    local reason, rest
+    if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
+    reason = reason or rationale
+    if step.unlockSummary then reason = step.unlockSummary .. "\n" .. reason end
+    if step.unlockStock then reason = reason .. "\n" .. step.unlockStock end
+    if plan.priorityNote then reason = reason .. "\n" .. plan.priorityNote end
+    local fee = step.phase == "turnIn" and step.costs and step.costs.cash
+    if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
+
+    local text = "|cfff2b85eCurrent|r\n" .. action .. "\n\n|cfff2b85eWhy|r\n" .. reason
+    if plan.next then
+        text = text .. "\n\n|cfff2b85eNext|r\n" .. (plan.next.title or plan.next.label)
+        if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
+    end
+    local extra = {}
+    local function add(value)
+        if value then extra[#extra + 1] = value end
+    end
+    add(rest)
+    add(step.pvpMilestone)
+    add(plan.sessionNote)
+    add(plan.marketComparison)
+    add(plan.farmNote)
+    add(plan.merchantNote)
+    add(plan.finishNote)
+    if step.evidence then add("Evidence  " .. step.evidence) end
+    return text, #extra > 0 and table.concat(extra, "\n\n") or nil
+end
+
 local function diagnosticWindow()
     local dialog = CreateFrame("Frame", "WhatNowDiagnostic", UIParent)
     dialog:SetPoint("CENTER", UIParent, "CENTER")
@@ -344,7 +377,7 @@ function Guidance.create(dispatch, prefs)
     Theme.panel(details)
     details:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowDetails") end
-    local detailKey
+    local detailKey, moreInfo
     local heading = details:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 17, -16)
     heading:SetPoint("TOPRIGHT", -50, -16)
@@ -363,17 +396,21 @@ function Guidance.create(dispatch, prefs)
     local bodyContent = CreateFrame("Frame", nil, bodyScroll)
     bodyScroll:SetScrollChild(bodyContent)
     local pvpCard = PvPObjective.create(bodyContent)
-    local body = bodyContent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local body = Theme.readable(bodyContent:CreateFontString("WhatNowDetailsSummary", "OVERLAY", "GameFontHighlight"))
     body:SetPoint("TOPLEFT")
     body:SetPoint("TOPRIGHT")
     body:SetJustifyH("LEFT")
     body:SetJustifyV("TOP")
     body:SetWordWrap(true)
+    local extra = Theme.readable(bodyContent:CreateFontString("WhatNowDetailsExtra", "OVERLAY", "GameFontHighlight"))
+    extra:SetJustifyH("LEFT")
+    extra:SetWordWrap(true)
+    extra:Hide()
     details:SetScript("OnHide", function()
         if preferences then preferences.hide() end
         if rewards then rewards.hide() end
         PvPObjective.render(pvpCard)
-        detailKey = nil
+        detailKey, moreInfo = nil, false
         view.mode = nil
     end)
     local legacyRows = {}
@@ -451,6 +488,9 @@ function Guidance.create(dispatch, prefs)
     local follow = button(details, "Follow WhatNow", 123, function() dispatch("owner", "whatnow") end)
     follow:SetPoint("LEFT", controls.settings, "RIGHT", 6, 0)
     follow:Hide()
+    local more = button(details, "More", 53, function() dispatch("detailmore") end)
+    more:SetPoint("LEFT", controls.pause, "RIGHT", 6, 0)
+    more:Hide()
     hud:SetScript("OnClick", function() dispatch("details") end)
 
     local function setEnabled(control, enabled)
@@ -508,7 +548,11 @@ function Guidance.create(dispatch, prefs)
         end
         if not comparing and rewards then rewards.hide() end
         for _, row in ipairs(legacyRows) do row:Hide() end
-        if settings or comparing or reviewingLegacy then PvPObjective.render(pvpCard) end
+        if settings or comparing or reviewingLegacy then
+            PvPObjective.render(pvpCard)
+            extra:Hide()
+            more:Hide()
+        end
         local controlScale = 1
         if settings then
             local width = math.min(460, UIParent:GetWidth() - 20)
@@ -528,7 +572,7 @@ function Guidance.create(dispatch, prefs)
         else
             if preferences then preferences.hide() end
             local width = math.min(394, UIParent:GetWidth() - 20)
-            details:SetSize(width, math.min(365, UIParent:GetHeight() - 20))
+            details:SetSize(width, math.min(379, UIParent:GetHeight() - 20))
             controlScale = math.min(1, (width - 44) / (88 + 88 + 108 + 63))
             bodyScroll:Show()
             local bodyWidth = width - 51
@@ -540,34 +584,29 @@ function Guidance.create(dispatch, prefs)
             end
             body:SetPoint("TOPLEFT", 0, -offset)
             body:SetPoint("TOPRIGHT", 0, -offset)
+            local currentKey = reviewingLegacy and "legacy" or (step.key or step.label)
+            if detailKey ~= currentKey then
+                detailKey, moreInfo = currentKey, false
+                bodyScroll:SetVerticalScroll(0)
+            end
             if reviewingLegacy then
                 renderLegacy(snapshot, step)
             else
-                local text = step.reason
-                if step.pvpMilestone then text = step.pvpMilestone .. "\n\n" .. text end
-                if step.unlockSummary then text = step.unlockSummary .. "\n\n" .. text end
-                if step.lootPath then text = step.lootPath .. "\n\n" .. text end
-                if step.unlockStock then text = text .. "\n\n" .. step.unlockStock end
-                local handInCost = step.phase == "turnIn" and step.costs and step.costs.cash
-                if handInCost then text = text .. "\n\nThe hand-in costs " .. handInCost .. " copper." end
-                if step.evidence then text = text .. "\n\nEvidence  " .. step.evidence end
-                if plan.priorityNote then text = text .. "\n\n" .. plan.priorityNote end
-                if plan.sessionNote then text = text .. "\n\n" .. plan.sessionNote end
-                if plan.marketComparison then text = text .. "\n\n" .. plan.marketComparison end
-                if plan.farmNote then text = text .. "\n\n" .. plan.farmNote end
-                if plan.merchantNote then text = text .. "\n\n" .. plan.merchantNote end
-                if plan.finishNote then text = text .. "\n\n" .. plan.finishNote end
-                if plan.next then
-                    text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)
-                    if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
-                end
+                local text, notes = detailText(step, plan)
                 body:SetText(text)
-                bodyContent:SetHeight(offset + math.max(1, body:GetStringHeight()))
-            end
-            local currentKey = reviewingLegacy and "legacy" or (step.key or step.label)
-            if detailKey ~= currentKey then
-                detailKey = currentKey
-                bodyScroll:SetVerticalScroll(0)
+                local height = offset + math.max(1, body:GetStringHeight())
+                extra:SetText(notes and ("|cfff2b85eAdditional details|r\n" .. notes) or "")
+                if notes and moreInfo then
+                    extra:SetPoint("TOPLEFT", 0, -height - 16)
+                    extra:SetPoint("TOPRIGHT", 0, -height - 16)
+                    extra:Show()
+                    height = height + extra:GetStringHeight() + 16
+                else
+                    extra:Hide()
+                end
+                more:SetText(moreInfo and "Less" or "More")
+                if notes then more:Show() else more:Hide() end
+                bodyContent:SetHeight(height + 6)
             end
         end
         local canFollow = view.mode == "details" and step.canFollowWhatNow
@@ -583,6 +622,7 @@ function Guidance.create(dispatch, prefs)
             end
         end
         follow:SetWidth(123 * controlScale)
+        more:SetWidth(53 * controlScale)
         if canFollow then follow:Show() else follow:Hide() end
         controls.settings:SetText(settings and "Details" or "Settings")
         controls.pause:SetText(app.State.isPaused(state) and "Resume" or "Pause")
@@ -600,6 +640,10 @@ function Guidance.create(dispatch, prefs)
 
     function view.legacyVisible()
         return details:IsShown() and view.mode == "legacy"
+    end
+
+    function view.toggleMore()
+        if details:IsShown() and view.mode == "details" then moreInfo = not moreInfo end
     end
 
     function view.toggle(mode)
