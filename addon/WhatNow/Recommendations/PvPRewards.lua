@@ -12,7 +12,7 @@ for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     byQueue[battleground.id], byMap[battleground.map] = battleground, battleground
 end
 
-local function rankProgress(requiredRank)
+function PvPRewards.rankProgress(requiredRank)
     local api = C_MajorFactions
     local track = read(api and api.GetMajorFactionProgressionInfo, insignia.rankTrack)
     local rank = field(track, "renownLevel", "number")
@@ -216,7 +216,7 @@ function PvPRewards.observe(state, snapshot, context)
     if not target then return end
     local gear, profile = target.gear, target.profile
 
-    local rank, points, cap = rankProgress(gear.requiredRank)
+    local rank, points, cap = PvPRewards.rankProgress(gear.requiredRank)
     local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, insignia.honorCurrency)
     local honor = field(wallet, "quantity", "number")
     if not E.integer(honor) then honor = nil end

@@ -316,6 +316,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 reason = "Open " .. deferred.matchConfirmation .. "'s " .. deferred.title
                     .. " queue to compare your recent runs with your play window."
             end
+            if deferred.legacyPvPReason then reason = reason .. "\n\n" .. deferred.legacyPvPReason end
             plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath
             plan.priorityNote = matchTimeNote(deferred)

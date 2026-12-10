@@ -14264,6 +14264,191 @@ do
 end
 
 do
+    local saved, oldQuests, oldRules, oldPvP, oldMap = WhatNowCharacter, quests, C_GameRules, C_PvP, C_Map
+    local oldTraits, oldRenown, oldAchievements, oldRep = C_Traits, C_MajorFactions, C_AchievementInfo, C_Reputation
+    local oldCategories, oldCategoryCount, oldCategory = GetCategoryList, GetCategoryNumAchievements, GetCategoryInfo
+    local oldAchievement, oldCriteriaCount, oldCriteria = GetAchievementInfo, GetAchievementNumCriteria, GetAchievementCriteriaInfo
+    local oldQueue, oldSlots, oldCount = GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes
+    local oldGroup, oldTime, oldInstance, oldZone, oldFaction, oldFacing =
+        GetNumGroupMembers, GetServerTime, IsInInstance, GetRealZoneText, UnitFactionGroup, GetPlayerFacing
+    local rank, rankCap, faction, mode, earned = 1, 3, "Alliance", 123, 5
+    local map, x, y, inside, queue, writes = 90001, 0.4, 0.5, false, "none", 0
+    local rows = {
+        { id = 62041, title = "Rank 3", rank = 3, mode = 123 },
+        { id = 62042, title = "Rank 7", rank = 7, mode = 123 },
+        { id = 62049, title = "Master of Darkspear Islands", mode = 123 },
+        { id = 64021, title = "Rank 3", rank = 3, mode = 124 },
+        { id = 64029, title = "Master of Darkspear Islands", mode = 124 },
+    }
+    local byID = {}
+    for _, row in ipairs(rows) do byID[row.id] = row end
+    local standings = {
+        [2799] = { factionID = 2799, name = "Alliance test reputation", reaction = 7, currentStanding = 40000,
+            currentReactionThreshold = 21000, nextReactionThreshold = 42000, isAccountWide = false, atWarWith = false },
+        [2798] = { factionID = 2798, name = "Horde test reputation", reaction = 6, currentStanding = 16000,
+            currentReactionThreshold = 9000, nextReactionThreshold = 21000, isAccountWide = false, atWarWith = false },
+    }
+    local function match(id, name, canEnter)
+        return { battlegroundID = id, name = name, canEnter = canEnter, isRandom = false, isTrainingGround = false }
+    end
+    local valley, islands, gulch = match(1, "Alterac Valley", true), match(1157, "Darkspear Islands", false),
+        match(2, "Warsong Gulch", true)
+    local queues = { valley, islands, gulch }
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end,
+        GetActiveGameMode = function() return mode end }, { __index = oldRules })
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = oldMap })
+    GetPlayerFacing, GetServerTime, GetNumGroupMembers = function() return 0 end,
+        function() return 1800020000 end, function() return 0 end
+    UnitFactionGroup, IsInInstance = function() return faction end, function() return inside end
+    GetNumBattlegroundTypes, GetMaxBattlefieldID = function() return #queues end, function() return 1 end
+    GetBattlefieldStatus, GetRealZoneText = function() return queue, valley.name end, function() return valley.name end
+    C_PvP = { IsBattleground = IsInInstance, IsMatchActive = IsInInstance,
+        GetBattlegroundInfo = function(index) return queues[index] end,
+        JoinBattleground = function() writes = writes + 1 end }
+    C_MajorFactions = {
+        GetMajorFactionProgressionInfo = function(track)
+            if track == 2800 then
+                return { renownLevel = rank, currentWeekProgressiveMaxLevel = rankCap, renownReputationEarned = 120 }
+            end
+        end,
+        GetTotalReputationForRenownLevel = function(track, level) assert(track == 2800) return level * 500 end,
+        GetCurrentRenownLevel = function(track) assert(track == 2802) return earned end,
+    }
+    C_Traits = {
+        GetTraitCurrencyForAchievement = function(currency, id) assert(currency == 4225) return byID[id].points or 1 end,
+        GetConfigIDByTreeID = function() return 12 end,
+        GetTreeCurrencyInfo = function() return {{ traitCurrencyID = 4225, quantity = 2 }} end,
+    }
+    C_Reputation = { GetFactionDataByID = function(id) return standings[id] end }
+    C_AchievementInfo = { IsValidAchievement = function(id) return byID[id].mode == mode end }
+    GetCategoryList = function() return {15596} end
+    GetCategoryNumAchievements, GetCategoryInfo = function() return #rows end, function() return "Legacy PvP" end
+    GetAchievementInfo = function(_, index)
+        local row = rows[index]
+        return row.id, row.title, 10, row.earned == true
+    end
+    GetAchievementNumCriteria = function(id) return byID[id].rank and 1 or 2 end
+    GetAchievementCriteriaInfo = function(id, index)
+        local row = byID[id]
+        if row.rank then
+            return row.title, 261, false, 1, row.rank, nil, 0, 3473, nil, id, true
+        end
+        local alliance = index == 2
+        local eligible = row.eligible ~= false and (faction == "Alliance") == alliance
+        return row.title, 243, false, 30000, 42000, nil, 0, alliance and 2799 or 2798, nil, id, eligible
+    end
+    local function visibleText(phrase)
+        for _, widget in ipairs(frames) do
+            if widget.kind == "FontString" and widget.text and widget.text:find(phrase, 1, true) then
+                local parent = widget
+                while parent and parent ~= UIParent and parent:IsShown() do parent = parent.parent end
+                if parent == UIParent then return true end
+            end
+        end
+    end
+
+    quests, WhatNowCharacter = {}, nil
+    local update = boot()
+    SlashCmdList.WHATNOW("goal legacy")
+    assert(hud() == "Review battleground" and select(2, hud()) == gulch.name and not detailsShown(),
+        "A reachable Rank 3 Legacy point should prefer Warsong Gulch over Alterac Valley")
+    SlashCmdList.WHATNOW("details")
+    assert(visibleText("Reach PvP Rank 3 for a Legacy Point") and visibleText("880 more Rank Points")
+        and not visibleText("Reach PvP Rank 7"))
+    queue = "queued"
+    update("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "PvP queue active" and select(2, hud()) == valley.name)
+    queue = "confirm"
+    update("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and select(2, hud()) == valley.name)
+    queue, inside, map = "active", true, 1459
+    update("PLAYER_JOINED_PVP_MATCH")
+    assert(hud() == "Battleground active" and not visibleText("Reach PvP Rank 3"))
+    queue, inside, map = "none", false, 90001
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check match time" and visibleText("Reach PvP Rank 3 for a Legacy Point"))
+    SlashCmdList.WHATNOW("details")
+
+    rank, islands.canEnter, map, x, y = 3, true, 1455, 0.703, 0.888
+    update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800, 3)
+    update("BATTLEFIELDS_SHOW", false, 1157)
+    assert(hud() == "Check match time", "A reachable point does not certify the session will fit")
+    WhatNowCharacter.battlegroundSamples = {}
+    for _, seconds in ipairs({600, 900, 1200}) do
+        table.insert(WhatNowCharacter.battlegroundSamples, { map = 2524, build = 71346, mode = mode, faction = faction,
+            seconds = seconds, observedAt = GetServerTime() - 30 })
+    end
+    update("BATTLEFIELDS_SHOW", false, 1157)
+    assert(hud() == "Review battleground" and select(2, hud()) == islands.name)
+    SlashCmdList.WHATNOW("legacy")
+    assert(visibleText("Recommended  Master of Darkspear Islands") and visibleText("2000 more reputation")
+        and visibleText("Earned on your account  5") and visibleText("Available to spend  2") and visibleText("Rank 3  1/3"))
+    standings[2799].reaction = 8
+    update("UPDATE_FACTION")
+    assert(hud() == "Check Legacy points" and not visibleText("Recommended  Master of Darkspear Islands")
+        and visibleText("Earned on your account  5") and not next(WhatNowCharacter.progress),
+        "Exalted and achieved rank wait for the separate native award")
+    rows[1].earned, earned, rankCap = true, 6, 7
+    update("ACHIEVEMENT_EARNED", 62041)
+    assert(visibleText("Earned on your account  6") and not visibleText("Rank 3  1/3"))
+    SlashCmdList.WHATNOW("session auto")
+    assert(select(2, hud()) == gulch.name and visibleText("Reach PvP Rank 7 for a Legacy Point"))
+    rankCap = secret
+    update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    assert(hud() == "Check Legacy points", "Unknown rank cap cannot authorize a rank objective")
+    SlashCmdList.WHATNOW("legacy")
+
+    faction, mode, map, x, y = "Horde", 124, 1454, 0.5, 0.3
+    queues = {}
+    update("ZONE_CHANGED_NEW_AREA")
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "Gruga Bloodblade" and arrow:IsShown())
+    SlashCmdList.WHATNOW("details")
+    assert(visibleText("Horde test reputation") and not visibleText("Alliance test reputation"))
+    standings[2798].factionID = 2799
+    update("UPDATE_FACTION")
+    assert(hud() == "Check Legacy points")
+    standings[2798].factionID, rows[5].eligible = 2798, false
+    update("CRITERIA_UPDATE")
+    assert(hud() == "Check Legacy points", "An ineligible criterion cannot reuse the alternate faction")
+    rows[5].eligible, rows[5].points = true, 2
+    update("CRITERIA_UPDATE")
+    assert(hud() == "Check Legacy points", "The game must confirm the specific one-point award")
+    rows[5].points = 1
+    update("CRITERIA_UPDATE")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Check Legacy points" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("content pvp")
+    SlashCmdList.WHATNOW("goal auto")
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "Gruga Bloodblade"
+        and visibleText("Horde test reputation"), "PvP Auto can use the same verified reputation opportunity")
+    SlashCmdList.WHATNOW("goal legacy")
+    local samples = WhatNowCharacter.battlegroundSamples
+    assert(#samples == 3, "Changing focus and ruleset must preserve the earlier timing history")
+    local progress = WhatNowCharacter.progress
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.goal == "legacy", "Rollback must preserve Legacy focus")
+        assert(WhatNowCharacter.battlegroundSamples == samples and WhatNowCharacter.progress == progress,
+            "Rollback must preserve the timing history and progress")
+    end
+    update = boot()
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "Gruga Bloodblade" and not detailsShown() and writes == 0)
+
+    WhatNowCharacter, quests, C_GameRules, C_PvP, C_Map = saved, oldQuests, oldRules, oldPvP, oldMap
+    C_Traits, C_MajorFactions, C_AchievementInfo, C_Reputation = oldTraits, oldRenown, oldAchievements, oldRep
+    GetCategoryList, GetCategoryNumAchievements, GetCategoryInfo = oldCategories, oldCategoryCount, oldCategory
+    GetAchievementInfo, GetAchievementNumCriteria, GetAchievementCriteriaInfo = oldAchievement, oldCriteriaCount, oldCriteria
+    GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes = oldQueue, oldSlots, oldCount
+    GetNumGroupMembers, GetServerTime, IsInInstance, GetRealZoneText, UnitFactionGroup, GetPlayerFacing =
+        oldGroup, oldTime, oldInstance, oldZone, oldFaction, oldFacing
+    print("PASS PvP Legacy rank cap, faction reputations, native award and timed queue guidance")
+end
+
+do
     local savedState, savedQuests, savedLog, savedMap = WhatNowCharacter, quests, C_QuestLog, C_Map
     local savedLevel, savedCombat, savedTimer = UnitLevel, combat, C_Timer
     local level, observed = 59, 0

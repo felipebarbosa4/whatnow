@@ -514,14 +514,18 @@ refresh = function()
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
         local pvpReward = app.PvPRewards.observe(state, snapshot, context)
         local armor, pursuit = app.PvPArmor.candidate(state, snapshot, context)
+        local legacyPvP = app.Legacy.pvpOpportunities(state, snapshot)
+        local panel = state.prefs.sessionSeconds and context.battlegroundPanel
         local preferred, checkBattlemaster
         if pursuit then
             preferred, checkBattlemaster = app.PvPArmor.queue(snapshot, pursuit)
         else
             preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward)
+            if not (preferred or checkBattlemaster) then
+                preferred, checkBattlemaster = app.Legacy.preferredPvPQueue(snapshot, legacyPvP, panel)
+            end
         end
         local awaitingQueue = pursuit and not (preferred or checkBattlemaster)
-        local panel = state.prefs.sessionSeconds and context.battlegroundPanel
         if not awaitingQueue and panel and not (preferred or checkBattlemaster) and snapshot.battlegroundOffers then
             local stop = snapshot.battlemasters and snapshot.battlemasters[panel]
             if stop and stop.distance <= app.Routes.arrivalRange then
@@ -530,6 +534,11 @@ refresh = function()
         end
         local battleground = not awaitingQueue and app.Planner.battleground(snapshot, state.prefs.content, preferred, checkBattlemaster)
         if battleground then
+            local observed = snapshot.battleground
+            if state.prefs.goal == "legacy" and observed and observed.status ~= "available" then
+                battleground.progressionGoal = "legacy"
+            end
+            app.Legacy.describeBattleground(snapshot, legacyPvP, battleground)
             app.Timing.describeBattleground(state, snapshot, context, battleground)
             candidates[#candidates + 1] = battleground
         end

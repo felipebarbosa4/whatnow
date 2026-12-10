@@ -1652,13 +1652,14 @@ function Forever.capture(revision, prefs, context)
             end
         end
         local expected = next(wanted) and wanted or nil
-        if not prefs.goal or expected then
+        local legacyFocus = prefs.goal == "legacy"
+        if not prefs.goal or expected or legacyFocus then
             local pvpAuto = not prefs.goal and prefs.content == "pvp"
             local localPanel = prefs.sessionSeconds and context.battlegroundPanel
             snapshot.battleground, snapshot.journeyMatches, snapshot.battlegroundOffers =
-                battlegroundSnapshot(groups, expected, pvpAuto or localPanel)
+                battlegroundSnapshot(groups, expected, pvpAuto or legacyFocus or localPanel)
         end
-        if expected or (not prefs.goal and (prefs.content == "pvp" or snapshot.battleground)) then
+        if expected or legacyFocus or (not prefs.goal and (prefs.content == "pvp" or snapshot.battleground)) then
             snapshot.battlemasters, snapshot.nearestBattlemaster = battlemasterSnapshot(snapshot, groups)
         end
     end
