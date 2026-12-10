@@ -14750,6 +14750,166 @@ do
     assert(hud() == "Find Wizzik", "The reviewed Week 5 giver relationship is independent of Week 6")
     print("PASS current Week 5 and 6 Wizzik relationships, timely accepted quest goals and exact evidence")
 
+    do
+        local globals = { "C_TaxiMap", "GetTaxiMapID", "TaxiNodeCost", "C_Item", "GetTime",
+            "GetBindLocation", "TakeTaxiNode", "hooksecurefunc", "UnitOnTaxi" }
+        local old, previousCash, previousTaxi = {}, cash, onTaxi
+        for _, name in ipairs(globals) do old[name] = _G[name] end
+        local offered, fare, landingY, clock = 39, 30, 0.305, 1200
+        local duplicate, wrongMap, hearth, locked, selectTaxi = false, false, false, false, nil
+        local function vector(px, py) return { GetXY = function() return px, py end } end
+        Enum.FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 }
+        Enum.FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 }
+        Enum.UIMapType = { Zone = 3, Micro = 5 }
+        C_Map.GetMapInfoAtPosition = function()
+            if wrongMap then return { mapID = 1452, mapType = Enum.UIMapType.Zone } end
+        end
+        GetTaxiMapID = function() return 90026 end
+        TaxiNodeCost = function(slot) if slot == 6 or slot == 7 then return fare end end
+        GetTime = function() return clock end
+        UnitOnTaxi = function() return onTaxi end
+        hooksecurefunc = function(name, callback) if name == "TakeTaxiNode" then selectTaxi = callback end end
+        TakeTaxiNode = function(slot) writes = writes + 1 selectTaxi(slot) end
+        local function offeredNode(slot)
+            return { nodeID = offered, name = "Gadgetzan, Tanaris", state = Enum.FlightPathState.Reachable,
+                slotIndex = slot, useSpecialIcon = false, isMapLayerTransition = false, position = vector(0.5, 0.5) }
+        end
+        C_TaxiMap = {
+            GetAllTaxiNodes = function()
+                local nodes = { { nodeID = 80, name = "Ratchet", state = Enum.FlightPathState.Current }, offeredNode(6) }
+                if duplicate then nodes[3] = offeredNode(7) end
+                return nodes
+            end,
+            GetTaxiNodesForMap = function(current)
+                if current == 1413 then
+                    return { { nodeID = 80, name = "Ratchet", faction = 0, isUndiscovered = false,
+                        position = vector(0.63, 0.37) } }
+                elseif current == 1446 then
+                    return {
+                        { nodeID = 39, name = "Gadgetzan", faction = 2, isUndiscovered = false, position = vector(0.51, landingY) },
+                        { nodeID = 40, name = "Gadgetzan", faction = 1, isUndiscovered = false, position = vector(0.51, landingY) },
+                    }
+                end
+            end,
+        }
+        C_Item = setmetatable({ GetItemCount = function(id) return id == 6948 and hearth and 1 or 0 end,
+            IsUsableItem = function() return true end,
+            GetItemCooldown = function() return locked and clock or 0, locked and 300 or 0, true end }, { __index = old.C_Item })
+        GetBindLocation = function() return "Gadgetzan" end
+        local function travelAt(whichMap, px, py, label)
+            map, x, y, zone = whichMap, px, py, label
+            event("ZONE_CHANGED_NEW_AREA")
+        end
+
+        WhatNowCharacter, quests, cash, onTaxi = nil, {}, 1000, false
+        stages, duelHistory, otherStagesDone, complete, noOffer = {}, false, true, false, false
+        duels.ready = false
+        faction, map, x, y, zone, queue = "Alliance", 1413, 0.63, 0.37, "The Barrens", "none"
+        open, objective, chosenOffer = "none", "Win 10 duels (0/10)", duels
+        event = boot()
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() == "Review battleground")
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Take flight" and select(2, hud()) == "Gadgetzan, Tanaris" and not detailsShown(),
+            "The current Alliance Gadgetzan offer should start Field of Honor from another zone")
+        local ledger = assert(WhatNowCharacter.flight)
+        local intent = ledger.intent
+        assert(ledger.reservation.id == 39 and ledger.allowance == 100 and ledger.spent == 0)
+        SlashCmdList.WHATNOW("details")
+        assert(detailsContain("Field of Honor") and detailsContain("Honor and Rank Points"))
+        SlashCmdList.WHATNOW("details")
+
+        duplicate = true
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Review battleground" and not ledger.reservation)
+        duplicate, wrongMap = false, true
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Review battleground", "A conflicting native map cannot be replaced by the catalog label")
+        wrongMap, fare = false, 101
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Review battleground" and ledger.allowance == 100)
+        fare, faction = 30, "Horde"
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Review battleground", "The other faction's identically named node cannot qualify")
+        offered = 40
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and ledger.reservation.id == 40 and ledger.intent == intent)
+        queue = "confirm"
+        event("UPDATE_BATTLEFIELD_STATUS", 1)
+        assert(hud() == "Review match invite" and not ledger.reservation)
+        queue = nil
+        event("UPDATE_BATTLEFIELD_STATUS", 1)
+        assert(hud() == "Check PvP options" and not ledger.reservation, "An unreadable queue cannot qualify a detour")
+        queue = "none"
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check match time" and not ledger.reservation)
+        local function flightRun(seconds)
+            return { origin = 80, landing = 40, faction = "Horde", mode = 123, build = 71346,
+                observedAt = serverNow - 100, seconds = seconds, fare = 30 }
+        end
+        WhatNowCharacter.flightSamples = { flightRun(180), flightRun(200) }
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check match time", "A flight measurement does not bound a farther walk to the giver")
+        landingY = 0.272
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and ledger.reservation.id == 40)
+        serverNow, clock = serverNow + 1650, clock + 1650
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check match time" and not ledger.reservation)
+        landingY = 0.305
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Take flight" and ledger.reservation.id == 40 and writes == 0)
+        TakeTaxiNode(6)
+        cash, onTaxi, clock = cash - fare, true, clock + 1
+        event("TAXIMAP_CLOSED")
+        event("PLAYER_CONTROL_LOST")
+        assert(hud() == "In transit" and ledger.spent == fare and not WhatNowCharacter.progress[intent])
+        onTaxi, clock = false, clock + 190
+        map, x, y, zone = 1446, 0.51, landingY, "Tanaris"
+        event("PLAYER_CONTROL_GAINED")
+        assert(hud() == "Find Wizzik" and ledger.totalSpent == fare and not WhatNowCharacter.progress[intent])
+        open, npc, detailID = "detail", 267525, duels.id
+        event("QUEST_DETAIL")
+        assert(hud() == "Accept PvP quest" and not WhatNowCharacter.progress[intent])
+        quests, open = {duels}, "none"
+        event("QUEST_ACCEPTED", duels.id)
+        assert(hud() == "Win duels" and not WhatNowCharacter.progress[intent])
+        quests, duelHistory = {}, true
+        event("QUEST_TURNED_IN", duels.id)
+        assert(WhatNowCharacter.progress[intent].client and ledger.totalSpent == fare and writes == 1)
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.progress[intent].client and WhatNowCharacter.flight.totalSpent == fare)
+        end
+        event = boot()
+        assert(WhatNowCharacter.progress[intent].client and WhatNowCharacter.flight.totalSpent == fare)
+
+        WhatNowCharacter, duelHistory, hearth = nil, false, true
+        event = boot()
+        SlashCmdList.WHATNOW("content pvp")
+        event("HEARTHSTONE_BOUND")
+        travelAt(1413, 0.63, 0.37, "The Barrens")
+        assert(hud() == "Use Hearthstone" and select(2, hud()) == "Gadgetzan" and not detailsShown())
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() == "Review battleground")
+        SlashCmdList.WHATNOW("hearth auto")
+        locked = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Review battleground")
+        locked = false
+        travelAt(1446, 0.519, 0.272, "Tanaris")
+        open, noOffer = "gossip", true
+        event("GOSSIP_SHOW")
+        open = "none"
+        event("GOSSIP_CLOSED")
+        travelAt(1413, 0.63, 0.37, "The Barrens")
+        assert(hud() == "Review battleground", "Leave a confirmed empty giver visit out of remote recommendations")
+        assert(writes == 1)
+        cash, onTaxi = previousCash, previousTaxi
+        for _, name in ipairs(globals) do _G[name] = old[name] end
+    end
+    print("PASS evidence-scoped travel to begin Field of Honor, live fares, time, binds, quest receipts and rollback")
+
     WhatNowCharacter, quests, C_QuestLog, C_Map = saved, oldQuests, oldLog, oldMap
     C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes = oldPvP, oldQueue, oldSlots, oldCount
     GetServerTime, Enum, Constants = oldTime, oldEnum, oldConstants

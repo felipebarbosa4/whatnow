@@ -235,7 +235,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if sameUnlock and not sameMatch and not used[step.key] and reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
-            if step.finish or (pendingFinish and step.flightIntent == pendingFinish) or (not current and measured[step]) then break end
+            if step.finish or (pendingFinish and step.flightIntent == pendingFinish)
+                or (not current and (measured[step] or step.giverFlightNode)) then break end
             if #plan.queue == 2 then
                 nextIndex = index
                 break

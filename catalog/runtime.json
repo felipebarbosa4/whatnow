@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.73",
-  "predecessor": "forever-71346.72",
+  "revision": "forever-71346.74",
+  "predecessor": "forever-71346.73",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -213,6 +213,8 @@
     "giver": {
       "id": 267525, "name": "Wizzik Dustfizz", "site": "Gadgetzan", "map": 1446, "x": 0.519, "y": 0.272,
       "quests": [96912, 96913, 96914, 96915, 96916, 96917],
+      "flightNodes": {"Alliance": 39, "Horde": 40},
+      "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "source": "https://azeroth.wiki/forever/creatures/wizzik-dustfizz",
       "questSource": "https://www.wowhead.com/forever/npc=267525/wizzik-dustfizz"
     },
@@ -1046,6 +1048,7 @@
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
+    "verified current Gadgetzan taxi offers and nearby confirmed bind returns for an unfinished Field of Honor start",
     "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first six stages",
     "timed Field of Honor queue review for an exact eligible quest battleground using recent complete personal samples",
     "contextual Rank 3 PvP cloak comparisons, Arathi Basin mark objectives and current multi-resource merchant offers",
@@ -1524,8 +1527,8 @@
     },
     {
       "url": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 public flight master node identities and faction scope for Ratchet, Booty Bay, Menethil Harbor and Theramore",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 public flight master identities and faction scope for Ratchet, Booty Bay, Menethil Harbor, Theramore and Gadgetzan nodes 39 (Alliance) and 40 (Horde)",
       "reuse": "Node identity and faction facts only. Source tables, coordinates and prices are not redistributed."
     },
     {

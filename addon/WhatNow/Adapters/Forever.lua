@@ -1509,9 +1509,13 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
     return { point = point }
 end
 
-local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)
+local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows, home)
     local giver = app.Pack.pvpJourney.giver
-    if snapshot.playerMap ~= giver.map then context.pvpGiverEmpty = nil end
+    local empty = context.pvpGiverEmpty
+    if empty then
+        if snapshot.playerMap ~= giver.map then empty.left = true
+        elseif empty.left then context.pvpGiverEmpty = nil end
+    end
     local match = snapshot.battleground
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     if prefs.content == "pve" or (match and match.status ~= "available") or not position
@@ -1529,8 +1533,15 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
         end
     end
     local slots = E.value(snapshot, "questSlots")
-    if accepted or prefs.goal or prefs.content ~= "pvp" or position.map ~= giver.map
+    if accepted or prefs.goal or prefs.content ~= "pvp"
         or snapshot.questCoverage ~= "visible log" or not E.integer(slots) or slots == 0 then return end
+    local localVisit = position.map == giver.map
+    if not localVisit then
+        local offeredFlight = snapshot.taxi and snapshot.taxi.origin
+        local nearbyBind = home and home.origin ~= "manual" and home.point.map == giver.map
+        if E.value(snapshot, "groupSize") ~= 0 or not snapshot.battlegroundOffers
+            or not (offeredFlight or nearbyBind) then return end
+    end
     local week = snapshot.weeklyWindow
     if context.pvpGiverEmpty and week and context.pvpGiverEmpty.week ~= week then context.pvpGiverEmpty = nil end
     if gossipVisible and creatureID("npc") == giver.id and type(rows) == "table" then
@@ -1539,8 +1550,8 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     if snapshot.questDialogue or context.pvpGiverEmpty then return end
 
     local point = mapPoint(giver.map, giver.x, giver.y)
-    local distance = app.Routes.distance(position, point)
-    if not distance then return end
+    local distance = localVisit and app.Routes.distance(position, point) or nil
+    if not point or (localVisit and not distance) then return end
     local unfinished = {}
     for _, id in ipairs(giver.quests) do
         if Forever.characterQuestCompletion(id, false) == false
@@ -1551,7 +1562,7 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     if next(unfinished) then return { point = point, distance = distance, unfinished = unfinished } end
 end
 
-function Forever.capture(revision, prefs, context)
+function Forever.capture(revision, prefs, context, home)
     context = context or {}
     local compatible, build = Forever.compatibility()
     local snapshot = { revision = revision, compatible = compatible, build = build, facts = {}, quests = {} }
@@ -1670,7 +1681,7 @@ function Forever.capture(revision, prefs, context)
             snapshot.battlemasters, snapshot.nearestBattlemaster = battlemasterSnapshot(snapshot, groups)
         end
     end
-    snapshot.pvpJourneyGiver = journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, gossipRows)
+    snapshot.pvpJourneyGiver = journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, gossipRows, home)
     return snapshot
 end
 

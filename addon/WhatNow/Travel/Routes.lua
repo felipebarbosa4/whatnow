@@ -335,6 +335,66 @@ local function hearthTravel(state, snapshot, point, position, home, reserved)
     return hearth, label, distance, available, estimate
 end
 
+local function giverTravelChoice(state, snapshot, step, home, budget, protected)
+    local remaining, unknownTime = app.State.sessionRemaining(state, snapshot.serverTime)
+    if unknownTime or remaining == 0 or state.finish or (state.flight and state.flight.pending) then return end
+    local function fits(distance, estimate)
+        if not distance or distance > Routes.serviceRange then return end
+        if not remaining then return true end
+        local seconds = travelSeconds(estimate, distance)
+        if seconds and seconds < remaining then return true, seconds end
+    end
+    local position = E.value(snapshot, "position")
+    if home and (home.origin == "client" or home.origin == "arrival") then
+        local _, label, distance, available, estimate = hearthTravel(state, snapshot, step.point, position, home, false)
+        local usable, seconds = fits(distance, estimate)
+        if available and usable then return label, nil, seconds, estimate end
+    end
+    local taxi = snapshot.taxiOpen and snapshot.taxi
+    if not taxi or not taxi.origin then return end
+    local landing
+    for _, offer in ipairs(taxi.nodes) do
+        if offer.id == step.giverFlightNode then
+            if landing then return end
+            landing = offer
+        end
+    end
+    if not landing or not landing.slot or app.Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, landing.slot) ~= landing
+        or not app.Budget.canReserve(budget, state.prefs, landing.fare, E.value(snapshot, "cash"), protected) then return end
+    local estimate = remaining and app.Timing.flightEstimate(state, snapshot, taxi.origin, landing.id)
+    local usable, seconds = fits(Routes.distance(landing.point, step.point), estimate)
+    if usable then return "Take flight", landing, seconds, estimate end
+end
+
+function Routes.canReachGiver(state, snapshot, step, home)
+    local budget = app.Budget.preview(state, step.flightIntent, snapshot, 0)
+    return giverTravelChoice(state, snapshot, step, home, budget, 0) ~= nil
+end
+
+local function guideGiverTravel(state, plan, snapshot, home, budget, protected)
+    local step = plan.current
+    local label, taxi, seconds, estimate = giverTravelChoice(state, snapshot, step, home, budget, protected)
+    if not label then
+        step.label = "Check PvP route"
+        step.reason = step.reason .. "\nCheck the current flight or bind before leaving."
+        return true
+    end
+    step.label, step.destination = label, taxi and taxi.name or home.bind
+    if taxi then reserveTaxi(budget, taxi) end
+    step.reason = (taxi and "The current Gadgetzan flight fits your fare allowance. "
+        or "Your usable return leads to a confirmed bind near Wizzik. ") .. step.reason
+    if seconds then
+        step.reason = step.reason .. " Your longest recent trip took " .. seconds .. " seconds to a nearby landing."
+        local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+        if plan.sessionRecheckAt then
+            local recheck = math.min(remaining - seconds, estimate.expiresAt - snapshot.serverTime)
+            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheck)
+        end
+    else
+        step.reason = step.reason .. " Travel time is unknown."
+    end
+end
+
 function Routes.measuredHandIn(state, snapshot, step, position, home, limit)
     if limit <= 0 then return false end
     local _, _, distance, _, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false)
@@ -395,6 +455,7 @@ function Routes.guidance(state, plan, snapshot, home)
     if not step.point then return end
     local position = E.value(snapshot, "position")
     if Routes.localGuidance(step, position) then return end
+    if step.giverFlightNode then return guideGiverTravel(state, plan, snapshot, home, budget, protected) end
 
     local teleport = snapshot.mageTeleport or snapshot.druidTeleport
     local stop = teleport and (teleport.destination or teleport.city)

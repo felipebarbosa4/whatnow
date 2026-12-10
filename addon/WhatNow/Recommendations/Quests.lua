@@ -675,16 +675,24 @@ local function ordinaryPickups(candidates, snapshot, state)
     end
 end
 
-local function journeyGiverCheck(candidates, snapshot, state)
+local function journeyFlightIntent(snapshot, quest)
+    local mode = E.value(snapshot, "gameMode")
+    if E.integer(snapshot.build) and E.integer(mode) then
+        return "pvp-journey:" .. snapshot.build .. ":" .. mode .. ":" .. quest
+    end
+end
+
+local function journeyGiverCheck(candidates, snapshot, state, home)
     local visit = snapshot.pvpJourneyGiver
-    if not visit or not visit.unfinished or (state.prefs.sessionSeconds and visit.distance > Quests.pickupRange) then return end
+    if not visit or not visit.unfinished
+        or (state.prefs.sessionSeconds and visit.distance and visit.distance > Quests.pickupRange) then return end
     for id in pairs(snapshot.ordinaryStarts or {}) do
         if pvpJourney[id] then return end
     end
     for _, id in ipairs(journeyGiver.quests) do
         local occurrence = state.accepted[id]
         if visit.unfinished[id] and not (occurrence and occurrence.rewarded) then
-            candidates[#candidates + 1] = {
+            local step = {
                 key = "pvp-journey-giver:" .. journeyGiver.id, goal = "pvp", content = "pvp", title = "Field of Honor",
                 label = "Check PvP quests", travelLabel = "Find Wizzik", destination = journeyGiver.name,
                 point = visit.point, priority = 2, phase = "verify", fallback = true,
@@ -692,6 +700,15 @@ local function journeyGiverCheck(candidates, snapshot, state)
                     .. ". " .. journeyBenefit,
                 evidence = "Personal quest history and reviewed Forever quest giver",
             }
+            if not visit.distance then
+                if app.State.isPaused(state) or (state.pinned and state.pinned ~= step.key) then return end
+                step.flightIntent = journeyFlightIntent(snapshot, id)
+                if not step.flightIntent or (state.progress[step.flightIntent] or {}).client then return end
+                step.giverFlightNode = journeyGiver.flightNodes[E.value(snapshot, "faction")]
+                if snapshot.taxiOpen then app.Forever.captureFlightApproach(snapshot, step.point) end
+                if not app.Routes.canReachGiver(state, snapshot, step, home) then return end
+            end
+            candidates[#candidates + 1] = step
             return
         end
     end
@@ -1206,9 +1223,16 @@ function Quests.reconcileHandIns(state, snapshot)
     else
         state.flightHandIn = nil
     end
+    local intent = state.flight and state.flight.intent
+    local id = intent and tonumber(intent:match("^pvp%-journey:%d+:%d+:(%d+)$"))
+    if journeyGiverQuests[id] and journeyFlightIntent(snapshot, id) == intent and not (state.progress[intent] or {}).client then
+        local occurrence = state.accepted[id]
+        if (occurrence and occurrence.rewarded and (state.progress[occurrence.key] or {}).client)
+            or app.Forever.characterQuestCompletion(id, false) == true then app.State.record(state, intent, "client") end
+    end
 end
 
-function Quests.candidates(state, snapshot)
+function Quests.candidates(state, snapshot, home)
     local candidates, visible = {}, {}
     if not state then return candidates end
     for _, quest in ipairs(snapshot.quests) do
@@ -1247,7 +1271,7 @@ function Quests.candidates(state, snapshot)
     weeklyOffers(candidates, snapshot, state)
     weeklyGiverCheck(candidates, snapshot, state)
     ordinaryPickups(candidates, snapshot, state)
-    journeyGiverCheck(candidates, snapshot, state)
+    journeyGiverCheck(candidates, snapshot, state, home)
     app.Reputation.candidates(state, snapshot, candidates, visible)
     local keyTarget = Quests.keyTarget(state.prefs)
     local key = keyTarget and keyCandidate(keyTarget, snapshot)

@@ -446,7 +446,7 @@ refresh = function()
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     context.battlegroundHistory = state and type(state.battlegroundSamples) == "table" and #state.battlegroundSamples > 0
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
-    snapshot = app.Forever.capture(revision, state and state.prefs or {}, context)
+    snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements
         or (snapshot.timbermaw and snapshot.timbermaw.panel)) then
         app.Forever.watchQuestPanes(schedule)
@@ -482,7 +482,7 @@ refresh = function()
         if changed then home = nil end
         local reviewingLegacy = view.legacyVisible()
         app.Legacy.observe(snapshot, context, reviewingLegacy)
-        candidates = app.Quests.candidates(state, snapshot)
+        candidates = app.Quests.candidates(state, snapshot, currentHome)
         app.Quests.observeCollection(state, snapshot, context)
         local raid = app.Raids.candidate(state, snapshot)
         if raid then candidates[#candidates + 1] = raid end
@@ -587,7 +587,7 @@ refresh = function()
         end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
-        app.Forever.captureFlightApproach(snapshot, plan.current.point)
+        if not plan.current.giverFlightNode then app.Forever.captureFlightApproach(snapshot, plan.current.point) end
     end
     local routeUnconfirmed = app.Routes.guidance(state, plan, snapshot, currentHome)
     if routeUnconfirmed or (plan.current and plan.current.questCheck) then
