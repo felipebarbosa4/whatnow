@@ -124,14 +124,15 @@ local function watchMovement()
         if movementTicker ~= ticker or scheduled then return end
         local current = plan.current
         local F = app.Forever
-        local changed
+        local changed, position
         if F.travelState() == false and not F.otherWaypoint(state.prefs) then
-            changed = app.Routes.updateBearing(current, F.playerPosition(F.playerMap()))
+            position = F.playerPosition(F.playerMap())
+            changed = app.Routes.updateBearing(current, position)
         end
         if changed == nil then
             schedule()
-        elseif changed then
-            view.updateDirection(current)
+        else
+            view.updateDirection(current, position)
         end
     end)
     movementTicker = ticker

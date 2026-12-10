@@ -1,0 +1,130 @@
+local _, app = ...
+local MapPins = {}
+app.MapPins = MapPins
+
+local E, F = app.Evidence, app.Forever
+local texture = "Interface\\AddOns\\WhatNow\\Media\\Destination.tga"
+local minimapPinSize = 16
+
+local function createPin(name, parent, size)
+    local pin = CreateFrame("Frame", name, parent)
+    pin:SetSize(size, size)
+    pin:EnableMouse(false)
+    pin:Hide()
+    local art = pin:CreateTexture(nil, "OVERLAY")
+    art:SetAllPoints()
+    return pin, art:SetTexture(texture)
+end
+
+function MapPins.create()
+    local point, distance, bearing
+    local provider, mapPin, mapArt
+    local minimap, miniDriver, miniPin, miniArt
+    local lastX, lastY
+    local mapLoader
+
+    local function refreshMap(self)
+        local map = self:GetMap()
+        local canvas = point and map:IsShown() and F.read(map.GetMapID, map) == point.map and map:GetCanvas()
+        local width, height
+        if canvas then width, height = F.read(canvas.GetSize, canvas) end
+        if not (E.finite(width) and E.finite(height) and width > 0 and height > 0) then
+            if mapPin then mapPin:Hide() end
+            return
+        end
+        if not mapPin then mapPin, mapArt = createPin("WhatNowWorldWaypoint", canvas, 22) end
+        if not mapArt then return end
+        mapPin:SetParent(canvas)
+        mapPin:SetFrameLevel(canvas:GetFrameLevel() + 12)
+        mapPin:ClearAllPoints()
+        mapPin:SetPoint("CENTER", canvas, "TOPLEFT", point.x * width, -point.y * height)
+        mapPin:Show()
+    end
+
+    local function attachWorldMap()
+        local map = WorldMapFrame
+        if not (map and type(map.AddDataProvider) == "function" and type(map.GetCanvas) == "function"
+            and MapCanvasDataProviderMixin and type(CreateFromMixins) == "function") then return end
+        provider = CreateFromMixins(MapCanvasDataProviderMixin)
+        provider.RefreshAllData = refreshMap
+        provider.OnCanvasSizeChanged = refreshMap
+        map:AddDataProvider(provider)
+        if mapLoader then mapLoader:UnregisterEvent("ADDON_LOADED") end
+        refreshMap(provider)
+    end
+
+    local function refreshMinimap()
+        local api = C_Minimap
+        local radius = F.read(api and api.GetViewRadius)
+        local map = F.read(api and api.GetUiMapID)
+        local width, height = F.read(minimap.GetSize, minimap)
+        local rotate = F.read(C_CVar and C_CVar.GetCVarBool, "rotateMinimap")
+        local facing = rotate == true and F.read(GetPlayerFacing) or (rotate == false and 0 or nil)
+        if not (point and distance and map == point.map and E.finite(radius) and radius > 0
+            and E.finite(width) and width > 0 and E.finite(height) and height > 0
+            and E.finite(facing) and facing >= 0 and facing <= 2 * math.pi) then
+            miniPin:Hide()
+            return
+        end
+        local mapRadius = math.min(width, height) / 2
+        local offset = distance * mapRadius / radius
+        if offset > mapRadius - minimapPinSize / 2 then
+            miniPin:Hide()
+            return
+        end
+        local angle = bearing + facing
+        local x, y = offset * math.sin(angle), offset * math.cos(angle)
+        if x ~= lastX or y ~= lastY then
+            miniPin:ClearAllPoints()
+            miniPin:SetPoint("CENTER", minimap, "CENTER", x, y)
+            lastX, lastY = x, y
+        end
+        miniPin:Show()
+    end
+
+    local function attachMinimap()
+        local container = MinimapCluster and MinimapCluster.MinimapContainer
+        minimap = container and container.Minimap or Minimap
+        if not minimap then return end
+        miniDriver = CreateFrame("Frame", nil, minimap)
+        miniDriver:SetAllPoints()
+        miniDriver:Hide()
+        miniPin, miniArt = createPin("WhatNowMinimapWaypoint", miniDriver, minimapPinSize)
+        miniPin:SetFrameLevel(minimap:GetFrameLevel() + 6)
+        local elapsed = 0
+        miniDriver:SetScript("OnUpdate", function(_, delta)
+            elapsed = elapsed + delta
+            if elapsed < 0.125 then return end
+            elapsed = 0
+            refreshMinimap()
+        end)
+    end
+
+    return function(step, position)
+        local target = step and E.finite(step.bearing) and step.approachPoint or nil
+        if target and (target.frame or not E.point(target.map, target.x, target.y)) then target = nil end
+        if target ~= point then
+            point = target
+            if provider then refreshMap(provider) end
+        end
+        if point and not provider then
+            attachWorldMap()
+            if not provider and not mapLoader then
+                mapLoader = CreateFrame("Frame")
+                mapLoader:SetScript("OnEvent", attachWorldMap)
+                mapLoader:RegisterEvent("ADDON_LOADED")
+            end
+        end
+        if point and not miniDriver then attachMinimap() end
+        if not miniArt then return end
+        distance = app.Routes.distance(position, point)
+        bearing = point and step.bearing
+        if distance then
+            miniDriver:Show()
+            refreshMinimap()
+        else
+            miniPin:Hide()
+            miniDriver:Hide()
+        end
+    end
+end

@@ -269,6 +269,7 @@ function Guidance.create(dispatch, prefs)
     local pointer = arrow:CreateTexture(nil, "ARTWORK")
     pointer:SetAllPoints()
     local pointerLoaded = pointer:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Waypoint.tga")
+    local updatePins = app.MapPins.create()
     local arrowPlaced, draggingArrow, placedX, placedY
     local function placeArrow(x, y)
         if not (app.Evidence.finite(x) and app.Evidence.finite(y)) then x, y = nil, nil end
@@ -436,7 +437,7 @@ function Guidance.create(dispatch, prefs)
         if enabled then control:Enable() else control:Disable() end
     end
 
-    function view.updateDirection(step)
+    function view.updateDirection(step, position)
         if pointerLoaded and step and step.destination and app.Evidence.finite(step.bearing) then
             directedStep = step
             orientArrow()
@@ -446,6 +447,7 @@ function Guidance.create(dispatch, prefs)
             directedStep = nil
             showDestination(step)
         end
+        updatePins(step, position)
     end
 
     function view.render(plan, state, snapshot)
@@ -458,7 +460,7 @@ function Guidance.create(dispatch, prefs)
         label:SetPoint("BOTTOMLEFT", inset, 8)
         destination:SetPoint("TOPLEFT", inset, -8)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
-        view.updateDirection(plan.current or plan.status)
+        view.updateDirection(plan.current or plan.status, app.Evidence.value(snapshot, "position"))
         label:SetText(model.label)
         Icon.render(objective, model.icon)
         if timeline and timeline.visible() then
