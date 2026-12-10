@@ -8537,6 +8537,7 @@ do
         "MerchantFrame", "ItemLocation", "Enum", "UnitGUID", "GetInventorySlotInfo", "GetInventoryItemLink",
         "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
         "CanAffordMerchantItem", "BuyMerchantItem", "GetNumGroupMembers", "GetServerTime", "C_QuestLog", "GetQuestLogRewardMoney",
+        "IsInInstance", "GetNumLootItems", "GetLootSlotType", "GetLootSlotInfo", "GetPlayerFacing",
     }
     local old, savedState, savedQuests, savedClass = {}, WhatNowCharacter, quests, class
     for _, name in ipairs(globals) do old[name] = _G[name] end
@@ -8545,8 +8546,9 @@ do
     local terms, stock, price, purse, usable = 1, -1, 0, 75, true
     local duplicate, categorized, owned, trackedSet, tooltipCost, restricted = false, false, nil, false, false, false
     local unique, bankCopy = false, false
-    local slot, sales, identity = "INVTYPE_CLOAK", 0, 3469
+    local slot, sales, identity, quotedVariant = "INVTYPE_CLOAK", 0, 3469, 0
     local item, current, raw = 953501, 953502, 953503
+    local weekly = 96075
     local stamina, required, worn = 7, 60, {}
     local function itemLink(id, variant)
         return "|Hitem:" .. id .. ":" .. (variant or 0) .. "|h[Synthetic equipment]|h"
@@ -8569,7 +8571,7 @@ do
     C_QuestLog = setmetatable({
         GetInfo = function(index)
             local row = old.C_QuestLog.GetInfo(index)
-            row.frequency = 0
+            row.frequency = row.questID == weekly and 2 or 0
             return row
         end,
         GetNextWaypoint = function() return map, x, 0.758 end,
@@ -8620,7 +8622,7 @@ do
     GetNumGroupMembers, GetServerTime = function() return 0 end, function() return 1800020000 end
     MerchantFrame = { IsVisible = function() return visible end }
     GetMerchantNumItems = function() return duplicate and 2 or 1 end
-    GetMerchantItemLink = function() return itemLink(item) end
+    GetMerchantItemLink = function() return itemLink(item, quotedVariant) end
     GetMerchantItemCostInfo = function() return terms end
     GetMerchantItemCostItem = function()
         return 133799, purse, not tooltipCost and "|Hcurrency:" .. identity .. "|h[Synthetic currency]|h" or nil
@@ -8762,6 +8764,107 @@ do
     worn[11], owned = owned, nil
     event("PLAYER_EQUIPMENT_CHANGED", 11)
     assert(hud() ~= "Review carried gear" and not WhatNowCharacter.undermineGearItems[item] and sales == 0)
+
+    worn[11], balance, visible = itemLink(current), 20, true
+    SlashCmdList.WHATNOW("goal gear")
+    event("MERCHANT_SHOW")
+    assert(compare() == nil)
+    SlashCmdList.WHATNOW("pin")
+    visible, x = false, 0.55
+    event("MERCHANT_CLOSED")
+    assert(hud() == "Earn Undermine Reals", "A pinned native quote must still guide the item after the merchant closes")
+    local pin = WhatNowCharacter.pinned
+    local picked = assert(WhatNowCharacter.undermineTarget)
+    assert(pin == "undermine-real:" .. item and picked.price == 75 and picked.reference == "item:" .. item .. ":0")
+    local receipt = pin .. ":acquired:" .. picked.reference
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.pinned == pin and WhatNowCharacter.undermineTarget.price == 75)
+    end
+    event = boot()
+    assert(hud() == "Earn Undermine Reals" and WhatNowCharacter.pinned == pin)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Earn Undermine Reals" and WhatNowCharacter.pinned == pin)
+    SlashCmdList.WHATNOW("content pve")
+
+    SlashCmdList.WHATNOW("session 30")
+    local snapshot = app.Forever.capture(128, WhatNowCharacter.prefs)
+    app.Character.capture(snapshot, WhatNowCharacter, {})
+    local knownDungeon = { key = "test:dungeon", title = "Synthetic confirmed boss", goal = "dungeons",
+        content = "pve", phase = "objectives", priority = 4, dungeonVisit = { encounter = 3069, boss = "General Drakkisath" },
+        sessionWork = "dungeon", dungeonBudget = 1500, reason = "The selected boss is in your party route.",
+        dungeonTiming = { count = 3, minimum = 1200, maximum = 1380, expiresAt = snapshot.serverTime + 3600 },
+    }
+    local candidates = { knownDungeon }
+    app.Gear.followPinnedReal(WhatNowCharacter, snapshot, candidates)
+    local measured = app.Planner.plan(WhatNowCharacter, snapshot, candidates)
+    assert(measured.current == knownDungeon and knownDungeon.realFunding == pin
+        and knownDungeon.reason:find("This encounter can award Reals", 1, true))
+    knownDungeon.dungeonBudget, knownDungeon.dungeonTiming.maximum = 1800, 1680
+    local shortWindow = app.Planner.plan(WhatNowCharacter, snapshot, candidates)
+    assert(shortWindow.current and shortWindow.current.key == pin, "The funding route must fit the play window")
+    SlashCmdList.WHATNOW("session auto")
+
+    C_DateAndTime = { GetWeeklyResetStartTime = function() return GetServerTime() - 300 end }
+    Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
+    quests = {{ id = weekly, title = "Synthetic In Demand", ready = true }}
+    event("QUEST_ACCEPTED", weekly)
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == WhatNowCharacter.accepted[weekly].key,
+        "The ready native weekly should help fund the chosen item")
+    quests = {}
+    event("QUEST_TURNED_IN", weekly, 0, 0)
+    assert(hud() == "Earn Undermine Reals" and not WhatNowCharacter.progress[receipt],
+        "The satchel hand-in alone never funds or acquires the item")
+
+    local inside, shownCurrency, locked = true, 1792, false
+    IsInInstance = function() return inside, inside and "party" or "none" end
+    Enum.LootSlotType = { Currency = 3 }
+    GetNumLootItems, GetLootSlotType = function() return 1 end, function() return 3 end
+    GetLootSlotInfo = function() return 1, "Synthetic currency", 1, shownCurrency, 0, locked end
+    event("ZONE_CHANGED_NEW_AREA")
+    event("LOOT_OPENED")
+    assert(hud() == "Earn Undermine Reals", "An unrelated currency slot cannot become a Real cue")
+    shownCurrency, locked = currency, true
+    event("LOOT_OPENED")
+    assert(hud() == "Earn Undermine Reals", "Locked currency remains unavailable")
+    locked = false
+    event("LOOT_OPENED")
+    assert(hud() == "Loot Reals")
+    event("LOOT_SLOT_CLEARED", 1)
+    assert(hud() == "Earn Undermine Reals" and not WhatNowCharacter.progress[receipt])
+    event("LOOT_CLOSED")
+    assert(hud() == "Earn Undermine Reals", "Closing loot cannot fund the target without a new wallet observation")
+    local previousFlight = assert(WhatNowCharacter.flight)
+    inside, balance = false, 75
+    GetPlayerFacing = function() return 0 end
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find Pix Xizzix" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    assert(WhatNowCharacter.flight == previousFlight, "Keep the existing allowance across the funding route")
+    WhatNowCharacter.flight = nil
+    event("PLAYER_STOPPED_MOVING")
+    assert(WhatNowCharacter.flight.intent == receipt, "A fresh allowance is tied to the exact item receipt")
+    x, visible, quotedVariant = 0.284, true, 8
+    event("MERCHANT_SHOW")
+    assert(hud() == "Check Real offer" and not WhatNowCharacter.progress[receipt])
+    quotedVariant, purse = 0, 90
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Compare Real gear" and WhatNowCharacter.undermineTarget.price == 90)
+    visible = false
+    event("MERCHANT_CLOSED")
+    assert(hud() == "Earn Undermine Reals")
+    balance = 120
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() == "Review Real offer" and not WhatNowCharacter.progress[receipt])
+    owned = itemLink(item, 8)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review Real offer" and not WhatNowCharacter.progress[receipt])
+    owned = itemLink(item)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review carried gear" and WhatNowCharacter.progress[receipt].client)
+    worn[11], owned = owned, nil
+    event("PLAYER_EQUIPMENT_CHANGED", 11)
+    assert(not WhatNowCharacter.pinned and not WhatNowCharacter.undermineTarget and sales == 0)
+    print("PASS pinned Real upgrade, live funding and loot checks, fresh quote, exact acquisition and rollback")
 
     WhatNowCharacter, quests, class = savedState, savedQuests, savedClass
     for _, name in ipairs(globals) do _G[name] = old[name] end

@@ -394,6 +394,18 @@ tracks the native window, exact link behavior and transaction events.
 [Pix Xizzix scope](https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua#L186) ·
 [Acceptance](https://github.com/felipebarbosa4/whatnow/issues/241)
 
+Pack `forever-71346.82` continues an exact Pix equipment quote when the
+player pins it. The saved goal survives leaving the vendor and reloading.
+While short of Reals, the planner can follow a suitable ready In Demand
+reward or an already confirmed, covered boss route. The existing group,
+entry and session limits apply. An unlocked Real slot in the current loot
+window can supply the next action. Wallet reads determine what the player
+can afford, and the merchant supplies a fresh comparison and price.
+The exact carried or equipped variant establishes item acquisition.
+[Issue #291](https://github.com/felipebarbosa4/whatnow/issues/291) ·
+[Forever Real sources](https://www.method.gg/wow-forever/tarnished-undermine-reals-in-wow-forever-how-to-farm-them-and-all-items) ·
+[Native loot pane](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.lua)
+
 ### Weekly entrances and in-progress objectives
 
 The In Demand weekly has a reviewed approach to Pix Xizzix in Booty Bay.
@@ -1632,7 +1644,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.144`, game interface 16001, data pack `forever-71346.81`.
+Package `0.1.0-alpha.145`, game interface 16001, data pack `forever-71346.82`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

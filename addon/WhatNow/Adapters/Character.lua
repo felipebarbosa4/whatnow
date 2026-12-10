@@ -1247,6 +1247,22 @@ local function equippedLoot(item, kind, reference)
     end
 end
 
+local function visibleRealLoot(open)
+    if not open then return end
+    local api = Enum and Enum.LootSlotType
+    local currencyType = api and F.plain(api.Currency)
+    local inside, kind = read(IsInInstance)
+    if not E.integer(currencyType) or inside ~= true or (kind ~= "party" and kind ~= "raid") then return end
+    local slots = read(GetNumLootItems)
+    if not E.integer(slots) or slots == 0 or slots > 80 then return end
+    for index = 1, slots do
+        if not open.cleared[index] and read(GetLootSlotType, index) == currencyType then
+            local _, _, count, currency, _, locked = read(GetLootSlotInfo, index)
+            if currency == realCurrency and E.integer(count) and count > 0 and locked == false then return true end
+        end
+    end
+end
+
 local function captureUndermineGear(snapshot, state, context, loot)
     local prefs, craft = state.prefs, state.craft
     local giver = app.Pack.weeklyDungeons.giverApproach
@@ -1266,15 +1282,24 @@ local function captureUndermineGear(snapshot, state, context, loot)
     end
     if #items > 0 then snapshot.undermineOwned = items end
 
+    local target = app.Gear.pinnedReal(state, snapshot)
+    if target then
+        snapshot.pinnedReal = {
+            equipped = equippedLoot(target.id, target.slot, target.reference),
+            carried = carriedLink(target.id, target.reference),
+            loot = visibleRealLoot(context.realLoot),
+        }
+    end
     local position = E.value(snapshot, "position")
-    if not position or position.map ~= giver.map then return end
-    local point = F.mapPoint(giver.map, giver.x, giver.y)
+    local point = position and position.map == giver.map and F.mapPoint(giver.map, giver.x, giver.y)
     local distance = app.Routes.distance(position, point)
-    if not distance or distance > app.Routes.serviceRange then return end
+    local nearby = distance and distance <= app.Routes.serviceRange
+    if not (target or nearby) then return end
     local balance, info = F.characterCurrency(realCurrency)
     if balance == nil then return end
     if context.undermineReviewed ~= balance then context.undermineReviewed = nil end
     snapshot.facts.undermineReals = E.observed(balance, "Current character Undermine Real balance", snapshot.revision)
+    if not nearby then return end
     local merchant = F.plain(MerchantFrame)
     if context.merchant and read(field(merchant, "IsVisible", "function"), merchant) == true
         and F.creatureID("npc") == giver.id then
