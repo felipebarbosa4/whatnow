@@ -12,7 +12,9 @@ The destination identifies where to go. Its proper name is a separate field, so 
 
 A verified map leg shows a faceted copper arrow outside the guidance card. Drag the arrow to set its position for the character. Use **Reset position** in Travel settings or `/whatnow arrow reset` to restore it. When the client supplies the player's facing, the arrow turns with the character. If facing is unavailable, the arrow follows map north and the destination includes the compass direction. The arrow identifies the current approach. Follow the walkable road or entrance once there. [Placement](https://github.com/felipebarbosa4/whatnow/issues/199) · [Artwork and QA](https://github.com/felipebarbosa4/whatnow/issues/234)
 
-The same approach has a copper marker on its matching world map and on the minimap while the point is in view. These markers follow the current leg and clear with the arrow. The game retains the player's own waypoint and tracking. [Map marker acceptance](https://github.com/felipebarbosa4/whatnow/issues/235)
+Show the current straight-line distance in whole yards under the arrow when the player and the approach share verified map geometry. Update the distance during movement and clear it when the arrow withdraws. The reading belongs to the directional cue. [Distance and marker hover](https://github.com/felipebarbosa4/whatnow/issues/245)
+
+The same approach has a copper marker on its matching world map and on the minimap while the point is in view. Hovering over either marker describes the current stop, the action and any distinct objective or item. The tooltip dismisses with the marker or when the pointer leaves. The game retains map clicks, the player's own waypoint and tracking. [Map marker acceptance](https://github.com/felipebarbosa4/whatnow/issues/235)
 
 When the objective identifies a specific item or quest, the cue includes one 36 UI pixel icon inside the same HUD. It scales with the HUD. Prefer the native item icon and exact observed item link when available. Use the quest icon for general quest work and the turn-in icon for a ready hand-in. When the item art is unavailable, use readable item text in the tooltip with a fallback icon. Keep the cue's text to its destination and short action. Open details to see **Next**, reasons or settings.
 
@@ -20,7 +22,7 @@ A confirmed item in the native tracker can supply the current quest's icon durin
 
 At a verified arrival, replace the travel cue with the relevant action cue. Reaching an NPC is not proof of training, purchase, quest turn-in or reward receipt. Advance automatically only after appropriate completion evidence. A manual **Mark done** action is available on demand when supported observation cannot establish completion; it records manual provenance and supports undo.
 
-Status replaces the current phrase instead of adding another explanation line: **Paused**, **Needs check**, **Route unavailable** or **Other guide active**. A pending or blocked state must not retain a misleading executable arrow. Icons and words carry meaning as well as color. Time, distance, quantities and a detected key binding are optional additions, off by default, and require appropriate current evidence. A timer reaching zero does not itself prove an action is usable.
+Status replaces the current phrase instead of adding another explanation line: **Paused**, **Needs check**, **Route unavailable** or **Other guide active**. A pending or blocked state must not retain a misleading executable arrow. Icons and words carry meaning as well as color. Time, quantities and a detected key binding are optional additions, off by default, and require appropriate current evidence. A timer reaching zero does not itself prove an action is usable.
 
 ## Guidance autopilot
 

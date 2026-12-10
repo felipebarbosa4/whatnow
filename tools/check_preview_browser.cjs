@@ -64,10 +64,14 @@ async function check() {
       await page.locator("#wn-demo-arrow").click();
       assert.equal(await waypoint.isVisible(), true);
       assert.equal(await waypoint.locator("img").evaluate((image) => image.decode().then(() => image.naturalWidth)), 128);
+      const reading = waypoint.locator(".r-waypoint-distance");
+      assert.equal(await reading.innerText(), "200 yd");
+      const readingBox = await reading.boundingBox();
       assert.equal(await details.isVisible(), false);
       assert.equal(await cue.innerText(), "Booty Bay\nGo to destination");
       const arrowBox = await waypoint.boundingBox();
       const cardBox = await cue.boundingBox();
+      assert.ok(readingBox.y >= arrowBox.y + 64);
       assert.ok(arrowBox.y + arrowBox.height < cardBox.y);
       assert.equal(await cue.locator("#wn-waypoint").count(), 0);
       if (width === 960) {
@@ -79,7 +83,7 @@ async function check() {
       assert.equal(await waypoint.isVisible(), true);
     }
     assert.deepEqual(errors, []);
-    console.log("PASS rendered preview with keyboard, 200% text, hidden details, and an independent waypoint at 320 and 960 px");
+    console.log("PASS rendered preview with keyboard, 200% text, hidden details, and waypoint distance at 320 and 960 px");
   } finally {
     await browser.close();
   }

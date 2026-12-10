@@ -1173,8 +1173,9 @@ The native movement events arm or stop a cancellable 0.4-second ticker for
 an active same-frame approach. A readable speed can establish that the
 player is already moving at world entry. The sample checks current safety,
 waypoint ownership and the position in the verified map frame. A bearing
-change updates only the destination text. An arrival-range crossing or
-invalid local frame revalidates the step through the regular planner.
+change updates the bearing and destination display. Position changes along
+the same bearing update the distance. An arrival-range crossing or invalid
+local frame revalidates the step through the regular planner.
 Current approach evidence never supplies a quest receipt.
 [Movement events and speed](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua) ·
 [Timer API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UITimerDocumentation.lua)
@@ -1191,6 +1192,17 @@ checks. The signed-in overlap and orientation remain pending.
 [Native map transforms](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L359) ·
 [Player map-change event](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L588) ·
 [Native vector creation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXML/Vector2D.lua#L51)
+
+The floating arrow shows the straight-line distance to the current
+approach in whole yards when both positions share verified geometry.
+Holding the pointer over either WhatNow marker shows the current stop,
+its action and any distinct objective or item. The marker uses mouse
+motion while the map keeps its click input. The packaged replay checks
+same-bearing movement, restricted positions, hover ownership, map
+closure, replacement and arrival. The browser preview uses simulated
+distance. Signed-in distance and hover still require a client check.
+[Native map size](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L420) ·
+[Native mouse controls](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua#L316)
 
 ## Deliberate settings and login pause
 

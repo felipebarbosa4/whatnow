@@ -32,6 +32,9 @@ function widget:SetRotation(radians) self.rotation = radians end
 function widget:CreateFontString() return frame("FontString", nil, self) end
 function widget:SetSize(width, height) self.width, self.height = width, height end
 function widget:GetSize() return self.width, self.height end
+function widget:SetClampRectInsets(...) self.clampInsets = {...} end
+function widget:SetMouseClickEnabled(enabled) self.mouseClicks = enabled end
+function widget:SetMouseMotionEnabled(enabled) self.mouseMotion = enabled end
 function widget:SetParent(parent) self.parent = parent end
 function widget:SetFrameLevel(level) self.frameLevel = level end
 function widget:GetFrameLevel() return self.frameLevel or 0 end
@@ -13932,6 +13935,7 @@ end
 do
     local savedState, savedQuests, savedMap, savedLog = WhatNowCharacter, quests, C_Map, C_QuestLog
     local savedWorldMap, savedMinimap, savedMiniAPI, savedCVars = WorldMapFrame, MinimapCluster, C_Minimap, C_CVar
+    local savedTooltip = GameTooltip
     local savedProvider, savedMixins = MapCanvasDataProviderMixin, CreateFromMixins
     local savedFacing, savedTimer, savedGroup, savedFrequency = GetPlayerFacing, C_Timer, GetNumGroupMembers, Enum.QuestFrequency
     local mapID, x, targetX, y, targetY = 90001, 0.4, 0.6, 0.5, 0.5
@@ -13940,6 +13944,7 @@ do
     local writes, sample = 0, nil
     C_Map = setmetatable({
         GetBestMapForUnit = function() return mapID end,
+        GetMapInfo = function() return { name = "Synthetic waypoint zone" } end,
         GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
         HasUserWaypoint = function() return manualPin end,
         SetUserWaypoint = function() writes = writes + 1 end,
@@ -13966,10 +13971,23 @@ do
     local minimap = frame("Minimap", nil, UIParent)
     minimap:SetSize(160, 160)
     MinimapCluster = { MinimapContainer = { Minimap = minimap } }
+    local tooltip = frame("Tooltip")
+    function tooltip:SetOwner(owner) self.owner = owner end
+    function tooltip:GetOwner() return self.owner end
+    function tooltip:ClearLines() self.lines = {} end
+    function tooltip:AddLine(text) self.lines[#self.lines + 1] = text end
+    tooltip:Hide()
+    GameTooltip = tooltip
 
     WhatNowCharacter, quests = nil, {{ id = 953011, title = "Synthetic map target", map = mapID, ready = false }}
     local event = boot()
     local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local distance
+    for _, object in ipairs(frames) do
+        if object.parent == arrow and object.kind == "FontString" then distance = object end
+    end
+    assert(distance and distance.text == "200 yd", "Show the verified distance below the floating arrow")
+    assert(distance.points.TOP[1] == arrow and distance.points.TOP[2] == "BOTTOM" and arrow.clampInsets[4] < 0)
     local miniPin = assert(namedFrame("WhatNowMinimapWaypoint"), "Plot the active approach on the minimap")
     local driver = miniPin.parent
     local function updateMini() driver.scripts.OnUpdate(driver, 0.2) end
@@ -14007,6 +14025,30 @@ do
     provider:RefreshAllData(true)
     local worldPin = assert(namedFrame("WhatNowWorldWaypoint"))
     assert(at(worldPin, canvas, "TOPLEFT", 480, -250))
+    local function hover(pin)
+        assert(pin.mouseClicks == false and pin.mouseMotion == true, "Map pins must preserve the underlying click targets")
+        pin.scripts.OnEnter(pin)
+        assert(tooltip:IsShown() and tooltip.owner == pin)
+    end
+    assert(not tooltip:IsShown())
+    hover(worldPin)
+    assert(tooltip.text == "Synthetic waypoint zone" and tooltip.lines[1] == "Do quest objectives"
+        and tooltip.lines[2] == "Synthetic map target")
+    worldPin.scripts.OnLeave(worldPin)
+    assert(not tooltip:IsShown())
+    event("QUEST_LOG_UPDATE")
+    assert(not tooltip:IsShown(), "A planner refresh must not reopen a dismissed marker tooltip")
+    hover(worldPin)
+    shown:Hide()
+    provider:OnHide()
+    assert(not tooltip:IsShown() and not worldPin:IsShown())
+    shown:Show()
+    provider:RefreshAllData(true)
+    hover(worldPin)
+    tooltip:SetOwner(UIParent)
+    worldPin.scripts.OnLeave(worldPin)
+    assert(tooltip:IsShown() and tooltip.owner == UIParent, "Leaving a pin must preserve a different owner's tooltip")
+    tooltip:Hide()
     canvas:SetSize(400, 250)
     provider:OnCanvasSizeChanged()
     assert(at(worldPin, canvas, "TOPLEFT", 240, -125))
@@ -14023,9 +14065,12 @@ do
     x = 0.45
     sample()
     assert(at(miniPin, minimap, "CENTER", 37.5, 0), "Movement along the same bearing changes the pin distance")
+    assert(distance.text == "150 yd", "Movement on a fixed bearing updates the yard reading")
+    hover(miniPin)
+    assert(tooltip.text == "Synthetic waypoint zone" and tooltip.lines[2] == "Synthetic map target")
     radius = 120
     updateMini()
-    assert(not miniPin:IsShown() and worldPin:IsShown())
+    assert(not miniPin:IsShown() and worldPin:IsShown() and not tooltip:IsShown() and distance.text == "150 yd")
     radius, rotate, facing = 300, true, math.pi / 2
     updateMini()
     assert(at(miniPin, minimap, "CENTER", 0, -40), "Rotate the minimap position with the player")
@@ -14039,21 +14084,31 @@ do
     updateMini()
     assert(at(miniPin, minimap, "CENTER", 40, 0))
 
-    targetX = 0.65
+    hover(worldPin)
+    targetX, quests[1].title = 0.65, "Synthetic replacement objective"
     event("QUEST_LOG_UPDATE")
     assert(at(worldPin, canvas, "TOPLEFT", 260, -125) and at(miniPin, minimap, "CENTER", 160 / 3, 0))
+    assert(distance.text == "200 yd" and tooltip.lines[2] == "Synthetic replacement objective")
     x = targetX
     sample()
     assert(not worldPin:IsShown() and not miniPin:IsShown() and not driver:IsShown() and not arrow:IsShown(),
         "Arrival withdraws all three indications without completing the quest")
+    assert(distance.text == "" and not tooltip:IsShown())
     assert(not WhatNowCharacter.progress[WhatNowCharacter.current])
 
     x = 0.45
     event("QUEST_LOG_UPDATE")
     assert(worldPin:IsShown() and miniPin:IsShown())
+    x = secret
+    sample()
+    assert(not arrow:IsShown() and distance.text == "", "Restricted position cannot keep a stale distance")
+    x = 0.45
+    event("QUEST_LOG_UPDATE")
+    hover(worldPin)
     manualPin = true
     event("USER_WAYPOINT_UPDATED")
-    assert(hud() == "Other guide active" and not worldPin:IsShown() and not miniPin:IsShown() and writes == 0)
+    assert(hud() == "Other guide active" and not worldPin:IsShown() and not miniPin:IsShown() and writes == 0
+        and not tooltip:IsShown() and distance.text == "")
     manualPin = false
     event("USER_WAYPOINT_UPDATED")
     assert(worldPin:IsShown() and miniPin:IsShown())
@@ -14072,9 +14127,11 @@ do
 
     WhatNowCharacter, quests, C_Map, C_QuestLog = savedState, savedQuests, savedMap, savedLog
     WorldMapFrame, MinimapCluster, C_Minimap, C_CVar = savedWorldMap, savedMinimap, savedMiniAPI, savedCVars
+    GameTooltip = savedTooltip
     MapCanvasDataProviderMixin, CreateFromMixins = savedProvider, savedMixins
     GetPlayerFacing, C_Timer, GetNumGroupMembers, Enum.QuestFrequency = savedFacing, savedTimer, savedGroup, savedFrequency
     print("PASS world-map and minimap pins share the live approach and preserve the player's waypoint")
+    print("PASS live waypoint yards and hover details follow the current stop without taking map clicks")
 end
 
 do
