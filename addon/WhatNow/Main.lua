@@ -536,6 +536,8 @@ refresh = function()
         if state.prefs.goal == "gold" then snapshot.farmReview = context.farmReview end
         local profession = app.Professions.candidate(state, snapshot)
         if profession then candidates[#candidates + 1] = profession end
+        local study = app.Professions.studyCandidate(state, snapshot)
+        if study then candidates[#candidates + 1] = study end
         local economy = app.Economy.candidate(state, snapshot)
         if economy then candidates[#candidates + 1] = economy end
         marketReview = app.Economy.marketReview(state, snapshot)
@@ -656,6 +658,8 @@ refresh = function()
     if dailyRecheck and (not recheck or dailyRecheck < recheck) then recheck = dailyRecheck end
     local merchantRecheck = snapshot.merchantRecheckAt
     if merchantRecheck and (not recheck or merchantRecheck < recheck) then recheck = merchantRecheck end
+    local studyRecheck = snapshot.studyRecheckAt
+    if studyRecheck and (not recheck or studyRecheck < recheck) then recheck = studyRecheck end
     watchRecheck(recheck)
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
@@ -1066,16 +1070,23 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "UNIT_SPELLCAST_START" and not inWorld then return end
             local castID, spell = ...
             spell = app.Forever.plain(spell)
+            local studyCast = snapshot.studyLearned and spell == app.Pack.legacy.study.spell
+            if studyCast and event == "UNIT_SPELLCAST_SUCCEEDED" then
+                local clock, at = app.Forever.read(GetTime), app.Forever.read(GetServerTime)
+                if app.Evidence.finite(clock) and app.Evidence.integer(at) and at > 0 then
+                    context.studyCast = { clock = clock, server = at, expiresAt = clock + 5 }
+                end
+            end
             local tracked = app.Timing.hearthCast(context, snapshot, home, event,
                 app.Forever.plain(castID), spell)
             local class = app.Evidence.value(snapshot, "class")
             local travelCast = (castEvents[event] and class == app.Pack.mageTeleports.class)
                 or (class == app.Pack.druidTeleport.class and spell == app.Pack.druidTeleport.spell)
-            if not tracked and not travelCast then return end
+            if not tracked and not travelCast and not studyCast then return end
         elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" then
             local class = snapshot and app.Evidence.value(snapshot, "class")
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.mageTeleports.class
-                and class ~= app.Pack.druidTeleport.class then return end
+                and class ~= app.Pack.druidTeleport.class and not (snapshot and snapshot.studyLearned) then return end
         elseif event == "UPDATE_SHAPESHIFT_FORM" then
             local class = snapshot and app.Evidence.value(snapshot, "class")
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.druidTeleport.class then return end

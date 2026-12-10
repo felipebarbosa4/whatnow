@@ -16,9 +16,10 @@ function Guidance.model(plan)
     local icon
     if step.pvpObjective and not item then
         icon = PvPObjective.target(step.pvpObjective, step.phase == "turnIn")
-    elseif plan.current and (item or step.quest or step.attunement) then
+    elseif plan.current and (item or step.quest or step.attunement or step.spell) then
         icon = {
             item = item, itemLink = step.itemLink, itemName = step.itemName, itemTexture = step.itemTexture,
+            spell = step.spell, texture = step.spellTexture,
             title = step.title or step.label, description = step.label,
             quest = step.quest ~= nil, turnIn = step.phase == "turnIn", attunement = step.attunement,
         }

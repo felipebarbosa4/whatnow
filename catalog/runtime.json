@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.82",
-  "predecessor": "forever-71346.81",
+  "revision": "forever-71346.83",
+  "predecessor": "forever-71346.82",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -29,6 +29,8 @@
     "professionTree": 1187,
     "skillCriterion": 7,
     "questCriterion": 27,
+    "study": {"spell": 1225469, "maxSkill": 300, "cooldownSeconds": 82800,
+      "source": "https://www.wowhead.com/forever/spell=1225469/dedicated-study"},
     "perks": {
       "adventureTree": 1188,
       "resourcefulnessTree": 1189,
@@ -1374,6 +1376,7 @@
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
+    "learned Dedicated Study as a short PvE profession action based on current skills, readiness and rolling cooldown",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
     "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
@@ -1440,6 +1443,18 @@
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
   "sources": [
+    {
+      "url": "https://www.wowhead.com/forever/spell=1225469/dedicated-study",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Dedicated Study spell identity, lowest tradeskill benefit, five tradeskills at 300 for random essences and 23 hour rolling cooldown",
+      "reuse": "Spell and eligibility facts only. The target client supplies current skill, cooldown and usability. No random item or quantity is assumed in the planner."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellSharedDocumentation.lua",
+      "reviewed": "2026-12-10",
+      "scope": "The Forever build-pinned spell cooldown structure distinguishes ready, active, held and restricted observations",
+      "reuse": "API facts only. No game code or UI assets redistributed."
+    },
     {
       "url": "https://www.method.gg/wow-forever/tarnished-undermine-reals-in-wow-forever-how-to-farm-them-and-all-items",
       "reviewed": "2026-12-10",

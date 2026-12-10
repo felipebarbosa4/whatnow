@@ -184,8 +184,13 @@ def compile_pack(interface):
         raise ValueError("Endgame activation requires a sourced level cap.")
     legacy = pack["legacy"]
     legacy_fields = {"currency", "rewardTrack", "professionTree", "skillCriterion", "questCriterion"}
-    if set(legacy) != legacy_fields | {"pvp", "perks"} or not valid_item_ids([legacy[key] for key in legacy_fields]):
+    if set(legacy) != legacy_fields | {"pvp", "perks", "study"} or not valid_item_ids([legacy[key] for key in legacy_fields]):
         raise ValueError("Legacy guidance needs distinct positive currency, tree and criterion identities.")
+    study = legacy["study"]
+    if (set(study) != {"spell", "maxSkill", "cooldownSeconds", "source"}
+            or not valid_item_ids([study["spell"]]) or type(study["maxSkill"]) is not int or study["maxSkill"] <= 0
+            or type(study["cooldownSeconds"]) is not int or study["cooldownSeconds"] <= 0 or study["source"] not in urls):
+        raise ValueError("Dedicated Study needs a sourced spell, tradeskill limit and rolling cooldown.")
     perks = legacy["perks"]
     trees = [legacy["professionTree"], perks["adventureTree"], perks["resourcefulnessTree"]]
     choices, gate = perks["choices"], perks["resourcefulnessGate"]
