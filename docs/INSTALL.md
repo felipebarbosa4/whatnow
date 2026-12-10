@@ -52,7 +52,8 @@ quest can help when its verified reward or prerequisite serves this goal.
 Use **Auto** for the default choice among qualified tasks.
 Choose **PvP** or **Both** to include Field of Honor. A current offer, a
 nearby quest marker or an accepted objective can provide guidance. Open
-Details to see the current objective and why the quest is relevant.
+Details to see the current objective, its progress card and why the quest is
+relevant. Hover the objective icon for the native count when available.
 In Tanaris, PvP Auto can point to Wizzik Dustfizz in Gadgetzan to check
 unfinished seasonal quests. Talk to Wizzik to see the current offers. A
 ready hand-in for a reviewed stage can also point back to Wizzik.

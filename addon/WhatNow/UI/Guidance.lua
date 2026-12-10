@@ -2,6 +2,7 @@ local _, app = ...
 local Guidance = {}
 app.Guidance = Guidance
 local Icon = app.GoalIcon
+local PvPObjective = app.PvPObjective
 
 local function destinationText(step, playerRelative)
     if not step then return end
@@ -13,7 +14,9 @@ function Guidance.model(plan)
     local step = plan.current or plan.status
     local item = app.Evidence.integer(step.item) and step.item > 0 and step.item or nil
     local icon
-    if plan.current and (item or step.quest or step.attunement) then
+    if step.pvpObjective and not item then
+        icon = PvPObjective.target(step.pvpObjective, step.phase == "turnIn")
+    elseif plan.current and (item or step.quest or step.attunement) then
         icon = {
             item = item, itemLink = step.itemLink, itemName = step.itemName, itemTexture = step.itemTexture,
             title = step.title or step.label, description = step.label,
@@ -348,12 +351,6 @@ function Guidance.create(dispatch, prefs)
     details:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowDetails") end
     local detailKey
-    details:SetScript("OnHide", function()
-        if preferences then preferences.hide() end
-        if rewards then rewards.hide() end
-        detailKey = nil
-        view.mode = nil
-    end)
     local heading = details:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 17, -16)
     heading:SetPoint("TOPRIGHT", -50, -16)
@@ -371,12 +368,20 @@ function Guidance.create(dispatch, prefs)
     bodyScroll:SetPoint("BOTTOMRIGHT", -34, 82)
     local bodyContent = CreateFrame("Frame", nil, bodyScroll)
     bodyScroll:SetScrollChild(bodyContent)
+    local pvpCard = PvPObjective.create(bodyContent)
     local body = bodyContent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     body:SetPoint("TOPLEFT")
     body:SetPoint("TOPRIGHT")
     body:SetJustifyH("LEFT")
     body:SetJustifyV("TOP")
     body:SetWordWrap(true)
+    details:SetScript("OnHide", function()
+        if preferences then preferences.hide() end
+        if rewards then rewards.hide() end
+        PvPObjective.render(pvpCard)
+        detailKey = nil
+        view.mode = nil
+    end)
     local legacyRows = {}
     local function renderLegacy(snapshot, step)
         local earned, available = snapshot.legacyEarned, snapshot.legacySpendable
@@ -508,6 +513,7 @@ function Guidance.create(dispatch, prefs)
         end
         if not comparing and rewards then rewards.hide() end
         for _, row in ipairs(legacyRows) do row:Hide() end
+        if settings or comparing or reviewingLegacy then PvPObjective.render(pvpCard) end
         local controlScale = 1
         if settings then
             local width = math.min(460, UIParent:GetWidth() - 20)
@@ -530,7 +536,15 @@ function Guidance.create(dispatch, prefs)
             details:SetSize(width, math.min(365, UIParent:GetHeight() - 20))
             controlScale = math.min(1, (width - 44) / (88 + 88 + 108))
             bodyScroll:Show()
-            bodyContent:SetWidth(width - 51)
+            local bodyWidth = width - 51
+            bodyContent:SetWidth(bodyWidth)
+            local offset = 0
+            if not reviewingLegacy then
+                local cardHeight = PvPObjective.render(pvpCard, step.pvpObjective, bodyWidth, step.phase == "turnIn")
+                if cardHeight > 0 then offset = cardHeight + 12 end
+            end
+            body:SetPoint("TOPLEFT", 0, -offset)
+            body:SetPoint("TOPRIGHT", 0, -offset)
             if reviewingLegacy then
                 renderLegacy(snapshot, step)
             else
@@ -553,7 +567,7 @@ function Guidance.create(dispatch, prefs)
                     if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
                 end
                 body:SetText(text)
-                bodyContent:SetHeight(math.max(1, body:GetStringHeight()))
+                bodyContent:SetHeight(offset + math.max(1, body:GetStringHeight()))
             end
             local currentKey = reviewingLegacy and "legacy" or (step.key or step.label)
             if detailKey ~= currentKey then

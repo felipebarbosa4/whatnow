@@ -158,6 +158,10 @@ def compile_pack(interface):
     battlegrounds = journey["battlegrounds"]
     if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
         raise ValueError("Each journey battleground needs distinct queue and UI map identities.")
+    if (any(journey[key] not in urls for key in ("iconSource", "artSource"))
+            or not valid_item_ids([journey["duelIcon"]] + [entry["icon"] for entry in battlegrounds])
+            or not valid_item_ids([entry["art"] for entry in battlegrounds])):
+        raise ValueError("Field of Honor visuals require reviewed client texture references.")
     battleground_ids = {entry["id"] for entry in battlegrounds}
     pvp_legacy = legacy["pvp"]
     criterion_fields = {"rankCriterion", "rankAsset", "reputationCriterion", "exaltedAmount"}

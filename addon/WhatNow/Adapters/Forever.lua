@@ -764,13 +764,28 @@ local function weeklyApproach(target, position, context, window)
     end
 end
 
-local function currentPvpObjective(api, id)
+local function currentPvpObjective(api, id, finished)
     local objectives = read(api.GetQuestObjectives, id)
     if type(objectives) ~= "table" or #objectives > 10 then return end
     for _, objective in ipairs(objectives) do
         local row = plain(objective)
         local text = name(field(row, "text", "string"))
-        if text and #text <= 240 and field(row, "finished", "boolean") == false then return text end
+        if text and #text <= 240 and field(row, "finished", "boolean") == finished then
+            local count = field(row, "numFulfilled", "number")
+            local total = field(row, "numRequired", "number")
+            local first, last, sentence = text:match("^%s*(%d+)%s*/%s*(%d+)%s+(.+)$")
+            if not sentence then
+                sentence, first, last = text:match("^(.+)%s+%(?(%d+)%s*/%s*(%d+)%)?%s*$")
+            end
+            local consistent = not first or (tonumber(first) == count and tonumber(last) == total)
+            local measured = E.integer(count) and E.integer(total) and total > 0 and count <= total
+                and finished == (count == total) and consistent
+            return {
+                text = sentence and sentence:gsub("[:%s]+$", "") or text,
+                count = measured and count or nil,
+                total = measured and total or nil,
+            }
+        end
     end
 end
 
@@ -840,6 +855,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                     snapshot.observedAt)
             end
             local ready = read(api.ReadyForTurnIn, id)
+            local complete = read(api.IsComplete, id)
             local requiredMoney = read(api.GetRequiredMoney, id)
             local currentObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil
             local party = snapshot.weeklyParty
@@ -886,7 +902,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 id = id,
                 title = title,
                 ready = ready,
-                complete = read(api.IsComplete, id),
+                complete = complete,
                 failed = read(api.IsFailed, id),
                 task = field(info, "isTask", "boolean"),
                 trivial = trivial,
@@ -902,7 +918,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 weeklyApproach = nextTarget and not inside and snapshot.groupQuest == id
                     and weeklyApproach(nextTarget, E.value(snapshot, "position"), context, window) or nil,
                 weeklyKeyCount = weeklyKeyCount,
-                pvpObjective = journey and prefs.content ~= "pve" and ready == false and currentPvpObjective(api, id) or nil,
+                pvpObjective = journey and prefs.content ~= "pve" and (type(ready) == "boolean" or complete == true)
+                    and currentPvpObjective(api, id, ready == true or complete == true) or nil,
                 location = questLocation(id, api, ready == false and mapPOIs or {}, entry and entry.chain.camp),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = (prefs.goal == "gold" or (not prefs.goal and ready == true and requiredMoney == 0))
@@ -1670,7 +1687,8 @@ function Forever.capture(revision, prefs, context, home)
         local wanted = {}
         for _, quest in ipairs(snapshot.quests) do
             local journey = app.Quests.pvpJourney[quest.id]
-            if journey and journey.map and quest.pvpObjective and quest.complete == false and quest.failed == false then
+            if journey and journey.map and quest.pvpObjective and quest.ready == false
+                and quest.complete == false and quest.failed == false then
                 wanted[journey.id] = true
             end
         end

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.75",
-  "predecessor": "forever-71346.74",
+  "revision": "forever-71346.76",
+  "predecessor": "forever-71346.75",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -220,9 +220,13 @@
     },
     "duelQuest": 96912,
     "duelSource": "https://azeroth.wiki/forever/quests/field-of-honor-week-1",
+    "duelIcon": 136243,
+    "iconSource": "https://wago.tools/db2/Achievement/csv?build=1.60.1.71346",
+    "artSource": "https://wago.tools/db2/LoadingScreens/csv?build=1.60.1.71346",
     "battlegrounds": [
       {
         "id": 2, "map": 1460, "rankPoints": true, "quests": [96913, 96914],
+        "icon": 236396, "art": 131883,
         "source": "https://www.wowhead.com/forever/quests/battlegrounds/warsong-gulch",
         "battlemasters": {
           "name": "Warsong Gulch",
@@ -239,6 +243,7 @@
       },
       {
         "id": 3, "map": 1461, "rankPoints": true, "quests": [96915, 96916],
+        "icon": 236712, "art": 131820,
         "source": "https://legacyofwarcraft.com/db/forever/quests/arathi-basin.html",
         "battlemasters": {
           "name": "Arathi Basin",
@@ -255,6 +260,7 @@
       },
       {
         "id": 1157, "map": 2524, "rankPoints": true, "quests": [96917, 96918],
+        "icon": 441150, "art": 8423398,
         "source": "https://legacyofwarcraft.com/db/forever/quests/darkspear-islands.html",
         "battlemasters": {
           "name": "Darkspear Islands",
@@ -271,6 +277,7 @@
       },
       {
         "id": 1, "map": 1459, "rankPoints": false, "quests": [96920],
+        "icon": 236711, "art": 131861,
         "source": "https://legacyofwarcraft.com/db/forever/quests/alterac-valley.html",
         "battlemasters": {
           "name": "Alterac Valley",
@@ -1048,7 +1055,7 @@
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
-    "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
+    "Field of Honor quest offers, visual native objective progress, matched battleground checks and native hand-in receipts",
     "verified current Gadgetzan taxi offers and nearby confirmed bind returns for an unfinished Field of Honor start",
     "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first six stages",
     "timed Field of Honor queue review for an exact eligible quest battleground using recent complete personal samples",
@@ -1522,8 +1529,8 @@
     },
     {
       "url": "https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 zone rectangles for the six exact path stops. Assignment IDs 46723, 46744, 46747, 46755, 46721 and 46730.",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 zone rectangles for transport stops 46723, 46744, 46747, 46755, 46721 and 46730, and game map assignments for UI maps 1459, 1460, 1461 and 2524.",
       "reuse": "Map identities and six derived normalized boarding-area references. Client map assets and source tables are omitted."
     },
     {
@@ -1708,9 +1715,9 @@
     },
     {
       "url": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 game map identities and instance types for Barrow Deeps, Hyjal Summit, Onyxia's Lair and the In Demand dungeon locations, including the three shared party maps",
-      "reuse": "Instance names, identifiers and types only."
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 instance identities and types for Barrow Deeps, Hyjal Summit, Onyxia's Lair and the In Demand dungeon maps, and loading screen references for battleground maps 30, 489, 529 and 2997",
+      "reuse": "Individual game map and loading screen identifiers, names and types. No bundled artwork."
     },
     {
       "url": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346",
@@ -1792,7 +1799,7 @@
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "scope": "Forever 71346 quest identity and journal index matching, character and repeatability queries, current-map pins, quest tags, native objective counters and turn-in readiness",
       "reuse": "Interface facts only. No game UI code redistributed."
     },
@@ -2513,6 +2520,18 @@
       "reviewed": "2026-12-10",
       "scope": "Build 71346 queue identifiers for Warsong Gulch, Arathi Basin, Darkspear Islands and Alterac Valley, used with their separately sourced marks",
       "reuse": "Individual numeric identities. No text or match timing bundled."
+    },
+    {
+      "url": "https://wago.tools/db2/Achievement/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 icon references from Duels won (319) and the four battleground reputation achievements (62046–62049)",
+      "reuse": "Client-owned icon references only. No achievement state, artwork or source tables bundled."
+    },
+    {
+      "url": "https://wago.tools/db2/LoadingScreens/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 client artwork references from loading screens 104, 122, 183 and 702, matched via their game maps",
+      "reuse": "Client-owned texture references only. No bundled artwork."
     },
     {
       "url": "https://azeroth.wiki/forever/creatures/wizzik-dustfizz",
