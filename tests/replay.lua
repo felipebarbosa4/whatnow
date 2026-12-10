@@ -31,6 +31,10 @@ function widget:CreateLine() return frame("Line", nil, self) end
 function widget:SetRotation(radians) self.rotation = radians end
 function widget:CreateFontString() return frame("FontString", nil, self) end
 function widget:SetSize(width, height) self.width, self.height = width, height end
+function widget:GetSize() return self.width, self.height end
+function widget:SetParent(parent) self.parent = parent end
+function widget:SetFrameLevel(level) self.frameLevel = level end
+function widget:GetFrameLevel() return self.frameLevel or 0 end
 function widget:SetWidth(width) self.width = width end
 function widget:SetHeight(height) self.height = height end
 function widget:SetScrollChild(child) self.child = child end
@@ -13057,6 +13061,154 @@ do
     GetPlayerFacing, C_Timer, GetNumGroupMembers, GetLocale = savedFacing, savedTimer, savedParty, savedLocale
     C_Item.GetItemNameByID, Enum.QuestFrequency = savedName, savedFrequency
     print("PASS endgame quest arrows, direction changes, both Super Sticky road approaches and ownership")
+end
+
+do
+    local savedState, savedQuests, savedMap, savedLog = WhatNowCharacter, quests, C_Map, C_QuestLog
+    local savedWorldMap, savedMinimap, savedMiniAPI, savedCVars = WorldMapFrame, MinimapCluster, C_Minimap, C_CVar
+    local savedProvider, savedMixins = MapCanvasDataProviderMixin, CreateFromMixins
+    local savedFacing, savedTimer, savedGroup, savedFrequency = GetPlayerFacing, C_Timer, GetNumGroupMembers, Enum.QuestFrequency
+    local mapID, x, targetX, y, targetY = 90001, 0.4, 0.6, 0.5, 0.5
+    local shownMap, minimapID, radius = mapID, mapID, 320
+    local rotate, facing, manualPin = false, nil, false
+    local writes, sample = 0, nil
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return mapID end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        HasUserWaypoint = function() return manualPin end,
+        SetUserWaypoint = function() writes = writes + 1 end,
+        ClearUserWaypoint = function() writes = writes + 1 end,
+    }, { __index = savedMap })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = savedLog.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetNextWaypoint = function() return mapID, targetX, targetY end,
+    }, { __index = savedLog })
+    C_Minimap = { GetViewRadius = function() return radius end, GetUiMapID = function() return minimapID end }
+    C_CVar = { GetCVarBool = function(name) assert(name == "rotateMinimap") return rotate end }
+    C_Timer = { NewTicker = function(_, tick)
+        sample = tick
+        return { Cancel = function() sample = nil end }
+    end }
+    GetPlayerFacing = function() return facing end
+    GetNumGroupMembers = function() return 0 end
+    Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
+    WorldMapFrame = nil
+    local minimap = frame("Minimap", nil, UIParent)
+    minimap:SetSize(160, 160)
+    MinimapCluster = { MinimapContainer = { Minimap = minimap } }
+
+    WhatNowCharacter, quests = nil, {{ id = 953011, title = "Synthetic map target", map = mapID, ready = false }}
+    local event = boot()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local miniPin = assert(namedFrame("WhatNowMinimapWaypoint"), "Plot the active approach on the minimap")
+    local driver = miniPin.parent
+    local function updateMini() driver.scripts.OnUpdate(driver, 0.2) end
+    local function at(pin, parent, anchor, x, y)
+        local point = pin.points.CENTER
+        return pin:IsShown() and point[1] == parent and point[2] == anchor
+            and math.abs(point[3] - x) < 0.01 and math.abs(point[4] - y) < 0.01
+    end
+    assert(hud() == "Go to destination" and arrow:IsShown() and not detailsShown())
+    assert(at(miniPin, minimap, "CENTER", 50, 0))
+
+    local canvas = frame("MapCanvas", nil, UIParent)
+    local shown = frame("WorldMapFrame", nil, UIParent)
+    canvas:SetSize(800, 500)
+    shown:Hide()
+    shown.GetMapID, shown.GetCanvas = function() return shownMap end, function() return canvas end
+    local provider
+    shown.AddDataProvider = function(self, added)
+        assert(not provider, "Attach one provider")
+        provider = added
+        added:OnAdded(self)
+    end
+    MapCanvasDataProviderMixin = {
+        OnAdded = function(self, map) self.map = map end,
+        GetMap = function(self) return self.map end,
+        OnMapChanged = function(self) self:RefreshAllData() end,
+    }
+    CreateFromMixins = function(mixin) return setmetatable({}, { __index = mixin }) end
+    WorldMapFrame = shown
+    for _, object in ipairs(frames) do
+        if object.events.ADDON_LOADED then object.scripts.OnEvent(object, "ADDON_LOADED", "Blizzard_WorldMap") end
+    end
+    assert(provider and not namedFrame("WhatNowWorldWaypoint"), "Register a late-loading world map and defer drawing")
+    shown:Show()
+    provider:RefreshAllData(true)
+    local worldPin = assert(namedFrame("WhatNowWorldWaypoint"))
+    assert(at(worldPin, canvas, "TOPLEFT", 480, -250))
+    canvas:SetSize(400, 250)
+    provider:OnCanvasSizeChanged()
+    assert(at(worldPin, canvas, "TOPLEFT", 240, -125))
+    shownMap = 90002
+    provider:OnMapChanged()
+    assert(not worldPin:IsShown())
+    shownMap = mapID
+    provider:OnMapChanged()
+    assert(at(worldPin, canvas, "TOPLEFT", 240, -125))
+    local media = assert(io.open(root .. "/Media/Destination.tga", "rb"), "The ZIP must contain the map pin texture")
+    media:close()
+
+    event("PLAYER_STARTED_MOVING")
+    x = 0.45
+    sample()
+    assert(at(miniPin, minimap, "CENTER", 37.5, 0), "Movement along the same bearing changes the pin distance")
+    radius = 120
+    updateMini()
+    assert(not miniPin:IsShown() and worldPin:IsShown())
+    radius, rotate, facing = 300, true, math.pi / 2
+    updateMini()
+    assert(at(miniPin, minimap, "CENTER", 0, -40), "Rotate the minimap position with the player")
+    facing = secret
+    updateMini()
+    assert(not miniPin:IsShown())
+    rotate, minimapID = false, 90002
+    updateMini()
+    assert(not miniPin:IsShown(), "A different minimap frame cannot display this pin")
+    minimapID = mapID
+    updateMini()
+    assert(at(miniPin, minimap, "CENTER", 40, 0))
+
+    targetX = 0.65
+    event("QUEST_LOG_UPDATE")
+    assert(at(worldPin, canvas, "TOPLEFT", 260, -125) and at(miniPin, minimap, "CENTER", 160 / 3, 0))
+    x = targetX
+    sample()
+    assert(not worldPin:IsShown() and not miniPin:IsShown() and not driver:IsShown() and not arrow:IsShown(),
+        "Arrival withdraws all three indications without completing the quest")
+    assert(not WhatNowCharacter.progress[WhatNowCharacter.current])
+
+    x = 0.45
+    event("QUEST_LOG_UPDATE")
+    assert(worldPin:IsShown() and miniPin:IsShown())
+    manualPin = true
+    event("USER_WAYPOINT_UPDATED")
+    assert(hud() == "Other guide active" and not worldPin:IsShown() and not miniPin:IsShown() and writes == 0)
+    manualPin = false
+    event("USER_WAYPOINT_UPDATED")
+    assert(worldPin:IsShown() and miniPin:IsShown())
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    assert(not worldPin:IsShown() and not miniPin:IsShown())
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    assert(worldPin:IsShown() and miniPin:IsShown())
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Paused" and not worldPin:IsShown() and not miniPin:IsShown() and writes == 0)
+    SlashCmdList.WHATNOW("pause")
+    assert(worldPin:IsShown() and miniPin:IsShown())
+    event("PLAYER_LEAVING_WORLD")
+    assert(not worldPin:IsShown() and not miniPin:IsShown())
+
+    WhatNowCharacter, quests, C_Map, C_QuestLog = savedState, savedQuests, savedMap, savedLog
+    WorldMapFrame, MinimapCluster, C_Minimap, C_CVar = savedWorldMap, savedMinimap, savedMiniAPI, savedCVars
+    MapCanvasDataProviderMixin, CreateFromMixins = savedProvider, savedMixins
+    GetPlayerFacing, C_Timer, GetNumGroupMembers, Enum.QuestFrequency = savedFacing, savedTimer, savedGroup, savedFrequency
+    print("PASS world-map and minimap pins share the live approach and preserve the player's waypoint")
 end
 
 do
