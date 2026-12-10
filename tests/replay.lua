@@ -16742,6 +16742,7 @@ do
     event("QUEST_ACCEPTED", journey.id)
     local key = assert(WhatNowCharacter.accepted[journey.id].key)
     assert(not WhatNowCharacter.accepted[journey.id].calendar, "The week in a quest title does not establish a reset")
+    event("BATTLEFIELDS_SHOW", false, 2)
     local label, destination = hud()
     assert(label == "Review battleground" and destination == row.name and WhatNowCharacter.pinned == key)
     local badge = assert(namedFrame("WhatNowObjectiveIcon"))
@@ -16881,10 +16882,151 @@ do
     event("UPDATE_BATTLEFIELD_STATUS", 1)
     assert(hud() == "Review match invite")
     queue, eligible = "none", false
+    event("BATTLEFIELDS_CLOSED")
     SlashCmdList.WHATNOW("session auto")
     label, destination = hud()
-    assert(label == "Check PvP queue" and destination == row.name and not namedFrame("WhatNowDirectionArrow"):IsShown()
-        and badge.art.texture == 236396, "Name the battleground in Tanaris without an eligible queue or a verified route")
+    assert(label == "Check boat" and destination == "Steamwheedle Port" and namedFrame("WhatNowDirectionArrow"):IsShown()
+        and badge.art.texture == 236396, "An accepted Alliance objective in Tanaris should guide the reviewed ferry")
+    do
+        local savedTaxi, savedMapID, savedFare, savedEnum = C_TaxiMap, GetTaxiMapID, TaxiNodeCost, Enum
+        local savedItems, savedBind = C_Item, GetBindLocation
+        local savedWorldMap, savedProvider, savedMixins = WorldMapFrame, MapCanvasDataProviderMixin, CreateFromMixins
+        local savedHearth = WhatNowCharacter.prefs.saveHearth
+        local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+        local function cue(action, stop, bearing)
+            local current, name = hud()
+            assert(current == action and name == stop and arrow:IsShown() == bearing,
+                "Expected " .. action .. " at " .. tostring(stop) .. ", got " .. current .. " at " .. tostring(name))
+            assert(not WhatNowCharacter.progress[key])
+        end
+        local function move(uiMap, east, south, name)
+            map, x, y, zone = uiMap, east, south, name
+            event("ZONE_CHANGED_NEW_AREA")
+        end
+        local pinned = WhatNowCharacter.pinned
+        WhatNowCharacter.pinned = nil
+        eligible = true
+        event("QUEST_LOG_UPDATE")
+        cue("Check boat", "Steamwheedle Port", true)
+        event("BATTLEFIELDS_SHOW", false, 2)
+        cue("Review battleground", row.name, false)
+        eligible = false
+        event("BATTLEFIELDS_CLOSED")
+        WhatNowCharacter.pinned = pinned
+        SlashCmdList.WHATNOW("session 30")
+        cue("Check PvP time", nil, false)
+        SlashCmdList.WHATNOW("session auto")
+
+        local canvas = frame("MapCanvas")
+        canvas:SetSize(1000, 1000)
+        local provider
+        WorldMapFrame = frame("Map")
+        WorldMapFrame.GetMapID = function() return map end
+        WorldMapFrame.GetCanvas = function() return canvas end
+        WorldMapFrame.AddDataProvider = function(self, value)
+            provider = value
+            value.GetMap = function() return self end
+            value:RefreshAllData()
+        end
+        MapCanvasDataProviderMixin, CreateFromMixins = {}, function() return {} end
+        move(1446, 0.6858, 0.2299, "Tanaris")
+        cue("Check boat", "Steamwheedle Port", false)
+        local pin = assert(namedFrame("WhatNowWorldWaypoint"))
+        assert(pin:IsShown() and provider, "The boarding pin remains visible at the docks")
+        move(2548, 0.806, 0.5461, "Riverglades")
+        cue("Check flight", "Farholde Keep, Riverglades", true)
+
+        local flightMasters = {
+            [2548] = { id = 3276, name = "Farholde Keep, Riverglades", x = 0.60594, y = 0.81570, faction = 2 },
+            [1436] = { id = 4, name = "Sentinel Hill, Westfall", x = 0.56, y = 0.53, faction = 2 },
+            [1453] = { id = 2, name = "Stormwind, Elwynn", x = 0.7161, y = 0.7225, faction = 2 },
+            [1446] = { id = 40, name = "Gadgetzan, Tanaris", x = 0.51618, y = 0.25519, faction = 1 },
+            [1454] = { id = 23, name = "Orgrimmar, Durotar", x = 0.4528, y = 0.6375, faction = 1 },
+        }
+        local fare, reachable = 1, true
+        Enum = setmetatable({
+            FlightPathFaction = { Horde = 1, Alliance = 2, Neutral = 0 },
+            FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 },
+        }, { __index = savedEnum })
+        GetTaxiMapID = function() return faction == "Alliance" and 1415 or 1414 end
+        TaxiNodeCost = function() return fare end
+        C_TaxiMap = {
+            GetAllTaxiNodes = function()
+                local start = flightMasters[map]
+                local finish = flightMasters[faction == "Alliance" and 1453 or 1454]
+                return {{ nodeID = start.id, name = start.name, state = 0 },
+                    { nodeID = finish.id, name = finish.name, state = reachable and 1 or 2, slotIndex = 2,
+                        isMapLayerTransition = false, useSpecialIcon = false }}
+            end,
+            GetTaxiNodesForMap = function(uiMap)
+                local node = flightMasters[uiMap]
+                if node then
+                    return {{ nodeID = node.id, name = node.name, faction = node.faction, isUndiscovered = false,
+                        position = { GetXY = function() return node.x, node.y end } }}
+                end
+            end,
+        }
+        event("TAXIMAP_OPENED")
+        cue("Take flight", "Stormwind, Elwynn", false)
+        assert(WhatNowCharacter.flight.reservation.id == 2)
+        fare = 100000
+        event("TAXI_NODE_STATUS_CHANGED")
+        cue("Check route", "Elfarran", false)
+        assert(not WhatNowCharacter.flight.reservation)
+        fare, reachable = 1, false
+        event("TAXI_NODE_STATUS_CHANGED")
+        event("TAXIMAP_CLOSED")
+        cue("Check PvP queue", row.name, false)
+        reachable = true
+        event("TAXIMAP_OPENED")
+        cue("Take flight", "Stormwind, Elwynn", false)
+        event("TAXIMAP_CLOSED")
+        move(1453, 0.7161, 0.7225, "Stormwind City")
+        cue("Find Battlemaster", "Elfarran", true)
+        move(1453, 0.806, 0.394, "Stormwind City")
+        cue("Check PvP queue", "Elfarran", false)
+        move(1436, 0.56, 0.53, "Westfall")
+        cue("Check PvP queue", row.name, false)
+        event("TAXIMAP_OPENED")
+        cue("Take flight", "Stormwind, Elwynn", false)
+        event("TAXIMAP_CLOSED")
+
+        GetBindLocation = function() return "Synthetic Stormwind inn" end
+        C_Item = setmetatable({
+            GetItemCount = function(id) return id == 6948 and 1 or 0 end,
+            GetItemCooldown = function() return 0, 0, true end,
+            IsUsableItem = function() return true end,
+        }, { __index = savedItems })
+        move(1453, 0.74, 0.54, "Stormwind City")
+        SlashCmdList.WHATNOW("bind")
+        move(1436, 0.56, 0.53, "Westfall")
+        cue("Use Hearthstone", "Synthetic Stormwind inn", false)
+        WhatNowCharacter.prefs.saveHearth = true
+        event("QUEST_LOG_UPDATE")
+        cue("Check PvP queue", row.name, false)
+        WhatNowCharacter.prefs.saveHearth = savedHearth
+        C_Item, GetBindLocation = savedItems, savedBind
+
+        faction = "Horde"
+        move(1446, 0.4, 0.45, "Tanaris")
+        cue("Check flight", "Gadgetzan, Tanaris", true)
+        event("TAXIMAP_OPENED")
+        cue("Take flight", "Orgrimmar, Durotar", false)
+        assert(WhatNowCharacter.flight.reservation.id == 23)
+        event("TAXIMAP_CLOSED")
+        move(1454, 0.45, 0.64, "Orgrimmar")
+        cue("Find Battlemaster", "Brakgul Deathbringer", true)
+        faction = "Alliance"
+        move(1445, 0.65, 0.58, "Dustwallow Marsh")
+        cue("Check boat", "Theramore docks", true)
+        move(1437, 0.047, 0.638, "Wetlands")
+        cue("Check flight", "Menethil Harbor, Wetlands", true)
+        move(1446, 0.4, 0.5, "Tanaris")
+        cue("Check boat", "Steamwheedle Port", true)
+        C_TaxiMap, GetTaxiMapID, TaxiNodeCost, Enum = savedTaxi, savedMapID, savedFare, savedEnum
+        WorldMapFrame, MapCanvasDataProviderMixin, CreateFromMixins = savedWorldMap, savedProvider, savedMixins
+        print("PASS Field of Honor reaches verified Battlemaster approaches by ferry, flight and Hearthstone")
+    end
     eligible, objective = true, nil
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check PvP objective", "An unreadable objective cannot authorize a queue")
@@ -16993,6 +17135,7 @@ do
         local mark = { id = exchange.id, title = exchange.title, ready = false }
         quests = { mark, incidentalPvP, nextWeek }
         event("QUEST_ACCEPTED", nextWeek.id)
+        event("BATTLEFIELDS_SHOW", false, 2)
         WhatNowCharacter.current = WhatNowCharacter.accepted[incidentalPvP.id].key
         event("QUEST_LOG_UPDATE")
         local stageLabel, stageDestination = hud()
@@ -17001,6 +17144,7 @@ do
         local currentCard = assert(namedFrame("WhatNowPvPObjective"))
         assert(currentCard.progress:GetText() == "0/25" and not WhatNowCharacter.progress[WhatNowCharacter.accepted[nextWeek.id].key])
         SlashCmdList.WHATNOW("details")
+        event("BATTLEFIELDS_CLOSED")
         quests = {mark}
         event("QUEST_LOG_UPDATE")
         SlashCmdList.WHATNOW("goal quests")

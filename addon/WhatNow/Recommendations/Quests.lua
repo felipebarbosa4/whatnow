@@ -312,12 +312,20 @@ local function journeyObjective(quest, stage, snapshot)
             return "Check PvP queue", "Speak with " .. stop.name .. " to check the " .. stop.queue .. " queue for this quest.",
                 { name = stop.name, point = stop.point, travelLabel = "Find Battlemaster", reviewed = true }
         end
+        if match and match.status == "queued" then
+            return "PvP queue active", "A PvP queue is active. Check its current battleground and status in the game."
+        end
+        local travel = (snapshot.battlemasterTravel or {})[stage.id]
+        if travel then
+            return "Find Battlemaster", "Follow the route to " .. travel.name .. " to check the " .. travel.queue
+                .. " queue for this quest.", {
+                    name = travel.name, point = travel.point, travelLabel = "Find Battlemaster",
+                    reviewed = true, battlemasterTravel = true,
+                }
+        end
         if eligible then
             return "Review battleground", "The game lists this quest's battleground as available. One match can advance the objective.",
                 { name = eligible }
-        end
-        if match and match.status == "queued" then
-            return "PvP queue active", "A PvP queue is active. Check its current battleground and status in the game."
         end
         return "Check PvP queue", "Speak with a Battlemaster to check this battleground's queue."
     end
@@ -523,6 +531,7 @@ local function candidate(quest, occurrence, snapshot, state)
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
         pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
         journeyReturn = journeyReturn and not conflict,
+        battlemasterTravel = location and location.battlemasterTravel,
         nextStage = nextStage,
         handInPlace = not conflict and location and location.travelLabel == "Return to Wizzik"
             and (journeyGiver.name .. " in " .. journeyGiver.site .. ", Tanaris") or nil,

@@ -115,7 +115,7 @@ end
 local function flightMasterCue(step, position, master, label, reason, limit)
     step.label, step.destination, step.reason = label, master.name, reason
     guideApproach(step, position, master.point, limit)
-    if step.journeyReturn then step.worldPin = master.point end
+    if step.journeyReturn or step.battlemasterTravel then step.worldPin = master.point end
 end
 
 local function recordedDeparture(state, snapshot, position, goal)
@@ -164,8 +164,10 @@ local function flightVerification(state, step, position, snapshot)
         local reason = "Check the flight to " .. corridor.destination .. " with this flight master."
         if corridor.approach then reason = corridor.approach .. " " .. reason end
         if landing and landing.undiscovered == true then
-            reason = corridor.destination .. " is undiscovered. " .. (corridor.approach or
-                "Ask about available flights, or reach Tanaris through the Shimmering Flats in Thousand Needles.")
+            local alternative = step.point.map == app.Pack.pvpJourney.giver.map
+                and "Ask about available flights, or reach Tanaris through the Shimmering Flats in Thousand Needles."
+                or "Check another way to reach and discover that flight point."
+            reason = corridor.destination .. " is undiscovered. " .. (corridor.approach or alternative)
         end
         flightMasterCue(step, position, origin, label, reason .. "\n\n" .. step.reason)
         return true
@@ -216,7 +218,21 @@ local function crossingFrom(routes, map, position)
             if not closest or distance < nearest then closest, nearest = route, distance end
         end
     end
-    return closest
+    return closest, nearest
+end
+
+function Routes.reviewedDepartureDistance(position, goalMap, faction)
+    local routes = Routes.transportsTo(goalMap, faction)
+    local crossing, distance = crossingFrom(routes, position.map, position)
+    if crossing and distance < math.huge then
+        return distance, Routes.flightCorridor(crossing.toMap, goalMap, faction)
+    end
+    local corridor = Routes.flightCorridor(position.map, goalMap, faction)
+    if corridor and corridor.onward then
+        local anchor = corridor.fromPoint
+        local departure = app.Forever.mapPoint(position.map, anchor.x, anchor.y)
+        return Routes.distance(position, departure), corridor
+    end
 end
 
 local function taxiToCrossing(snapshot, routes, faction, budget, prefs, protected)
@@ -272,7 +288,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
         step.reason = crossingDetails(localCrossing, step.point.map, faction) .. "\n\n" .. step.reason
         local anchor = localCrossing.fromPoint
         local point = anchor and app.Forever.mapPoint(localCrossing.fromMap, anchor.x, anchor.y)
-        if step.journeyReturn then step.worldPin = point end
+        if step.journeyReturn or step.battlemasterTravel then step.worldPin = point end
         if guideApproach(step, position, point) and step.direction then
             step.reason = step.reason .. "\nThe straight-line bearing points toward the boarding area."
         end
@@ -556,6 +572,7 @@ function Routes.guidance(state, plan, snapshot, home)
         end
     end
     local unconfirmed
+    local battlemasterReason = step.battlemasterTravel and step.reason
     if route and route.edges[1].mode == "hearth" then
         step.label, step.destination = returnLabel, home.bind
         step.reason = "Your observed bind is in the destination map. This is an available return option."
@@ -598,6 +615,7 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         unconfirmed = timedHandIn or not checkAvailable
     end
+    if route and battlemasterReason then step.reason = step.reason .. "\n\n" .. battlemasterReason end
     if flightEstimate or hearthEstimate then
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
             .. timingDetails(hearthEstimate, hearthSeconds, cap, "Hearthstone trip", "Hearthstone trips")
