@@ -338,8 +338,9 @@ Curiosities, Plague Records and Titan Relics when the client shows a current
 offer or accepted occurrence. The pack lists three boss items per variant.
 An accepted quest needs a matching weekly frequency and a readable reset
 start before the planner identifies its occurrence. The next named dungeon
-uses current item objectives, in the order recorded in the pack. Group
-confirmation belongs to that one occurrence. A ready turn-in identifies
+uses current item objectives. When the character and party are already in an
+identified instance or wing, its missing item takes precedence over the pack
+order. Group confirmation belongs to that one occurrence. A ready turn-in identifies
 Booty Bay and uses the native quest waypoint when it matches that map frame.
 A receipt can complete only the occurrence in the observed current window.
 
@@ -355,10 +356,35 @@ The gate interaction remains a live-client acceptance case.
 [Scholomance entry](https://wowfwiki.com/index.php?title=Scholomance&oldid=131978) ·
 [Dire Maul wing doors](https://www.warcrafttavern.com/forever/guides/dire-maul)
 
+### Weekly entrances and in-progress objectives
+
+Pack `forever-71346.53` associates all twelve items with their game maps
+and group listings. A confirmed group can get a local arrow to a single
+matching native entrance. Upper and Lower Blackrock Spire share one portal.
+Dire Maul and Stratholme use reviewed outdoor approaches to their public
+main gates. These approaches lead to a named wing check at the gate. The
+public Stratholme approach leaves access to the internal gates for the
+group to confirm. Range and map frame are read from the current UI map.
+
+The current party instance must match the item. A separate wing listing
+or a matching current boss can identify a target on a shared map. The
+generic Stratholme listing needs the boss to identify its wing. A timed
+session can continue a confirmed objective from inside the appropriate
+instance. Planning a new run still requires feasible timing. The client
+must report the collected item and the later quest receipt independently.
+
+[Build-pinned game maps](https://wago.tools/db2/Map/csv?build=1.60.1.71346) ·
+[Build-pinned group listings](https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346) ·
+[Current instance data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L103) ·
+[Native entrance records](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterJournalDocumentation.lua#L26) ·
+[Spire portal](https://wowcalc.net/en/forever/wiki/dungeons/blackrock-spire) ·
+[Dire Maul approach](https://azeroth.wiki/forever/dungeons/dire-maul) ·
+[Stratholme main gate](https://wowbocho.com/forever/dungeon/strat-main/)
+
 The written sources disagree on faction assignment for Blackrock Legal
 Records. The current character's offer and accepted quest determine
-applicability. Exact entrance directions, current lockout status, reward
-value, drop odds and future rotation remain unresolved in this pack.
+applicability. Current lockout status, reward value, drop odds and future
+rotation remain unresolved in this pack.
 [Blizzard's November 13 reset entry](https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-8-2026) ·
 [Pinned Forever quest and item records](https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua) ·
 [Forever dungeon and wing references](https://wofwforever.com/en/guides/wow-forever-weekly-dungeon-quest/) ·

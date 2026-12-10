@@ -4,7 +4,7 @@ app.Quests = Quests
 local E = app.Evidence
 Quests.pickupRange = 250
 local ordinaryPickupPriority = 1.5
-local byID, weeklyDungeon = {}, {}
+local byID, weeklyDungeon, weeklyMaps = {}, {}, {}
 local weekly = app.Pack.weeklyDungeons
 local weeklyEntrances, dungeonKeys = {}, {}
 local accessDestinations = {}
@@ -16,7 +16,14 @@ for _, chain in ipairs(app.Pack.questChains) do
         end
     end
 end
-for _, quest in ipairs(weekly.quests) do weeklyDungeon[quest.id] = quest end
+for _, quest in ipairs(weekly.quests) do
+    weeklyDungeon[quest.id] = quest
+    for _, target in ipairs(quest.targets) do
+        local sameMap = weeklyMaps[target.map] or {}
+        sameMap[#sameMap + 1] = target
+        weeklyMaps[target.map] = sameMap
+    end
+end
 for _, entrance in ipairs(weekly.entrances) do
     for _, dungeon in ipairs(entrance.dungeons) do weeklyEntrances[dungeon] = entrance end
     accessDestinations[entrance.item] = table.concat(entrance.dungeons, " and ")
@@ -28,6 +35,7 @@ for _, raid in pairs(app.Pack.raidRelease.raids) do
 end
 Quests.chainByID, Quests.weeklyDungeon = byID, weeklyDungeon
 Quests.weeklyEntrances, Quests.dungeonKeys = weeklyEntrances, dungeonKeys
+Quests.weeklyMaps = weeklyMaps
 
 function Quests.keyTarget(prefs)
     if prefs.goal == "unlocks" then return dungeonKeys[prefs.dungeonKey] end
@@ -133,11 +141,30 @@ local function firstMissingItem(required, counts)
     end
 end
 
-function Quests.nextWeeklyTarget(definition, objectives)
-    if not objectives then return end
-    for _, target in ipairs(definition.targets) do
-        if objectives[target.item] == false then return target end
+local function weeklyWingMatches(target, party)
+    if not party or party.map ~= target.map or (party.dungeon and party.dungeon ~= target.dungeonID) then return false end
+    local sameMap = weeklyMaps[target.map]
+    if #sameMap == 1 then return true end
+    local listings = 0
+    for _, wing in ipairs(sameMap) do
+        for _, creature in ipairs(wing.creatures) do
+            if party.creature == creature.id then return wing == target end
+        end
+        if wing.dungeonID == target.dungeonID then listings = listings + 1 end
     end
+    return listings == 1 and party.dungeon == target.dungeonID
+end
+
+function Quests.nextWeeklyTarget(definition, objectives, party)
+    if not objectives then return end
+    local first
+    for _, target in ipairs(definition.targets) do
+        if objectives[target.item] == false then
+            if weeklyWingMatches(target, party) then return target, true end
+            first = first or target
+        end
+    end
+    return first
 end
 
 local function weeklyAction(quest, occurrence, snapshot, definition)
@@ -159,7 +186,7 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
         return "verify", "Check quest log", "Confirm the current weekly's required items in the quest log.", 0
     end
 
-    local remaining = Quests.nextWeeklyTarget(definition, quest.weeklyObjectives)
+    local remaining = quest.weeklyTarget
     local lines = {}
     for _, target in ipairs(definition.targets) do
         local complete = quest.weeklyObjectives[target.item]
@@ -172,6 +199,18 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
     end
     local location = { name = remaining.dungeon, item = remaining.item }
     local groupReady = snapshot.groupQuest == quest.id and snapshot.groupOccurrence == occurrence.key
+    if quest.weeklyInside then
+        location.name, location.inDungeon = remaining.boss, true
+        local context = "Your party is inside " .. remaining.dungeon .. ". "
+        if groupReady then
+            return "objectives", "Collect quest item", context .. "Time to finish is unknown.\n" .. details, 2, location
+        end
+        return "prepare", "Confirm group", context .. "Confirm readiness for this objective.\n" .. details, 1, location
+    end
+    if snapshot.weeklyParty and snapshot.weeklyParty.map == remaining.map then
+        return "verify", "Check dungeon wing", "Confirm the wing for " .. remaining.dungeon .. " with your party.\n"
+            .. details, 0, location
+    end
     local entrance = weeklyEntrances[remaining.dungeon]
     if entrance then
         local carried = quest.weeklyKeyCount and quest.weeklyKeyCount > 0
@@ -192,7 +231,24 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
         end
     end
     if groupReady then
-        return "objectives", "Collect quest item", "Your group is confirmed for this weekly quest.\n" .. details, 2, location
+        local route = quest.weeklyApproach
+        if route then
+            location.point, location.reviewed = route.point, true
+            if route.name then
+                location.name, location.travelLabel = route.name, "Reach main gate"
+                local stop = route.point and "Meet at the public main gate. " or "You reached the public main gate. "
+                return "objectives", "Find dungeon wing",
+                    stop .. "Your next objective is in " .. remaining.dungeon
+                        .. ". Check the route and access inside with your group.\n" .. details, 2, location
+            end
+            location.travelLabel = "Reach dungeon"
+            return "objectives", "Enter dungeon",
+                "Your confirmed group can use this marked entrance to reach " .. remaining.dungeon .. ".\n" .. details,
+                2, location
+        end
+        return "objectives", "Collect quest item",
+            "Your group is confirmed. The current map could not confirm the entrance for " .. remaining.dungeon .. ".\n"
+                .. details, 2, location
     end
     return "prepare", "Prepare dungeon", "Check the required items and dungeon access with your group.\n" .. details, 1, location
 end
@@ -327,21 +383,28 @@ local function candidate(quest, occurrence, snapshot, state)
         and (not ready or quest.requiredMoney == 0)
         and (phase == "verify" or phase == "completeObjectives" or (questAction and not (location and location.point)))
     local groupCheck = group and phase == "prepare" and not groupReady
+    local evidence = "Client quest log"
+    if location and location.inDungeon then
+        evidence = "Client quest log and current party instance"
+    elseif location and (location.reviewed or location.road) then
+        evidence = "Client quest log and reviewed Forever route"
+    end
     local step = {
         key = occurrence.key, quest = quest.id, goal = weeklyQuest and "dungeons" or "quests", title = quest.title,
         destination = location and location.name, point = location and location.point,
-        road = location and location.road, collectionItem = collectionItem,
+        road = location and location.road, travelLabel = location and location.travelLabel, collectionItem = collectionItem,
         item = location and location.item, itemName = location and location.itemName,
         attunement = location and location.attunement,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
-        evidence = location and (location.reviewed or location.road) and "Client quest log and reviewed Forever route"
-            or "Client quest log", phase = phase, manual = not conflict and not fallback, conflict = conflict,
+        evidence = evidence, phase = phase, manual = not conflict and not fallback, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow,
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         dungeonQuest = weeklyQuest ~= nil or authored.group == "dungeon",
-        sessionWork = group and (phase == "prepare" or phase == "objectives") and (dungeon and "dungeon" or "group") or nil,
+        inDungeon = location and location.inDungeon,
+        sessionWork = group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
+            and (dungeon and "dungeon" or "group") or nil,
         shareable = quest.shareable and not conflict,
         soloQuest = solo and questAction,
         questCheck = not conflict and (ordinaryCheck or groupCheck),
@@ -433,7 +496,7 @@ local function weeklyOffers(candidates, snapshot, state)
                     { questSlots = 1 }
             end
             candidates[#candidates + 1] = {
-                key = "weekly-offer:" .. id .. ":" .. (window or "unknown"), goal = "dungeons", title = offer.title,
+                key = "weekly-offer:" .. id .. ":" .. (window or "unknown"), goal = "dungeons", title = offer.title, content = "pve",
                 label = label, priority = priority, reason = reason, phase = "offer",
                 costs = costs, evidence = "Current quest offer and weekly window", fallback = not costs,
             }

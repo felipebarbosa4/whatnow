@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.52",
-  "predecessor": "forever-71346.51",
+  "revision": "forever-71346.53",
+  "predecessor": "forever-71346.52",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -451,6 +451,19 @@
     "handInMap": 1434,
     "minimumLevel": 60,
     "source": "https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua",
+    "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
+    "dungeonSource": "https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346",
+    "uiMapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "commonPortal": {
+      "map": 229,
+      "source": "https://wowcalc.net/en/forever/wiki/dungeons/blackrock-spire"
+    },
+    "publicApproaches": [
+      {"instanceMap": 429, "name": "Dire Maul main gate", "map": 1444, "x": 0.59, "y": 0.45,
+        "source": "https://azeroth.wiki/forever/dungeons/dire-maul"},
+      {"instanceMap": 329, "name": "Stratholme main gate", "map": 1423, "x": 0.261, "y": 0.104,
+        "source": "https://wowbocho.com/forever/dungeon/strat-main/"}
+    ],
     "entrances": [
       {"item": 12344, "name": "Seal of Ascension", "dungeons": ["Upper Blackrock Spire"],
         "source": "https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever",
@@ -476,36 +489,44 @@
         "id": 96075,
         "source": "https://guide.wow4ever.se/uppdrag/96075",
         "targets": [
-          {"item": 272017, "dungeon": "Upper Blackrock Spire", "boss": "General Drakkisath"},
-          {"item": 272018, "dungeon": "Lower Blackrock Spire", "boss": "Overlord Wyrmthalak"},
-          {"item": 272019, "dungeon": "Blackrock Depths", "boss": "Emperor Dagran Thaurissan"}
+          {"item": 272017, "dungeon": "Upper Blackrock Spire", "boss": "General Drakkisath", "map": 229, "dungeonID": 43,
+            "creatures": [{"id": 10363, "source": "https://db.icy-veins.com/wow-forever/npcs/10363"}]},
+          {"item": 272018, "dungeon": "Lower Blackrock Spire", "boss": "Overlord Wyrmthalak", "map": 229, "dungeonID": 31,
+            "creatures": [{"id": 9568, "source": "https://www.wowhead.com/forever/npc=9568/overlord-wyrmthalak"}]},
+          {"item": 272019, "dungeon": "Blackrock Depths", "boss": "Emperor Dagran Thaurissan", "map": 230, "dungeonID": 29}
         ]
       },
       {
         "id": 96076,
         "source": "https://guide.wow4ever.se/uppdrag/96076",
         "targets": [
-          {"item": 272020, "dungeon": "Dire Maul East", "boss": "Alzzin the Wildshaper"},
-          {"item": 272022, "dungeon": "Dire Maul North", "boss": "King Gordok"},
-          {"item": 272021, "dungeon": "Dire Maul West", "boss": "Prince Tortheldrin"}
+          {"item": 272020, "dungeon": "Dire Maul East", "boss": "Alzzin the Wildshaper", "map": 429, "dungeonID": 33,
+            "creatures": [{"id": 11492, "source": "https://www.wowhead.com/forever/npc=11492/alzzin-the-wildshaper"}]},
+          {"item": 272022, "dungeon": "Dire Maul North", "boss": "King Gordok", "map": 429, "dungeonID": 37,
+            "creatures": [{"id": 11501, "source": "https://www.wowhead.com/forever/npc=11501/king-gordok"}]},
+          {"item": 272021, "dungeon": "Dire Maul West", "boss": "Prince Tortheldrin", "map": 429, "dungeonID": 35,
+            "creatures": [{"id": 11486, "source": "https://www.wowhead.com/forever/npc=11486/prince-tortheldrin"}]}
         ]
       },
       {
         "id": 96087,
         "source": "https://guide.wow4ever.se/uppdrag/96087",
         "targets": [
-          {"item": 272023, "dungeon": "Scholomance", "boss": "Darkmaster Gandling"},
-          {"item": 272024, "dungeon": "Stratholme Undead", "boss": "Baron Rivendare"},
-          {"item": 272025, "dungeon": "Stratholme Living", "boss": "Grand Crusader Saidan Dathrohan"}
+          {"item": 272023, "dungeon": "Scholomance", "boss": "Darkmaster Gandling", "map": 289, "dungeonID": 2},
+          {"item": 272024, "dungeon": "Stratholme Undead", "boss": "Baron Rivendare", "map": 329, "dungeonID": 39,
+            "creatures": [{"id": 10440, "source": "https://www.wowhead.com/forever/npc=10440/baron-rivendare"}]},
+          {"item": 272025, "dungeon": "Stratholme Living", "boss": "Grand Crusader Saidan Dathrohan", "map": 329, "dungeonID": 39,
+            "creatures": [{"id": 10812, "source": "https://www.wowhead.com/forever/npc=10812/grand-crusader-dathrohan"},
+              {"id": 10813, "source": "https://www.wowhead.com/forever/npc=10813/balnazzar"}]}
         ]
       },
       {
         "id": 96088,
         "source": "https://guide.wow4ever.se/uppdrag/96088",
         "targets": [
-          {"item": 272026, "dungeon": "Sunken Temple", "boss": "Shade of Eranikus"},
-          {"item": 272027, "dungeon": "Blackmaw Hold", "boss": "Varrox Bleakhoof"},
-          {"item": 272028, "dungeon": "The Shaper's Terrace", "boss": "Nanaya"}
+          {"item": 272026, "dungeon": "Sunken Temple", "boss": "Shade of Eranikus", "map": 109, "dungeonID": 27},
+          {"item": 272027, "dungeon": "Blackmaw Hold", "boss": "Varrox Bleakhoof", "map": 2974, "dungeonID": 3268},
+          {"item": 272028, "dungeon": "The Shaper's Terrace", "boss": "Nanaya", "map": 3001, "dungeonID": 3267}
         ]
       }
     ]
@@ -676,7 +697,7 @@
   "coverage": [
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
-    "accepted native quests", "Hyjal mail chain", "four In Demand weekly dungeon quest offers and current objective stops", "Alliance and Horde Onyxia preparation",
+    "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with current objectives, verified local entrances or shared gate approaches and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
@@ -1230,8 +1251,68 @@
     {
       "url": "https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Build 71346 Dire Maul East listing 33, separate West and North IDs and level tuning link, plus Upper Spire 43 and Lower Spire 31",
-      "reuse": "Dungeon identifier, wing name and level linkage facts only."
+      "scope": "Build 71346 listing IDs for the In Demand dungeons. The Spire and Dire Maul have separate listings, while both Stratholme objectives share listing 39. Listing MapID fields are unused for these records.",
+      "reuse": "Dungeon identifier, wing name and level linkage facts only. No duration or current group access inferred."
+    },
+    {
+      "url": "https://wowcalc.net/en/forever/wiki/dungeons/blackrock-spire",
+      "reviewed": "2026-12-09",
+      "scope": "Upper and Lower Blackrock Spire share the same portal in Forever.",
+      "reuse": "Shared portal fact only. The addon reads the current pin from the client."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/dungeons/dire-maul",
+      "reviewed": "2026-12-09",
+      "scope": "Dire Maul common outdoor approach in Feralas (59.0, 45.0) before the separate wing doors.",
+      "reuse": "Outdoor approach point only, corroborated by the route in Games.gg and kept distinct from the West and North key checks. No route art reused."
+    },
+    {
+      "url": "https://wowbocho.com/forever/dungeon/strat-main/",
+      "reviewed": "2026-12-09",
+      "scope": "Stratholme public Main Gate in Eastern Plaguelands (26.1, 10.4) and the separate doors requiring access within the city.",
+      "reuse": "Public entrance location and access distinction only. No shortcut, interior points or media reused."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/npc=9568/overlord-wyrmthalak",
+      "reviewed": "2026-12-09",
+      "scope": "Lower Blackrock Spire boss identity.",
+      "reuse": "Creature ID and encounter identity only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/npc=11492/alzzin-the-wildshaper",
+      "reviewed": "2026-12-09",
+      "scope": "Dire Maul East boss identity.",
+      "reuse": "Creature ID and encounter identity only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/npc=11501/king-gordok",
+      "reviewed": "2026-12-09",
+      "scope": "Dire Maul North boss identity.",
+      "reuse": "Creature ID and encounter identity only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/npc=11486/prince-tortheldrin",
+      "reviewed": "2026-12-09",
+      "scope": "Dire Maul West boss identity.",
+      "reuse": "Creature ID and encounter identity only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/npc=10440/baron-rivendare",
+      "reviewed": "2026-12-09",
+      "scope": "Stratholme Undead boss identity.",
+      "reuse": "Creature ID and encounter identity only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/npc=10812/grand-crusader-dathrohan",
+      "reviewed": "2026-12-09",
+      "scope": "Stratholme Living boss identity and the transition to Balnazzar.",
+      "reuse": "Creature IDs and encounter identity only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/npc=10813/balnazzar",
+      "reviewed": "2026-12-09",
+      "scope": "Stratholme Living encounter's transformed boss identity.",
+      "reuse": "Creature ID and encounter identity only."
     },
     {
       "url": "https://wago.tools/db2/ContentTuning/csv?build=1.60.1.71346",
@@ -1248,13 +1329,13 @@
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 UI map records for six capitals, the Barrens conversation, transport and Linen Cloth source zones, and the announced raid approach zones",
+      "scope": "Forever 71346 UI map records for capitals, quest, transport and gathering zones, raid approaches, Feralas 1444 and Eastern Plaguelands 1423",
       "reuse": "Map identifiers and place names only. Landing coordinates are not asserted."
     },
     {
       "url": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 map and instance types for Barrow Deeps, Hyjal Summit, Onyxia's Lair, Blackmaw Hold, and the shared Dire Maul and Blackrock Spire party maps",
+      "scope": "Forever 71346 game map identities and instance types for Barrow Deeps, Hyjal Summit, Onyxia's Lair and the In Demand dungeon locations, including the three shared party maps",
       "reuse": "Instance names, identifiers and types only."
     },
     {
