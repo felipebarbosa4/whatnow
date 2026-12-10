@@ -323,7 +323,7 @@ local function candidate(quest, occurrence, snapshot, state)
     if heldReward and heldReward > 0 then return end
     local weeklyQuest = weeklyDungeon[quest.id]
     local journey = pvpJourney[quest.id]
-    local dungeon = weeklyQuest or authored.group == "dungeon" or authored.group == "escort"
+    local dungeon = weeklyQuest or quest.dungeonTag or authored.group == "dungeon" or authored.group == "escort"
     local group = dungeon or authored.group == "group"
     local ready = quest.ready == true
     local solo = (quest.groupSize == 0 or quest.groupSize == 1) and quest.elite == false and not group
@@ -494,13 +494,15 @@ local function candidate(quest, occurrence, snapshot, state)
         battlegroundMap = followingMatch and not conflict and journey.map or nil,
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
-        dungeonQuest = weeklyQuest ~= nil or authored.group == "dungeon",
+        dungeonQuest = weeklyQuest ~= nil or quest.dungeonTag or authored.group == "dungeon",
         inDungeon = location and location.inDungeon,
         sessionWork = queueReview and "match" or group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
             and (dungeon and "dungeon" or "group") or nil,
         shareable = quest.shareable and not conflict,
+        questWaypoint = location and location.questWaypoint,
         soloQuest = not journey and solo and questAction,
         questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
+        ordinaryCheck = ordinaryCheck and not conflict,
         trivialQuest = quest.trivial == true and not groupReady,
     }
     if questAction then
@@ -536,7 +538,7 @@ function Quests.observeCollection(state, snapshot, context)
     local visible
     if next(remembered) and snapshot.questCoverage == "visible log" then
         visible = {}
-        for _, quest in ipairs(snapshot.quests) do visible[quest.id] = true end
+        for _, quest in ipairs(snapshot.quests) do visible[quest.id] = visible[quest.id] == nil end
     end
     for id, profile in pairs(remembered) do
         local occurrence = collectionOccurrence(state, id)
@@ -547,10 +549,57 @@ function Quests.observeCollection(state, snapshot, context)
     if observed then
         local occurrence = collectionOccurrence(state, observed.id)
         if occurrence then
-            remembered[observed.id] = { key = occurrence.key, items = observed.items }
+            local previous = remembered[observed.id]
+            remembered[observed.id] = { key = occurrence.key, items = observed.items,
+                requiresItems = observed.requiresItems or (previous and previous.requiresItems) }
         end
     end
     context.questCollections = next(remembered) and remembered or nil
+end
+
+local function checkHandInStock(step, item, reason)
+    step.label, step.reason = "Check quest items", reason
+    step.phase, step.manual, step.fallback, step.priority = "verify", false, true, 0
+    step.point, step.road, step.destination = nil, nil, nil
+    step.costs, step.shareable, step.questCheck = nil, nil, true
+    if item then step.item, step.itemName, step.itemLink, step.itemTexture = item.id, item.name, item.link, item.texture end
+end
+
+function Quests.reserveHandIns(candidates, state, snapshot, remembered)
+    for _, step in ipairs(candidates) do
+        if step.quest and step.phase == "turnIn" and not step.conflict then
+            local authored = byID[step.quest]
+            local observed = remembered and remembered[step.quest]
+            if observed and observed.key ~= step.key then observed = nil end
+            local items = authored and authored.quest.handInItems or (observed and observed.items)
+            if items then
+                local costs, blockedItem, reason = {}, nil, nil
+                for _, item in ipairs(items) do
+                    local available, resource = app.Forever.handInStock(snapshot, state.prefs, item.id)
+                    local previous = step.costs and step.costs[resource]
+                    if (previous and previous ~= item.quantity) or not E.integer(available) or available < item.quantity then
+                        local name = item.name or app.Forever.name(app.Forever.read(C_Item and C_Item.GetItemNameByID, item.id))
+                            or ("item " .. item.id)
+                        blockedItem = item
+                        reason = "Confirm " .. item.quantity .. " " .. name .. " in your unprotected carried stock for this hand-in."
+                        break
+                    end
+                    costs[resource] = item.quantity
+                end
+                if blockedItem then
+                    checkHandInStock(step, blockedItem, reason)
+                else
+                    for resource, amount in pairs(step.costs or {}) do costs[resource] = amount end
+                    step.costs = costs
+                    if step.soloQuest and step.oneTimeQuest and step.questWaypoint and step.point and not costs.cash then
+                        step.shareable = true
+                    end
+                end
+            elseif observed and observed.requiresItems then
+                checkHandInStock(step, nil, "Check the required items in the current quest dialog.")
+            end
+        end
+    end
 end
 
 function Quests.decorateCollection(step, snapshot, remembered)

@@ -193,6 +193,8 @@ local function dispatch(command, arg, extra)
     local step = plan.current
     if command == "details" then
         view.toggle("details")
+    elseif command == "detailmore" then
+        view.toggleMore()
     elseif command == "journal" or command == "history" then
         view.toggleJournal(command == "history" and "history" or "today")
     elseif command == "rewards" then
@@ -492,6 +494,7 @@ refresh = function()
         app.Legacy.observe(snapshot, context, reviewingLegacy)
         candidates = app.Quests.candidates(state, snapshot, currentHome)
         app.Quests.observeCollection(state, snapshot, context)
+        app.Quests.reserveHandIns(candidates, state, snapshot, context.questCollections)
         local raid = app.Raids.candidate(state, snapshot)
         if raid then candidates[#candidates + 1] = raid end
         local farm = context.farm

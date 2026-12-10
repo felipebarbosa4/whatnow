@@ -29,7 +29,7 @@ function widget:UnregisterEvent(event) self.events[event] = nil end
 function widget:CreateTexture() return frame("Texture", nil, self) end
 function widget:CreateLine() return frame("Line", nil, self) end
 function widget:SetRotation(radians) self.rotation = radians end
-function widget:CreateFontString() return frame("FontString", nil, self) end
+function widget:CreateFontString(name) return frame("FontString", name, self) end
 function widget:SetSize(width, height) self.width, self.height = width, height end
 function widget:GetSize() return self.width, self.height end
 function widget:SetClampRectInsets(...) self.clampInsets = {...} end
@@ -60,6 +60,8 @@ function widget:IsShown() return self.shown end
 function widget:Enable() self.enabled = true end
 function widget:Disable() self.enabled = false end
 function widget:SetText(text) self.text = text end
+function widget:SetFontHeight(height) self.fontHeight = height end
+function widget:SetSpacing(spacing) self.spacing = spacing end
 function widget:GetText() return self.text end
 function widget:GetStringHeight()
     local _, breaks = (self.text or ""):gsub("\n", "")
@@ -797,7 +799,7 @@ do
     local detailContent = assert(namedFrame("WhatNowDetailsText")).child
     for _, object in ipairs(frames) do
         if object.parent == detailContent and object.text then
-            assert(not object.text:find("\n\nNext  ", 1, true), "Next must also exclude the unrelated quest")
+            assert(not object.text:find("Next|r\n", 1, true), "Next must also exclude the unrelated quest")
         end
     end
     SlashCmdList.WHATNOW("details")
@@ -1299,6 +1301,167 @@ do
     Enum, GameTooltip, C_Map.GetPlayerMapPosition = oldEnum, oldTooltip, oldPosition
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     print("PASS native quest giver collection links follow current journal progress and one accepted occurrence")
+end
+
+do
+    local before, oldQuests, oldLog, oldEnum, oldItem = WhatNowCharacter, quests, C_QuestLog, Enum, C_Item
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldOffer, oldPane, oldID = C_QuestOffer, QuestFrameProgressPanel, GetQuestID
+    local oldCount, oldInfo, oldLink, oldHidden = GetNumQuestItems, GetQuestItemInfo, GetQuestItemLink, IsQuestItemHidden
+    local oldGroup = GetNumGroupMembers
+    local first = { id = 900279, title = "Synthetic cloth delivery", map = 90001, ready = true }
+    local second = { id = 900280, title = "Synthetic other delivery", map = 90001, ready = true }
+    local item, stock, panel, concealed, race = 2589, 3, first.id, false, false
+    local function linked() return panel ~= nil end
+    quests, WhatNowCharacter = {first, second}, nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
+    GetNumGroupMembers = function() return 0 end
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = oldLog.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetQuestObjectives = function()
+            return { { type = "item", numFulfilled = 3, numRequired = 3, finished = true } }
+        end,
+    }, { __index = oldLog })
+    C_Item = setmetatable({
+        GetItemCount = function(id, bank, uses, reagent, account)
+            if id ~= item then return 0 end
+            assert(bank == false and uses == false and reagent == false and account == false)
+            return stock
+        end,
+    }, { __index = oldItem or {} })
+    QuestFrameProgressPanel = { IsVisible = linked }
+    C_QuestOffer = { GetHideRequiredItems = function() return concealed end }
+    GetQuestID, GetNumQuestItems = function() return panel end, function() return 1 end
+    IsQuestItemHidden = function() return 0 end
+    GetQuestItemInfo = function() return "Linen Cloth", 6001, 3, 1, true, item end
+    GetQuestItemLink = function()
+        if race then panel = second.id end
+        return "item:" .. item
+    end
+    local event = boot()
+    local plan, decide = nil, app.Planner.plan
+    app.Planner.plan = function(...) plan = decide(...) return plan end
+    event("QUEST_PROGRESS")
+    local firstKey = assert(WhatNowCharacter.accepted[first.id]).key
+    local secondKey = assert(WhatNowCharacter.accepted[second.id]).key
+    panel = second.id
+    event("QUEST_PROGRESS")
+    panel = nil
+    event("QUEST_FINISHED")
+    assert(plan.current.key == firstKey and not plan.next and plan.reservations["bag:2589"] == 3,
+        "One visible stack must fund only one ready turn-in")
+    stock = 6
+    event("BAG_UPDATE_DELAYED")
+    assert(plan.next.key == secondKey and plan.reservations["bag:2589"] == 6 and plan.sharedQuestStop)
+    SlashCmdList.WHATNOW("bind")
+    SlashCmdList.WHATNOW("finish bind next")
+    assert(WhatNowCharacter.finish and WhatNowCharacter.finish.first == firstKey
+        and plan.next and plan.next.key == secondKey, "A funded paired return should keep its next hand-in")
+    stock = 3
+    event("BAG_UPDATE_DELAYED")
+    assert(not plan.next and plan.reservations["bag:2589"] == 3 and not WhatNowCharacter.progress[firstKey])
+    SlashCmdList.WHATNOW("finish auto")
+    local capture = app.Character.capture
+    app.Character.capture = function(snapshot, state, context)
+        capture(snapshot, state, context)
+        snapshot.recipes = { [2963] = { ready = true, outputRoom = 20 } }
+    end
+    WhatNowCharacter.craft = { id = 2963, target = 1, output = 2996, key = "stock:1" }
+    SlashCmdList.WHATNOW("pin")
+    stock = 4
+    event("BAG_UPDATE_DELAYED")
+    assert(plan.current.key == firstKey and not plan.next and plan.reservations["bag:2589"] == 3)
+    stock = 5
+    event("BAG_UPDATE_DELAYED")
+    assert(plan.next.key == "stock:1" and plan.next.label == "Craft items" and plan.reservations["bag:2589"] == 5)
+    WhatNowCharacter.craft = nil
+    SlashCmdList.WHATNOW("keep 2589 3")
+    assert(plan.current.key == firstKey and plan.current.label == "Check quest items" and not plan.reservations["bag:2589"])
+    SlashCmdList.WHATNOW("keep 2589 0")
+    stock = secret
+    event("BAG_UPDATE_DELAYED")
+    assert(plan.current.label == "Check quest items" and not plan.reservations["bag:2589"])
+    stock, panel, concealed = 6, first.id, true
+    event("QUEST_PROGRESS")
+    assert(plan.current.label == "Check quest items" and plan.next.key == secondKey
+        and plan.reservations["bag:2589"] == 3)
+    concealed, race = false, true
+    event("QUEST_PROGRESS")
+    assert(plan.current.label == "Check quest items", "A changed pane cannot authorize the otherwise blocked hand-in")
+    race, panel = false, first.id
+    event("QUEST_PROGRESS")
+    assert(plan.current.label == "Turn in quest" and plan.reservations["bag:2589"] == 6)
+    panel, quests, stock = nil, {second}, 3
+    event("QUEST_TURNED_IN", first.id)
+    assert(WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[secondKey])
+    assert(plan.current.key == secondKey and plan.reservations["bag:2589"] == 3)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[secondKey])
+    end
+
+    WhatNowCharacter, quests, C_QuestLog, Enum, C_Item = before, oldQuests, oldLog, oldEnum, oldItem
+    C_QuestOffer, QuestFrameProgressPanel, GetQuestID = oldOffer, oldPane, oldID
+    GetNumQuestItems, GetQuestItemInfo, GetQuestItemLink, IsQuestItemHidden = oldCount, oldInfo, oldLink, oldHidden
+    GetNumGroupMembers = oldGroup
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS exact hand-ins and craft share one unprotected bag ledger through limits, receipts and rollback")
+end
+
+do
+    local before, oldQuests, oldLog, oldEnum, oldFaction = WhatNowCharacter, quests, C_QuestLog, Enum, UnitFactionGroup
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local theolen = { id = 5382, title = "Doctor Theolen Krastinov, the Butcher", ready = false }
+    local tagged = { id = 900282, title = "Synthetic dungeon tag", ready = false }
+    local blocked = { id = 900283, title = "Synthetic journal entry without a point", ready = false }
+    local actionable = { id = 900284, title = "Synthetic ready local turn-in", ready = true, map = 90001 }
+    Enum = setmetatable({ QuestFrequency = { Default = 0 }, QuestTag = { Dungeon = 81 } }, { __index = oldEnum or {} })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = oldLog.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetQuestTagInfo = function(id) if id == tagged.id then return { tagID = 81 } end end,
+    }, { __index = oldLog })
+    for _, faction in ipairs({"Alliance", "Horde"}) do
+        UnitFactionGroup = function() return faction end
+        quests, WhatNowCharacter = {theolen, blocked}, nil
+        local event = boot()
+        SlashCmdList.WHATNOW("content pve")
+        local label, place = hud()
+        assert(label == "Prepare dungeon" and place == "Scholomance" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+            "Theolen is a group objective for both factions even without a native tag")
+        quests = {tagged}
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Prepare dungeon", "Readable native dungeon tags must prevent solo advice")
+        quests = {blocked}
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "No verified task")
+        quests = {blocked, actionable}
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest")
+        SlashCmdList.WHATNOW("details")
+        local summary = assert(namedFrame("WhatNowDetailsSummary"))
+        local extra = assert(namedFrame("WhatNowDetailsExtra"))
+        assert(summary.text:find("Current|r\nTurn in quest", 1, true) and summary.text:find("Why|r", 1, true)
+            and not summary.text:find("Next|r", 1, true) and summary.fontHeight >= 14 and summary.spacing == 3)
+        assert(not extra:IsShown() and extra.text:find("Evidence", 1, true))
+        SlashCmdList.WHATNOW("detailmore")
+        assert(extra:IsShown() and hud() == "Turn in quest")
+        quests = {blocked}
+        event("QUEST_LOG_UPDATE")
+        assert(not extra:IsShown() and hud() == "No verified task")
+        SlashCmdList.WHATNOW("goal quests")
+        assert(hud() == "Check quest log", "An explicit quest choice can still review an accepted entry")
+    end
+    WhatNowCharacter, quests, C_QuestLog, Enum, UnitFactionGroup = before, oldQuests, oldLog, oldEnum, oldFaction
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS PvE group classification and qualified Auto advice with concise optional Details")
 end
 
 do
@@ -3710,7 +3873,7 @@ do
     end
     local function detailText()
         for _, frame in ipairs(frames) do
-            if frame.kind == "FontString" and frame.text and frame.text:find("Next  ", 1, true) then
+            if frame.kind == "FontString" and frame.text and frame.text:find("Next|r\n", 1, true) then
                 return frame.text
             end
         end
@@ -3725,7 +3888,7 @@ do
     setup()
     assert(hud() == "Do quest objectives" and not detailsShown() and detailText() == "")
     SlashCmdList.WHATNOW("")
-    assert(detailText():find("Next  Synthetic companion", 1, true))
+    assert(detailText():find("Next|r\nSynthetic companion", 1, true))
     assert(detailText():find("Same quest destination", 1, true))
     for _, option in ipairs({ "item objective", "unknown money", "required money", "other frame", "missing point" }) do
         companion.kind = option == "item objective" and "item" or "monster"
@@ -3733,7 +3896,7 @@ do
         companion.map = option == "other frame" and 90002 or 90001
         companion.x = option ~= "missing point" and 0.4 or nil
         event("QUEST_LOG_UPDATE")
-        assert(detailText():find("Next  Synthetic detour", 1, true) and not detailText():find("Same quest destination", 1, true), option)
+        assert(detailText():find("Next|r\nSynthetic detour", 1, true) and not detailText():find("Same quest destination", 1, true), option)
     end
     companion.x = 0.4
     event("QUEST_LOG_UPDATE")
@@ -13748,7 +13911,7 @@ do
             if control.kind == "FontString" and control.text and control.text:find(phrase, 1, true) then return true end
         end
     end
-    assert(not detailContains("Next  " .. combatQuest.title) and not detailContains("Next  " .. unknown.title))
+    assert(not detailContains("Next|r\n" .. combatQuest.title) and not detailContains("Next|r\n" .. unknown.title))
     SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("pin")
     SlashCmdList.WHATNOW("content pvp")
@@ -13794,7 +13957,7 @@ do
     SlashCmdList.WHATNOW("content both")
     assert(hud() == "Turn in quest" and WhatNowCharacter.current == storyKey)
     SlashCmdList.WHATNOW("details")
-    assert(detailContains("Next  " .. combatQuest.title), "Both admits verified PvP and PvE together")
+    assert(detailContains("Next|r\n" .. combatQuest.title), "Both admits verified PvP and PvE together")
 
     WhatNowCharacter, quests, C_QuestLog, C_Map, class = oldState, oldQuests, oldLog, oldMap, oldClass
     C_PvP, Enum.QuestTag, GetBattlefieldStatus = pvpAPI, tags, onQueue
@@ -14729,6 +14892,13 @@ do
     assert(card:IsShown() and card.art.texture == 131883 and card.title:GetText() == row.name
         and card.badge.art.texture == 236396 and card.objective:GetText() == warsongObjective
         and card.progress:GetText() == "0/3" and detailsContain("Honor and Rank Points"))
+    local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
+    assert(summary.text:find("Current|r\nReview battleground", 1, true) and summary.text:find("Why|r\n", 1, true)
+        and not summary.text:find("Evidence", 1, true) and not extra:IsShown())
+    SlashCmdList.WHATNOW("detailmore")
+    assert(extra:IsShown() and extra.text:find("Evidence", 1, true) and card:IsShown())
+    SlashCmdList.WHATNOW("detailmore")
+    assert(not extra:IsShown() and hud() == "Review battleground")
     assert(card.segments[1]:IsShown() and card.segments[3]:IsShown() and not card.segments[4]:IsShown()
         and card.segments[1].color[1] == card.segments[3].color[1] and not card.fill:IsShown())
     objective, fulfilled = warsongObjective .. ": 1/3", 1

@@ -1532,9 +1532,29 @@ welcome and diagnostic plus the objective card. Native artwork and tooltips
 keep their game colors. Journal layout, text and contrast still need
 signed-in checks after packaged replay. [Palette](https://github.com/felipebarbosa4/whatnow/issues/277)
 
+## PvE quest evidence, shared stock and Details
+
+Pack `forever-71346.78` treats the reviewed Eva Sarkhoff quests as Scholomance
+group work. Readable native Dungeon and Heroic tags also gate ordinary solo
+recommendations. PvE Auto leaves untargeted quest-log checks out of the queue
+while keeping deliberate quest focus and active commitments.
+[PvE Auto](https://github.com/felipebarbosa4/whatnow/issues/280) · [Doctor Theolen](https://db.icy-veins.com/wow-forever/quests/5382)
+
+Reviewed hand-ins and exact required items from an accepted ordinary quest's
+visible progress panel share the carried-stock reservation used by the craft
+planner. The bag count excludes bank, reagent-bank and account-bank items. A
+protected, restricted or insufficient quantity withholds the hand-in or the
+second commitment. The native reward separately confirms the turn-in.
+[Shared stock](https://github.com/felipebarbosa4/whatnow/issues/279) · [Native progress panel](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L215)
+
+The compact Details summary retains the Field of Honor card, with current,
+why and next in larger text. **More** shows the supporting evidence and reward
+context on request. Native layout and text density remain a separate signed-in
+check. [Details](https://github.com/felipebarbosa4/whatnow/issues/282)
+
 ## Candidate evidence
 
-Package `0.1.0-alpha.73`, game interface 16001, data pack `forever-71346.39`.
+Package `0.1.0-alpha.141`, game interface 16001, data pack `forever-71346.78`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

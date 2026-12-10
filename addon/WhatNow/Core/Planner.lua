@@ -25,7 +25,7 @@ local function blocked(state, snapshot)
     end
 end
 
-local function reserve(snapshot, ledger, costs, protectedCash)
+function Planner.reserve(snapshot, ledger, costs, protectedCash)
     for resource, amount in pairs(costs or {}) do
         local available = Evidence.value(snapshot, resource)
         if not Evidence.integer(amount) or not Evidence.integer(available) then return false end
@@ -41,7 +41,8 @@ end
 local function sharesQuestStop(first, nextStep)
     return first.shareable and nextStep.shareable and first.key ~= nextStep.key
         and first.goal == nextStep.goal and first.phase == nextStep.phase
-        and not first.costs and not nextStep.costs and app.Routes.distance(first.point, nextStep.point) == 0
+        and not (first.costs and first.costs.cash) and not (nextStep.costs and nextStep.costs.cash)
+        and app.Routes.distance(first.point, nextStep.point) == 0
 end
 
 local function resumeAtQuestStop(previous, state, snapshot, candidates)
@@ -154,6 +155,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards = {}, {}, {}
     local preference = state.prefs.goal
+    local pveAuto = not preference and state.prefs.content == "pve"
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
     local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
     local ongoingFlight = state.flight and state.flight.pending
@@ -194,15 +196,18 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local saved = state.progress[step.key]
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
         local matchesTarget = not lootTarget or step.lootTarget == lootTarget
+        local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
+        local unqualified = pveAuto and step.ordinaryCheck and step.label == "Check quest log"
+            and step.key ~= state.pinned
+            and not (itemGoal or finishing or currentFlight or step.progressionGoal or step.legacyPoint)
         if (finishing or (matchesTarget and servesGoal(step, preference))) and Planner.servesContent(step, state.prefs.content)
-            and step.key ~= waitingHandIn and not state.later[step.key]
+            and not unqualified and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
             local handIn = not pendingFinish and step.phase == "turnIn" and not (step.conflict or step.fallback)
             local reward = canImproveRoutine and (step.coinReward ~= nil or step.goal == "gear" or step.pvpJourney or step.legacyPoint)
             local yards = handIn and (limited or step.resetIn or reward) and app.Routes.distance(position, step.point)
-            local close = yards and yards <= app.Routes.arrivalRange and not step.costs
-            local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
+            local close = yards and yards <= app.Routes.arrivalRange and not (step.costs and step.costs.cash)
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
             if not incidental then
@@ -236,7 +241,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or step.attunement == current.attunement
         local sameMatch = current and current.sessionWork == "match" and step.sessionWork == "match"
             and current.battleground and current.battleground == step.battleground
-        if sameUnlock and not sameMatch and not used[step.key] and reserve(snapshot, plan.reservations, step.costs, protectedCash) then
+        if sameUnlock and not sameMatch and not used[step.key]
+            and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
             if step.finish or (pendingFinish and step.flightIntent == pendingFinish)
@@ -248,12 +254,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     plan.current, plan.next = plan.queue[1], plan.queue[2]
-    if nextIndex and plan.current.shareable and not plan.next.costs and plan.next.goal == plan.current.goal then
+    if nextIndex and sharesQuestStop(plan.current, plan.next) then
+        plan.sharedQuestStop = true
+    elseif nextIndex and plan.current.shareable and not plan.current.costs and not plan.next.costs
+        and plan.next.goal == plan.current.goal then
         local nextTier, nextPriority, nextDeadline = tier(plan.next), plan.next.priority, deadlines[plan.next]
         for index = nextIndex, #eligible do
             local step = eligible[index]
             if tier(step) ~= nextTier or step.priority ~= nextPriority or deadlines[step] ~= nextDeadline then break end
-            if sharesQuestStop(plan.current, step) then
+            if not step.costs and sharesQuestStop(plan.current, step) then
                 plan.next, plan.queue[2], plan.sharedQuestStop = step, step, true
                 break
             end
@@ -362,7 +371,8 @@ end
 
 function Planner.localQuest(state, snapshot, candidates, waiting)
     local current, prefs = waiting.current, state.prefs
-    if not (current.soloQuest or current.questCheck or waiting.handInTravelLimit) or current.costs or prefs.goal or state.pinned
+    if not (current.soloQuest or current.questCheck or waiting.handInTravelLimit)
+        or (current.costs and current.costs.cash) or prefs.goal or state.pinned
         or state.finish or waiting.hearthRecheckAt or (state.flight and state.flight.pending)
         or Evidence.value(snapshot, "groupSize") ~= 0 then return end
     local timed = prefs.sessionSeconds ~= nil
@@ -376,7 +386,7 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
             local yards = app.Routes.distance(position, step.point)
             local withinReach = yards and (not timed or yards <= app.Routes.arrivalRange)
             local shortAction = not timed or step.phase == "turnIn" or (step.resetIn and step.resetIn > 0)
-            if step.soloQuest and not step.questCheck and not step.costs and withinReach and shortAction then
+            if step.soloQuest and not step.questCheck and not (step.costs and step.costs.cash) and withinReach and shortAction then
                 nearby[#nearby + 1] = step
             elseif (step.ordinaryPickup or step.weeklyPickup) and (not step.point or withinReach) then
                 offers[#offers + 1] = step
