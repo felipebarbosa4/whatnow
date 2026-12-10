@@ -661,8 +661,12 @@ local function weeklyApproach(target, position, context, window)
     if not position then return end
     local approach = weeklyApproaches[target.map]
     if approach then
-        if position.map ~= approach.map then return end
         local point = mapPoint(approach.map, approach.x, approach.y)
+        if not point then return end
+        if position.map ~= approach.map then
+            -- Offer the destination to the travel planner until a local bearing is possible.
+            return { point = point, name = approach.name }
+        end
         local distance = app.Routes.distance(position, point)
         if not distance then return end
         if distance <= app.Routes.arrivalRange then

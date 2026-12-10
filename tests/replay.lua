@@ -6783,8 +6783,10 @@ end
 do
     local variants = {
         { id = 96075, items = {272017, 272018, 272019}, first = "Upper Blackrock Spire", second = "Lower Blackrock Spire" },
-        { id = 96076, items = {272020, 272022, 272021}, first = "Dire Maul East", second = "Dire Maul North" },
-        { id = 96087, items = {272023, 272024, 272025}, first = "Scholomance", second = "Stratholme Undead" },
+        { id = 96076, items = {272020, 272022, 272021}, first = "Dire Maul East", second = "Dire Maul North",
+            mainGate = "Dire Maul main gate" },
+        { id = 96087, items = {272023, 272024, 272025}, first = "Scholomance", second = "Stratholme Undead",
+            mainGate = "Stratholme main gate" },
         { id = 96088, items = {272026, 272027, 272028}, first = "Sunken Temple", second = "Blackmaw Hold" },
     }
     local offered, counts, badRow
@@ -6868,7 +6870,11 @@ do
             assert(checkedItem == (variant.id == 96075 and 12344 or 13704) and not includedBank)
             SlashCmdList.WHATNOW("group access")
         end
-        assert(hud() == "Collect quest item" and cueDestination(variant.first))
+        if variant.id == 96076 then
+            assert(hud() == "Check route" and cueDestination(variant.mainGate))
+        else
+            assert(hud() == "Collect quest item" and cueDestination(variant.first))
+        end
         counts[1] = 1
         local earlierReads = crescentReads
         event("QUEST_LOG_UPDATE")
@@ -6877,10 +6883,14 @@ do
             assert(crescentReads > earlierReads and not includedBank)
             SlashCmdList.WHATNOW("group access")
         end
-        assert(hud() == "Collect quest item" and cueDestination(variant.second))
+        if variant.mainGate then
+            assert(hud() == "Check route" and cueDestination(variant.mainGate))
+        else
+            assert(hud() == "Collect quest item" and cueDestination(variant.second))
+        end
         badRow = true
         event("QUEST_LOG_UPDATE")
-        assert(hud() == "Check quest log" and not cueDestination(variant.second))
+        assert(hud() == "Check quest log" and not cueDestination(variant.mainGate or variant.second))
         badRow, counts[2], counts[3] = false, 1, 1
         event("QUEST_LOG_UPDATE")
         assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[key])
@@ -6962,7 +6972,7 @@ do
     assert(hud() == "Prepare dungeon" and cueDestination("Dire Maul North"))
     local earlierReads = crescentReads
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Collect quest item" and crescentReads > earlierReads and not includedBank)
+    assert(hud() == "Check route" and cueDestination(offered.mainGate) and crescentReads > earlierReads and not includedBank)
     carried[18249], carried[13704] = 0, 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul North") and not detailsShown())
@@ -6980,13 +6990,13 @@ do
     SlashCmdList.WHATNOW("group ready")
     assert(hud() == "Check dungeon entry")
     SlashCmdList.WHATNOW("group access")
-    assert(hud() == "Collect quest item" and objective.target.item == offered.items[2])
+    assert(hud() == "Check route" and objective.target.item == offered.items[2])
     counts[2] = 1
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul West") and objective.target.item == 18249)
     assert(objective.target.attunement == "crescent")
     SlashCmdList.WHATNOW("group access")
-    assert(hud() == "Collect quest item")
+    assert(hud() == "Check route" and cueDestination(offered.mainGate))
     event("GROUP_ROSTER_UPDATE")
     assert(hud() == "Prepare dungeon" and not WhatNowCharacter.progress[wingKey])
     SlashCmdList.WHATNOW("group access")
@@ -7124,6 +7134,95 @@ do
     event("PLAYER_TARGET_CHANGED")
     assert(hud() == "Check dungeon wing")
     print("PASS weekly shared outdoor gates keep access scoped and resolve shared instances with current creature evidence")
+
+    local savedMap, savedTaxi, savedMapID, savedPrice = C_Map, C_TaxiMap, GetTaxiMapID, TaxiNodeCost
+    local savedFaction, savedTypes, savedCash = UnitFactionGroup, Enum.FlightPathFaction, cash
+    local departure, originID, landingID = 90130, 90131, 90132
+    local gateMap, gateY, gateReadable, fare
+    local origin = { nodeID = originID, name = "Synthetic flight master", faction = 0, isUndiscovered = false,
+        position = { GetXY = function() return 0.5, 0.45 end } }
+    local landing = { nodeID = landingID, name = "Synthetic weekly landing", faction = 0, isUndiscovered = false,
+        position = { GetXY = function() return 0.4, gateY end } }
+    Enum.FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 }
+    UnitFactionGroup = function() return "Alliance" end
+    GetTaxiMapID = function() return 90133 end
+    TaxiNodeCost = function(slot) if slot == 6 then return fare end end
+    C_Map = setmetatable({
+        GetMapWorldSize = function(map)
+            if map ~= gateMap or gateReadable then return 1000, 1000 end
+        end,
+        GetMapInfoAtPosition = function() end,
+    }, { __index = savedMap })
+    C_TaxiMap = {
+        GetTaxiNodesForMap = function(map)
+            if map == departure then return { origin } end
+            if map == gateMap then return { landing } end
+        end,
+        GetAllTaxiNodes = function()
+            return {
+                { nodeID = originID, name = origin.name, state = Enum.FlightPathState.Current },
+                { nodeID = landingID, name = landing.name, state = Enum.FlightPathState.Reachable, slotIndex = 6,
+                    position = landing.position, useSpecialIcon = false, isMapLayerTransition = false },
+            }
+        end,
+    }
+    local gateCases = {
+        { variant = 2, map = 1444, x = 0.59, y = 0.45, title = "Dire Maul main gate", direction = "E", key = true },
+        { variant = 3, map = 1423, x = 0.261, y = 0.104, title = "Stratholme main gate", direction = "W" },
+    }
+    for _, gate in ipairs(gateCases) do
+        offered, counts = variants[gate.variant], {1, 0, 0}
+        gateMap, gateY, gateReadable, fare = gate.map, gate.y, true, 40
+        approach, instance, wing, playerX, playerY, cash = departure, nil, nil, 0.4, 0.45, 1000
+        quests, WhatNowCharacter = {{ id = offered.id, title = "Synthetic cross-zone weekly", map = gateMap }}, nil
+        event = boot()
+        watchWeeklyPlan()
+        local occurrence = WhatNowCharacter.accepted[offered.id].key
+        SlashCmdList.WHATNOW("goal dungeons")
+        assert(hud() == "Prepare dungeon" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("group ready")
+        if gate.key then
+            assert(hud() == "Check dungeon entry" and not currentPlan.current.point)
+            SlashCmdList.WHATNOW("group access")
+        end
+        local arrow = namedFrame("WhatNowDirectionArrow")
+        assert(hud() == "Check flight" and cueDestination("E  " .. origin.name) and arrow:IsShown(),
+            "A cross-zone weekly travel leg should point to a verified local flight master for " .. gate.title)
+        assert(currentPlan.current.point.map == gateMap and currentPlan.current.item == offered.items[2])
+
+        event("TAXIMAP_OPENED")
+        local ledger = WhatNowCharacter.flight
+        assert(hud() == "Take flight" and cueDestination(landing.name) and not arrow:IsShown())
+        assert(ledger.reservation and ledger.reservation.point.map == gateMap and ledger.reservation.fare == 40)
+        fare = 101
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Check route" and not arrow:IsShown() and not ledger.reservation)
+        event("TAXIMAP_CLOSED")
+
+        gateReadable = false
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(not currentPlan.current.point and not arrow:IsShown())
+        gateReadable, approach, playerY = true, gateMap, gateY
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Reach main gate" and cueDestination(gate.direction .. "  " .. gate.title) and arrow:IsShown())
+        playerX = gate.x
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Find dungeon wing" and cueDestination(gate.title) and not arrow:IsShown())
+
+        approach, playerX, playerY = departure, 0.4, 0.45
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Check flight" and arrow:IsShown() and currentPlan.current.key == occurrence)
+        assert(ledger.totalSpent == 0 and not WhatNowCharacter.progress[occurrence] and not detailsShown())
+        event("GROUP_ROSTER_UPDATE")
+        assert(hud() == "Prepare dungeon" and not arrow:IsShown() and not ledger.reservation)
+        SlashCmdList.WHATNOW("group ready")
+        if gate.key then SlashCmdList.WHATNOW("group access") end
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check dungeon time" and not arrow:IsShown() and not ledger.reservation)
+    end
+    C_Map, C_TaxiMap, GetTaxiMapID, TaxiNodeCost = savedMap, savedTaxi, savedMapID, savedPrice
+    UnitFactionGroup, Enum.FlightPathFaction, cash = savedFaction, savedTypes, savedCash
+    print("PASS cross-zone weekly travel follows verified departure, offer and gate without completing the objective")
 
     C_Item.GetItemCount = originalItemCount
     groups, instance, wing, playerX = 5, nil, nil, 0.4
