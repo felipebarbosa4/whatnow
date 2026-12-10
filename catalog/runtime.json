@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.66",
-  "predecessor": "forever-71346.65",
+  "revision": "forever-71346.67",
+  "predecessor": "forever-71346.66",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -22,7 +22,26 @@
     "rewardTrack": 2802,
     "professionTree": 1187,
     "skillCriterion": 7,
-    "questCriterion": 27
+    "questCriterion": 27,
+    "pvp": {
+      "rankCriterion": 261,
+      "rankAsset": 3473,
+      "reputationCriterion": 243,
+      "exaltedAmount": 42000,
+      "ranks": [
+        {"rank": 3, "achievements": [62041, 64021]},
+        {"rank": 7, "achievements": [62042, 64022]},
+        {"rank": 10, "achievements": [62043, 64023]},
+        {"rank": 13, "achievements": [62044, 64024]},
+        {"rank": 14, "achievements": [62045, 64025]}
+      ],
+      "reputations": [
+        {"battleground": 1, "achievements": [62046, 64026], "factions": {"Alliance": 730, "Horde": 729}},
+        {"battleground": 2, "achievements": [62048, 64028], "factions": {"Alliance": 890, "Horde": 889}},
+        {"battleground": 3, "achievements": [62047, 64027], "factions": {"Alliance": 509, "Horde": 510}},
+        {"battleground": 1157, "achievements": [62049, 64029], "factions": {"Alliance": 2799, "Horde": 2798}}
+      ]
+    }
   },
   "pvpInsignia": {
     "rankTrack": 2800,
@@ -904,6 +923,7 @@
     "faction PvP trinket progress, rank and Honor, reviewed capital quartermasters and exact native purchase checks",
     "local bearings to four battlegrounds' reviewed Battlemasters in six faction capitals and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
+    "current PvP Legacy challenges and contributing battlegrounds for reachable weekly ranks and the character's battleground reputations",
     "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
@@ -2108,14 +2128,26 @@
     {
       "url": "https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 independent Legacy award identity confirmation, including the three Field of Honor point quests",
+      "scope": "Build 71346 Legacy point award identities for the three Field of Honor quests, five PvP ranks and four battleground reputations across the two achievement sets",
       "reuse": "Facts checked against the pinned data. Current awards still require the live trait currency read."
     },
     {
       "url": "https://wago.tools/db2/Criteria/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 exact skill and single-quest achievement criterion types, cross-checked with the associated Legacy achievements",
-      "reuse": "Criterion-type identifiers only. Unknown and multi-criterion completions keep their own scope."
+      "scope": "Build 71346 skill, single-quest, PvP rank and battleground reputation criterion identities and assets",
+      "reuse": "Numeric identifiers only. Unknown and multi-criterion completions keep their own scope."
+    },
+    {
+      "url": "https://wago.tools/db2/CriteriaTree/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 Legacy PvP rank thresholds and the Alliance or Horde Exalted criterion branches for each battleground",
+      "reuse": "Numeric relationships and thresholds only. Current eligibility requires the native criterion read."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ReputationInfoDocumentation.lua#L341",
+      "reviewed": "2026-12-10",
+      "scope": "Native faction identity, character standing and progress within the current reputation tier",
+      "reuse": "Read semantics only. No interface assets copied."
     },
     {
       "url": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",

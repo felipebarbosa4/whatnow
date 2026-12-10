@@ -3,26 +3,49 @@ local Legacy = {}
 app.Legacy = Legacy
 local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
-local data = app.Pack.legacy
+local data, pvp = app.Pack.legacy, app.Pack.legacy.pvp
+local profiles, matchByMap = {}, {}
+for _, rows in ipairs({ pvp.ranks, pvp.reputations }) do
+    for _, profile in ipairs(rows) do
+        for _, id in ipairs(profile.achievements) do profiles[id] = profile end
+    end
+end
+for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do matchByMap[match.map] = match.id end
 
-local function criteria(challenge)
+local function criteria(challenge, profile)
     local count = read(GetAchievementNumCriteria, challenge.id)
     if not E.integer(count) or count == 0 or count > 80 then return end
     local finished, readable = 0, true
+    local standings = profile and profile.factions and count <= 2 and {} or nil
     for index = 1, count do
         local _, kind, complete, quantity, required, _, _, asset, _, _, eligible =
             read(GetAchievementCriteriaInfo, challenge.id, index)
         if type(complete) ~= "boolean" then readable = false end
         if complete then finished = finished + 1 end
-        if count == 1 and E.integer(quantity) and E.integer(required) and required > 0 then
+        local measured = E.integer(quantity) and E.integer(required) and required > 0
+        local open = measured and complete == false and eligible == true and quantity < required
+        if count == 1 and measured then
             challenge.progress = quantity .. "/" .. required
-            if complete == false and eligible == true and quantity < required and E.integer(asset) and asset > 0 then
+            if open and E.integer(asset) and asset > 0 then
                 if kind == data.questCriterion and required == 1 then challenge.quest = asset end
                 if kind == data.skillCriterion then challenge.skill, challenge.required = asset, required end
+                if profile and kind == pvp.rankCriterion and asset == pvp.rankAsset and required == profile.rank then
+                    challenge.pvpRank = true
+                end
+            end
+        end
+        if standings then
+            local factions = profile.factions
+            if kind == pvp.reputationCriterion and required == pvp.exaltedAmount
+                and (asset == factions.Alliance or asset == factions.Horde) and standings[asset] == nil then
+                standings[asset] = open
+            else
+                standings = nil
             end
         end
     end
     if count > 1 and readable then challenge.progress = finished .. "/" .. count .. " objectives" end
+    challenge.pvpStandings = standings
 end
 
 local function challenges()
@@ -30,7 +53,7 @@ local function challenges()
     local traits = C_Traits
     if type(categories) ~= "table" or #categories == 0 or #categories > 64
         or not traits or type(traits.GetTraitCurrencyForAchievement) ~= "function" then return end
-    local result, seen = { rows = {}, quests = {} }, {}
+    local result, seen = { rows = {}, quests = {}, pvp = {} }, {}
     local scanned = 0
     local achievements = C_AchievementInfo
     for _, category in ipairs(categories) do
@@ -50,16 +73,21 @@ local function challenges()
                     if points == 1 then
                         title = F.name(title)
                         local valid = read(achievements and achievements.IsValidAchievement, id)
+                        local profile, challenge = profiles[id]
                         if not title or type(complete) ~= "boolean" or valid == nil then
                             result.partial = true
                         elseif valid == true and not complete then
-                            local challenge = { id = id, title = title, category = group }
-                            criteria(challenge)
+                            challenge = { id = id, title = title, category = group }
+                            criteria(challenge, profile)
                             if challenge.quest then
                                 local duplicate = result.quests[challenge.quest] ~= nil
                                 result.quests[challenge.quest] = not duplicate and challenge or false
                             end
                             result.rows[#result.rows + 1] = challenge
+                        end
+                        if profile and valid ~= false then
+                            -- The native validity check selects the achievement set. An ambiguous pair cannot guide a point.
+                            result.pvp[profile] = result.pvp[profile] == nil and challenge or false
                         end
                     end
                 elseif not E.integer(id) or id == 0 then
@@ -113,6 +141,114 @@ function Legacy.observe(snapshot, context, reviewing)
     if context.legacy == nil then context.legacy = challenges() or false end
     snapshot.legacy = context.legacy or nil
     if reviewing then snapshot.legacyEarned, snapshot.legacySpendable = balances() end
+end
+
+local function rankOpportunity(challenges)
+    local rank, _, cap = app.PvPRewards.rankProgress(0)
+    if not cap or rank >= cap then return end
+    local target, challenge
+    for _, profile in ipairs(pvp.ranks) do
+        local row = challenges[profile]
+        if row and row.pvpRank and profile.rank > rank and profile.rank <= cap
+            and (not target or profile.rank < target) then
+            target, challenge = profile.rank, row
+        end
+    end
+    if not challenge then return end
+    local current, points, limit = app.PvPRewards.rankProgress(target)
+    if current ~= rank or limit ~= cap then return end
+    local reason = "Reach PvP Rank " .. target .. " for a Legacy Point. Your rank is " .. rank
+        .. " and this week's cap is " .. cap .. "."
+    if points then reason = reason .. " You need " .. points .. " more Rank Points." end
+    return { challenge = challenge, reason = reason }
+end
+
+local standingNames = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered" }
+local function reputationOpportunity(profile, challenge, faction)
+    local id = profile.factions[faction]
+    if not (challenge and challenge.pvpStandings and challenge.pvpStandings[id]) then return end
+    local standing = read(C_Reputation and C_Reputation.GetFactionDataByID, id)
+    local reaction = field(standing, "reaction", "number")
+    local name = F.name(field(standing, "name", "string"))
+    if not (name and standingNames[reaction] and field(standing, "factionID", "number") == id
+        and field(standing, "isAccountWide", "boolean") == false and field(standing, "atWarWith", "boolean") == false) then return end
+    local reason = "Reach Exalted with " .. name .. " for a Legacy Point. Your standing is " .. standingNames[reaction] .. "."
+    local current = field(standing, "currentStanding", "number")
+    local lower = field(standing, "currentReactionThreshold", "number")
+    local upper = field(standing, "nextReactionThreshold", "number")
+    local fraction
+    if E.finite(current) and E.finite(lower) and E.finite(upper) and current >= lower and current < upper then
+        fraction = (current - lower) / (upper - lower)
+        if reaction == #standingNames then reason = reason .. " You need " .. (upper - current) .. " more reputation." end
+    end
+    return { challenge = challenge, reason = reason, reaction = reaction, fraction = fraction }
+end
+
+function Legacy.pvpOpportunities(state, snapshot)
+    local goal, content = state.prefs.goal, state.prefs.content
+    local challenges = snapshot.legacy and snapshot.legacy.pvp
+    if not challenges or not next(challenges) or content == "pve"
+        or (goal ~= "legacy" and (goal or content ~= "pvp")) then return end
+    local rank, reputations = rankOpportunity(challenges), {}
+    local faction = E.value(snapshot, "faction")
+    for _, profile in ipairs(pvp.reputations) do
+        reputations[profile.battleground] = reputationOpportunity(profile, challenges[profile], faction)
+    end
+    if not rank and not next(reputations) then return end
+    local opportunities = {}
+    for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do
+        local rankHere, reputation = match.rankPoints and rank or nil, reputations[match.id]
+        if rankHere or reputation then opportunities[match.id] = { rank = rankHere, reputation = reputation } end
+    end
+    return opportunities
+end
+
+local function advancesMore(current, other)
+    if not other then return true end
+    if current.rank ~= other.rank then return current.rank ~= nil end
+    local rep, previous = current.reputation, other.reputation
+    if not rep or not previous then return rep ~= nil and previous == nil end
+    if rep.reaction ~= previous.reaction then return rep.reaction > previous.reaction end
+    return rep.fraction and previous.fraction and rep.fraction > previous.fraction
+end
+
+function Legacy.preferredPvPQueue(snapshot, opportunities, panel)
+    local observed = snapshot.battleground
+    if not opportunities or (observed and observed.status ~= "available") then return end
+    local offers, stops = snapshot.battlegroundOffers or {}, snapshot.battlemasters or {}
+    if panel and opportunities[panel] and offers[panel] and stops[panel]
+        and stops[panel].distance <= app.Routes.arrivalRange then return offers[panel] end
+    local bestOffer, bestStop
+    for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do
+        local id = match.id
+        local opportunity, offer, stop = opportunities[id], offers[id], stops[id]
+        if opportunity then
+            if offer and advancesMore(opportunity, bestOffer and opportunities[bestOffer.id]) then bestOffer = offer end
+            if stop and offer ~= false then
+                local previous = bestStop and opportunities[bestStop.battleground]
+                if advancesMore(opportunity, previous)
+                    or (previous and not advancesMore(previous, opportunity) and stop.distance < bestStop.distance) then
+                    bestStop = stop
+                end
+            end
+        end
+    end
+    if bestOffer then return bestOffer end
+    return nil, bestStop
+end
+
+function Legacy.describeBattleground(snapshot, opportunities, step)
+    if not opportunities then return end
+    local id = matchByMap[step.battlegroundMap] or step.battleground
+    local advancement = opportunities[id]
+    local offers = snapshot.battlegroundOffers or {}
+    if not advancement or (step.sessionWork and not offers[id])
+        or (step.phase == "verify" and offers[id] == false) then return end
+    local primary, additional = advancement.rank or advancement.reputation, advancement.rank and advancement.reputation
+    step.legacyPoint = primary.challenge
+    step.legacyPvPReason = primary.reason .. (additional and (" " .. additional.reason) or "")
+    step.reason = step.reason .. "\n\n" .. step.legacyPvPReason
+    snapshot.legacyPvPMilestone = { title = primary.challenge.title, reason = step.legacyPvPReason }
 end
 
 function Legacy.candidates(state, snapshot, candidates, reviewing)

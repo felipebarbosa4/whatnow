@@ -111,8 +111,8 @@ def compile_pack(interface):
     if type(pack["levelCap"]) is not int or pack["levelCap"] < 1 or pack["levelCapSource"] not in urls:
         raise ValueError("Endgame activation requires a sourced level cap.")
     legacy = pack["legacy"]
-    if (set(legacy) != {"currency", "rewardTrack", "professionTree", "skillCriterion", "questCriterion"}
-            or not valid_item_ids(list(legacy.values()))):
+    legacy_fields = {"currency", "rewardTrack", "professionTree", "skillCriterion", "questCriterion"}
+    if set(legacy) != legacy_fields | {"pvp"} or not valid_item_ids([legacy[key] for key in legacy_fields]):
         raise ValueError("Legacy guidance needs distinct positive currency, tree and criterion identities.")
     insignia = pack["pvpInsignia"]
     factions = insignia["factions"]
@@ -140,6 +140,20 @@ def compile_pack(interface):
     if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
         raise ValueError("Each journey battleground needs distinct queue and UI map identities.")
     battleground_ids = {entry["id"] for entry in battlegrounds}
+    pvp_legacy = legacy["pvp"]
+    criterion_fields = {"rankCriterion", "rankAsset", "reputationCriterion", "exaltedAmount"}
+    ranks, reputations = pvp_legacy["ranks"], pvp_legacy["reputations"]
+    if (set(pvp_legacy) != criterion_fields | {"ranks", "reputations"}
+            or not valid_item_ids([pvp_legacy[key] for key in criterion_fields])
+            or not valid_item_ids([row["rank"] for row in ranks])
+            or not valid_item_ids([row["battleground"] for row in reputations])
+            or any(set(row) != {"rank", "achievements"} for row in ranks)
+            or any(set(row) != {"battleground", "achievements", "factions"} for row in reputations)
+            or any(row["battleground"] not in battleground_ids or set(row["factions"]) != set(factions) for row in reputations)
+            or not valid_item_ids([faction for row in reputations for faction in row["factions"].values()])
+            or not valid_item_ids([achievement for row in ranks + reputations for achievement in row["achievements"]])
+            or any(len(row["achievements"]) != 2 for row in ranks + reputations)):
+        raise ValueError("PvP Legacy guidance needs distinct rank and reputation challenges, faction branches and supported queues.")
     cloaks = pack["pvpCloaks"]
     variants = cloaks["variants"]
     cloak_ids = [item for variant in variants for item in variant["items"].values()]

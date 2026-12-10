@@ -384,9 +384,15 @@ function Guidance.create(dispatch, prefs)
             .. "\nAvailable to spend  " .. (available or "Unknown")
         if step.legacyPoint then
             text = text .. "\n\nRecommended  " .. step.legacyPoint.title .. "\n" .. step.reason
-        elseif snapshot.legacyMilestone then
-            local milestone = snapshot.legacyMilestone
-            text = text .. "\n\nReachable skill milestone  " .. milestone.name .. " " .. milestone.rank .. "/" .. milestone.challenge.required
+        else
+            if snapshot.legacyPvPMilestone then
+                local milestone = snapshot.legacyPvPMilestone
+                text = text .. "\n\nPvP opportunity  " .. milestone.title .. "\n" .. milestone.reason
+            end
+            if snapshot.legacyMilestone then
+                local milestone = snapshot.legacyMilestone
+                text = text .. "\n\nReachable skill milestone  " .. milestone.name .. " " .. milestone.rank .. "/" .. milestone.challenge.required
+            end
         end
         local challenges = snapshot.legacy
         if not challenges then
