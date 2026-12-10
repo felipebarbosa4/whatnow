@@ -591,7 +591,45 @@ local function dungeonLoot(state, snapshot, wanted, profile)
     return step
 end
 
+local function repairCandidate(state, snapshot)
+    local service = snapshot.repair
+    if not service then return end
+    local step = {
+        key = "equipment:repair", goal = "gear", repair = true, title = "Broken equipment",
+        destination = service.name, point = service.point, localRange = service.range,
+        item = service.item, itemLink = service.itemLink, priority = 8,
+        label = "Check repair cost", travelLabel = "Find repair vendor",
+        evidence = "Current equipment durability", fallback = true, phase = "verify",
+        reason = "An equipped item has 0 of " .. service.maximum .. " durability.",
+    }
+    if not service.open then
+        step.reason = step.reason .. " This nearby merchant offers repairs. Open the merchant to see the current price."
+        return step
+    end
+    local quote, cash = service.quote, E.value(snapshot, "cash")
+    if not E.integer(quote) then
+        step.reason = step.reason .. " Check the price in the current repair window."
+        return step
+    end
+    step.evidence = "Current equipment durability and repair offer"
+    step.reason = step.reason .. " Repair All currently costs " .. quote .. " copper for eligible items in your equipment and bags."
+    local reserve = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    if quote > 0 and (not E.integer(cash) or cash - reserve < quote) then
+        step.label = "Check repair budget"
+        step.reason = step.reason .. " Review the coin available after your reserve and outstanding fare."
+    elseif state.prefs.gearBudget and quote > state.prefs.gearBudget then
+        step.label = "Check repair budget"
+        step.reason = step.reason .. " The total exceeds your equipment cap."
+    elseif service.ready == true then
+        step.label = "Repair gear"
+        if quote > 0 then step.costs = { cash = quote } end
+    end
+    return step
+end
+
 function Gear.candidates(state, snapshot, candidates)
+    local repair = repairCandidate(state, snapshot)
+    if repair then candidates[#candidates + 1] = repair end
     if not state.prefs.compareItem and (not state.prefs.goal or state.prefs.goal == "gear") then
         local craft = snapshot.craftEquipment
         local reservedSlot = craft and craft.owned and craft.item.slot

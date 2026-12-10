@@ -48,13 +48,19 @@ Use **Auto** for the default choice among qualified tasks.
 **Travel** exposes navigation ownership, Hearthstone, group choices,
 session minutes and finish options. Enter whole copper in **Spending** and
 press **Apply** or Enter. Your reserve protects coin. Flight cap applies to
-the active goal. Other caps apply to one purchase. **Commands** includes
-the diagnostic button.
+the active goal. Other caps apply to one purchase, and the equipment cap
+also applies to Repair All. **Commands** includes the diagnostic button.
 Turning login resume off applies to the next load. Use **Pause** or
 **Resume** to control current guidance.
 
-For a covered local destination, the direction updates as you move. Upon
-arrival, the cue shows the current action if the game confirms it.
+For a covered local destination, the arrow updates as you move and turn.
+Upon arrival, the cue shows the current action if the game confirms it.
+
+In Auto, a broken equipped weapon or armor piece can bring up a known
+repair vendor nearby. Open the merchant to check the live Repair All quote.
+That quote includes eligible items in your bags. The cash reserve and any
+equipment cap apply before WhatNow suggests the full repair. A confirmed
+durability change lets Auto return to the saved routine.
 
 In Auto or Quest focus, a verified nearby quest start can appear when your
 journal has space. Check the giver when you arrive. Open the quest's details
@@ -351,7 +357,7 @@ available to spend still comes from the current purse.
 | `/whatnow finish bind\|here\|now\|auto` | Finish at your confirmed bind or current outdoor location, start the chosen return now, or clear it. |
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
 | `/whatnow fare paid\|release` | Reconcile a pending fare when the payment remains uncertain. Check the payment first. A confirmed refusal before departure can release the fare automatically. |
-| `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a per-purchase gear cap or compare an item in your bags. Use an item ID for a single readable variant, or shift-click its link. A two-handed comparison shows the effect of replacing both current hands. |
+| `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a cap for one equipment purchase or Repair All, or compare an item in your bags. Use an item ID for a single readable variant, or shift-click its link. A two-handed comparison shows the effect of replacing both current hands. |
 | `/whatnow rewards` | Open the current quest's comparable equipment rewards and their item tooltips. |
 | `/whatnow seek 17713\|clear` | Track the Blackstone Ring from Maraudon or clear the pending request. |
 | `/whatnow profession tailoring\|firstaid\|alchemy\|cooking\|auto` | Compare a profession choice with your current skills. `auto` returns to general profession advice or your saved stock goal. |
@@ -367,9 +373,10 @@ From the repository root:
 
 ```sh
 python3 tools/build_addon.py
-python3 tools/build_addon.py --verify build/WhatNow-0.1.0-alpha.87.zip
 python3 tests/run_addon.py
 ```
+
+To verify an existing ZIP, pass its path to `python3 tools/build_addon.py --verify`.
 
 The package contains `WhatNow/Package.json` with its build and data coverage,
 provenance and individual file digests. The build prints the whole ZIP's SHA-256.

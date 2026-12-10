@@ -65,7 +65,7 @@ local function servesGoal(step, goal)
 end
 
 function Planner.servesContent(step, preference)
-    if not preference or preference == "both" or step.finish then return true end
+    if not preference or preference == "both" or step.finish or step.repair then return true end
     if step.content then return step.content == preference end
     return preference == "pve" and not step.quest
 end
@@ -137,10 +137,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish)
         if deadlines[step] then return 3 end
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
-        if preference or (canReviewUpgrade and step.fillsEmptySlot) then return 6 end
-        if experience[step] then return 7 end
-        if step.key == state.current and not step.fallback then return 8 end
-        return 9
+        if step.repair then return 6 end
+        if preference or (canReviewUpgrade and step.fillsEmptySlot) then return 7 end
+        if experience[step] then return 8 end
+        if step.key == state.current and not step.fallback then return 9 end
+        return 10
     end
     local function ahead(col, other)
         local first, second = tier(col), tier(other)
@@ -266,7 +267,7 @@ end
 
 function Planner.commit(state, plan, currentRevision)
     if not state or plan.revision ~= currentRevision then return false end
-    if plan.current then state.current = plan.current.key end
+    if plan.current and not plan.current.repair then state.current = plan.current.key end
     return true
 end
 

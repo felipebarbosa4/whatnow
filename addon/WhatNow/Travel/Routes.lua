@@ -4,6 +4,7 @@ app.Routes = Routes
 local E = app.Evidence
 Routes.arrivalRange = 30
 Routes.flightMasterRange = 250
+Routes.serviceRange = 250
 
 local function positive(number)
     return E.finite(number) and number > 0

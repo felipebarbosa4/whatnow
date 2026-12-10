@@ -10750,6 +10750,113 @@ do
     print("PASS Auto uses verified level, feasible quest XP and real direction through both Super Sticky road legs")
 end
 
+do
+    local savedState, savedQuests, savedMap, savedRep = WhatNowCharacter, quests, C_Map, C_Reputation
+    local savedDurability, savedSlot, savedLink = GetInventoryItemDurability, GetInventorySlotInfo, GetInventoryItemLink
+    local savedMerchant, savedCapability, savedQuote = MerchantFrame, CanMerchantRepair, GetRepairAllCost
+    local savedFaction, savedServer, savedCash, savedGUID = UnitFactionGroup, GetServerTime, cash, UnitGUID
+    local map, x, y, faction = 1446, 0.43, 0.276, "Alliance"
+    local broken, reputation, war, open, capable, quote, ready = 60, 4, false, false, true, 90, true
+    local quest = { id = 953001, title = "Synthetic routine to resume", map = map, ready = false }
+    WhatNowCharacter, quests, cash = nil, {quest}, 1000
+    UnitFactionGroup = function() return faction end
+    GetServerTime = function() return 1796861800 end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-8131-00001" end end
+    C_Map = {}
+    for key, value in pairs(savedMap) do C_Map[key] = value end
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end
+    C_Map.GetMapWorldSize = function() return 1000, 1000 end
+    C_Reputation = { GetFactionDataByID = function(id)
+        return { factionID = id, reaction = reputation, atWarWith = war, isAccountWide = false }
+    end }
+    GetInventorySlotInfo = function(slot) if slot == "MainHandSlot" then return 16 end end
+    GetInventoryItemDurability = function(slot)
+        if slot == 16 then return broken, 60 end
+        if slot == 20 then return 0, 60 end
+    end
+    GetInventoryItemLink = function(unit, slot)
+        if unit == "player" and slot == 16 then return "|Hitem:953010:0|h[Synthetic weapon]|h" end
+    end
+    MerchantFrame = { IsVisible = function() return open end }
+    CanMerchantRepair = function() return capable end
+    GetRepairAllCost = function() return quote, ready end
+
+    local event = boot()
+    local character = WhatNowCharacter
+    local key, flight = character.accepted[quest.id].key, character.flight
+    local allowance, intent = flight.allowance, flight.intent
+    flight.spent, flight.totalSpent = 8, 31
+    assert(character.current == key and hud() == "Go to destination", "Broken bag stock cannot redirect Auto")
+    broken = secret
+    event("UPDATE_INVENTORY_DURABILITY")
+    assert(hud() == "Go to destination", "Restricted durability cannot create a repair task")
+    SlashCmdList.WHATNOW("pin")
+    broken = 0
+    event("UPDATE_INVENTORY_DURABILITY")
+    assert(hud() == "Go to destination" and character.pinned == key)
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "Find repair vendor" and select(2, hud()):match("Blizrik Buckshot") and character.current == key,
+        "Broken equipped gear should take Auto to the reviewed nearby merchant")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and namedFrame("WhatNowObjectiveIcon").target.item == 953010)
+    SlashCmdList.WHATNOW("session 10")
+    assert(hud() == "Go to destination", "A repair detour without confirmed time stays outside a limited session")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("goal quests")
+    assert(hud() == "Go to destination", "Auto repair must respect a player-selected goal")
+    SlashCmdList.WHATNOW("goal auto")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() == "Find repair vendor", "Equipment service also supports a PvP routine")
+    SlashCmdList.WHATNOW("content both")
+    reputation = 3
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Go to destination", "An unfriendly settlement cannot supply the mapped vendor")
+    reputation, war = 4, true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Go to destination")
+    war, map, x, y = false, 1454, 0.51, 0.727
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(not (select(2, hud()) or ""):find("Sana", 1, true), "A Horde merchant is not offered to Alliance")
+    faction = "Horde"
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Find repair vendor" and select(2, hud()):match("Sana"))
+    map, x, y, faction = 1446, 0.508, 0.276, "Alliance"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check repair cost" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    open, quote = true, secret
+    event("MERCHANT_SHOW")
+    assert(hud() == "Check repair cost", "Unknown repair prices only support checking the offer")
+    quote, ready = 90, false
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Check repair cost", "The native control must confirm readiness")
+    ready = true
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Repair gear" and character.current == key)
+    SlashCmdList.WHATNOW("gearbudget 70")
+    assert(hud() == "Check repair budget")
+    SlashCmdList.WHATNOW("gearbudget auto")
+    SlashCmdList.WHATNOW("reserve 950")
+    assert(hud() == "Check repair budget")
+    SlashCmdList.WHATNOW("reserve 0")
+    capable = false
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Go to destination", "A known merchant reporting no repairs invalidates its local offer")
+    capable = true
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Repair gear")
+    broken = 60
+    event("UPDATE_INVENTORY_DURABILITY")
+    assert(hud() == "Go to destination" and character.current == key and character.flight == flight)
+    assert(flight.allowance == allowance and flight.intent == intent and flight.spent == 8 and flight.totalSpent == 31
+        and not character.progress[key] and not character.progress["equipment:repair"])
+
+    WhatNowCharacter, quests, C_Map, C_Reputation = savedState, savedQuests, savedMap, savedRep
+    GetInventoryItemDurability, GetInventorySlotInfo, GetInventoryItemLink = savedDurability, savedSlot, savedLink
+    MerchantFrame, CanMerchantRepair, GetRepairAllCost = savedMerchant, savedCapability, savedQuote
+    UnitFactionGroup, GetServerTime, cash, UnitGUID = savedFaction, savedServer, savedCash, savedGUID
+    print("PASS Auto uses equipped durability, verified repair vendors and the native quote before resuming the saved routine")
+end
+
 if arg[2] then
     quests, WhatNowCharacter, onTaxi = {}, nil, false
     boot(arg[2])
