@@ -337,6 +337,8 @@ end
 
 local function candidate(quest, occurrence, snapshot, state)
     if occurrence.removed or occurrence.rewarded or quest.failed ~= false or quest.task ~= false then return end
+    local fishing = app.Pack.fishingTournament
+    if quest.id == fishing.winner.quest or quest.id == fishing.spare.quest then return end
     local entry = byID[quest.id]
     if entry and entry.followUp and not quest.tradeFollowUp then return end
     local authored = entry and entry.quest or {}

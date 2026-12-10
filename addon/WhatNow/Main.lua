@@ -541,6 +541,8 @@ refresh = function()
         if transmute then candidates[#candidates + 1] = transmute end
         local study = app.Professions.studyCandidate(state, snapshot)
         if study then candidates[#candidates + 1] = study end
+        local fishing = app.FishingTournament.candidate(state, snapshot, context)
+        if fishing then candidates[#candidates + 1] = fishing end
         local economy = app.Economy.candidate(state, snapshot)
         if economy then candidates[#candidates + 1] = economy end
         marketReview = app.Economy.marketReview(state, snapshot)
@@ -665,6 +667,8 @@ refresh = function()
     if studyRecheck and (not recheck or studyRecheck < recheck) then recheck = studyRecheck end
     local transmuteRecheck = snapshot.transmuteRecheckAt
     if transmuteRecheck and (not recheck or transmuteRecheck < recheck) then recheck = transmuteRecheck end
+    local fishingRecheck = snapshot.fishingRecheckAt
+    if fishingRecheck and (not recheck or fishingRecheck < recheck) then recheck = fishingRecheck end
     watchRecheck(recheck)
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
@@ -732,7 +736,7 @@ local function startRuntime()
     view = app.Guidance.create(dispatch, state and state.prefs or {})
     local observedEvents = {
         "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_POI_UPDATE",
-        "QUEST_ITEM_UPDATE", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED",
+        "QUEST_ITEM_UPDATE", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED", "CALENDAR_UPDATE_EVENT_LIST",
         "PLAYER_MAP_CHANGED", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
         "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
         "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
@@ -1009,6 +1013,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                     state.pinned = nil
                 end
             end
+            app.FishingTournament.reward(state, snapshot, context, id, cashAward, rewarded)
             if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
             if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "PLAYER_MONEY" and context.farm then

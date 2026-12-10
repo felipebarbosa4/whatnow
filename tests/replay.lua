@@ -13571,6 +13571,167 @@ do
 end
 
 do
+    local globals = {"C_Calendar", "C_DateAndTime", "C_Timer", "C_Map", "C_Item", "C_QuestLog", "C_QuestOffer",
+        "C_GossipInfo", "QuestFrameProgressPanel", "QuestFrameCompleteButton", "GossipFrame", "GetQuestID",
+        "GetNumQuestItems", "GetNumQuestCurrencies", "GetQuestItemInfo", "GetQuestItemLink", "GetQuestMoneyToGet", "IsQuestItemHidden",
+        "IsQuestCompletable", "GetProfessions", "GetProfessionInfo", "UnitGUID", "GetPlayerFacing", "UnitFactionGroup",
+        "GetTime", "GetServerTime"}
+    local old = {}
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local savedState, savedQuests, savedApp, savedFrames, savedSlash = WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW
+    local restoreBags = mockFreeOutputSlots()
+    local day, hour, minute, clock, reset = 13, 13, 59, 100, 1800
+    local x, y, fish, coin, faction = 0.34, 0.50, 39, 0, "Alliance"
+    local panel, npc, questID, quantity, offer = "none", 15077, 8193, 40, nil
+    local ready, texture, category, wake = true, 235458, "HOLIDAY", nil
+    local function calendarTime(h, m)
+        return { year = 2026, month = 12, monthDay = day, hour = h, minute = m }
+    end
+    local function fishingReceipts()
+        local receipts = {}
+        for key, entry in pairs(WhatNowCharacter.progress) do
+            if key:match("^fishing[:%-]") then receipts[key] = entry end
+        end
+        return receipts
+    end
+    GetTime = function() return clock end
+    GetServerTime = function() return 1900000000 + clock end
+    C_DateAndTime = {
+        GetCurrentCalendarTime = function() return calendarTime(hour, minute) end,
+        GetSecondsUntilDailyReset = function() return reset end,
+    }
+    C_Calendar = {
+        GetMonthInfo = function() return { month = 11, year = 2026 } end,
+        GetNumDayEvents = function(offset, shownDay)
+            assert(offset == 1 and shownDay == day)
+            return 1
+        end,
+        GetDayEvent = function()
+            return { calendarType = category, iconTexture = texture, startTime = calendarTime(14, 0),
+                endTime = calendarTime(16, 0) }
+        end,
+        OpenCalendar = function() error("WhatNow must observe the calendar without opening it") end,
+    }
+    C_Timer = { NewTimer = function(delay, callback)
+        wake = { at = clock + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+        return wake
+    end }
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 1434 end,
+        GetMapWorldSize = function() return 6000, 6000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = old.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return (id == 19807 and fish) or (id == 274026 and coin) or 0 end,
+    }, { __index = old.C_Item })
+    C_QuestLog = setmetatable({ GetRequiredMoney = function() return 0 end }, { __index = old.C_QuestLog })
+    GetProfessions = function() return nil, nil, nil, 4 end
+    GetProfessionInfo = function(slot) if slot == 4 then return "Fishing", 1, 225, 300, 0, 0, 356, 0 end end
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    GossipFrame = { IsVisible = function() return panel == "gossip" end }
+    QuestFrameProgressPanel = { IsVisible = function() return panel == "progress" end }
+    QuestFrameCompleteButton = { IsVisible = function() return panel == "progress" end, IsEnabled = function() return ready end }
+    C_GossipInfo = { GetAvailableQuests = function()
+        return offer and {{ questID = offer, title = "Current fishing quest", isIgnored = false }} or {}
+    end }
+    C_QuestOffer = { GetHideRequiredItems = function() return false end }
+    GetQuestID = function() return questID end
+    GetNumQuestItems = function() return 1 end
+    GetNumQuestCurrencies = function() return 0 end
+    IsQuestItemHidden = function() return 0 end
+    GetQuestItemInfo = function() return "Speckled Tastyfish", 1, quantity, nil, nil, 19807 end
+    GetQuestItemLink = function() return "|cffffffff|Hitem:19807:::::::::|h[Speckled Tastyfish]|h|r" end
+    GetQuestMoneyToGet = function() return questID == 8193 and 18000 or 2300 end
+    IsQuestCompletable = function() return ready end
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() ~= "Find Tastyfish pools")
+    hour, minute, clock = 14, 0, 160
+    update("CALENDAR_UPDATE_EVENT_LIST")
+    local phrase, destination = hud()
+    assert(phrase == "Find Tastyfish pools" and destination == "Stranglethorn coast" and not detailsShown(),
+        "An active native tournament and nearby approach should produce fishing guidance")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and wake and wake.at > clock)
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("39 of 40", 1, true))
+    SlashCmdList.WHATNOW("details")
+    reset, faction = 86400, "Horde"
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Find Tastyfish pools", "A daily rollover cannot retire an active tournament")
+    category = "PLAYER"
+    update("CALENDAR_UPDATE_EVENT_LIST")
+    assert(hud() ~= "Find Tastyfish pools")
+    category = "HOLIDAY"
+    SlashCmdList.WHATNOW("session 1")
+    x, y = 0.274, 0.769
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() ~= "Find Tastyfish pools", "A short session cannot start the distant coast leg")
+    SlashCmdList.WHATNOW("session auto")
+    fish = 40
+    x, y = 0.34, 0.50
+    update("BAG_UPDATE_DELAYED")
+    phrase, destination = hud()
+    assert(phrase == "Find Riggle" and destination == "Riggle Bassbait")
+    SlashCmdList.WHATNOW("keep 19807 1")
+    assert(hud() == "Find Tastyfish pools")
+    SlashCmdList.WHATNOW("keep 19807 0")
+    x, y, panel, quantity = 0.274, 0.769, "progress", 39
+    update("QUEST_PROGRESS")
+    assert(hud() == "Check fish hand-in")
+    quantity = 40
+    update("QUEST_PROGRESS")
+    assert(hud() == "Hand in Tastyfish" and not next(fishingReceipts()))
+    update("QUEST_TURNED_IN", 8194, 0, 2300)
+    assert(not next(fishingReceipts()), "A different receipt cannot award a tournament win")
+    update("QUEST_TURNED_IN", 8193, 0, 18000)
+    local winner, receipt = next(fishingReceipts())
+    assert(winner and winner:find(":winner", 1, true) and receipt.client and receipt.cashAward == 18000)
+    panel, fish, coin = "none", 0, 1
+    update("QUEST_FINISHED")
+    assert(hud() == "Find Jang", "A carried token advances to current prize review")
+    x, y = 0.267, 0.763
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Review fishing prizes")
+
+    coin, fish, day, x, y = 0, 40, 20, 0.274, 0.769
+    update("CALENDAR_UPDATE_EVENT_LIST")
+    assert(hud() == "Check contest", "A fresh tournament has its own winner identity")
+    panel, offer = "gossip", nil
+    update("GOSSIP_SHOW")
+    panel = "none"
+    update("GOSSIP_CLOSED")
+    assert(hud() == "Find Jang" and select(2, hud()) == "Jang")
+    x, y = 0.267, 0.763
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check spare fish" and select(2, hud()) == "Jang")
+    npc, questID, quantity, panel = 15078, 8194, 5, "progress"
+    update("QUEST_PROGRESS")
+    assert(hud() == "Hand in Tastyfish")
+    update("QUEST_TURNED_IN", 8194, 0, 2300)
+    update("QUEST_TURNED_IN", 8194, 0, 2300)
+    local count = 0
+    for _ in pairs(fishingReceipts()) do count = count + 1 end
+    assert(count == 2, "A duplicate turn-in cannot add another journal receipt")
+    fish, panel = 35, "none"
+    update("QUEST_FINISHED")
+    hour, minute, clock = 16, 0, 7360
+    update("CALENDAR_UPDATE_EVENT_LIST")
+    assert(hud() ~= "Check spare fish" and hud() ~= "Find Tastyfish pools")
+    update("PLAYER_LEAVING_WORLD")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[winner].client)
+    end
+    WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW = savedState, savedQuests, savedApp, savedFrames, savedSlash
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    restoreBags()
+    print("PASS weekly tournament calendar, active catch, current winner and spare hand-ins, prize review and rollback")
+end
+
+do
     local oldState, oldQuests, oldCash, oldCombat = WhatNowCharacter, quests, cash, combat
     local oldMap, oldItem, oldContainer, oldBags = C_Map, C_Item, C_Container, Enum.BagIndex
     local getClock, getServer, timers, locale = GetTime, GetServerTime, C_Timer, GetLocale

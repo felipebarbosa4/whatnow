@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.90",
-  "predecessor": "forever-71346.89",
+  "revision": "forever-71346.91",
+  "predecessor": "forever-71346.90",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1568,6 +1568,20 @@
     "castSource": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
     "spellSource": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346"
   },
+  "fishingTournament": {
+    "name": "Stranglethorn Fishing Extravaganza",
+    "map": 1434, "holiday": 301, "texture": 235458, "skill": 356,
+    "fish": 19807, "fishName": "Speckled Tastyfish", "coin": 274026,
+    "coast": {"map": 1434, "x": 0.260, "y": 0.488, "name": "Stranglethorn coast"},
+    "winner": {"map": 1434, "quest": 8193, "npc": 15077, "name": "Riggle Bassbait", "quantity": 40, "x": 0.274, "y": 0.769,
+      "source": "https://www.wowhead.com/forever/quest=8193/master-angler"},
+    "spare": {"map": 1434, "quest": 8194, "npc": 15078, "name": "Jang", "quantity": 5, "x": 0.267, "y": 0.763,
+      "source": "https://www.wowhead.com/forever/quest=8194/apprentice-angler"},
+    "mapSource": "https://azeroth.wiki/forever/map/stranglethorn-vale",
+    "calendarSource": "https://wago.tools/db2/Holidays/csv?build=1.60.1.71346",
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "rulesSource": "https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-8-2026/2403040/1"
+  },
   "professionChoices": {
     "tailoring": {"name": "Tailoring", "primary": true, "skill": 197, "recipe": 3755,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
@@ -1692,6 +1706,7 @@
     "learned Dedicated Study as a short PvE profession action based on current skills, readiness and rolling cooldown",
     "Arcanite and Legionite stock and short-session review from the own Alchemy window, with a shared rolling cooldown and native tool requirements",
     "travel to a faction Battlemaster for accepted mapped Field of Honor objectives via reviewed crossings, current flight offers and usable capital binds",
+    "Stranglethorn Fishing Extravaganza coastal approach, native calendar timing, carried fish, current hand-ins and prize review",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
     "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
@@ -2302,6 +2317,36 @@
       "reviewed": "2026-12-10",
       "scope": "Both supported transmutes use cast-time row 37",
       "reuse": "Cast-time identity relationship only. Source table is not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/Holidays/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Forever holiday 301 has the unique texture 235458 in build 71346",
+      "reuse": "Holiday and texture identities only. The addon reads the active window from the game."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/map/stranglethorn-vale",
+      "reviewed": "2026-12-10",
+      "scope": "Reported Stranglethorn coastal pool vicinity at 26.0, 48.8 and Booty Bay approaches for Riggle and Jang",
+      "reuse": "Individual approach references only. Current schools and NPC presence remain native checks."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8193/master-angler",
+      "reviewed": "2026-12-10",
+      "scope": "Master Angler at Riggle Bassbait and the requirement for 40 Speckled Tastyfish",
+      "reuse": "Quest and requirement facts only. Current availability and actual rewards remain in the game."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=8194/apprentice-angler",
+      "reviewed": "2026-12-10",
+      "scope": "Repeatable Apprentice Angler exchange of five Speckled Tastyfish with Jang",
+      "reuse": "Quest and requirement facts only. Current availability and amounts received are observed."
+    },
+    {
+      "url": "https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-8-2026/2403040/1",
+      "reviewed": "2026-12-10",
+      "scope": "Tournament schools continue after the winner slots fill, until the event ends",
+      "reuse": "Event behavior only. No schedule or quota is inferred."
     },
     {
       "url": "https://zephras.com/forever/enUS/object/176584/",

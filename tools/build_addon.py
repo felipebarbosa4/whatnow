@@ -971,6 +971,24 @@ def compile_pack(interface):
             or any(type(transmutes[key]) is not int or transmutes[key] < 1 for key in ("castSeconds", "cooldownHours"))
             or any(transmutes[key] not in urls for key in transmute_sources)):
         raise ValueError("Shared transmutations need sourced timing, tools and distinct rolling Alchemy recipes.")
+    fishing = pack["fishingTournament"]
+    fishing_sources = {"calendarSource", "itemSource", "mapSource", "rulesSource"}
+    fishing_ids = {"holiday", "texture", "map", "skill", "fish", "coin"}
+    if (set(fishing) != fishing_sources | fishing_ids | {"name", "fishName", "coast", "winner", "spare"}
+            or not valid_item_ids([fishing[key] for key in fishing_ids])
+            or any(fishing[key] not in urls for key in fishing_sources)
+            or not valid_route_point(fishing["coast"], {"map", "x", "y", "name"})
+            or fishing["coast"]["map"] != fishing["map"]
+            or any(not isinstance(fishing[key], str) or not fishing[key].strip() for key in ("name", "fishName"))):
+        raise ValueError("The fishing tournament needs a sourced holiday, fish, prizes and coast.")
+    exchanges = [fishing[key] for key in ("winner", "spare")]
+    if (not valid_item_ids([offer["quest"] for offer in exchanges])
+            or not valid_item_ids([offer["npc"] for offer in exchanges])
+            or any(not valid_route_point(offer, {"map", "x", "y", "name", "quest", "npc", "quantity", "source"})
+                   or offer["map"] != fishing["map"]
+                   or type(offer["quantity"]) is not int or offer["quantity"] < 1 or offer["source"] not in urls
+                   for offer in exchanges)):
+        raise ValueError("The fishing tournament needs distinct NPC and quest identities with exact positive requirements.")
     for key, choice in pack["professionChoices"].items():
         if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls
                 or type(choice["primary"]) is not bool or choice["recipe"] not in recipe_ids
