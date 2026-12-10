@@ -459,6 +459,7 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
+        app.Merchant.capture(snapshot, state, context)
         app.Bank.capture(snapshot, state, context, schedule)
         app.RaidInfo.capture(state, snapshot, context)
         app.Quests.reconcileHandIns(state, snapshot)
@@ -569,6 +570,7 @@ refresh = function()
         plan.status.pvpMilestone = snapshot.pvpMilestone
     end
     if snapshot.farmReview and not (current and current.farmReview) then plan.farmNote = snapshot.farmReview.reason end
+    plan.merchantNote = app.Economy.merchantNote(state, snapshot)
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
@@ -580,6 +582,8 @@ refresh = function()
     if endOfFarm and (not recheck or endOfFarm < recheck) then recheck = endOfFarm end
     local weeklyGiverRecheck = snapshot.weeklyGiverRecheck
     if weeklyGiverRecheck and (not recheck or weeklyGiverRecheck < recheck) then recheck = weeklyGiverRecheck end
+    local merchantRecheck = snapshot.merchantRecheckAt
+    if merchantRecheck and (not recheck or merchantRecheck < recheck) then recheck = merchantRecheck end
     watchRecheck(recheck)
     view.render(plan, state, snapshot)
     watchMovement()
@@ -857,6 +861,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
             context.carriedGearLocations = nil
         end
+        if event == "QUEST_TURNED_IN" then context.merchantBaseline = nil end
         if context.farm then
             if farmComparisonEvents[event] then context.farm.comparisonBlocked = true end
             if app.Bank.opened(event, value) then context.farm.interrupted = true end
@@ -994,9 +999,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
                 and state.prefs.goal ~= "legacy" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then
-            context.merchant = true
+            context.merchant, context.merchantBaseline = true, nil
         elseif event == "MERCHANT_CLOSED" then
-            context.merchant = false
+            context.merchant, context.merchantBaseline = false, nil
         elseif event == "TRADE_SHOW" or event == "TRADE_CLOSED" then
             context.playerTrade = event == "TRADE_SHOW"
         elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
@@ -1011,7 +1016,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.Mail.observe(context, event)
         elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
-                or (snapshot and snapshot.herbGathering)
+                or (snapshot and (snapshot.herbGathering or snapshot.merchantValues))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
             return
         elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then

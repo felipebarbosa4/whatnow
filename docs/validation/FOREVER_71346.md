@@ -609,6 +609,22 @@ no seller or buyer identities, message content or invoice records.
 [Native invoice arithmetic](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L790) ·
 [Build-pinned mail declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua)
 
+At an open merchant in Gold focus, **Review vendor value** can show the
+current value of unreserved Linen Cloth and Felcloth. Only readable,
+sellable stacks in carried bags qualify. Protected stock and the materials
+for a saved stock recipe remain available for the recipe.
+
+The addon confirms a supported merchant sale or buyback when the native
+buyback rows, carried stock and copper movement agree in one current
+merchant visit. The short observation window lets the separate native
+events arrive without carrying an unfinished receipt across visits. A
+full unchanged buyback list leaves the sale unconfirmed. The most recent
+confirmed transaction is available in Details alongside the current purse.
+The player controls the sale and buyback. Signed-in behavior remains in QA.
+[Native buyback display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L416) ·
+[Native carried item fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua#L769) ·
+[Acceptance](https://github.com/felipebarbosa4/whatnow/issues/247)
+
 An item ID can refer to more than one carried variant. An explicit item link
 can select the wanted variant as long as it stays in an ordinary bag. The
 comparison shows observed changes and readable single-sided values for
@@ -1248,7 +1264,7 @@ stats, with role-specific performance left for the player to assess.
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop and the matched Maraudon encounter for Blackstone Ring. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
-| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Repeated local samples, observed wallet changes, unsold stock, the open Linen Cloth or Felcloth market and matching seller invoices use separate current evidence. |
+| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Local samples, unsold stock, the open cloth market, seller invoices and confirmed merchant transactions use separate current evidence. |
 | Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
 The exact candidate has packaged replay and install verification. Signed-in

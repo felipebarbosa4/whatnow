@@ -361,6 +361,41 @@ local handModes = {
 }
 local carriedBags = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
 
+function Character.vendorStock(materials)
+    local api, indexes = C_Container, Enum and Enum.BagIndex
+    if not (api and indexes) then return end
+    local stock = {}
+    for id in pairs(materials) do stock[id] = { total = 0, sellable = 0 } end
+    for _, key in ipairs(carriedBags) do
+        local bag = F.plain(indexes[key])
+        local slots = E.integer(bag) and read(api.GetContainerNumSlots, bag)
+        if not E.integer(slots) or slots > 100 then return end
+        for slot = 1, slots do
+            local id = read(api.GetContainerItemID, bag, slot)
+            local material = stock[id]
+            if material then
+                local row = read(api.GetContainerItemInfo, bag, slot)
+                local count = field(row, "stackCount", "number")
+                local _, linked = app.Gear.itemReference(field(row, "hyperlink", "string"))
+                if not E.integer(count) or count < 1 or linked ~= id or field(row, "itemID", "number") ~= id then return end
+                material.total = material.total + count
+                if field(row, "hasNoValue", "boolean") == false and field(row, "isLocked", "boolean") == false
+                    and field(row, "isBound", "boolean") == false then
+                    material.sellable = material.sellable + count
+                end
+            end
+        end
+    end
+    for id, material in pairs(stock) do
+        if material.total ~= bagCount(id) then return end
+        if material.sellable > 0 then
+            local _, _, _, _, _, _, _, _, _, _, value = read(C_Item and C_Item.GetItemInfo, id)
+            if E.integer(value) and value > 0 then material.value = value end
+        end
+    end
+    return stock
+end
+
 local function carriedLink(id, wanted)
     local api = C_Container
     local indexes = Enum and Enum.BagIndex

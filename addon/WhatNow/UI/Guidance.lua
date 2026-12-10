@@ -528,6 +528,7 @@ function Guidance.create(dispatch, prefs)
                 if plan.sessionNote then text = text .. "\n\n" .. plan.sessionNote end
                 if plan.marketComparison then text = text .. "\n\n" .. plan.marketComparison end
                 if plan.farmNote then text = text .. "\n\n" .. plan.farmNote end
+                if plan.merchantNote then text = text .. "\n\n" .. plan.merchantNote end
                 if plan.finishNote then text = text .. "\n\n" .. plan.finishNote end
                 if plan.next then
                     text = text .. "\n\nNext  " .. (plan.next.title or plan.next.label)
