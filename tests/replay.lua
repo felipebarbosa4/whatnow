@@ -11029,6 +11029,192 @@ do
 end
 
 do
+    local globals = {
+        "C_Container", "C_Item", "C_GameRules", "C_Timer", "Enum", "MerchantFrame", "GetTime",
+        "UnitGUID", "UnitName", "GetNumBuybackItems", "GetBuybackItemInfo", "GetBuybackItemLink", "BuybackItem",
+    }
+    local old, savedCharacter, savedQuests, savedCash, savedClass = {}, WhatNowCharacter, quests, cash, class
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local linen, felcloth = 2589, 14256
+    local names = { [linen] = "Linen Cloth", [felcloth] = "Felcloth" }
+    local values = { [linen] = 13, [felcloth] = 200 }
+    local bags = {
+        { id = linen, count = 4 }, { id = linen, count = 3, locked = true },
+        { id = linen, count = 2, bound = true }, { id = felcloth, count = 2 },
+        { id = linen, count = 1, noValue = true },
+    }
+    local rows, now, wake, vendor = {}, 800, nil, 12345
+    local visible, unreadable, buybacks, sales = true, false, 0, 0
+    local function link(id) return "|Hitem:" .. id .. ":0|h[" .. (names[id] or "Other item") .. "]|h" end
+    local function row(id, count, copper) return { id = id, count = count, copper = copper } end
+    GetTime = function() return now end
+    C_GameRules = setmetatable({ GetActiveGameMode = function() return 123 end }, { __index = old.C_GameRules })
+    C_Timer = { NewTimer = function(_, callback)
+        wake = callback
+        return { Cancel = function() wake = nil end }
+    end }
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }, { __index = old.Enum })
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and #bags or 0 end,
+        GetContainerItemID = function(bag, slot) if bag == 0 and bags[slot] then return bags[slot].id end end,
+        GetContainerItemInfo = function(bag, slot)
+            local item = bag == 0 and bags[slot]
+            if item and item.id then
+                return { itemID = item.id, stackCount = item.hidden and secret or item.count, hyperlink = link(item.id),
+                    isLocked = item.locked == true, isBound = item.bound == true, hasNoValue = item.noValue == true }
+            end
+        end,
+        UseContainerItem = function() sales = sales + 1 end,
+    }
+    C_Item = setmetatable({
+        GetItemCount = function(id)
+            local count = 0
+            for _, item in ipairs(bags) do if item.id == id then count = count + item.count end end
+            return count
+        end,
+        GetItemInfo = function(id)
+            if values[id] then
+                return names[id], link(id), nil, nil, nil, nil, nil, nil, nil, nil, values[id]
+            end
+        end,
+    }, { __index = old.C_Item })
+    MerchantFrame = { IsVisible = function() return visible end }
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. vendor .. "-4" end end
+    UnitName = function(unit) if unit == "npc" then return "Synthetic cloth merchant" end end
+    GetNumBuybackItems = function() return #rows end
+    GetBuybackItemLink = function(index) return link(rows[index].id) end
+    GetBuybackItemInfo = function(index)
+        local entry = rows[index]
+        return names[entry.id] or "Other item", nil, unreadable and secret or entry.copper, entry.count
+    end
+    BuybackItem = function() buybacks = buybacks + 1 end
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local event = boot()
+    SlashCmdList.WHATNOW("goal gold")
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = makePlan(...)
+        return plan
+    end
+    event("MERCHANT_SHOW")
+    assert(hud() == "Review vendor value" and select(2, hud()) == "Synthetic cloth merchant",
+        "An open merchant should review the current sale value for eligible farm stock")
+    local function reviewContains(phrase)
+        return plan.current and plan.current.reason:find(phrase, 1, true) ~= nil
+    end
+    assert(reviewContains("4 unreserved Linen Cloth is 52 copper") and reviewContains("2 unreserved Felcloth is 400 copper"))
+    assert(not detailsShown() and not plan.reservations.cash and not WhatNowCharacter.merchantReceipt)
+    for _, token in ipairs(app.Pack.classes) do
+        class = token
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Review vendor value" and plan.current.item == felcloth)
+    end
+    bags[4].locked = true
+    event("ITEM_LOCK_CHANGED", 0, 4)
+    assert(plan.current.item == linen and not reviewContains("Felcloth"))
+    bags[4].locked = false
+    SlashCmdList.WHATNOW("keep 2589 9")
+    SlashCmdList.WHATNOW("keep 14256 1")
+    assert(reviewContains("1 unreserved Linen Cloth is 13 copper") and reviewContains("1 unreserved Felcloth is 200 copper"))
+    SlashCmdList.WHATNOW("craft 18560 1")
+    SlashCmdList.WHATNOW("goal gold")
+    assert(plan.current.item == linen and not reviewContains("Felcloth"), "A previously requested recipe keeps its materials")
+    SlashCmdList.WHATNOW("craft clear")
+    SlashCmdList.WHATNOW("keep 2589 0")
+    SlashCmdList.WHATNOW("keep 14256 0")
+    bags[1].hidden = true
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review vendor value")
+    bags[1].hidden = false
+    event("BAG_UPDATE_DELAYED")
+
+    rows[1] = row(linen, 2, 26)
+    event("MERCHANT_UPDATE")
+    assert(not WhatNowCharacter.merchantReceipt and wake, "A buyback entry alone cannot establish cash proceeds")
+    bags[1].count = 2
+    event("BAG_UPDATE_DELAYED")
+    assert(not WhatNowCharacter.merchantReceipt)
+    cash = cash + 26
+    event("PLAYER_MONEY")
+    local sale = assert(WhatNowCharacter.merchantReceipt)
+    assert(sale.copper == 26 and sale.quantities[linen] == 2 and not sale.buyback)
+    assert(not plan.reservations.cash and plan.merchantNote:find("You sold 2 Linen Cloth and received 26 copper", 1, true))
+    event("MERCHANT_UPDATE")
+    assert(WhatNowCharacter.merchantReceipt == sale, "Repeating observations must preserve the same receipt")
+
+    event("MERCHANT_CLOSED")
+    for i = 1, 12 do rows[i] = row(951776, 1, i) end
+    event("MERCHANT_SHOW")
+    table.remove(rows, 1)
+    table.remove(rows, 1)
+    rows[11], rows[12] = row(linen, 1, 13), row(felcloth, 1, 200)
+    bags[1].count, bags[4].count, cash = 1, 1, cash + 213
+    event("MERCHANT_UPDATE")
+    local grouped = assert(WhatNowCharacter.merchantReceipt)
+    assert(grouped.copper == 213 and grouped.quantities[linen] == 1 and grouped.quantities[felcloth] == 1)
+    table.remove(rows, 11)
+    cash = cash - 13
+    event("PLAYER_MONEY")
+    assert(WhatNowCharacter.merchantReceipt == grouped)
+    bags[1].count = 2
+    event("BAG_UPDATE_DELAYED")
+    local returned = assert(WhatNowCharacter.merchantReceipt)
+    assert(returned.buyback and returned.copper == 13 and returned.quantities[linen] == 1)
+
+    event("MERCHANT_CLOSED")
+    for i = 1, 12 do rows[i] = row(linen, 1, 13) end
+    event("MERCHANT_SHOW")
+    bags[1].count, cash = 1, cash + 13
+    event("PLAYER_MONEY")
+    assert(WhatNowCharacter.merchantReceipt == returned, "A full unchanged list cannot prove a new sale")
+    event("MERCHANT_CLOSED")
+    rows, bags[4].count = {}, 2
+    event("MERCHANT_SHOW")
+    bags[4].count = 1
+    event("BAG_UPDATE_DELAYED")
+    local expiry = assert(wake)
+    now = now + 3
+    expiry()
+    rows[1], cash = row(felcloth, 1, 200), cash + 200
+    event("PLAYER_MONEY")
+    assert(WhatNowCharacter.merchantReceipt == returned, "Observations after the matching window cannot join an old loss")
+    rows[2], bags[1].id, unreadable = row(linen, 1, 13), nil, true
+    event("MERCHANT_UPDATE")
+    unreadable, cash = false, cash + 13
+    event("PLAYER_MONEY")
+    assert(WhatNowCharacter.merchantReceipt == returned, "Restricted rows break the active baseline")
+    rows[3], cash = row(linen, 1, 13), cash + 13
+    event("MERCHANT_UPDATE")
+    vendor = vendor + 1
+    bags[2].count = bags[2].count - 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.merchantReceipt == returned, "Two merchants cannot share one receipt observation")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Review vendor value" and not plan.merchantNote)
+    SlashCmdList.WHATNOW("content pve")
+    visible = false
+    event("MERCHANT_CLOSED")
+    assert(hud() ~= "Review vendor value" and plan.merchantNote:find("bought back 1 Linen Cloth and paid 13 copper", 1, true))
+
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.merchantReceipt == returned, "Rollback preserves the additive character receipt")
+    end
+    event = boot()
+    SlashCmdList.WHATNOW("details")
+    local shown
+    for _, object in ipairs(frames) do
+        if type(object.text) == "string" and object.text:find("You bought back 1 Linen Cloth and paid 13 copper.", 1, true)
+            and object.text:find("Your current purse holds " .. cash .. " copper.", 1, true) then shown = true end
+    end
+    assert(shown and detailsShown() and buybacks == 0 and sales == 0)
+
+    WhatNowCharacter, quests, cash, class = savedCharacter, savedQuests, savedCash, savedClass
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS current unreserved vendor value and confirmed merchant receipts survive replay, buyback and reload")
+end
+
+do
     quests, WhatNowCharacter, cash = {}, nil, 100
     local map, level, bagSlots, family = 1436, 60, 4, 0
     local target, targetLevel, targetDead, tapped = "Foe Reaper 4000", 20, false, false

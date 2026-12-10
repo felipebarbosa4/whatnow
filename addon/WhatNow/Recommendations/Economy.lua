@@ -317,12 +317,58 @@ function Economy.marketReview(state, snapshot)
     }
 end
 
+local vendorNames = { [linen.item] = "Linen Cloth", [felcloth.item] = "Felcloth" }
+
+local function vendorReview(state, snapshot)
+    local market = snapshot.merchantValues
+    if not market then return end
+    local quotes, best, greatest = {}, nil, 0
+    for _, id in ipairs({linen.item, felcloth.item}) do
+        local stock = market.stock[id]
+        local count = math.min(stock.sellable, unreservedStock(state, snapshot, stock.total, id))
+        local value = stock.value and stock.value * count
+        if E.integer(value) and value > 0 then
+            quotes[#quotes + 1] = "Vendor value of " .. count .. " unreserved " .. vendorNames[id] .. " is " .. value .. " copper."
+            if value > greatest then best, greatest = id, value end
+        end
+    end
+    if not best then return end
+    return {
+        key = "gold:merchant", goal = "gold", content = "pve", destination = market.name,
+        label = "Review vendor value", priority = 1, fallback = true, item = best, itemName = vendorNames[best],
+        reason = table.concat(quotes, "\n") .. "\nChoose how much to sell in the game. The Auction House may offer a different value.",
+        evidence = "Current merchant, sellable bags and native item vendor values",
+    }
+end
+
+function Economy.merchantNote(state, snapshot)
+    local receipt = state and state.merchantReceipt
+    if type(receipt) ~= "table" or state.prefs.goal ~= "gold" or state.prefs.content == "pvp"
+        or receipt.build ~= snapshot.build or not E.integer(receipt.mode) or receipt.mode ~= E.value(snapshot, "gameMode")
+        or not E.integer(receipt.copper) or receipt.copper == 0 or type(receipt.quantities) ~= "table" then return end
+    local quantities = {}
+    for _, id in ipairs({linen.item, felcloth.item}) do
+        local count = receipt.quantities[id]
+        if E.integer(count) and count > 0 then quantities[#quantities + 1] = count .. " " .. vendorNames[id] end
+    end
+    if #quantities == 0 then return end
+    local activity = receipt.buyback and "You bought back " or "You sold "
+    local money = receipt.buyback and " and paid " or " and received "
+    local text = "Last confirmed merchant transaction. " .. activity .. table.concat(quantities, " and ")
+        .. money .. receipt.copper .. " copper."
+    local cash = E.value(snapshot, "cash")
+    if E.integer(cash) then text = text .. " Your current purse holds " .. cash .. " copper." end
+    return text
+end
+
 function Economy.candidate(state, snapshot)
     local goal = state.prefs.goal
     if goal and goal ~= "gold" then return end
     if goal == "gold" and not snapshot.farmActive and snapshot.saleInvoice then
         return saleStep(snapshot.saleInvoice)
     end
+    local review = goal == "gold" and not snapshot.farmActive and vendorReview(state, snapshot)
+    if review then return review end
     local run = snapshot.timedFarm
     if run and not E.finite(snapshot.farmGain) then
         return {
@@ -340,8 +386,8 @@ function Economy.candidate(state, snapshot)
     else
         area = Economy.localLinenArea(snapshot)
     end
-    local review = goal == "gold" and snapshot.farmReview
-    local recentRun = review and (not area or review.site == area.id) and review or nil
+    local farmReview = goal == "gold" and snapshot.farmReview
+    local recentRun = farmReview and (not area or farmReview.site == area.id) and farmReview or nil
     if recentRun and (not area or not recentRun.shortfall) then
         return {
             key = "review:" .. recentRun.site, goal = "gold", label = recentRun.label, priority = -1,
