@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.51",
-  "predecessor": "forever-71346.50",
+  "revision": "forever-71346.52",
+  "predecessor": "forever-71346.51",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -558,6 +558,18 @@
       "source": "https://wow-forever.gg/db/spells/3275-linen-bandage/"},
     {"id": 3276, "name": "Heavy Linen Bandage", "output": 2581, "inputs": {"2589": 2},
       "source": "https://forevertome.com/professions/recipes/3276"},
+    {"id": 18629, "name": "Runecloth Bandage", "output": 14529, "profession": 129,
+      "inputs": {"14047": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
+    {"id": 18630, "name": "Heavy Runecloth Bandage", "output": 14530, "profession": 129,
+      "inputs": {"14047": 2},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
     {"id": 2963, "name": "Bolt of Linen Cloth", "output": 2996, "inputs": {"2589": 2},
       "source": "https://zephras.com/forever/enUS/spell/2963/"},
     {"id": 3755, "name": "Linen Bag", "output": 4238, "inputs": {"2996": 3, "2320": 3},
@@ -686,6 +698,7 @@
     "confirmed cross-map Hearthstone travel measurements and a scoped comparison with current offered flights",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid, tailoring, Alchemy and Cooking material goals, profession choices and current English trainer steps",
+    "learned Runecloth and Heavy Runecloth Bandage stock goals from the current own profession window",
     "broken equipped weapons and armor, scoped repair approaches near merchants in Tanaris, Stormwind City and Orgrimmar, and current native Repair All price checks",
     "learned Major Healing Potion, Greater Fire Protection Potion and Smoked Desert Dumplings stock goals with current bag and station checks",
     "Mooncloth stock with native moonwell requirements and a rolling recipe cooldown",
@@ -1012,25 +1025,25 @@
     {
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17574, 24801 and 1244436",
+      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17574, 18629, 18630, 24801 and 1244436",
       "reuse": "Recipe identity and input facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 created item IDs and quantities for spells 2402, 17574, 24801 and 1244436",
+      "scope": "Forever 71346 created item IDs and quantities for spells 2402, 17574, 18629, 18630, 24801 and 1244436",
       "reuse": "Recipe output facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 exact profession skill-line assignments for spells 17574, 24801 and 1244436",
+      "scope": "Forever 71346 exact profession skill-line assignments for spells 17574, 18629, 18630, 24801 and 1244436",
       "reuse": "Skill-line and spell identities only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
       "reviewed": "2026-12-09",
-      "scope": "Forever 71346 English spell names for the exact three consumable recipes",
+      "scope": "Forever 71346 English spell names for spells 17574, 18629, 18630, 24801 and 1244436",
       "reuse": "Short identifying names only. Source tables are not redistributed."
     },
     {

@@ -43,6 +43,9 @@ Click the cue or type `/whatnow` to open details and Next. Use
 `/whatnow settings` for optional settings and Shift-drag the cue to move it.
 The player makes every gameplay decision and performs every gameplay input.
 
+With your own profession window open, use **Settings → Stock** to select a
+verified learned recipe and the number of additional items to plan.
+
 In Settings, use **Goals** for routine, profession and raid focus.
 The selected goal governs the current suggestion and Next. An accepted
 quest can help when its verified reward or prerequisite serves this goal.
