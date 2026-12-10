@@ -398,7 +398,7 @@ local function candidate(quest, occurrence, snapshot, state)
         label = label, priority = priority + (location and 1 or 0), reason = detail,
         evidence = evidence, phase = phase, manual = not conflict and not fallback, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
-        weekly = quest.weeklyWindow,
+        weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         dungeonQuest = weeklyQuest ~= nil or authored.group == "dungeon",
