@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.57",
-  "predecessor": "forever-71346.56",
+  "revision": "forever-71346.58",
+  "predecessor": "forever-71346.57",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -20,6 +20,26 @@
     "skillCriterion": 7,
     "questCriterion": 27
   },
+  "pvpInsignia": {
+    "rankTrack": 2800,
+    "honorCurrency": 1792,
+    "requiredRank": 2,
+    "honorTarget": 5250,
+    "factions": {
+      "Alliance": {
+        "item": 274445, "name": "Greater Insignia of the Alliance",
+        "itemSource": "https://www.wowhead.com/forever/item=274445/greater-insignia-of-the-alliance",
+        "vendor": {"id": 12781, "name": "Master Sergeant Biggins", "hall": "Champion's Hall", "map": 1453,
+          "x": 0.751, "y": 0.674, "source": "https://foreverdb.net/npc/12781-master-sergeant-biggins"}
+      },
+      "Horde": {
+        "item": 274444, "name": "Greater Insignia of the Horde",
+        "itemSource": "https://www.wowhead.com/forever/item=274444/greater-insignia-of-the-horde",
+        "vendor": {"id": 12793, "name": "Brave Stonehide", "hall": "Hall of Legends", "map": 1454,
+          "x": 0.366, "y": 0.659, "source": "https://foreverdb.net/npc/12793-brave-stonehide"}
+      }
+    }
+  },
   "pvpJourney": {
     "line": 6293,
     "lineSource": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",
@@ -29,10 +49,10 @@
     "quests": [96912, 96913, 96914, 96915, 96916, 96917, 96918, 96919, 96920, 96921],
     "battlegrounds": [
       {
-        "id": 2, "map": 1460, "quests": [96913, 96914],
+        "id": 2, "map": 1460, "rankPoints": true, "quests": [96913, 96914],
         "source": "https://www.wowhead.com/forever/quests/battlegrounds/warsong-gulch",
         "battlemasters": {
-          "name": "Warsong Gulch", "rankPoints": true,
+          "name": "Warsong Gulch",
           "source": "https://www.wowhead.com/forever/guide/pvp/warsong-gulch-overview-guide",
           "venues": [
             {"id": 14981, "map": 1453, "faction": "Alliance", "name": "Elfarran", "x": 0.806, "y": 0.394},
@@ -45,10 +65,10 @@
         }
       },
       {
-        "id": 3, "map": 1461, "quests": [96915, 96916],
+        "id": 3, "map": 1461, "rankPoints": true, "quests": [96915, 96916],
         "source": "https://legacyofwarcraft.com/db/forever/quests/arathi-basin.html",
         "battlemasters": {
-          "name": "Arathi Basin", "rankPoints": true,
+          "name": "Arathi Basin",
           "source": "https://www.wowhead.com/forever/guide/pvp/arathi-basin-overview-guide",
           "venues": [
             {"id": 15008, "map": 1453, "faction": "Alliance", "name": "Lady Hoteshem", "x": 0.796, "y": 0.376},
@@ -60,12 +80,12 @@
           ]
         }
       },
-      {"id": 1157, "map": 2524, "quests": [96917, 96918], "source": "https://legacyofwarcraft.com/db/forever/quests/darkspear-islands.html"},
+      {"id": 1157, "map": 2524, "rankPoints": true, "quests": [96917, 96918], "source": "https://legacyofwarcraft.com/db/forever/quests/darkspear-islands.html"},
       {
-        "id": 1, "map": 1459, "quests": [96920],
+        "id": 1, "map": 1459, "rankPoints": false, "quests": [96920],
         "source": "https://legacyofwarcraft.com/db/forever/quests/alterac-valley.html",
         "battlemasters": {
-          "name": "Alterac Valley", "rankPoints": false,
+          "name": "Alterac Valley",
           "source": "https://www.wowhead.com/forever/guide/pvp/alterac-valley-overview-guide",
           "venues": [
             {"id": 7410, "map": 1453, "faction": "Alliance", "name": "Thelman Slatefist", "x": 0.814, "y": 0.374},
@@ -769,6 +789,7 @@
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
+    "faction PvP trinket progress, rank and Honor, reviewed capital quartermasters and exact native purchase checks",
     "local bearings to reviewed Battleground NPCs in six faction capitals, and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
     "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
@@ -1905,6 +1926,42 @@
       "reviewed": "2026-12-10",
       "scope": "Account-wide earned Legacy Points, per-character perk spending, and current challenge categories",
       "reuse": "Factual scope and terminology only. Live progress and availability come from the client."
+    },
+    {
+      "url": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Forever build 71346 Honor 1792 and Rank Points' separate faction track 2800",
+      "reuse": "Game identifiers only. Current balances and ranks require native reads."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=274445/greater-insignia-of-the-alliance",
+      "reviewed": "2026-12-10",
+      "scope": "Alliance Greater Insignia identity, use and Rank 2 and 5,250 Honor targets",
+      "reuse": "Factual item identity, effect and target requirements. Use the current merchant for coin and currency costs."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=274444/greater-insignia-of-the-horde",
+      "reviewed": "2026-12-10",
+      "scope": "Horde Greater Insignia identity, use and Rank 2 and 5,250 Honor targets",
+      "reuse": "Factual item identity, effect and target requirements. Use the current merchant for coin and currency costs."
+    },
+    {
+      "url": "https://foreverdb.net/npc/12781-master-sergeant-biggins",
+      "reviewed": "2026-12-10",
+      "scope": "Forever player observations of the Alliance accessories quartermaster location and trinket offer in Stormwind",
+      "reuse": "NPC identity and point. Verify live stock and amount in the game."
+    },
+    {
+      "url": "https://foreverdb.net/npc/12793-brave-stonehide",
+      "reviewed": "2026-12-10",
+      "scope": "Forever player observations of the Horde accessories quartermaster location and trinket offer in Orgrimmar",
+      "reuse": "NPC identity and point. Verify live stock and amount in the game."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 1.60.1 Battleground Honor and Rank Point scope, including Alterac Valley Honor",
+      "reuse": "Reward types only. No reward amount, duration or queue inferred."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/LegacyConstantsDocumentation.lua",

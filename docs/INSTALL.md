@@ -59,6 +59,14 @@ A matching Field of Honor objective can use the corresponding Battlemaster.
 Warsong Gulch and Arathi Basin can advance Honor and Rank Points. Check the
 game's queue and match timing before committing to a new match.
 
+PvP Auto can guide you toward your faction's Greater Insignia. Hover the
+item icon for its tooltip or open Details to see the control-break benefit,
+your PvP rank and your available Honor. At Rank 2 with enough Honor,
+guidance can point to your faction's vendor. At the counter, Details shows
+the current coin and Honor price when it can read the offer. The purchase
+cue uses your equipment cap, protected coin and free bag space. You choose
+whether to buy the item.
+
 Use `/whatnow legacy` or **Goals → Legacy Points** to view current challenges.
 The panel shows account-earned points and the confirmed balance available to
 spend on this character when the game supplies both readings. Choose the

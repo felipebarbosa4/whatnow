@@ -97,6 +97,7 @@ local function mapPoint(map, x, y)
         return point
     end
 end
+Forever.mapPoint = mapPoint
 
 function Forever.instanceEntrance(position, instanceMap)
     local api = C_EncounterJournal
@@ -1374,10 +1375,11 @@ local function battlemasterSnapshot(snapshot, groups)
                 local point = { map = venue.map, x = venue.x, y = venue.y, width = position.width, height = position.height }
                 local distance = app.Routes.distance(position, point)
                 if distance then
-                    local stop = { id = venue.id, name = venue.name, queue = masters.name, rankPoints = masters.rankPoints,
+                    local stop = { id = venue.id, name = venue.name, queue = masters.name, battleground = battleground.id,
+                        rankPoints = battleground.rankPoints,
                         point = point, distance = distance }
                     stops[battleground.id] = stop
-                    if masters.rankPoints and (not nearest or distance < nearest.distance) then nearest = stop end
+                    if stop.rankPoints and (not nearest or distance < nearest.distance) then nearest = stop end
                 end
             end
         end

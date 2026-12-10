@@ -512,6 +512,7 @@ refresh = function()
         local battleground = app.Planner.battleground(snapshot, state.prefs.content)
         if battleground then candidates[#candidates + 1] = battleground end
         app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
+        app.PvPInsignia.candidates(state, snapshot, context, candidates)
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end
@@ -545,6 +546,9 @@ refresh = function()
         end
     end
     local current = plan.current
+    if plan.status and (plan.status.label == "Check PvP options" or plan.status.label == "Check match time") then
+        plan.status.pvpMilestone = snapshot.pvpMilestone
+    end
     if snapshot.farmReview and not (current and current.farmReview) then plan.farmNote = snapshot.farmReview.reason end
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)
@@ -623,7 +627,7 @@ local function startRuntime()
         "ENCOUNTER_START", "ENCOUNTER_END",
         "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
         "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
-        "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
+        "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "CURRENCY_DISPLAY_UPDATE",
         "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
         "TRADE_SHOW", "TRADE_CLOSED",
         "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
@@ -904,7 +908,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "UPDATE_SHAPESHIFT_FORM" then
             local class = snapshot and app.Evidence.value(snapshot, "class")
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.druidTeleport.class then return end
-        elseif event == "CURRENCY_DISPLAY_UPDATE" and id and id ~= app.Pack.tradeCurrency then
+        elseif event == "CURRENCY_DISPLAY_UPDATE" and id and id ~= app.Pack.tradeCurrency
+            and (id ~= app.Pack.pvpInsignia.honorCurrency or state.prefs.goal or state.prefs.content ~= "pvp") then
             return
         elseif event == "TRADE_SKILL_SHOW" then
             context.trade = true

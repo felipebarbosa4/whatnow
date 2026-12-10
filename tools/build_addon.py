@@ -101,6 +101,18 @@ def compile_pack(interface):
     if (set(legacy) != {"currency", "rewardTrack", "professionTree", "skillCriterion", "questCriterion"}
             or not valid_item_ids(list(legacy.values()))):
         raise ValueError("Legacy guidance needs distinct positive currency, tree and criterion identities.")
+    insignia = pack["pvpInsignia"]
+    factions = insignia["factions"]
+    if (set(factions) != {"Alliance", "Horde"} or not valid_item_ids([row["item"] for row in factions.values()])
+            or not valid_item_ids([insignia[key] for key in ("rankTrack", "honorCurrency", "requiredRank", "honorTarget")])):
+        raise ValueError("PvP trinket guidance needs both item identities and its rank and Honor requirements.")
+    for profile in factions.values():
+        vendor = profile["vendor"]
+        if (profile["itemSource"] not in urls or vendor["source"] not in urls
+                or not valid_route_point(vendor, {"id", "name", "hall", "map", "x", "y", "source"})
+                or not valid_item_ids([vendor["id"]])
+                or any(not isinstance(label, str) or not label.strip() for label in (profile["name"], vendor["hall"]))):
+            raise ValueError("A PvP trinket needs a sourced item and a reviewed vendor point.")
     journey = pack["pvpJourney"]
     if (type(journey["line"]) is not int or journey["line"] <= 0 or not valid_item_ids(journey["quests"])
             or any(journey[key] not in urls for key in ("lineSource", "membershipSource", "battlegroundSource", "mapSource"))):
@@ -111,15 +123,14 @@ def compile_pack(interface):
     unmapped = set(journey["quests"])
     master_ids, capital_factions = [], {}
     for entry in battlegrounds:
-        if (entry["source"] not in urls or not valid_item_ids(entry["quests"])
+        if (entry["source"] not in urls or type(entry["rankPoints"]) is not bool or not valid_item_ids(entry["quests"])
                 or not unmapped.issuperset(entry["quests"])):
             raise ValueError("Each matched journey quest needs one sourced battleground.")
         unmapped.difference_update(entry["quests"])
         masters = entry.get("battlemasters")
         if masters is None:
             continue
-        if (not isinstance(masters["name"], str) or not masters["name"].strip()
-                or type(masters["rankPoints"]) is not bool or masters["source"] not in urls
+        if (not isinstance(masters["name"], str) or not masters["name"].strip() or masters["source"] not in urls
                 or not valid_item_ids([stop["map"] for stop in masters["venues"]])):
             raise ValueError("Battlemaster guidance needs a sourced battleground and unique capital maps.")
         for stop in masters["venues"]:
