@@ -108,6 +108,39 @@ def validate_dungeon_wrist(data, classes, urls):
         raise ValueError("Dungeon wrist identities must be distinct within their own domain.")
 
 
+def validate_dungeon_belt(data, classes, urls):
+    factions = ("Alliance", "Horde")
+    if data["source"] not in urls or len(data["shared"]) != 4:
+        raise ValueError("The Dungeon Set 2 belt route needs the four sourced Mux quests.")
+    point = {"name", "map", "x", "y", "source"}
+    for place in (data["mux"], data["vendor"]):
+        if (not valid_route_point(place, point | {"npcs"}) or not valid_item_ids(place["npcs"])
+                or place["source"] not in urls):
+            raise ValueError("A belt route NPC needs a verified scoped point.")
+    if not valid_quest_items([data["reveal"], {**data["fuel"], "quantity": 1}]):
+        raise ValueError("A belt route needs the exact fuel and revealer.")
+    identities = []
+    for entry in data["shared"]:
+        identities.append(entry["id"])
+        items = entry["items"]
+        if (not entry["name"].strip() or type(entry["cost"]) is not int or entry["cost"] < 0
+                or not valid_quest_items([{key: item[key] for key in ("id", "name", "quantity")} for item in items])
+                or ("device" in entry and entry["device"] not in {item["id"] for item in items})
+                or any("point" in item and (not valid_route_point(item["point"], point)
+                           or item["point"]["source"] not in urls or not 0 < len(item["label"].split()) <= 3) for item in items)):
+            raise ValueError("Each Mux quest needs distinct verified items, terms and scoped collection points.")
+    for faction in factions:
+        branch = data[faction]
+        aliases = branch["quests"]
+        if (set(aliases) != set(classes) or any(not valid_item_ids(ids) for ids in aliases.values())
+                or not valid_quest_items([branch["container"]])):
+            raise ValueError(f"{faction} belt hand-ins need every class variant and a scoped delivery.")
+        identities.extend([branch["delivery"], branch["returnQuest"]])
+        identities.extend(quest_id for ids in aliases.values() for quest_id in ids)
+    if not valid_item_ids(identities):
+        raise ValueError("Belt route quest identities must be distinct.")
+
+
 def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
     slots = {"HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot"}
     sources, locations, profiles = data["sources"], data["locations"], data["classes"]
@@ -415,6 +448,7 @@ def compile_pack(interface):
         set_ids.add(profile["id"])
     validate_dungeon_set_acquisition(dungeon_sets["acquisition"], pack["classes"], set_ids, pack["weeklyDungeons"], urls)
     validate_dungeon_wrist(dungeon_sets["wristUpgrade"], pack["classes"], urls)
+    validate_dungeon_belt(dungeon_sets["beltChain"], pack["classes"], urls)
     validate_dungeon_timing(pack["dungeonTiming"], dungeon_sets["acquisition"], pack["weeklyDungeons"], urls)
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]

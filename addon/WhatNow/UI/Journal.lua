@@ -147,7 +147,15 @@ function JournalView.create(openDetails, openSets, followSet)
                 title = "Set information is unavailable. Check again when your character is ready."
             end
             if not selectionAvailable then selected = nil end
-            if set and canFollow and set.wrist and not set.wrist.complete then upgrade:Show() end
+            if set and canFollow then
+                if set.belt and not set.belt.complete then
+                    upgrade:SetText("Follow belt & gloves")
+                    upgrade:Show()
+                elseif not set.belt and set.wrist and not set.wrist.complete then
+                    upgrade:SetText("Follow wrist upgrade")
+                    upgrade:Show()
+                end
+            end
             if set and canFollow and hasTarget then
                 follow:SetText(selected and "Follow piece" or "Follow set")
                 follow:Show()

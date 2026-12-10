@@ -1841,13 +1841,15 @@ do
         "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_QuestLog", "Constants", "GetServerTime", "GossipFrame",
         "C_GossipInfo", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestGetAutoAccept", "GetQuestID", "GetTitleText",
         "QuestFrameProgressPanel", "QuestFrameCompleteButton", "C_QuestOffer", "GetNumQuestItems", "GetNumQuestCurrencies",
-        "GetQuestItemInfo", "GetQuestItemLink", "IsQuestItemHidden", "IsQuestCompletable" }
+        "GetQuestItemInfo", "GetQuestItemLink", "IsQuestItemHidden", "IsQuestCompletable", "MerchantFrame", "C_MerchantFrame",
+        "GetMerchantNumItems", "GetMerchantItemLink", "CanAffordMerchantItem" }
     local old = {}
     for _, name in ipairs(names) do old[name] = _G[name] end
     local faction, npc, map, x, y = "Alliance", 230319, 1455, 0.36, 0.526
     local wrist, sample, id, samples, carried = 16681, 21928, 84148, 0, 1
     local worn, banked, protected, unreadable, complete, disputed, ready, open = nil, 0, false, false, {}, false, false, "none"
     local fee, requirement, writes, paneReady = 200000, 15, 0, true
+    local stock, bags, savedItem, nativeItems = {}, nil, nil, nil
     local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7, FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
     local title = "An Earnest Proposition"
     UnitFactionGroup = function() return faction end
@@ -1862,15 +1864,16 @@ do
         GetItemCount = function(item, includeBank)
             if item == wrist then return carried + (includeBank and banked or 0) end
             if item == sample then return unreadable and secret or samples end
-            return 0
+            return stock[item] or 0
         end }, { __index = old.C_Item or {} })
     Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
         QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = old.Enum })
-    C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and carried or 0 end,
-        GetContainerItemID = function() return wrist end,
-        GetContainerItemLink = function() return disputed and "item:99035" or "item:" .. wrist end }
+    C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and (bags and #bags or carried) or 0 end,
+        GetContainerItemID = function(_, slot) return bags and bags[slot] or wrist end,
+        GetContainerItemLink = function(_, slot) return disputed and "item:99035" or "item:" .. (bags and bags[slot] or wrist) end,
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and 1 or 0, 0 end }
     C_EquipmentSet = { CanUseEquipmentSets = function() return true end, GetEquipmentSetIDs = function() return {1} end,
-        GetItemIDs = function() return protected and {[9] = wrist} or {} end }
+        GetItemIDs = function() return protected and {[9] = savedItem or wrist} or {} end }
     Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
     GetServerTime = function() return 1800000000 end
     C_QuestLog = setmetatable({ GetInfo = function(index)
@@ -1894,13 +1897,14 @@ do
         Click = function() writes = writes + 1 end }
     GetQuestID, GetTitleText = function() return id end, function() return title end
     C_QuestOffer = { GetHideRequiredItems = function() return false end }
-    GetNumQuestItems, GetNumQuestCurrencies = function() return 2 end, function() return 0 end
+    GetNumQuestItems, GetNumQuestCurrencies = function() return nativeItems and #nativeItems or 2 end, function() return 0 end
     IsQuestItemHidden, IsQuestCompletable = function() return 0 end, function() return true end
     GetQuestItemInfo = function(_, index)
+        if nativeItems then return "Synthetic requirement", 132001, nativeItems[index][2], nil, nil, nativeItems[index][1] end
         if index == 1 then return "Synthetic wrist piece", 132001, 1, nil, nil, wrist end
         return "Synthetic samples", 132002, requirement, nil, nil, sample
     end
-    GetQuestItemLink = function(_, index) return "item:" .. (index == 1 and wrist or sample) end
+    GetQuestItemLink = function(_, index) return "item:" .. (nativeItems and nativeItems[index][1] or (index == 1 and wrist or sample)) end
 
     local function start()
         SlashCmdList.WHATNOW("sets")
@@ -2054,17 +2058,186 @@ do
 
     open, quests, carried, samples = "none", {}, 0, 0
     event("QUEST_TURNED_IN", id)
-    assert(hud() == "Wrist upgrade complete" and WhatNowCharacter.progress[receipt].client)
+    assert(hud() == "Check quest offer" and WhatNowCharacter.progress[receipt].client,
+        "A confirmed wrist receipt should advance the focused upgrade chain")
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.prefs.setUpgrade and WhatNowCharacter.progress[receipt].client)
     end
-    boot()
-    assert(hud() == "Wrist upgrade complete" and WhatNowCharacter.progress[receipt].client)
+    event = boot()
+    assert(hud() == "Check quest offer" and WhatNowCharacter.progress[receipt].client)
+    print("PASS wrist acquisition, current conditions, protected exchange, exact native receipt and predecessor rollback")
+
+    do
+        local function accept(quest, label, items, charge)
+            id, title, nativeItems, fee, open = quest, label, items, charge, "detail"
+            event("QUEST_DETAIL")
+            assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[id], "Expected the exact offer for " .. title)
+            open, quests = "none", {{ id = id, title = title, ready = false }}
+            event("QUEST_ACCEPTED", id)
+            assert(WhatNowCharacter.accepted[id])
+        end
+        local function at(where, creature, px, py)
+            map, npc, x, y = where, creature, px, py
+            event("ZONE_CHANGED_NEW_AREA")
+        end
+        local function progress()
+            quests[1].ready = true
+            open = "progress"
+            event("QUEST_PROGRESS")
+        end
+        local function turnIn()
+            local key = WhatNowCharacter.accepted[id].key
+            assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key], "Ready terms still need a quest receipt")
+            open, quests = "none", {}
+            event("QUEST_TURNED_IN", id)
+            assert(WhatNowCharacter.progress[key].client and writes == 0)
+        end
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary").text:find("The Ectoplasmic Distiller", 1, true))
+        SlashCmdList.WHATNOW("details")
+        cash = 1000000
+        WhatNowCharacter.prefs.cashReserve = 10000
+        accept(8922, "A Supernatural Device", {{21985, 1}}, 0)
+        stock[21985] = 1
+        at(1446, 16014, 0.45, 0.272)
+        assert(hud() == "Find quest giver" and select(2, hud()) == "Mux Manascrambler" and icon() == 21985,
+            "Follow the verified container hand-in at Mux")
+        at(1446, 16014, 0.525, 0.272)
+        progress()
+        turnIn()
+        stock[21985] = 0
+
+        accept(8921, "The Ectoplasmic Distiller", {{16006, 1}, {16203, 4}, {13423, 10}, {22338, 25}}, 400000)
+        assert(hud() == "Find quest materials" and icon() == 16006)
+        stock[16006], stock[16203], stock[13423], stock[22338] = 1, 4, 10, 0
+        at(1428, nil, 0.52, 0.404)
+        assert(hud() == "Collect volcanic ash" and icon() == 22338 and namedFrame("WhatNowDirectionArrow"):IsShown())
+        stock[22338] = 25
+        at(1446, 16014, 0.525, 0.272)
+        WhatNowCharacter.prefs.cashReserve = cash - 399999
+        progress()
+        assert(hud() == "Check coin reserve")
+        WhatNowCharacter.prefs.cashReserve = 0
+        nativeItems[4][2] = 24
+        progress()
+        assert(hud() == "Review quest hand-in")
+        nativeItems[4][2] = 25
+        progress()
+        turnIn()
+
+        accept(8924, "Hunting for Ectoplasm", {{21946, 1}, {21937, 12}, {21936, 12}, {21935, 12}}, 0)
+        stock[21946] = 1
+        at(1452, nil, 0.45, 0.447)
+        assert(hud() == "Check rocket fuel" and icon() == 9061)
+        stock[9061] = 1
+        for _, site in ipairs({{1452, 0.45, 0.447, 21936}, {1451, 0.54, 0.512, 21937}, {1423, 0.44, 0.548, 21935}}) do
+            at(site[1], nil, site[2], site[3])
+            assert(hud() == "Gather ectoplasm" and icon() == site[4] and namedFrame("WhatNowDirectionArrow"):IsShown(),
+                "Use the current incomplete ectoplasm site and its exact item")
+            stock[site[4]] = 12
+        end
+        at(1446, 16014, 0.525, 0.272)
+        progress()
+        turnIn()
+
+        accept(8925, "A Portable Power Source", {{21938, 1}}, 0)
+        at(1428, nil, 0.40, 0.578)
+        assert(hud() == "Recover Magma Core" and icon() == 21938 and select(2, hud()) == "Magma Lord Bokk")
+        stock[21938] = 1
+        at(1446, 16014, 0.525, 0.272)
+        progress()
+        turnIn()
+
+        accept(8928, "A Shifty Merchant", {{21939, 1}}, 0)
+        local price, listings = 450000, 1
+        MerchantFrame = { IsVisible = function() return true end }
+        GetMerchantNumItems = function() return listings end
+        GetMerchantItemLink = function() return "item:21939" end
+        C_MerchantFrame = { GetItemInfo = function() return { price = price, stackCount = 1, numAvailable = -1,
+            isPurchasable = true, isUsable = true, hasExtendedCost = false } end }
+        CanAffordMerchantItem = function() return true end
+        at(1452, 16015, 0.589, 0.784)
+        event("MERCHANT_SHOW")
+        assert(hud() == "Inspect elemental rod", "A current quote needs an explicit equipment spending limit")
+        WhatNowCharacter.prefs.gearBudget = 500000
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Buy elemental rod")
+        listings = 2
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Inspect elemental rod", "Duplicate merchant rows withhold the purchase cue")
+        listings, price = 1, 500001
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Inspect elemental rod")
+        stock[21939] = 1
+        event("MERCHANT_CLOSED")
+        at(1446, 16014, 0.525, 0.272)
+        progress()
+        turnIn()
+
+        accept(8977, "Return to Deliana", {{22115, 1}}, 0)
+        stock[22115] = 1
+        at(1455, 230319, 0.435, 0.526)
+        progress()
+        turnIn()
+
+        accept(84164, "Just Compensation", {{16680, 1}, {16676, 1}}, 0)
+        assert(hud() == "Prepare dungeon group", "Reuse the original belt acquisition path")
+        stock[16680], stock[16676], bags, savedItem, protected = 1, 1, {16680, 16676}, 16676, true
+        progress()
+        assert(hud() == "Review saved gear" and icon() == 16676)
+        protected = false
+        progress()
+        local clothReceipt = WhatNowCharacter.accepted[id].key
+        turnIn()
+        assert(hud() == "Set exchange complete")
+        if arg[2] then boot(arg[2]) assert(WhatNowCharacter.progress[clothReceipt].client) end
+        boot()
+        assert(hud() == "Set exchange complete" and WhatNowCharacter.progress[clothReceipt].client)
+
+        id, title, nativeItems = 8925, "A Portable Power Source", nil
+        class, faction, map, x, y = "PALADIN", "Horde", 1428, 0.40, 0.578
+        stock, bags, complete, quests, WhatNowCharacter = {}, nil, {}, {{ id = id, title = title, ready = false }}, nil
+        boot()
+        start()
+        assert(hud() == "Recover Magma Core", "A live later quest resumes even if the earlier history is unavailable")
+        print("PASS Dungeon Set 2 belt and glove chain, phase recovery, merchant quote, protected equipment, receipts and rollback")
+    end
+
+    do
+        local exchanges = {
+            DRUID = {84163, 84171, 16716, 16717}, HUNTER = {84164, 84172, 16680, 16676},
+            MAGE = {84165, 84173, 16685, 16684}, PALADIN = {84166, 97412, 16723, 16724},
+            PRIEST = {84167, 84174, 16696, 16692}, ROGUE = {84168, 84175, 16713, 16712},
+            SHAMAN = {97448, 84176, 16673, 16672}, WARLOCK = {84169, 84177, 16702, 16705},
+            WARRIOR = {84170, 84178, 16736, 16737},
+        }
+        for index, side in ipairs({ "Alliance", "Horde" }) do
+            local returned = index == 1 and 8977 or 8978
+            faction, npc, map = side, index == 1 and 230319 or 230317, index == 1 and 1455 or 1454
+            x, y = index == 1 and 0.435 or 0.350, index == 1 and 0.526 or 0.383
+            for token, expected in pairs(exchanges) do
+                class, id, title, WhatNowCharacter, quests, open = token, expected[index], "Just Compensation", nil, {}, "none"
+                complete = { [returned] = true }
+                event = boot()
+                start()
+                local plan = app.DungeonBelt.path(app.Forever.capture(1, WhatNowCharacter.prefs))
+                local exchange = assert(plan[#plan])
+                assert(exchange.items[1].id == expected[3] and exchange.items[2].id == expected[4])
+                open = "detail"
+                event("QUEST_DETAIL")
+                assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[id],
+                    "The scoped exchange offer belongs to " .. side .. " " .. token)
+            end
+        end
+        complete = {}
+        print("PASS Just Compensation identities and original gear for all 18 class and faction profiles")
+    end
 
     class, faction, map, x, y = "PALADIN", "Horde", 1454, 0.40, 0.6375
     id, wrist, sample, carried, samples = 97411, 16722, 22381, 1, 3
-    WhatNowCharacter, quests = nil, {{ id = id, title = title, ready = false }}
+    title = "An Earnest Proposition"
+    WhatNowCharacter, quests, open = nil, {{ id = id, title = title, ready = false }}, "none"
     event = boot()
     start()
     assert(hud() == "Check flight" and select(2, hud()) == "Orgrimmar, Durotar",
@@ -2077,7 +2250,6 @@ do
     for _, name in ipairs(names) do _G[name] = old[name] end
     WhatNowCharacter, quests, class, cash = oldState, oldQuests, oldClass, oldCash
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
-    print("PASS wrist acquisition, current conditions, protected exchange, exact native receipt and predecessor rollback")
 end
 
 do

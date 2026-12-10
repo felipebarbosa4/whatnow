@@ -64,6 +64,8 @@ local function detailText(step, plan)
     if nextStage then
         text = text .. "\n\n|cfff2b85eNext in Field of Honor|r\n" .. nextStage.title .. "\n"
             .. journeyStageDetails(nextStage) .. "\nCheck the offer with Wizzik."
+    elseif step.chainNext then
+        text = text .. "\n\n|cfff2b85eNext in the chain|r\n" .. step.chainNext
     elseif plan.next then
         text = text .. "\n\n|cfff2b85eNext|r\n" .. (plan.next.title or plan.next.label)
         if plan.sharedQuestStop then text = text .. "\nSame quest destination." end

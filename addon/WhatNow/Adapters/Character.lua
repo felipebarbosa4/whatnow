@@ -933,6 +933,30 @@ function Character.hasGeneralBagSpace()
     return free and free > 0 or nil
 end
 
+function Character.questMerchantQuote(snapshot, vendor, item)
+    if snapshot.playerMap ~= vendor.map then return end
+    local npc, matches = F.creatureID("npc"), false
+    for _, id in ipairs(vendor.npcs) do if id == npc then matches = true break end end
+    local frame, api = F.plain(MerchantFrame), C_MerchantFrame
+    local count = matches and read(field(frame, "IsVisible", "function"), frame) == true and read(GetMerchantNumItems)
+    if not (api and E.integer(count) and count <= 80) then return end
+    local quote, seen
+    for index = 1, count do
+        local link = read(GetMerchantItemLink, index)
+        local _, id = app.Gear.itemReference(link)
+        if id == item then
+            if seen then return end
+            seen = true
+            local price, bundle = coinOffer(read(api.GetItemInfo, index))
+            if price and price > 0 and bundle == 1 then
+                quote = { price = price, link = link, affordable = read(CanAffordMerchantItem, index) == true,
+                    room = Character.hasGeneralBagSpace() }
+            end
+        end
+    end
+    if F.creatureID("npc") == npc and read(field(frame, "IsVisible", "function"), frame) == true then return quote end
+end
+
 local function farmBagsFull(item, stock)
     local api, indexes = C_Container, Enum and Enum.BagIndex
     if not api or not indexes or not E.integer(stock) then return end
@@ -1567,6 +1591,8 @@ function Character.capture(snapshot, state, context)
         if not app.State.isPaused(state) then captureCarriedEquipment(snapshot, context) end
     elseif snapshot.wristDialogue and snapshot.wristDialogue.progress then
         captureQuestEquipment(snapshot, snapshot.wristDialogue.progress)
+    elseif snapshot.beltDialogue and snapshot.beltDialogue.progress then
+        captureQuestEquipment(snapshot, snapshot.beltDialogue.progress)
     end
     captureUndermineGear(snapshot, state, context, loot)
     if craft or prefs.goal == "professions" or context.craftRequest

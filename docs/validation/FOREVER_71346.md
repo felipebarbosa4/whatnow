@@ -1695,6 +1695,25 @@ specific reward. Signed-in offerings, map cues, counts and exchange choices
 are tracked in the QA Issue.
 [Issue #298](https://github.com/felipebarbosa4/whatnow/issues/298) · [Forever wrist quest terms](https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards) · [Alliance quest variants](https://www.foreverwiki.net/w/Deliana/) · [Horde quest variants](https://www.foreverwiki.net/w/Mokvar/) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+## Dungeon Set 2 belt and glove exchange
+
+Pack `forever-71346.86` follows A Supernatural Device, The Ectoplasmic
+Distiller, Hunting for Ectoplasm, A Portable Power Source, A Shifty
+Merchant, the faction return, and Just Compensation. Both factions share
+the Mux steps. The last exchange uses the character's exact belt and
+gloves and the reviewed faction and class quest aliases.
+
+A native receipt or scoped character history opens the next check. An
+accepted later step can resume the route after reload. Current carried
+counts and material reserves guide shortages. Reviewed areas cover Volcanic
+Ash, three ectoplasm types and Magma Lord Bokk. The ectoplasm cue needs
+the distiller and carried unreserved fuel, with placement and kills controlled
+by the player. The rod purchase cue depends on Vi'el's current quote,
+available bag space, cash and the player's explicit equipment budget.
+Native acceptance and hand-in controls govern quest transitions, and
+the final gear exchange protects both equipped and saved set items.
+[Issue #300](https://github.com/felipebarbosa4/whatnow/issues/300) · [Mux quest data](https://azeroth.wiki/forever/quests/givers/mux-manascrambler) · [Tier 0.5 chain](https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 ## Timed PvE dungeon visits
 
 Pack `forever-71346.80` binds 36 named Dungeon Set 1 and In Demand objectives
@@ -1720,7 +1739,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.149`, game interface 16001, data pack `forever-71346.85`.
+Package `0.1.0-alpha.150`, game interface 16001, data pack `forever-71346.86`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
