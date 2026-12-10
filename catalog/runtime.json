@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.68",
-  "predecessor": "forever-71346.67",
+  "revision": "forever-71346.69",
+  "predecessor": "forever-71346.68",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -857,14 +857,35 @@
       "focusSource": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346"}
   ],
   "professionChoices": {
-    "tailoring": {"name": "Tailoring", "primary": true, "recipe": 3755,
+    "tailoring": {"name": "Tailoring", "primary": true, "skill": 197, "recipe": 3755,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
     "firstaid": {"name": "First Aid", "primary": false, "rosterSlot": 3, "recipe": 3275,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
-    "alchemy": {"name": "Alchemy", "primary": true, "recipe": 17574,
+    "alchemy": {"name": "Alchemy", "primary": true, "skill": 171, "recipe": 17574, "pattern": 13494, "patternSkill": 290,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
     "cooking": {"name": "Cooking", "primary": false, "rosterSlot": 5, "recipe": 24801,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"}
+  },
+  "professionReview": {
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "skillSource": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346",
+    "primarySkills": [164, 165, 171, 182, 186, 197, 202, 333, 393],
+    "equippedRequirements": [
+      {"skill": 164, "ranks": {"8663": 210, "8703": 185, "10418": 225}},
+      {"skill": 171, "ranks": {"13503": 275}},
+      {"skill": 202, "ranks": {
+        "4368": 100, "4373": 120, "4381": 140, "4385": 150, "4393": 185,
+        "4396": 200, "4397": 200, "4548": 100, "6219": 50, "7148": 165, "7506": 125,
+        "10499": 175, "10500": 205, "10501": 220, "10502": 215, "10503": 230,
+        "10504": 245, "10506": 230, "10518": 225, "10542": 205, "10543": 205,
+        "10545": 210, "10576": 250, "10577": 205, "10587": 230, "10588": 235,
+        "10716": 205, "10720": 210, "10721": 215, "10724": 225, "10725": 230,
+        "10726": 215, "15999": 270, "16008": 280, "16022": 300, "18168": 300,
+        "18587": 265, "18634": 260, "18637": 275, "18638": 290, "18639": 300,
+        "19998": 300, "19999": 300, "280306": 175, "280307": 175, "280308": 175,
+        "280310": 200, "280311": 200, "280312": 200, "280313": 200
+      }}
+    ]
   },
   "weaponProficiencies": {
     "skills": {"Sword1H": 43, "Axe1H": 44, "Bows": 45, "Guns": 46, "Mace1H": 54, "Sword2H": 55,
@@ -934,6 +955,7 @@
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
+    "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
@@ -2248,8 +2270,20 @@
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 accessory identities and the level, quality, gear slots and class masks of rare Premier armor",
-      "reuse": "Individual identities and equipment facts. Actual stat amounts cross-checked with the item records."
+      "scope": "Build 71346 accessory identities, rare Premier armor restrictions, reviewed equipped profession requirements and the Greater Fire Protection Potion pattern's Alchemy rank",
+      "reuse": "Numeric item identities and equipment facts. Actual stat amounts cross-checked with the item records."
+    },
+    {
+      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 primary profession identities used to bind retained skills, recipe examples and worn equipment",
+      "reuse": "Individual skill identifiers only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseItemBuyFrame.lua#L83",
+      "reviewed": "2026-12-10",
+      "scope": "The native open single-item search pane stores the selected item key and reads its current results",
+      "reuse": "Public read semantics only. The player owns all search and purchase controls."
     },
     {
       "url": "https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346",

@@ -631,11 +631,27 @@ def compile_pack(interface):
     for key, choice in pack["professionChoices"].items():
         if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls
                 or type(choice["primary"]) is not bool or choice["recipe"] not in recipe_ids
-                or (choice["primary"] and "rosterSlot" in choice)
+                or (choice["primary"] and ("rosterSlot" in choice or not valid_item_ids([choice.get("skill")])))
                 or (not choice["primary"] and choice.get("rosterSlot") not in (3, 4, 5))
+                or (("pattern" in choice or "patternSkill" in choice)
+                    and (not choice["primary"] or not valid_item_ids([choice.get("pattern"), choice.get("patternSkill")])))
                 or not 1 <= len(choice["name"].split()) <= 2
                 or not re.fullmatch(r"[A-Za-z ]+", choice["name"])):
             raise ValueError(f"Invalid profession choice {key}.")
+    review = pack["professionReview"]
+    equipped = review["equippedRequirements"]
+    if (set(review) != {"itemSource", "skillSource", "primarySkills", "equippedRequirements"}
+            or review["itemSource"] not in urls or review["skillSource"] not in urls
+            or not valid_item_ids(review["primarySkills"])
+            or any(choice["skill"] not in review["primarySkills"]
+                   for choice in pack["professionChoices"].values() if choice["primary"])
+            or not valid_item_ids([group["skill"] for group in equipped])
+            or any(set(group) != {"skill", "ranks"} or not group["ranks"]
+                   or group["skill"] not in review["primarySkills"]
+                   or any(not item.isdecimal() or str(int(item)) != item or type(rank) is not int or rank < 1
+                          for item, rank in group["ranks"].items()) for group in equipped)
+            or not valid_item_ids([int(item) for group in equipped for item in group["ranks"]])):
+        raise ValueError("Profession comparisons need sourced distinct equipped item and skill requirements.")
     dungeon_gear = pack["dungeonGear"]
     loot_items = set()
     for gear in (dungeon_gear, *dungeon_gear.get("accessTargets", [])):

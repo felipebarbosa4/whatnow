@@ -1158,6 +1158,28 @@ window must exceed the longest sample plus two minutes. Current invites,
 nearby ready work and chosen finishes retain priority. The player controls
 joining. The next wait and match length can vary. [Issue #233](https://github.com/felipebarbosa4/whatnow/issues/233)
 
+## Primary profession comparisons
+
+Pack `forever-71346.69` reviews both occupied primary slots when the player
+requests Tailoring or Alchemy. Details shows the current ranks, examples
+verified in the player's own recipe window during this session, a matching
+saved craft, and reviewed equipment worn at its required profession rank.
+Skill changes or a new world session refresh the recipe observations.
+[Blizzard's primary profession limit](https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever) ·
+[Build-pinned recipe reads](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua) ·
+[Build-pinned equipment requirements](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346)
+
+An exact open trainer may supply the first rank price. The Greater Fire
+Protection Potion recipe item supplies its Alchemy rank requirement. Later
+training, recipe acquisition and prices require their own evidence. Carried
+materials and available finished output account for material reserves. A
+matching fresh native single-item or commodity listing can show the price
+of one finished item as a way to keep both professions. Coin stays
+available for the active plan during this review. Signed-in observations remain in
+[#259](https://github.com/felipebarbosa4/whatnow/issues/259).
+[Native single-item listing](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseItemBuyFrame.lua#L83) ·
+[Greater Fire Protection Potion recipe](https://www.wowhead.com/forever/item=13494/recipe-greater-fire-protection-potion)
+
 ## Local Herbalism for stock goals
 
 In PvE or Both, a learned stock recipe that needs Dreamfoil or Icecap can
@@ -1473,6 +1495,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A01–A05, WN-G05, WN-S01 | The three consumable goals use exact learned profession and material checks. An unavailable station, wrong profession window and unaffordable training remain separate. Confirmed output changes advance the requested target. An unrelated craft leaves the measured Linen Cloth vendor estimate available. |
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-P09, WN-S03 | Stock settings lists both verified Runecloth bandage recipes in a current own First Aid window and rechecks the selection before saving. A partial batch keeps the Runecloth reserve. The exact output target and fare history survive compatible rollback. |
 | Packaged Lua 5.1 replay | WN-A01–A04, WN-G05, WN-S01–S03 | An ordinary learned recipe outside the catalog supports a fixed multi-item yield. Current selection, input slots, available charges, requirements, room for whole batches, source and purchase eligibility, and saved material protection are checked. The carried output target survives rollback and governs completion. |
+| Packaged Lua 5.1 replay | WN-A01–A04, WN-G01–G05, WN-S01–S03 | The primary profession comparison checks both ranks, owned recipe examples, a retained craft and worn item requirements. It exercises matching trainer quotes, a ready commodity or single-item alternative, owned rows, price expiry, protected funds, current carried output and rollback. |
 | Packaged Lua 5.1 replay | WN-S03, WN-S05, WN-T06 | A saved stock goal retains recipe and output identity, history and travel spending across withdrawal, renamed data, changed requirements, rollback and re-upgrade. A valid current schematic gates reservations and the matched output gates completion. |
 | Packaged Lua 5.1 replay | WN-G05, WN-T06 | Two individually eligible purchases use one reservation ledger. The combined amount protects the cash floor and unpaid fare. Confirmed payments keep their expense history, and current affordability uses the observed purse. |
 | Packaged Lua 5.1 replay | WN-A04, WN-A07 and world-drop behavior related to WN-A11 | Current Westfall target, level and loot restrictions, quest/craft/vendor priority, absent reward and observed carried upgrade and bag space |

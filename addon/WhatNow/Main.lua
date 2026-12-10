@@ -704,7 +704,7 @@ local function startRuntime()
     local registry = EventRegistry
     if registry and type(registry.RegisterCallback) == "function" then
         pcall(registry.RegisterCallback, registry, "Professions.RecipeSelected", function()
-            if context.trade and state and (state.craft or view.settingsVisible()) then schedule() end
+            if context.trade and state and (state.craft or state.prefs.professionFocus or view.settingsVisible()) then schedule() end
         end, events)
     end
     if state then
@@ -1010,7 +1010,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then
             if event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then context.nativeRecipe = nil end
             local goal = state.prefs.goal
-            if not context.trade or (not state.craft and goal and goal ~= "gear" and not view.settingsVisible()) then return end
+            if not context.trade or (not state.craft and goal and goal ~= "gear"
+                and not state.prefs.professionFocus and not view.settingsVisible()) then return end
         elseif event == "TRAINER_SHOW" then
             context.trainer = true
         elseif event == "TRAINER_CLOSED" then
@@ -1022,7 +1023,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" or event == "TRAIT_NODE_CHANGED" or event == "TRAIT_NODE_CHANGED_PARTIAL" then
             if not view.legacyVisible() then return end
         elseif event == "SKILL_LINES_CHANGED" then
-            context.materialRecipes, context.nativeRecipe = nil, nil
+            context.materialRecipes, context.nativeRecipe, context.retainedProfessionRecipes = nil, nil, nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
                 and state.prefs.goal ~= "legacy" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then
@@ -1037,7 +1038,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event ~= "PLAYER_TARGET_CHANGED" and app.Forever.plain(value) ~= "target" then return end
             if event == "UNIT_HEALTH" and app.Forever.read(UnitIsDeadOrGhost, "target") == false then return end
         elseif app.Auction.events[event] then
-            app.Auction.observe(context, event, value, ...)
+            if app.Auction.observe(context, event, value, ...) == false then return end
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)
