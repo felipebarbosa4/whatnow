@@ -11933,6 +11933,218 @@ do
 end
 
 do
+    local saved, oldQuests = WhatNowCharacter, quests
+    local globals = {
+        "C_Map", "C_GameRules", "C_PvP", "C_Timer", "Enum", "UnitFactionGroup", "GetNumGroupMembers",
+        "IsInInstance", "GetRealZoneText", "GetTime", "GetServerTime", "GetBattlefieldStatus", "GetMaxBattlefieldID",
+        "GetNumBattlegroundTypes", "GetBattlefieldTimeWaited",
+    }
+    local old = {}
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local city, gulch, basin = 1457, 1460, 1461
+    local now, server, mode, faction = 500, 1800020000, 123, "Alliance"
+    local x, group, queueSlot, durationInQueue = 0.588, 0, 1, 1000
+    local inside, matchMap, phase, grouped, otherQueue = false, gulch, 0, false, false
+    local queued, ready, writes, basinFirst = "none", true, 0, false
+    local rows = {
+        { battlegroundID = 2, name = "Warsong Gulch", isRandom = false, isTrainingGround = false },
+        { battlegroundID = 3, name = "Arathi Basin", isRandom = false, isTrainingGround = false, canEnter = false },
+    }
+    local worldMap = old.C_Map
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return inside and matchMap or city end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.368 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = worldMap })
+    C_GameRules = { GetActiveGameMode = function() return mode end, IsHardcoreActive = function() return false end }
+    Enum = setmetatable({ PvPMatchState = { Inactive = 0, Waiting = 1, StartUp = 2, Engaged = 3, Complete = 5 } },
+        { __index = old.Enum })
+    C_PvP = {
+        IsBattleground = function() return inside end,
+        IsMatchActive = function() return phase == 3 end,
+        GetActiveMatchState = function() return phase end,
+        GetBattlegroundInfo = function(index)
+            rows[1].canEnter, rows[2].canEnter = ready, basinFirst
+            return rows[basinFirst and (#rows + 1 - index) or index]
+        end,
+        JoinBattlefield = function() writes = writes + 1 end,
+    }
+    UnitFactionGroup = function() return faction end
+    GetNumGroupMembers = function() return group end
+    IsInInstance = function() return inside, inside and "pvp" or "none" end
+    GetRealZoneText = function() return rows[1].name end
+    GetTime = function() return now end
+    GetServerTime = function() return server + math.floor(now) end
+    GetMaxBattlefieldID = function() return 2 end
+    GetNumBattlegroundTypes = function() return #rows end
+    GetBattlefieldStatus = function(slot)
+        if slot == queueSlot then return queued, rows[1].name, nil, nil, false, nil, nil, nil, grouped end
+        if otherQueue then return "queued", rows[2].name end
+        return "none"
+    end
+    GetBattlefieldTimeWaited = function(slot) assert(slot == queueSlot) return durationInQueue end
+    local wake, queueRetry
+    C_Timer = {
+        After = function(delay, callback)
+            if delay == 0 then callback() else assert(delay == 1) queueRetry = callback end
+        end,
+        NewTimer = function(delay, callback)
+            local timer = { delay = delay, callback = callback }
+            function timer:Cancel() if wake == self then wake = nil end end
+            wake = timer
+            return timer
+        end,
+    }
+
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    SlashCmdList.WHATNOW("content pvp")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check match time")
+    local function history(seconds, age, map, sampleFaction, sampleMode, sampleBuild)
+        return { map = map or gulch, mode = sampleMode or mode, faction = sampleFaction or faction,
+            build = sampleBuild or 71346, seconds = seconds, observedAt = GetServerTime() - (age or 5) }
+    end
+    local week = 7 * 86400
+    local samples = {
+        history(980), history(1120), history(1440),
+        history(7200, week), history(7200, 5, basin), history(7200, 5, gulch, "Horde"),
+        history(7200, 5, gulch, faction, 124), history(7200, 5, gulch, faction, mode, 70000),
+        history(7200, -5),
+    }
+    WhatNowCharacter.battlegroundSamples = samples
+    event("BATTLEFIELDS_SHOW", true, 2)
+    assert(hud() == "Check match time")
+    event("BATTLEFIELDS_SHOW", false, 3)
+    assert(hud() == "Check match time")
+    basinFirst = true
+    event("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Review battleground" and not detailsShown() and wake.delay == 240,
+        "A local native queue with three recent matching samples must qualify for a 30-minute window")
+    assert(select(2, hud()) == "Warsong Gulch", "The matching open queue can qualify behind another listed offer")
+    basinFirst = false
+    local function detailContains(fragment)
+        for _, widget in ipairs(frames) do
+            if type(widget.text) == "string" and widget.text:find(fragment, 1, true) then return true end
+        end
+    end
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("16 min 20 sec to 24 min") and detailContains("plus two minutes fits"))
+    SlashCmdList.WHATNOW("details")
+    event("BATTLEFIELDS_CLOSED")
+    assert(hud() == "Check match time")
+    event("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Review battleground")
+    local scopedSnapshot = app.Forever.capture(5, WhatNowCharacter.prefs, {})
+    local review = app.Planner.battleground(scopedSnapshot, "pvp")
+    app.Timing.describeBattleground(WhatNowCharacter, scopedSnapshot, { battlegroundPanel = 2 }, review)
+    local nearby = { key = "synthetic-ready-pvp", goal = "quests", content = "pvp", phase = "turnIn", priority = -20,
+        title = "Ready PvP reward", label = "Turn in quest", point = app.Evidence.value(scopedSnapshot, "position") }
+    assert(app.Planner.plan(WhatNowCharacter, scopedSnapshot, {review, nearby}).current == nearby)
+    WhatNowCharacter.finish = {}
+    assert(app.Planner.plan(WhatNowCharacter, scopedSnapshot, {review}).status.label == "Check match time")
+    WhatNowCharacter.finish = nil
+    table.remove(samples) -- The deliberately future-dated row has served its scope check.
+    local timer = wake
+    now = now + timer.delay
+    timer.callback()
+    assert(hud() == "Check match time", "Recheck when remaining time equals the longest run plus the margin")
+    assert(not detailsShown())
+
+    -- A matching third sample can age out while there is still time.
+    samples[3] = history(1440, week - 1)
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Review battleground" and wake.delay == 1)
+    timer = wake
+    now = now + 1
+    timer.callback()
+    assert(hud() == "Check match time")
+    WhatNowCharacter.battlegroundSamples = nil
+    event("BATTLEFIELDS_CLOSED")
+
+    local function enterRound(options)
+        if options.firstPhase then phase = options.firstPhase else phase = 1 end
+        event("PLAYER_LEAVING_WORLD")
+        now, inside, matchMap = now + 5, true, options.map or gulch
+        queued, ready, group = "none", false, 10
+        event("PLAYER_ENTERING_WORLD", false, false)
+        event("PLAYER_JOINED_PVP_MATCH")
+        event("GROUP_ROSTER_UPDATE")
+        now, phase = now + 75, 3
+        event("PVP_MATCH_ACTIVE")
+    end
+
+    local function completeRound(duration, options)
+        queued, queueSlot, grouped, otherQueue = "queued", 1, options.grouped == true, options.ambiguous == true
+        durationInQueue = options.delayed and 0 or 1000
+        event("UPDATE_BATTLEFIELD_STATUS", 1)
+        if options.delayed then
+            assert(queueRetry, "Allow the real elapsed counter to start")
+            now, durationInQueue = now + 1, 1000
+            queueRetry()
+            queueRetry = nil
+        end
+        now, queued = now + 45, "confirm"
+        if options.newSlot then queueSlot = 2 end
+        event("UPDATE_BATTLEFIELD_STATUS", queueSlot)
+        assert(hud() == "Review match invite" and not detailsShown(), "Keep the live invite visible")
+        if options.timeout then event("BATTLEFIELD_QUEUE_TIMEOUT") end
+        enterRound(options)
+        if options.interrupt then
+            event("PLAYER_LEAVING_WORLD")
+            event("PLAYER_ENTERING_WORLD", false, true)
+        end
+        now = now + (options.badClock and -1 or duration)
+        if options.unknownTime then GetServerTime = function() return secret end end
+        combat = true
+        event("PVP_MATCH_COMPLETE", 1, options.invalidDuration and 7200 or duration)
+        event("PVP_MATCH_COMPLETE", 1, duration)
+        combat = false
+        GetServerTime = function() return server + math.floor(now) end
+        event("PLAYER_LEAVING_WORLD")
+        inside, phase, group, ready, grouped, otherQueue = false, 0, 0, true, false, false
+        event("PLAYER_ENTERING_WORLD", false, false)
+        assert(writes == 0 and not next(WhatNowCharacter.progress))
+    end
+
+    for _, invalid in ipairs({
+        { grouped = true }, { ambiguous = true }, { newSlot = true }, { timeout = true }, { map = basin },
+        { firstPhase = 3 }, { interrupt = true }, { badClock = true }, { unknownTime = true }, { invalidDuration = true },
+    }) do
+        completeRound(480, invalid)
+        assert(not WhatNowCharacter.battlegroundSamples, "Unconfirmed full runs cannot become history")
+    end
+    completeRound(600, { delayed = true })
+    local learned = assert(WhatNowCharacter.battlegroundSamples)
+    assert(#learned == 1 and learned[1].seconds == 726 and learned[1].map == gulch,
+        "Record elapsed queue, transfer, ready room and the match once")
+    assert(learned[1].faction == faction and learned[1].mode == mode and learned[1].build == 71346)
+    completeRound(660, {})
+    completeRound(720, {})
+    learned = WhatNowCharacter.battlegroundSamples
+    assert(#learned == 3 and learned[2].seconds == 786 and learned[3].seconds == 846)
+    SlashCmdList.WHATNOW("session 30")
+    event("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Review battleground" and wake.delay == 1800 - 966)
+    x = 0.83
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find Battlemaster", "A remote offer cannot yet use the local estimate")
+    x = 0.588
+    event = boot()
+    assert(hud() == "Check match time" and #WhatNowCharacter.battlegroundSamples == 3)
+    event("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Review battleground")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.battlegroundSamples == learned, "Rollback preserves the additive history")
+    end
+
+    WhatNowCharacter, quests = saved, oldQuests
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS observed battleground time qualifies a local queue and expires without moving the player")
+end
+
+do
     local saved, oldQuests, oldCash, oldClass = WhatNowCharacter, quests, cash, class
     local globals = { "C_Map", "C_GameRules", "C_PvP", "C_MajorFactions", "C_CurrencyInfo", "C_Item", "C_Container",
         "Enum", "UnitFactionGroup", "UnitGUID", "GetPlayerFacing", "GetNumGroupMembers", "GetServerTime",

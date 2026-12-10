@@ -1004,6 +1004,23 @@ bag space and equipment and reserve limits. Carried or equipped evidence
 for either Premier cloak retires the acquisition.
 [Build-pinned price terms](https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346) · [Arathi Basin mark](https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor) · [Native merchant cost display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L497) · [Issue #231](https://github.com/felipebarbosa4/whatnow/issues/231)
 
+## Observed solo battleground duration
+
+The native queue slot supplies elapsed time while it is queued. WhatNow
+associates that slot and the native specific queue with the same invite,
+opening match state, active match and completion event. It keeps up to 24
+complete queue-to-finish observations per character. An ambiguous queue,
+late entry, interrupted run, mismatched map or unreadable clock leaves the
+history unchanged. [Native queue display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_QueueStatusFrame/Mainline/QueueStatusFrame.lua#L801) · [Build-pinned match events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L1422)
+
+A finite play window can suggest reviewing a currently eligible queue at
+the matching open local Battlemaster. The estimate requires three or more
+complete observations less than seven days old in the same build, game mode,
+faction and battleground. Details shows the observed range. The remaining
+window must exceed the longest sample plus two minutes. Current invites,
+nearby ready work and chosen finishes retain priority. The player controls
+joining. The next wait and match length can vary. [Issue #233](https://github.com/felipebarbosa4/whatnow/issues/233)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy

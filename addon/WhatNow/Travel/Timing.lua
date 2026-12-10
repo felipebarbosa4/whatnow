@@ -6,6 +6,11 @@ local E = app.Evidence
 local historyLimit = 24
 local freshness = 7 * 24 * 60 * 60
 local hearthArrivalWindow = 120
+local matchSampleMinimum, matchMargin = 3, 120
+local battlegroundMaps = {}
+for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
+    battlegroundMaps[battleground.id] = battleground.map
+end
 
 local function append(prior, sample)
     local history = type(prior) == "table" and prior or {}
@@ -159,6 +164,8 @@ local function estimate(history, snapshot, matches)
             result.count = result.count + 1
             result.minimum = math.min(result.minimum, sample.seconds)
             result.maximum = math.max(result.maximum, sample.seconds)
+            local expiresAt = sample.observedAt + freshness
+            result.expiresAt = math.min(result.expiresAt or expiresAt, expiresAt)
             if E.integer(sample.fare) then
                 fareCount, highFare = fareCount + 1, math.max(highFare, sample.fare)
             end
@@ -216,4 +223,129 @@ function Timing.hearthEstimate(state, snapshot, home, originMap)
         local distance = app.Routes.distance(home.point, sample.point)
         return distance and distance <= app.Routes.arrivalRange
     end)
+end
+
+local function battlegroundScope()
+    local F = app.Forever
+    local _, build = F.compatibility()
+    local faction = F.read(UnitFactionGroup, "player")
+    local mode = F.read(C_GameRules and C_GameRules.GetActiveGameMode)
+    local now = F.read(GetTime)
+    if build and (faction == "Alliance" or faction == "Horde") and E.integer(mode) and E.finite(now) and now >= 0 then
+        return build, faction, mode, now
+    end
+end
+
+local function sameBattlegroundScope(timing, build, faction, mode, now)
+    return build and timing.build == build and timing.faction == faction and timing.mode == mode and now >= timing.lastAt
+end
+
+function Timing.observeBattlegroundQueue(context)
+    local F = app.Forever
+    local attempt = context.battlegroundTiming
+    if (attempt and attempt.inMatch) or F.read(IsInInstance) ~= false then return end
+    local queue, ambiguous = F.battlefieldQueue()
+    if not queue or ambiguous or queue.grouped or queue.suspended or F.read(GetNumGroupMembers) ~= 0
+        or F.read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then
+        context.battlegroundTiming = nil
+        return
+    end
+
+    local id = F.battlegroundQueueID(queue.name)
+    local map = battlegroundMaps[id]
+    local build, faction, mode, now = battlegroundScope()
+    if not map or not build then
+        context.battlegroundTiming = nil
+        return
+    end
+    local same = attempt and attempt.slot == queue.slot and attempt.map == map
+        and sameBattlegroundScope(attempt, build, faction, mode, now)
+    if queue.status == "queued" then
+        local milliseconds = F.read(GetBattlefieldTimeWaited, queue.slot)
+        context.battlegroundTiming = nil
+        if milliseconds == 0 then return true end
+        if not E.finite(milliseconds) or milliseconds < 0 or milliseconds / 1000 > now then return end
+        context.battlegroundTiming = {
+            slot = queue.slot, map = map, build = build, faction = faction, mode = mode,
+            queuedAt = now - milliseconds / 1000, lastAt = now,
+        }
+    elseif not same or (queue.status == "active" and not attempt.invitedAt) then
+        context.battlegroundTiming = nil
+    elseif queue.status == "confirm" then
+        attempt.invitedAt = attempt.invitedAt or now
+        attempt.lastAt = now
+    end
+end
+
+function Timing.observeBattlegroundEntry(context, worldEntry)
+    local attempt = context.battlegroundTiming
+    if not attempt or not attempt.invitedAt then return end
+    local F = app.Forever
+    local inside, instanceType = F.read(IsInInstance)
+    local api = C_PvP
+    if inside ~= true or F.read(api and api.IsBattleground) ~= true then
+        if worldEntry and (inside == false or (inside and instanceType and instanceType ~= "pvp")) then
+            context.battlegroundTiming = nil
+        end
+        return
+    end
+
+    local map = F.read(C_Map and C_Map.GetBestMapForUnit, "player")
+    local build, faction, mode, now = battlegroundScope()
+    if (map and map ~= attempt.map) or not sameBattlegroundScope(attempt, build, faction, mode, now) then
+        context.battlegroundTiming = nil
+        return
+    end
+    if map ~= attempt.map then return end
+    attempt.inMatch, attempt.lastAt = true, now
+    local stages = Enum and Enum.PvPMatchState
+    local stage = F.read(api.GetActiveMatchState)
+    if not stages or not E.integer(stage) then return end
+    if stage == stages.Waiting or stage == stages.StartUp then
+        if attempt.engaged then context.battlegroundTiming = nil else attempt.atStart = true end
+    elseif stage == stages.Engaged then
+        if attempt.atStart then attempt.engaged = true else context.battlegroundTiming = nil end
+    end
+end
+
+function Timing.completeBattleground(state, context, duration)
+    local attempt = context.battlegroundTiming
+    context.battlegroundTiming = nil
+    if not attempt or not attempt.engaged or not E.integer(duration) or duration == 0 then return end
+    local F = app.Forever
+    local api = C_PvP
+    local build, faction, mode, now = battlegroundScope()
+    if not sameBattlegroundScope(attempt, build, faction, mode, now) or F.read(IsInInstance) ~= true
+        or F.read(api and api.IsBattleground) ~= true
+        or F.read(C_Map and C_Map.GetBestMapForUnit, "player") ~= attempt.map then return end
+    local seconds = math.ceil(now - attempt.queuedAt)
+    local observedAt = F.read(GetServerTime)
+    if duration > seconds or not E.integer(observedAt) or observedAt == 0 then return end
+    state.battlegroundSamples = append(state.battlegroundSamples, {
+        map = attempt.map, faction = faction, mode = mode, build = build, seconds = seconds, observedAt = observedAt,
+    })
+end
+
+function Timing.battlegroundPanel(context, isArena, id)
+    context.battlegroundPanel = isArena == false and battlegroundMaps[id] and id or nil
+end
+
+function Timing.describeBattleground(state, snapshot, context, step)
+    if not step or not snapshot.serverTime or type(state.battlegroundSamples) ~= "table" then return end
+    local map = step.battlegroundMap or battlegroundMaps[step.battleground]
+    if not map and (step.matchInvite or step.label == "PvP queue active") then
+        map = battlegroundMaps[app.Forever.battlegroundQueueID(step.destination)]
+    end
+    if not map then return end
+    local timing = estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
+    if not timing then return end
+    step.matchTiming = timing
+    local stop = snapshot.battlemasters and snapshot.battlemasters[step.battleground]
+    if step.sessionWork == "match" and stop and stop.distance <= app.Routes.arrivalRange and timing.count >= matchSampleMinimum then
+        if context.battlegroundPanel == step.battleground then
+            step.matchBudget = timing.maximum + matchMargin
+        else
+            step.matchConfirmation = stop.name
+        end
+    end
 end
