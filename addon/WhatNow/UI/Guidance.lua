@@ -449,6 +449,9 @@ function Guidance.create(dispatch, prefs)
             control:SetPoint("LEFT", controls[actions[index - 1][2]], "RIGHT", 6, 0)
         end
     end
+    local follow = button(details, "Follow WhatNow", 123, function() dispatch("owner", "whatnow") end)
+    follow:SetPoint("LEFT", controls.settings, "RIGHT", 6, 0)
+    follow:Hide()
     hud:SetScript("OnClick", function() dispatch("details") end)
 
     local function setEnabled(control, enabled)
@@ -558,16 +561,20 @@ function Guidance.create(dispatch, prefs)
                 bodyScroll:SetVerticalScroll(0)
             end
         end
+        local canFollow = view.mode == "details" and step.canFollowWhatNow
         for _, spec in ipairs(actions) do
             local action = spec[2]
             local control = controls[action]
             control:SetWidth(spec[3] * controlScale)
-            if comparing or ((settings or reviewingLegacy) and action ~= "settings" and action ~= "pause") then
+            if comparing or ((settings or reviewingLegacy) and action ~= "settings" and action ~= "pause")
+                or (canFollow and (action == "later" or action == "pin")) then
                 control:Hide()
             else
                 control:Show()
             end
         end
+        follow:SetWidth(123 * controlScale)
+        if canFollow then follow:Show() else follow:Hide() end
         controls.settings:SetText(settings and "Details" or "Settings")
         controls.pause:SetText(app.State.isPaused(state) and "Resume" or "Pause")
         controls.pin:SetText(state and plan.current and state.pinned == step.key and "Unpin" or "Pin")

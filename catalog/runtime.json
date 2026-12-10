@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.74",
-  "predecessor": "forever-71346.73",
+  "revision": "forever-71346.75",
+  "predecessor": "forever-71346.74",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1038,6 +1038,7 @@
     ]
   },
   "coverage": [
+    "distinct map waypoint and navigation preference cues, with deliberate handoff in Details",
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",

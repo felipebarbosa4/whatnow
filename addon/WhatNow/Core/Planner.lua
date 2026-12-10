@@ -3,8 +3,8 @@ local Planner = {}
 app.Planner = Planner
 local Evidence = app.Evidence
 
-local function status(label, reason)
-    return { label = label, reason = reason }
+local function status(label, reason, canFollowWhatNow)
+    return { label = label, reason = reason, canFollowWhatNow = canFollowWhatNow }
 end
 
 local function blocked(state, snapshot)
@@ -14,8 +14,12 @@ local function blocked(state, snapshot)
         return status("Needs check", "Saved progress uses an unsupported or damaged format.")
     elseif app.State.isPaused(state) then
         return status("Paused", "Resume when you want guidance again.")
-    elseif state.prefs.owner == "other" or Evidence.value(snapshot, "otherOwner") == true then
-        return status("Other guide active", "Navigation is reserved for another guide or the current game waypoint.")
+    elseif state.prefs.owner == "other" then
+        return status("Other guide selected", "Navigation is set to Other guide in Travel settings. "
+            .. "Choose Follow WhatNow to use its arrow when a route is available.", true)
+    elseif state.prefs.owner ~= "whatnow" and Evidence.value(snapshot, "mapWaypoint") == true then
+        return status("Map marker active", "The game has an active map waypoint. Auto hides the WhatNow arrow while it is active. "
+            .. "Choose Follow WhatNow to use its arrow when a route is available.", true)
     elseif Evidence.value(snapshot, "unsafe") ~= false then
         return status("Waiting", "Guidance will refresh when the character is ready.")
     end

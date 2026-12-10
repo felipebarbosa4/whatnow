@@ -320,7 +320,8 @@ do
     waypoint = true
     ticker.sample()
     finishFrame()
-    assert(hud() == "Other guide active" and ticker.cancelled)
+    assert(hud() == "Map marker active" and ticker.cancelled,
+        "A native waypoint read establishes a map marker, without identifying a guide")
     waypoint = false
     event("USER_WAYPOINT_UPDATED")
     finishFrame()
@@ -496,7 +497,7 @@ do
     choose("owner", "other")
     assert(saved.prefs.owner == "other" and hud() == "Paused")
     SlashCmdList.WHATNOW("pause")
-    assert(hud() == "Other guide active")
+    assert(hud() == "Other guide selected")
     choose("owner", "auto")
     tab("Commands")
     local diagnostic = false
@@ -1739,7 +1740,7 @@ SlashCmdList.WHATNOW("pause")
 assert(hud() == "Do quest objectives")
 waypoint = true
 event("USER_WAYPOINT_UPDATED")
-assert(hud() == "Other guide active")
+assert(hud() == "Map marker active" and not detailsShown())
 SlashCmdList.WHATNOW("owner whatnow")
 assert(hud() == "Do quest objectives")
 print("PASS reload, pause, and explicit navigation ownership")
@@ -1758,14 +1759,48 @@ do
     event("USER_WAYPOINT_UPDATED")
     assert(hud() == "Do quest objectives")
     SlashCmdList.WHATNOW("owner other")
-    assert(hud() == "Other guide active")
+    assert(hud() == "Other guide selected" and not detailsShown())
+    local report = readDiagnostic()
+    assert(report:find("navigation=Other guide\nmap waypoint=unknown", 1, true))
+    SlashCmdList.WHATNOW("details")
+    local follow, body
+    local details = assert(namedFrame("WhatNowDetails"))
+    for _, control in ipairs(frames) do
+        if control.parent == details and control.text == "Follow WhatNow" then follow = control end
+        if control.kind == "FontString" and control.text and control.text:find("Choose Follow WhatNow", 1, true) then
+            body = control
+        end
+    end
+    assert(follow and follow:IsShown() and body and body.text:find("set to Other guide", 1, true))
+
     C_Map.HasUserWaypoint = nativeWaypoint
     SlashCmdList.WHATNOW("owner auto")
-    assert(hud() == "Other guide active")
+    assert(hud() == "Map marker active" and body.text:find("game has an active map waypoint", 1, true))
+    assert(readDiagnostic():find("navigation=Auto\nmap waypoint=active", 1, true))
+    local current, questProgress = WhatNowCharacter.current, WhatNowCharacter.progress
+    follow.scripts.OnClick(follow)
+    assert(hud() == "Do quest objectives" and waypoint and detailsShown() and not follow:IsShown())
+    assert(WhatNowCharacter.prefs.owner == "whatnow" and WhatNowCharacter.current == current
+        and WhatNowCharacter.progress == questProgress)
+    assert(readDiagnostic():find("navigation=WhatNow\nmap waypoint=active", 1, true))
+    SlashCmdList.WHATNOW("details")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.owner == "whatnow" and waypoint and hud() == "Do quest objectives")
+        event = boot()
+        assert(WhatNowCharacter.prefs.owner == "whatnow" and not detailsShown())
+    end
+    SlashCmdList.WHATNOW("owner auto")
+    assert(hud() == "Map marker active" and not detailsShown())
+    waypoint = false
+    event("USER_WAYPOINT_UPDATED")
+    assert(hud() == "Do quest objectives" and not detailsShown())
+    assert(readDiagnostic():find("navigation=Auto\nmap waypoint=clear", 1, true))
     SlashCmdList.WHATNOW("owner whatnow")
-    assert(hud() == "Do quest objectives")
+    waypoint = true
+    event("USER_WAYPOINT_UPDATED")
     C_Map.ClearUserWaypoint, C_Map.SetUserWaypoint = clearWaypoint, setWaypoint
-    print("PASS optional waypoint observation fallback and preserved route ownership")
+    print("PASS exact navigation causes, deliberate handoff, paused map guidance, diagnosis and rollback")
 end
 
 local E = app.Evidence
@@ -2752,7 +2787,7 @@ do
         event("UPDATE_INSTANCE_INFO")
         waypoint = true
         event("USER_WAYPOINT_UPDATED")
-        assert(hud() == "Other guide active")
+        assert(hud() == "Map marker active")
         waypoint = false
         SlashCmdList.WHATNOW("pause")
         assert(hud() == "Paused")
@@ -16019,7 +16054,7 @@ do
     assert(hud() == "Reach zone road" and select(2, hud()):match("Road to Tanaris") and arrow:IsShown())
     waypoint = true
     event("USER_WAYPOINT_UPDATED")
-    assert(hud() == "Other guide active" and not arrow:IsShown())
+    assert(hud() == "Map marker active" and not arrow:IsShown())
     waypoint, map = false, 1446
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Go to destination" and select(2, hud()):match("Tran'rek") and arrow:IsShown())
@@ -16213,7 +16248,7 @@ do
     hover(worldPin)
     manualPin = true
     event("USER_WAYPOINT_UPDATED")
-    assert(hud() == "Other guide active" and not worldPin:IsShown() and not miniPin:IsShown() and writes == 0
+    assert(hud() == "Map marker active" and not worldPin:IsShown() and not miniPin:IsShown() and writes == 0
         and not tooltip:IsShown() and distance.text == "")
     manualPin = false
     event("USER_WAYPOINT_UPDATED")

@@ -1342,8 +1342,13 @@ function Forever.boundHome()
     if bind and point then return { bind = bind, point = point, origin = "client" } end
 end
 
+local function gameWaypoint()
+    local active = read(C_Map and C_Map.HasUserWaypoint)
+    if type(active) == "boolean" then return active end
+end
+
 function Forever.otherWaypoint(prefs)
-    return prefs.owner ~= "whatnow" and read(C_Map and C_Map.HasUserWaypoint) == true
+    return prefs.owner == "other" or (prefs.owner ~= "whatnow" and gameWaypoint() == true)
 end
 
 local queueOrder = { queued = 1, confirm = 2, active = 3 }
@@ -1589,7 +1594,7 @@ function Forever.capture(revision, prefs, context, home)
     observe("level", Forever.playerLevel(), "UnitLevel")
     observe("faction", name(read(UnitFactionGroup, "player")), "UnitFactionGroup")
     observe("gameMode", read(C_GameRules and C_GameRules.GetActiveGameMode), "C_GameRules.GetActiveGameMode")
-    observe("otherOwner", Forever.otherWaypoint(prefs), "C_Map.HasUserWaypoint and local navigation preference")
+    observe("mapWaypoint", gameWaypoint(), "C_Map.HasUserWaypoint")
 
     if combat == false then
         local cash = read(GetMoney)

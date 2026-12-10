@@ -219,7 +219,7 @@ The destination is a separate proper-name field. Preserve enough identity to rea
 
 After the one-time welcome, keep Next, explanations and the task list available on request. At a verified arrival, change the cue to the current action and advance after the action's own completion evidence. Repeated evidence must not skip multiple steps.
 
-A blocked state replaces the phrase with a short cue such as **Needs check**, **Route unavailable**, **Other guide active** or **Paused**, and suppresses a misleading arrow. Prefer an already qualified alternative where useful. Color is never the only status signal. Numeric time/distance/progress and detected key bindings are optional, off by default; any displayed value needs its own valid evidence.
+A blocked state replaces the phrase with a short cue such as **Needs check**, **Route unavailable**, **Map marker active**, **Other guide selected** or **Paused**, and suppresses a misleading arrow. Prefer an already qualified alternative where useful. Color is never the only status signal. Numeric time/distance/progress and detected key bindings are optional and off by default. Any displayed value needs its own valid evidence.
 
 ### Details only on request
 
