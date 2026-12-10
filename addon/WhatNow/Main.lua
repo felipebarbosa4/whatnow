@@ -573,6 +573,8 @@ refresh = function()
     if endOfSession and (not recheck or endOfSession < recheck) then recheck = endOfSession end
     local endOfFarm = snapshot.timedFarm and snapshot.timedFarm.endsAt
     if endOfFarm and (not recheck or endOfFarm < recheck) then recheck = endOfFarm end
+    local weeklyGiverRecheck = snapshot.weeklyGiverRecheck
+    if weeklyGiverRecheck and (not recheck or weeklyGiverRecheck < recheck) then recheck = weeklyGiverRecheck end
     watchRecheck(recheck)
     view.render(plan, state, snapshot)
     watchMovement()

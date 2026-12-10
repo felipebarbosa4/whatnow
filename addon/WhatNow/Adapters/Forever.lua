@@ -173,6 +173,7 @@ local function questLocation(questID, api, mapPOIs, camp)
     end
     local label = mapLabel(map)
     if label then return { name = label, point = mapPoint(map, x, y), waypointMap = map, questWaypoint = true } end
+    if app.Quests.weeklyDungeon[questID] and E.integer(map) and map > 0 then return { waypointMap = map } end
     local poi = mapPOIs[questID]
     label = poi and mapLabel(poi.map)
     if label then return { name = label, point = poi } end
@@ -1430,6 +1431,55 @@ local function battlemasterSnapshot(snapshot, groups)
     return stops, nearest
 end
 
+local function noWeeklyOffer(rows)
+    if type(rows) ~= "table" or #rows > 50 then return false end
+    for index = 1, #rows do
+        local id = field(plain(rows[index]), "questID", "number")
+        if not E.integer(id) or id == 0 or app.Quests.weeklyDungeon[id] then return false end
+    end
+    return true
+end
+
+local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)
+    local weekly = app.Pack.weeklyDungeons
+    local giver = weekly.giverApproach
+    local level = E.value(snapshot, "level")
+    if snapshot.playerMap ~= giver.map then context.emptyWeeklyGiver = nil end
+    if prefs.content == "pvp" or not E.integer(level) or level < weekly.minimumLevel then return end
+
+    local active, returnPoint
+    for _, quest in ipairs(snapshot.quests) do
+        if app.Quests.weeklyDungeon[quest.id] then
+            active = true
+            local location = quest.location
+            if quest.ready == true and quest.weeklyWindow and not (location and (location.point
+                or (location.waypointMap and location.waypointMap ~= giver.map))) then
+                returnPoint = mapPoint(giver.map, giver.x, giver.y)
+                break
+            end
+        end
+    end
+    if active then return nil, returnPoint end
+
+    local position = E.value(snapshot, "position")
+    local slots = E.value(snapshot, "questSlots")
+    if not position or position.map ~= giver.map or snapshot.questCoverage ~= "visible log"
+        or not E.integer(slots) or slots == 0 or E.value(snapshot, "groupSize") ~= 0
+        or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "dungeons") then return end
+    local point = mapPoint(giver.map, giver.x, giver.y)
+    local distance = app.Routes.distance(position, point)
+    if not distance or distance > app.Quests.pickupRange then return end
+    local period = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"), snapshot.observedAt)
+    snapshot.weeklyGiverRecheck = period.recheckAt
+    local window = period.boundary
+    if not window or window ~= snapshot.weeklyWindow then return end
+    if gossipVisible and creatureID("npc") == giver.id then
+        context.emptyWeeklyGiver = noWeeklyOffer(rows) and window or nil
+    end
+    if snapshot.questDialogue or context.emptyWeeklyGiver == window then return end
+    return { point = point }
+end
+
 local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)
     local giver = app.Pack.pvpJourney.giver
     if snapshot.playerMap ~= giver.map then context.pvpGiverEmpty = nil end
@@ -1570,6 +1620,7 @@ function Forever.capture(revision, prefs, context)
     else
         snapshot.questCoverage = "unknown"
     end
+    snapshot.weeklyGiver, snapshot.weeklyReturn = weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, gossipRows)
     if prefs.content ~= "pve" and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
         local wanted = {}
         for _, quest in ipairs(snapshot.quests) do
