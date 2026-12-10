@@ -1557,7 +1557,10 @@ check. [Details](https://github.com/felipebarbosa4/whatnow/issues/282)
 Pack `forever-71346.79` links all 72 original pieces to the nine exact build
 71346 base-set records and native armor slots. The reviewed acquisition rows
 retain each named boss or the documented dungeon-enemy alternatives for that
-piece. The four dungeon wings and Scholomance share their acquisition routes
+piece. PvE Auto keeps an ordinary group quest's unconfirmed preparation out
+of the routine unless it serves a qualified goal or an active commitment.
+Explicit quest focus still offers the correct group route.
+The four dungeon wings and Scholomance share their acquisition routes
 between Alliance and Horde. Routes include the carried or equipped Seal of
 Ascension, Skeleton Key or confirmed group access where required. The
 Stratholme main gate supports a public approach. Choosing the Service Gate

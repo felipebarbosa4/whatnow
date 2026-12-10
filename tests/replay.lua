@@ -1433,12 +1433,17 @@ do
         quests, WhatNowCharacter = {theolen, blocked}, nil
         local event = boot()
         SlashCmdList.WHATNOW("content pve")
+        assert(hud() == "No verified task", "PvE Auto needs a purpose or confirmed group before recommending ordinary group preparation")
+        SlashCmdList.WHATNOW("goal quests")
         local label, place = hud()
         assert(label == "Prepare dungeon" and place == "Scholomance" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
             "Theolen is a group objective for both factions even without a native tag")
         quests = {tagged}
         event("QUEST_LOG_UPDATE")
+        SlashCmdList.WHATNOW("goal dungeons")
         assert(hud() == "Prepare dungeon", "Readable native dungeon tags must prevent solo advice")
+        SlashCmdList.WHATNOW("goal auto")
+        assert(hud() == "No verified task", "A native Dungeon tag alone does not establish a purpose in PvE Auto")
         quests = {blocked}
         event("QUEST_LOG_UPDATE")
         assert(hud() == "No verified task")
@@ -1475,7 +1480,7 @@ do
     local carried, stored, worn = {}, {}, {}
     local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7, FeetSlot = 8,
         WristSlot = 9, HandsSlot = 10, Finger0Slot = 11, Finger1Slot = 12 }
-    quests = {}
+    quests = {{ id = 5382, title = "Doctor Theolen Krastinov, the Butcher", ready = false }}
     UnitFactionGroup = function() return faction end
     GetInventorySlotInfo = function(slot) return slots[slot] end
     GetInventoryItemLink = function(_, slot) return worn[slot] end
@@ -1541,6 +1546,7 @@ do
     end
     print("PASS full Dungeon Set 1 checklist for nine classes and both factions with observed equipped, banked and unknown pieces")
 
+    quests = {}
     class, WhatNowCharacter, worn[5], carried, stored = "HUNTER", nil, nil, {}, {}
     local event = boot()
     SlashCmdList.WHATNOW("sets")

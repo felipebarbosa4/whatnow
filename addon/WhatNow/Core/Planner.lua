@@ -200,7 +200,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local nearbySetHandIn = preference == "sets" and limited and step.resetIn and step.phase == "turnIn"
             and not (step.fallback or step.conflict or (step.costs and step.costs.cash))
             and (app.Routes.distance(position, step.point) or math.huge) <= app.Routes.arrivalRange
-        local unqualified = pveAuto and step.ordinaryCheck and step.label == "Check quest log"
+        local journalCheck = step.ordinaryCheck and step.label == "Check quest log"
+        local unpreparedGroup = step.quest and step.goal == "quests" and step.phase == "prepare" and not step.resetKind
+        local unqualified = pveAuto and (journalCheck or unpreparedGroup)
             and step.key ~= state.pinned
             and not (itemGoal or finishing or currentFlight or step.progressionGoal or step.legacyPoint)
         if (finishing or nearbySetHandIn or (matchesTarget and servesGoal(step, preference)))
