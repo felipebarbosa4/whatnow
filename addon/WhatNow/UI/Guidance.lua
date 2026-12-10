@@ -260,27 +260,15 @@ function Guidance.create(dispatch, prefs)
     destination:SetWordWrap(true)
     destination:SetMaxLines(2)
     local arrow = CreateFrame("Frame", "WhatNowDirectionArrow", UIParent)
-    arrow:SetSize(60, 60)
+    arrow:SetSize(64, 64)
     arrow:SetClampedToScreen(true)
     arrow:SetMovable(true)
     arrow:EnableMouse(true)
     arrow:RegisterForDrag("LeftButton")
     arrow:Hide()
-    local strokes = {}
-    if type(arrow.CreateLine) == "function" then
-        local styles = {
-            { layer = "ARTWORK", width = 11, r = 0.024, g = 0.055, b = 0.09 },
-            { layer = "OVERLAY", width = 5.5, r = 0.45, g = 0.87, b = 1 },
-        }
-        for _, style in ipairs(styles) do
-            for _ = 1, 3 do
-                local line = arrow:CreateLine(nil, style.layer)
-                line:SetThickness(style.width)
-                line:SetColorTexture(style.r, style.g, style.b, 1)
-                strokes[#strokes + 1] = line
-            end
-        end
-    end
+    local pointer = arrow:CreateTexture(nil, "ARTWORK")
+    pointer:SetAllPoints()
+    local pointerLoaded = pointer:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Waypoint.tga")
     local arrowPlaced, draggingArrow, placedX, placedY
     local function placeArrow(x, y)
         if not (app.Evidence.finite(x) and app.Evidence.finite(y)) then x, y = nil, nil end
@@ -326,17 +314,10 @@ function Guidance.create(dispatch, prefs)
     local function orientArrow()
         local facing = app.Forever.read(GetPlayerFacing)
         local relative = app.Evidence.finite(facing) and facing >= 0 and facing <= 2 * math.pi
-        -- Map bearings increase clockwise. The game reports facing counterclockwise from north.
+        -- Bearings increase clockwise. Player facing and texture rotation increase counterclockwise.
         local angle = directedStep.bearing + (relative and facing or 0)
         if angle ~= drawnAngle then
-            local east, north = math.sin(angle), math.cos(angle)
-            local x, y = 20 * east, 20 * north
-            for first = 1, #strokes, 3 do
-                strokes[first]:SetStartPoint("CENTER", arrow, -18 * east, -18 * north)
-                strokes[first + 1]:SetStartPoint("CENTER", arrow, -north * 14, east * 14)
-                strokes[first + 2]:SetStartPoint("CENTER", arrow, north * 14, -east * 14)
-            end
-            for _, line in ipairs(strokes) do line:SetEndPoint("CENTER", arrow, x, y) end
+            pointer:SetRotation(-angle)
             drawnAngle = angle
         end
         showDestination(directedStep, relative)
@@ -456,7 +437,7 @@ function Guidance.create(dispatch, prefs)
     end
 
     function view.updateDirection(step)
-        if #strokes > 0 and step and step.destination and app.Evidence.finite(step.bearing) then
+        if pointerLoaded and step and step.destination and app.Evidence.finite(step.bearing) then
             directedStep = step
             orientArrow()
             arrow:Show()

@@ -39,18 +39,11 @@
     #whatnow-preview .r-cue-destination { color:#f5f9ff; font-size:.9em; }
     #whatnow-preview .r-cue-label { font-weight:700; }
     #whatnow-preview .r-waypoint {
-      width:60px; height:60px; margin:4px auto 18px; display:grid; place-items:center;
-      filter:drop-shadow(0 1px 1px #0008);
+      width:64px; height:64px; margin:4px auto 18px;
     }
-    #whatnow-preview .r-waypoint span {
-      display:block; position:relative; width:44px; height:44px; transform:rotate(32deg);
+    #whatnow-preview .r-waypoint img {
+      display:block; width:100%; height:100%; transform:rotate(32deg);
     }
-    #whatnow-preview .r-waypoint span::before,
-    #whatnow-preview .r-waypoint span::after {
-      content:""; position:absolute; inset:0; background:#071525;
-      clip-path:polygon(50% 0, 92% 48%, 77% 62%, 61% 43%, 61% 100%, 39% 100%, 39% 43%, 23% 62%, 8% 48%);
-    }
-    #whatnow-preview .r-waypoint span::after { inset:4px; background:#74ddff; }
     #whatnow-preview :focus-visible { outline:2px solid light-dark(#135779,#a9e3ff); outline-offset:3px; }
     #whatnow-preview .r-bar { display:flex; align-items:center; flex-wrap:wrap; gap:7px; padding:8px 10px; border-bottom:1px solid var(--r-line); }
     #whatnow-preview .r-brand { color:var(--r-gold); font-weight:500; letter-spacing:.4px; display:flex; align-items:center; gap:6px; }
@@ -131,7 +124,7 @@
     <span>Design preview · simulated session</span>
     <label class="whatnow-interactive"><input type="checkbox" id="wn-combat"> Simulate combat</label>
   </div>
-  <div id="wn-waypoint" class="r-waypoint" role="img" aria-label="Simulated waypoint heading northeast" hidden><span></span></div>
+  <div id="wn-waypoint" class="r-waypoint" role="img" aria-label="Simulated waypoint heading northeast" hidden><img src="waypoint.png" alt=""></div>
   <button id="wn-cue" class="r-cue whatnow-interactive" type="button" aria-controls="wn-compact">
     <span id="wn-cue-destination" class="r-cue-destination">Booty Bay</span>
     <span id="wn-cue-label" class="r-cue-label">Check weekly quest</span>
