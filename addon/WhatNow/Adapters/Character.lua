@@ -1267,9 +1267,9 @@ local function repairSnapshot(snapshot, state, context)
     end
 end
 
-function Character.pvpBackSlot(snapshot)
+function Character.pvpEquipmentSlot(snapshot, key)
     if not C_Item then return end
-    local worn = equipmentSlot(C_Item, { key = "BackSlot" })
+    local worn = equipmentSlot(C_Item, { key = key })
     if worn.link and snapshot.savedSetsReadable == nil then
         snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()
     end

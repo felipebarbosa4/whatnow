@@ -73,6 +73,19 @@ def valid_route_point(point, fields):
             and all(type(point[key]) in (int, float) and 0 < point[key] < 1 for key in ("x", "y")))
 
 
+def valid_pvp_mark_reward(reward, urls, battleground_ids):
+    mark = reward["mark"]
+    return (valid_item_ids([reward["requiredRank"], reward["honorTarget"], mark["item"], mark["count"]])
+            and mark["battleground"] in battleground_ids
+            and isinstance(mark["name"], str) and mark["name"].strip()
+            and mark["source"] in urls and reward["costSource"] in urls)
+
+
+def valid_positive_stats(stats):
+    return (isinstance(stats, dict) and bool(stats)
+            and all(key and type(value) is int and value > 0 for key, value in stats.items()))
+
+
 def compile_pack(interface):
     pack = json.loads(PACK.read_text(encoding="utf-8"))
     if pack["contract"] != 1 or pack["edition"] != "Forever" or pack["interface"] != interface:
@@ -126,18 +139,26 @@ def compile_pack(interface):
     battlegrounds = journey["battlegrounds"]
     if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
         raise ValueError("Each journey battleground needs distinct queue and UI map identities.")
+    battleground_ids = {entry["id"] for entry in battlegrounds}
     cloaks = pack["pvpCloaks"]
-    mark, variants = cloaks["mark"], cloaks["variants"]
-    if (not valid_item_ids([cloaks["requiredRank"], cloaks["honorTarget"], mark["item"], mark["count"]])
-            or mark["battleground"] not in {entry["id"] for entry in battlegrounds} or not mark["name"].strip()
-            or any(url not in urls for url in (mark["source"], cloaks["itemSource"], cloaks["costSource"]))
-            or not variants or not valid_item_ids([item for variant in variants for item in variant["items"].values()])):
+    variants = cloaks["variants"]
+    cloak_ids = [item for variant in variants for item in variant["items"].values()]
+    if (not valid_pvp_mark_reward(cloaks, urls, battleground_ids) or cloaks["itemSource"] not in urls
+            or not valid_item_ids(cloak_ids)):
         raise ValueError("Rank 3 PvP cloak guidance needs sourced rank, item and battleground mark identities.")
     for variant in variants:
         if (set(variant["items"]) != set(factions) or set(variant["sources"]) != set(factions) or not variant["name"].strip()
-                or any(url not in urls for url in variant["sources"].values()) or not variant["stats"]
-                or any(not key or type(value) is not int or value <= 0 for key, value in variant["stats"].items())):
+                or any(url not in urls for url in variant["sources"].values()) or not valid_positive_stats(variant["stats"])):
             raise ValueError("Each PvP cloak needs both faction variants and sourced positive gear stats.")
+    necklaces = pack["pvpNecklaces"]
+    necklace_profiles = necklaces["factions"]
+    accessory_ids = cloak_ids + [profile["item"] for profile in factions.values()]
+    if (not valid_pvp_mark_reward(necklaces, urls, battleground_ids)
+            or necklaces["requiredRank"] <= cloaks["requiredRank"] or set(necklace_profiles) != set(factions)
+            or not valid_positive_stats(necklaces["stats"])
+            or not valid_item_ids(accessory_ids + [profile["item"] for profile in necklace_profiles.values()])
+            or any(not profile["name"].strip() or profile["source"] not in urls for profile in necklace_profiles.values())):
+        raise ValueError("Rank 4 PvP necklace guidance needs both sourced items, stats and battleground mark terms.")
     unmapped = set(journey["quests"])
     master_ids, capital_factions = [], {}
     for entry in battlegrounds:

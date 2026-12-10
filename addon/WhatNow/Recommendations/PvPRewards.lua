@@ -4,7 +4,9 @@ app.PvPRewards = PvPRewards
 
 local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
-local insignia, cloaks = app.Pack.pvpInsignia, app.Pack.pvpCloaks
+local insignia, cloaks, necklaces = app.Pack.pvpInsignia, app.Pack.pvpCloaks, app.Pack.pvpNecklaces
+local back = { key = "BackSlot", kind = "INVTYPE_CLOAK", label = "back", noun = "cloak" }
+local neck = { key = "NeckSlot", kind = "INVTYPE_NECK", label = "neck", noun = "necklace" }
 local byQueue, byMap = {}, {}
 for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     byQueue[battleground.id], byMap[battleground.map] = battleground, battleground
@@ -40,8 +42,8 @@ local function milestone(target, points, cap)
     local honorText = target.honor and ("Honor " .. target.honor .. " / " .. target.honorCost .. ".")
         or ("Check your Honor balance in the game. This item costs " .. target.honorCost .. " Honor.")
     local description = profile.name .. " removes movement impairments and effects that cause loss of control."
-    if target.cloakReview then
-        description = profile.name .. ". " .. target.cloakReview .. " Review enhancements and effects in the game."
+    if target.statReview then
+        description = profile.name .. ". " .. target.statReview .. " Review enhancements and effects in the game."
         if target.alternative then description = description .. " Also compare " .. target.alternative .. "." end
     end
     local marks = ""
@@ -102,8 +104,8 @@ local function purchaseBlocker(target, state, snapshot)
         if target.marks == nil then return "Check your carried " .. marks .. "." end
         if target.marks < offer.marks then return "You need " .. (offer.marks - target.marks) .. " more available " .. marks .. "." end
         local stats = read(C_Item and C_Item.GetItemStats, offer.link)
-        if not app.Gear.reviewPvPCloak(stats, target.worn, snapshot, state.prefs) then
-            return "Compare the current item and your back slot before buying."
+        if not app.Gear.reviewPvPAccessory(stats, target.worn, snapshot, state.prefs, target.slot) then
+            return "Compare the current item and your " .. target.slot.label .. " slot before buying."
         end
     end
     if not offer.ready then return "Check the stock and purchase requirements in the merchant window." end
@@ -120,8 +122,8 @@ end
 local function vendorStep(target, state, snapshot)
     local profile, offer = target.profile, target.offer
     local vendor, viewingVendor = profile.vendor, target.viewingVendor
-    local noun = target.gear.mark and "cloak" or "trinket"
-    local key = (target.gear.mark and "pvp-cloak:" or "pvp-insignia:") .. profile.item
+    local noun = target.slot and target.slot.noun or "trinket"
+    local key = (target.slot and ("pvp-" .. noun .. ":") or "pvp-insignia:") .. profile.item
     local point = not viewingVendor and F.mapPoint(vendor.map, vendor.x, vendor.y) or nil
     local ready, reason
     if offer then
@@ -151,24 +153,37 @@ local function vendorStep(target, state, snapshot)
 end
 
 local function cloakTarget(state, snapshot, faction, vendor)
-    local worn = app.Character.pvpBackSlot(snapshot)
+    local worn = app.Character.pvpEquipmentSlot(snapshot, back.key)
     if not (worn and (worn.link or worn.empty)) then return end
     local _, equipped = app.Gear.itemReference(worn.link)
     local target
     for _, variant in ipairs(cloaks.variants) do
         local item = variant.items[faction]
         if equipped == item or F.itemCount(item) ~= 0 then return end
-        local review = app.Gear.reviewPvPCloak(variant.stats, worn, snapshot, state.prefs)
+        local review = app.Gear.reviewPvPAccessory(variant.stats, worn, snapshot, state.prefs, back)
         if review then
             if target then
                 target.alternative = variant.name
             else
-                target = { gear = cloaks, worn = worn, cloakReview = review,
+                target = { gear = cloaks, worn = worn, statReview = review, slot = back,
                     profile = { item = item, name = variant.name, vendor = vendor } }
             end
         end
     end
     return target
+end
+
+local function necklaceTarget(state, snapshot, faction, vendor)
+    local worn = app.Character.pvpEquipmentSlot(snapshot, neck.key)
+    if not (worn and (worn.link or worn.empty)) then return end
+    local profile = necklaces.factions[faction]
+    local _, equipped = app.Gear.itemReference(worn.link)
+    if equipped == profile.item or F.itemCount(profile.item) ~= 0 then return end
+    local review = app.Gear.reviewPvPAccessory(necklaces.stats, worn, snapshot, state.prefs, neck)
+    if review then
+        return { gear = necklaces, worn = worn, statReview = review, slot = neck,
+            profile = { item = profile.item, name = profile.name, vendor = vendor } }
+    end
 end
 
 local function needsMarksFrom(target, battleground)
@@ -178,7 +193,7 @@ end
 local function contributes(step, target, battleground)
     if step.goal ~= "pvp" or step.conflict then return false end
     if app.Quests.pvpJourney[step.quest] and (step.ordinaryPickup or step.phase == "turnIn" or step.phase == "objectives") then
-        return target.rankOpen or target.needsHonor
+        return target.rankOpen or target.needsHonor or needsMarksFrom(target, battleground and battleground.id)
     end
     return battleground and (target.needsHonor or (target.rankOpen and battleground.rankPoints)
         or needsMarksFrom(target, battleground.id))
@@ -194,7 +209,7 @@ function PvPRewards.observe(state, snapshot, context)
     local equipped = read(C_Item and C_Item.IsEquippedItem, trinket.item)
     local target
     if equipped == true or (count and count > 0) then
-        target = cloakTarget(state, snapshot, faction, trinket.vendor)
+        target = cloakTarget(state, snapshot, faction, trinket.vendor) or necklaceTarget(state, snapshot, faction, trinket.vendor)
     elseif count == 0 and equipped == false then
         target = { gear = insignia, profile = trinket }
     end
@@ -223,7 +238,7 @@ function PvPRewards.observe(state, snapshot, context)
         target.markCost = offer and offer.marks or mark.count
         target.needsMarks = target.marks and target.marks < target.markCost
         target.markResource = app.Professions.resource(mark.item)
-        snapshot.facts[target.markResource] = E.observed(target.marks, "Available carried Arathi Basin marks", snapshot.revision)
+        snapshot.facts[target.markResource] = E.observed(target.marks, "Available carried " .. mark.name, snapshot.revision)
     end
     target.note = milestone(target, points, cap)
     snapshot.pvpMilestone = target.note
@@ -270,10 +285,11 @@ function PvPRewards.candidates(state, snapshot, target, candidates)
             step.pvpMilestone = target.note
             if match and match.rankPoints and target.rankOpen then
                 step.reason = step.reason .. " This battleground can earn Rank Points toward the "
-                    .. (target.gear.mark and "cloak." or "Insignia.")
+                    .. (target.slot and target.slot.noun or "Insignia") .. "."
             end
             if match and needsMarksFrom(target, match.id) then
-                step.reason = step.reason .. " Arathi Basin awards the marks this cloak requires."
+                step.reason = step.reason .. " This battleground awards the " .. target.gear.mark.name
+                    .. " this " .. target.slot.noun .. " requires."
             end
             if step.holidayHonor and target.needsHonor then
                 step.reason = step.reason .. " The game shows bonus Honor for " .. step.title .. "."

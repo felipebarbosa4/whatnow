@@ -964,8 +964,19 @@ current matched quest can also use an Alterac Valley Battlemaster. Each
 point needs a readable position in the same capital, the matching faction,
 a solo character and the confirmed non-Hardcore ruleset. Arrival prompts a
 queue check. The native Battlefield panel and queue events refresh existing
-eligibility and invite checks. Darkspear Islands keeps its native queue path.
+eligibility and invite checks. Pack `forever-71346.64` adds Darkspear Islands
+approaches for the same six capitals, using the same faction, map, solo and
+native queue checks. This also lets the matching open local queue use a
+recent Darkspear Islands timing estimate.
 [Warsong Gulch locations](https://www.wowhead.com/forever/guide/pvp/warsong-gulch-overview-guide) · [Arathi Basin locations](https://www.wowhead.com/forever/guide/pvp/arathi-basin-overview-guide) · [Alterac Valley locations](https://www.wowhead.com/forever/guide/pvp/alterac-valley-overview-guide) · [Build-pinned map identities](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346)
+
+Darkspear Islands approach points come from reported Forever locations for
+James Battlewing in Stormwind, Sean Guardoff in Ironforge, Pherry Leftee in
+Darnassus, Gruga Bloodblade in Orgrimmar, Borook Gallfist in Thunder Bluff
+and Rugbul Boomfirst in Undercity.
+[Blizzard's queue path](https://news.blizzard.com/en-us/article/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever) ·
+[Stormwind](https://foreverquestlog.com/npcs/263349/) · [Ironforge](https://foreverquestlog.com/npcs/263643/) · [Darnassus](https://foreverquestlog.com/npcs/263644/) ·
+[Orgrimmar](https://foreverquestlog.com/npcs/263645/) · [Thunder Bluff](https://foreverquestlog.com/npcs/263647/) · [Undercity](https://foreverquestlog.com/npcs/263646/)
 
 An active match uses its own native map identity for the accepted objective.
 The map read leaves outdoor position and bearings unavailable inside the
@@ -1050,6 +1061,33 @@ Honor and mark offer, a readable current gear comparison, stock, general
 bag space and equipment and reserve limits. Carried or equipped evidence
 for either Premier cloak retires the acquisition.
 [Build-pinned price terms](https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346) · [Arathi Basin mark](https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor) · [Native merchant cost display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L497) · [Issue #231](https://github.com/felipebarbosa4/whatnow/issues/231)
+
+## Rank 4 PvP necklace
+
+After the faction trinket and any justified Rank 3 cloak goal, PvP Auto can
+review the faction necklace if the current neck slot is empty or the new
+item improves readable stats without a reported worn loss. The comparison
+checks saved sets, kept items and the current exact item before purchase.
+The two faction versions both grant 16 Stamina and 7 Spirit. Carried or
+equipped possession retires the corresponding target.
+[Blizzard's Rank 4 unlock](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) ·
+[Alliance necklace](https://www.wowhead.com/forever/item=274969/premier-master-sergeants-insignia) ·
+[Horde necklace](https://www.wowhead.com/forever/item=274968/premier-senior-sergeants-insignia) ·
+[Build-pinned item data](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346)
+
+Details explains the remaining Rank Points, spendable Honor and available
+Darkspear Islands marks. The planning terms are Rank 4, 7500 Honor and ten
+marks. Missing marks can favor an eligible Darkspear Islands queue or a
+matching capital Battlemaster check. Current invites, active matches and
+the play window retain their existing rules.
+
+At the faction accessory merchant, purchase guidance needs the current
+necklace offer, readable stock and usability, the correct Honor and mark
+terms, bag space and sufficient coin under the equipment cap and reserves.
+The player buys the item in the game. The native comparison, route and quote
+remain in signed-in QA.
+[Recorded vendor terms](https://wowforevertalent.com/pvp/vendors/) · [Build-pinned extended costs](https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346) ·
+[Darkspear Islands Mark of Honor](https://www.wowhead.com/forever/item=274895/darkspear-islands-mark-of-honor) · [Issue #249](https://github.com/felipebarbosa4/whatnow/issues/249)
 
 ## Observed solo battleground duration
 
@@ -1259,7 +1297,7 @@ stats, with role-specific performance left for the player to assess.
 | Domain | Faction, level and geography | Packaged behavior |
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
-| PvP | Both factions at level 60. Local Battlemasters in six capitals, Wizzik Dustfizz in Gadgetzan for the first four Field of Honor stages, and faction trinket vendors in Stormwind and Orgrimmar. | Local bearings, current offer and readiness, queue and match, native receipt, rank, Honor and trinket stock each use their own checks. |
+| PvP | Both factions at level 60. Battlemasters for four battlegrounds in six capitals, Wizzik Dustfizz in Gadgetzan for the first four Field of Honor stages, and faction accessory vendors in Stormwind and Orgrimmar. | Current routes, queues, match and quest receipts use separate evidence. The trinket, Rank 3 cloak and Rank 4 necklace paths check available rank, Honor, stock and applicable marks. |
 | Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, character perk balance and readable profession rank. | Readable unfinished challenges and progress on request. Verified quest steps and reachable learned skill milestones can earn points. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop and the matched Maraudon encounter for Blackstone Ring. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
@@ -1281,6 +1319,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q03, WN-T01–T03 and WN-S03 | Capital Battlemaster cues need compatible faction, scope and position. Replays exercise arrival, native queue refresh, player-controlled invite and the exact active match map with outdoor position suppressed. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific guidance, separate rank and Honor progress, and a current merchant quote. A new queue uses current rank cap, confirmed eligibility and bonus Honor. Stock, protected funds, bag space and possession use separate gates. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The Rank 3 cloak path distinguishes both faction items, current worn losses, saved sets, Arathi Basin queue and required marks, changed live terms, reservations and acquired retirement. |
+| Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05, WN-T01–T03 and WN-S03 | The Rank 4 necklace path covers both faction items, the six Darkspear Islands approaches, equipped gear, a timing gate, mark reserves, exact merchant terms, possession and rollback. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |

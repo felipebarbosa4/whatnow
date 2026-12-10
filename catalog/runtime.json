@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.63",
-  "predecessor": "forever-71346.62",
+  "revision": "forever-71346.64",
+  "predecessor": "forever-71346.63",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -63,6 +63,20 @@
         "stats": {"RESISTANCE0_NAME": 43, "ITEM_MOD_STAMINA_SHORT": 16, "ITEM_MOD_EXTRA_ARMOR_SHORT": 67}}
     ]
   },
+  "pvpNecklaces": {
+    "requiredRank": 4,
+    "honorTarget": 7500,
+    "mark": {"item": 274895, "count": 10, "battleground": 1157, "name": "Darkspear Islands marks",
+      "source": "https://www.wowhead.com/forever/item=274895/darkspear-islands-mark-of-honor"},
+    "costSource": "https://wowforevertalent.com/pvp/vendors/",
+    "stats": {"ITEM_MOD_STAMINA_SHORT": 16, "ITEM_MOD_SPIRIT_SHORT": 7},
+    "factions": {
+      "Alliance": {"item": 274969, "name": "Premier Master Sergeant's Insignia",
+        "source": "https://www.wowhead.com/forever/item=274969/premier-master-sergeants-insignia"},
+      "Horde": {"item": 274968, "name": "Premier Senior Sergeant's Insignia",
+        "source": "https://www.wowhead.com/forever/item=274968/premier-senior-sergeants-insignia"}
+    }
+  },
   "pvpJourney": {
     "line": 6293,
     "lineSource": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",
@@ -110,7 +124,22 @@
           ]
         }
       },
-      {"id": 1157, "map": 2524, "rankPoints": true, "quests": [96917, 96918], "source": "https://legacyofwarcraft.com/db/forever/quests/darkspear-islands.html"},
+      {
+        "id": 1157, "map": 2524, "rankPoints": true, "quests": [96917, 96918],
+        "source": "https://legacyofwarcraft.com/db/forever/quests/darkspear-islands.html",
+        "battlemasters": {
+          "name": "Darkspear Islands",
+          "source": "https://news.blizzard.com/en-us/article/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever",
+          "venues": [
+            {"id": 263349, "map": 1453, "faction": "Alliance", "name": "James Battlewing", "x": 0.812, "y": 0.387},
+            {"id": 263645, "map": 1454, "faction": "Horde", "name": "Gruga Bloodblade", "x": 0.799, "y": 0.307},
+            {"id": 263643, "map": 1455, "faction": "Alliance", "name": "Sean Guardoff", "x": 0.703, "y": 0.888},
+            {"id": 263647, "map": 1456, "faction": "Horde", "name": "Borook Gallfist", "x": 0.570, "y": 0.765},
+            {"id": 263644, "map": 1457, "faction": "Alliance", "name": "Pherry Leftee", "x": 0.585, "y": 0.343},
+            {"id": 263646, "map": 1458, "faction": "Horde", "name": "Rugbul Boomfirst", "x": 0.603, "y": 0.866}
+          ]
+        }
+      },
       {
         "id": 1, "map": 1459, "rankPoints": false, "quests": [96920],
         "source": "https://legacyofwarcraft.com/db/forever/quests/alterac-valley.html",
@@ -852,8 +881,9 @@
     "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
     "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first four stages",
     "contextual Rank 3 PvP cloak comparisons, Arathi Basin mark objectives and current multi-resource merchant offers",
+    "contextual Rank 4 PvP necklace comparisons, Darkspear Islands mark objectives and exact current faction merchant offers",
     "faction PvP trinket progress, rank and Honor, reviewed capital quartermasters and exact native purchase checks",
-    "local bearings to reviewed Battleground NPCs in six faction capitals, and exact Field of Honor match maps inside PvP instances",
+    "local bearings to four battlegrounds' reviewed Battlemasters in six faction capitals and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
     "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
@@ -2077,14 +2107,38 @@
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Rank 3 cloak and Cape identities, level, class mask, back slot and stat kinds in build 71346",
+      "scope": "Rank 3 cloak, Cape and Rank 4 necklace identities, level, class masks, gear slots and stat kinds in build 71346",
       "reuse": "Individual identities and equipment facts. Actual stat amounts cross-checked with the item records."
     },
     {
       "url": "https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 extended cost record 11577 identifies the 4500 Honor and ten Arathi Basin mark terms seen on the faction vendors",
+      "scope": "Build 71346 extended costs corroborate the cloak's 4500 Honor and ten Arathi Basin marks and the necklace's 7500 Honor and ten Darkspear Islands marks",
       "reuse": "Numeric cost profile for planning. The current merchant offer determines any purchase guidance."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=274969/premier-master-sergeants-insignia",
+      "reviewed": "2026-12-10",
+      "scope": "Alliance Rank 4 necklace identity, stats, use level and current vendor listings",
+      "reuse": "Individual equipment facts only."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=274968/premier-senior-sergeants-insignia",
+      "reviewed": "2026-12-10",
+      "scope": "Horde Rank 4 necklace identity, stats, use level and current vendor listings",
+      "reuse": "Individual equipment facts only."
+    },
+    {
+      "url": "https://wowforevertalent.com/pvp/vendors/",
+      "reviewed": "2026-12-10",
+      "scope": "Recorded faction merchant association and planning Honor and mark terms for both Rank 4 necklaces",
+      "reuse": "Individual offer facts corroborated by the build-pinned cost table. The player needs the exact current offer."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=274895/darkspear-islands-mark-of-honor",
+      "reviewed": "2026-12-10",
+      "scope": "Darkspear Islands Mark of Honor item identity and its battleground reward association",
+      "reuse": "Item identity and battleground association. Held quantities and queue eligibility come from the game."
     },
     {
       "url": "https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor",
@@ -2165,6 +2219,36 @@
       "reviewed": "2026-12-10",
       "scope": "Forever 1.60.1 Alterac Valley Battlemaster names and positions in the six faction capitals, and Honor rewards",
       "reuse": "Local factual approach points and NPC identities only. Live eligibility and queue state come from the game."
+    },
+    {
+      "url": "https://news.blizzard.com/en-us/article/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever",
+      "reviewed": "2026-12-10",
+      "scope": "The Darkspear Islands queue is available through capital Battlemasters",
+      "reuse": "Queue entry mechanism only. Current requirements come from the game."
+    },
+    {
+      "url": "https://foreverquestlog.com/npcs/263349/", "reviewed": "2026-12-10",
+      "scope": "James Battlewing's Stormwind identity and approach point", "reuse": "Individual NPC and location facts only."
+    },
+    {
+      "url": "https://foreverquestlog.com/npcs/263645/", "reviewed": "2026-12-10",
+      "scope": "Gruga Bloodblade's Orgrimmar identity and approach point", "reuse": "Individual NPC and location facts only."
+    },
+    {
+      "url": "https://foreverquestlog.com/npcs/263643/", "reviewed": "2026-12-10",
+      "scope": "Sean Guardoff's Ironforge identity and approach point", "reuse": "Individual NPC and location facts only."
+    },
+    {
+      "url": "https://foreverquestlog.com/npcs/263647/", "reviewed": "2026-12-10",
+      "scope": "Borook Gallfist's Thunder Bluff identity and approach point", "reuse": "Individual NPC and location facts only."
+    },
+    {
+      "url": "https://foreverquestlog.com/npcs/263644/", "reviewed": "2026-12-10",
+      "scope": "Pherry Leftee's Darnassus identity and approach point", "reuse": "Individual NPC and location facts only."
+    },
+    {
+      "url": "https://foreverquestlog.com/npcs/263646/", "reviewed": "2026-12-10",
+      "scope": "Rugbul Boomfirst's Undercity identity and approach point", "reuse": "Individual NPC and location facts only."
     },
     {
       "url": "https://legacyofwarcraft.com/db/forever/quests/arathi-basin.html",
