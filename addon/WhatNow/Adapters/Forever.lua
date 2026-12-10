@@ -1539,7 +1539,8 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     if not localVisit then
         local offeredFlight = snapshot.taxi and snapshot.taxi.origin
         local nearbyBind = home and home.origin ~= "manual" and home.point.map == giver.map
-        if E.value(snapshot, "groupSize") ~= 0 or not (offeredFlight or nearbyBind) then return end
+        if E.value(snapshot, "groupSize") ~= 0 or not snapshot.battlegroundOffers
+            or not (offeredFlight or nearbyBind) then return end
     end
     local week = snapshot.weeklyWindow
     if context.pvpGiverEmpty and week and context.pvpGiverEmpty.week ~= week then context.pvpGiverEmpty = nil end

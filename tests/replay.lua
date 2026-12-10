@@ -14837,6 +14837,9 @@ do
         queue = "confirm"
         event("UPDATE_BATTLEFIELD_STATUS", 1)
         assert(hud() == "Review match invite" and not ledger.reservation)
+        queue = nil
+        event("UPDATE_BATTLEFIELD_STATUS", 1)
+        assert(hud() == "Check PvP options" and not ledger.reservation, "An unreadable queue cannot qualify a detour")
         queue = "none"
         SlashCmdList.WHATNOW("session 30")
         assert(hud() == "Check match time" and not ledger.reservation)

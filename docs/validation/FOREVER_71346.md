@@ -1028,8 +1028,8 @@ continue to use their applicable native quest data.
 [Issue #229](https://github.com/felipebarbosa4/whatnow/issues/229)
 
 Pack `forever-71346.74` can guide a solo PvP Auto character from another
-zone to check Wizzik. The existing unfinished-stage and free-log-slot
-checks still apply. An open flight map can establish the exact faction
+zone to check Wizzik given a readable idle queue, an unfinished stage and
+a free log slot. An open flight map can establish the exact faction
 Gadgetzan landing, node 39 for Alliance or 40 for Horde. The current slot,
 landing, fare and budget qualify the paid leg. A usable Hearthstone or
 Astral Recall to a confirmed nearby bind can cover the same approach.
