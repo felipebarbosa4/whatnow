@@ -166,8 +166,10 @@ local function retentionNotes(slots, snapshot, prefs)
     return table.concat(lines)
 end
 
-local function canReviewStatGain(item, worn, snapshot, prefs)
-    if worn.setID == nil or worn.setID ~= item.setID or snapshot.savedSetsReadable ~= true
+local function canReviewStatGain(item, worn, snapshot, prefs, allowNewSet)
+    local keepsSets = worn.setID ~= nil and (worn.setID == item.setID
+        or (allowNewSet and worn.setID == false and E.integer(item.setID)))
+    if not keepsSets or snapshot.savedSetsReadable ~= true
         or keepReason(worn, snapshot, prefs) or type(worn.stats) ~= "table" then return false end
     -- Guard the whole reported table, including stats the details panel does not display.
     for token, raw in pairs(worn.stats) do
@@ -475,7 +477,7 @@ local function vendorEquipment(state, snapshot, reservedSlot, filled)
     }
 end
 
-local function realGearGain(item, snapshot, prefs)
+function Gear.merchantStatGain(item, snapshot, prefs, allowNewSet)
     for _, worn in ipairs(item.worn) do
         if worn.empty then
             local gains = gainsInSlot(item, worn, true)
@@ -483,7 +485,7 @@ local function realGearGain(item, snapshot, prefs)
         end
     end
     for _, worn in ipairs(item.worn) do
-        if worn.link and canReviewStatGain(item, worn, snapshot, prefs) then
+        if worn.link and canReviewStatGain(item, worn, snapshot, prefs, allowNewSet) then
             local gains = gainsInSlot(item, worn, true)
             if gains then return "Compared with " .. slotName(worn) .. ", " .. gains .. ".", false end
         end
@@ -493,7 +495,7 @@ end
 local function undermineEquipment(state, snapshot, filled)
     local best, bestGain, empty
     for _, item in ipairs(snapshot.undermineOwned or {}) do
-        local gain, fillsSlot = realGearGain(item, snapshot, state.prefs)
+        local gain, fillsSlot = Gear.merchantStatGain(item, snapshot, state.prefs)
         if gain and (not best or (fillsSlot and not empty) or (fillsSlot == empty and item.id < best.id)) then
             best, bestGain, empty = item, gain, fillsSlot
         end
@@ -502,7 +504,7 @@ local function undermineEquipment(state, snapshot, filled)
         return {
             key = "carried-real-gear:" .. best.id, goal = "gear", content = "pve", title = best.title,
             item = best.id, itemName = best.title, itemLink = best.link, label = "Review carried gear",
-            priority = 5, undermineGearReview = true,
+            priority = 5, merchantGearReview = true,
             reason = "The matching item is in your bags. " .. bestGain .. " Review its other effects before equipping.",
             evidence = "Current carried variant and equipped slots",
         }
@@ -526,7 +528,7 @@ local function undermineEquipment(state, snapshot, filled)
     local ready, bestRank
     for _, offer in pairs(shop.offers or {}) do
         if offer and not filled[offer.item.inventorySlot] then
-            local gain, fillsSlot = realGearGain(offer.item, snapshot, state.prefs)
+            local gain, fillsSlot = Gear.merchantStatGain(offer.item, snapshot, state.prefs)
             local canBuy = offer.available and shop.bagSpace == true and balance >= offer.price
             local rank = (canBuy and 2 or 0) + (fillsSlot and 1 or 0)
             if gain and (canBuy or state.prefs.goal == "gear")
@@ -550,7 +552,7 @@ local function undermineEquipment(state, snapshot, filled)
         key = "undermine-real:" .. item.id, goal = "gear", content = "pve", title = item.title,
         destination = vendor.giver, item = item.id, itemName = item.title, itemLink = item.link,
         label = "Compare Real gear", priority = 4, phase = ready and "buy" or "verify",
-        fallback = not ready, undermineGearReview = ready, undermineGearOffer = ready and item or nil,
+        fallback = not ready, merchantGearReview = ready, undermineGearOffer = ready and item or nil,
         costs = ready and { undermineReals = best.price } or nil,
         reason = vendor.giver .. " offers this for " .. best.price .. " Tarnished Undermine Reals. You have " .. balance
             .. ". " .. (empty and "This fits an empty slot. " or "") .. bestGain .. blocker

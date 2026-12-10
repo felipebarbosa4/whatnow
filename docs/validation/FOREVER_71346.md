@@ -1089,6 +1089,36 @@ remain in signed-in QA.
 [Recorded vendor terms](https://wowforevertalent.com/pvp/vendors/) · [Build-pinned extended costs](https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346) ·
 [Darkspear Islands Mark of Honor](https://www.wowhead.com/forever/item=274895/darkspear-islands-mark-of-honor) · [Issue #249](https://github.com/felipebarbosa4/whatnow/issues/249)
 
+## Honor armor at the faction quartermaster
+
+At a confirmed Honor holding limit, PvP guidance can point to Captain
+Dirgehammer in Stormwind or Lady Palanseer in Orgrimmar when the character
+is nearby. A finite play window restricts that check to the local approach.
+An open and matching capital merchant supplies current armor options in
+PvP and Both. The player can stay on an explicit item goal, active queue,
+invitation or match.
+[Blizzard's PvP gear system](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) ·
+[Stormwind location and offers](https://foreverdb.net/npc/12777-captain-dirgehammer) ·
+[Orgrimmar location and offers](https://foreverdb.net/npc/12792-lady-palanseer)
+
+**Compare PvP armor** looks for a usable rare level-55 item in the eight
+main armor slots. It compares a readable empty slot or an improvement that
+preserves reported stats and applicable set and saved-gear protection.
+Affordable candidates take priority. Details shows Honor, the exact mark
+type and count, any coin price and the current comparison. The player's
+mark reserves stay protected. Coin costs also respect the equipment cap and the
+reserve for current travel. A large merchant list is indexed for the current
+visit. Offer terms and eligibility are checked again as state changes.
+
+The player makes any purchase. The supported pickup is confirmed by the
+same item variant in ordinary bags. The addon can then suggest reviewing the
+carried armor, including after reload. Observed equipment retires the
+matching suggestion. Signed-in merchant, availability and equipment checks
+remain open.
+[Build-pinned item records](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346) ·
+[Current native merchant fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua) ·
+[Issue #251](https://github.com/felipebarbosa4/whatnow/issues/251)
+
 ## Observed solo battleground duration
 
 The native queue slot supplies elapsed time while it is queued. WhatNow
@@ -1300,7 +1330,7 @@ stats, with role-specific performance left for the player to assess.
 | PvP | Both factions at level 60. Battlemasters for four battlegrounds in six capitals, Wizzik Dustfizz in Gadgetzan for the first four Field of Honor stages, and faction accessory vendors in Stormwind and Orgrimmar. | Current routes, queues, match and quest receipts use separate evidence. The trinket, Rank 3 cloak and Rank 4 necklace paths check available rank, Honor, stock and applicable marks. |
 | Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, character perk balance and readable profession rank. | Readable unfinished challenges and progress on request. Verified quest steps and reachable learned skill milestones can earn points. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
-| Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop and the matched Maraudon encounter for Blackstone Ring. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
+| Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Local samples, unsold stock, the open cloth market, seller invoices and confirmed merchant transactions use separate current evidence. |
 | Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
@@ -1320,6 +1350,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific guidance, separate rank and Honor progress, and a current merchant quote. A new queue uses current rank cap, confirmed eligibility and bonus Honor. Stock, protected funds, bag space and possession use separate gates. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The Rank 3 cloak path distinguishes both faction items, current worn losses, saved sets, Arathi Basin queue and required marks, changed live terms, reservations and acquired retirement. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05, WN-T01–T03 and WN-S03 | The Rank 4 necklace path covers both faction items, the six Darkspear Islands approaches, equipped gear, a timing gate, mark reserves, exact merchant terms, possession and rollback. |
+| Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The current Honor armor review exercises the holding cap, both local vendors, all nine class tokens, large and changed offer lists, a prior set or protected item, mixed costs, current queue continuity and exact variant acquisition. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |

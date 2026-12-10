@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.64",
-  "predecessor": "forever-71346.63",
+  "revision": "forever-71346.65",
+  "predecessor": "forever-71346.64",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -76,6 +76,23 @@
       "Horde": {"item": 274968, "name": "Premier Senior Sergeant's Insignia",
         "source": "https://www.wowhead.com/forever/item=274968/premier-senior-sergeants-insignia"}
     }
+  },
+  "pvpArmor": {
+    "minimumLevel": 55,
+    "quality": 3,
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "vendors": {
+      "Alliance": {"id": 12777, "name": "Captain Dirgehammer", "map": 1453,
+        "x": 0.759, "y": 0.670, "source": "https://foreverdb.net/npc/12777-captain-dirgehammer"},
+      "Horde": {"id": 12792, "name": "Lady Palanseer", "map": 1454,
+        "x": 0.372, "y": 0.647, "source": "https://foreverdb.net/npc/12792-lady-palanseer"}
+    },
+    "marks": [
+      {"item": 20558, "name": "Warsong Gulch marks", "source": "https://www.wowhead.com/forever/item=20558/warsong-gulch-mark-of-honor"},
+      {"item": 20559, "name": "Arathi Basin marks", "source": "https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor"},
+      {"item": 20560, "name": "Alterac Valley marks", "source": "https://www.wowhead.com/forever/item=20560/alterac-valley-mark-of-honor"},
+      {"item": 274895, "name": "Darkspear Islands marks", "source": "https://www.wowhead.com/forever/item=274895/darkspear-islands-mark-of-honor"}
+    ]
   },
   "pvpJourney": {
     "line": 6293,
@@ -882,6 +899,7 @@
     "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first four stages",
     "contextual Rank 3 PvP cloak comparisons, Arathi Basin mark objectives and current multi-resource merchant offers",
     "contextual Rank 4 PvP necklace comparisons, Darkspear Islands mark objectives and exact current faction merchant offers",
+    "faction Honor armor quartermasters, exact rare armor offers, carried mark checks and matching acquired gear review",
     "faction PvP trinket progress, rank and Honor, reviewed capital quartermasters and exact native purchase checks",
     "local bearings to four battlegrounds' reviewed Battlemasters in six faction capitals and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
@@ -2107,7 +2125,7 @@
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Rank 3 cloak, Cape and Rank 4 necklace identities, level, class masks, gear slots and stat kinds in build 71346",
+      "scope": "Build 71346 accessory identities and the level, quality, gear slots and class masks of rare Premier armor",
       "reuse": "Individual identities and equipment facts. Actual stat amounts cross-checked with the item records."
     },
     {
@@ -2139,6 +2157,26 @@
       "reviewed": "2026-12-10",
       "scope": "Darkspear Islands Mark of Honor item identity and its battleground reward association",
       "reuse": "Item identity and battleground association. Held quantities and queue eligibility come from the game."
+    },
+    {
+      "url": "https://foreverdb.net/npc/12777-captain-dirgehammer", "reviewed": "2026-12-10",
+      "scope": "Forever sightings of the Stormwind armor quartermaster, its approach and rare Honor armor offers",
+      "reuse": "Individual NPC, location and offer type facts. Exact terms come from the open merchant."
+    },
+    {
+      "url": "https://foreverdb.net/npc/12792-lady-palanseer", "reviewed": "2026-12-10",
+      "scope": "Forever sightings of the Orgrimmar armor quartermaster, its approach and rare Honor armor offers",
+      "reuse": "Individual NPC, location and offer type facts. Exact terms come from the open merchant."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=20558/warsong-gulch-mark-of-honor", "reviewed": "2026-12-10",
+      "scope": "Warsong Gulch Mark of Honor item identity for rare armor costs",
+      "reuse": "Item identity only. Current carried quantity and costs come from the game."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=20560/alterac-valley-mark-of-honor", "reviewed": "2026-12-10",
+      "scope": "Alterac Valley Mark of Honor item identity for rare armor costs",
+      "reuse": "Item identity only. Current carried quantity and costs come from the game."
     },
     {
       "url": "https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor",
