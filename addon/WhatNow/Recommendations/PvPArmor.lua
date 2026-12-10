@@ -5,8 +5,20 @@ app.PvPArmor = PvPArmor
 local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
 local honorCurrency = app.Pack.pvpInsignia.honorCurrency
-local marks = {}
+local marks, matchMaps, knownQueues = {}, {}, {}
 for _, mark in ipairs(app.Pack.pvpArmor.marks) do marks[mark.item] = mark end
+for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do
+    matchMaps[match.map], knownQueues[match.id] = match.id, true
+end
+
+local function pvpAuto(state)
+    return not state.prefs.goal and state.prefs.content == "pvp"
+end
+
+local function seasonScope(snapshot)
+    local season, mode = read(GetCurrentArenaSeason), E.value(snapshot, "gameMode")
+    if E.integer(season) and season > 0 and E.integer(mode) then return season, mode end
+end
 
 local function eligibleScope(state, snapshot)
     local prefs = state.prefs
@@ -73,10 +85,20 @@ local function liveOffer(entry, snapshot, slots)
     if not (E.integer(coin) and honor) or read(GetMerchantItemLink, index) ~= link then return end
     local item, unique = app.Character.comparePvPArmor(link, snapshot, slots)
     if not item or (unique and read(C_Item.GetItemCount, entry.id, true, false, false, false) ~= 0) then return end
-    local available = (stock == -1 or (E.integer(stock) and stock > 0))
-        and field(row, "isPurchasable", "boolean") == true and read(CanAffordMerchantItem, index) == true
+    local listed = (stock == -1 or (E.integer(stock) and stock > 0)) and field(row, "isPurchasable", "boolean") == true
+    local available = listed and read(CanAffordMerchantItem, index) == true
     return { item = item, coin = coin, honor = honor, mark = mark, quantity = quantity,
-        available = available, reference = entry.reference }
+        listed = listed, available = available, reference = entry.reference }
+end
+
+local function coinBlocker(coin, state, snapshot)
+    if coin == 0 then return end
+    local prefs, cash = state.prefs, E.value(snapshot, "cash")
+    local reserve = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    if not E.integer(prefs.gearBudget) or coin > prefs.gearBudget then
+        return "Check the equipment cap for the coin price."
+    end
+    if not E.integer(cash) or coin + reserve > cash then return "Keep your coin reserve and any committed fare." end
 end
 
 local function purchaseBlocker(offer, state, snapshot, honor, held, space)
@@ -86,21 +108,33 @@ local function purchaseBlocker(offer, state, snapshot, honor, held, space)
     if held < offer.quantity then return "You are " .. (offer.quantity - held) .. " short on " .. offer.mark.name .. "." end
     if not offer.available then return "Check stock and purchase requirements at the merchant." end
     if space ~= true then return "Free a slot in a general bag." end
-    if offer.coin > 0 then
-        local prefs, cash = state.prefs, E.value(snapshot, "cash")
-        local reserve = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
-        if not E.integer(prefs.gearBudget) or offer.coin > prefs.gearBudget then
-            return "Check the equipment cap for the coin price."
-        end
-        if not E.integer(cash) or offer.coin + reserve > cash then return "Keep your coin reserve and any committed fare." end
-    end
+    return coinBlocker(offer.coin, state, snapshot)
+end
+
+local function availableMarks(state, id)
+    local count = F.itemCount(id)
+    return count and math.max(0, count - ((state.prefs.materialReserve or {})[id] or 0))
+end
+
+local function rememberedOffer(state, snapshot, offer, faction, vendor)
+    if not pvpAuto(state) then return end
+    local season, mode = seasonScope(snapshot)
+    if not season then return end
+    if not offer.listed or coinBlocker(offer.coin, state, snapshot) then return end
+    return {
+        id = offer.item.id, reference = offer.reference, mark = offer.mark.item, quantity = offer.quantity,
+        honor = offer.honor, coin = offer.coin, faction = faction, vendor = vendor.id,
+        season = season, mode = mode, build = snapshot.build,
+    }
 end
 
 local function armorOffer(state, snapshot, context, vendor, honor, faction)
     local entries = offerIndex(context, vendor)
     if not entries then return end
+    -- A readable current list replaces any previous planning quote from this merchant.
+    if pvpAuto(state) and context.pvpArmorIndex.count > 0 then state.pvpArmorTarget = nil end
     app.Character.captureSavedGear(snapshot)
-    local slots, carried, reserves = {}, {}, state.prefs.materialReserve or {}
+    local slots, carried = {}, {}
     local space = app.Character.hasGeneralBagSpace()
     local best, bestRank
     for id, entry in pairs(entries) do
@@ -110,10 +144,7 @@ local function armorOffer(state, snapshot, context, vendor, honor, faction)
             if offer then gain, empty = app.Gear.merchantStatGain(offer.item, snapshot, state.prefs, true) end
             if gain then
                 local markID = offer.mark.item
-                if carried[markID] == nil then
-                    local count = F.itemCount(markID)
-                    carried[markID] = count and math.max(0, count - (reserves[markID] or 0)) or false
-                end
+                if carried[markID] == nil then carried[markID] = availableMarks(state, markID) or false end
                 offer.blocker = purchaseBlocker(offer, state, snapshot, honor, carried[markID], space)
                 local rank = (offer.blocker and 0 or 2) + (empty and 1 or 0)
                 if not best or rank > bestRank or (rank == bestRank and (offer.honor < best.honor
@@ -149,6 +180,7 @@ local function armorOffer(state, snapshot, context, vendor, honor, faction)
         item = item.id, itemName = item.title, itemLink = item.link,
         phase = ready and "buy" or "verify", priority = 3, fallback = not ready,
         merchantGearReview = ready, costs = costs, pvpArmorItem = pendingItem,
+        pvpArmorPlan = rememberedOffer(state, snapshot, best, faction, vendor),
         reason = reason, evidence = "Current quartermaster offer, carried marks and equipped slot",
     }
 end
@@ -172,12 +204,115 @@ local function receivedArmor(state, snapshot, faction)
     }
 end
 
+local function armorPursuit(state, snapshot, faction, vendor, honor)
+    local record = state.pvpArmorTarget
+    if not pvpAuto(state) or type(record) ~= "table" then return end
+    local season, mode = seasonScope(snapshot)
+    if not season then return end
+    if record.faction ~= faction or record.vendor ~= vendor.id or record.build ~= snapshot.build
+        or record.mode ~= mode or record.season ~= season then
+        state.pvpArmorTarget = nil
+        return
+    end
+    local reference, id = app.Gear.itemReference(record.reference)
+    local mark = marks[record.mark]
+    if not (reference and id == record.id and mark and E.integer(record.quantity) and record.quantity > 0
+        and E.integer(record.honor) and record.honor > 0 and E.integer(record.coin)) then
+        state.pvpArmorTarget = nil
+        return
+    end
+    local key, owned = "pvp-armor:" .. id, F.itemCount(id)
+    if (owned and owned > 0) or read(C_Item and C_Item.IsEquippedItem, id) == true then
+        state.pvpArmorTarget = nil
+        return
+    end
+    local held = availableMarks(state, record.mark)
+    if owned ~= 0 or state.later[key] or not E.integer(honor) or not E.integer(held)
+        or coinBlocker(record.coin, state, snapshot) then return end
+    local item, unique = app.Character.comparePvPArmor(reference, snapshot)
+    if not item or (unique and read(C_Item.GetItemCount, id, true, false, false, false) ~= 0) then return end
+    app.Character.captureSavedGear(snapshot)
+    if not app.Gear.merchantStatGain(item, snapshot, state.prefs, true) then return end
+
+    local honorShort, markShort = math.max(0, record.honor - honor), math.max(0, record.quantity - held)
+    local note = item.title .. ". Last checked at " .. vendor.name .. "."
+    if honorShort > 0 then note = note .. " You need " .. honorShort .. " more Honor." end
+    if markShort > 0 then note = note .. " You are " .. markShort .. " short on " .. mark.name .. "." end
+    if honorShort == 0 and markShort == 0 then
+        note = note .. " Your current Honor and marks cover the earlier quote. Recheck the offer at the merchant."
+    end
+    snapshot.pvpMilestone = note
+    return { key = key, item = item, mark = mark, markShort = markShort, honorShort = honorShort, note = note }
+end
+
+local function returnToVendor(state, snapshot, vendor, pursuit)
+    if app.Character.hasGeneralBagSpace() ~= true then return end
+    local point = F.mapPoint(vendor.map, vendor.x, vendor.y)
+    if not point then return end
+    local range
+    if state.prefs.sessionSeconds then
+        range = app.Routes.arrivalRange
+        local distance = app.Routes.distance(E.value(snapshot, "position"), point)
+        if not distance or distance > range then return end
+    end
+    local item = pursuit.item
+    return {
+        key = pursuit.key, goal = "gear", content = "pvp", title = item.title,
+        label = "Recheck armor offer", travelLabel = "Find armor vendor", destination = vendor.name,
+        item = item.id, itemName = item.title, itemLink = item.link, pvpMilestone = pursuit.note,
+        point = point, localRange = range, flightIntent = pursuit.key, phase = "verify", priority = 2, fallback = true,
+        reason = "Open the quartermaster's offer to check the current price and stock.",
+        evidence = "Prior exact armor quote, current carried resources and reviewed quartermaster",
+    }
+end
+
+function PvPArmor.queue(snapshot, pursuit)
+    if not pursuit then return end
+    local offers = snapshot.battlegroundOffers or {}
+    if pursuit.markShort > 0 then
+        local id = pursuit.mark.battleground
+        if offers[id] then return offers[id] end
+        return nil, (snapshot.battlemasters or {})[id]
+    end
+    local bonus = app.PvPRewards.preferredQueue(snapshot, { needsHonor = true })
+    if bonus then return bonus end
+    local observed = snapshot.battleground
+    if observed and knownQueues[observed.id] then return observed end
+    for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do
+        if offers[match.id] then return offers[match.id] end
+    end
+    return nil, snapshot.nearestBattlemaster
+end
+
+function PvPArmor.describeProgress(candidates, pursuit)
+    if not pursuit or (pursuit.honorShort == 0 and pursuit.markShort == 0) then return end
+    for _, step in ipairs(candidates) do
+        local queue = step.battleground or matchMaps[step.battlegroundMap]
+        local markWork = pursuit.markShort > 0 and queue == pursuit.mark.battleground
+        local questWork = app.Quests.pvpJourney[step.quest]
+            and (step.ordinaryPickup or step.phase == "objectives" or step.phase == "turnIn")
+        local honorWork = pursuit.honorShort > 0 and (knownQueues[queue] or questWork)
+        if step.content == "pvp" and not step.conflict and (markWork or honorWork) then
+            local item = pursuit.item
+            if not step.item then step.item, step.itemName, step.itemLink = item.id, item.title, item.link end
+            step.pvpMilestone = pursuit.note
+            if markWork then
+                step.reason = step.reason .. " This battleground awards the " .. pursuit.mark.name .. " the item requires."
+            elseif honorWork then
+                step.reason = step.reason .. " This can earn Honor toward the armor."
+            end
+        end
+    end
+end
+
 function PvPArmor.candidate(state, snapshot, context)
     if not eligibleScope(state, snapshot) then return end
     local faction = E.value(snapshot, "faction")
     local vendor = app.Pack.pvpArmor.vendors[faction]
     if not vendor then return end
     local owned = receivedArmor(state, snapshot, faction)
+    local pursuit = state.pvpArmorTarget
+    if owned and type(pursuit) == "table" and pursuit.id == owned.item then state.pvpArmorTarget = nil end
     if owned and not state.later[owned.key] then return owned end
     if not context.merchant and state.prefs.content ~= "pvp" then return end
 
@@ -186,16 +321,21 @@ function PvPArmor.candidate(state, snapshot, context)
     local atCap = E.integer(cap) and cap > 0 and honor == cap and field(wallet, "useTotalEarnedForMaxQty", "boolean") == false
     if not atCap then context.pvpArmorReviewed = nil end
     local position = E.value(snapshot, "position")
-    if not position or position.map ~= vendor.map then return end
     if context.merchant then
         local frame = F.plain(MerchantFrame)
-        if read(field(frame, "IsVisible", "function"), frame) == true and F.creatureID("npc") == vendor.id then
+        if position and position.map == vendor.map
+            and read(field(frame, "IsVisible", "function"), frame) == true and F.creatureID("npc") == vendor.id then
             if atCap then context.pvpArmorReviewed = vendor.id end
             return armorOffer(state, snapshot, context, vendor, honor, faction)
         end
         return
     end
-    if not atCap or context.pvpArmorReviewed == vendor.id then return end
+    pursuit = armorPursuit(state, snapshot, faction, vendor, honor)
+    if pursuit then
+        if pursuit.honorShort > 0 or pursuit.markShort > 0 then return nil, pursuit end
+        return returnToVendor(state, snapshot, vendor, pursuit)
+    end
+    if not atCap or context.pvpArmorReviewed == vendor.id or not position or position.map ~= vendor.map then return end
     local point = F.mapPoint(vendor.map, vendor.x, vendor.y)
     local range = state.prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
     local distance = point and app.Routes.distance(position, point)

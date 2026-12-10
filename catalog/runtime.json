@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.65",
-  "predecessor": "forever-71346.64",
+  "revision": "forever-71346.66",
+  "predecessor": "forever-71346.65",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -88,10 +88,10 @@
         "x": 0.372, "y": 0.647, "source": "https://foreverdb.net/npc/12792-lady-palanseer"}
     },
     "marks": [
-      {"item": 20558, "name": "Warsong Gulch marks", "source": "https://www.wowhead.com/forever/item=20558/warsong-gulch-mark-of-honor"},
-      {"item": 20559, "name": "Arathi Basin marks", "source": "https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor"},
-      {"item": 20560, "name": "Alterac Valley marks", "source": "https://www.wowhead.com/forever/item=20560/alterac-valley-mark-of-honor"},
-      {"item": 274895, "name": "Darkspear Islands marks", "source": "https://www.wowhead.com/forever/item=274895/darkspear-islands-mark-of-honor"}
+      {"item": 20558, "battleground": 2, "name": "Warsong Gulch marks", "source": "https://www.wowhead.com/forever/item=20558/warsong-gulch-mark-of-honor"},
+      {"item": 20559, "battleground": 3, "name": "Arathi Basin marks", "source": "https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor"},
+      {"item": 20560, "battleground": 1, "name": "Alterac Valley marks", "source": "https://www.wowhead.com/forever/item=20560/alterac-valley-mark-of-honor"},
+      {"item": 274895, "battleground": 1157, "name": "Darkspear Islands marks", "source": "https://www.wowhead.com/forever/item=274895/darkspear-islands-mark-of-honor"}
     ]
   },
   "pvpJourney": {
@@ -900,6 +900,7 @@
     "contextual Rank 3 PvP cloak comparisons, Arathi Basin mark objectives and current multi-resource merchant offers",
     "contextual Rank 4 PvP necklace comparisons, Darkspear Islands mark objectives and exact current faction merchant offers",
     "faction Honor armor quartermasters, exact rare armor offers, carried mark checks and matching acquired gear review",
+    "season-scoped armor pursuits with current Honor, matching battleground marks and a verified quartermaster recheck",
     "faction PvP trinket progress, rank and Honor, reviewed capital quartermasters and exact native purchase checks",
     "local bearings to four battlegrounds' reviewed Battlemasters in six faction capitals and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
@@ -2213,7 +2214,7 @@
     {
       "url": "https://wago.tools/db2/BattleMasterList/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 queue identifiers for Warsong Gulch, Arathi Basin, Darkspear Islands and Alterac Valley",
+      "scope": "Build 71346 queue identifiers for Warsong Gulch, Arathi Basin, Darkspear Islands and Alterac Valley, used with their separately sourced marks",
       "reuse": "Individual numeric identities. No text or match timing bundled."
     },
     {

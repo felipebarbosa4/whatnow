@@ -513,22 +513,29 @@ refresh = function()
         app.Gear.candidates(state, snapshot, candidates)
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
         local pvpReward = app.PvPRewards.observe(state, snapshot, context)
-        local preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward)
+        local armor, pursuit = app.PvPArmor.candidate(state, snapshot, context)
+        local preferred, checkBattlemaster
+        if pursuit then
+            preferred, checkBattlemaster = app.PvPArmor.queue(snapshot, pursuit)
+        else
+            preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward)
+        end
+        local awaitingQueue = pursuit and not (preferred or checkBattlemaster)
         local panel = state.prefs.sessionSeconds and context.battlegroundPanel
-        if panel and not (preferred or checkBattlemaster) and snapshot.battlegroundOffers then
+        if not awaitingQueue and panel and not (preferred or checkBattlemaster) and snapshot.battlegroundOffers then
             local stop = snapshot.battlemasters and snapshot.battlemasters[panel]
             if stop and stop.distance <= app.Routes.arrivalRange then
                 preferred = snapshot.battlegroundOffers[panel] or nil
             end
         end
-        local battleground = app.Planner.battleground(snapshot, state.prefs.content, preferred, checkBattlemaster)
+        local battleground = not awaitingQueue and app.Planner.battleground(snapshot, state.prefs.content, preferred, checkBattlemaster)
         if battleground then
             app.Timing.describeBattleground(state, snapshot, context, battleground)
             candidates[#candidates + 1] = battleground
         end
         app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
+        app.PvPArmor.describeProgress(candidates, pursuit)
         app.PvPRewards.candidates(state, snapshot, pvpReward, candidates)
-        local armor = app.PvPArmor.candidate(state, snapshot, context)
         if armor then candidates[#candidates + 1] = armor end
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
@@ -554,6 +561,7 @@ refresh = function()
                 state.undermineGearItems[offer.id] = { reference = app.Gear.itemReference(offer.link), slot = offer.slot }
             end
             if plan.current.pvpArmorItem then state.pvpArmorItem = plan.current.pvpArmorItem end
+            if plan.current.pvpArmorPlan then state.pvpArmorTarget = plan.current.pvpArmorPlan end
         end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
