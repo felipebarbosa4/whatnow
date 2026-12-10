@@ -45,6 +45,7 @@ local function currentParty()
     -- Party identities are compared only in memory for the current visit.
     return table.concat(roster, ","), size, raid
 end
+DungeonTiming.party = currentParty
 
 local function liveScope(attempt)
     local F = app.Forever

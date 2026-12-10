@@ -78,6 +78,7 @@ local function availableForGroup(_, plan, snapshot, option)
     local step = plan.current or plan.deferredDungeon
     if not step or (E.value(snapshot, "groupSize") or 0) <= 1 then return false end
     if step.setDungeon then return app.DungeonSets.canConfirm(snapshot, step, option) end
+    if step.spelunkerDungeon then return app.LegacyDungeons.canConfirm(snapshot, step, option) end
     if option == "access" and step.groupAccessKey then return true end
     return step.quest and step.groupConfirmation ~= false and (option ~= "access" or step.entranceTarget ~= nil)
 end

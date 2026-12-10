@@ -16,10 +16,10 @@ function Guidance.model(plan)
     local icon
     if step.pvpObjective and not item then
         icon = PvPObjective.target(step.pvpObjective, step.phase == "turnIn")
-    elseif plan.current and (item or step.quest or step.attunement or step.spell) then
+    elseif plan.current and (item or step.quest or step.attunement or step.spell or step.objectiveTexture) then
         icon = {
             item = item, itemLink = step.itemLink, itemName = step.itemName, itemTexture = step.itemTexture,
-            spell = step.spell, texture = step.spellTexture,
+            spell = step.spell, texture = step.objectiveTexture or step.spellTexture,
             title = step.title or step.label, description = step.label,
             quest = step.quest ~= nil, turnIn = step.phase == "turnIn", attunement = step.attunement,
         }
@@ -474,7 +474,17 @@ function Guidance.create(dispatch, prefs)
             end
             row:SetPoint("TOPLEFT", 0, -height - 7)
             row:SetPoint("TOPRIGHT", 0, -height - 7)
-            row:SetText(challenge.title .. (challenge.progress and ("  " .. challenge.progress) or ""))
+            local label = challenge.title .. (challenge.progress and ("  " .. challenge.progress) or "")
+            if challenge.dungeons then
+                local open, check = {}, {}
+                for _, dungeon in ipairs(challenge.dungeons) do
+                    if dungeon.status == "open" then open[#open + 1] = dungeon.place.name
+                    elseif dungeon.status ~= "done" then check[#check + 1] = dungeon.place.name end
+                end
+                if #open > 0 then label = label .. "\nRemaining  " .. table.concat(open, ", ") end
+                if #check > 0 then label = label .. "\nCheck credit  " .. table.concat(check, ", ") end
+            end
+            row:SetText(label)
             row:Show()
             height = height + math.max(1, row:GetStringHeight()) + 7
         end
