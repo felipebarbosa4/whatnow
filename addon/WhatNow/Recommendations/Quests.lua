@@ -10,6 +10,11 @@ local weeklyEntrances, dungeonKeys = {}, {}
 local accessDestinations = {}
 local pvpJourney = {}
 for _, id in ipairs(app.Pack.pvpJourney.quests) do pvpJourney[id] = {} end
+local journeyStages, nextJourney = {}, {}
+for _, stage in ipairs(app.Pack.pvpJourney.stages) do journeyStages[stage.quest] = stage end
+for index, id in ipairs(app.Pack.pvpJourney.quests) do
+    nextJourney[id] = journeyStages[app.Pack.pvpJourney.quests[index + 1]]
+end
 for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     for _, id in ipairs(battleground.quests) do pvpJourney[id] = battleground end
 end
@@ -475,7 +480,7 @@ local function candidate(quest, occurrence, snapshot, state)
             title = journey.battlemasters and journey.battlemasters.name or (journey.duels and "Duels" or "Quest objective"),
             icon = journey.icon or (journey.duels and app.Pack.pvpJourney.duelIcon) or nil,
             art = journey.art,
-            text = objective and objective.text,
+            text = objective and objective.text or (journeyStages[quest.id] and journeyStages[quest.id].objective),
             count = objective and objective.count,
             total = objective and objective.total,
         }
@@ -502,6 +507,8 @@ local function candidate(quest, occurrence, snapshot, state)
         evidence = "Client quest log and reviewed Forever route"
     end
     local queueReview = journey and label == "Review battleground" and not conflict
+    local nextStage = journey and not conflict and nextJourney[quest.id]
+    if nextStage and app.Forever.characterQuestCompletion(nextStage.quest, false) == true then nextStage = nil end
     local step = {
         key = occurrence.key, quest = quest.id, goal = journey and "pvp" or (weeklyQuest and "dungeons" or "quests"),
         title = quest.title,
@@ -516,6 +523,9 @@ local function candidate(quest, occurrence, snapshot, state)
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
         pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
         journeyReturn = journeyReturn and not conflict,
+        nextStage = nextStage,
+        handInPlace = not conflict and location and location.travelLabel == "Return to Wizzik"
+            and (journeyGiver.name .. " in " .. journeyGiver.site .. ", Tanaris") or nil,
         battleground = queueReview and journey.id or nil,
         battlegroundMap = followingMatch and not conflict and journey.map or nil,
         entranceTarget = location and location.entranceTarget,

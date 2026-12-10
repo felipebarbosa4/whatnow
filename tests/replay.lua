@@ -1548,6 +1548,140 @@ do
 end
 
 do
+    local oldState, oldQuests, oldApp, oldFrames, oldSlash, oldCash = WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW, cash
+    local names = { "C_Map", "C_QuestLog", "C_TaxiMap", "Enum", "GetPlayerFacing", "GetTaxiMapID",
+        "TaxiNodeCost", "UnitFactionGroup", "WorldMapFrame", "MapCanvasDataProviderMixin", "CreateFromMixins" }
+    local old = {}
+    for _, name in ipairs(names) do old[name] = _G[name] end
+    local map, x, y, fee, faction = 1437, 0.16, 0.638, nil, "Alliance"
+    local function at(px, py) return { GetXY = function() return px, py end } end
+    local stage = { id = 96913, title = "Field of Honor: Week 2", ready = true }
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() if map then return at(x, y) end end,
+        GetMapInfoAtPosition = function() return { mapID = 1437, mapType = 3 } end,
+        GetWorldPosFromMapPos = function(_, point) return 0, point end,
+        GetMapPosFromWorldPos = function(_, point, target) return target, point end,
+    }, { __index = old.C_Map })
+    C_QuestLog = setmetatable({ GetRequiredMoney = function() return fee end }, { __index = old.C_QuestLog })
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    cash, quests, WhatNowCharacter = 1000, {stage}, nil
+    local event = boot()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local function expect(label, destination, bearing)
+        local action, name = hud()
+        assert(action == label and name == destination and arrow:IsShown() == bearing,
+            "Expected " .. label .. " at " .. destination .. ", got " .. action .. " at " .. tostring(name))
+    end
+    expect("Check boat", "Menethil Harbor", true)
+    local key = WhatNowCharacter.accepted[stage.id].key
+    assert(not detailsShown() and not WhatNowCharacter.progress[key])
+    local canvas = frame("MapCanvas")
+    canvas:SetSize(1000, 1000)
+    local provider, mapView = nil, map
+    WorldMapFrame = frame("Map")
+    WorldMapFrame.GetMapID = function() return mapView end
+    WorldMapFrame.GetCanvas = function() return canvas end
+    WorldMapFrame.AddDataProvider = function(self, value)
+        provider = value
+        value.GetMap = function() return self end
+        value:RefreshAllData()
+    end
+    MapCanvasDataProviderMixin, CreateFromMixins = {}, function() return {} end
+    event("QUEST_LOG_UPDATE")
+    local pin = assert(namedFrame("WhatNowWorldWaypoint"))
+    assert(pin:IsShown() and pin.points.CENTER[3] == 47)
+    SlashCmdList.WHATNOW("details")
+    local detail = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(detail:find("Theramore docks", 1, true) and detail:find("Hand in to Wizzik Dustfizz in Gadgetzan, Tanaris", 1, true))
+    SlashCmdList.WHATNOW("details")
+    x = 0.047
+    event("PLAYER_STOPPED_MOVING")
+    expect("Check boat", "Menethil Harbor", false)
+    assert(pin:IsShown(), "The boarding point remains readable on the world map without a local bearing")
+    map, mapView = nil, 1446
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Return to Wizzik", "Wizzik Dustfizz", false)
+    provider:RefreshAllData()
+    assert(pin:IsShown() and pin.points.CENTER[3] == 519 and not WhatNowCharacter.progress[key])
+
+    map, x, y = 1445, 0.7173, 0.5666
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check flight", "Theramore, Dustwallow Marsh", true)
+    map, x, y = 1453, 0.35, 0.60
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check boat", "Stormwind Harbor", true)
+    map, x, y = 1439, 0.3053, 0.4088
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check flight", "Auberdine, Darkshore", true)
+    map, x, y = 1434, 0.33, 0.73
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check boat", "Booty Bay docks", true)
+    map, x, y = 1413, 0.685, 0.388
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check flight", "Ratchet, The Barrens", true)
+
+    Enum = setmetatable({ FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 },
+        FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 }, UIMapType = { Zone = 3 } }, { __index = old.Enum })
+    GetTaxiMapID, TaxiNodeCost = function() return 1415 end, function() return 32 end
+    local available = true
+    C_TaxiMap = {
+        GetAllTaxiNodes = function()
+            return {
+                { nodeID = 6, name = "Ironforge", state = 0 },
+                { nodeID = 7, name = "Menethil Harbor", state = available and 1 or 2, slotIndex = 3,
+                    position = at(0.0952, 0.5966), useSpecialIcon = false, isMapLayerTransition = false },
+            }
+        end,
+        GetTaxiNodesForMap = function(current)
+            if current == 1455 then
+                return {{ nodeID = 6, name = "Ironforge", faction = 2, position = at(0.5589, 0.4787), isUndiscovered = false }}
+            end
+        end,
+    }
+    map, x, y = 1455, 0.2, 0.3
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check flight", "Ironforge", true)
+    event("TAXIMAP_OPENED")
+    expect("Take flight", "Menethil Harbor", false)
+    assert(WhatNowCharacter.flight.reservation.id == 7 and WhatNowCharacter.flight.allowance == 100)
+    available = false
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[key])
+    event("TAXIMAP_CLOSED")
+    C_TaxiMap = old.C_TaxiMap
+
+    faction, map, x, y = "Horde", 1434, 0.36, 0.3045
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check zeppelin", "Grom'gol zeppelin tower", true)
+    map, x, y = 1411, 0.510, 0.139
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check flight", "Orgrimmar, Durotar", true)
+    map, x, y = 1437, 0.16, 0.638
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Return to Wizzik", "Wizzik Dustfizz", false)
+    for _, side in ipairs({"Alliance", "Horde"}) do
+        faction, map, x, y = side, 2548, 0.72, 0.5461
+        event("ZONE_CHANGED_NEW_AREA")
+        expect("Check boat", "Powderfuse Port", true)
+        map, x, y = 1446, 0.6858, 0.2299
+        event("ZONE_CHANGED_NEW_AREA")
+        expect("Return to Wizzik", "Wizzik Dustfizz", true)
+    end
+    fee, x, y = 0, 0.519, 0.272
+    event("QUEST_LOG_UPDATE")
+    expect("Turn in quest", "Wizzik Dustfizz", false)
+    assert(not WhatNowCharacter.progress[key], "The route cannot confirm the quest reward")
+    quests = {}
+    event("QUEST_TURNED_IN", stage.id)
+    assert(WhatNowCharacter.progress[key].client and not arrow:IsShown())
+    for _, name in ipairs(names) do _G[name] = old[name] end
+    WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW, cash = oldState, oldQuests, oldApp, oldFrames, oldSlash, oldCash
+    print("PASS Gadgetzan boarding, onward arrows, flight offer, world pin and separate hand-in")
+end
+
+do
     local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local names = { "UnitFactionGroup", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map",
@@ -4507,7 +4641,10 @@ do
             end
         end
     end
-    local corridors = app.Pack.flightCorridors
+    local corridors = {}
+    for _, entry in ipairs(app.Pack.flightCorridors) do
+        if not entry.onward then corridors[#corridors + 1] = entry end
+    end
     local priorTimer, movement = C_Timer, nil
     C_Timer = { NewTicker = function(_, callback)
         movement = { sample = callback, Cancel = function(self) self.cancelled = true end }
@@ -15120,7 +15257,8 @@ do
     local oldInstance, oldRules, oldFaction, oldFacing = IsInInstance, C_GameRules, UnitFactionGroup, GetPlayerFacing
     local oldGUID, oldDate = UnitGUID, C_DateAndTime
     local journey = { id = 96913, title = "Field of Honor: Week 2", ready = false }
-    local nextWeek = { id = 96914, title = "Field of Honor: Week 3" }
+    local nextWeek = { id = 96914, title = "Field of Honor: Week 3", ready = false }
+    local incidentalPvP = { id = 99002, title = "Synthetic unlocated PvP quest", ready = false }
     local duels = { id = 96912, title = "Field of Honor: Week 1", ready = false }
     local basinQuest = { id = 96915, title = "Field of Honor: Week 4", ready = false }
     local open, map, x, zone = "none", 1446, 0.4, "Tanaris"
@@ -15135,7 +15273,7 @@ do
     local writes = 0
     local row = { name = "Warsong Gulch", battlegroundID = 2, isRandom = false, isTrainingGround = false }
     local other = { name = "Arathi Basin", battlegroundID = 3, isRandom = false, isTrainingGround = false, canEnter = true }
-    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = oldEnum })
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }, QuestTag = { PvP = 41 } }, { __index = oldEnum })
     Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
     GetServerTime = function() return serverNow end
     C_DateAndTime = setmetatable({ GetWeeklyResetStartTime = function() return week end }, { __index = oldDate })
@@ -15163,7 +15301,7 @@ do
             info.frequency = 0
             return info
         end,
-        GetQuestTagInfo = function() return nil end,
+        GetQuestTagInfo = function(id) if id == incidentalPvP.id then return { tagID = Enum.QuestTag.PvP } end end,
         IsComplete = function() return complete end,
         GetQuestObjectives = function(id)
             if (id == journey.id or id == duels.id) and objective then
@@ -15171,6 +15309,9 @@ do
             end
             if id == basinQuest.id then
                 return {{ text = "Complete Arathi Basin matches: 2/3", finished = false, numFulfilled = 2, numRequired = 3 }}
+            end
+            if id == nextWeek.id then
+                return {{ text = "0/25 Defeat enemy players in Warsong Gulch", finished = false, numFulfilled = 0, numRequired = 25 }}
             end
         end,
         IsAccountQuest = function() return false end,
@@ -15286,6 +15427,9 @@ do
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
     assert(summary.text:find("Current|r\nReview battleground", 1, true) and summary.text:find("Why|r\n", 1, true)
         and not summary.text:find("Evidence", 1, true) and not extra:IsShown())
+    assert(summary.text:find("Field of Honor: Week 3", 1, true) and summary.text:find("Defeat 25 enemy players", 1, true)
+        and summary.text:find("500 Rank Points", 1, true) and summary.text:find("Check the offer with Wizzik.", 1, true)
+        and not WhatNowCharacter.accepted[nextWeek.id], "Preview the reviewed successor before the native offer")
     SlashCmdList.WHATNOW("detailmore")
     assert(extra:IsShown() and extra.text:find("Evidence", 1, true) and card:IsShown())
     SlashCmdList.WHATNOW("detailmore")
@@ -15417,6 +15561,32 @@ do
     open = "gossip"
     event("GOSSIP_SHOW")
     assert(hud() == "Review PvP quest" and WhatNowCharacter.progress[key].client and writes == 0 and not detailsShown())
+    complete, open = false, "none"
+    SlashCmdList.WHATNOW("session auto")
+    for _, exchange in ipairs({
+        { side = "Alliance", id = 8398, title = "Claiming Arathi Basin" },
+        { side = "Horde", id = 8443, title = "Conquering Arathi Basin" },
+    }) do
+        faction = exchange.side
+        local mark = { id = exchange.id, title = exchange.title, ready = false }
+        quests = { mark, incidentalPvP, nextWeek }
+        event("QUEST_ACCEPTED", nextWeek.id)
+        WhatNowCharacter.current = WhatNowCharacter.accepted[incidentalPvP.id].key
+        event("QUEST_LOG_UPDATE")
+        local stageLabel, stageDestination = hud()
+        assert(stageLabel == "Review battleground" and stageDestination == "Warsong Gulch", "Keep Week 3 above incidental PvP")
+        SlashCmdList.WHATNOW("details")
+        local currentCard = assert(namedFrame("WhatNowPvPObjective"))
+        assert(currentCard.progress:GetText() == "0/25" and not WhatNowCharacter.progress[WhatNowCharacter.accepted[nextWeek.id].key])
+        SlashCmdList.WHATNOW("details")
+        quests = {mark}
+        event("QUEST_LOG_UPDATE")
+        SlashCmdList.WHATNOW("goal quests")
+        assert(hud() == "Review PvP marks", "An explicit Quest focus can still inspect this faction's mark exchange")
+        SlashCmdList.WHATNOW("goal auto")
+    end
+    faction = "Alliance"
+    print("PASS reviewed Field of Honor preview, accepted Week 3 progression and both Arathi mark exchanges")
     print("PASS Field of Honor battleground art, hover, native progress, unknowns, stage changes and separate receipt")
     print("PASS current Field of Honor offers, objectives, match scope, time window and quest receipt")
 

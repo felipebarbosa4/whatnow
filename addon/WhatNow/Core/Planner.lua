@@ -166,6 +166,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local handInLimits, measured, immediateRewards = {}, {}, {}
     local preference = state.prefs.goal
     local pveAuto = not preference and state.prefs.content == "pve"
+    local pvpAuto = state.prefs.content == "pvp"
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
     local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
     local ongoingFlight = state.flight and state.flight.pending
@@ -190,6 +191,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.journeyReturn and canImproveRoutine then return 7 end
         if preference or (canImproveRoutine and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
         if immediateRewards[step] or (canImproveRoutine and step.merchantGearReview) then return 9 end
+        if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
+            and (step.ordinaryPickup or (step.pvpObjective and step.phase == "objectives")) then return 9 end
         if step.key == state.current and not step.fallback then return 10 end
         return 11
     end

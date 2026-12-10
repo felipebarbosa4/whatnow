@@ -616,7 +616,9 @@ refresh = function()
         end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
-        if not plan.current.giverFlightNode then app.Forever.captureFlightApproach(snapshot, plan.current.point) end
+        if not plan.current.giverFlightNode then
+            app.Forever.captureFlightApproach(snapshot, plan.current.point, plan.current.journeyReturn)
+        end
     end
     local routeUnconfirmed = app.Routes.guidance(state, plan, snapshot, currentHome)
     if routeUnconfirmed or (plan.current and plan.current.questCheck) then

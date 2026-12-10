@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.80",
-  "predecessor": "forever-71346.79",
+  "revision": "forever-71346.81",
+  "predecessor": "forever-71346.80",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -223,7 +223,16 @@
         {
           "id": 8383,
           "source": "https://www.wowhead.com/forever/quest=8383/remember-alterac-valley"
-        }
+        },
+        {"id": 8374, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8391, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8392, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8393, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8394, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8395, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8396, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8397, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8398, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"}
       ]
     },
     {
@@ -245,7 +254,17 @@
         {
           "id": 8387,
           "source": "https://www.wowhead.com/forever/quest=8387/invaders-of-alterac-valley"
-        }
+        },
+        {"id": 8370, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8390, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8436, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8437, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8438, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8439, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8440, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8441, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8442, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"},
+        {"id": 8443, "source": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/"}
       ]
     }
   ],
@@ -256,6 +275,15 @@
     "battlegroundSource": "https://wago.tools/db2/BattleMasterList/csv?build=1.60.1.71346",
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "quests": [96912, 96913, 96914, 96915, 96916, 96917, 96918, 96919, 96920, 96921],
+    "stageSource": "https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards",
+    "stages": [
+      {"quest": 96912, "title": "Field of Honor: Week 1", "objective": "Win 10 duels.", "honor": 300, "rankPoints": 500},
+      {"quest": 96913, "title": "Field of Honor: Week 2", "objective": "Complete three Warsong Gulch battles.", "honor": 300, "rankPoints": 500},
+      {"quest": 96914, "title": "Field of Honor: Week 3", "objective": "Defeat 25 enemy players in Warsong Gulch.", "honor": 300, "rankPoints": 500},
+      {"quest": 96915, "title": "Field of Honor: Week 4", "objective": "Complete three Arathi Basin battles.", "honor": 300, "rankPoints": 750},
+      {"quest": 96916, "title": "Field of Honor: Week 5", "objective": "Defeat 25 enemy players in Arathi Basin.", "honor": 300, "rankPoints": 750},
+      {"quest": 96917, "title": "Field of Honor: Week 6", "objective": "Complete three Darkspear Islands battles.", "honor": 300, "rankPoints": 750}
+    ],
     "giver": {
       "id": 267525, "name": "Wizzik Dustfizz", "site": "Gadgetzan", "map": 1446, "x": 0.519, "y": 0.272,
       "quests": [96912, 96913, 96914, 96915, 96916, 96917],
@@ -475,7 +503,32 @@
       "source": "https://metabot.gg/en/wow-forever/zones/orgrimmar"},
     {"faction": "Horde", "fromMap": 1413, "fromNode": "Crossroads, The Barrens",
       "toMap": 1454, "toNode": "Orgrimmar, Durotar",
-      "source": "https://metabot.gg/en/wow-forever/zones/the-barrens"}
+      "source": "https://metabot.gg/en/wow-forever/zones/the-barrens"},
+    {"faction": "Alliance", "fromMap": 1413, "fromNode": "Ratchet, The Barrens", "fromID": 80,
+      "fromPoint": {"x": 0.6312, "y": 0.3711, "assignment": 46723},
+      "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 39, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Horde", "fromMap": 1413, "fromNode": "Ratchet, The Barrens", "fromID": 80,
+      "fromPoint": {"x": 0.6312, "y": 0.3711, "assignment": 46723},
+      "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 40, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Alliance", "fromMap": 1445, "fromNode": "Theramore, Dustwallow Marsh", "fromID": 32,
+      "fromPoint": {"x": 0.6746, "y": 0.512, "assignment": 46755},
+      "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 39, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Alliance", "fromMap": 1439, "fromNode": "Auberdine, Darkshore", "fromID": 26,
+      "fromPoint": {"x": 0.364, "y": 0.4562, "assignment": 46749},
+      "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 39, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Horde", "fromMap": 1411, "fromNode": "Orgrimmar, Durotar", "fromID": 23,
+      "fromPoint": {"x": 0.4451, "y": 0.0371, "assignment": 46721},
+      "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 40, "onward": true,
+      "approach": "Follow the road through Orgrimmar's gate to the flight master.",
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"},
+    {"faction": "Horde", "fromMap": 1454, "fromNode": "Orgrimmar, Durotar", "fromID": 23,
+      "fromPoint": {"x": 0.4528, "y": 0.6375, "assignment": 46764},
+      "toMap": 1446, "toNode": "Gadgetzan, Tanaris", "toID": 40, "onward": true,
+      "source": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346"}
   ],
   "transportMapSource": "https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346",
   "transportRoutes": [
@@ -516,6 +569,44 @@
       "fromMap": 1420, "fromStop": "Tirisfal zeppelin tower", "fromPathNode": 6768,
       "fromPoint": {"x": 0.606, "y": 0.589, "assignment": 46730},
       "toMap": 1411, "toStop": "Durotar zeppelin tower", "toPathNode": 6747,
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "boat", "faction": "Neutral", "path": 11391,
+      "fromMap": 2548, "fromStop": "Powderfuse Port", "fromPathNode": 174059,
+      "fromPoint": {"x": 0.806, "y": 0.5461, "assignment": 69323},
+      "toMap": 1446, "toStop": "Steamwheedle Port", "toPathNode": 174070,
+      "fromFlightNodes": {"Alliance": 3276, "Horde": 3203},
+      "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
+      "source": "https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships"},
+    {"mode": "boat", "faction": "Neutral", "path": 11391,
+      "fromMap": 1446, "fromStop": "Steamwheedle Port", "fromPathNode": 174070,
+      "fromPoint": {"x": 0.6858, "y": 0.2299, "assignment": 46756},
+      "toMap": 2548, "toStop": "Powderfuse Port", "toPathNode": 174059,
+      "fromFlightNodes": {"Alliance": 39, "Horde": 40},
+      "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
+      "source": "https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships"},
+    {"mode": "boat", "faction": "Alliance", "path": 11616,
+      "fromMap": 1453, "fromStop": "Stormwind Harbor", "fromPathNode": 177218,
+      "fromPoint": {"x": 0.2178, "y": 0.5686, "assignment": 46763},
+      "toMap": 1439, "toStop": "Auberdine docks", "toPathNode": 177206,
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "boat", "faction": "Alliance", "path": 11616,
+      "fromMap": 1439, "fromStop": "Auberdine docks", "fromPathNode": 177206,
+      "fromPoint": {"x": 0.3053, "y": 0.4088, "assignment": 46749},
+      "toMap": 1453, "toStop": "Stormwind Harbor", "toPathNode": 177218,
+      "fromFlightNodes": {"Alliance": 26},
+      "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "zeppelin", "faction": "Horde", "path": 285,
+      "fromMap": 1434, "fromStop": "Grom'gol zeppelin tower", "fromPathNode": 6267,
+      "fromPoint": {"x": 0.3117, "y": 0.3045, "assignment": 46744},
+      "toMap": 1411, "toStop": "Durotar zeppelin tower", "toPathNode": 6283,
+      "fromFlightNodes": {"Horde": 20},
+      "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
+      "source": "https://foreverwowmap.com/transport/"},
+    {"mode": "zeppelin", "faction": "Horde", "path": 285,
+      "fromMap": 1411, "fromStop": "Grom'gol zeppelin tower in Durotar", "fromPathNode": 6283,
+      "fromPoint": {"x": 0.5047, "y": 0.1269, "assignment": 46721},
+      "toMap": 1434, "toStop": "Grom'gol zeppelin tower", "toPathNode": 6267,
       "source": "https://foreverwowmap.com/transport/"}
   ],
   "questCollections": [
@@ -1310,6 +1401,7 @@
     "learned Mage self-teleports to six verified capital maps with carried rune and cooldown gates",
     "learned Druid Teleport: Moonglade with native form, usability and cooldown gates",
     "scoped flight approaches between Stormwind and Sentinel Hill and between Orgrimmar and the Crossroads",
+    "reviewed Gadgetzan returns through mainland crossings, with the current boarding point or onward flight-master approach",
     "elapsed time from confirmed local taxi observations and recent flight estimates for the same directed connection",
     "confirmed cross-map Hearthstone travel measurements and a scoped comparison with current offered flights",
     "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
@@ -1341,6 +1433,12 @@
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
   "sources": [
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Alliance Claiming Arathi Basin and Horde Conquering Arathi Basin quest identifiers across brackets",
+      "reuse": "Quest and faction identities only. Current exchange terms and rewards remain in the client."
+    },
     {
       "url": "https://www.wowhead.com/forever/quest=8371/concerted-efforts",
       "reviewed": "2026-12-10",
@@ -1865,26 +1963,50 @@
     },
     {
       "url": "https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 stationary endpoints for transport path 241 nodes 5047 and 5065, path 292 nodes 6492 and 6505, and path 302 nodes 6747 and 6768",
-      "reuse": "Client path, stop and continent facts and six derived boarding-area points. Route geometry and service timing are omitted."
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 stationary endpoints for transport paths 241, 285, 292, 302, 11391 and 11616, matched to their map assignments",
+      "reuse": "Client path, stop and continent facts and derived boarding-area points. Route geometry and service timing are omitted."
     },
     {
       "url": "https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 zone rectangles for transport stops 46723, 46744, 46747, 46755, 46721 and 46730, and game map assignments for UI maps 1459, 1460, 1461 and 2524.",
-      "reuse": "Map identities and six derived normalized boarding-area references. Client map assets and source tables are omitted."
+      "scope": "Forever 71346 zone rectangles for boarding and flight-master approach points, and game map assignments for UI maps 1459, 1460, 1461 and 2524.",
+      "reuse": "Map identities and derived normalized approach points. Client map assets and source tables are omitted."
     },
     {
       "url": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 public flight master identities and faction scope for Ratchet, Booty Bay, Menethil Harbor, Theramore and Gadgetzan nodes 39 (Alliance) and 40 (Horde)",
-      "reuse": "Node identity and faction facts only. Source tables, coordinates and prices are not redistributed."
+      "scope": "Forever 71346 public flight master identities, faction scope and the position of the reviewed onward stations toward Gadgetzan",
+      "reuse": "Node and faction facts, with derived local points for the reviewed stations. Source tables and prices are not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Directed Forever 71346 node connections from Ratchet, Theramore, Auberdine and Orgrimmar toward the correct faction Gadgetzan node",
+      "reuse": "Directed connection facts only. Fares, discovery and availability are left to the current client."
+    },
+    {
+      "url": "https://news.blizzard.com/en-us/article/24304071/world-of-warcraft-forever-found-photos-panel-recap",
+      "reviewed": "2026-12-10",
+      "scope": "The official Forever additions of the Stormwind-to-Auberdine and Tanaris-to-Powderfuse Port connections",
+      "reuse": "Named endpoints only. No official text or artwork redistributed."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships",
+      "reviewed": "2026-12-10",
+      "scope": "Current Forever route names and live-zone boarding references for the faction surfaces, including the Powderfuse and Steamwheedle ports",
+      "reuse": "Named locations and faction cross-check only. Coordinates derive from the pinned client tables."
+    },
+    {
+      "url": "https://wowhandbook.com/zones/kalimdor/tanaris/",
+      "reviewed": "2026-12-10",
+      "scope": "Both faction approaches from Powderfuse Port to Tanaris and the overland entrance through the Shimmering Flats",
+      "reuse": "Qualitative route facts only. No waypoints, travel-duration estimates or artwork reused."
     },
     {
       "url": "https://foreverwowmap.com/transport/",
-      "reviewed": "2026-12-09",
-      "scope": "Separate boarding references for Ratchet and Booty Bay, Menethil and Theramore, and the Durotar and Tirisfal towers with faction applicability",
+      "reviewed": "2026-12-10",
+      "scope": "Separate boarding references for Ratchet and Booty Bay, Menethil and Theramore, Stormwind and Auberdine, and the Durotar, Grom'gol and Tirisfal towers with faction applicability",
       "reuse": "Route, place and faction facts only. No coordinates, site assets or addon implementation reused."
     },
     {
@@ -2646,8 +2768,8 @@
     {
       "url": "https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards",
       "reviewed": "2026-12-10",
-      "scope": "Forever 1.60.1 Battleground Honor and Rank Point scope, including Alterac Valley Honor",
-      "reuse": "Reward types only. No reward amount, duration or queue inferred."
+      "scope": "Forever battleground reward scope, plus the first six Field of Honor objectives and published Honor and Rank Point awards",
+      "reuse": "Paraphrased objectives and reward facts. The current game determines actual offer, progress, queue and receipt."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/LegacyConstantsDocumentation.lua",
