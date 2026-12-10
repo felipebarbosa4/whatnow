@@ -1648,6 +1648,33 @@ disabled.
 [Input box template](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml) ·
 [Escape handling](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIParent/UIParent.lua)
 
+## Stranglethorn Fishing Extravaganza
+
+Pack `forever-71346.91` recognizes the tournament on the current realm day
+through build 71346 holiday 301's unique icon and native calendar type. It
+uses the current start and end times, including when the calendar is viewing
+another month. Its occurrence follows that calendar window. The calendar
+recheck uses a conservative minute bound.
+
+In Stranglethorn, the Auto routine can locate the reviewed coast for a
+character with learned Fishing and output room. Pools vary during the event.
+The guide uses the current Tastyfish count after protected stock. A timed
+session limits the guidance to nearby approaches. Forty available fish can lead to
+Riggle Bassbait. A readable visit showing the winner offer is absent can
+lead to Jang's five-fish exchange. The exact progress pane, item count,
+charge and enabled completion control qualify a hand-in. An observed
+carried winner token can lead to the current prize review.
+
+The native hand-in receipt records the winner for that calendar occurrence.
+An observed prize token and the player's choice in the vendor pane stay
+independent. Duplicate consolation events against one observed turn-in
+preserve a single entry. Signed-in calendar, coast and NPC checks remain open.
+[Issue #310](https://github.com/felipebarbosa4/whatnow/issues/310) ·
+[Pinned calendar identity](https://wago.tools/db2/Holidays/csv?build=1.60.1.71346) ·
+[Native calendar fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/CalendarDocumentation.lua#L544) ·
+[Coast and giver approaches](https://azeroth.wiki/forever/map/stranglethorn-vale) ·
+[Blizzard's tournament updates](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-8-2026/2403040/1)
+
 ## Journal and daily refresh
 
 Pack `forever-71346.77` presents the existing current and next planner steps in

@@ -593,6 +593,8 @@ end
 
 local function questContent(id)
     if app.Quests.pvpJourney[id] or app.Quests.pvpMarkQuests[id] then return "pvp" end
+    local fishing = app.Pack.fishingTournament
+    if id == fishing.winner.quest or id == fishing.spare.quest then return "pve" end
     local info, observed = questFlag(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
@@ -1153,6 +1155,9 @@ local function availableSetOffer(gossip, rows, detail, id)
     return currentOffer(gossip, rows, detail, id) and read(api.IsOnQuest, id) == false
         and read(api.IsQuestDisabledForSession, id) == false and read(api.IsQuestTask, id) == false
 end
+
+Forever.currentQuestOffer = currentOffer
+Forever.questProgress = setQuestProgress
 
 local function wristDialogue(snapshot, prefs, progress, gossip, rows, detail)
     if not app.DungeonWrist.selected(prefs) or not snapshot.questDialogue then return end
@@ -1926,6 +1931,8 @@ function Forever.capture(revision, prefs, context, home)
         snapshot.setDialogue = setDialogue(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.timbermaw = timbermawSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.argentDawn = argentSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
+        snapshot.fishingTournament =
+            app.FishingTournament.capture(snapshot, prefs, context, gossipVisible, gossipRows, detail, progressVisible)
     else
         snapshot.questCoverage = "unknown"
     end
