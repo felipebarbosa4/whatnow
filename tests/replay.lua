@@ -10750,6 +10750,7 @@ do
     local localQuest = { id = 943002, title = "Synthetic mapped work", ready = false, map = 90001, xp = 4500 }
     local handIn = { id = 943003, title = "Synthetic XP hand-in", ready = true, map = 90001, xp = 2500 }
     local level, xpReads, facing, map, x, y = 59, 0, nil, 90001, 0.4, 0.5
+    local now = 1796811600
     UnitLevel = function() return level end
     GetQuestLogRewardXP = function(id)
         xpReads = xpReads + 1
@@ -10758,7 +10759,7 @@ do
     GetPlayerFacing = function() return facing end
     GetNumGroupMembers = function() return 0 end
     GetLocale = function() return "enUS" end
-    GetServerTime = function() return 1796811600 end
+    GetServerTime = function() return now end
     Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
     C_Map, C_QuestLog = {}, {}
     for key, value in pairs(savedMap) do C_Map[key] = value end
@@ -10843,6 +10844,61 @@ do
     level, reads = 60, xpReads
     event("PLAYER_LEVEL_UP", 60)
     assert(xpReads == reads, "At the verified cap the planner stops looking for quest XP")
+
+    level, blocked.map, localQuest.xp = 59, map, 4500
+    WhatNowCharacter, quests = nil, {blocked}
+    event = boot()
+    character = WhatNowCharacter
+    blockedKey = character.accepted[blocked.id].key
+    local allowance = character.flight.allowance
+    character.flight.spent, character.flight.totalSpent = 1, 3
+    SlashCmdList.WHATNOW("session 30")
+    SlashCmdList.WHATNOW("pin")
+    blocked.map, quests[2] = nil, localQuest
+    event("QUEST_LOG_UPDATE")
+    assert(character.pinned == blockedKey and hud() == "Check quest log")
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "Do quest objectives" and namedFrame("WhatNowObjectiveIcon").target.title == localQuest.title,
+        "Timed Auto should show a verified local XP objective when the saved route is blocked")
+    assert(character.current == blockedKey and character.flight.intent == blockedKey and character.flight.allowance == allowance
+        and character.flight.spent == 1 and character.flight.totalSpent == 3 and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("level 59 of 60") and detailContains("4500 XP") and detailContains("Time to finish is unknown"),
+        "Explain the XP benefit and the unconfirmed task duration")
+    SlashCmdList.WHATNOW("details")
+
+    event("PLAYER_STARTED_MOVING")
+    x = 0.54
+    assert(sample)()
+    assert(hud() == "Route unavailable", "A distant objective cannot get the timed local recovery")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Auto kept the quest you were following while its route is unconfirmed"))
+    SlashCmdList.WHATNOW("details")
+    x = 0.6
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Do quest objectives", "Stopping by the mapped objective should restore local guidance")
+    level = 60
+    event("PLAYER_LEVEL_UP", 60)
+    assert(hud() == "Check quest log", "At the level cap the same objective has no XP priority")
+    level = 59
+    x, localQuest.xp = 0.6, secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Route unavailable", "Unreadable XP cannot justify the local leveling recovery")
+    localQuest.xp, now = 4500, secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Route unavailable", "An unreadable clock cannot qualify a timed alternative")
+    now = 1796811601
+    event = boot()
+    character = WhatNowCharacter
+    assert(namedFrame("WhatNowObjectiveIcon").target.title == localQuest.title and not character.progress[blockedKey])
+    blocked.map = map
+    event("QUEST_LOG_UPDATE")
+    assert(namedFrame("WhatNowObjectiveIcon").target.title == blocked.title and character.flight.spent == 1)
+    blocked.map, now = nil, 1796813400
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Session time elapsed" and not character.progress[blockedKey])
+    now = 1796811600
+    print("PASS timed Auto recovers at a verified solo XP objective without changing the saved quest or budget")
 
     level, map, x, y = 59, 1446, 0.52, 0.42
     local sticky = { id = 4504, title = "Super Sticky", ready = false, xp = 5450 }
