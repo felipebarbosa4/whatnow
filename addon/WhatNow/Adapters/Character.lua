@@ -4,6 +4,7 @@ app.Character = Character
 local E = app.Evidence
 local F = app.Forever
 local read, field, bagCount = F.read, F.field, F.itemCount
+local study = app.Pack.legacy.study
 local supportedClasses = {}
 for _, token in ipairs(app.Pack.classes) do supportedClasses[token] = true end
 local roles = { tank = "tank", healer = "healer", damage = "damage" }
@@ -38,9 +39,9 @@ local function spellCooldownClear(spell)
     local cooldown = read(C_Spell and C_Spell.GetSpellCooldown, spell)
     local enabled = field(cooldown, "isEnabled", "boolean")
     local active = field(cooldown, "isActive", "boolean")
-    if enabled == false or active == true then return false end
+    if enabled == false or active == true then return false, cooldown end
     if enabled == true and active == false and field(cooldown, "startTime", "number") == 0
-        and field(cooldown, "duration", "number") == 0 then return true end
+        and field(cooldown, "duration", "number") == 0 then return true, cooldown end
 end
 
 local function astralRecall()
@@ -141,6 +142,83 @@ end
 
 function Character.professionSlots()
     if type(GetProfessions) == "function" then return professionSlots(pcall(GetProfessions)) end
+end
+
+local function studyOutcome(slots)
+    if not slots then return end
+    local lowest, tied, capped, learned = nil, false, false, 0
+    local seen = {}
+    -- Camelot exposes the two primary and three secondary professions in its first five slots.
+    for index = 1, 5 do
+        local slot = slots[index]
+        if slot == nil then return end
+        if slot then
+            if slot.rank < 1 or slot.rank > study.maxSkill or seen[slot.id] then return end
+            seen[slot.id], learned = true, learned + 1
+            if not lowest or slot.rank < lowest.rank then
+                lowest, tied, capped = slot, false, slot.rank == slot.cap
+            elseif slot.rank == lowest.rank then
+                tied, capped = true, capped or slot.rank == slot.cap
+            end
+        end
+    end
+    if not lowest then return end
+    if lowest.rank == study.maxSkill then
+        if learned == 5 and Character.hasGeneralBagSpace() then return { essences = true } end
+    elseif not capped then
+        return { skill = lowest, tied = tied }
+    end
+end
+
+local function captureStudy(snapshot, state, context)
+    local prefs, cast = state.prefs, context.studyCast
+    local relevant = prefs.content ~= "pvp" and (not prefs.goal or prefs.goal == "professions" or prefs.goal == "gold")
+    if not (relevant or cast) or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false
+        or read(IsInInstance) ~= false or learnedSpell(study.spell) ~= true then return end
+    snapshot.studyLearned = true
+    local ready, cooldown = spellCooldownClear(study.spell)
+    local now = snapshot.observedAt
+    local start = field(cooldown, "startTime", "number")
+    local duration = field(cooldown, "duration", "number")
+    local active = field(cooldown, "isEnabled", "boolean") == true and field(cooldown, "isActive", "boolean") == true
+        and E.finite(start) and start > 0 and E.finite(duration) and duration > 0
+    if active and E.finite(now) and start <= now and start + duration > now
+        and field(cooldown, "modRate", "number") == 1 then
+        snapshot.studyRecheckAt = start + duration + 1
+    end
+    if cast then
+        if E.finite(now) and now >= cast.clock and now < cast.expiresAt then
+            if active and duration == study.cooldownSeconds and start >= cast.clock - 2 and start <= now then
+                local receipt = app.Journal.entry({ title = "Dedicated Study", label = "Used Dedicated Study" },
+                    cast.server, snapshot.dailyWindow)
+                app.State.record(state, "dedicated-study:" .. cast.server, "client", receipt)
+                state.later["dedicated-study"] = nil
+                if state.pinned == "dedicated-study" then state.pinned = nil end
+                context.studyCast = nil
+            else
+                local confirmation = cast.clock + 2
+                snapshot.studyRecheckAt = now < confirmation and confirmation or cast.expiresAt
+            end
+            return
+        end
+        context.studyCast = nil
+    end
+    if not relevant or ready ~= true then return end
+    local api = C_Spell
+    local info = read(api and api.GetSpellInfo, study.spell)
+    local milliseconds = field(info, "castTime", "number")
+    if field(info, "spellID", "number") ~= study.spell or not E.integer(milliseconds) or milliseconds == 0 then return end
+    local outcome = studyOutcome(snapshot.professionSlots or Character.professionSlots())
+    if not outcome or (prefs.goal == "gold" and not outcome.essences) then return end
+    local casting, _, _, _, _, _, _, _, castingID = read(UnitCastingInfo, "player")
+    if casting and castingID ~= study.spell then return end
+    if castingID ~= study.spell then
+        local usable, lacksPower = read(api.IsSpellUsable, study.spell)
+        if usable ~= true or lacksPower ~= false or read(UnitChannelInfo, "player") then return end
+    end
+    outcome.seconds, outcome.texture = math.ceil(milliseconds / 1000), field(info, "iconID", "number")
+    outcome.casting = castingID == study.spell
+    snapshot.study = outcome
 end
 
 local function trainerOffer(choice)
@@ -1422,6 +1500,7 @@ function Character.capture(snapshot, state, context)
     snapshot.repair = repairSnapshot(snapshot, state, context)
     local craft = state.craft
     if prefs.goal == "professions" then professionContext(snapshot, prefs, context) end
+    captureStudy(snapshot, state, context)
     local openProfession
     if context.trade then
         snapshot.recipes, snapshot.selectedRecipe, openProfession = activeRecipes()

@@ -16535,6 +16535,194 @@ do
 end
 
 do
+    local globals = { "C_GameRules", "C_Spell", "C_SpellBook", "C_Container", "C_DateAndTime", "C_Timer", "Enum", "C_QuestLog", "C_Map",
+        "GetProfessions", "GetProfessionInfo", "GetTime", "GetServerTime", "GameTooltip", "IsInInstance",
+        "UnitCastingInfo", "UnitChannelInfo" }
+    local old, saved, oldQuests, oldClass = {}, WhatNowCharacter, quests, class
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local spell, texture, now, day = 1225469, 650601, 9800, 9895
+    local start, duration, wake = 0, 0, nil
+    local knows, usable, restricted, casting, inside, hardcore = true, true, false, false, false, false
+    local unknown, fish, free = false, 4, 1
+    local ranks, caps = {220, 221, 300, 75, 247}, {300, 300, 300, 150, 300}
+    local names, lines = {"Blacksmithing", "Alchemy", "First Aid", "Fishing", "Cooking"}, {164, 171, 129, 356, 185}
+    GetTime, GetServerTime = function() return now end, function() return 1800020000 + now end
+    C_DateAndTime = { GetSecondsUntilDailyReset = function() return day - now end }
+    C_Timer = {
+        After = function(_, callback) callback() end,
+        NewTimer = function(delay, callback)
+            local timer = { at = now + delay, callback = callback }
+            function timer:Cancel() if wake == self then wake = nil end end
+            wake = timer
+            return timer
+        end,
+    }
+    IsInInstance = function() return inside, inside and "party" or "none" end
+    C_GameRules = { GetActiveGameMode = function() return 123 end, IsHardcoreActive = function() return hardcore end }
+    Enum = setmetatable({ SpellBookSpellBank = { Player = 0 }, BagIndex = { Backpack = 0 },
+        QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = old.Enum })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local row = old.C_QuestLog.GetInfo(index)
+            row.frequency = 1
+            return row
+        end,
+        GetQuestTagInfo = function() end,
+        GetNextWaypoint = function() return 90001, 0.4, 0.5 end,
+    }, { __index = old.C_QuestLog })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function() return { name = "Synthetic study zone" } end,
+    }, { __index = old.C_Map })
+    C_SpellBook = {
+        IsSpellKnown = function(id, bank) return knows and id == spell and bank == 0 end,
+        IsSpellInSpellBook = function(id, bank) return id == spell and bank == 0 end,
+    }
+    C_Spell = {
+        GetSpellCooldown = function(id)
+            if id ~= spell then return end
+            return { isEnabled = true, isActive = duration > 0, startTime = restricted and secret or start,
+                duration = duration, modRate = 1 }
+        end,
+        GetSpellInfo = function(id) if id == spell then return { spellID = id, castTime = 25000, iconID = texture } end end,
+        IsSpellUsable = function(id) return usable and id == spell, false end,
+    }
+    UnitCastingInfo = function() if casting then return "Dedicated Study", nil, nil, nil, nil, nil, nil, nil, spell end end
+    UnitChannelInfo = function() end
+    GetProfessions = function() return 1, 2, 3, fish, 5 end
+    GetProfessionInfo = function(index)
+        local rank = ranks[index]
+        if index == fish and unknown then rank = secret end
+        return names[index], nil, rank, caps[index], nil, nil, lines[index]
+    end
+    C_Container = { GetContainerNumFreeSlots = function(bag) if bag == 0 then return free, 0 end end }
+    local tooltipSpell
+    GameTooltip = {
+        SetOwner = function(self, owner) self.owner = owner end, GetOwner = function(self) return self.owner end,
+        ClearLines = function() tooltipSpell = nil end, SetSpellByID = function(_, id) tooltipSpell = id end,
+        NumLines = function() return 1 end, Show = function() end, AddLine = function() end,
+        Hide = function(self) self.owner = nil end,
+    }
+
+    local use = "Use Dedicated Study"
+    WhatNowCharacter, quests, class = nil, {}, "WARRIOR"
+    local event = boot()
+    assert(hud() == use and not detailsShown(), "Auto can offer a learned ready solo study in a short visit")
+    local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(icon.art.texture == texture and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    icon.scripts.OnEnter(icon)
+    assert(tooltipSpell == spell)
+    icon.scripts.OnLeave(icon)
+
+    caps[4] = 75
+    event("SKILL_LINES_CHANGED")
+    assert(hud() ~= use, "Training the current lowest skill matters even though other skills have room")
+    caps[4], ranks[1], caps[1] = 150, 75, 75
+    event("SKILL_LINES_CHANGED")
+    assert(hud() ~= use, "A capped lowest tie withholds the action")
+    ranks[1], caps[1], unknown = 220, 300, true
+    event("SKILL_LINES_CHANGED")
+    assert(hud() ~= use, "Uncertain skills cannot authorize consuming the cooldown")
+    unknown, fish = false, nil
+    event("SKILL_LINES_CHANGED")
+    assert(hud() == use, "A native empty slot is distinct from an unreadable skill")
+    fish, restricted = 4, true
+    event("SPELL_UPDATE_COOLDOWN")
+    assert(hud() ~= use, "An unreadable ready clock withholds the action for a non-teleport class")
+    restricted, usable = false, false
+    event("SPELL_UPDATE_USABLE")
+    assert(hud() ~= use)
+    usable, inside = true, true
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= use)
+    inside, hardcore = false, true
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= use)
+    hardcore, knows = false, false
+    event("SPELLS_CHANGED")
+    assert(hud() ~= use)
+    knows = true
+    event("SPELLS_CHANGED")
+    assert(hud() == use)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= use)
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("goal gear")
+    assert(hud() ~= use)
+    SlashCmdList.WHATNOW("goal auto")
+    SlashCmdList.WHATNOW("session 1")
+    local daily = 953499
+    day, quests = now + 54, {{ id = daily, title = "Synthetic daily hand-in", ready = true, map = 90001 }}
+    event("QUEST_ACCEPTED", daily)
+    local dailyKey = WhatNowCharacter.accepted[daily].key
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == dailyKey, "A ready local daily retains priority")
+    quests = {}
+    event("QUEST_TURNED_IN", daily, 0, 0)
+    local lastStart = assert(wake)
+    assert(hud() == use and lastStart.at == now + 34 and WhatNowCharacter.current == dailyKey)
+    now = lastStart.at
+    lastStart.callback()
+    assert(hud() ~= use, "A cast that no longer fits is withdrawn before the window ends")
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == use)
+    SlashCmdList.WHATNOW("pin")
+    assert(WhatNowCharacter.pinned == "dedicated-study")
+
+    local receipt = "dedicated-study:" .. GetServerTime()
+    casting = true
+    event("UNIT_SPELLCAST_START", "player", "synthetic-study", spell)
+    assert(hud() == "Study in progress" and not WhatNowCharacter.progress[receipt])
+    casting = false
+    event("UNIT_SPELLCAST_INTERRUPTED", "player", "synthetic-study", spell)
+    event("UNIT_SPELLCAST_SUCCEEDED", "party1", "synthetic-study", spell)
+    event("UNIT_SPELLCAST_SUCCEEDED", "player", "synthetic-other", 12345)
+    assert(hud() == use and not WhatNowCharacter.progress[receipt])
+    event("UNIT_SPELLCAST_SUCCEEDED", "player", "synthetic-study", spell)
+    assert(hud() ~= use and not WhatNowCharacter.progress[receipt])
+    start, duration = now, 82800
+    event("SPELL_UPDATE_COOLDOWN")
+    assert(WhatNowCharacter.progress[receipt].client and hud() ~= use and not WhatNowCharacter.pinned)
+    local journal = WhatNowCharacter.progress[receipt].clientJournal
+    assert(journal.action == "Used Dedicated Study" and not journal.item and ranks[4] == 75)
+
+    now, day = day + 4, day + 86400
+    event("QUEST_LOG_UPDATE")
+    assert(hud() ~= use and wake.at == start + duration + 1, "The daily reset leaves the rolling cooldown intact")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[receipt].client, "The predecessor preserves the observed use receipt")
+    end
+    event = boot()
+    assert(hud() ~= use and not detailsShown())
+    local expiry = assert(wake)
+    now, start, duration = expiry.at, 0, 0
+    expiry.callback()
+    assert(hud() == use, "The current spell cooldown can wake a quiet routine")
+
+    ranks, caps, free = {300, 300, 300, 300, 300}, {300, 300, 300, 300, 300}, 0
+    event("SKILL_LINES_CHANGED")
+    assert(hud() ~= use)
+    free, fish = 1, nil
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= use, "All five ranks must agree before considering the random essence outcome")
+    fish = 4
+    event("SKILL_LINES_CHANGED")
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == use)
+    SlashCmdList.WHATNOW("details")
+    local purpose
+    for _, object in ipairs(frames) do
+        if type(object.text) == "string" and object.text:find("random Elemental Essences", 1, true) then purpose = true end
+    end
+    assert(purpose and not WhatNowCharacter.progress["dedicated-study"], "Purpose stays on request and repeats use separate receipts")
+    WhatNowCharacter, quests, class = saved, oldQuests, oldClass
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS Dedicated Study lowest skills, cast time, rolling cooldown, essence room, tooltip and rollback")
+end
+
+do
     local saved, oldQuests, oldLocale, oldCash = WhatNowCharacter, quests, GetLocale, GetMoney
     local oldProfessions, oldProfession = GetProfessions, GetProfessionInfo
     local oldTrade, oldItem, oldEquipped = C_TradeSkillUI, C_Item, GetInventoryItemLink

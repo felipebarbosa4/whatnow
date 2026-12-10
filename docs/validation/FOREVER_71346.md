@@ -1433,6 +1433,20 @@ reach the chosen perk. Signed-in rank, cost and refresh are tracked in
 [Build-pinned spend condition](https://wago.tools/db2/TraitCond/csv?build=1.60.1.71346) ·
 [Qualifying nodes](https://wago.tools/db2/TraitNodeGroupXTraitNode/csv?build=1.60.1.71346)
 
+Pack `forever-71346.83` can offer learned Dedicated Study as a short outdoor
+PvE action in Auto or Professions. The spellbook, current usability, trained
+caps and current cast time qualify the cue. An unreadable or capped lowest
+skill withholds the suggestion. The random essence option requires both
+primary and all three secondary skills at 300, plus general bag space.
+That option is also available in Gold focus as a way to acquire materials.
+The rolling spell cooldown rechecks independently from quest resets. A
+matching player cast and new cooldown record use in the Journal. Skill
+changes and material gains still depend on their own observations.
+[Issue #293](https://github.com/felipebarbosa4/whatnow/issues/293) ·
+[Blizzard Legacy system](https://news.blizzard.com/en-us/article/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system) ·
+[Forever spell data](https://www.wowhead.com/forever/spell=1225469/dedicated-study) ·
+[Native cooldown fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellSharedDocumentation.lua)
+
 ## Local Timbermaw reputation
 
 The pack covers Timbermaw Ally, Deadwood of the North and Winterfall
@@ -1644,7 +1658,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.145`, game interface 16001, data pack `forever-71346.82`.
+Package `0.1.0-alpha.146`, game interface 16001, data pack `forever-71346.83`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

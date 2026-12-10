@@ -30,7 +30,7 @@ local function showTooltip(button)
     tip:ClearLines()
     local item, link = target.item, itemLink(target)
     local title = target.title
-    local hasItem
+    local hasTooltip
     if item then
         if link then
             F.read(tip.SetHyperlink, tip, link)
@@ -40,11 +40,15 @@ local function showTooltip(button)
             F.read(tip.SetHyperlink, tip, "item:" .. item)
         end
         local count = F.read(tip.NumLines, tip)
-        hasItem = E.integer(count) and count > 0
+        hasTooltip = E.integer(count) and count > 0
         title = F.name(F.read(C_Item and C_Item.GetItemNameByID, link or item))
             or target.itemName or ("Item " .. item)
+    elseif target.spell then
+        F.read(tip.SetSpellByID, tip, target.spell)
+        local count = F.read(tip.NumLines, tip)
+        hasTooltip = E.integer(count) and count > 0
     end
-    if not hasItem then
+    if not hasTooltip then
         tip:ClearLines()
         tip:SetText(title or "Current objective")
     end

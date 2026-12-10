@@ -533,6 +533,36 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     return step
 end
 
+function Professions.studyCandidate(state, snapshot)
+    local observed, prefs, craft = snapshot.study, state.prefs, state.craft
+    if not observed or (prefs.goal == "professions" and prefs.professionFocus) or state.finish or snapshot.timedFarm
+        or (state.flight and (state.flight.pending or state.flight.reservation))
+        or (craft and not (state.progress[craft.key] or {}).client) then return end
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    if not observed.casting and prefs.sessionSeconds ~= nil then
+        local required = observed.seconds + 2
+        if not remaining or remaining < required then return end
+        if E.finite(snapshot.observedAt) then
+            snapshot.studyRecheckAt = snapshot.observedAt + remaining - required + 1
+        end
+    end
+    local reason = "Dedicated Study can raise your lowest learned tradeskill."
+    local skill = observed.skill
+    if observed.essences then
+        reason = "Both primary professions and all three secondary professions are at 300. Dedicated Study can award random Elemental Essences."
+    elseif skill and not observed.tied then
+        reason = skill.name .. " is your lowest learned tradeskill at " .. skill.rank .. "/" .. skill.cap .. ". Dedicated Study can raise it."
+    end
+    local label = observed.casting and "Study in progress" or "Use Dedicated Study"
+    if not observed.casting then reason = reason .. " Allow " .. observed.seconds .. " seconds to stand still and cast." end
+    return {
+        key = "dedicated-study", goal = "professions", progressionGoal = observed.essences and "gold" or nil,
+        content = "pve", study = true, priority = 4, label = label, title = "Dedicated Study",
+        spell = app.Pack.legacy.study.spell, spellTexture = observed.texture, reason = reason,
+        evidence = "Current learned spell, cooldown and tradeskills",
+    }
+end
+
 function Professions.candidate(state, snapshot)
     local wanted = state.craft
     if state.prefs.goal == "professions" and state.prefs.professionFocus then return assessment(state, snapshot) end
