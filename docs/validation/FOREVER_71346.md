@@ -1141,6 +1141,34 @@ end or replace the remembered pursuit.
 [Forever battleground rewards](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards#battlegrounds-in-forever) ·
 [Issue #253](https://github.com/felipebarbosa4/whatnow/issues/253)
 
+### Upgrade equipped Premier armor
+
+Pack `forever-71346.70` maps eight Emboldened Seals to their slots and
+Rank 8, 9, 10, 12 or 13 unlocks. The build-pinned export supplies 239 visible
+rare Premier armor identities in the matching item bonus tree. PvP Auto
+uses the current equipped link, rare quality and current item level to find
+a candidate. A saved equipment set, unreadable set protection or items
+the player reserved with Keep withhold the upgrade advice.
+[Blizzard's upgrade ranks](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) ·
+[Armor identities](https://wago.tools/db2/ItemXBonusTree/csv?build=1.60.1.71346) ·
+[Item records](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346) ·
+[Native item level read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L354)
+
+Details names the piece, the matching seal, the current rank and cap, and
+the Honor needed. Eligible battlegrounds and Field of Honor steps can
+advance remaining Rank Points or Honor within the play window. A local
+visit uses the recorded planning cost. **Buy armor seal** needs the exact
+current capital quartermaster, a matching single row, readable Honor and
+coin terms, current eligibility and stock, and general bag space. Existing
+equipment and fare limits govern any coin cost. A confirmed carried seal
+can prompt **Review armor upgrade**. The player reviews and applies the seal
+in the game. The planner retires advice for a piece when the current slot
+no longer meets the rare Premier criteria. It records no upgrade completion
+from the purchase, a changed balance or an item leaving the slot.
+[Recorded quartermaster offers](https://conquestcapped.com/guides/wow-forever/wow-forever-pvp-gear-costs/) ·
+[Build-pinned seal effects](https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346) ·
+[Issue #261](https://github.com/felipebarbosa4/whatnow/issues/261)
+
 ## Observed solo battleground duration
 
 The native queue slot supplies elapsed time while it is queued. WhatNow
@@ -1433,6 +1461,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05, WN-T01–T03 and WN-S03 | The Rank 4 necklace path covers both faction items, the six Darkspear Islands approaches, equipped gear, a timing gate, mark reserves, exact merchant terms, possession and rollback. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The current Honor armor review exercises the holding cap, both local vendors, all nine class tokens, large and changed offer lists, a prior set or protected item, mixed costs, current queue continuity and exact variant acquisition. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-G01–G05, WN-S01–S03 and WN-T01–T05 | An exact prior armor quote can lead to its mark queue, scoped timed review or contributing Honor queue. Kept marks, unknown eligibility, the current season, current equipment and the fresh vendor quote control advancement. |
+| Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05, WN-S01–S03 and WN-T01–T03 | Two faction seal vendors, early and late rank gates, live prices, ambiguous terms, stock, bag space, saved sets and item reserves. A carried seal and current matching equipped piece govern review. A current epic item retires that rare base. Match invitations and short play windows preserve queue rules. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-S01–S03 and WN-Q10 | PvP Legacy guidance covers reachable and capped ranks, eligible faction reputation in both achievement sets, alternate queues, current invites, native award, measured play windows and preserved progress during rollback. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-S01–S03 and WN-Q10 | Optional perk advice covers visible and gated ranks, committed capacity across trees, staged and unknown changes, current cost, verified activities, scope, native allocation refresh and preserved progress during rollback. |

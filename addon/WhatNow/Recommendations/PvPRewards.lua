@@ -71,6 +71,19 @@ local function merchantCosts(index, mark)
     if honor and (not mark or marks) then return honor, marks end
 end
 
+function PvPRewards.readMerchantOffer(index, link, mark)
+    local row = read(C_MerchantFrame and C_MerchantFrame.GetItemInfo, index)
+    if type(row) ~= "table" or type(row.currencyID) ~= "nil" or type(row.spellID) ~= "nil"
+        or field(row, "stackCount", "number") ~= 1 or field(row, "hasExtendedCost", "boolean") ~= true then return end
+    local cash = field(row, "price", "number")
+    local honor, marks = merchantCosts(index, mark)
+    if not E.integer(cash) or not honor or read(GetMerchantItemLink, index) ~= link then return end
+    local stock = field(row, "numAvailable", "number")
+    return { link = link, cash = cash, honor = honor, marks = marks, ready = (stock == -1 or (E.integer(stock) and stock > 0))
+        and field(row, "isUsable", "boolean") == true and field(row, "isPurchasable", "boolean") == true
+        and read(CanAffordMerchantItem, index) == true }
+end
+
 local function merchantOffer(item, mark)
     local count = read(GetMerchantNumItems)
     if not E.integer(count) or count > 80 then return end
@@ -80,16 +93,8 @@ local function merchantOffer(item, mark)
         local _, id = app.Gear.itemReference(link)
         if id == item then
             if offer then return end
-            local row = read(C_MerchantFrame and C_MerchantFrame.GetItemInfo, index)
-            if type(row) ~= "table" or type(row.currencyID) ~= "nil" or type(row.spellID) ~= "nil"
-                or field(row, "stackCount", "number") ~= 1 or field(row, "hasExtendedCost", "boolean") ~= true then return end
-            local cash = field(row, "price", "number")
-            local honor, marks = merchantCosts(index, mark)
-            if not E.integer(cash) or not honor or read(GetMerchantItemLink, index) ~= link then return end
-            local stock = field(row, "numAvailable", "number")
-            offer = { link = link, cash = cash, honor = honor, marks = marks, ready = (stock == -1 or (E.integer(stock) and stock > 0))
-                and field(row, "isUsable", "boolean") == true and field(row, "isPurchasable", "boolean") == true
-                and read(CanAffordMerchantItem, index) == true }
+            offer = PvPRewards.readMerchantOffer(index, link, mark)
+            if not offer then return end
         end
     end
     return offer
@@ -278,6 +283,12 @@ function PvPRewards.candidates(state, snapshot, target, candidates)
         candidates[#candidates + 1] = vendorStep(target, state, snapshot)
         return
     end
+    PvPRewards.describeProgress(candidates, target)
+end
+
+function PvPRewards.describeProgress(candidates, target)
+    if not target then return end
+    local profile = target.profile
     for _, step in ipairs(candidates) do
         local match = byMap[step.battlegroundMap] or byQueue[step.battleground]
         if not step.pvpMilestone and contributes(step, target, match) then

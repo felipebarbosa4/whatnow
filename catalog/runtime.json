@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.69",
-  "predecessor": "forever-71346.68",
+  "revision": "forever-71346.70",
+  "predecessor": "forever-71346.69",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -134,6 +134,45 @@
       {"item": 20559, "battleground": 3, "name": "Arathi Basin marks", "source": "https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor"},
       {"item": 20560, "battleground": 1, "name": "Alterac Valley marks", "source": "https://www.wowhead.com/forever/item=20560/alterac-valley-mark-of-honor"},
       {"item": 274895, "battleground": 1157, "name": "Darkspear Islands marks", "source": "https://www.wowhead.com/forever/item=274895/darkspear-islands-mark-of-honor"}
+    ]
+  },
+  "pvpSeals": {
+    "baseLevel": 60,
+    "baseSource": "https://wago.tools/db2/ItemXBonusTree/csv?build=1.60.1.71346",
+    "offerSource": "https://conquestcapped.com/guides/wow-forever/wow-forever-pvp-gear-costs/",
+    "seals": [
+      {"slot": "WristSlot", "item": 275240, "name": "Premier Emboldened Wrist Seal", "rank": 8, "honor": 1200,
+        "baseItems": [272454, 272461, 272465, 272483, 272497, 272551, 272567, 272579, 272582, 272702,
+          272706, 272707, 272721, 272795, 272811, 272828, 272830, 272834, 272835, 273353,
+          273361, 273364, 273381, 273444, 273450, 274182, 274215, 274223, 274229, 274257]},
+      {"slot": "WaistSlot", "item": 275244, "name": "Premier Emboldened Belt Seal", "rank": 8, "honor": 1500,
+        "baseItems": [272456, 272463, 272468, 272494, 272550, 272566, 272700, 272710, 272711, 272712,
+          272720, 272797, 272813, 273324, 273325, 273352, 273362, 273366, 273367, 273369,
+          273372, 273378, 273388, 273449, 274214, 274224, 274225, 274228, 274259, 275437]},
+      {"slot": "FeetSlot", "item": 275243, "name": "Premier Emboldened Feet Seal", "rank": 9, "honor": 1500,
+        "baseItems": [272453, 272462, 272477, 272484, 272496, 272552, 272568, 272606, 272608, 272609,
+          272611, 272701, 272704, 272705, 272713, 272716, 272718, 272794, 272810, 273355,
+          273365, 273370, 273379, 273383, 273443, 274176, 274192, 274217, 274226, 274258]},
+      {"slot": "HandsSlot", "item": 275239, "name": "Premier Emboldened Hands Seal", "rank": 10, "honor": 2250,
+        "baseItems": [272455, 272464, 272467, 272478, 272485, 272495, 272553, 272569, 272614, 272617,
+          272619, 272703, 272708, 272709, 272715, 272717, 272719, 272796, 272812, 273358,
+          273363, 273368, 273377, 273382, 273445, 274177, 274193, 274220, 274227, 274256]},
+      {"slot": "ShoulderSlot", "item": 275229, "name": "Premier Emboldened Shoulder Seal", "rank": 12, "honor": 2250,
+        "baseItems": [272469, 272475, 272489, 272549, 272565, 272637, 272640, 272642, 272648, 272650,
+          272670, 272678, 272680, 272724, 272729, 272732, 272736, 272741, 272745, 272801,
+          272817, 272855, 273360, 273375, 273387, 274181, 274197, 274222, 274233, 274247]},
+      {"slot": "LegsSlot", "item": 275242, "name": "Premier Emboldened Legs Seal", "rank": 12, "honor": 2650,
+        "baseItems": [272458, 272470, 272476, 272481, 272488, 272492, 272563, 272627, 272630, 272636,
+          272656, 272657, 272663, 272723, 272728, 272731, 272735, 272740, 272744, 272815,
+          272853, 273359, 273373, 273385, 273447, 274180, 274195, 274221, 274232, 274245]},
+      {"slot": "HeadSlot", "item": 275241, "name": "Premier Emboldened Head Seal", "rank": 13, "honor": 2650,
+        "baseItems": [272457, 272471, 272474, 272480, 272486, 272562, 272641, 272643, 272647, 272649,
+          272669, 272671, 272677, 272725, 272727, 272733, 272737, 272738, 272743, 272814,
+          272854, 273356, 273374, 273386, 274178, 274196, 274218, 274231, 274246]},
+      {"slot": "ChestSlot", "item": 275238, "name": "Premier Emboldened Chest Seal", "rank": 13, "honor": 2650,
+        "baseItems": [272459, 272472, 272473, 272479, 272487, 272490, 272548, 272564, 272625, 272626,
+          272634, 272722, 272726, 272730, 272734, 272739, 272742, 272800, 272816, 272852,
+          273357, 273371, 273380, 273384, 273448, 274179, 274194, 274219, 274230, 274244]}
     ]
   },
   "pvpJourney": {
@@ -2270,8 +2309,20 @@
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 accessory identities, rare Premier armor restrictions, reviewed equipped profession requirements and the Greater Fire Protection Potion pattern's Alchemy rank",
+      "scope": "Build 71346 accessory and Emboldened Seal identities, rare Premier armor restrictions, reviewed equipped profession requirements and the Greater Fire Protection Potion pattern's Alchemy rank",
       "reuse": "Numeric item identities and equipment facts. Actual stat amounts cross-checked with the item records."
+    },
+    {
+      "url": "https://wago.tools/db2/ItemXBonusTree/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 Premier rare armor in the shared item bonus tree, grouped by the item records' eight inventory slots",
+      "reuse": "Numeric identities only. Current item links and item levels establish the equipped piece."
+    },
+    {
+      "url": "https://conquestcapped.com/guides/wow-forever/wow-forever-pvp-gear-costs/",
+      "reviewed": "2026-12-10",
+      "scope": "Recorded Honor terms for the eight Emboldened Seals and the Stormwind and Orgrimmar faction vendors",
+      "reuse": "Individual planning prices corroborated by the independent vendor table and Blizzard rank unlocks. Advice to purchase uses the current offer."
     },
     {
       "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346",
