@@ -562,6 +562,7 @@ end
 local function ordinaryPickup(id)
     local api = C_QuestLog
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
+        and not app.Reputation.argentQuests[id]
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -595,7 +596,7 @@ local function questContent(id)
     local info, observed = questFlag(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
-    if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id]
+    if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id]
         or (observed and (info == nil or info == false)) or dungeonTag(tag)
         or (tag and tags and (tag == plain(tags.Raid) or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
 end
@@ -657,7 +658,7 @@ end
 local function collectionRequirements(snapshot, pane)
     local id = Forever.eventQuestID(read(GetQuestID))
     if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id]
-        or app.Quests.pvpMarkQuests[id] then return end
+        or app.Quests.pvpMarkQuests[id] or app.Reputation.argentQuests[id] then return end
     local quest = activeCollectionQuest(snapshot, id, true)
     if not quest or quest.tradeFollowUp then return end
 
@@ -1116,7 +1117,7 @@ local function currentOffer(gossip, rows, detail, id)
     return found
 end
 
-local function timbermawHandIn(route)
+local function reputationHandIn(material)
     local button = plain(QuestFrameCompleteButton)
     if read(IsQuestCompletable) ~= true or read(GetNumQuestItems) ~= 1 or read(GetNumQuestCurrencies) ~= 0
         or read(GetQuestMoneyToGet) ~= 0 or read(field(button, "IsVisible", "function"), button) ~= true
@@ -1124,10 +1125,10 @@ local function timbermawHandIn(route)
     local _, _, count = read(GetQuestItemInfo, "required", 1)
     local link = read(GetQuestItemLink, "required", 1)
     local _, id = app.Gear.itemReference(link)
-    if count == route.quantity and id == route.item then return link end
+    if count == material.quantity and id == material.item then return link end
 end
 
-local function timbermawExchange(route, id, repeatable, dialogue)
+local function reputationExchange(route, id, repeatable, dialogue, material)
     local api = C_QuestLog
     if read(api.IsAccountQuest, id) ~= false or read(api.IsRepeatableQuest, id) ~= repeatable
         or read(api.IsQuestDisabledForSession, id) ~= false then return end
@@ -1138,10 +1139,24 @@ local function timbermawExchange(route, id, repeatable, dialogue)
         offer = isGiver and currentOffer(dialogue.gossip, dialogue.rows, dialogue.detail, id),
         progress = isGiver and dialogue.progressID == id,
     }
-    if exchange.progress and (exchange.requiredMoney == nil or exchange.requiredMoney == 0) then
-        exchange.readyLink = timbermawHandIn(route)
+    if material and exchange.progress and (exchange.requiredMoney == nil or exchange.requiredMoney == 0) then
+        exchange.readyLink = reputationHandIn(material)
     end
     return exchange
+end
+
+local function reputationStanding(id)
+    local standing = read(C_Reputation and C_Reputation.GetFactionDataByID, id)
+    local rank = field(standing, "reaction", "number")
+    if field(standing, "factionID", "number") ~= id or field(standing, "isAccountWide", "boolean") ~= false
+        or not E.integer(rank) or rank < 1 or rank > 8 then return end
+    local current = field(standing, "currentStanding", "number")
+    local low = field(standing, "currentReactionThreshold", "number")
+    local high = field(standing, "nextReactionThreshold", "number")
+    if rank < 8 and E.finite(current) and E.finite(low) and E.finite(high) and low <= current and current < high then
+        return rank, high - current
+    end
+    return rank
 end
 
 local function currentPartyMap()
@@ -1178,16 +1193,8 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
         or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "reputation") then return end
     local partyMap = not map and (snapshot.weeklyParty and snapshot.weeklyParty.map or currentPartyMap()) or nil
     if not app.Reputation.maps[map] and not app.Reputation.dungeonMaps[partyMap] then return end
-    local standing = read(C_Reputation and C_Reputation.GetFactionDataByID, profile.faction)
-    local rank = field(standing, "reaction", "number")
-    local knownRank = field(standing, "factionID", "number") == profile.faction
-        and field(standing, "isAccountWide", "boolean") == false and E.integer(rank) and rank >= 1 and rank <= 8
-    local current = field(standing, "currentStanding", "number")
-    local low = field(standing, "currentReactionThreshold", "number")
-    local high = field(standing, "nextReactionThreshold", "number")
-    local data = { canProgress = knownRank and rank < 8, routes = {}, panel = progressVisible }
-    if data.canProgress and E.finite(current) and E.finite(low) and E.finite(high)
-        and low <= current and current < high then data.remaining = high - current end
+    local rank, remaining = reputationStanding(profile.faction)
+    local data = { canProgress = rank and rank < 8, remaining = remaining, routes = {}, panel = progressVisible }
     local dialogue = {
         map = map,
         npc = snapshot.questDialogue and creatureID("npc"),
@@ -1209,10 +1216,10 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
                 dungeon = dungeon,
             }
             if route.introExchange then
-                seen.firstExchange = timbermawExchange(route, route.intro, false, dialogue)
+                seen.firstExchange = reputationExchange(route, route.intro, false, dialogue, route)
             end
             if level >= route.minimumLevel then
-                seen.exchange = timbermawExchange(route, route.id, true, dialogue)
+                seen.exchange = reputationExchange(route, route.id, true, dialogue, route)
             end
             local item = route.item
             if (seen.exchange or seen.firstExchange) and not observedItems[item] then
@@ -1225,6 +1232,74 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
             end
             data.routes[route.id] = seen
         end
+    end
+    return data
+end
+
+local function argentTrinkets(profile)
+    local known, equipped, carried = true, false, nil
+    for _, item in ipairs(profile.trinkets) do
+        local worn = read(C_Item and C_Item.IsEquippedItem, item)
+        if worn == true then equipped = true end
+        local count = Forever.itemCount(item)
+        if worn == false and count and count > 0 and not carried then carried = item end
+        if worn == nil or count == nil then known = false end
+    end
+    return equipped, carried, known
+end
+
+local function argentSnapshot(snapshot, prefs, progress, gossip, rows, detail)
+    if prefs.content == "pvp" or (prefs.goal and prefs.goal ~= "reputation" and prefs.goal ~= "quests") then return end
+    local profile = app.Pack.argentDawn
+    local map, level, faction = snapshot.playerMap, E.value(snapshot, "level"), E.value(snapshot, "faction")
+    if not E.integer(level) or level < profile.minimumLevel or (faction ~= "Alliance" and faction ~= "Horde") then return end
+    local camp = app.Reputation.argentCamps[map]
+    if camp and camp.faction ~= "Both" and camp.faction ~= faction then camp = nil end
+    local position = E.value(snapshot, "position")
+    local farm = profile.farm
+    local farmPoint = position and map == farm.map and mapPoint(farm.map, farm.x, farm.y) or nil
+    if not camp and not farmPoint then return end
+    local rank, remaining = reputationStanding(profile.faction)
+    if not rank or rank < 4 then return end
+    local equipped, carried, knownTrinkets = argentTrinkets(profile)
+    local data = {
+        canProgress = rank < 8, remaining = remaining, camp = camp, farm = farmPoint,
+        exchanges = {}, stock = {}, panel = progress, equipped = equipped, carried = carried, knownTrinkets = knownTrinkets,
+    }
+    local classQuest = profile.classQuest
+    local classReserve = false
+    if faction == "Alliance" and E.value(snapshot, "class") == classQuest.class then
+        classReserve = read(C_QuestLog.IsOnQuest, classQuest.id)
+    end
+    for _, row in ipairs(profile.exchanges) do
+        local available = Forever.handInStock(snapshot, prefs, row.item)
+        if row.item == classQuest.item then
+            if classReserve == true and available then available = math.max(0, available - classQuest.quantity) end
+            if classReserve == nil then available = nil end
+        end
+        data.stock[row.item] = available
+    end
+    data.classReserve = classReserve == true
+    if not camp then return data end
+    data.point = position and mapPoint(camp.map, camp.x, camp.y) or nil
+    local dialogue = {
+        map = map, npc = snapshot.questDialogue and creatureID("npc"),
+        progressID = progress and Forever.eventQuestID(read(GetQuestID)), gossip = gossip, rows = rows, detail = detail,
+    }
+    data.commission = reputationExchange(camp, camp.commission, false, dialogue)
+    if data.commission and not (equipped or carried) then
+        local first, completed = true, false
+        for _, route in ipairs(profile.camps) do
+            local result = Forever.characterQuestCompletion(route.commission, false)
+            first, completed = first and result == false, completed or result == true
+        end
+        data.firstCommission, data.commissionComplete = first, completed
+        data.commissionRoom = app.Character.hasGeneralBagSpace()
+    end
+    for index, id in ipairs(camp.exchanges) do
+        local exchange = reputationExchange(camp, id, true, dialogue, profile.exchanges[index])
+        data.exchanges[id] = exchange
+        if exchange and exchange.readyLink and exchange.active == false then data.directQuest = id end
     end
     return data
 end
@@ -1712,6 +1787,7 @@ function Forever.capture(revision, prefs, context, home)
         if E.integer(count) and E.integer(limit) and limit > 0 then slots = math.max(0, limit - count) end
         observe("questSlots", slots, "Quest log count and the client's quest log limit")
         snapshot.timbermaw = timbermawSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
+        snapshot.argentDawn = argentSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
     else
         snapshot.questCoverage = "unknown"
     end

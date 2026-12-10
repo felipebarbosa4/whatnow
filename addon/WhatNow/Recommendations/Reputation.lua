@@ -1,8 +1,15 @@
 local _, app = ...
-local Reputation = { introductions = {}, maps = {}, dungeonMaps = {} }
+local Reputation = { introductions = {}, maps = {}, dungeonMaps = {}, argentCamps = {}, argentQuests = {} }
 app.Reputation = Reputation
 local E = app.Evidence
 local profile = app.Pack.timbermaw
+local argent = app.Pack.argentDawn
+
+for _, camp in ipairs(argent.camps) do
+    Reputation.argentCamps[camp.map] = camp
+    Reputation.argentQuests[camp.commission] = true
+    for _, id in ipairs(camp.exchanges) do Reputation.argentQuests[id] = true end
+end
 
 for _, route in ipairs(profile.routes) do
     Reputation.introductions[route.intro] = route
@@ -245,4 +252,139 @@ function Reputation.candidates(state, snapshot, candidates, visible)
         standingNote(best, data)
         candidates[#candidates + 1] = best
     end
+end
+
+local function argentOffer(id)
+    return "argent-offer:" .. id
+end
+
+function Reputation.observeArgentHandIn(state, snapshot, context)
+    local id = snapshot.argentDawn and snapshot.argentDawn.directQuest
+    if id and id ~= context.argentHandIn then app.State.accept(state, id) end
+    context.argentHandIn = id
+end
+
+local function argentStep(step, id, data, state)
+    local offer = argentOffer(id)
+    if step then
+        if step.conflict then return end
+        if state.pinned == offer then state.pinned = step.key end
+    else
+        step = { key = offer, quest = id }
+    end
+    step.goal = state.prefs.goal == "quests" and "quests" or "reputation"
+    step.content, step.destination, step.travelLabel = "pve", data.camp.giver, "Find Argent officer"
+    step.manual, step.shareable, step.soloQuest = nil, nil, nil
+    return step
+end
+
+local function argentCommission(state, snapshot, data, visible)
+    local camp, offer = data.camp, data.commission
+    local current = visible[camp.commission]
+    if not offer or data.equipped or data.carried or not data.knownTrinkets then return end
+    if not current and not data.canProgress then return end
+    local walking = not snapshot.questDialogue and data.firstCommission and data.commissionRoom and offer.active == false
+        and (app.Routes.distance(E.value(snapshot, "position"), data.point) or math.huge) <= app.Quests.pickupRange
+    if not (current or (not data.commissionComplete and (offer.offer or walking))) then return end
+    local step = argentStep(current, camp.commission, data, state)
+    if not step then return end
+    local ready = current and offer.active == true and offer.requiredMoney == 0 and step.phase == "turnIn"
+    step.title, step.item, step.itemName = "Argent Dawn Commission", argent.commissionItem, "Argent Dawn Commission"
+    step.reason = "Wear this trinket while collecting Scourgestones. The stones earn reputation and Valor Tokens at an Argent officer."
+    step.evidence = "Forever officer, current quest and carried trinkets"
+    step.label, step.phase, step.point, step.priority, step.fallback = "Find Argent officer", "verify", data.point, 1.25, true
+    if not data.commissionRoom then
+        step.point, step.label = nil, "Check bag space"
+        step.reason = "Free space in a general bag for the Argent Dawn Commission."
+    elseif ready then
+        step.label, step.phase, step.priority, step.fallback = "Collect Commission", "turnIn", 4, false
+    elseif offer.offer then
+        step.point = nil
+        local slots = E.value(snapshot, "questSlots")
+        if E.integer(slots) and slots > 0 then
+            step.label, step.priority, step.fallback = "Accept Commission", 2.5, false
+        else
+            step.label = "Check quest space"
+            step.reason = "Check for a free quest log slot before accepting the Argent Dawn Commission."
+        end
+    end
+    standingNote(step, data)
+    if current then return end
+    return step
+end
+
+local function argentExchange(state, snapshot, data, id, row, current)
+    local exchange, stock = data.exchanges[id], data.stock[row.item]
+    local enough = E.integer(stock) and stock >= row.quantity
+    local live = exchange and (exchange.readyLink or exchange.offer or exchange.progress)
+    local nearby = not snapshot.questDialogue and (data.equipped or data.carried)
+        and (app.Routes.distance(E.value(snapshot, "position"), data.point) or math.huge) <= app.Quests.pickupRange
+    if not current and (not exchange or not enough or (not live and not nearby) or not data.canProgress) then return end
+    local step = argentStep(current, id, data, state)
+    if not step then return end
+    step.title, step.item, step.itemName = argent.name, row.item, row.itemName
+    step.phase, step.fallback, step.priority = "verify", true, 1.5
+    step.costs, step.road, step.point = nil, nil, nil
+    step.evidence = "Current carried stones and Forever officer"
+    if not enough then
+        step.label = "Check stone stock"
+        step.reason = "Keep " .. row.quantity .. " unprotected " .. row.itemName .. " for this exchange."
+        if row.item == argent.classQuest.item and data.classReserve then
+            step.reason = step.reason .. " Your active Dispelling Evil quest needs its own stack."
+        end
+    else
+        step.label = "Review stone exchange"
+        step.reason = "Exchange the matching stones for Argent Dawn reputation and a Valor Token. Save tokens for shoulder enchant unlocks."
+        if exchange and exchange.readyLink then
+            local receipt = state.accepted[id]
+            if not current and receipt and receipt.rewarded then return end
+            if receipt and state.pinned == argentOffer(id) then state.pinned = receipt.key end
+            if receipt then step.key = receipt.key end
+            local resource = app.Professions.resource(row.item)
+            step.costs, step.itemLink = { [resource] = row.quantity }, exchange.readyLink
+            step.label, step.phase, step.priority, step.fallback = "Turn in stones", "turnIn", 5, false
+            step.argentReward = true
+            step.evidence = "Current officer dialogue, exact required stones and carried stock"
+        elseif exchange and not snapshot.questDialogue then
+            step.point = data.point
+        end
+    end
+    standingNote(step, data)
+    if current then return end
+    return step
+end
+
+local function argentCollection(state, snapshot, data)
+    local stock = data.stock[argent.farm.item]
+    local yards = app.Routes.distance(E.value(snapshot, "position"), data.farm)
+    if state.prefs.goal ~= "reputation" or state.prefs.sessionSeconds or snapshot.questDialogue
+        or not data.canProgress or not yards or yards > 1000 or not E.integer(stock)
+        or stock >= argent.exchanges[1].quantity or not (data.equipped or data.knownTrinkets and data.carried) then return end
+    local step = { key = "argent-collect", goal = "reputation", content = "pve", title = argent.name,
+        priority = 1, fallback = true, evidence = "Current collecting trinket and reviewed Sorrow Hill approach" }
+    if data.equipped then
+        step.label, step.travelLabel, step.destination, step.point = "Gather Scourgestones", "Find Sorrow Hill", argent.farm.name, data.farm
+        step.item, step.itemName = argent.exchanges[1].item, argent.exchanges[1].itemName
+        step.reason = "With your Argent Dawn trinket equipped, local undead can drop Minion's Scourgestones. Current yield varies."
+    else
+        step.label, step.item = "Equip Argent trinket", data.carried
+        step.reason = "Your carried Argent Dawn trinket enables Scourgestone drops while equipped. Choose the trinket slot in the game."
+    end
+    standingNote(step, data)
+    return step
+end
+
+function Reputation.argentCandidates(state, snapshot, candidates, visible)
+    local data = snapshot.argentDawn
+    if not data then return end
+    if data.camp then
+        local commission = argentCommission(state, snapshot, data, visible)
+        if commission then candidates[#candidates + 1] = commission end
+        for index, id in ipairs(data.camp.exchanges) do
+            local exchange = argentExchange(state, snapshot, data, id, argent.exchanges[index], visible[id])
+            if exchange then candidates[#candidates + 1] = exchange end
+        end
+    end
+    local collection = argentCollection(state, snapshot, data)
+    if collection then candidates[#candidates + 1] = collection end
 end

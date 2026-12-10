@@ -560,6 +560,32 @@ def compile_pack(interface):
                             or not isinstance(supplies["name"], str) or not supplies["name"].strip()):
                         raise ValueError(f"Invalid objective supply container for quest {quest_id}.")
                 seen.add(quest_id)
+    argent = pack["argentDawn"]
+    argent_items, argent_camps, argent_farm = argent["exchanges"], argent["camps"], argent["farm"]
+    class_quest = argent["classQuest"]
+    if (not valid_item_ids([argent["faction"]] + argent["trinkets"])
+            or argent["commissionItem"] not in argent["trinkets"]
+            or not isinstance(argent["name"], str) or not argent["name"].strip()
+            or type(argent["minimumLevel"]) is not int or not 1 <= argent["minimumLevel"] <= pack["levelCap"]
+            or any(argent[key] not in urls for key in ("source", "mapSource"))
+            or len(argent_items) != 3
+            or not valid_quest_items([{"id": row["item"], "quantity": row["quantity"]} for row in argent_items])
+            or any(not isinstance(row["itemName"], str) or not row["itemName"].strip() for row in argent_items)):
+        raise ValueError("Argent Dawn guidance needs sourced trinkets and exact Scourgestone quantities.")
+    if (len(argent_camps) != 3 or {camp["faction"] for camp in argent_camps} != {"Alliance", "Horde", "Both"}
+            or not valid_item_ids([camp["map"] for camp in argent_camps])
+            or not valid_item_ids([camp["giverID"] for camp in argent_camps])
+            or not valid_item_ids([quest for camp in argent_camps for quest in [camp["commission"]] + camp["exchanges"]])
+            or any(len(camp["exchanges"]) != len(argent_items) or camp["source"] not in urls
+                   or not valid_route_point(camp, {"name", "giver", "giverID", "faction", "map", "x", "y", "commission", "exchanges", "source"})
+                   or not isinstance(camp["giver"], str) or not camp["giver"].strip() for camp in argent_camps)):
+        raise ValueError("Argent Dawn requires distinct camp, faction and quest identities with local points.")
+    if (not valid_route_point(argent_farm, {"name", "map", "x", "y", "item", "source"})
+            or argent_farm["source"] not in urls or argent_farm["item"] != argent_items[0]["item"]
+            or not valid_item_ids([class_quest["id"]]) or class_quest["source"] not in urls
+            or class_quest["class"] not in pack["classes"] or class_quest["item"] != argent_farm["item"]
+            or not valid_quest_items([{"id": class_quest["item"], "quantity": class_quest["quantity"]}])):
+        raise ValueError("Argent Dawn collection needs a sourced approach and the overlapping class requirement.")
     timbermaw = pack["timbermaw"]
     if (type(timbermaw["faction"]) is not int or timbermaw["faction"] < 1
             or not isinstance(timbermaw["name"], str) or not timbermaw["name"].strip()

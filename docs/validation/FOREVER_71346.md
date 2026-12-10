@@ -1493,6 +1493,33 @@ available batch changes the cue to **Return to giver** with Ekkal as the
 destination. The turn-in then needs its own native quest or pane readiness.
 [Native entrance identity](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterJournalDocumentation.lua#L26) · [Current instance identity](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L103)
 
+## Argent Dawn commissions and Scourgestones
+
+Pack `forever-71346.84` covers Argent Officer Pureheart at Chillwind Camp,
+Argent Officer Garush at the Bulwark, and Duke Nicholas at Light's Hope
+Chapel. The local map, player's faction and character standing qualify the
+approach. The matching native quest offer, free quest slot and general bag
+space support accepting the Commission. An accepted Commission and its
+reward follow native quest readiness and completion.
+
+An Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn can act as
+the collecting trinket. Reputation focus can point to the reviewed Sorrow
+Hill area in an open-ended session. The duration and yield are unknown.
+The three camp contacts take 20 Minion's, 10 Invader's or one Corruptor's
+Scourgestone per matching exchange. One exact native reward pane reserves
+the matching unprotected stock. An active Alliance Paladin's Dispelling Evil
+protects its own 20 Minion's Scourgestones in addition to the player's reserve.
+Valor Tokens can support shoulder enchant unlocks.
+
+The packaged replay exercises all three contacts, unsuitable offers and
+requirements, an equipped collector, independent class and user reserves,
+an ordinary Auto routine, same-pane duplicate events, repeat turn-ins and
+rollback. The actual native exchange and collection remain in signed-in QA.
+[Issue #295](https://github.com/felipebarbosa4/whatnow/issues/295) ·
+[Forever Argent Dawn data](https://www.icy-veins.com/wow-forever/argent-dawn-reputation-guide) ·
+[Current-build class quest](https://bindonforever.com/quest/8414) ·
+[Sorrow Hill and the three exchanges](https://playermanual.com/games/world-of-warcraft/forever/legacy-collections/argent-dawn-scourgestones-and-valor-tokens/)
+
 ## Objective icons and attunement view
 
 The cue reads item art through `C_Item.GetItemIconByID`. Hovering the icon
@@ -1658,7 +1685,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.146`, game interface 16001, data pack `forever-71346.83`.
+Package `0.1.0-alpha.147`, game interface 16001, data pack `forever-71346.84`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.83",
-  "predecessor": "forever-71346.82",
+  "revision": "forever-71346.84",
+  "predecessor": "forever-71346.83",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -386,6 +386,32 @@
         "source": "https://foreverbase.org/en/db/npc/1323/"},
       {"id": 3319, "name": "Sana", "map": 1454, "x": 0.560, "y": 0.727, "reputation": 76, "faction": "Horde",
         "source": "https://foreverbase.org/en/db/npc/3319/"}
+    ]
+  },
+  "argentDawn": {
+    "name": "Argent Dawn", "faction": 529, "minimumLevel": 50, "commissionItem": 12846,
+    "trinkets": [12846, 13209, 19812],
+    "source": "https://www.icy-veins.com/wow-forever/argent-dawn-reputation-guide",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "exchanges": [
+      {"item": 12840, "itemName": "Minion's Scourgestone", "quantity": 20},
+      {"item": 12841, "itemName": "Invader's Scourgestone", "quantity": 10},
+      {"item": 12843, "itemName": "Corruptor's Scourgestone", "quantity": 1}
+    ],
+    "classQuest": {"id": 8414, "class": "PALADIN", "item": 12840, "quantity": 20,
+      "source": "https://bindonforever.com/quest/8414"},
+    "farm": {"name": "Sorrow Hill", "map": 1422, "x": 0.499, "y": 0.780, "item": 12840,
+      "source": "https://wowforever.gg/en/atlas/?focus=n1791&map=1422&zone=1422"},
+    "camps": [
+      {"name": "Chillwind Camp", "giver": "Argent Officer Pureheart", "giverID": 10840, "faction": "Alliance",
+        "map": 1422, "x": 0.430, "y": 0.836, "commission": 5401, "exchanges": [5402, 5403, 5404],
+        "source": "https://db.icy-veins.com/wow-forever/npcs/10840"},
+      {"name": "The Bulwark", "giver": "Argent Officer Garush", "giverID": 10839, "faction": "Horde",
+        "map": 1420, "x": 0.831, "y": 0.685, "commission": 5405, "exchanges": [5408, 5407, 5406],
+        "source": "https://db.icy-veins.com/wow-forever/npcs/10839"},
+      {"name": "Light's Hope Chapel", "giver": "Duke Nicholas Zverenhoff", "giverID": 11039, "faction": "Both",
+        "map": 1423, "x": 0.716, "y": 0.501, "commission": 5503, "exchanges": [5510, 5509, 5508],
+        "source": "https://db.icy-veins.com/wow-forever/npcs/11039"}
     ]
   },
   "timbermaw": {
@@ -1399,6 +1425,7 @@
     "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
+    "Argent Dawn commissions and Scourgestone exchanges at three faction-scoped camps, Sorrow Hill collection and protected Paladin stock",
     "Azshara's Legashi introduction and horn exchanges, plus Ekkal's distinct first and repeatable Blackmaw pouch quests",
     "scoped Blackmaw party preparation, a matching current map entrance, observed instance entry and pouch stock",
     "both-faction Seal of Ascension acquisition with current carried requirements and group preparation",
@@ -1443,6 +1470,48 @@
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
   "sources": [
+    {
+      "url": "https://www.icy-veins.com/wow-forever/argent-dawn-reputation-guide",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Commission and two successor trinkets, the three camp factions, level requirement, stone quantities and Valor Token use for shoulder enchants",
+      "reuse": "Mechanics and item identities only. Current eligibility, requirements, resources and individual rewards remain client observations."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/10840",
+      "reviewed": "2026-12-10",
+      "scope": "Argent Officer Pureheart, exact starting and ending quest identities and his Western Plaguelands coordinates",
+      "reuse": "Identity and coordinates only. No dialogue or artwork redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/10839",
+      "reviewed": "2026-12-10",
+      "scope": "Argent Officer Garush, exact starting and ending quest identities and the Tirisfal Glades Bulwark point",
+      "reuse": "Identity and coordinates only. The differing Western Plaguelands points are outside this profile."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/11039",
+      "reviewed": "2026-12-10",
+      "scope": "Duke Nicholas Zverenhoff, exact starting and ending quest identities and his Eastern Plaguelands coordinates",
+      "reuse": "Identity and coordinates only. No dialogue or artwork redistributed."
+    },
+    {
+      "url": "https://bindonforever.com/quest/8414",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 Alliance Paladin Dispelling Evil and its requirement of 20 Minion's Scourgestones",
+      "reuse": "Quest, class and item requirement facts only."
+    },
+    {
+      "url": "https://wowforever.gg/en/atlas/?focus=n1791&map=1422&zone=1422",
+      "reviewed": "2026-12-10",
+      "scope": "One reviewed Western Plaguelands Sorrow Hill area point associated with Slavering Ghouls",
+      "reuse": "A local collection approach only. Current spawns, loot, kill rate and yield are unavailable ahead of play."
+    },
+    {
+      "url": "https://playermanual.com/games/world-of-warcraft/forever/legacy-collections/argent-dawn-scourgestones-and-valor-tokens/",
+      "reviewed": "2026-12-10",
+      "scope": "Forever outdoor Minion's Scourgestone source at Sorrow Hill and repeatable exchange structure",
+      "reuse": "Source association and requirement facts only. No guide copy, timers or guarantees."
+    },
     {
       "url": "https://www.wowhead.com/forever/spell=1225469/dedicated-study",
       "reviewed": "2026-12-10",
