@@ -79,10 +79,11 @@ local battlegroundActions = {
         .. "Battlegrounds can award Honor and Rank Points. Queue and match times are unknown.", 0 },
 }
 
-function Planner.battleground(snapshot, content)
-    local observed = snapshot.battleground
+function Planner.battleground(snapshot, content, preferred, checkRankQueue)
+    local observed = preferred or snapshot.battleground
+    local holiday = preferred and preferred.holiday == true
     local stop
-    if not observed and content == "pvp" then
+    if checkRankQueue or (not observed and content == "pvp") then
         stop = snapshot.nearestBattlemaster
     elseif observed and observed.status == "available" then
         stop = (snapshot.battlemasters or {})[observed.id]
@@ -95,7 +96,7 @@ function Planner.battleground(snapshot, content)
             title = stop.queue, destination = stop.name, point = stop.point,
             label = "Check PvP queue", travelLabel = "Find Battlemaster", priority = -1, fallback = true,
             reason = "Speak with " .. stop.name .. " to check the " .. stop.queue .. " queue. It can award " .. reward .. ".",
-            evidence = "Current map and reviewed Battlemaster location", battleground = stop.battleground,
+            evidence = "Current map and reviewed Battlemaster location", battleground = stop.battleground, holidayHonor = holiday,
         }
     end
     if not observed then return end
@@ -105,7 +106,7 @@ function Planner.battleground(snapshot, content)
         title = observed.name or "Battlegrounds", destination = observed.name,
         label = action[1], reason = action[2], priority = action[3],
         evidence = "Current battleground or queue state", fallback = observed.status ~= "active",
-        battleground = observed.id, battlegroundMap = observed.inside and observed.map or nil,
+        battleground = observed.id, battlegroundMap = observed.inside and observed.map or nil, holidayHonor = holiday,
         matchInvite = observed.status == "confirm", sessionWork = observed.status == "available" and "match" or nil,
     }
 end

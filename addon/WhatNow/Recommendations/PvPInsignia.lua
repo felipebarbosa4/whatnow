@@ -34,6 +34,7 @@ local function milestone(profile, rank, points, cap, honor, honorCost)
     if points then rankText = rankText .. " " .. points .. " Rank Points to go." end
     if rank and rank < data.requiredRank and cap and cap < data.requiredRank then
         rankText = rankText .. " This week's rank cap is " .. cap .. "."
+        if cap == rank then rankText = rankText .. " You have reached that cap." end
     end
     local honorText = honor and ("Honor " .. honor .. " / " .. honorCost .. ".")
         or ("Check your Honor balance in the game. This item costs " .. honorCost .. " Honor.")
@@ -120,16 +121,15 @@ local function vendorStep(profile, state, snapshot, viewingVendor, offer, honor,
     }
 end
 
-local function contributes(step, needsRank, needsHonor)
+local function contributes(step, target, battleground)
     if step.goal ~= "pvp" or step.conflict then return false end
     if app.Quests.pvpJourney[step.quest] and (step.ordinaryPickup or step.phase == "turnIn" or step.phase == "objectives") then
-        return needsRank or needsHonor
+        return target.rankOpen or target.needsHonor
     end
-    local battleground = byMap[step.battlegroundMap] or byQueue[step.battleground]
-    return battleground and (needsHonor or (needsRank and battleground.rankPoints))
+    return battleground and (target.needsHonor or (target.rankOpen and battleground.rankPoints))
 end
 
-function PvPInsignia.candidates(state, snapshot, context, candidates)
+function PvPInsignia.observe(state, snapshot, context)
     if state.prefs.goal or state.prefs.content ~= "pvp" or E.value(snapshot, "unsafe") ~= false
         or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
     local profile = data.factions[E.value(snapshot, "faction")]
@@ -146,19 +146,53 @@ function PvPInsignia.candidates(state, snapshot, context, candidates)
     local cost = offer and offer.honor or data.honorTarget
     local note = milestone(profile, rank, points, cap, honor, cost)
     snapshot.pvpMilestone = note
+    local needsRank = rank and rank < data.requiredRank
+    local capped = needsRank and cap == rank
+    return { profile = profile, rank = rank, rankOpen = needsRank and not capped, capped = capped,
+        needsHonor = honor and honor < cost, honor = honor, cost = cost, viewingVendor = viewingVendor, offer = offer, note = note }
+end
 
+function PvPInsignia.preferredQueue(snapshot, target)
+    local observed, offers = snapshot.battleground, snapshot.battlegroundOffers
+    if not (target and (target.rankOpen or target.needsHonor) and offers and observed and observed.status == "available") then return end
+    local picked, score = nil, 0
+    for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
+        local offer = offers[battleground.id]
+        if offer then
+            local advancesRank = target.rankOpen and battleground.rankPoints
+            local bonusHonor = target.needsHonor and offer.holiday == true
+            local priority = (advancesRank and 2 or 0) + (bonusHonor and 1 or 0)
+            if priority > score or (priority > 0 and priority == score and offer.id == observed.id) then
+                picked, score = offer, priority
+            end
+        end
+    end
+    local checkLocal = not picked and target.rankOpen and not target.needsHonor and snapshot.nearestBattlemaster ~= nil
+    return picked, checkLocal
+end
+
+function PvPInsignia.candidates(state, snapshot, target, candidates)
+    if not target then return end
+    local profile, rank, honor = target.profile, target.rank, target.honor
     local battleground = snapshot.battleground
     local busy = battleground and battleground.status ~= "available"
-    if not busy and rank and rank >= data.requiredRank and (viewingVendor or (honor and honor >= cost)) then
-        candidates[#candidates + 1] = vendorStep(profile, state, snapshot, viewingVendor, offer, honor, note)
+    if not busy and rank and rank >= data.requiredRank and (target.viewingVendor or (honor and honor >= target.cost)) then
+        candidates[#candidates + 1] = vendorStep(profile, state, snapshot, target.viewingVendor, target.offer, honor, target.note)
         return
     end
-    local needsRank = rank and rank < data.requiredRank
-    local needsHonor = honor and honor < cost
     for _, step in ipairs(candidates) do
-        if contributes(step, needsRank, needsHonor) then
+        local match = byMap[step.battlegroundMap] or byQueue[step.battleground]
+        if contributes(step, target, match) then
             if not step.item then step.item, step.itemName = profile.item, profile.name end
-            step.pvpMilestone = note
+            step.pvpMilestone = target.note
+            if match and match.rankPoints and target.rankOpen then
+                step.reason = step.reason .. " This battleground can earn Rank Points toward the Insignia."
+            end
+            if step.holidayHonor and target.needsHonor then
+                step.reason = step.reason .. " The game shows bonus Honor for " .. step.title .. "."
+            end
+        elseif match and target.capped then
+            step.pvpMilestone = target.note
         end
     end
 end

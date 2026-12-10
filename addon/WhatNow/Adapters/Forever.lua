@@ -1323,7 +1323,7 @@ end
 
 local queueOrder = { queued = 1, confirm = 2, active = 3 }
 
-local function battlegroundSnapshot(groupSize, wanted)
+local function battlegroundSnapshot(groupSize, wanted, collectOffers)
     local api = C_PvP
     if not api then return end
     if read(api.IsBattleground) == true then
@@ -1348,17 +1348,31 @@ local function battlegroundSnapshot(groupSize, wanted)
     local count = read(GetNumBattlegroundTypes)
     if not E.integer(count) or count > 32 then return end
     local available, matched = nil, {}
+    local offers = collectOffers and {} or nil
     for index = 1, count do
         local row = read(api.GetBattlegroundInfo, index)
         local id, title = field(row, "battlegroundID", "number"), name(field(row, "name", "string"))
-        if E.integer(id) and id > 0 and title and field(row, "canEnter", "boolean") == true
-            and field(row, "isRandom", "boolean") == false and field(row, "isTrainingGround", "boolean") == false then
-            available = available or { status = "available", id = id, name = title }
-            if not wanted then return available end
-            if wanted[id] then matched[id] = title end
+        if E.integer(id) and id > 0 then
+            local eligible = title and field(row, "canEnter", "boolean") == true
+                and field(row, "isRandom", "boolean") == false and field(row, "isTrainingGround", "boolean") == false
+            local offer = eligible and { status = "available", id = id, name = title,
+                holiday = field(row, "isHoliday", "boolean") } or nil
+            if offer then
+                available = available or offer
+                if not (wanted or offers) then return available end
+                if wanted and wanted[id] then matched[id] = title end
+            end
+            if offers then
+                local previous = offers[id]
+                if previous == nil then
+                    offers[id] = offer or false
+                elseif not (previous and offer and previous.name == offer.name and previous.holiday == offer.holiday) then
+                    offers[id] = false
+                end
+            end
         end
     end
-    return available, matched
+    return available, matched, offers
 end
 
 local function battlemasterSnapshot(snapshot, groups)
@@ -1492,7 +1506,10 @@ function Forever.capture(revision, prefs, context)
             end
         end
         local expected = next(wanted) and wanted or nil
-        if not prefs.goal or expected then snapshot.battleground, snapshot.journeyMatches = battlegroundSnapshot(groups, expected) end
+        if not prefs.goal or expected then
+            local pvpAuto = not prefs.goal and prefs.content == "pvp"
+            snapshot.battleground, snapshot.journeyMatches, snapshot.battlegroundOffers = battlegroundSnapshot(groups, expected, pvpAuto)
+        end
         if expected or (not prefs.goal and (prefs.content == "pvp" or snapshot.battleground)) then
             snapshot.battlemasters, snapshot.nearestBattlemaster = battlemasterSnapshot(snapshot, groups)
         end
