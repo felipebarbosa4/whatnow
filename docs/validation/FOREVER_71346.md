@@ -797,6 +797,27 @@ stock target. The player identifies a moonwell in the game, and the native
 recipe supplies its current timing.
 [Forever recipe and reagent records](https://zephras.com/forever/enUS/spell/18560/) · [Build-pinned recipe requirements](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua) · [Pinned recipe cooldown usage](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua#L568)
 
+Pack `forever-71346.89` supports Arcanite and Legionite in the character's own
+Alchemy window. Both make one bar from two reagents, require a tool in
+category 12 and use a 25-second base cast. The two spells belong to cooldown
+category 310. Each starts a 47-hour cooldown in the pinned build. The
+current recipe view supplies the remaining time, including a cooldown
+triggered by another transmute. An observed lock on one recipe withholds a
+conflicting ready reading on the other. A daily reset leaves the lock in place.
+Auto can review one learned, ready recipe when the available ingredients,
+output room and remaining play time support it. The selected native recipe
+can take priority among those options. The review uses no material reservation.
+Settings → Stock lets the player plan one bar per cooldown toward a chosen
+target. A matching bag count advances that goal. Signed-in tool, cooldown
+and craft observations remain in QA.
+[Issue #306](https://github.com/felipebarbosa4/whatnow/issues/306) ·
+[Cooldown category](https://wago.tools/db2/SpellCategories/csv?build=1.60.1.71346) ·
+[Cooldown durations](https://wago.tools/db2/SpellCooldowns/csv?build=1.60.1.71346) ·
+[Cast index](https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346) ·
+[Cast durations](https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346) ·
+[Required tools](https://wago.tools/db2/SpellTotems/csv?build=1.60.1.71346) ·
+[Native recipe requirement read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L738)
+
 Felcloth guidance uses current UI map 1448 for the Jadefire at Ruins of
 Constellas and 1447 for Legashi Soulstealers at Legashi Stronghold. Level 55
 is the guidance floor for both factions. A readable shortage can guide
