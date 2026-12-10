@@ -101,6 +101,14 @@ Auto may issue a new allowance only after supported completion of the finite int
 
 If discovery is unknown, offer **Check flight** at a verified nearby node or a known alternative; details explain the flight-master interaction. Do not route halfway across the map based on a guessed connection. A plan that relies on a connection is rechecked at its departure interface.
 
+With the flight map closed, a recent confirmed paid trip can guide the player
+to its departure. Both exact nodes need current discovery evidence in the
+player's map and destination map. Between recorded choices, compare the sum
+of the straight-line distances to the departure and from the landing. An
+explicit unavailable result from the last checked origin withdraws that
+remembered connection within its scope. The current flight map supplies
+the offer and fare.
+
 During a flight, keep **In transit** and the expected destination. A failure, early exit, unexpected arrival or manual change invalidates the next-leg assumptions. Starting any flight is not sufficient evidence of arriving at the requested node.
 
 ## 6. Hearthstone identity and cooldown

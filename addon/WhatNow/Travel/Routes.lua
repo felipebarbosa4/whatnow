@@ -109,34 +109,62 @@ local function taxiOption(taxi, goal, budget, prefs, cash, protected, fits)
     return picked
 end
 
-local function flightMasterCue(step, position, master, label, reason)
+local function flightMasterCue(step, position, master, label, reason, limit)
     step.label, step.destination, step.reason = label, master.name, reason
-    guideApproach(step, position, master.point, Routes.flightMasterRange)
+    guideApproach(step, position, master.point, limit)
 end
 
-local function flightVerification(step, position, snapshot)
-    local corridor = snapshot.flightCorridor
-    local origin = corridor and corridor.origin
-    local landing = corridor and corridor.landing
+local function recordedDeparture(state, snapshot, position, goal)
+    if not position then return end
+    local check = snapshot.flightCheck
+    local departure, arrival, bestDistance
+    for _, flight in ipairs(app.Timing.flightConnections(state, snapshot)) do
+        if not (check and check.origin == flight.origin and check.states[flight.landing] == "unreachable") then
+            local origin, landing = app.Forever.flightConnection(snapshot, position, goal, flight.origin, flight.landing)
+            if origin and landing then
+                local approach = Routes.distance(position, origin.point)
+                local finalLeg = Routes.distance(landing.point, goal)
+                local distance = approach and finalLeg and approach + finalLeg
+                if distance and (not bestDistance or distance < bestDistance) then
+                    departure, arrival, bestDistance = origin, landing, distance
+                end
+            end
+        end
+    end
+    return departure, arrival
+end
+
+local function flightVerification(state, step, position, snapshot)
     if snapshot.taxiOpen then
         step.label = "Check route"
         step.reason = "The open flight map could not confirm a suitable flight within the current limits."
-    elseif landing and landing.undiscovered == true then
+        return
+    end
+    local departure, arrival = recordedDeparture(state, snapshot, position, step.point)
+    if departure then
+        flightMasterCue(step, position, departure, "Check flight", "You previously flew from " .. departure.name .. " to " .. arrival.name
+            .. ". Follow local paths to the flight master and check the current offer and fare.\n\n" .. (step.reason or ""))
+        return state.prefs.sessionSeconds == nil
+    end
+    local corridor = snapshot.flightCorridor
+    local origin = corridor and corridor.origin
+    local landing = corridor and corridor.landing
+    if landing and landing.undiscovered == true then
         step.label = "Check route"
         step.reason = corridor.destination .. " is undiscovered. Check another way to continue."
     elseif origin and origin.undiscovered == true and landing and landing.undiscovered == false then
         flightMasterCue(step, position, origin, "Learn flight path",
-            "This flight master can be discovered here. Check a current offer after you speak to them.")
+            "This flight master can be discovered here. Check a current offer after you speak to them.", Routes.flightMasterRange)
         return true
     elseif origin and origin.undiscovered == false then
         local detail = landing and landing.undiscovered == false
             and ("Both flight points are discovered. Check the current offer to " .. corridor.destination .. ".")
             or ("Check discovery, availability and fare for " .. corridor.destination .. ".")
-        flightMasterCue(step, position, origin, "Check flight", detail)
+        flightMasterCue(step, position, origin, "Check flight", detail, Routes.flightMasterRange)
         return true
     elseif snapshot.flightMaster then
         flightMasterCue(step, position, snapshot.flightMaster, "Check flight",
-            "A discovered flight master is nearby. Open the flight map to check for a usable connection.")
+            "A discovered flight master is nearby. Open the flight map to check for a usable connection.", Routes.flightMasterRange)
         return true
     else
         step.label = "Check route"
@@ -240,12 +268,12 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
         local hearth = boundCrossing and E.value(snapshot, "hearth")
         if hearth and hearth.recheckAt then
             plan.hearthRecheckAt = hearth.recheckAt
-            flightVerification(step, position, snapshot)
+            flightVerification(state, step, position, snapshot)
             step.reason = step.reason .. "\nYour bind is in the departure zone. The game must confirm when Hearthstone is ready."
             return true
         end
     end
-    return flightVerification(step, position, snapshot)
+    return flightVerification(state, step, position, snapshot)
 end
 
 local function travelSeconds(estimate, distance)
