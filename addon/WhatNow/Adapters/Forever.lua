@@ -827,6 +827,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
             local tradeFollowUp = followUp and id == followUp.id and followUp.active == true and oneTimeFrequency(info)
             local entry = app.Quests.chainByID[id]
             local authored = entry and entry.quest
+            local trivial
+            if not (prefs.goal or entry or weekly or calendar) then trivial = read(api.IsQuestTrivial, id) end
             local required = authored and authored.objectiveCount
             local handInReady, handInCounts
             if authored and authored.handInItems then
@@ -847,6 +849,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 complete = read(api.IsComplete, id),
                 failed = read(api.IsFailed, id),
                 task = field(info, "isTask", "boolean"),
+                trivial = trivial,
                 groupSize = field(info, "suggestedGroup", "number"),
                 elite = read(api.IsEliteQuest, id),
                 ordinaryFrequency = E.integer(ordinary) and recurs == ordinary or nil,
@@ -861,7 +864,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 weeklyKeyCount = weeklyKeyCount,
                 location = questLocation(id, api, ready == false and mapPOIs or {}, entry and entry.chain.camp),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
-                money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
+                money = (prefs.goal == "gold" or (not prefs.goal and ready == true and requiredMoney == 0))
+                    and read(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
                 carriesHandInItems = handInReady,

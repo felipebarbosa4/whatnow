@@ -190,7 +190,10 @@ function Economy.checkFarm(state, snapshot, start)
 end
 
 function Economy.decorateQuest(step, quest, prefs)
-    if prefs.goal == "gold" and E.integer(quest.money) and quest.money > 0 then
+    if not E.integer(quest.money) or quest.money == 0 then return end
+    if not prefs.goal and step.phase == "turnIn" and quest.requiredMoney == 0 then
+        step.coinReward = quest.money
+    elseif prefs.goal == "gold" then
         step.reason = step.reason .. " The quest log shows a " .. quest.money .. "-copper reward."
         if E.integer(quest.requiredMoney) and quest.money > quest.requiredMoney then
             step.goal = "gold"
