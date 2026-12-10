@@ -550,8 +550,7 @@ refresh = function()
         app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
         app.PvPArmor.describeProgress(candidates, pursuit)
         app.PvPRewards.candidates(state, snapshot, pvpReward, candidates)
-        app.PvPRewards.describeProgress(candidates, epic)
-        app.PvPRewards.describeProgress(candidates, weaponProgress)
+        app.PvPRewards.describeProgress(candidates, weaponProgress or epic)
         if armor then candidates[#candidates + 1] = armor end
         if seal then candidates[#candidates + 1] = seal end
         if weapon then candidates[#candidates + 1] = weapon end

@@ -8448,7 +8448,7 @@ do
     local old, saved, savedQuests, savedCash, savedClass = {}, WhatNowCharacter, quests, cash, class
     for _, name in ipairs(globals) do old[name] = _G[name] end
     local bow, axe, shield, plain, tome = 272841, 272593, 272591, 272592, 272685
-    local wornBow, wornAxe, main, off = 990401, 990402, 990403, 990404
+    local wornBow, wornAxe, main, off, wrist = 990401, 990402, 990403, 990404, 272483
     local data = {
         [bow] = {"Test Premier bow", "INVTYPE_RANGED", 2, 2, 65, 12, 34},
         [axe] = {"Test Premier axe", "INVTYPE_2HWEAPON", 2, 1, 65, 20, 53},
@@ -8459,9 +8459,10 @@ do
         [wornAxe] = {"Worn axe", "INVTYPE_2HWEAPON", 2, 1, 55, 14, 46},
         [main] = {"Worn handaxe", "INVTYPE_WEAPON", 2, 0, 70, 16, 49},
         [off] = {"Worn shield", "INVTYPE_SHIELD", 4, 6, 55, 10, nil, 840},
+        [wrist] = {"Worn Premier wrist", "INVTYPE_WRIST", 4, 3, 60, 12},
     }
     local bag = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
-    local slots = { MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18 }
+    local slots = { MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18, WristSlot = 9 }
     local equipped = {[18] = wornBow}
     local active, vendor, faction, map, x, y = bow, 12782, "Alliance", 1453, 0.680, 0.676
     local rank, cap, honor, held, mark, required, price = 13, 14, 13200, 4, 274895, 10, 12000
@@ -8533,7 +8534,8 @@ do
             local id = itemID(value)
             local item = data[id]
             if item then
-                return item[1], link(id), 4, item[5], 60, nil, nil, nil, item[2], nil, nil, nil, nil, nil, nil, nil, false
+                return item[1], link(id), id == wrist and 3 or 4, item[5], id == wrist and 55 or 60,
+                    nil, nil, nil, item[2], nil, nil, nil, nil, nil, nil, nil, false
             end
         end,
         GetDetailedItemLevelInfo = function(value) local item = data[itemID(value)] if item then return item[5] end end,
@@ -8580,13 +8582,15 @@ do
     assert(plan.current and plan.current.battleground == 1157 and icon.target.item == bow
         and plan.current.pvpMilestone:find("750 Rank Points", 1, true),
         "PvP Auto should connect useful Rank 14 gear to the exact mark and rank progression")
-    cap = 13
+    rank, cap, equipped[9] = 7, 7, wrist
     event("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
-    assert(plan.current.pvpMilestone:find("You have reached it.", 1, true))
+    assert(plan.current.pvpMilestone:find("You have reached it.", 1, true)
+        and plan.current.pvpMilestone:find("Test Premier bow", 1, true),
+        "The selected weapon queue explains its weapon goal when an earlier seal is beyond the weekly cap")
     SlashCmdList.WHATNOW("session 30")
     assert(not (plan.current and plan.current.sessionWork) and not plan.reservations.pvpHonor)
     SlashCmdList.WHATNOW("session auto")
-    rank, cap, held = 14, 14, 10
+    rank, cap, held, equipped[9] = 14, 14, 10, nil
     event("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
     assert(hud() == "Find weapon vendor" and select(2, hud()) == "Captain O'Neal"
         and namedFrame("WhatNowDirectionArrow"):IsShown())
