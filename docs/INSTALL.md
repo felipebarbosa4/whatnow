@@ -50,6 +50,9 @@ In Settings, use **Goals** for routine, profession and raid focus.
 The selected goal governs the current suggestion and Next. An accepted
 quest can help when its verified reward or prerequisite serves this goal.
 Use **Auto** for the default choice among qualified tasks.
+Choose **PvP** or **Both** to include Field of Honor. A current offer, a
+nearby quest marker or an accepted objective can provide guidance. Open
+Details to see the current objective and why the quest is relevant.
 **Travel** exposes navigation ownership, Hearthstone, group choices,
 session minutes and finish options. Enter whole copper in **Spending** and
 press **Apply** or Enter. Your reserve protects coin. Flight cap applies to

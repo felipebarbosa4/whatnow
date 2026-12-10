@@ -11779,6 +11779,161 @@ do
 end
 
 do
+    local saved, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
+    local oldPvP, oldQueue, oldSlots, oldCount = C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes
+    local oldTime, oldEnum, oldConstants, oldGroup = GetServerTime, Enum, Constants, GetNumGroupMembers
+    local oldGossip, oldFrame, oldDetail, oldAccept = C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton
+    local oldID, oldTitle, oldAuto = GetQuestID, GetTitleText, QuestGetAutoAccept
+    local journey = { id = 96913, title = "Field of Honor: Week 2", ready = false }
+    local nextWeek = { id = 96914, title = "Field of Honor: Week 3" }
+    local open, map, x, zone = "none", 1446, 0.4, "Tanaris"
+    local eligible, inside, queue, matchActive = true, false, "none", true
+    local marker, complete, gameReward, objective = false, false, false, "Warsong Gulch matches 1/3"
+    local writes = 0
+    local row = { name = "Warsong Gulch", battlegroundID = 2, isRandom = false, isTrainingGround = false }
+    local other = { name = "Arathi Basin", battlegroundID = 3, isRandom = false, isTrainingGround = false, canEnter = true }
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = oldEnum })
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    GetServerTime = function() return 1800000000 end
+    GetNumGroupMembers = function() return 0 end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetMapInfo = function() return { name = zone } end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end,
+    }, { __index = oldMap })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = oldLog.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetQuestTagInfo = function() return nil end,
+        IsComplete = function() return complete end,
+        GetQuestObjectives = function(id)
+            if id == journey.id and objective then return {{ text = objective, finished = complete }} end
+        end,
+        IsAccountQuest = function() return false end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestTask = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestFlaggedCompleted = function(id)
+            if id == journey.id then return gameReward end
+            if id == nextWeek.id then return false end
+        end,
+        GetTitleForQuestID = function(id) if id == journey.id then return journey.title end end,
+        GetNextWaypoint = function(id) if id == journey.id and journey.ready then return 1446, 0.4, 0.5 end end,
+        GetQuestsOnMap = function()
+            if marker then return {{ questID = journey.id, mapID = 1446, x = 0.5, y = 0.5, inProgress = false,
+                isQuestStart = true, isDaily = true, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false }} end
+        end,
+    }, { __index = oldLog })
+    C_PvP = { IsBattleground = function() return inside end, IsMatchActive = function() return matchActive end,
+        GetBattlegroundInfo = function(index) row.canEnter = eligible return index == 2 and row or other end,
+        JoinBattleground = function() writes = writes + 1 end,
+    }
+    GetBattlefieldStatus = function() return queue, row.name end
+    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 2 end
+    GossipFrame = { IsVisible = function() return open == "gossip" end }
+    C_GossipInfo = { GetAvailableQuests = function()
+        local offered = gameReward and nextWeek or journey
+        return {{ questID = offered.id, title = offered.title, frequency = 0, isIgnored = false, isTrivial = false,
+            isLegendary = false, isMeta = false }}
+    end }
+    QuestFrameDetailPanel = { IsVisible = function() return open == "detail" end }
+    QuestFrameAcceptButton = { IsVisible = function() return true end, IsEnabled = function() return true end,
+        Click = function() writes = writes + 1 end }
+    local detailID, paneChanged = journey.id, false
+    GetQuestID = function() return detailID end
+    GetTitleText = function()
+        if paneChanged then detailID = nextWeek.id end
+        return journey.title
+    end
+    QuestGetAutoAccept = function() return false end
+
+    WhatNowCharacter, quests = nil, {journey}
+    local event = boot()
+    SlashCmdList.WHATNOW("content pve")
+    local pveLabel = hud()
+    assert(pveLabel == "No verified task", "Exact Field of Honor stages must stay out of PvE without a native PvP tag: " .. pveLabel)
+    quests, marker = {}, true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "No verified task")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() == "Check PvP giver" and namedFrame("WhatNowDirectionArrow"):IsShown(), "Use the current nearby PvP starter")
+    marker, open = false, "gossip"
+    event("GOSSIP_SHOW")
+    assert(hud() == "Review PvP quest")
+    open, paneChanged = "detail", true
+    event("QUEST_DETAIL")
+    assert(hud() == "Review battleground", "A changed quest pane cannot supply the old offer")
+    paneChanged, detailID = false, journey.id
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept PvP quest" and not detailsShown() and writes == 0)
+    SlashCmdList.WHATNOW("pin")
+    quests, open = {journey}, "none"
+    event("QUEST_ACCEPTED", journey.id)
+    local key = assert(WhatNowCharacter.accepted[journey.id].key)
+    assert(not WhatNowCharacter.accepted[journey.id].calendar, "The week in a quest title does not establish a reset")
+    local label, destination = hud()
+    assert(label == "Review battleground" and destination == row.name and WhatNowCharacter.pinned == key)
+    SlashCmdList.WHATNOW("details")
+    local function detailsContain(phrase)
+        for _, control in ipairs(frames) do
+            if control.text and control.text:find(phrase, 1, true) then return true end
+        end
+    end
+    assert(detailsContain(objective) and detailsContain("Honor and Rank Points"))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check PvP time" and WhatNowCharacter.pinned == key)
+    inside, map, zone = true, 1461, "Arathi Basin"
+    event("PLAYER_JOINED_PVP_MATCH")
+    assert(hud() == "Battleground active" and not WhatNowCharacter.progress[key])
+    map, zone = 1460, "Warsong Gulch"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Continue PvP objective" and not WhatNowCharacter.progress[key])
+    matchActive = false
+    event("PVP_MATCH_STATE_CHANGED")
+    assert(hud() == "Battleground active" and not WhatNowCharacter.progress[key])
+    inside, map, zone, queue = false, 1446, "Tanaris", "confirm"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite")
+    queue, eligible = "none", false
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Check PvP objective", "An ineligible matching queue cannot replace the current quest")
+    eligible, objective = true, nil
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check PvP objective", "An unreadable objective cannot authorize a queue")
+    complete, journey.ready = true, false
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[key])
+    journey.ready, x = true, 0.50
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Go to destination" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    x = 0.4
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Turn in quest")
+    assert(not WhatNowCharacter.progress[key])
+    quests, gameReward = {}, true
+    event("QUEST_TURNED_IN", journey.id)
+    assert(WhatNowCharacter.progress[key].client and not WhatNowCharacter.progress["quest:96914:1"])
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.prefs.content == "pvp")
+    end
+    event = boot()
+    open = "gossip"
+    event("GOSSIP_SHOW")
+    assert(hud() == "Review PvP quest" and WhatNowCharacter.progress[key].client and writes == 0 and not detailsShown())
+    WhatNowCharacter, quests, C_QuestLog, C_Map = saved, oldQuests, oldLog, oldMap
+    C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes = oldPvP, oldQueue, oldSlots, oldCount
+    GetServerTime, Enum, Constants = oldTime, oldEnum, oldConstants
+    GetNumGroupMembers = oldGroup
+    C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton = oldGossip, oldFrame, oldDetail, oldAccept
+    GetQuestID, GetTitleText, QuestGetAutoAccept = oldID, oldTitle, oldAuto
+    print("PASS current Field of Honor offers, objectives, match scope, time window and quest receipt")
+end
+
+do
     local savedState, savedQuests, savedLog, savedMap = WhatNowCharacter, quests, C_QuestLog, C_Map
     local savedLevel, savedCombat, savedTimer = UnitLevel, combat, C_Timer
     local level, observed = 59, 0
