@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.78",
-  "predecessor": "forever-71346.77",
+  "revision": "forever-71346.79",
+  "predecessor": "forever-71346.78",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -839,6 +839,119 @@
     "membershipSource": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
     "thresholdSource": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
     "slotSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
+    "acquisition": {
+      "sources": {
+        "loot": "https://www.method.gg/wow-forever/dungeon-tier-sets-and-full-tier-dungeon-set-quest-chain-guide-in-wow-forever",
+        "listing": "https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346",
+        "stratholme": "https://www.wowhead.com/forever/guide/dungeons/every-dungeon-quest-location",
+        "kirtonos": "https://www.wowhead.com/forever/quest=5384/kirtonos-the-herald",
+        "solakar": "https://wowbocho.com/forever/dungeon/ubrs/",
+        "party": "https://www.wowhead.com/forever/guide/dungeons-overview-locations-details"
+      },
+      "locations": {
+        "spire": {"name": "Blackrock Spire", "map": 229, "partyLimit": 10},
+        "lower": {"name": "Lower Blackrock Spire", "map": 229, "listing": 31, "partyLimit": 10},
+        "upper": {"name": "Upper Blackrock Spire", "map": 229, "listing": 43, "partyLimit": 10},
+        "scholo": {"name": "Scholomance", "map": 289, "partyLimit": 5,
+          "approach": {"name": "Scholomance door", "map": 1422, "x": 0.697, "y": 0.732,
+            "source": "https://www.foreverwiki.net/dungeons/scholomance/"}},
+        "strath": {"name": "Stratholme", "map": 329, "partyLimit": 5},
+        "living": {"name": "Stratholme Living", "map": 329, "sharedWing": true, "partyLimit": 5},
+        "undead": {"name": "Stratholme Undead", "map": 329, "sharedWing": true, "partyLimit": 5}
+      },
+      "classes": {
+        "DRUID": {"set": 185, "pieces": [
+          {"item": 16716, "name": "Wildheart Belt", "slot": "WaistSlot", "icon": 132504, "locations": ["spire", "scholo"]},
+          {"item": 16714, "name": "Wildheart Bracers", "slot": "WristSlot", "icon": 132608, "locations": ["scholo", "strath"]},
+          {"item": 16717, "name": "Wildheart Gloves", "slot": "HandsSlot", "icon": 132951, "locations": ["living"], "boss": "The Unforgiven", "creature": 10516},
+          {"item": 16715, "name": "Wildheart Boots", "slot": "FeetSlot", "icon": 132542, "locations": ["lower"], "boss": "Mother Smolderweb", "creature": 10596},
+          {"item": 16718, "name": "Wildheart Spaulders", "slot": "ShoulderSlot", "icon": 135032, "locations": ["lower"], "boss": "Gizrul the Slavener", "creature": 10268},
+          {"item": 16720, "name": "Wildheart Cowl", "slot": "HeadSlot", "icon": 133129, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16706, "name": "Wildheart Vest", "slot": "ChestSlot", "icon": 132741, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16719, "name": "Wildheart Kilt", "slot": "LegsSlot", "icon": 134588, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]},
+        "HUNTER": {"set": 186, "pieces": [
+          {"item": 16680, "name": "Beaststalker's Belt", "slot": "WaistSlot", "icon": 132517, "locations": ["spire"]},
+          {"item": 16681, "name": "Beaststalker's Bindings", "slot": "WristSlot", "icon": 132616, "locations": ["spire", "strath"]},
+          {"item": 16676, "name": "Beaststalker's Gloves", "slot": "HandsSlot", "icon": 132944, "locations": ["lower"], "boss": "War Master Voone", "creature": 9237},
+          {"item": 16675, "name": "Beaststalker's Boots", "slot": "FeetSlot", "icon": 132588, "locations": ["undead"], "boss": "Nerub'enkan", "creature": 10437},
+          {"item": 16679, "name": "Beaststalker's Mantle", "slot": "ShoulderSlot", "icon": 135041, "locations": ["lower"], "boss": "Overlord Wyrmthalak", "creature": 9568},
+          {"item": 16677, "name": "Beaststalker's Cap", "slot": "HeadSlot", "icon": 133126, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16674, "name": "Beaststalker's Tunic", "slot": "ChestSlot", "icon": 132625, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16678, "name": "Beaststalker's Pants", "slot": "LegsSlot", "icon": 134583, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]},
+        "MAGE": {"set": 181, "pieces": [
+          {"item": 16685, "name": "Magister's Belt", "slot": "WaistSlot", "icon": 132497, "locations": ["spire", "scholo", "strath"]},
+          {"item": 16683, "name": "Magister's Bindings", "slot": "WristSlot", "icon": 133365, "locations": ["spire"]},
+          {"item": 16684, "name": "Magister's Gloves", "slot": "HandsSlot", "icon": 132951, "locations": ["scholo"], "boss": "Doctor Theolen Krastinov", "creature": 11261},
+          {"item": 16682, "name": "Magister's Boots", "slot": "FeetSlot", "icon": 132536, "locations": ["living"], "boss": "Hearthsinger Forresten", "creature": 10558},
+          {"item": 16689, "name": "Magister's Mantle", "slot": "ShoulderSlot", "icon": 135054, "locations": ["scholo"], "boss": "Ras Frostwhisper", "creature": 10508},
+          {"item": 16686, "name": "Magister's Crown", "slot": "HeadSlot", "icon": 132768, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16688, "name": "Magister's Robes", "slot": "ChestSlot", "icon": 132666, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16687, "name": "Magister's Leggings", "slot": "LegsSlot", "icon": 134586, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]},
+        "PALADIN": {"set": 188, "pieces": [
+          {"item": 16723, "name": "Lightforge Belt", "slot": "WaistSlot", "icon": 132500, "locations": ["strath"]},
+          {"item": 16722, "name": "Lightforge Bracers", "slot": "WristSlot", "icon": 132613, "locations": ["scholo"]},
+          {"item": 16724, "name": "Lightforge Gauntlets", "slot": "HandsSlot", "icon": 132953, "locations": ["living"], "boss": "Timmy the Cruel", "creature": 10808},
+          {"item": 16725, "name": "Lightforge Boots", "slot": "FeetSlot", "icon": 132584, "locations": ["living"], "boss": "Balnazzar", "creature": 10813, "note": "Confirm Scarlet Bastion access with your group.", "noteSource": "stratholme"},
+          {"item": 16729, "name": "Lightforge Spaulders", "slot": "ShoulderSlot", "icon": 135041, "locations": ["upper"], "boss": "The Beast", "creature": 10430},
+          {"item": 16727, "name": "Lightforge Helm", "slot": "HeadSlot", "icon": 133076, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16726, "name": "Lightforge Breastplate", "slot": "ChestSlot", "icon": 132738, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16728, "name": "Lightforge Legplates", "slot": "LegsSlot", "icon": 134584, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]},
+        "PRIEST": {"set": 182, "pieces": [
+          {"item": 16696, "name": "Devout Belt", "slot": "WaistSlot", "icon": 132499, "locations": ["spire"]},
+          {"item": 16697, "name": "Devout Bracers", "slot": "WristSlot", "icon": 132520, "locations": ["strath"]},
+          {"item": 16692, "name": "Devout Gloves", "slot": "HandsSlot", "icon": 132948, "locations": ["living"], "boss": "Archivist Galford", "creature": 10811, "note": "Confirm Scarlet Bastion access with your group.", "noteSource": "stratholme"},
+          {"item": 16691, "name": "Devout Sandals", "slot": "FeetSlot", "icon": 132539, "locations": ["undead"], "boss": "Maleki the Pallid", "creature": 10438},
+          {"item": 16695, "name": "Devout Mantle", "slot": "ShoulderSlot", "icon": 135033, "locations": ["upper"], "boss": "Solakar Flamewreath", "creature": 10264, "note": "Start the rookery event at the Father Flame to summon Solakar.", "noteSource": "solakar"},
+          {"item": 16693, "name": "Devout Crown", "slot": "HeadSlot", "icon": 132767, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16690, "name": "Devout Robe", "slot": "ChestSlot", "icon": 132652, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16694, "name": "Devout Skirt", "slot": "LegsSlot", "icon": 134588, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]},
+        "ROGUE": {"set": 184, "pieces": [
+          {"item": 16713, "name": "Shadowcraft Belt", "slot": "WaistSlot", "icon": 132492, "locations": ["spire"]},
+          {"item": 16710, "name": "Shadowcraft Bracers", "slot": "WristSlot", "icon": 132606, "locations": ["scholo"]},
+          {"item": 16712, "name": "Shadowcraft Gloves", "slot": "HandsSlot", "icon": 132958, "locations": ["lower"], "boss": "Shadow Hunter Vosh'gajin", "creature": 9236},
+          {"item": 16711, "name": "Shadowcraft Boots", "slot": "FeetSlot", "icon": 132542, "locations": ["scholo"], "boss": "Rattlegore", "creature": 11622},
+          {"item": 16708, "name": "Shadowcraft Spaulders", "slot": "ShoulderSlot", "icon": 135038, "locations": ["living"], "boss": "Cannon Master Willey", "creature": 10997, "note": "Confirm Scarlet Bastion access with your group.", "noteSource": "stratholme"},
+          {"item": 16707, "name": "Shadowcraft Cap", "slot": "HeadSlot", "icon": 133143, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16721, "name": "Shadowcraft Tunic", "slot": "ChestSlot", "icon": 132722, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16709, "name": "Shadowcraft Pants", "slot": "LegsSlot", "icon": 134582, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]},
+        "SHAMAN": {"set": 187, "pieces": [
+          {"item": 16673, "name": "Cord of Elements", "slot": "WaistSlot", "icon": 132505, "locations": ["spire"]},
+          {"item": 16671, "name": "Bindings of Elements", "slot": "WristSlot", "icon": 132601, "locations": ["strath"]},
+          {"item": 16672, "name": "Gauntlets of Elements", "slot": "HandsSlot", "icon": 132945, "locations": ["upper"], "boss": "Pyroguard Emberseer", "creature": 9816},
+          {"item": 16670, "name": "Boots of Elements", "slot": "FeetSlot", "icon": 132592, "locations": ["lower"], "boss": "Highlord Omokk", "creature": 9196},
+          {"item": 16669, "name": "Pauldrons of Elements", "slot": "ShoulderSlot", "icon": 135060, "locations": ["upper"], "boss": "Gyth", "creature": 10339},
+          {"item": 16667, "name": "Coif of Elements", "slot": "HeadSlot", "icon": 133072, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16666, "name": "Vest of Elements", "slot": "ChestSlot", "icon": 132633, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16668, "name": "Kilt of Elements", "slot": "LegsSlot", "icon": 134583, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]},
+        "WARLOCK": {"set": 183, "pieces": [
+          {"item": 16702, "name": "Dreadmist Belt", "slot": "WaistSlot", "icon": 132501, "locations": ["strath", "scholo"]},
+          {"item": 16703, "name": "Dreadmist Bracers", "slot": "WristSlot", "icon": 132612, "locations": ["spire"]},
+          {"item": 16705, "name": "Dreadmist Wraps", "slot": "HandsSlot", "icon": 132966, "locations": ["scholo"]},
+          {"item": 16704, "name": "Dreadmist Sandals", "slot": "FeetSlot", "icon": 132539, "locations": ["undead"], "boss": "Baroness Anastari", "creature": 10436},
+          {"item": 16701, "name": "Dreadmist Mantle", "slot": "ShoulderSlot", "icon": 133732, "locations": ["scholo"], "boss": "Jandice Barov", "creature": 10503},
+          {"item": 16698, "name": "Dreadmist Mask", "slot": "HeadSlot", "icon": 133131, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16700, "name": "Dreadmist Robe", "slot": "ChestSlot", "icon": 132690, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16699, "name": "Dreadmist Leggings", "slot": "LegsSlot", "icon": 134588, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]},
+        "WARRIOR": {"set": 189, "pieces": [
+          {"item": 16736, "name": "Belt of Valor", "slot": "WaistSlot", "icon": 132523, "locations": ["lower", "strath"]},
+          {"item": 16735, "name": "Bracers of Valor", "slot": "WristSlot", "icon": 132617, "locations": ["lower"]},
+          {"item": 16737, "name": "Gauntlets of Valor", "slot": "HandsSlot", "icon": 132960, "locations": ["undead"], "boss": "Ramstein the Gorger", "creature": 10439},
+          {"item": 16734, "name": "Boots of Valor", "slot": "FeetSlot", "icon": 132584, "locations": ["scholo"], "boss": "Kirtonos the Herald", "creature": 10506, "note": "Summon Kirtonos with Blood of Innocents.", "noteSource": "kirtonos"},
+          {"item": 16733, "name": "Spaulders of Valor", "slot": "ShoulderSlot", "icon": 135061, "locations": ["upper"], "boss": "Warchief Rend Blackhand", "creature": 10429},
+          {"item": 16731, "name": "Helm of Valor", "slot": "HeadSlot", "icon": 133070, "locations": ["scholo"], "boss": "Darkmaster Gandling", "creature": 1853},
+          {"item": 16730, "name": "Breastplate of Valor", "slot": "ChestSlot", "icon": 132738, "locations": ["upper"], "boss": "General Drakkisath", "creature": 10363},
+          {"item": 16732, "name": "Legplates of Valor", "slot": "LegsSlot", "icon": 134584, "locations": ["undead"], "boss": "Baron Rivendare", "creature": 10440}
+        ]}
+      }
+    },
     "sets": [
       {"id": 181, "name": "Magister's Regalia", "thresholds": [2, 3, 4, 5, 6]},
       {"id": 182, "name": "Vestments of the Devout", "thresholds": [2, 3, 4, 5, 6]},
@@ -1121,6 +1234,7 @@
     "fixed and choice equipment rewards from current supported solo quests",
     "exact remaining collection items in six reviewed accepted quests with current matching journal objectives",
     "worn piece thresholds for the verified build 71346 Dungeon Set 1 and 2 records across the nine classes",
+    "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
@@ -1136,6 +1250,42 @@
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
   "sources": [
+    {
+      "url": "https://www.foreverwiki.net/dungeons/scholomance/",
+      "reviewed": "2026-12-10",
+      "scope": "Scholomance's Western Plaguelands outdoor door approach, confirmed against the build's UiMap identity and the Forever quest entrance record",
+      "reuse": "Outdoor approach and map facts only. No indoor positions, loot, images or game data tables reused."
+    },
+    {
+      "url": "https://www.method.gg/wow-forever/dungeon-tier-sets-and-full-tier-dungeon-set-quest-chain-guide-in-wow-forever",
+      "reviewed": "2026-12-10",
+      "scope": "Named Forever Dungeon Set 1 boss routes and listed trash-dungeon alternatives for the 72 exact base pieces",
+      "reuse": "Route and identity facts only. No guide text, drop rates, maps or media redistributed."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/dungeons/every-dungeon-quest-location",
+      "reviewed": "2026-12-10",
+      "scope": "Forever access for the optional Stratholme Service Gate and the Scarlet Bastion interior",
+      "reuse": "Route and identity facts only. No guide text, drop rates, maps or media redistributed."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quest=5384/kirtonos-the-herald",
+      "reviewed": "2026-12-10",
+      "scope": "Blood of Innocents requirement to summon Kirtonos in Scholomance",
+      "reuse": "Route and identity facts only. No guide text, drop rates, maps or media redistributed."
+    },
+    {
+      "url": "https://wowbocho.com/forever/dungeon/ubrs/",
+      "reviewed": "2026-12-10",
+      "scope": "Rookery event for Solakar Flamewreath in Upper Blackrock Spire",
+      "reuse": "Route and identity facts only. No guide text, drop rates, maps or media redistributed."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/dungeons-overview-locations-details",
+      "reviewed": "2026-12-10",
+      "scope": "Forever dungeon group limits for Blackrock Spire, Stratholme and Scholomance",
+      "reuse": "Route and identity facts only. No guide text, drop rates, maps or media redistributed."
+    },
     {
       "url": "https://db.icy-veins.com/wow-forever/quests/38",
       "reviewed": "2026-12-09",
@@ -1486,9 +1636,9 @@
     },
     {
       "url": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "scope": "Build 71346 identity, name and member references for 36 records of the nine Dungeon Set 1 and 2 class pairs, with no skill requirement",
-      "reuse": "Set identity and name facts only. Runtime reads the current item's ID. No complete item list redistributed."
+      "reuse": "Set identity, names and 72 selected base-set item identifiers. Runtime reads the current item's ID. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
@@ -1499,7 +1649,7 @@
     {
       "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 Woolen Cape and dungeon set inventory types, and item records for Dreamfoil 13463 and Icecap 13467",
+      "scope": "Forever 71346 Woolen Cape, dungeon set inventory types and base-piece icon IDs, and item records for Dreamfoil 13463 and Icecap 13467",
       "reuse": "Item identity and slot facts only. Source tables are not redistributed."
     },
     {

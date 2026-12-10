@@ -195,8 +195,9 @@ local function dispatch(command, arg, extra)
         view.toggle("details")
     elseif command == "detailmore" then
         view.toggleMore()
-    elseif command == "journal" or command == "history" then
-        view.toggleJournal(command == "history" and "history" or "today")
+    elseif command == "journal" or command == "history" or command == "sets" then
+        view.toggleJournal(command == "journal" and "today" or command)
+        if view.setsVisible() then refresh() return end
     elseif command == "rewards" then
         if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
@@ -305,6 +306,8 @@ local function dispatch(command, arg, extra)
             else
                 line("Use /whatnow key crescent or /whatnow key clear.")
             end
+        elseif command == "group" and app.DungeonSets.confirm(context, snapshot, step, arg) then
+            -- The confirmation applies to this dungeon and current party.
         elseif command == "group" and arg == "access" and step and step.groupAccessKey
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
             context.gearGroupAccess = step.groupAccessKey
@@ -319,7 +322,7 @@ local function dispatch(command, arg, extra)
             context.confirmedGroupSize = app.Evidence.value(snapshot, "groupSize")
             context.weeklyGate = nil
         elseif command == "group" and arg == "solo" then
-            context.groupQuest, context.gearGroupAccess = nil, nil
+            context.groupQuest, context.gearGroupAccess, context.setGroup = nil, nil, nil
         elseif command == "owner" and (arg == "auto" or arg == "whatnow" or arg == "other") then
             state.prefs.owner = arg ~= "auto" and arg or nil
         elseif command == "scale" and app.Evidence.finite(tonumber(arg)) then
@@ -367,7 +370,7 @@ local function dispatch(command, arg, extra)
             app.State.setSessionTime(state, seconds, seconds and app.Forever.read(GetServerTime))
         elseif command == "role" and (arg == "auto" or arg == "tank" or arg == "healer" or arg == "damage") then
             local role = arg ~= "auto" and arg or nil
-            if role ~= state.prefs.role then context.groupQuest = nil end
+            if role ~= state.prefs.role then context.groupQuest, context.setGroup = nil, nil end
             state.prefs.role = role
         elseif command == "gearbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             state.prefs.gearBudget = tonumber(arg)
@@ -394,6 +397,12 @@ local function dispatch(command, arg, extra)
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
             else
                 line("Choose a Gear target in Settings, or use /whatnow seek followed by its item ID.")
+            end
+        elseif command == "followset" then
+            if app.DungeonSets.select(state, snapshot, arg) then
+                if app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Open /whatnow sets to follow a piece with PvE or Both selected.")
             end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
@@ -469,6 +478,7 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
+        app.DungeonSets.capture(state, snapshot, context, view.setsVisible())
         app.Merchant.capture(snapshot, state, context)
         app.Bank.capture(snapshot, state, context, schedule)
         app.RaidInfo.capture(state, snapshot, context)
@@ -522,6 +532,8 @@ refresh = function()
         marketReview = app.Economy.marketReview(state, snapshot)
         if marketReview then candidates[#candidates + 1] = marketReview end
         app.Gear.candidates(state, snapshot, candidates)
+        local setStep = app.DungeonSets.candidate(state, snapshot)
+        if setStep then candidates[#candidates + 1] = setStep end
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
         for _, step in ipairs(candidates) do
             if step.pvpJourney and (step.battleground or step.battlegroundMap) then
@@ -587,6 +599,7 @@ refresh = function()
     if plan.current then
         if committed then
             app.Quests.trackCurrentHandIn(state, snapshot, plan.current)
+            if plan.current.setItem then context.setPending = plan.current.setItem end
             if plan.current.vendorGearItem then state.vendorGearItem = plan.current.vendorGearItem end
             local offer = plan.current.undermineGearOffer
             if offer then
@@ -982,6 +995,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "PLAYER_DEAD" then
             context.flightTiming, context.hearthTiming = nil, nil
             context.flightAttempt, context.taxiRefusal = nil, nil
+            context.setGroup = nil
             if context.farm then context.farm.interrupted = true end
         elseif event == "HEARTHSTONE_BOUND" then
             -- Use the event's position before the next refresh can observe another zone.
@@ -1005,11 +1019,12 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             or event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" then
             context.questDetail = false
         elseif event == "GROUP_ROSTER_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
-            context.groupQuest = nil
+            context.groupQuest, context.setGroup = nil, nil
             if event == "GROUP_ROSTER_UPDATE" then context.gearGroupAccess = nil end
         elseif event == "TRAIT_CONFIG_UPDATED" then
             local config = context.groupLoadout and context.groupLoadout.config
             if not id or not config or config == id then context.groupQuest = nil end
+            context.setGroup = nil
         elseif castEvents[event] ~= nil then
             if not snapshot or app.Forever.plain(value) ~= "player" then return end
             if event == "UNIT_SPELLCAST_START" and not inWorld then return end
@@ -1065,7 +1080,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.playerTrade = event == "TRADE_SHOW"
         elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
             local weeklyTargetChanged = event == "PLAYER_TARGET_CHANGED" and snapshot.weeklyTargetWatch
-            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) and not weeklyTargetChanged then return end
+            local currentSetRun = snapshot.dungeonSet and snapshot.dungeonSet.instance
+            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) and not (weeklyTargetChanged or currentSetRun) then return end
             if event ~= "PLAYER_TARGET_CHANGED" and app.Forever.plain(value) ~= "target" then return end
             if event == "UNIT_HEALTH" and app.Forever.read(UnitIsDeadOrGhost, "target") == false then return end
         elseif app.Auction.events[event] then

@@ -527,6 +527,12 @@ local function equipmentLink(api, key)
     if location and read(api.DoesItemExist, location) == false then return nil, true end
 end
 
+function Character.equippedItemID(slot)
+    local link, empty = equipmentLink(C_Item or {}, slot)
+    local _, item = app.Gear.itemReference(link)
+    return item or (empty and 0)
+end
+
 local function equipmentSlot(api, native)
     local link, empty = equipmentLink(api, native.key)
     local observed = { label = native.label, empty = empty }

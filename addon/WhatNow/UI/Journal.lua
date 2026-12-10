@@ -42,15 +42,15 @@ local function createRow(parent, openDetails)
     frame.status:SetJustifyH("RIGHT")
     frame.status:SetTextColor(unpack(Theme.cream))
     frame:SetScript("OnClick", function(self)
-        if self.current then openDetails() end
+        if self.select then self.select() elseif self.current then openDetails() end
     end)
     frame.icon:SetScript("OnClick", function()
-        if frame.current then openDetails() end
+        if frame.select then frame.select() elseif frame.current then openDetails() end
     end)
     return frame
 end
 
-function JournalView.create(openDetails)
+function JournalView.create(openDetails, openSets, followSet)
     local panel = CreateFrame("Frame", "WhatNowJournal", UIParent)
     panel:SetPoint("CENTER")
     panel:SetClampedToScreen(true)
@@ -73,11 +73,14 @@ function JournalView.create(openDetails)
     local content = CreateFrame("Frame", nil, scroll)
     scroll:SetScrollChild(content)
     local subtitle = font(content, "GameFontNormal")
+    Theme.readable(subtitle, 14)
     subtitle:SetPoint("TOPLEFT", 0, 0)
     subtitle:SetPoint("TOPRIGHT", 0, 0)
     subtitle:SetJustifyH("LEFT")
+    subtitle:SetWordWrap(true)
     local rows, tabs = {}, {}
     local mode, page = "today", 1
+    local selected
     local currentPlan, character, currentSnapshot, width
 
     local function control(name, label, size, click)
@@ -90,10 +93,16 @@ function JournalView.create(openDetails)
 
     local pagination = font(panel)
     pagination:SetPoint("BOTTOM", 0, 17)
-    local previous, following
-    local function render()
+    local follow = control("WhatNowJournalFollowSet", "Follow set", 105, function()
+        followSet(selected and tostring(selected) or "all")
+    end)
+    follow:SetPoint("BOTTOMRIGHT", -16, 11)
+    local previous, following, render
+    render = function()
         local data, title = {}, ""
         local today = currentSnapshot.dailyWindow
+        content:SetWidth(width - 50)
+        follow:Hide()
         if mode == "today" then
             if currentPlan.current then
                 data[#data + 1] = stepRow(currentPlan.current, true)
@@ -109,6 +118,39 @@ function JournalView.create(openDetails)
             previous:Hide()
             following:Hide()
             pagination:SetText("")
+        elseif mode == "sets" then
+            previous:Hide()
+            following:Hide()
+            local set = currentSnapshot.dungeonSet
+            local canFollow = character and character.prefs.content ~= "pvp"
+            local hasTarget, selectionAvailable
+            if set then
+                title = set.name .. "  ·  " .. set.count .. "/" .. #set.rows .. " found"
+                for _, entry in ipairs(set.rows) do
+                    local piece = entry.piece
+                    local drop, tooltip = app.DungeonSets.describe(entry)
+                    local selectable = canFollow and entry.owned == false
+                    hasTarget = hasTarget or selectable
+                    if selectable and selected == piece.item then selectionAvailable = true end
+                    data[#data + 1] = {
+                        title = piece.name, detail = drop, status = entry.status,
+                        item = selectable and piece.item or nil, setPiece = true,
+                        icon = { item = piece.item, itemName = piece.name, itemTexture = piece.icon,
+                            title = piece.name, description = tooltip },
+                        current = currentPlan.current and currentPlan.current.setItem == piece.item,
+                    }
+                end
+            else
+                title = "Set information is unavailable. Check again when your character is ready."
+            end
+            if not selectionAvailable then selected = nil end
+            if set and canFollow and hasTarget then
+                follow:SetText(selected and "Follow piece" or "Follow set")
+                follow:Show()
+                pagination:SetText("")
+            else
+                pagination:SetText(set and not canFollow and "Choose PvE or Both to follow a set." or "")
+            end
         else
             local done = Journal.records(character)
             page = math.min(page, math.max(1, math.ceil(#done / pageSize)))
@@ -124,50 +166,67 @@ function JournalView.create(openDetails)
             tab.label:SetTextColor(unpack(key == mode and Theme.cream or Theme.muted))
         end
         subtitle:SetText(title)
-        local offset = title ~= "" and 25 or 0
+        local offset = title ~= "" and math.max(25, subtitle:GetStringHeight() + 9) or 0
         for index, view in ipairs(data) do
             local row = rows[index]
             if not row then
                 row = createRow(content, openDetails)
                 rows[index] = row
             end
-            row.current = view.current
+            local item = view.item
+            row.current = view.current and not view.setPiece
+            row.select = item and function()
+                selected = selected ~= item and item or nil
+                render()
+            end or nil
             row:SetPoint("TOPLEFT", 0, -offset)
             row:SetPoint("TOPRIGHT", 0, -offset)
-            row:SetHeight(view.heading and 28 or 50)
-            row.background:SetColorTexture(unpack(view.current and Theme.selected or Theme.inset))
+            local height = view.heading and 28 or (view.setPiece and 57 or 50)
+            row:SetHeight(height)
+            local highlight = view.current or (item and selected == item)
+            row.background:SetColorTexture(unpack(highlight and Theme.selected or Theme.inset))
             local inset = view.icon and 53 or 10
             row.title:SetPoint("TOPLEFT", inset, -8)
             row.detail:SetPoint("BOTTOMLEFT", inset, 8)
+            row.detail:SetMaxLines(view.setPiece and 2 or 1)
+            row.detail:SetWordWrap(view.setPiece == true)
             row.title:SetText(view.heading or view.title)
             row.title:SetTextColor(unpack((view.date or view.heading) and Theme.muted or Theme.cream))
             row.detail:SetText(view.date and (view.status .. (view.detail and "  ·  " .. view.detail or "")) or (view.detail or ""))
             row.status:SetText(view.date or view.status or "")
             Icon.render(row.icon, view.icon)
             row:Show()
-            offset = offset + (view.heading and 28 or 50) + 4
+            offset = offset + height + 4
         end
         for index = #data + 1, #rows do
             Icon.render(rows[index].icon)
             rows[index]:Hide()
         end
-        content:SetSize(width - 50, math.max(1, offset))
+        content:SetHeight(math.max(1, offset))
     end
 
     local function selectTab(tab)
-        mode, page = tab, 1
+        mode, page, selected = tab, 1, nil
         scroll:SetVerticalScroll(0)
         if currentPlan then render() end
     end
-    for index, tab in ipairs({ "Today", "History" }) do
-        local key = tab:lower()
-        local button = CreateFrame("Button", "WhatNowJournal" .. tab, panel)
-        button:SetSize(80, 25)
+    local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Dungeon Set", "sets" } }
+    for index, tab in ipairs(tabLabels) do
+        local label, key = tab[1], tab[2]
+        local button = CreateFrame("Button", "WhatNowJournal" .. key:gsub("^%l", string.upper), panel)
+        button:SetSize(key == "sets" and 105 or 80, 25)
         button:SetPoint("TOPLEFT", 16 + (index - 1) * 86, -47)
         button.background = Theme.fill(button, Theme.inset)
         button.label = font(button, "GameFontHighlight")
         button.label:SetAllPoints()
-        button:SetScript("OnClick", function() selectTab(key) end)
+        button.label:SetText(label)
+        button:SetScript("OnClick", function()
+            if key == "sets" then
+                if mode ~= "sets" then openSets() end
+            else
+                selectTab(key)
+            end
+        end)
         tabs[key] = button
     end
     previous = control("WhatNowJournalPrevious", "Previous", 76, function()
@@ -195,6 +254,7 @@ function JournalView.create(openDetails)
         end,
         hide = function() panel:Hide() end,
         visible = function() return panel:IsShown() end,
+        setsVisible = function() return panel:IsShown() and mode == "sets" end,
         render = function(plan, state, snapshot)
             currentPlan, character, currentSnapshot = plan, state, snapshot
             width = math.min(430, UIParent:GetWidth() - 20)

@@ -197,10 +197,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
         local matchesTarget = not lootTarget or step.lootTarget == lootTarget
         local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
+        local nearbySetHandIn = preference == "sets" and limited and step.resetIn and step.phase == "turnIn"
+            and not (step.fallback or step.conflict or (step.costs and step.costs.cash))
+            and (app.Routes.distance(position, step.point) or math.huge) <= app.Routes.arrivalRange
         local unqualified = pveAuto and step.ordinaryCheck and step.label == "Check quest log"
             and step.key ~= state.pinned
             and not (itemGoal or finishing or currentFlight or step.progressionGoal or step.legacyPoint)
-        if (finishing or (matchesTarget and servesGoal(step, preference))) and Planner.servesContent(step, state.prefs.content)
+        if (finishing or nearbySetHandIn or (matchesTarget and servesGoal(step, preference)))
+            and Planner.servesContent(step, state.prefs.content)
             and not unqualified and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
