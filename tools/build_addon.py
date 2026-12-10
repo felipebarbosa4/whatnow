@@ -97,6 +97,19 @@ def compile_pack(interface):
     urls = {source["url"] for source in pack["sources"]}
     if type(pack["levelCap"]) is not int or pack["levelCap"] < 1 or pack["levelCapSource"] not in urls:
         raise ValueError("Endgame activation requires a sourced level cap.")
+    journey = pack["pvpJourney"]
+    if (type(journey["line"]) is not int or journey["line"] <= 0 or not valid_item_ids(journey["quests"])
+            or any(journey[key] not in urls for key in ("lineSource", "membershipSource", "battlegroundSource", "mapSource"))):
+        raise ValueError("PvP journey guidance needs sourced quest line and map identities.")
+    battlegrounds = journey["battlegrounds"]
+    if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
+        raise ValueError("Each journey battleground needs distinct queue and UI map identities.")
+    unmapped = set(journey["quests"])
+    for entry in battlegrounds:
+        if (entry["source"] not in urls or not valid_item_ids(entry["quests"])
+                or not unmapped.issuperset(entry["quests"])):
+            raise ValueError("Each matched journey quest needs one sourced battleground.")
+        unmapped.difference_update(entry["quests"])
     repairs = pack["repairVendors"]
     if any(repairs[key] not in urls for key in ("mapSource", "reputationSource")) or not repairs["venues"]:
         raise ValueError("Repair guidance needs sourced maps, reputation and merchants.")

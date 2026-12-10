@@ -8,6 +8,14 @@ local byID, weeklyDungeon, weeklyMaps = {}, {}, {}
 local weekly = app.Pack.weeklyDungeons
 local weeklyEntrances, dungeonKeys = {}, {}
 local accessDestinations = {}
+local pvpJourney = {}
+for _, id in ipairs(app.Pack.pvpJourney.quests) do pvpJourney[id] = {} end
+for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
+    for _, id in ipairs(battleground.quests) do pvpJourney[id] = battleground end
+end
+Quests.pvpJourney = pvpJourney
+
+local journeyBenefit = "Field of Honor can award Honor and Rank Points. Check the current rewards in the game."
 for _, chain in ipairs(app.Pack.questChains) do
     if chain.followUp then
         Quests.tradeFollowUpChain = chain
@@ -256,6 +264,29 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
     return "prepare", "Prepare dungeon", "Check the required items and dungeon access with your group.\n" .. details, 1, location
 end
 
+local function journeyObjective(quest, stage, snapshot)
+    if not quest.pvpObjective then
+        return "Check PvP objective", "The current quest objective could not be read."
+    end
+    if stage.map then
+        local match = snapshot.battleground
+        if match and match.inside and snapshot.playerMap == stage.map then
+            return "Continue PvP objective", "This battleground matches the current quest objective.",
+                { name = match.name }, true
+        end
+        local eligible = (snapshot.journeyMatches or {})[stage.id]
+        if eligible then
+            return "Review battleground", "This quest uses the battleground currently available in your PvP pane."
+                .. " Queue and match times are unknown.", { name = eligible }
+        end
+        return "Check PvP objective", "Check the battleground for this objective in the PvP pane."
+    end
+    if quest.location and quest.location.point then
+        return "Follow PvP objective", "The quest log supplies a current objective and location.", quest.location
+    end
+    return "Check PvP objective", "Review the current objective in your quest log."
+end
+
 local function candidate(quest, occurrence, snapshot, state)
     if occurrence.removed or occurrence.rewarded or quest.failed ~= false or quest.task ~= false then return end
     local entry = byID[quest.id]
@@ -267,6 +298,7 @@ local function candidate(quest, occurrence, snapshot, state)
     local heldReward = accessReward and (snapshot.chainItems or {})[accessReward]
     if heldReward and heldReward > 0 then return end
     local weeklyQuest = weeklyDungeon[quest.id]
+    local journey = pvpJourney[quest.id]
     local dungeon = weeklyQuest or authored.group == "dungeon" or authored.group == "escort"
     local group = dungeon or authored.group == "group"
     local ready = quest.ready == true
@@ -275,12 +307,14 @@ local function candidate(quest, occurrence, snapshot, state)
         and (not occurrence.calendar or snapshot.groupOccurrence == occurrence.key)
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
     local location = quest.location
+    if journey and ready and location and location.point and location.point.map == journey.map then location = nil end
     local collectionItem
-    if not entry and not weeklyQuest then
+    if not entry and not weeklyQuest and not journey then
         local reviewed, item = app.Forever.collectionRoute(snapshot, quest)
         location, collectionItem = reviewed or location, item
     end
     local requiredItem, requiredName
+    local followingMatch
     local labelCount = trade and authored.startItem and (snapshot.chainItems or {})[authored.startItem]
     if weeklyQuest then
         phase, label, detail, priority, location = weeklyAction(quest, occurrence, snapshot, weeklyQuest)
@@ -308,6 +342,9 @@ local function candidate(quest, occurrence, snapshot, state)
         phase, label, priority = "completeObjectives", "Check turn-in", 3
         detail = "Objectives are complete. The game has yet to confirm readiness to turn in."
         location = nil
+    elseif journey and quest.ready == false and quest.complete == false then
+        phase, priority = "objectives", 4
+        label, detail, location, followingMatch = journeyObjective(quest, journey, snapshot)
     elseif quest.carriesHandInItems == true then
         label, detail, priority = "Check turn-in", "You carry the required items. Check the quest log for readiness to turn in.", 1
         location = nil
@@ -373,9 +410,13 @@ local function candidate(quest, occurrence, snapshot, state)
             phase, label, detail, priority, location = "verify", "Check quest cost", costCheck, 0, nil
         end
     end
-    if not conflict and not location and (phase == "turnIn" or (phase == "objectives" and not quest.tradeFollowUp)) then
-        label = "Check quest log"
+    if not conflict and not location and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey))) then
+        label = journey and "Check turn-in" or "Check quest log"
         detail = detail .. " A usable destination is unavailable."
+    end
+    if journey and not conflict then
+        detail = detail .. " " .. journeyBenefit
+        if quest.pvpObjective then detail = detail .. "\nCurrent objective  " .. quest.pvpObjective end
     end
     if authored.tip and not conflict then detail = detail .. " " .. authored.tip end
     if group and snapshot.groupRole and (phase == "prepare" or phase == "objectives") then
@@ -389,13 +430,18 @@ local function candidate(quest, occurrence, snapshot, state)
         and (phase == "verify" or phase == "completeObjectives" or (questAction and not (location and location.point)))
     local groupCheck = group and phase == "prepare" and not groupReady
     local evidence = "Client quest log"
-    if location and location.inDungeon then
+    if followingMatch and not conflict then
+        evidence = "Client quest log and active battleground"
+    elseif journey and label == "Review battleground" then
+        evidence = "Client quest log and current PvP eligibility"
+    elseif location and location.inDungeon then
         evidence = "Client quest log and current party instance"
     elseif location and (location.reviewed or location.road) then
         evidence = "Client quest log and reviewed Forever route"
     end
     local step = {
-        key = occurrence.key, quest = quest.id, goal = weeklyQuest and "dungeons" or "quests", title = quest.title,
+        key = occurrence.key, quest = quest.id, goal = journey and "pvp" or (weeklyQuest and "dungeons" or "quests"),
+        title = quest.title,
         destination = location and location.name, point = location and location.point,
         road = location and location.road, travelLabel = location and location.travelLabel, collectionItem = collectionItem,
         item = location and location.item, itemName = location and location.itemName,
@@ -404,6 +450,7 @@ local function candidate(quest, occurrence, snapshot, state)
         evidence = evidence, phase = phase, manual = not conflict and not fallback, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
+        pvpJourney = journey ~= nil, inBattleground = followingMatch and not conflict,
         entranceTarget = location and location.entranceTarget,
         tradeFollowUp = quest.tradeFollowUp,
         dungeonQuest = weeklyQuest ~= nil or authored.group == "dungeon",
@@ -411,8 +458,8 @@ local function candidate(quest, occurrence, snapshot, state)
         sessionWork = group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
             and (dungeon and "dungeon" or "group") or nil,
         shareable = quest.shareable and not conflict,
-        soloQuest = solo and questAction,
-        questCheck = not conflict and (ordinaryCheck or groupCheck),
+        soloQuest = not journey and solo and questAction,
+        questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
         trivialQuest = quest.trivial == true and not groupReady,
     }
     if questAction then
@@ -529,9 +576,15 @@ local function ordinaryPickups(candidates, snapshot, state)
             label = "Accept quest"
             reason = "The current quest details show an available acceptance and your log has space."
         end
+        local journey = pvpJourney[id]
+        if journey then
+            if hasSpace then label = ready and "Accept PvP quest" or "Review PvP quest" end
+            reason = reason .. " " .. journeyBenefit
+        end
         candidates[#candidates + 1] = {
-            key = pickupKey(id), quest = id, goal = "quests", title = offer.title,
-            label = label, destination = offer.giver or "Quest offer", priority = hasSpace and ordinaryPickupPriority or 0,
+            key = pickupKey(id), quest = id, goal = journey and "pvp" or "quests", title = offer.title,
+            label = label, destination = offer.giver or "Quest offer",
+            priority = hasSpace and (journey and 4 or ordinaryPickupPriority) or 0,
             phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
             reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace,
         }
@@ -541,18 +594,23 @@ local function ordinaryPickups(candidates, snapshot, state)
     for id, start in pairs(snapshot.ordinaryStarts or {}) do
         local key = pickupKey(id)
         local isPinned = state.pinned == key
-        if not state.later[key] and (isPinned or (not pinned and
+        local content = pvpJourney[id] and "pvp" or "pve"
+        local preference = state.prefs.content
+        if (not preference or preference == "both" or preference == content) and not state.later[key] and (isPinned or (not pinned and
             (not best or start.distance < best.distance or (start.distance == best.distance and id < quest)))) then
             best, quest, pinned = start, id, isPinned
         end
     end
     if best then
+        local journey = pvpJourney[quest]
+        local reason = "Follow the local map bearing to the quest start and check the offer with the quest giver."
+        if journey then reason = reason .. " " .. journeyBenefit end
         candidates[#candidates + 1] = {
-            key = pickupKey(quest), quest = quest, goal = "quests", title = best.title,
-            label = "Check quest giver", destination = best.name, point = best.point, localRange = Quests.pickupRange,
-            priority = ordinaryPickupPriority, phase = "verify", fallback = true, ordinaryPickup = true,
-            reason = "Follow the local map bearing to the quest start and check the offer with the quest giver.",
-            evidence = "Current matching quest start marker",
+            key = pickupKey(quest), quest = quest, goal = journey and "pvp" or "quests", title = best.title,
+            label = journey and "Check PvP giver" or "Check quest giver", travelLabel = journey and "Check PvP giver" or nil,
+            destination = best.name, point = best.point, localRange = Quests.pickupRange,
+            priority = journey and 4 or ordinaryPickupPriority, phase = "verify", fallback = true, ordinaryPickup = true,
+            reason = reason, evidence = "Current matching quest start marker",
         }
     end
 end
@@ -1083,6 +1141,7 @@ function Quests.candidates(state, snapshot)
                 label = "Check quest reset", priority = 0, phase = "verify", fallback = true,
                 reason = "The game could not confirm the current reset window for this accepted quest.",
             }
+            if pvpJourney[quest.id] then step.quest, step.goal = quest.id, "pvp" end
         else
             step = candidate(quest, occurrence, snapshot, state)
             if step and observed then
@@ -1090,7 +1149,8 @@ function Quests.candidates(state, snapshot)
             end
         end
         if step then
-            if quest.ordinaryFrequency and step.quest == quest.id and state.pinned == pickupKey(quest.id) then
+            if (quest.ordinaryFrequency or (pvpJourney[quest.id] and step.key == occurrence.key)) and step.quest == quest.id
+                and state.pinned == pickupKey(quest.id) then
                 state.pinned = step.key
             end
             local period = observed or quest.weeklyDeadline

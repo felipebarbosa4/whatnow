@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.54",
-  "predecessor": "forever-71346.53",
+  "revision": "forever-71346.55",
+  "predecessor": "forever-71346.54",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -13,6 +13,20 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "pvpJourney": {
+    "line": 6293,
+    "lineSource": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",
+    "membershipSource": "https://wago.tools/db2/QuestLineXQuest/csv?build=1.60.1.71346",
+    "battlegroundSource": "https://wago.tools/db2/BattleMasterList/csv?build=1.60.1.71346",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "quests": [96912, 96913, 96914, 96915, 96916, 96917, 96918, 96919, 96920, 96921],
+    "battlegrounds": [
+      {"id": 2, "map": 1460, "quests": [96913, 96914], "source": "https://www.wowhead.com/forever/quests/battlegrounds/warsong-gulch"},
+      {"id": 3, "map": 1461, "quests": [96915, 96916], "source": "https://legacyofwarcraft.com/db/forever/quests/arathi-basin.html"},
+      {"id": 1157, "map": 2524, "quests": [96917, 96918], "source": "https://legacyofwarcraft.com/db/forever/quests/darkspear-islands.html"},
+      {"id": 1, "map": 1459, "quests": [96920], "source": "https://legacyofwarcraft.com/db/forever/quests/alterac-valley.html"}
+    ]
+  },
   "repairVendors": {
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "reputationSource": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",
@@ -702,6 +716,7 @@
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
+    "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
     "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
@@ -1827,9 +1842,51 @@
     },
     {
       "url": "https://worldofwarcraft.blizzard.com/en-us/news/24303316/how-pvp-progression-in-world-of-warcraft-forever-works",
-      "reviewed": "2026-12-09",
-      "scope": "Forever PvP progression from battlegrounds and PvP quests can award Honor and Rank Points",
+      "reviewed": "2026-12-10",
+      "scope": "Forever PvP progression from battlegrounds and seasonal quest stages can award Honor and Rank Points",
       "reuse": "Factual summary of the reward types. No exact rewards, queue timing or season dates inferred."
+    },
+    {
+      "url": "https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "PvP Season Journey line 6293 in the Forever build-pinned export",
+      "reuse": "Individual game identity only."
+    },
+    {
+      "url": "https://wago.tools/db2/QuestLineXQuest/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Ten quest memberships and their order in Forever line 6293",
+      "reuse": "Identifiers and order only. No inferred eligibility, dates or expiration."
+    },
+    {
+      "url": "https://wago.tools/db2/BattleMasterList/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 queue identifiers for Warsong Gulch, Arathi Basin, Darkspear Islands and Alterac Valley",
+      "reuse": "Individual numeric identities. No text or match timing bundled."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/quests/battlegrounds/warsong-gulch",
+      "reviewed": "2026-12-10",
+      "scope": "Warsong Gulch association for Field of Honor weeks two and three",
+      "reuse": "Zone association only. Exact rewards and quest text stay with the current client."
+    },
+    {
+      "url": "https://legacyofwarcraft.com/db/forever/quests/arathi-basin.html",
+      "reviewed": "2026-12-10",
+      "scope": "Blizzard Game Data API mirror associates Field of Honor weeks four and five with Arathi Basin",
+      "reuse": "Individual quest-to-zone associations only."
+    },
+    {
+      "url": "https://legacyofwarcraft.com/db/forever/quests/darkspear-islands.html",
+      "reviewed": "2026-12-10",
+      "scope": "Blizzard Game Data API mirror associates Field of Honor weeks six and seven with Darkspear Islands",
+      "reuse": "Individual quest-to-zone associations only."
+    },
+    {
+      "url": "https://legacyofwarcraft.com/db/forever/quests/alterac-valley.html",
+      "reviewed": "2026-12-10",
+      "scope": "Blizzard Game Data API mirror associates Field of Honor week nine with Alterac Valley",
+      "reuse": "Individual quest-to-zone association only."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua",

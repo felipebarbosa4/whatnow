@@ -533,6 +533,12 @@ local function ordinaryPickup(id)
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
 end
 
+local function currentJourneyOffer(id)
+    local api = C_QuestLog
+    return read(api.IsOnQuest, id) == false and read(api.IsQuestDisabledForSession, id) == false
+        and read(api.IsQuestTask, id) == false and Forever.characterQuestCompletion(id, false) ~= true
+end
+
 local function questFlag(fn, ...)
     if type(fn) ~= "function" then return end
     local ok, result = pcall(fn, ...)
@@ -546,6 +552,7 @@ local function questFlagClear(fn, ...)
 end
 
 local function questContent(id)
+    if app.Quests.pvpJourney[id] then return "pvp" end
     local info, observed = questFlag(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
@@ -562,7 +569,7 @@ function Forever.captureQuestContent(candidates)
         if id then
             if types[id] == nil then types[id] = questContent(id) or false end
             step.content = types[id] or nil
-            if step.content == "pvp" and step.phase == "objectives" then step.sessionWork = "PvP" end
+            if step.content == "pvp" and step.phase == "objectives" and not step.inBattleground then step.sessionWork = "PvP" end
         end
     end
 end
@@ -736,6 +743,16 @@ local function weeklyApproach(target, position, context, window)
     end
 end
 
+local function currentPvpObjective(api, id)
+    local objectives = read(api.GetQuestObjectives, id)
+    if type(objectives) ~= "table" or #objectives > 10 then return end
+    for _, objective in ipairs(objectives) do
+        local row = plain(objective)
+        local text = name(field(row, "text", "string"))
+        if text and #text <= 240 and field(row, "finished", "boolean") == false then return text end
+    end
+end
+
 local function questSnapshot(playerMap, prefs, snapshot, limit, context)
     local api = C_QuestLog
     local result = {}
@@ -764,7 +781,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                     local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
                     if label and point then questStarts[id] = { name = label, point = point } end
                 elseif (pickupOrigin or app.Reputation.introductions[id]) and id > 0 and inProgress == false and isStart == true
-                    and not app.Quests.weeklyDungeon[id] and field(poi, "isDaily", "boolean") == false
+                    and not app.Quests.weeklyDungeon[id]
+                    and (app.Quests.pvpJourney[id] or field(poi, "isDaily", "boolean") == false)
                     and field(poi, "isCombatAllyQuest", "boolean") == false and field(poi, "isMeta", "boolean") == false
                     and field(poi, "isMapIndicatorQuest", "boolean") == false then
                     local x, y = field(poi, "x", "number"), field(poi, "y", "number")
@@ -826,9 +844,10 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
             end
             local tradeFollowUp = followUp and id == followUp.id and followUp.active == true and oneTimeFrequency(info)
             local entry = app.Quests.chainByID[id]
+            local journey = app.Quests.pvpJourney[id]
             local authored = entry and entry.quest
             local trivial
-            if not (prefs.goal or entry or weekly or calendar) then trivial = read(api.IsQuestTrivial, id) end
+            if not (prefs.goal or entry or weekly or calendar or journey) then trivial = read(api.IsQuestTrivial, id) end
             local required = authored and authored.objectiveCount
             local handInReady, handInCounts
             if authored and authored.handInItems then
@@ -862,6 +881,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 weeklyApproach = nextTarget and not inside and snapshot.groupQuest == id
                     and weeklyApproach(nextTarget, E.value(snapshot, "position"), context, window) or nil,
                 weeklyKeyCount = weeklyKeyCount,
+                pvpObjective = journey and prefs.content ~= "pve" and ready == false and currentPvpObjective(api, id) or nil,
                 location = questLocation(id, api, ready == false and mapPOIs or {}, entry and entry.chain.camp),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = (prefs.goal == "gold" or (not prefs.goal and ready == true and requiredMoney == 0))
@@ -891,11 +911,17 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 questStarts[id] = { name = label, point = point }
             end
             local distance = pickupOrigin and coverage == "visible log" and point and app.Routes.distance(pickupOrigin, point)
-            if label and distance and distance <= app.Quests.pickupRange and ordinaryPickup(id)
-                and read(api.IsQuestTrivial, id) == false and questFlagClear(api.GetQuestTagInfo, id) then
-                local title = name(read(api.GetTitleForQuestID, id))
-                if title then
-                    snapshot.ordinaryStarts[id] = { name = label, point = point, distance = distance, title = title }
+            local journey = app.Quests.pvpJourney[id]
+            if label and distance and distance <= app.Quests.pickupRange then
+                local eligible = journey and prefs.content ~= "pve" and currentJourneyOffer(id)
+                    and read(api.IsQuestFlaggedCompleted, id) == false
+                local ordinary = not journey and ordinaryPickup(id) and read(api.IsQuestTrivial, id) == false
+                    and questFlagClear(api.GetQuestTagInfo, id)
+                if eligible or ordinary then
+                    local title = name(read(api.GetTitleForQuestID, id))
+                    if title then
+                        snapshot.ordinaryStarts[id] = { name = label, point = point, distance = distance, title = title }
+                    end
                 end
             end
         end
@@ -944,9 +970,11 @@ local function ordinaryOffers(visible, rows, detail)
     local giver = name(read(UnitName, "npc"))
     if detail then
         local title = name(detail.title)
-        if title and ordinaryPickup(detail.id) then
+        local journey = app.Quests.pvpJourney[detail.id]
+        local eligible = journey and currentJourneyOffer(detail.id) and read(GetQuestID) == detail.id
+        if title and (eligible or (not journey and ordinaryPickup(detail.id))) then
             local button = plain(QuestFrameAcceptButton)
-            local ready = questFlagClear(C_QuestLog.GetQuestTagInfo, detail.id) and questFlagClear(QuestFlagsPVP)
+            local ready = (journey or (questFlagClear(C_QuestLog.GetQuestTagInfo, detail.id) and questFlagClear(QuestFlagsPVP)))
                 and read(QuestGetAutoAccept) == false and read(field(button, "IsVisible", "function"), button) == true
                 and read(field(button, "IsEnabled", "function"), button) == true
             offers[detail.id] = { title = title, giver = giver, ready = ready }
@@ -961,12 +989,14 @@ local function ordinaryOffers(visible, rows, detail)
                 offers[id] = nil
             elseif id then
                 seen[id] = true
-                local repeatable = row.repeatable
-                if title and field(row, "isIgnored", "boolean") == false and field(row, "isTrivial", "boolean") == false
-                    and field(row, "isLegendary", "boolean") == false and field(row, "isMeta", "boolean") == false
-                    and (not issecretvalue or not issecretvalue(repeatable)) and repeatable ~= true
-                    and oneTimeFrequency(row) and ordinaryPickup(id) then
-                    offers[id] = { title = title, giver = giver }
+                if title and field(row, "isIgnored", "boolean") == false and field(row, "isLegendary", "boolean") == false
+                    and field(row, "isMeta", "boolean") == false then
+                    local repeatable = row.repeatable
+                    local journey = app.Quests.pvpJourney[id]
+                    local ordinary = not journey and field(row, "isTrivial", "boolean") == false
+                        and (not issecretvalue or not issecretvalue(repeatable)) and repeatable ~= true and oneTimeFrequency(row)
+                        and ordinaryPickup(id)
+                    if ordinary or (journey and currentJourneyOffer(id)) then offers[id] = { title = title, giver = giver } end
                 end
             end
         end
@@ -1292,11 +1322,11 @@ end
 
 local queueOrder = { queued = 1, confirm = 2, active = 3 }
 
-local function battlegroundSnapshot(groupSize)
+local function battlegroundSnapshot(groupSize, wanted)
     local api = C_PvP
     if not api then return end
     if read(api.IsBattleground) == true then
-        return { status = "active", name = name(read(GetRealZoneText)) }
+        return { status = "active", name = name(read(GetRealZoneText)), inside = read(api.IsMatchActive) == true }
     end
     local slots = read(GetMaxBattlefieldID)
     if not E.integer(slots) or slots == 0 or slots > 16 then return end
@@ -1314,14 +1344,18 @@ local function battlegroundSnapshot(groupSize)
     if unknown or groupSize ~= 0 or read(IsInInstance) ~= false then return end
     local count = read(GetNumBattlegroundTypes)
     if not E.integer(count) or count > 32 then return end
+    local available, matched = nil, {}
     for index = 1, count do
         local row = read(api.GetBattlegroundInfo, index)
         local id, title = field(row, "battlegroundID", "number"), name(field(row, "name", "string"))
         if E.integer(id) and id > 0 and title and field(row, "canEnter", "boolean") == true
             and field(row, "isRandom", "boolean") == false and field(row, "isTrainingGround", "boolean") == false then
-            return { status = "available", id = id, name = title }
+            available = available or { status = "available", id = id, name = title }
+            if not wanted then return available end
+            if wanted[id] then matched[id] = title end
         end
     end
+    return available, matched
 end
 
 function Forever.capture(revision, prefs, context)
@@ -1375,7 +1409,6 @@ function Forever.capture(revision, prefs, context)
     if context.flightHistory then rememberFlightCheck(snapshot, context) end
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
-    if prefs.content ~= "pve" and not prefs.goal then snapshot.battleground = battlegroundSnapshot(groups) end
     if E.integer(groups) and groups > 1 then
         if not context.confirmedGroupSize or groups == context.confirmedGroupSize then
             snapshot.groupQuest = context.groupQuest
@@ -1420,6 +1453,17 @@ function Forever.capture(revision, prefs, context)
         snapshot.timbermaw = timbermawSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
     else
         snapshot.questCoverage = "unknown"
+    end
+    if prefs.content ~= "pve" and (not prefs.goal or prefs.goal == "quests") then
+        local wanted = {}
+        for _, quest in ipairs(snapshot.quests) do
+            local journey = app.Quests.pvpJourney[quest.id]
+            if journey and journey.map and quest.pvpObjective and quest.complete == false and quest.failed == false then
+                wanted[journey.id] = true
+            end
+        end
+        local expected = next(wanted) and wanted or nil
+        if not prefs.goal or expected then snapshot.battleground, snapshot.journeyMatches = battlegroundSnapshot(groups, expected) end
     end
     return snapshot
 end

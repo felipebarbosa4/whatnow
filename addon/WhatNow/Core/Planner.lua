@@ -134,7 +134,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.finish then return 0 end
         if step.key == state.pinned then return 1 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
-        if step.matchInvite or step.inDungeon then return 3 end
+        if step.matchInvite or step.inDungeon or step.inBattleground then return 3 end
         if deadlines[step] then return 3 end
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
@@ -165,7 +165,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
             local handIn = not pendingFinish and step.phase == "turnIn" and not (step.conflict or step.fallback)
-            local reward = canImproveRoutine and (step.coinReward ~= nil or step.goal == "gear")
+            local reward = canImproveRoutine and (step.coinReward ~= nil or step.goal == "gear" or step.pvpJourney)
             local yards = handIn and (limited or step.resetIn or reward) and app.Routes.distance(position, step.point)
             local close = yards and yards <= app.Routes.arrivalRange and not step.costs
             local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent

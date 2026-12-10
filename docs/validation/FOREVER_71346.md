@@ -874,6 +874,29 @@ material requirements continue to protect stock, and a fresh carried count
 of the exact output can confirm the target. The packaged replay covers these
 transitions. The signed-in check is tracked in [#215](https://github.com/felipebarbosa4/whatnow/issues/215).
 
+## Field of Honor PvP quests
+
+Pack `forever-71346.55` identifies the ten distinct Field of Honor quests
+from PvP Season Journey line 6293. The planner keeps these quests in PvP
+and Both, even when the client supplies an ordinary quest tag. A nearby
+native start marker supports checking the giver. Current offers, an enabled
+Accept control and a free quest log slot govern acceptance guidance.
+Seasonal progression can award Honor and Rank Points.
+[Blizzard's PvP progression](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Build-pinned quest line](https://wago.tools/db2/QuestLine/csv?build=1.60.1.71346) · [Quest membership](https://wago.tools/db2/QuestLineXQuest/csv?build=1.60.1.71346)
+
+The accepted quest supplies its current unfinished objective. The pack maps
+weeks two through seven and week nine to four battlegrounds. A matched queue
+needs current solo eligibility. A matched active battleground can continue
+an objective within the play window. A new match with unknown duration stays
+at a time check when the player set a limit. The other stages use current quest
+observations and a native destination when available.
+[Battleground identities](https://wago.tools/db2/BattleMasterList/csv?build=1.60.1.71346) · [Native objective read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L477) · [Native match state](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L978)
+
+A ready nearby hand-in can take priority. The client supplies the actual
+quest frequency and readiness. The numbered stages carry separate quest
+identities and the quest turn-in confirms completion. The signed-in
+check is tracked in [#217](https://github.com/felipebarbosa4/whatnow/issues/217).
+
 ## Local Timbermaw reputation
 
 The pack covers Timbermaw Ally, Deadwood of the North and Winterfall
@@ -1011,6 +1034,7 @@ stats, with role-specific performance left for the player to assess.
 | Domain | Faction, level and geography | Packaged behavior |
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
+| PvP | Both factions at level 60 with current PvP or Both scope, readable battleground state, and an observed Field of Honor offer or journal entry. | Current objectives, matched queue eligibility, an active match, ready hand-in and native receipt each have their own checks. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop and the matched Maraudon encounter for Blackstone Ring. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy and Cooking capabilities and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. The selected native buy view can review a current commodity shortage. |
@@ -1026,6 +1050,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P01–P02 | Below-cap and unreadable level stay inactive. The cap-level welcome waits for safe confirmation, prefills saved choices and commits only on Start. Preferences, completion and the flight ledger survive reload and rollback. |
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-Q05–Q07, WN-S01 and WN-S03 | An untagged Field of Honor stage stays in PvP. The replay covers a marked giver, open offer, fresh acceptance, exact available queue, wrong or inactive match, finite time, a native hand-in bearing and separate quest receipt. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |
 | Packaged Lua 5.1 replay | WN-Q03 and WN-S01–S03 | The first missing collection item supplies the icon and tooltip from known identity and matching progress. Equal quantities in a multi-item quest, inconsistent or duplicate rows, supplied items, reload and native turn-in have separate outcomes. |
