@@ -9137,12 +9137,11 @@ do
     local city = false
     C_Map.GetBestMapForUnit = function() return city and 1453 or 90001 end
     C_Map.GetMapInfo = function(id) return { name = id == 1453 and "Stormwind City" or "Westfall" } end
-    local stock = { [2589] = 3, [14256] = 5 }
+    local stock = { [2589] = 3, [14256] = 5, [14047] = 6 }
     C_Item.GetItemCount = function(id) return stock[id] or 0 end
-    local linenVendor, felclothVendor = 5, 2000
+    local vendorPrices = { [2589] = 5, [14256] = 2000, [14047] = 400 }
     C_Item.GetItemInfo = function(id)
-        local vendor = id == 2589 and linenVendor or id == 14256 and felclothVendor or nil
-        return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, vendor
+        return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, vendorPrices[id]
     end
     local selected, open, pane, visibilityReads = 2589, false, true, 0
     local dialogOpen, buyEnabled, quoted, shownPrice, quoteEnd = false, true, 5, 80, 500
@@ -9372,10 +9371,17 @@ do
     pane = false
     advance(1)
     assert(hud() ~= "Review Felcloth prices" and not detailsHave("3500 copper"))
+    selected, pane = 14047, true
+    rows = { row(600, 6, 6), row(650, 4, 0) }
+    SlashCmdList.WHATNOW("keep 14047 1")
+    listing()
+    assert(hud() == "Review Runecloth prices" and detailsHave("one buyable Runecloth at 650 copper")
+        and detailsHave("5 unreserved Runecloth have 2000 copper in vendor value")
+        and detailsHave("net sale proceeds and time to sell are unknown"))
     SlashCmdList.WHATNOW("")
     selected, city, pane = 2589, false, true
     run("ZONE_CHANGED_NEW_AREA")
-    print("PASS current Felcloth cue, native hover, reserved stock and quote withdrawal without changing farm guidance")
+    print("PASS current Felcloth and Runecloth quotes, native hover, reserves and stale quote withdrawal")
 
     local learned, maxOutput = true, 1
     C_TradeSkillUI = {
@@ -9491,14 +9497,14 @@ do
     assert(not currentPlan.reservations.cash and not detailsShown())
     SlashCmdList.WHATNOW("")
     assert(detailsHave("Vendor value of the ingredients used is 15 copper.") and not detailsHave("80 copper"))
-    linenVendor = secret
+    vendorPrices[2589] = secret
     run("ITEM_DATA_LOAD_RESULT", 2589, true)
     assert(detailsHave("Vendor value for this batch is unavailable.") and not detailsHave("15 copper"))
     assert(hud() == "Craft items" and currentPlan.reservations["bag:2589"] == 3 and not currentPlan.reservations.cash)
-    linenVendor = 0
+    vendorPrices[2589] = 0
     run("ITEM_DATA_LOAD_RESULT", 2589, true)
     assert(detailsHave("Vendor value of the ingredients used is 0 copper."))
-    linenVendor = 5
+    vendorPrices[2589] = 5
     run("ITEM_DATA_LOAD_RESULT", 2589, true)
     assert(detailsHave("Vendor value of the ingredients used is 15 copper."))
     SlashCmdList.WHATNOW("")
@@ -10563,6 +10569,18 @@ do
     bags[cloth], bags[14530] = 5, 21
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Check materials" and not current.reservations["bag:14047"] and not saved.progress[target.key])
+    local previousMap, previousSubzone = C_Map, GetSubZoneText
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 1430 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.467, 0.650 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = previousMap })
+    GetSubZoneText = function() return "Deadwind Pass" end
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find Runecloth" and current.current.bearing and current.current.item == cloth
+        and current.current.reason:find("Collect 1 more Runecloth", 1, true) and not saved.progress[target.key])
+    C_Map, GetSubZoneText = previousMap, previousSubzone
+    update("ZONE_CHANGED_NEW_AREA")
     bags[14530] = 22
     update("BAG_UPDATE_DELAYED")
     assert(saved.progress[target.key].client)
@@ -11475,6 +11493,110 @@ do
 end
 
 do
+    local globals = { "C_Map", "C_Item", "C_Timer", "GetTime", "GetServerTime", "GetLocale", "GetSubZoneText",
+        "GetNumGroupMembers", "UnitFactionGroup" }
+    local old, saved, previousQuests, previousCash = {}, WhatNowCharacter, quests, cash
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local item, clock, stock = 14047, 200, 0
+    local map, subzone, x, y = 1430, "Deadwind Pass", 0.467, 0.650
+    local faction, wake = "Alliance", nil
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function() return { name = map == 1430 and "Deadwind Pass" or "Winterspring" } end,
+    }, { __index = old.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return id == item and stock or 0 end,
+        GetItemInfo = function(id)
+            if id == item then return "Runecloth", nil, nil, nil, nil, nil, nil, 20, nil, nil, 400 end
+        end,
+    }, { __index = old.C_Item })
+    GetLocale = function() return "enUS" end
+    GetSubZoneText = function() return subzone end
+    GetNumGroupMembers = function() return 0 end
+    UnitFactionGroup = function() return faction end
+    GetTime = function() return clock end
+    GetServerTime = function() return 1800000000 + clock end
+    C_Timer = { NewTimer = function(delay, callback)
+        wake = { at = clock + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+        return wake
+    end }
+
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local event = boot()
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = makePlan(...)
+        return plan
+    end
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "Find Runecloth" and plan.current.approachPoint.map == map
+        and plan.current.item == item and plan.current.bearing and not detailsShown(),
+        "Gold should point to the verified nearby Runecloth landmark")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(not plan.current or plan.current.item ~= item, "PvP-only must exclude outdoor farms")
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("farm start 5 2")
+    assert(hud() == "Find Runecloth" and not WhatNowCharacter.runeclothSamples,
+        "Entering the general zone alone cannot start a timed sample")
+
+    x, subzone = 0.567, "The Vice"
+    event("ZONE_CHANGED")
+    assert(hud() == "Gather Runecloth" and not plan.current.bearing)
+    SlashCmdList.WHATNOW("keep 14047 3")
+    SlashCmdList.WHATNOW("farm start 5 2")
+    assert(wake and wake.at == 320)
+    local timer = wake
+    clock, cash = 225, 990
+    event("PLAYER_MONEY")
+    clock, stock, cash = 265, 5, 1020
+    event("PLAYER_MONEY")
+    event("BAG_UPDATE_DELAYED")
+    local history = assert(WhatNowCharacter.runeclothSamples)
+    local first = assert(history[1])
+    assert(hud() == "Review farm" and timer.cancelled and first.runeclothDelta == 5 and first.target == 5
+        and first.site == "farm:runecloth:the-vice" and first.subzone == "The Vice" and first.seconds == 65
+        and first.cashIn == 30 and first.cashOut == 10 and first.purseDelta == 20 and first.unsoldVendorValue == 800)
+    timer.callback()
+    assert(#history == 1 and not WhatNowCharacter.felclothSamples)
+
+    local function measure(cloth, copper)
+        SlashCmdList.WHATNOW("farm start")
+        clock, stock, cash = clock + 120, stock + cloth, cash + copper
+        event("PLAYER_MONEY")
+        SlashCmdList.WHATNOW("farm stop")
+    end
+    measure(2, 20)
+    map, subzone, x, y = 1452, "Winterspring", 0.571, 0.341
+    faction = "Horde"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find Runecloth" and plan.current.approachPoint.map == 1452
+        and plan.current.destination == "Winterfall Village")
+    faction, subzone = "Alliance", "Winterfall Village"
+    event("ZONE_CHANGED")
+    measure(12, 80)
+    measure(14, 90)
+    assert(#history == 4 and history[4].subzone == "Winterfall Village" and history[4].observedAt)
+    map, subzone, x, y = 1430, "The Vice", 0.567, 0.650
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check Runecloth source" and plan.current.destination == "Winterfall Village"
+        and not plan.current.bearing and plan.current.reason:find("Recent solo runs scaled to ten minutes", 1, true))
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Gather Runecloth" and plan.current.destination == "The Vice")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.runeclothSamples == history and #history == 4)
+    end
+    event = boot()
+    assert(WhatNowCharacter.runeclothSamples == history and hud() == "Gather Runecloth")
+    event("PLAYER_LEAVING_WORLD")
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests, cash = saved, previousQuests, previousCash
+    print("PASS both endgame Runecloth approaches, timed payout and stock, scoped comparison and rollback")
+end
+
+do
     local getClock, getServer, timers, locale = GetTime, GetServerTime, C_Timer, GetLocale
     local getMap, getMapInfo, getSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText
     local getLevel, getGroup, getFaction = UnitLevel, GetNumGroupMembers, UnitFactionGroup
@@ -11992,6 +12114,27 @@ do
             and object.text:find("Your current purse holds " .. cash .. " copper.", 1, true) then shown = true end
     end
     assert(shown and detailsShown() and buybacks == 0 and sales == 0)
+
+    local runecloth = 14047
+    names[runecloth], values[runecloth] = "Runecloth", 400
+    bags[6] = { id = runecloth, count = 4 }
+    rows, visible = {}, true
+    makePlan = app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = makePlan(...)
+        return plan
+    end
+    SlashCmdList.WHATNOW("keep 14047 2")
+    event("MERCHANT_SHOW")
+    assert(plan.current.item == runecloth and reviewContains("2 unreserved Runecloth is 800 copper"))
+    rows[1], cash = row(runecloth, 1, 400), cash + 400
+    event("PLAYER_MONEY")
+    assert(WhatNowCharacter.merchantReceipt == returned)
+    bags[6].count = 3
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.merchantReceipt.quantities[runecloth] == 1
+        and plan.merchantNote:find("You sold 1 Runecloth and received 400 copper", 1, true))
+    assert(buybacks == 0 and sales == 0)
 
     WhatNowCharacter, quests, cash, class = savedCharacter, savedQuests, savedCash, savedClass
     for _, name in ipairs(globals) do _G[name] = old[name] end

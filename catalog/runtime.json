@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.72",
-  "predecessor": "forever-71346.71",
+  "revision": "forever-71346.73",
+  "predecessor": "forever-71346.72",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1017,6 +1017,24 @@
         "source": "https://zephras.com/forever/enUS/zone/16/"}
     ]
   },
+  "runecloth": {
+    "item": 14047,
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "lootSource": "https://www.wowhead.com/forever/item=14047/runecloth",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "areaSource": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346",
+    "approachSource": "https://www.wowhead.com/forever/guide/explore-azeroth-legacy-challenge-coordinates-and-tomtom-commands-wow-forever-35397",
+    "areas": [
+      {"id": "farm:runecloth:the-vice", "zone": "Deadwind Pass", "map": 1430, "destination": "The Vice",
+        "targets": "Deadwind Brutes", "faction": "Neutral", "minimumLevel": 60,
+        "point": {"name": "The Vice", "map": 1430, "x": 0.567, "y": 0.650},
+        "source": "https://bindonforever.com/npc/7369"},
+      {"id": "farm:runecloth:winterfall-village", "zone": "Winterspring", "map": 1452, "destination": "Winterfall Village",
+        "targets": "Winterfall Ursas", "faction": "Neutral", "minimumLevel": 60,
+        "point": {"name": "Winterfall Village", "map": 1452, "x": 0.671, "y": 0.341},
+        "source": "https://ahledger.com/wow-forever/npcs/7438-winterfall-ursa"}
+    ]
+  },
   "coverage": [
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
@@ -1077,8 +1095,9 @@
     "open auction seller invoice, exact commission and deposit treatment, and scoped mailbox collection guidance",
     "four faction-scoped Linen Cloth sources and scoped comparisons of repeated cloth and purse observations",
     "two native-map Felcloth sourcing options for Mooncloth and separately scoped outdoor farm measurements",
+    "two endgame Runecloth sources with local approaches, measured solo comparisons and assistance with learned First Aid stock targets",
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
-    "current Felcloth commodity listing review and unreserved carried-stock vendor value in Gold focus",
+    "current Felcloth and Runecloth commodity listing review, unreserved carried-stock vendor value and confirmed merchant transactions in Gold focus",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
@@ -1680,7 +1699,7 @@
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 UI map records for capitals, quest, transport and gathering zones, including Eastern Plaguelands 1423, Azshara 1447 and Winterspring 1452",
+      "scope": "Forever 71346 UI map records for capitals, quest, transport and gathering zones, including Eastern Plaguelands 1423, Azshara 1447, Deadwind Pass 1430 and Winterspring 1452",
       "reuse": "Map identifiers and place names only. Landing coordinates are not asserted."
     },
     {
@@ -1691,9 +1710,33 @@
     },
     {
       "url": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Exact English subzone names and corresponding parent areas for the four Linen Cloth measurements on Forever 71346",
+      "reviewed": "2026-12-10",
+      "scope": "Exact English subzone names and corresponding parent areas for the four Linen Cloth measurements and both Runecloth sites on Forever 71346",
       "reuse": "Area names and applicability only. No coordinates, drop rates or routes asserted."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=14047/runecloth",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Runecloth identity and observed Deadwind Brute drops",
+      "reuse": "Item and possible drop association only. No odds or expected yield."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/explore-azeroth-legacy-challenge-coordinates-and-tomtom-commands-wow-forever-35397",
+      "reviewed": "2026-12-10",
+      "scope": "Forever landmark centers for The Vice in Deadwind Pass and Winterfall Village in Winterspring",
+      "reuse": "Two numeric outdoor approach points. No path, creature position or timing."
+    },
+    {
+      "url": "https://bindonforever.com/npc/7369",
+      "reviewed": "2026-12-10",
+      "scope": "Deadwind Brute identity in The Vice in Forever",
+      "reuse": "Name and subzone association only."
+    },
+    {
+      "url": "https://ahledger.com/wow-forever/npcs/7438-winterfall-ursa",
+      "reviewed": "2026-12-10",
+      "scope": "Player-observed Runecloth from Winterfall Ursa and sightings in Winterfall Village in Forever",
+      "reuse": "Area and drop association only. No prices, odds, or expected proceeds."
     },
     {
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
@@ -2340,7 +2383,7 @@
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 accessory, Emboldened Seal and Premier Rank 14 equipment identities, rare Premier armor restrictions, reviewed equipped profession requirements and the Greater Fire Protection Potion pattern's Alchemy rank",
+      "scope": "Build 71346 Runecloth item identity, accessory, Emboldened Seal and Premier Rank 14 equipment identities, rare Premier armor restrictions, reviewed equipped profession requirements and the Greater Fire Protection Potion pattern's Alchemy rank",
       "reuse": "Numeric item identities and equipment facts. Actual stat amounts cross-checked with the item records."
     },
     {
