@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.59",
-  "predecessor": "forever-71346.58",
+  "revision": "forever-71346.60",
+  "predecessor": "forever-71346.59",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -39,6 +39,25 @@
           "x": 0.366, "y": 0.659, "source": "https://foreverdb.net/npc/12793-brave-stonehide"}
       }
     }
+  },
+  "pvpCloaks": {
+    "requiredRank": 3,
+    "honorTarget": 4500,
+    "mark": {"item": 20559, "count": 10, "battleground": 3, "name": "Arathi Basin marks",
+      "source": "https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor"},
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "costSource": "https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346",
+    "variants": [
+      {"name": "Premier Sergeant's Cloak", "items": {"Alliance": 272698, "Horde": 272578},
+        "sources": {"Alliance": "https://foreverdb.net/item/272698-premier-sergeants-cloak",
+          "Horde": "https://foreverdb.net/item/272578-premier-sergeants-cloak"},
+        "stats": {"RESISTANCE0_NAME": 43, "ITEM_MOD_STAMINA_SHORT": 8, "ITEM_MOD_STRENGTH_SHORT": 8,
+          "ITEM_MOD_AGILITY_SHORT": 8, "ITEM_MOD_INTELLECT_SHORT": 8, "ITEM_MOD_SPIRIT_SHORT": 8}},
+      {"name": "Premier Sergeant's Cape", "items": {"Alliance": 272699, "Horde": 272589},
+        "sources": {"Alliance": "https://foreverdb.net/item/272699-premier-sergeants-cape",
+          "Horde": "https://foreverdb.net/item/272589-premier-sergeants-cape"},
+        "stats": {"RESISTANCE0_NAME": 43, "ITEM_MOD_STAMINA_SHORT": 16, "ITEM_MOD_EXTRA_ARMOR_SHORT": 67}}
+    ]
   },
   "pvpJourney": {
     "line": 6293,
@@ -797,6 +816,7 @@
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
     "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first four stages",
+    "contextual Rank 3 PvP cloak comparisons, Arathi Basin mark objectives and current multi-resource merchant offers",
     "faction PvP trinket progress, rank and Honor, reviewed capital quartermasters and exact native purchase checks",
     "local bearings to reviewed Battleground NPCs in six faction capitals, and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
@@ -2000,6 +2020,44 @@
       "reviewed": "2026-12-10",
       "scope": "PvP Season Journey line 6293 in the Forever build-pinned export",
       "reuse": "Individual game identity only."
+    },
+    {
+      "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Rank 3 cloak and Cape identities, level, class mask, back slot and stat kinds in build 71346",
+      "reuse": "Individual identities and equipment facts. Actual stat amounts cross-checked with the item records."
+    },
+    {
+      "url": "https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 extended cost record 11577 identifies the 4500 Honor and ten Arathi Basin mark terms seen on the faction vendors",
+      "reuse": "Numeric cost profile for planning. The current merchant offer determines any purchase guidance."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor",
+      "reviewed": "2026-12-10",
+      "scope": "Arathi Basin Mark of Honor item identity, cross-checked with the Forever battleground reward overview",
+      "reuse": "Item identity and battleground association. Held quantities and queue eligibility come from the game."
+    },
+    {
+      "url": "https://foreverdb.net/item/272698-premier-sergeants-cloak", "reviewed": "2026-12-10",
+      "scope": "Alliance Premier Sergeant's Cloak stats and current Biggins vendor sightings",
+      "reuse": "Individual item, stats and vendor facts only."
+    },
+    {
+      "url": "https://foreverdb.net/item/272578-premier-sergeants-cloak", "reviewed": "2026-12-10",
+      "scope": "Horde Premier Sergeant's Cloak stats and current Stonehide vendor sightings",
+      "reuse": "Individual item, stats and vendor facts only."
+    },
+    {
+      "url": "https://foreverdb.net/item/272699-premier-sergeants-cape", "reviewed": "2026-12-10",
+      "scope": "Alliance Premier Sergeant's Cape stats and current Biggins vendor sightings",
+      "reuse": "Individual item, stats and vendor facts only."
+    },
+    {
+      "url": "https://foreverdb.net/item/272589-premier-sergeants-cape", "reviewed": "2026-12-10",
+      "scope": "Horde Premier Sergeant's Cape stats and current Stonehide vendor sightings",
+      "reuse": "Individual item, stats and vendor facts only."
     },
     {
       "url": "https://wago.tools/db2/QuestLineXQuest/csv?build=1.60.1.71346",

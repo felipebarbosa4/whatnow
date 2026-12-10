@@ -73,6 +73,13 @@ the current coin and Honor price when it can read the offer. The purchase
 cue uses your equipment cap, protected coin and free bag space. You choose
 whether to buy the item.
 
+Once you have that trinket, PvP Auto can show a Rank 3 cloak that fits an
+empty back slot or improves the stats it can compare. Details explains the
+gain and the remaining Rank Points, Honor and Arathi Basin marks. If both
+cloaks qualify, the all-stat cloak appears first and Details names the
+armor-focused Cape. The current vendor offer and your spending limits
+govern the purchase cue.
+
 Use `/whatnow legacy` or **Goals → Legacy Points** to view current challenges.
 The panel shows account-earned points and the confirmed balance available to
 spend on this character when the game supplies both readings. Choose the

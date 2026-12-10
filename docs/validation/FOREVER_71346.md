@@ -981,6 +981,29 @@ Packaged replay covers both factions and all supported classes. The
 rank, Honor, vendor coordinates and native purchase window still need
 signed-in verification. [Issue #225](https://github.com/felipebarbosa4/whatnow/issues/225)
 
+## Rank 3 PvP cloak and Cape
+
+Pack `forever-71346.60` covers both faction versions of the balanced
+Premier Sergeant's Cloak and the stamina and armor Premier Sergeant's
+Cape. Once current possession confirms the faction Insignia, PvP Auto can
+suggest one of these cloaks for an empty back slot or a positive reported
+stat comparison. The comparison checks reported worn stat losses, set
+identity and saved-gear protection. When both qualify, it shows the
+balanced option and names the Cape in Details. The player reviews effects
+and enhancements before buying or changing gear.
+[Blizzard's Rank 3 unlock](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Build-pinned cloak records](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346) · [Alliance vendor sightings](https://foreverdb.net/npc/12781-master-sergeant-biggins) · [Horde vendor sightings](https://foreverdb.net/npc/12793-brave-stonehide)
+
+The planning requirement uses Rank 3, 4500 Honor and ten Arathi Basin
+marks. Current earned rank, spendable Honor and carried marks after any
+reserve are separate. Missing marks can favor a currently eligible Arathi
+Basin queue or a reviewed local Battlemaster check. A matching active
+queue or invite and the play window retain their existing controls.
+Purchase guidance needs the exact faction vendor and current item's coin,
+Honor and mark offer, a readable current gear comparison, stock, general
+bag space and equipment and reserve limits. Carried or equipped evidence
+for either Premier cloak retires the acquisition.
+[Build-pinned price terms](https://wago.tools/db2/ItemExtendedCost/csv?build=1.60.1.71346) · [Arathi Basin mark](https://www.wowhead.com/forever/item=20559/arathi-basin-mark-of-honor) · [Native merchant cost display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua#L497) · [Issue #231](https://github.com/felipebarbosa4/whatnow/issues/231)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy
@@ -1158,6 +1181,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | A reviewed Gadgetzan check uses current personal history and nearby time scope for both factions. It distinguishes empty gossip at the exact NPC, new visits and observed resets, a current duel objective, missing or stale hand-in routes and a separate native receipt. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q03, WN-T01–T03 and WN-S03 | Capital Battlemaster cues need compatible faction, scope and position. Replays exercise arrival, native queue refresh, player-controlled invite and the exact active match map with outdoor position suppressed. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific guidance, separate rank and Honor progress, and a current merchant quote. A new queue uses current rank cap, confirmed eligibility and bonus Honor. Stock, protected funds, bag space and possession use separate gates. |
+| Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The Rank 3 cloak path distinguishes both faction items, current worn losses, saved sets, Arathi Basin queue and required marks, changed live terms, reservations and acquired retirement. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |

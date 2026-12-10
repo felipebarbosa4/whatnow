@@ -11932,7 +11932,7 @@ do
         "Enum", "UnitFactionGroup", "UnitGUID", "GetPlayerFacing", "GetNumGroupMembers", "GetServerTime",
         "GetMaxBattlefieldID", "GetNumBattlegroundTypes", "GetBattlefieldStatus", "MerchantFrame", "C_MerchantFrame",
         "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
-        "C_TooltipInfo", "CanAffordMerchantItem", "BuyMerchantItem" }
+        "C_TooltipInfo", "CanAffordMerchantItem", "BuyMerchantItem", "C_EquipmentSet", "GetInventoryItemLink", "GetInventorySlotInfo" }
     local old = {}
     for _, name in ipairs(globals) do old[name] = _G[name] end
     local faction, map, x, y = "Alliance", 1457, 0.83, 0.36
@@ -12143,9 +12143,105 @@ do
     equipped = secret
     update("PLAYER_EQUIPMENT_CHANGED")
     assert(hud() == "Find Battlemaster" and not icon.target, "Restricted ownership cannot establish a missing item")
+    print("PASS PvP trinket purpose, faction bearings, exact merchant costs and observed possession")
+
+    local marks, ownedCloak, availableMarks = 4, nil, 11
+    local wornID, protectedSet = 990027, false
+    local wornStats = { ITEM_MOD_STAMINA_SHORT = 4, ITEM_MOD_AGILITY_SHORT = 3, RESISTANCE0_NAME = 40 }
+    local cloakStats = { ITEM_MOD_STAMINA_SHORT = 8, ITEM_MOD_AGILITY_SHORT = 8, ITEM_MOD_INTELLECT_SHORT = 8,
+        ITEM_MOD_STRENGTH_SHORT = 8, ITEM_MOD_SPIRIT_SHORT = 8, RESISTANCE0_NAME = 43 }
+    local capeStats = { ITEM_MOD_STAMINA_SHORT = 16, RESISTANCE0_NAME = 43, ITEM_MOD_EXTRA_ARMOR_SHORT = 67 }
+    local armor = { [272578] = cloakStats, [272698] = cloakStats, [272589] = capeStats, [272699] = capeStats }
+    local function itemID(link) return tonumber(tostring(link):match("item:(%d+)")) end
+    local getCount = C_Item.GetItemCount
+    C_Item.GetItemCount = function(id)
+        if id == 20559 then return marks end
+        if armor[id] then return id == ownedCloak and 1 or 0 end
+        return getCount(id)
+    end
+    C_Item.GetItemStats = function(link)
+        local id = itemID(link)
+        if id == wornID then return wornStats end
+        return armor[id]
+    end
+    C_Item.GetItemInfo = function(link)
+        if itemID(link) == wornID then
+            return "Worn synthetic cloak", link, 3, 57, 55, "Armor", "Cloth", 1, "INVTYPE_CLOAK", 134501,
+                10, 4, 1, 1, 9, nil, false
+        end
+    end
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return true end,
+        GetEquipmentSetIDs = function() return protectedSet and {1} or {} end,
+        GetItemIDs = function() return { [15] = wornID } end,
+    }
+    GetInventorySlotInfo = function(slot) if slot == "BackSlot" then return 15 end end
+    GetInventoryItemLink = function(unit, slot) if unit == "player" and slot == 15 then return "item:" .. wornID end end
+    offers = { gulch, basin }
+    rank, cap, honor, equipped = 2, 3, 4500, true
+    update("PLAYER_EQUIPMENT_CHANGED")
+    local cloakCue, master = hud()
+    assert(cloakCue == "Find Battlemaster" and master == "Deze Snowbane" and icon.target and icon.target.item == 272578,
+        "After acquiring the Insignia, the Horde's improving cloak should guide the exact queue for its missing marks")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Premier Sergeant's Cloak") and detailContains("Arathi Basin marks available 4 / 10")
+        and detailContains("Agility +5") and detailContains("PvP Rank 2 / 3"))
+    SlashCmdList.WHATNOW("details")
+    rank = 3
+    update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    marks = 10
+    SlashCmdList.WHATNOW("keep 20559 1")
+    assert(select(2, hud()) == "Deze Snowbane", "A protected mark stays unavailable for the cloak")
+    SlashCmdList.WHATNOW("keep 20559 0")
+    assert(hud() == "Find PvP vendor" and select(2, hud()) == "Hall of Legends")
+
+    x, y, visible, npc = 0.366, 0.659, true, 12793
+    terms, token.price = 2, 0
+    GetMerchantItemLink = function() return "|Hitem:272578:0|h[Cloak]|h" end
+    local actualMarkItem = 20559
+    GetMerchantItemCostItem = function(_, term)
+        if term == 1 then return 134501, availableMarks, "|Hitem:" .. actualMarkItem .. ":0|h[Mark]|h" end
+        return 132281, 4500, "|Hcurrency:1792|h[Honor]|h"
+    end
+    update("MERCHANT_SHOW")
+    SlashCmdList.WHATNOW("gearbudget 0")
+    assert(hud() == "Check cloak price" and not next(plan.reservations), "The exact live quote can require another mark")
+    availableMarks, actualMarkItem = 10, 20558
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check cloak price" and not next(plan.reservations), "An unrelated mark cannot authorize the price")
+    actualMarkItem = 20559
+    cloakStats.ITEM_MOD_AGILITY_SHORT = 1
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check cloak price" and not next(plan.reservations), "The open cloak may cease to improve current stats")
+    cloakStats.ITEM_MOD_AGILITY_SHORT = 8
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Buy PvP cloak" and plan.reservations["bag:20559"] == 10 and plan.reservations.pvpHonor == 4500
+        and plan.reservations.cash == 0 and writes == 0)
+    ownedCloak = 272578
+    update("BAG_UPDATE_DELAYED")
+    assert(not icon.target and not next(plan.reservations), "Acquiring the cloak retires the pursuit and its reservations")
+
+    faction, map, x, y, visible, marks, ownedCloak = "Alliance", 1453, 0.52, 0.46, false, 5, nil
+    wornStats = { ITEM_MOD_STAMINA_SHORT = 10, RESISTANCE0_NAME = 40 }
+    update("MERCHANT_CLOSED")
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "Lady Hoteshem" and icon.target.item == 272699,
+        "The Alliance Cape can preserve worn Stamina when the balanced cloak would lose it")
+    for _, playable in ipairs(app.Pack.classes) do
+        class = playable
+        update("PLAYER_EQUIPMENT_CHANGED")
+        assert(icon.target.item == 272699, "The observed gain can apply to every supported class")
+    end
+    wornStats.ITEM_MOD_STAMINA_SHORT = 4
+    update("PLAYER_EQUIPMENT_CHANGED")
+    SlashCmdList.WHATNOW("details")
+    assert(icon.target.item == 272698 and detailContains("Also compare Premier Sergeant's Cape"),
+        "A second safe option remains visible in Details")
+    protectedSet = true
+    update("EQUIPMENT_SETS_CHANGED")
+    assert(not icon.target and writes == 0, "A protected worn set must not trigger an automatic cloak pursuit")
+    print("PASS PvP cloak stat review, faction items, mark queues, actual purchase and acquired retirement")
     WhatNowCharacter, quests, cash, class = saved, oldQuests, oldCash, oldClass
     for _, name in ipairs(globals) do _G[name] = old[name] end
-    print("PASS PvP trinket purpose, faction bearings, exact merchant costs and observed possession")
 end
 
 do

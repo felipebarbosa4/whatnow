@@ -79,12 +79,12 @@ local battlegroundActions = {
         .. "Battlegrounds can award Honor and Rank Points. Queue and match times are unknown.", 0 },
 }
 
-function Planner.battleground(snapshot, content, preferred, checkRankQueue)
+function Planner.battleground(snapshot, content, preferred, checkBattlemaster)
     local observed = preferred or snapshot.battleground
     local holiday = preferred and preferred.holiday == true
     local stop
-    if checkRankQueue or (not observed and content == "pvp") then
-        stop = snapshot.nearestBattlemaster
+    if checkBattlemaster or (not observed and content == "pvp") then
+        stop = checkBattlemaster or snapshot.nearestBattlemaster
     elseif observed and observed.status == "available" then
         stop = (snapshot.battlemasters or {})[observed.id]
         if stop and stop.distance <= app.Routes.arrivalRange then stop = nil end
