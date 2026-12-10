@@ -365,7 +365,7 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
             local shortAction = not timed or step.phase == "turnIn" or (step.resetIn and step.resetIn > 0)
             if step.soloQuest and not step.questCheck and not step.costs and withinReach and shortAction then
                 nearby[#nearby + 1] = step
-            elseif step.ordinaryPickup and (not step.point or withinReach) then
+            elseif (step.ordinaryPickup or step.weeklyPickup) and (not step.point or withinReach) then
                 offers[#offers + 1] = step
             end
         end
@@ -377,7 +377,9 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
     local reason = current.questCheck and (current.title .. " needs a check.\n" .. current.reason)
         or ("the route to " .. current.title .. " is unconfirmed.")
     local alternative = "This quest is available here while "
-    if step.ordinaryPickup then
+    if step.weeklyPickup then
+        alternative = "Auto can review the nearby weekly while "
+    elseif step.ordinaryPickup then
         alternative = "Auto can check this local quest while "
         step.travelLabel = "Find quest giver"
     end

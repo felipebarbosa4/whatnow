@@ -374,6 +374,16 @@ The gate interaction remains a live-client acceptance case.
 
 ### Weekly entrances and in-progress objectives
 
+The In Demand weekly has a reviewed approach to Pix Xizzix in Booty Bay.
+When a solo player is nearby and the current weekly window and quest-log
+space are readable, Auto can suggest checking the offer. The matching
+native offer establishes acceptance. A Pix pane with no weekly offer or a
+recorded reward in the current week suppresses the visit until the next
+known window. A ready hand-in prefers the native mark and can use the
+reviewed approach when the mark is unavailable. The cue shows the
+Undermine Satchel for the offer and hand-in. The dungeon objectives keep
+their own group and session checks. [Pinned giver, approach and reward](https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua#L90) · [Blizzard reset note](https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-4-2026) · [Issue #239](https://github.com/felipebarbosa4/whatnow/issues/239)
+
 Pack `forever-71346.53` associates all twelve items with their game maps
 and group listings. A confirmed group can get a local arrow to a single
 matching native entrance. Upper and Lower Blackrock Spire share one portal.

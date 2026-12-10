@@ -383,6 +383,15 @@ def compile_pack(interface):
             or any(type(weekly[key]) is not int or weekly[key] < 1 for key in ("handInMap", "minimumLevel"))
             or any(not isinstance(weekly[key], str) or not weekly[key].strip() for key in ("giver", "destination"))):
         raise ValueError("Weekly dungeon guidance needs a sourced quest giver, destination and level scope.")
+    giver = weekly["giverApproach"]
+    reward = weekly["reward"]
+    if (not isinstance(giver, dict) or set(giver) != {"id", "map", "x", "y"}
+            or not valid_route_point(dict(name=weekly["giver"], **giver), {"id", "name", "map", "x", "y"})
+            or type(giver["id"]) is not int or giver["id"] < 1 or giver["map"] != weekly["handInMap"]
+            or not isinstance(reward, dict) or set(reward) != {"item", "name"}
+            or type(reward["item"]) is not int or reward["item"] < 1
+            or not isinstance(reward["name"], str) or not reward["name"].strip()):
+        raise ValueError("Weekly dungeon guidance needs a reviewed local giver and exact reward.")
     weekly_items = set()
     weekly_dungeons = set()
     weekly_maps = {}

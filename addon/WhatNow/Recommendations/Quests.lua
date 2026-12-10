@@ -192,8 +192,16 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
     if quest.ready == true then
         local location = quest.location
         local point = location and location.questWaypoint and location.point
-        return "turnIn", "Turn in quest", "The quest log reports this weekly ready to hand in to " .. weekly.giver .. ".", 5,
-            { name = weekly.destination, point = point and point.map == weekly.handInMap and point or nil }
+        local approach = not point and not (location and location.waypointMap and location.waypointMap ~= weekly.handInMap)
+            and snapshot.weeklyReturn
+        return "turnIn", "Turn in quest", "Hand in the ready weekly to " .. weekly.giver
+            .. " to receive the " .. weekly.reward.name .. ".", 5, {
+            name = approach and weekly.giver or weekly.destination,
+            point = approach or (point and point.map == weekly.handInMap and point or nil),
+            reviewed = approach and true or nil,
+            travelLabel = approach and "Return to Pix" or nil,
+            item = weekly.reward.item, itemName = weekly.reward.name,
+        }
     end
     if quest.complete == true then
         return "completeObjectives", "Check turn-in", "The quest log has yet to confirm readiness to turn in.", 3
@@ -565,16 +573,39 @@ local function weeklyOffers(candidates, snapshot, state)
             elseif not slots or slots == 0 then
                 label, reason, priority = "Check quest log", roomReason(slots), 0
             else
-                label, reason, priority, costs = "Accept quest", "The game shows a current offer. Turn it in to " .. weekly.giver .. ".", 5,
+                label, reason, priority, costs = "Accept quest", "Collect three dungeon items for "
+                    .. weekly.giver .. " to earn the " .. weekly.reward.name .. ".", 5,
                     { questSlots = 1 }
             end
             candidates[#candidates + 1] = {
-                key = "weekly-offer:" .. id .. ":" .. (window or "unknown"), goal = "dungeons", title = offer.title, content = "pve",
+                key = "weekly-offer:" .. id .. ":" .. (window or "unknown"), goal = "dungeons", progressionGoal = "quests",
+                title = offer.title, content = "pve", item = weekly.reward.item, itemName = weekly.reward.name,
                 label = label, priority = priority, reason = reason, phase = "offer",
                 costs = costs, evidence = "Current quest offer and weekly window", fallback = not costs,
             }
         end
     end
+end
+
+local function weeklyGiverCheck(candidates, snapshot, state)
+    local visit, window = snapshot.weeklyGiver, snapshot.weeklyWindow
+    if not (visit and window) then return end
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    if state.prefs.sessionSeconds and (not remaining or remaining == 0) then return end
+    for _, quest in ipairs(weekly.quests) do
+        local occurrence = state.accepted[quest.id]
+        if occurrence and occurrence.weeklyWindow == window and occurrence.rewarded then return end
+    end
+    candidates[#candidates + 1] = {
+        key = "weekly-giver:" .. window, goal = "dungeons", progressionGoal = "quests", content = "pve",
+        title = "In Demand", destination = weekly.giver, item = weekly.reward.item, itemName = weekly.reward.name,
+        label = "Check weekly offer", travelLabel = "Find Pix Xizzix", point = visit.point,
+        localRange = Quests.pickupRange, priority = 1, phase = "verify",
+        fallback = true, weeklyPickup = true,
+        reason = "Check the current In Demand offer with " .. weekly.giver .. " in " .. weekly.destination
+            .. ". The weekly rewards the " .. weekly.reward.name .. " for collecting three dungeon items.",
+        evidence = "Current weekly window and reviewed Forever quest giver",
+    }
 end
 
 local function pickupKey(id)
@@ -1211,6 +1242,7 @@ function Quests.candidates(state, snapshot)
         end
     end
     weeklyOffers(candidates, snapshot, state)
+    weeklyGiverCheck(candidates, snapshot, state)
     ordinaryPickups(candidates, snapshot, state)
     journeyGiverCheck(candidates, snapshot, state)
     app.Reputation.candidates(state, snapshot, candidates, visible)

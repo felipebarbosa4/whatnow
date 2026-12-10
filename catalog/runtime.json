@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.60",
-  "predecessor": "forever-71346.59",
+  "revision": "forever-71346.61",
+  "predecessor": "forever-71346.60",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -563,6 +563,8 @@
     "destination": "Booty Bay",
     "handInMap": 1434,
     "minimumLevel": 60,
+    "giverApproach": {"id": 227853, "map": 1434, "x": 0.284, "y": 0.758},
+    "reward": {"item": 271994, "name": "Undermine Satchel"},
     "source": "https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua",
     "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
     "dungeonSource": "https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346",
@@ -810,7 +812,7 @@
   "coverage": [
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
-    "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with current objectives, verified local entrances or shared gate approaches and in-place wing checks", "Alliance and Horde Onyxia preparation",
+    "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
@@ -1753,9 +1755,15 @@
     },
     {
       "url": "https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua",
-      "reviewed": "2026-12-09",
-      "scope": "Pinned Forever data for Pix Xizzix, the four In Demand quest IDs and their exact required item IDs. The Blackrock faction field disagrees with other sources and is determined by the active client.",
-      "reuse": "Quest and item identifiers only. No addon code or authored guides redistributed."
+      "reviewed": "2026-12-10",
+      "scope": "Pinned Forever data for Pix Xizzix at the reviewed In Demand pickup, the four weekly quest and required item IDs, and the shared Undermine Satchel reward. The Blackrock faction field disagrees with other sources and is determined by the active client.",
+      "reuse": "NPC, quest, item and local approach facts only. Current availability comes from the running client."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/pix-xizzix",
+      "reviewed": "2026-12-10",
+      "scope": "Independent Forever location corroboration for Pix Xizzix near 28.5, 75.9 in Booty Bay. The pinned In Demand coordinates support a nearby approach within the same map.",
+      "reuse": "Local approach and quest-giver corroboration only."
     },
     {
       "url": "https://guide.wow4ever.se/uppdrag/96075",

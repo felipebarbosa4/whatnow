@@ -7248,7 +7248,7 @@ do
     assert(hud() == "Prepare dungeon")
     quests[1].ready = true
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[wingKey])
+    assert(hud() == "Return to Pix" and select(2, hud()):match("Pix Xizzix$") and not WhatNowCharacter.progress[wingKey])
     print("PASS weekly entry shows the current key and resumes loot guidance for the confirmed wing")
 
     local previousJournal, previousBestMap = C_EncounterJournal, C_Map.GetBestMapForUnit
@@ -7474,6 +7474,193 @@ do
     IsInInstance, GetInstanceInfo, GetServerTime = previousInside, previousInstance, previousServerTime
     C_EncounterJournal, C_Map.GetBestMapForUnit = previousJournal, previousBestMap
     C_Map.GetPlayerMapPosition, UnitGUID = previousPosition, previousGUID
+end
+
+do
+    local previousState, previousQuests = WhatNowCharacter, quests
+    local globals = {
+        "C_Map", "C_QuestLog", "C_GameRules", "C_DateAndTime", "C_Timer", "C_GossipInfo", "GossipFrame", "C_Item",
+        "Constants", "Enum", "GetNumGroupMembers", "GetTime", "GetServerTime", "GetPlayerFacing", "UnitGUID",
+        "GetQuestLogRewardMoney",
+    }
+    local old = {}
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local pix, questID, satchel = 227853, 96075, 271994
+    local map, x, y, group = 1434, 0.18, 0.758, 0
+    local now, server, reset = 500, 1800020000, 7 * 86400
+    local week = server + now + 600 - reset
+    local nativeMap, nativeX, missingRows, visible, npc
+    local rows, wake = {}, nil
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = old.C_Map })
+    C_GameRules = { GetActiveGameMode = function() return 123 end, IsHardcoreActive = function() return false end }
+    GetTime = function() return now end
+    GetServerTime = function() return server + now end
+    GetNumGroupMembers = function() return group end
+    GetPlayerFacing = function() return 0 end
+    GetQuestLogRewardMoney = function(id) if id == 953199 then return 400 end end
+    C_DateAndTime = {
+        GetWeeklyResetStartTime = function() return week end,
+        GetSecondsUntilWeeklyReset = function() return week and week + reset - GetServerTime() end,
+    }
+    C_Timer = {
+        After = function(seconds, callback) assert(seconds == 0) callback() end,
+        NewTimer = function(delay, callback)
+            local timer = { delay = delay, callback = callback }
+            function timer:Cancel() if wake == self then wake = nil end end
+            wake = timer
+            return timer
+        end,
+    }
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = old.Enum })
+    Constants = setmetatable({ QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }, { __index = old.Constants })
+    C_QuestLog = setmetatable({
+        GetNumQuestLogEntries = function() return #quests, #quests + (missingRows or 0) end,
+        GetInfo = function(index)
+            local info = old.C_QuestLog.GetInfo(index)
+            info.frequency = info.questID == questID and 2 or 0
+            return info
+        end,
+        GetNextWaypoint = function(id)
+            if id == questID then return nativeMap, nativeX, y end
+            return map, x, y
+        end,
+        GetRequiredMoney = function() return 0 end,
+        IsQuestTrivial = function(id) return id ~= questID end,
+        GetQuestTagInfo = function() return nil end,
+        GetQuestObjectives = function(id)
+            if id ~= questID then return end
+            local objectives = {}
+            for index, target in ipairs(app.Quests.weeklyDungeon[id].targets) do
+                objectives[index] = { text = "Synthetic weekly item " .. target.item .. ": 0/1", type = "item",
+                    numRequired = 1, numFulfilled = 0, finished = false }
+            end
+            return objectives
+        end,
+    }, { __index = old.C_QuestLog })
+    C_Item = setmetatable({
+        GetItemNameByID = function(id) return "Synthetic weekly item " .. id end,
+        GetItemIconByID = function(id) if id == satchel then return 610094 end end,
+    }, { __index = old.C_Item })
+    GossipFrame = { IsVisible = function() return visible end }
+    C_GossipInfo = { GetAvailableQuests = function() return rows end }
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+
+    local weekly = { id = questID, title = "Synthetic In Demand", ready = true, map = map }
+    local function start()
+        quests, WhatNowCharacter = {}, nil
+        local event = boot()
+        SlashCmdList.WHATNOW("content pve")
+        SlashCmdList.WHATNOW("session 30")
+        return event
+    end
+    local event = start()
+    local initial = hud()
+    quests = {weekly}
+    event("QUEST_ACCEPTED", questID)
+    local missingNativeReturn = hud()
+    assert(initial == "Find Pix Xizzix" and missingNativeReturn == "Return to Pix",
+        "Expected weekly approach and return with no native coordinates. Got " .. initial .. " and " .. missingNativeReturn)
+
+    event = start()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(arrow:IsShown() and icon.target.item == satchel and icon.art.texture == 610094 and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    local purpose
+    for _, widget in ipairs(frames) do
+        if type(widget.text) == "string" and widget.text:find("Undermine Satchel for collecting three dungeon items", 1, true) then
+            purpose = true
+        end
+    end
+    assert(purpose and detailsShown())
+    SlashCmdList.WHATNOW("details")
+    quests = {{ id = 953199, title = "Synthetic ready reward", ready = true }}
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest", "Keep a verified nearby reward ahead of a weekly offer check")
+    quests = {}
+    for index = 1, 25 do quests[index] = { id = 953200 + index, title = "Synthetic trivial quest", ready = false } end
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "No verified task" and not arrow:IsShown(), "A full visible log cannot take another weekly")
+    quests = {}
+    missingRows = 1
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "No verified task" and not arrow:IsShown(), "A partial log cannot prove this is a new pickup")
+    missingRows, group = 0, 2
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "No verified task")
+    group, x = 0, 0.57
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "No verified task")
+    local oldWindow = week
+    x, week = 0.18, nil
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "No verified task")
+    week = oldWindow
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() == "Check PvP options")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Find Pix Xizzix")
+
+    visible, npc, rows = true, 1, {{ questID = 83934, title = "Another offer", frequency = 0 }}
+    event("GOSSIP_SHOW")
+    visible = false
+    event("GOSSIP_CLOSED")
+    assert(hud() == "Find Pix Xizzix", "Another NPC's pane leaves the Pix check available")
+    visible, npc = true, pix
+    event("GOSSIP_SHOW")
+    visible = false
+    event("GOSSIP_CLOSED")
+    assert(hud() == "No verified task" and wake.delay == 603, "An empty weekly pane rechecks after the known reset")
+    local timer = wake
+    now, week = now + timer.delay, week + reset
+    timer.callback()
+    assert(hud() == "Find Pix Xizzix")
+
+    x = 0.284
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check weekly offer" and not arrow:IsShown())
+    visible, rows = true, {{ questID = questID, title = weekly.title, frequency = 2 }}
+    event("GOSSIP_SHOW")
+    assert(hud() == "Accept quest" and icon.target.item == satchel and not WhatNowCharacter.accepted[questID])
+    weekly.ready, quests = false, {weekly}
+    visible = false
+    event("GOSSIP_CLOSED")
+    event("QUEST_ACCEPTED", questID)
+    local accepted = WhatNowCharacter.accepted[questID].key
+    assert(hud() == "Check dungeon time" and not WhatNowCharacter.progress[accepted],
+        "The offer check cannot make a new dungeon fit the session")
+    weekly.ready, x, nativeMap, nativeX = true, 0.18, 90002, 0.6
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not arrow:IsShown())
+    nativeMap = map
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Go to destination" and arrow:IsShown(), "A current matching native point has priority")
+    nativeMap, nativeX = nil, nil
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Return to Pix" and arrow:IsShown() and icon.target.item == satchel)
+    x = 0.284
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Turn in quest" and not arrow:IsShown() and not WhatNowCharacter.progress[accepted])
+    quests = {}
+    event("QUEST_TURNED_IN", questID, 0, 0)
+    assert(WhatNowCharacter.progress[accepted].client and hud() == "No verified task")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[accepted].client, "Rollback keeps the earned weekly receipt")
+        event = boot()
+        assert(hud() == "No verified task", "The current completed week stays quiet after upgrade and reload")
+    end
+    week, now = week + reset, now + reset
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check weekly offer")
+
+    WhatNowCharacter, quests = previousState, previousQuests
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS Pix weekly offer and ready return use the local approach and show the satchel")
 end
 
 do
