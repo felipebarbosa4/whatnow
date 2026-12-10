@@ -487,7 +487,6 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     local offer = merchantMaterialOffer(state, snapshot, options)
     if offer and offer.ready then return describeMerchantMaterials(step, state, snapshot, offer) end
     if bankBlocked then return checkBankRoom(step, snapshot, bankBlocked) end
-    local linen = app.Pack.linen.item
     local market = snapshot.commodityMarket
     local source, localNeed, auctionNeed, noRoom
     local herbs = snapshot.herbGathering or {}
@@ -514,10 +513,13 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     first = nextNeed or first
     step.item, step.itemName = first.id, (snapshot.itemNames or {})[first.id]
     if first == localNeed then
-        local material = first.id == linen and "linen" or "Felcloth"
+        local profile = app.Economy.byItem[first.id]
+        local material = profile.term
+        step.itemName = step.itemName or profile.name
         step.label, step.destination = "Gather " .. material, source.destination
         step.reason = "Collect " .. first.count .. " more " .. material .. ". " .. source.targets .. " in " .. source.zone
             .. " can drop it. The next step uses your updated bag count."
+        app.Economy.guideSource(step, snapshot, source)
     else
         step.reason = "The requested batch needs more accessible materials. First shortage: "
             .. first.count .. " × " .. (step.itemName or ("item " .. first.id)) .. "."

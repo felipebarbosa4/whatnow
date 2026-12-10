@@ -184,7 +184,7 @@ local function startFarm(target, minutes)
         sample.comparisonBlocked = true
     end
     context.farm, context.farmReview = sample, nil
-    local material = sample.item == app.Pack.felcloth.item and "Felcloth" or "linen"
+    local material = app.Economy.byItem[sample.item].term
     line("Started a local " .. material .. " and purse measurement.")
 end
 
@@ -213,8 +213,8 @@ local function dispatch(command, arg, extra)
         local teleport = snapshot.mageTeleport
         local moonglade = snapshot.druidTeleport
         local market = snapshot.commodityMarket
-        local marketLabel = market and market.item ~= app.Pack.linen.item and "material market" or "linen market"
-        if market and market.item == app.Pack.felcloth.item then marketLabel = "Felcloth market" end
+        local profile = market and app.Economy.byItem[market.item]
+        local marketLabel = profile and (profile.term .. " market") or (market and "material market" or "linen market")
         local confirmedBind = app.Timing.currentHearthHome(home, snapshot)
         local level = app.Evidence.value(snapshot, "level")
         local bindPosition = confirmedBind and confirmedBind.bind == app.Evidence.value(snapshot, "bind")

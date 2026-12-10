@@ -625,6 +625,23 @@ def compile_pack(interface):
                        for key in ("id", "zone", "destination", "targets"))):
             raise ValueError("Felcloth areas need sourced targets and level scope.")
         area_ids.add(area["id"])
+    runecloth = pack["runecloth"]
+    runecloth_maps = [area["map"] for area in runecloth["areas"]]
+    if (runecloth["item"] != 14047 or not valid_item_ids([linen["item"], felcloth["item"], runecloth["item"]])
+            or len(runecloth_maps) != 2 or not valid_item_ids(linen_maps + felcloth_maps + runecloth_maps)
+            or any(runecloth[key] not in urls
+                   for key in ("itemSource", "lootSource", "mapSource", "areaSource", "approachSource"))):
+        raise ValueError("Runecloth needs sourced item, loot and two distinct outdoor areas.")
+    for area in runecloth["areas"]:
+        point = area["point"]
+        if (not re.fullmatch(r"farm:runecloth:[a-z-]+", area["id"]) or area["id"] in area_ids
+                or area["source"] not in urls or area["faction"] != "Neutral" or area["minimumLevel"] != pack["levelCap"]
+                or any(not isinstance(area[key], str) or not area[key].strip()
+                       for key in ("zone", "destination", "targets"))
+                or not valid_route_point(point, {"map", "x", "y", "name"})
+                or point["map"] != area["map"] or point["name"] != area["destination"]):
+            raise ValueError("A Runecloth source needs a matching reviewed outdoor landmark.")
+        area_ids.add(area["id"])
     herbalism = pack["herbalism"]
     herbs = herbalism["herbs"]
     if (not valid_item_ids([herbalism["skill"]]) or not valid_item_ids([herb["item"] for herb in herbs])

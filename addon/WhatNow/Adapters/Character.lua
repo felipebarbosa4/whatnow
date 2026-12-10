@@ -1508,33 +1508,28 @@ function Character.capture(snapshot, state, context)
         or (comparison and comparison.worn and not comparison.check) then
         snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()
     end
-    snapshot.farmActive = context.farm ~= nil
+    local farm = context.farm
+    snapshot.farmActive = farm ~= nil
     local farming = not prefs.goal or prefs.goal == "gold" or snapshot.farmActive
-    local linenArea = farming and app.Economy.localLinenArea(snapshot)
-    local felcloth = app.Pack.felcloth.item
-    local felclothArea = farming and app.Economy.materialArea(snapshot, felcloth, true)
-    if prefs.goal == "gold" or snapshot.farmActive or (not prefs.goal and linenArea) then
-        local linen = app.Pack.linen.item
-        snapshot.linenStock = bagCount(linen)
-        local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, linen)
-        snapshot.linenVendor = E.integer(vendor) and vendor or nil
-    end
-    local area = felclothArea or linenArea
+    local area, localMaterial
+    if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
     local position = area and E.value(snapshot, "position")
     if position and position.map == (area.measurementMap or area.map) then
         local locale = read(GetLocale)
         if locale == "enUS" or locale == "enGB" then snapshot.subzone = F.name(read(GetSubZoneText)) end
     end
     local market = snapshot.commodityMarket
-    if felclothArea or (prefs.goal == "gold" and market and market.item == felcloth) then
-        snapshot.felclothStock = snapshot.carried and snapshot.carried[felcloth] or bagCount(felcloth)
-        local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, felcloth)
-        snapshot.felclothVendor = E.integer(vendor) and vendor or nil
+    for _, profile in ipairs(app.Economy.materials) do
+        local item = profile.item
+        local goldStock = prefs.goal == "gold" and (profile.key == "linen" or (market and market.item == item))
+        if (farming and profile == localMaterial) or goldStock or (farm and farm.item == item) then
+            snapshot[profile.stockField] = snapshot.carried and snapshot.carried[item] or bagCount(item)
+            local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, item)
+            snapshot[profile.vendorField] = E.integer(vendor) and vendor or nil
+        end
     end
-    local timed = context.farm
-    if timed and timed.target then
-        local stock = snapshot.linenStock
-        if timed.item == felcloth then stock = snapshot.felclothStock end
-        snapshot.farmBagsFull = farmBagsFull(timed.item, stock)
+    local measured = farm and farm.target and app.Economy.byItem[farm.item]
+    if measured then
+        snapshot.farmBagsFull = farmBagsFull(measured.item, snapshot[measured.stockField])
     end
 end

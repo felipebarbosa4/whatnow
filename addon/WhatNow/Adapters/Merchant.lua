@@ -3,7 +3,7 @@ local Merchant = {}
 app.Merchant = Merchant
 local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
-local materials = { [app.Pack.linen.item] = true, [app.Pack.felcloth.item] = true }
+local materials = app.Economy.byItem
 local maxBuyback = 12
 local receiptWindow = 2
 

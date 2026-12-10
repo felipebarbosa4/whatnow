@@ -582,7 +582,7 @@ observed vendor estimate can prompt a check of another eligible source.
 Older map-only samples remain available as history. A confirmed Auction
 House purchase interrupts the farm sample.
 
-Gold focus can read Linen Cloth and Felcloth asking prices from the open native
+Gold focus can read Linen Cloth, Felcloth and Runecloth asking prices from the open native
 commodity buy view. For an exact quantity, the estimate needs enough
 eligible stock in the first 32 returned tiers, with self-owned units excluded.
 Unreadable tiers end the estimate where coverage becomes uncertain. Use is
@@ -610,7 +610,7 @@ no seller or buyer identities, message content or invoice records.
 [Build-pinned mail declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua)
 
 At an open merchant in Gold focus, **Review vendor value** can show the
-current value of unreserved Linen Cloth and Felcloth. Only readable,
+current value of unreserved Linen Cloth, Felcloth and Runecloth. Only readable,
 sellable stacks in carried bags qualify. Protected stock and the materials
 for a saved stock recipe remain available for the recipe.
 
@@ -795,8 +795,22 @@ and the player's stock reserve. A current cash quest keeps priority over the
 optional farm.
 [Forever loot observations](https://wowgoldscout.com/item/14256) · [Felwood subzone observations](https://zephras.com/forever/enUS/zone/361/) · [Azshara subzone observations](https://zephras.com/forever/enUS/zone/16/) · [Pinned native subzone read](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXML/Mainline/ZoneText.lua#L96)
 
-Gold focus compares the two known Felcloth sites and the two Linen Cloth
-sites for the current faction. Each case needs at least two qualifying
+Pack `forever-71346.73` covers two level-60 Runecloth sources for both
+factions. Deadwind Brutes are in The Vice on UI map 1430. Winterfall Ursas
+are in Winterfall Village on UI map 1452. Gold focus and an applicable
+First Aid shortage can use a nearby approach on the current outdoor map.
+The coordinates identify area landmarks. Current mobs, travel time and
+yield remain unknown. Starting a manual or timed run requires the exact
+named English subzone and readable stock and purse. Timed targets keep
+the existing solo, bag room, reserve and session gates.
+[Build-pinned maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) ·
+[Runecloth drop observations](https://www.wowhead.com/forever/item=14047/runecloth) ·
+[The Vice sightings](https://bindonforever.com/npc/7369) ·
+[Winterfall Ursa observations](https://ahledger.com/wow-forever/npcs/7438-winterfall-ursa) ·
+[Reviewed Forever landmarks](https://www.wowhead.com/forever/guide/explore-azeroth-legacy-challenge-coordinates-and-tomtom-commands-wow-forever-35397)
+
+Gold focus compares the two known Runecloth sites, the two known Felcloth
+sites and the two Linen Cloth sites for the current faction. Each case needs at least two qualifying
 observations per site from the past seven days. The game
 session clock measures each visit and the server clock dates it. Each run
 needs at least one minute of elapsed time, matching current level, build,
@@ -805,7 +819,9 @@ observations. Observed group, equipment, quest or outside transaction
 changes keep the visit out of the comparison. Scoped historical samples
 still supply local measurement details. Linen records with only wider zone
 coverage remain available as history. Only exact-site observations qualify
-for the measured Linen Cloth comparison.
+for the measured Linen Cloth and Runecloth comparisons. The Runecloth
+archive is preserved during rollback. Signed-in loot, navigation and
+merchant checks remain in QA. [Issue #268](https://github.com/felipebarbosa4/whatnow/issues/268)
 
 | Linen Cloth site | Current UI map |
 | --- | --- |
@@ -1502,7 +1518,7 @@ stats, with role-specific performance left for the player to assess.
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
-| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. The two covered Felcloth areas are in Felwood and Azshara. | Local samples, unsold stock, the open cloth market, seller invoices and confirmed merchant transactions use separate current evidence. |
+| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. Felcloth in Felwood and Azshara. Runecloth in The Vice and Winterfall Village at level 60 for both factions. | Local samples, unsold stock, the open cloth market, seller invoices and confirmed merchant transactions use separate current evidence. |
 | Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
 The exact candidate has packaged replay and install verification. Signed-in
@@ -1596,6 +1612,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G04, WN-G06–G07 | Felcloth shortages, verified area and game mode, separate purse and stock, reservation protection, side trips and preservation of the Linen Cloth archive during rollback |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G08 | Repeated site samples compare matched solo Felcloth and purse ranges. Short, stale, grouped or trade-overlapped runs stay outside the ranking. Overlap, a weaker purse range, a pin or a travel limit keeps the local suggestion. |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G08, WN-S03 | Both faction pairs compare repeated Linen Cloth runs from exact maps and subzones. The replay exercises purse tradeoffs, smaller samples, legacy scope, stale or wrong-mode records, a group, a trade, a pin, a travel cap and history preservation after reload and rollback. |
+| Packaged Lua 5.1 replay | WN-A02–A04, WN-G02–G08, WN-P05–P07, WN-T01–T03 and WN-S03 | Two nearby Runecloth approaches, PvP scope, a First Aid material shortage, a timed target, observed wallet movement and reserved cloth, and repeated exact-site comparisons. The open market and current merchant use their own quote and sale evidence. Runecloth observations survive reload and rollback. |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-T01–T03, WN-T11, WN-T15, WN-S01 | Six exact cross-map boat and zeppelin checks, same-zone bearings while moving, named stops within range or after losing position, faction and current scope, unknown timing, actual arrival, and independent quest receipts |
