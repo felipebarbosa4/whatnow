@@ -1027,6 +1027,26 @@ continue to use their applicable native quest data.
 [Week 6](https://www.wowhead.com/forever/quest=96917/field-of-honor-week-6) ·
 [Issue #229](https://github.com/felipebarbosa4/whatnow/issues/229)
 
+Pack `forever-71346.74` can guide a solo PvP Auto character from another
+zone to check Wizzik. The existing unfinished-stage and free-log-slot
+checks still apply. An open flight map can establish the exact faction
+Gadgetzan landing, node 39 for Alliance or 40 for Horde. The current slot,
+landing, fare and budget qualify the paid leg. A usable Hearthstone or
+Astral Recall to a confirmed nearby bind can cover the same approach.
+Explicit Hearthstone and return preferences govern that option. A finite
+play window needs a nearby landing and matching recent timings. Details
+keeps the Field of Honor purpose visible through the travel cue.
+[Build-pinned taxi nodes](https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346) ·
+[Current flight masters](https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships)
+
+After verified arrival, WhatNow checks the local approach and the current
+quest offer. Queue invites and accepted activities retain their own
+priority. The travel allowance used for the proactive approach belongs to
+the covered Field of Honor stage. Its exact character quest reward or
+confirmed completion can qualify renewal for a later intent. Signed-in
+approaches, flight or return use and quest offer remain in QA.
+[Issue #270](https://github.com/felipebarbosa4/whatnow/issues/270)
+
 The accepted first stage can show its duel objective from the current
 journal. The covered ready stages can use the reviewed Gadgetzan return
 point when native route evidence is unavailable or it still identifies
@@ -1532,6 +1552,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-Q05–Q07, WN-S01 and WN-S03 | An untagged Field of Honor stage stays in PvP. The replay covers a marked giver, open offer, fresh acceptance, exact available queue, wrong or inactive match, finite time, a native hand-in bearing and separate quest receipt. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | A reviewed Gadgetzan check uses current personal history and nearby time scope for both factions. It distinguishes empty gossip at the exact NPC, new visits and observed resets, a current duel objective, missing or stale hand-in routes and a separate native receipt. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-T01–T06, WN-T12 and WN-S03 | Remote Field of Honor initiation uses an exact faction taxi row or usable confirmed bind. The fixture exercises changed and duplicate offers, fare limits, a current invite, sufficient measured time, arrival, empty gossip, the exact quest receipt and retained fare history through rollback. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | The accepted Field of Honor step can qualify one match with scoped history and its exact open nearby queue. A conflicting, mismatched or closed queue, short session and expired sample stay gated. Week 5 and Week 6 giver coverage uses current offers and receipts. A later unreviewed stage uses its own native evidence. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q03, WN-T01–T03 and WN-S03 | Capital Battlemaster cues need compatible faction, scope and position. Replays exercise arrival, native queue refresh, player-controlled invite and the exact active match map with outdoor position suppressed. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific guidance, separate rank and Honor progress, and a current merchant quote. A new queue uses current rank cap, confirmed eligibility and bonus Honor. Stock, protected funds, bag space and possession use separate gates. |
