@@ -1843,7 +1843,9 @@ do
         "QuestFrameProgressPanel", "QuestFrameCompleteButton", "C_QuestOffer", "GetNumQuestItems", "GetNumQuestCurrencies",
         "GetQuestItemInfo", "GetQuestItemLink", "IsQuestItemHidden", "IsQuestCompletable", "MerchantFrame", "C_MerchantFrame",
         "GetMerchantNumItems", "GetMerchantItemLink", "CanAffordMerchantItem", "GetNumGroupMembers", "IsInRaid",
-        "IsInInstance", "GetInstanceInfo" }
+        "IsInInstance", "GetInstanceInfo", "UnitIsDead", "C_Reputation", "C_Traits", "C_MajorFactions", "C_AchievementInfo",
+        "GetCategoryList", "GetCategoryNumAchievements", "GetCategoryInfo", "GetAchievementInfo", "GetAchievementNumCriteria",
+        "GetAchievementCriteriaInfo", "C_GameRules" }
     local old = {}
     for _, name in ipairs(names) do old[name] = _G[name] end
     local faction, npc, map, x, y = "Alliance", 230319, 1455, 0.36, 0.526
@@ -1852,14 +1854,22 @@ do
     local fee, requirement, writes, paneReady = 200000, 15, 0, true
     local stock, bags, savedItem, nativeItems = {}, nil, nil, nil
     local partySize, instance, listing = 0, nil, nil
+    local raid, corpse, target, argentRank, brazierBanked = false, false, nil, nil, false
     local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7, FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
     local title = "An Earnest Proposition"
     UnitFactionGroup = function() return faction end
     GetPlayerFacing = function() return 0 end
-    GetNumGroupMembers, IsInRaid = function() return partySize end, function() return false end
-    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
-    GetInstanceInfo = function() return "Test instance", "party", 1, nil, nil, nil, nil, instance, nil, listing end
-    UnitGUID = function(unit) if unit == "npc" and npc then return "Creature-0-0-0-0-" .. npc .. "-AABBCC" end end
+    GetNumGroupMembers, IsInRaid = function() return partySize end, function() return raid end
+    IsInInstance = function() return instance ~= nil, instance and (raid and "raid" or "party") or "none" end
+    GetInstanceInfo = function() return "Test instance", raid and "raid" or "party", 1, nil, nil, nil, nil, instance, nil, listing end
+    UnitGUID = function(unit)
+        local creature = unit == "npc" and npc or unit == "target" and target
+        if creature then return "Creature-0-0-0-0-" .. creature .. "-AABBCC" end
+    end
+    UnitIsDead = function(unit) return unit == "target" and corpse end
+    C_Reputation = setmetatable({ GetFactionDataByID = function(factionID)
+        if factionID == 529 and argentRank then return { factionID = 529, reaction = argentRank, isAccountWide = false } end
+    end }, { __index = old.C_Reputation })
     C_Map = setmetatable({ GetBestMapForUnit = function() return map end, GetMapWorldSize = function() return 1000, 1000 end,
         GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end }, { __index = old.C_Map })
     GetInventorySlotInfo = function(slot) return slots[slot] end
@@ -1869,6 +1879,7 @@ do
         GetItemCount = function(item, includeBank)
             if item == wrist then return carried + (includeBank and banked or 0) end
             if item == sample then return unreadable and secret or samples end
+            if item == 22014 and includeBank and brazierBanked then return 1 end
             return stock[item] or 0
         end }, { __index = old.C_Item or {} })
     Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
@@ -2345,11 +2356,183 @@ do
         turnIn()
         stock[16675], stock[16678], stock[16679] = 0, 0, 0
         event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check quest offer", "Anthion's Parting Words should lead to Bodley's Unfortunate Fate")
+        if arg[2] then boot(arg[2]) end
+        event = boot()
+        assert(WhatNowCharacter.progress[anthionReceipt].client and hud() == "Check quest offer")
+        print("PASS Anthion chain, group timing and gates, instance scope, exact objectives, protected gear, receipts and rollback")
+
+        accept(8960, "Bodley's Unfortunate Fate", {}, 0)
+        outside(1428, nil, 0.23, 0.258)
+        assert(hud() == "Find Bodley" and arrow(), "Use the reviewed approach from the Burning Steppes side")
+        outside(1428, 16033, 0.323, 0.258)
+        progress()
+        turnIn()
+
+        accept(8961, "Three Kings of Flame", {{21987, 1}, {21988, 1}, {279415, 1}, {22014, 1}}, 0)
+        outside(1428, nil, 0.66, 0.687)
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check group time" and not arrow())
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Confirm group" and icon() == 279415)
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Summon Asharell" and select(2, hud()) == "Forgotten Brazier" and arrow())
+        stock[279415] = 1
+        inside(229, 43, nil)
+        assert(hud() == "Collect Ember" and icon() == 21988, "Follow the missing component in the current wing")
+        stock[21988] = 1
+        inside(230, 29, nil)
+        assert(hud() == "Collect Incendicite" and icon() == 21987)
+        stock[21987] = 1
+
+        outside(1422, 10857, 0.428, 0.837)
+        assert(hud() == "Check Argent standing")
+        argentRank = 4
+        event("UPDATE_FACTION")
+        assert(hud() == "Reach Honored")
+        argentRank, cash = 5, 2000000
+        local brazierPrice = 1200000
+        GetMerchantNumItems = function() return 1 end
+        GetMerchantItemLink = function() return "item:22014" end
+        C_MerchantFrame = { GetItemInfo = function() return { price = brazierPrice, stackCount = 1, numAvailable = -1,
+            isPurchasable = true, isUsable = true, hasExtendedCost = false } end }
+        WhatNowCharacter.prefs.gearBudget = nil
+        event("MERCHANT_SHOW")
+        assert(hud() == "Inspect Hallowed Brazier")
+        WhatNowCharacter.prefs.gearBudget, WhatNowCharacter.prefs.cashReserve = 1200000, 800001
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Inspect Hallowed Brazier", "A live quartermaster quote still respects protected coin")
+        WhatNowCharacter.prefs.cashReserve = 800000
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Buy Hallowed Brazier")
+        brazierBanked = true
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Retrieve Hallowed Brazier", "Use a confirmed owned brazier before recommending a second purchase")
+        brazierBanked = false
+        brazierPrice = 1200001
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Inspect Hallowed Brazier")
+        stock[22014] = 1
+        event("MERCHANT_CLOSED")
+        outside(1427, 16033, 0.408, 0.956)
+        nativeItems[3][1] = 99041
+        progress()
+        assert(hud() == "Review quest hand-in", "The current Forever hand-in requires the exact Asharell item")
+        nativeItems[3][1] = 279415
+        progress()
+        turnIn()
+
+        accept(8965, "Components of Importance", {{22229, 1}}, 0)
+        outside(1424, nil, 0.10, 0.809)
+        assert(hud() == "Collect Soul Ashes" and icon() == 22229 and arrow())
+        stock[22229] = 1
+        outside(1427, 16033, 0.408, 0.956)
+        progress()
+        turnIn()
+
+        accept(8969, "The Left Piece of Lord Valthalak's Amulet", {{21984, 1}, {22052, 1}}, 0)
+        stock[22049] = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check summoning brazier" and icon() == 22052)
+        stock[22052], stock[13704] = 1, 1
+        outside(1422, nil, 0.63, 0.732)
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Find dungeon entrance" and select(2, hud()) == "Scholomance door" and arrow())
+        inside(289, 2, nil)
+        assert(hud() == "Find summon room" and select(2, hud()) == "Ras Frostwhisper's room")
+        stock[21984] = 1
+        assert(not WhatNowCharacter.accepted[id].rewarded)
+        outside(1427, 16033, 0.408, 0.956)
+        progress()
+        turnIn()
+
+        accept(8970, "I See Alcaz Island In Your Future...", {{22094, 20}}, 0)
+        outside(1445, nil, 0.70, 0.20)
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Collect Bloodkelp" and icon() == 22094 and arrow())
+        stock[22094] = 20
+        outside(1427, 16033, 0.408, 0.956)
+        progress()
+        turnIn()
+
+        accept(8987, "More Components of Importance", {{22228, 1}}, 0)
+        outside(1423, nil, 0.69, 0.725)
+        assert(hud() == "Collect Zealotry sword" and icon() == 22228 and arrow())
+        stock[22228] = 1
+        outside(1427, 16033, 0.408, 0.956)
+        progress()
+        turnIn()
+
+        accept(8991, "The Right Piece of Lord Valthalak's Amulet", {{22048, 1}, {22051, 1}}, 0)
+        stock[22051] = 1
+        outside(1423, nil, 0.19, 0.104)
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Find dungeon entrance" and select(2, hud()) == "Stratholme main gate" and arrow())
+        inside(329, 39, nil)
+        assert(hud() == "Find summon room" and select(2, hud()) == "Balnazzar's room")
+        stock[22046], stock[22047] = 1, 1
+        WhatNowCharacter.prefs.materialReserve = { [22047] = 1 }
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check item reserve" and icon() == 22047)
+        WhatNowCharacter.prefs.materialReserve = {}
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Assemble the amulet" and icon() == 22046)
+        stock[22048] = 1
+        outside(1427, 16033, 0.408, 0.956)
+        progress()
+        turnIn()
+
+        accept(8994, "Final Preparations", {{22138, 40}, {13512, 1}}, 0)
+        inside(229, 31, nil)
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Collect Blackrock Bracers" and icon() == 22138)
+        stock[22138], stock[13512] = 40, 1
+        outside(1427, 16033, 0.408, 0.956)
+        progress()
+        turnIn()
+
+        accept(8995, "Mea Culpa, Lord Valthalak", {{22048, 1}}, 0)
+        stock[22056], partySize, raid = 1, 10, true
+        outside(1427, nil, 0.40, 0.87)
+        event("GROUP_ROSTER_UPDATE")
+        assert(hud() == "Check dungeon entry", "Upper Spire group size alone cannot verify gate access")
+        SlashCmdList.WHATNOW("group access")
+        assert(hud() == "Find dungeon entrance" and arrow())
+        inside(229, 31, nil)
+        assert(hud() == "Check dungeon wing")
+        inside(229, 43, nil)
+        assert(hud() == "Summon Lord Valthalak")
+        target, corpse = 16042, true
+        event("PLAYER_TARGET_CHANGED")
+        assert(hud() == "Use the amulet" and icon() == 22048 and not WhatNowCharacter.accepted[id].rewarded)
+        target, corpse, npc = nil, false, 16073
+        progress()
+        turnIn()
+
+        accept(8996, "Return to Bodley", {{22056, 1}}, 0)
+        raid, partySize = false, 5
+        outside(1427, 16033, 0.408, 0.956)
+        progress()
+        turnIn()
+        accept(8997, "Back to the Beginning", {}, 0)
+        outside(1455, 230319, 0.435, 0.526)
+        progress()
+        turnIn()
+
+        accept(84196, "Saving the Best for Last", {{16677, 1}, {16674, 1}}, 0)
+        assert(hud() == "Prepare dungeon group", "The missing original helm or chest uses its verified Tier 0 route")
+        stock[16677], stock[16674], bags, savedItem, protected = 1, 1, {16677, 16674}, 16674, true
+        progress()
+        assert(hud() == "Review saved gear" and icon() == 16674)
+        protected = false
+        progress()
+        local finishReceipt = WhatNowCharacter.accepted[id].key
+        turnIn()
         assert(hud() == "Set exchange complete")
         if arg[2] then boot(arg[2]) end
         event = boot()
-        assert(WhatNowCharacter.progress[anthionReceipt].client and hud() == "Set exchange complete")
-        print("PASS Anthion chain, group timing and gates, instance scope, exact objectives, protected gear, receipts and rollback")
+        assert(WhatNowCharacter.progress[finishReceipt].client and hud() == "Set exchange complete")
+        print("PASS full Bodley sequence, Asharell, current quote, assigned parts, Upper Spire, reward and rollback")
 
         id, title, nativeItems = 8925, "A Portable Power Source", nil
         class, faction, map, x, y = "PALADIN", "Horde", 1428, 0.40, 0.578
@@ -2406,7 +2589,7 @@ do
                 event = boot()
                 start()
                 local path = app.DungeonUpgrades.path(app.Forever.capture(1, WhatNowCharacter.prefs))
-                local exchange = assert(path[#path])
+                local exchange = assert(path[16])
                 for number = 1, 3 do assert(exchange.items[number].id == expected[number + 2]) end
                 open = "detail"
                 event("QUEST_DETAIL")
@@ -2423,6 +2606,117 @@ do
         assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[id], "Mokvar offers the Horde handoff")
         complete = {}
         print("PASS Anthion class exchange offers, original items and Horde predecessor handoff")
+    end
+
+    do
+        local choices = {
+            {8961, "Components of Importance", {{8962, 22226}, {8963, 22227}, {8964, 22228}, {8965, 22229}}},
+            {8970, "More Components of Importance", {{8985, 22227}, {8986, 22226}, {8987, 22228}, {8988, 22229}}},
+            {8962, "The Left Piece of Lord Valthalak's Amulet", {{8966, 22049}, {8967, 22050}, {8968, 22051}, {8969, 22052}}},
+            {8985, "The Right Piece of Lord Valthalak's Amulet", {{8989, 22049}, {8990, 22050}, {8991, 22051}, {8992, 22052}}},
+        }
+        class, faction, map, npc, x, y = "HUNTER", "Alliance", 1427, 16033, 0.408, 0.956
+        for _, branch in ipairs(choices) do
+            for _, row in ipairs(branch[3]) do
+                id, title, WhatNowCharacter, quests, open = row[1], branch[2], nil, {}, "none"
+                complete, stock = { [branch[1]] = true }, { [22115] = 1 }
+                event = boot()
+                start()
+                assert(hud() == "Reveal Bodley" and icon() == 22115,
+                    "Check with the giver before inferring any assigned relic or boss")
+                open = "detail"
+                event("QUEST_DETAIL")
+                assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[id])
+                open, quests = "none", {{ id = id, title = title, ready = false }}
+                event("QUEST_ACCEPTED", id)
+                assert(icon() == row[2], "Use the exact relic or summoning tool for the accepted assignment")
+            end
+        end
+        print("PASS all 16 native assigned relic and summon variants retain their own requirements")
+    end
+
+    do
+        local exchanges = {
+            DRUID = {84195, 84203, 16720, 16706}, HUNTER = {84196, 84204, 16677, 16674},
+            MAGE = {84197, 84205, 16686, 16688}, PALADIN = {84198, 97414, 16727, 16726},
+            PRIEST = {84199, 84206, 16693, 16690}, ROGUE = {84200, 84207, 16707, 16721},
+            SHAMAN = {97450, 84208, 16667, 16666}, WARLOCK = {84201, 84209, 16698, 16700},
+            WARRIOR = {84202, 84210, 16731, 16730},
+        }
+        for index, side in ipairs({ "Alliance", "Horde" }) do
+            faction, map, npc = side, index == 1 and 1455 or 1454, index == 1 and 230319 or 230317
+            x, y = index == 1 and 0.435 or 0.350, index == 1 and 0.526 or 0.383
+            local returned = index == 1 and 8997 or 8998
+            for token, expected in pairs(exchanges) do
+                class, id, title, WhatNowCharacter, quests, open = token, expected[index], "Saving the Best for Last", nil, {}, "none"
+                complete = { [returned] = true }
+                event = boot()
+                start()
+                local path = app.DungeonUpgrades.path(app.Forever.capture(1, WhatNowCharacter.prefs))
+                local exchange = assert(path[#path])
+                assert(exchange.items[1].id == expected[3] and exchange.items[2].id == expected[4])
+                open = "detail"
+                event("QUEST_DETAIL")
+                assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[id], "Scoped final exchange for " .. side .. " " .. token)
+            end
+        end
+        id, title, WhatNowCharacter, quests, open, complete = 9032, "Bodley's Unfortunate Fate", nil, {}, "none", { [97413] = true }
+        class, faction, npc, map = "PALADIN", "Horde", 230317, 1454
+        event = boot()
+        start()
+        open = "detail"
+        event("QUEST_DETAIL")
+        assert(hud() == "Accept quest", "Mokvar offers the scoped Horde Bodley introduction")
+        print("PASS final helm and chest identities for all 18 class and faction offers, including Horde continuation")
+    end
+
+    do
+        local credited, eligible, earned, spendable = false, false, 7, 2
+        local achievement = "Lord Valthalak Laid to Rest"
+        C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
+        C_Traits = { GetTraitCurrencyForAchievement = function() return 1 end,
+            GetConfigIDByTreeID = function() return 12 end,
+            GetTreeCurrencyInfo = function() return {{ traitCurrencyID = 4225, quantity = spendable }} end }
+        C_MajorFactions = { GetCurrentRenownLevel = function() return earned end }
+        C_AchievementInfo = { IsValidAchievement = function(achievementID) return achievementID == 62054 end }
+        GetCategoryList = function() return {15596} end
+        GetCategoryNumAchievements = function() return 2 end
+        GetCategoryInfo = function() return "Adventure" end
+        GetAchievementInfo = function(_, index) return index == 1 and 62054 or 64014, achievement, 0, credited end
+        GetAchievementNumCriteria = function() return 2 end
+        GetAchievementCriteriaInfo = function(_, index)
+            return title, 27, credited, credited and 1 or 0, 1, nil, 0, index == 1 and 84195 or 84196,
+                nil, nil, index == 1 or eligible
+        end
+        class, faction, map, npc, x, y = "HUNTER", "Alliance", 1455, 230319, 0.435, 0.526
+        id, title, open, nativeItems, fee, complete = 84196, "Saving the Best for Last", "none", {{16677, 1}, {16674, 1}}, 0, {}
+        WhatNowCharacter, quests, bags, stock, protected = nil, {{id = id, title = title, ready = true}}, {16677, 16674},
+            {[16677] = 1, [16674] = 1}, false
+        event = boot()
+        start()
+        open = "progress"
+        event("QUEST_PROGRESS")
+        SlashCmdList.WHATNOW("legacy")
+        local function summary() return namedFrame("WhatNowDetailsSummary").text end
+        assert(not summary():find("Recommended  " .. achievement, 1, true), "Another class's eligible criterion cannot earn this character's recommendation")
+        eligible = true
+        event("CRITERIA_UPDATE")
+        assert(summary():find("Recommended  " .. achievement, 1, true)
+            and summary():find("Available to spend  2", 1, true))
+        local key = assert(WhatNowCharacter.accepted[id].key)
+        open, quests = "none", {}
+        event("QUEST_TURNED_IN", id)
+        assert(WhatNowCharacter.progress[key].client and summary():find("Earned on your account  7", 1, true)
+            and summary():find("Available to spend  2", 1, true), "The set receipt does not change either native Legacy balance")
+        earned, spendable, credited = 8, 3, true
+        event("ACHIEVEMENT_EARNED", 62054)
+        assert(summary():find("Earned on your account  8", 1, true) and summary():find("Available to spend  3", 1, true)
+            and not summary():find("Recommended  " .. achievement, 1, true))
+        print("PASS scoped account Legacy challenge alternatives, separate reward receipt and spendable balance")
+        for _, name in ipairs({"C_Traits", "C_MajorFactions", "C_AchievementInfo", "GetCategoryList", "GetCategoryNumAchievements",
+            "GetCategoryInfo", "GetAchievementInfo", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "C_GameRules"}) do
+            _G[name] = old[name]
+        end
     end
 
     class, faction, map, x, y = "PALADIN", "Horde", 1454, 0.40, 0.6375

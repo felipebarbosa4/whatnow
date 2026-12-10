@@ -2,7 +2,7 @@ local _, app = ...
 local Upgrades = {}
 app.DungeonUpgrades = Upgrades
 
-local E, Wrist, Anthion = app.Evidence, app.DungeonWrist, app.DungeonAnthion
+local E, Wrist, Anthion, Bodley = app.Evidence, app.DungeonWrist, app.DungeonAnthion, app.DungeonBodley
 local catalog = app.Pack.dungeonSets.beltChain
 local paths, quests = {}, {}
 Upgrades.quests = quests
@@ -41,6 +41,7 @@ for _, faction in ipairs({ "Alliance", "Horde" }) do
         exchange.exchange = "belt"
         local path = { delivery, common[1], common[2], common[3], common[4], returnHome, exchange }
         Anthion.append(path, stage, faction, class, home, originals(class, { FeetSlot = true, LegsSlot = true, ShoulderSlot = true }))
+        Bodley.append(path, stage, faction, class, home, originals(class, { HeadSlot = true, ChestSlot = true }))
         paths[faction][class] = path
     end
 end
@@ -49,6 +50,10 @@ function Upgrades.path(snapshot)
     if E.value(snapshot, "level") ~= app.Pack.levelCap then return end
     local faction = paths[E.value(snapshot, "faction")]
     return faction and faction[E.value(snapshot, "class")]
+end
+
+function Upgrades.variant(stage, id)
+    return stage.variants and stage.variants[id] or stage
 end
 
 local function completed(state, id)
@@ -80,13 +85,16 @@ function Upgrades.capture(state, snapshot, context, model)
     end
     for i, entry in ipairs(path) do
         for _, id in ipairs(entry.ids) do
-            if completed(state, id) then progress[i] = true end
+            if completed(state, id) then
+                progress[i] = true
+                local key = Upgrades.variant(entry, id).key
+                if state.flight and state.flight.intent == key and not (state.progress[key] or {}).client then
+                    app.State.record(state, key, "client")
+                end
+                if state.pinned == key then state.pinned = nil end
+            end
         end
         if progress[i] and entry.exchange then exchanges[entry.exchange] = true end
-        if progress[i] and state.flight and state.flight.intent == entry.key and not (state.progress[entry.key] or {}).client then
-            app.State.record(state, entry.key, "client")
-        end
-        if progress[i] and state.pinned == entry.key then state.pinned = nil end
     end
     if progress[#path] then return { complete = true, entry = path[#path], exchanges = exchanges } end
 
@@ -107,12 +115,13 @@ function Upgrades.capture(state, snapshot, context, model)
         end
     end
     if not stageIndex then return end
-    local entry = path[stageIndex]
+    local entry = Upgrades.variant(path[stageIndex], quest and quest.id or dialogue.offer)
     local data = { entry = entry, quest = quest, ambiguous = ambiguous, next = path[stageIndex + 1], exchanges = exchanges }
     if not Wrist.selected(state.prefs) then return data end
 
     local giver, party = entry.giver, snapshot.setParty
     local sameMap = giver.instance and party and giver.instance == party.map or giver.map and giver.map == snapshot.playerMap
+        or giver.alternate and giver.alternate.map == snapshot.playerMap
     if not sameMap or dialogue.offer then context.setOfferChecked = nil end
     if dialogue.empty and dialogue.place == giver then context.setOfferChecked = entry.key end
     data.checked = context.setOfferChecked == entry.key
@@ -125,11 +134,12 @@ function Upgrades.capture(state, snapshot, context, model)
         local available, resource = F.handInStock(snapshot, state.prefs, item.id)
         data.stock[item.id] = { count = F.itemCount(item.id), available = available, resource = resource }
         if item.gear then app.Character.captureSavedGear(snapshot) end
+        if item.merchant then
+            data.vendor = item.merchant == "argent" and Bodley.quartermaster(snapshot) or catalog.vendor
+            if context.merchant then data.quote = app.Character.questMerchantQuote(snapshot, data.vendor, item.id) end
+        end
     end
     if entry.device then data.fuel = F.handInStock(snapshot, state.prefs, catalog.fuel.id) end
-    if entry.items[1] and entry.items[1].merchant and context.merchant then
-        data.quote = app.Character.questMerchantQuote(snapshot, catalog.vendor, entry.items[1].id)
-    end
     return data
 end
 
@@ -145,19 +155,36 @@ local function coinFits(state, snapshot, copper)
 end
 
 local function vendorStep(state, snapshot, data, step, item, stock)
-    local quote = data.quote
-    step.label, step.destination, step.reason = "Inspect elemental rod", catalog.vendor.name, item.hint
+    local quote, vendor = data.quote, data.vendor
+    local argent = item.merchant == "argent"
+    step.label = argent and "Inspect Hallowed Brazier" or "Inspect elemental rod"
+    step.destination, step.reason = vendor.name, item.hint
+    if argent then
+        local owned = stock.count == 0 and app.Forever.itemCount(item.id, true)
+        if owned and owned > 0 then
+            step.label, step.destination = "Retrieve Hallowed Brazier", nil
+            step.reason = "Move your stored Hallowed Brazier to your bags for this quest."
+            return
+        end
+        local rank = app.Forever.reputationStanding(app.Pack.argentDawn.faction)
+        if not rank or rank < 5 then
+            step.label = rank and "Reach Honored" or "Check Argent standing"
+            step.destination = nil
+            return
+        end
+    end
     if quote and stock.count == 0 then
         step.itemLink = quote.link
-        step.reason = "Vi'el lists one rod for " .. quote.price .. " copper. " .. item.hint
+        step.reason = vendor.name .. " lists " .. item.name .. " for " .. quote.price .. " copper. " .. item.hint
         local budget = state.prefs.gearBudget
         if quote.room and quote.affordable and budget and budget >= quote.price and coinFits(state, snapshot, quote.price) then
-            step.label, step.costs = "Buy elemental rod", { cash = quote.price }
+            step.label = argent and "Buy Hallowed Brazier" or "Buy elemental rod"
+            step.costs = { cash = quote.price }
         else
             step.reason = step.reason .. " Check bag space, available coin and your equipment budget before buying."
         end
     elseif not snapshot.questDialogue then
-        Wrist.approach(state, snapshot, step, catalog.vendor, "Find rod vendor", "Check travel time")
+        Wrist.approach(state, snapshot, step, vendor, argent and "Find Argent quartermaster" or "Find rod vendor", "Check travel time")
     end
 end
 
@@ -194,6 +221,9 @@ local function collect(state, snapshot, data, step, item)
         step.label, step.reason = "Check item reserve", "The exchange needs enough unreserved items."
     elseif item.merchant then
         vendorStep(state, snapshot, data, step, item, stock)
+    elseif data.entry.chain == "bodley" and (item.activity or item.group) then
+        Bodley.collect(state, snapshot, step, item)
+        step.reason = stock.count .. "/" .. item.quantity .. " carried. " .. step.reason
     elseif item.activity then
         Anthion.objective(state, snapshot, step, item.activity)
         step.reason = stock.count .. "/" .. item.quantity .. " carried. " .. step.reason
@@ -221,6 +251,9 @@ local function approach(state, snapshot, step, entry, place)
     if entry.chain == "anthion" then
         if place.approach and not step.quest then step.quest = entry.ids[1] end
         if Anthion.approach(state, snapshot, step, place) then return end
+    elseif entry.chain == "bodley" then
+        if place.instance and not step.quest then step.quest = entry.ids[1] end
+        if Bodley.approach(state, snapshot, step, place) then return end
     end
     Wrist.approach(state, snapshot, step, place, "Find quest giver", "Check travel time")
 end
@@ -233,12 +266,15 @@ function Upgrades.candidate(state, snapshot, model)
         key = entry.key, title = entry.name, goal = "sets", content = "pve", label = "Check quest offer",
         priority = 3, phase = "verify", fallback = true, evidence = "Reviewed Forever quest chain and current character evidence",
         chainNext = data.next and data.next.name, exchangeRequirements = publishedItems(entry),
-        reason = entry.chain == "anthion" and "This step advances your Dungeon Set 2 boots, legs and shoulder upgrades."
+        dungeonSetUpgrade = true,
+        reason = entry.chain == "bodley" and "This step advances your Dungeon Set 2 helm and chest upgrades."
+            or entry.chain == "anthion" and "This step advances your Dungeon Set 2 boots, legs and shoulder upgrades."
             or "This step advances your Dungeon Set 2 belt and glove upgrades.",
     }
     if data.complete then
         step.key, step.label, step.exchangeRequirements = entry.key .. ":rewarded", "Set exchange complete", nil
-        step.reason = "The game confirms Anthion's Parting Words was rewarded. Check your bags for the upgraded set pieces."
+        step.dungeonSetUpgrade = nil
+        step.reason = "The game confirms Saving the Best for Last was rewarded. Check your bags for the upgraded pieces."
         return step
     end
     if #entry.items == 1 then targetItem(step, entry.items[1]) end
@@ -268,8 +304,12 @@ function Upgrades.candidate(state, snapshot, model)
         step.label = "Check quest status"
         return step
     end
-    if entry.activity and quest.ready ~= true then
+    if (entry.activity or entry.objective) and quest.ready ~= true then
         if quest.ready == false and quest.complete == false then
+            if entry.objective then
+                Bodley.objective(state, snapshot, step, entry)
+                return step
+            end
             return Anthion.objective(state, snapshot, step, entry.activity)
         end
         step.label = "Check quest readiness"
@@ -281,7 +321,9 @@ function Upgrades.candidate(state, snapshot, model)
         local stock = data.stock[item.id]
         if not stock.available or stock.available < item.quantity then
             missing = missing or item
-            if stock.count and stock.count < item.quantity and item.point and item.point.map == snapshot.playerMap then
+            local localItem = (item.point and item.point.map == snapshot.playerMap)
+                or (entry.chain == "bodley" and Bodley.localItem(snapshot, item))
+            if stock.count and stock.count < item.quantity and localItem then
                 localNeed = item
             end
             if item.gear and model.byItem[item.id].owned == false then return nil, item.id end

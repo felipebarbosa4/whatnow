@@ -1734,6 +1734,34 @@ or weekly hand-in. The original gear exchange protects equipped pieces,
 saved sets and reserved stock.
 [Issue #302](https://github.com/felipebarbosa4/whatnow/issues/302) · [Tier 0.5 walkthrough](https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards) · [Anthion's quests](https://www.foreverwiki.net/w/Anthion_Harmon/) · [Stratholme service entrance](https://azeroth.wiki/forever/dungeons/stratholme-the-gauntlet) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+## Dungeon Set 2 helm and chest
+
+Pack `forever-71346.88` continues the upgrade through Bodley, the Forever
+version of Three Kings of Flame, the two component and two amulet choices,
+Alcaz Island, Final Preparations, Lord Valthalak, and the faction return.
+The initial and later component phases each have four native quests. Each
+half of the amulet likewise has four distinct quest identities with the
+exact summoning brazier, boss, room and group approach. Confirmed accepted
+quests or native offers select the variant. Carried counts still govern
+materials and the assembly uses the right piece with the other two pieces.
+
+The Hallowed Brazier needs Honored with the Argent Dawn, a current
+quartermaster quote, available bag space, the explicit equipment budget
+and an adequate unreserved purse. Group routes cover sourced exterior
+approaches, applicable keys and the observed instance or wing. Finite
+windows defer unmeasured new group work. The Lord Valthalak corpse cue
+requires the current target, the matching spire instance and the carried
+amulet. The spirit, Bodley and the faction giver each supply their own
+native hand-in evidence. Saving the Best for Last uses exact gear and quest
+identities for all nine classes on both factions, including legacy aliases.
+
+The build 71346 Legacy records associate one point with Lord Valthalak Laid
+to Rest. The active supported achievement and a matching eligible native
+criterion are required to recommend the set route in Legacy. The character
+quest receipt advances the route. The account achievement and spendable
+balance refresh through their existing native reads.
+[Issue #304](https://github.com/felipebarbosa4/whatnow/issues/304) · [Bodley's quest variants](https://www.foreverwiki.net/w/Bodley/) · [Forever quest guide](https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards) · [Build-pinned Legacy awards](https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.71346) · [Blizzard's Legacy credit correction](https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-november-25-2026) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 ## Timed PvE dungeon visits
 
 Pack `forever-71346.80` binds 36 named Dungeon Set 1 and In Demand objectives
@@ -1759,7 +1787,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.151`, game interface 16001, data pack `forever-71346.87`.
+Package `0.1.0-alpha.152`, game interface 16001, data pack `forever-71346.88`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.87",
-  "predecessor": "forever-71346.86",
+  "revision": "forever-71346.88",
+  "predecessor": "forever-71346.87",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -29,6 +29,7 @@
     "professionTree": 1187,
     "skillCriterion": 7,
     "questCriterion": 27,
+    "dungeonSetAchievements": [62054, 64014],
     "study": {"spell": 1225469, "maxSkill": 300, "cooldownSeconds": 82800,
       "source": "https://www.wowhead.com/forever/spell=1225469/dedicated-study"},
     "perks": {
@@ -1069,6 +1070,85 @@
     ]
   },
   "dungeonSets": {
+    "bodleyChain": {
+      "source": "https://www.foreverwiki.net/w/Bodley/",
+      "spirit": {"name": "Spirit of Lord Valthalak", "npcs": [16073], "instance": 229},
+      "bodley": {"name": "Bodley", "npcs": [16033], "map": 1427, "x": 0.408, "y": 0.956,
+        "source": "https://azeroth.wiki/forever/dungeons/blackrock-spire",
+        "alternate": {"name": "Blackrock Spire entrance", "map": 1428, "x": 0.323, "y": 0.258,
+          "source": "https://wowforever.wclbox.com/en/renwu/8995"}},
+      "approaches": {
+        "depths": {"name": "Blackrock Mountain", "map": 1427, "x": 0.348, "y": 0.853, "instance": 230,
+          "source": "https://x1x.tw/wow/map/?layers=entrance&map=1427&x=34.8&y=85.3&z=2"},
+        "direMaul": {"name": "Dire Maul main gate", "map": 1444, "x": 0.590, "y": 0.450, "instance": 429, "listings": [33],
+          "source": "https://azeroth.wiki/forever/dungeons/dire-maul"},
+        "stratholme": {"name": "Stratholme main gate", "map": 1423, "x": 0.261, "y": 0.104, "instance": 329,
+          "source": "https://wowbocho.com/forever/dungeon/strat-main/"},
+        "scholomance": {"name": "Scholomance door", "map": 1422, "x": 0.697, "y": 0.732, "instance": 289,
+          "key": {"id": 13704, "name": "Skeleton Key"}, "source": "https://www.foreverwiki.net/dungeons/scholomance/"}
+      },
+      "argentVendors": [
+        {"name": "Argent Quartermaster Lightspark", "npcs": [10857], "faction": "Alliance", "map": 1422, "x": 0.428, "y": 0.837,
+          "source": "https://forg.gg/en/forever/item/22014"},
+        {"name": "Argent Quartermaster Hasana", "npcs": [10856], "faction": "Horde", "map": 1420, "x": 0.833, "y": 0.681,
+          "source": "https://forg.gg/en/forever/item/22014"},
+        {"name": "Quartermaster Miranda Breechlock", "npcs": [11536], "faction": "Both", "map": 1423, "x": 0.718, "y": 0.503,
+          "source": "https://forg.gg/en/forever/item/22014"}
+      ],
+      "kings": {"id": 8961, "items": [
+        {"id": 21987, "name": "Incendicite of Incendius", "quantity": 1, "activity": "incendius"},
+        {"id": 21988, "name": "Ember of Emberseer", "quantity": 1, "activity": "emberseer"},
+        {"id": 279415, "name": "Ash of Asharell", "quantity": 1, "label": "Summon Asharell", "group": true,
+          "point": {"name": "Forgotten Brazier", "map": 1428, "x": 0.727, "y": 0.687, "source": "https://wow.gg/guides/wow-forever-tier-0-5-gear"},
+          "hint": "Have a party member use the Forgotten Brazier in the cave, then defeat Executor Asharell and collect the ash."},
+        {"id": 22014, "name": "Hallowed Brazier", "quantity": 1, "merchant": "argent",
+          "hint": "An Argent Dawn quartermaster sells it once your character reaches Honored. Use the current price shown by the game."}
+      ]},
+      "components": [
+        {"first": 8962, "second": 8986, "item": {"id": 22226, "name": "Druidical Remains", "quantity": 1, "label": "Collect Druidical Remains",
+          "point": {"name": "Hive'Regal", "map": 1451, "x": 0.583, "y": 0.841, "source": "https://azeroth.wiki/forever/creatures/hive-regal-spitfire"},
+          "hint": "Look for Hive'Regal silithids such as Spitfires and Slavemakers."}},
+        {"first": 8963, "second": 8985, "item": {"id": 22227, "name": "Starbreeze Village Relic", "quantity": 1, "label": "Collect Starbreeze relic",
+          "point": {"name": "Frostwhisper Gorge", "map": 1452, "x": 0.591, "y": 0.665, "source": "https://azeroth.wiki/forever/creatures/frostmaul-giant"},
+          "hint": "Look for Frostmaul Giants or Frostmaul Preservers."}},
+        {"first": 8964, "second": 8987, "item": {"id": 22228, "name": "Brilliant Sword of Zealotry", "quantity": 1, "label": "Collect Zealotry sword",
+          "point": {"name": "Tyr's Hand", "map": 1423, "x": 0.761, "y": 0.725, "source": "https://azeroth.wiki/forever/creatures/scarlet-praetorian-9448"},
+          "hint": "Look for elite Scarlet Praetorians. Check the pull and ask for help if needed."}},
+        {"first": 8965, "second": 8988, "item": {"id": 22229, "name": "Soul Ashes of the Banished", "quantity": 1, "label": "Collect Soul Ashes",
+          "point": {"name": "Purgation Isle", "map": 1424, "x": 0.163, "y": 0.809, "source": "https://azeroth.wiki/forever/creatures/condemned-cleric"},
+          "hint": "Look for eligible spirits on Purgation Isle, such as Condemned Clerics and Writhing Mages."}}
+      ],
+      "summons": [
+        {"left": 8966, "right": 8989, "brazier": 22049, "route": "lower", "boss": "Mor Grayhoof", "room": "War Master Voone's room"},
+        {"left": 8967, "right": 8990, "brazier": 22050, "route": "direMaul", "boss": "Isalien", "room": "Alzzin's room"},
+        {"left": 8968, "right": 8991, "brazier": 22051, "route": "stratholme", "boss": "Jarien and Sothos", "room": "Balnazzar's room"},
+        {"left": 8969, "right": 8992, "brazier": 22052, "route": "scholomance", "boss": "Kormok", "room": "Ras Frostwhisper's room"}
+      ],
+      "alcaz": {"id": 8970, "items": [
+        {"id": 22094, "name": "Bloodkelp", "quantity": 20, "label": "Collect Bloodkelp", "group": true,
+          "point": {"name": "Alcaz Island", "map": 1445, "x": 0.760, "y": 0.200, "source": "https://www.warcrafttavern.com/forever/guides/dungeon-set-2-quests/"},
+          "hint": "Check baskets and Strashaz naga on Alcaz Island. Arrange help with the island's elites."}
+      ]},
+      "finalPreparations": {"id": 8994, "items": [
+        {"id": 22138, "name": "Blackrock Bracer", "quantity": 40, "activity": "bracers"},
+        {"id": 13512, "name": "Flask of Supreme Power", "quantity": 1, "hint": "Check a learned Alchemy recipe or the auction house."}
+      ]},
+      "leftPiece": {"id": 21984, "name": "Left Piece of Lord Valthalak's Amulet", "quantity": 1},
+      "rightPiece": {"id": 22046, "name": "Right Piece of Lord Valthalak's Amulet", "quantity": 1},
+      "topPiece": {"id": 22047, "name": "Top Piece of Lord Valthalak's Amulet", "quantity": 1},
+      "amulet": {"id": 22048, "name": "Lord Valthalak's Amulet", "quantity": 1},
+      "valthalak": {"quest": 8995, "npc": 16042, "brazier": 22056, "returnQuest": 8996},
+      "Alliance": {"intro": 8960, "back": 8997, "quests": {
+        "DRUID": [84195, 8999], "HUNTER": [84196, 9000], "MAGE": [84197, 9001],
+        "PALADIN": [84198, 9002], "PRIEST": [84199, 9003], "ROGUE": [84200, 9004],
+        "SHAMAN": [97450], "WARLOCK": [84201, 9005], "WARRIOR": [84202, 9006]
+      }},
+      "Horde": {"intro": 9032, "back": 8998, "quests": {
+        "DRUID": [84203, 9007], "HUNTER": [84204, 9008], "MAGE": [84205, 9014],
+        "PALADIN": [97414], "PRIEST": [84206, 9009], "ROGUE": [84207, 9010],
+        "SHAMAN": [84208, 9011], "WARLOCK": [84209, 9012], "WARRIOR": [84210, 9013]
+      }}
+    },
     "anthionChain": {
       "source": "https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards",
       "questSource": "https://www.foreverwiki.net/w/Anthion_Harmon/",
@@ -1631,6 +1711,7 @@
     "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
     "Dungeon Set 2 belt and glove progression for all classes, including Mux, the distiller, three ectoplasm areas, Bokk, Vi'el and Just Compensation",
     "Dungeon Set 2 boots, legs and shoulders for all classes, including Anthion, Ysida's rescue, Falrin, Theldren, materials and the verified exchange",
+    "Dungeon Set 2 helm and chest for all classes, with current Forever Three Kings, assigned amulet variants, Valthalak, original equipment and native Legacy challenge evidence",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
@@ -3464,8 +3545,68 @@
     },
     {
       "url": "https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards", "reviewed": "2026-12-10",
-      "scope": "Forever Dungeon Set 2 wrist, belt and gloves, and Anthion progression including the dungeon objectives, named materials and hand-in relationships",
+      "scope": "Forever Dungeon Set 2 order, exact quest materials, group objectives, hand-in relationships, Executor Asharell and final Legacy challenge reward",
       "reuse": "Individual quest, cost, item and source facts. Current acceptance and turn-in terms come from the game."
+    },
+    {
+      "url": "https://www.foreverwiki.net/w/Bodley/", "reviewed": "2026-12-10",
+      "scope": "Forever 71139 Bodley contact and exact phase-four quest identities from each linked variant, including four relics, assigned bosses, five braziers and the complete amulet",
+      "reuse": "Individual records and quest requirements only. No original quest text, media or inherited loot rates."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/dungeons/blackrock-spire", "reviewed": "2026-12-10",
+      "scope": "Blackrock Spire's common Searing Gorge portal approach, Lower and Upper routes and group capacity",
+      "reuse": "One approximate outdoor point, dungeon identity and access facts. Current group confirms access."
+    },
+    {
+      "url": "https://wowforever.wclbox.com/en/renwu/8995", "reviewed": "2026-12-10",
+      "scope": "Forever Bodley position on the Burning Steppes map and the spirit hand-in for Mea Culpa",
+      "reuse": "One approximate outdoor point and NPC relationship. Native instance and quest readiness remain authoritative."
+    },
+    {
+      "url": "https://forg.gg/en/forever/item/22014", "reviewed": "2026-12-10",
+      "scope": "Forever Hallowed Brazier and its three Argent Dawn quartermaster locations",
+      "reuse": "Item identities and approximate merchant approaches only. Use native reputation and the current quote for purchasing."
+    },
+    {
+      "url": "https://wowfwiki.com/wiki/Hallowed_Brazier", "reviewed": "2026-12-10",
+      "scope": "Live Forever Hallowed Brazier requires Honored with the Argent Dawn and is part of the four-item Three Kings hand-in",
+      "reuse": "One reputation threshold, item and quest relationship. The game supplies the individual price and stock."
+    },
+    {
+      "url": "https://wow.gg/guides/wow-forever-tier-0-5-gear", "reviewed": "2026-12-10",
+      "scope": "Forever Forgotten Brazier cave and Asharell encounter in Burning Steppes",
+      "reuse": "One approximate approach, item and encounter relationship. No assumed loot, duration or kill state."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/hive-regal-spitfire", "reviewed": "2026-12-10",
+      "scope": "Hive'Regal Spitfire approach in Silithus for the Druidical Remains branch",
+      "reuse": "One approximate representative area point."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/frostmaul-giant", "reviewed": "2026-12-10",
+      "scope": "Frostmaul Giant approach in Winterspring for the Starbreeze Village Relic branch",
+      "reuse": "One approximate representative area point."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/scarlet-praetorian-9448", "reviewed": "2026-12-10",
+      "scope": "Eastern Plaguelands Scarlet Praetorian approach and Brilliant Sword of Zealotry relationship",
+      "reuse": "One approximate representative area point and item relationship."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/condemned-cleric", "reviewed": "2026-12-10",
+      "scope": "Condemned Cleric approach on Purgation Isle for Soul Ashes of the Banished",
+      "reuse": "One approximate representative area point."
+    },
+    {
+      "url": "https://www.warcrafttavern.com/forever/guides/dungeon-set-2-quests/", "reviewed": "2026-12-10",
+      "scope": "Forever Alcaz Island approach from Dustwallow Marsh and the Bloodkelp stage",
+      "reuse": "One approximate representative point and a documented item requirement."
+    },
+    {
+      "url": "https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-november-25-2026", "reviewed": "2026-12-10",
+      "scope": "Official Forever corrections to the final Horde Hunter turn-in and Lord Valthalak Laid to Rest Legacy credit",
+      "reuse": "Current official achievement and quest behavior. Actual completion and spendable balance must come from the game."
     },
     {
       "url": "https://www.foreverwiki.net/w/Anthion_Harmon/", "reviewed": "2026-12-10",
@@ -3514,12 +3655,12 @@
     },
     {
       "url": "https://foreverquestlog.com/npcs/16013/", "reviewed": "2026-12-10",
-      "scope": "Retained Alliance quest identities 8905 to 8912 and Deliana identity 16013 in Forever client exports",
+      "scope": "Retained Alliance class identities for An Earnest Proposition and Saving the Best for Last, with Deliana identity 16013",
       "reuse": "Legacy identity aliases only. Current offers and completed character history require native confirmation."
     },
     {
       "url": "https://foreverquestlog.com/npcs/16012/", "reviewed": "2026-12-10",
-      "scope": "Retained Horde quest identities 8913 to 8920 and Mokvar identity 16012 in Forever client exports",
+      "scope": "Retained Horde class identities for An Earnest Proposition and Saving the Best for Last, with Mokvar identity 16012",
       "reuse": "Legacy identity aliases only. Current offers and completed character history require native confirmation."
     },
     {

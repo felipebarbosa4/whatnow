@@ -39,26 +39,32 @@ function Anthion.append(path, add, faction, class, home, items)
     path[#path + 1] = exchange
 end
 
-local function checkGroup(snapshot, step, approach, inside, needsCombat)
+function Anthion.checkGroup(snapshot, step, approach, inside, needsCombat)
     local F = app.Forever
     local partySize = E.value(snapshot, "groupSize")
-    local party = E.integer(partySize) and partySize > 1 and partySize <= 5 and snapshot.setRaid == false
+    local limit = approach.partyLimit or 5
+    local allowed = snapshot.setRaid == false or (limit == 10 and snapshot.setRaid == true)
+    local party = E.integer(partySize) and partySize > 1 and partySize <= limit and allowed
     local confirmed = party and snapshot.groupQuest == step.quest and snapshot.groupOccurrence == step.key
     if inside and not needsCombat then return true end
     if not inside and snapshot.setOutside ~= true then
         step.label = "Check dungeon wing"
         return false
     end
-    if not inside then step.sessionWork = "dungeon" end
+    if not inside then step.sessionWork = approach.instance and "dungeon" or "group" end
     if not party then
         step.label = "Gather a party"
-        step.reason = "Arrange a five-player dungeon party. " .. step.reason
+        step.reason = (not approach.instance and "Arrange a group for this objective. "
+            or limit == 10 and "Arrange your Blackrock Spire group and confirm quest credit. "
+            or "Arrange a five-player dungeon party. ") .. step.reason
         return false
     end
     local key = approach.key
     if not inside and key then
         local count = F.itemCount(key.id)
-        if not (count and count > 0) and not (confirmed and snapshot.groupEntrance == key.id) then
+        local equipped = key.id == 12344 and (app.Character.equippedItemID("Finger0Slot") == key.id
+            or app.Character.equippedItemID("Finger1Slot") == key.id)
+        if not (count and count > 0) and not equipped and not (confirmed and snapshot.groupEntrance == key.id) then
             step.label, step.entranceTarget = "Check dungeon entry", key.id
             step.reason = "Confirm who can use the " .. key.name .. ". Use /whatnow group access when your party confirms this entrance. " .. step.reason
             return false
@@ -72,7 +78,7 @@ local function checkGroup(snapshot, step, approach, inside, needsCombat)
     return true
 end
 
-local function inInstance(snapshot, approach)
+function Anthion.inInstance(snapshot, approach)
     local instance = snapshot.setParty
     if not instance or instance.map ~= approach.instance then return false end
     if not approach.listings then return true end
@@ -83,7 +89,7 @@ end
 function Anthion.objective(state, snapshot, step, activity)
     local objective = objectives[activity]
     local approach, instance = objective.approach, snapshot.setParty
-    local inside = inInstance(snapshot, approach)
+    local inside = Anthion.inInstance(snapshot, approach)
         or (activity == "beads" and instance and (instance.map == 229 or instance.map == approach.instance))
     step.destination, step.reason = objective.destination, objective.reason
     if activity == "beads" and instance and instance.map == 229 then step.destination = "Blackrock Spire ogres" end
@@ -96,7 +102,7 @@ function Anthion.objective(state, snapshot, step, activity)
             return step
         end
     end
-    if not checkGroup(snapshot, step, approach, inside, true) then return step end
+    if not Anthion.checkGroup(snapshot, step, approach, inside, true) then return step end
     if inside then
         step.label, step.phase, step.inDungeon, step.fallback = objective.label, "objectives", true, nil
     else
@@ -106,29 +112,33 @@ function Anthion.objective(state, snapshot, step, activity)
     return step
 end
 
+function Anthion.findGhost(state, snapshot, step, place, name, site)
+    local count = app.Forever.itemCount(revealer.id)
+    if not count or count == 0 then
+        step.label, step.item, step.itemName = "Check ghost revealer", revealer.id, revealer.name
+        step.reason = "Check your bags or bank for the Extra-Dimensional Ghost Revealer from Mux."
+        return
+    end
+    step.reason = step.reason .. " Use the Ghost Revealer near " .. name .. " at " .. site .. "."
+    step.label = "Find " .. name
+    Wrist.approach(state, snapshot, step, place, step.label, "Check travel time")
+    if (app.Routes.distance(E.value(snapshot, "position"), step.point) or math.huge) <= app.Routes.arrivalRange then
+        step.label, step.item, step.itemName = "Reveal " .. name, revealer.id, revealer.name
+    end
+end
+
 function Anthion.approach(state, snapshot, step, place)
     if place == places.anthion then
-        local count = app.Forever.itemCount(revealer.id)
-        if not count or count == 0 then
-            step.label, step.item, step.itemName = "Check ghost revealer", revealer.id, revealer.name
-            step.reason = "Check your bags or bank for the Extra-Dimensional Ghost Revealer from Mux."
-            return true
-        end
-        step.reason = step.reason .. " Use the Ghost Revealer near Anthion at the Stratholme main gate."
-        step.label = "Find Anthion"
-        Wrist.approach(state, snapshot, step, place, step.label, "Check travel time")
-        if (app.Routes.distance(E.value(snapshot, "position"), step.point) or math.huge) <= app.Routes.arrivalRange then
-            step.label, step.item, step.itemName = "Reveal Anthion", revealer.id, revealer.name
-        end
+        Anthion.findGhost(state, snapshot, step, place, "Anthion", "the Stratholme main gate")
         return true
     end
     local approach = approaches[place.approach]
     if not approach then return false end
-    local inside = inInstance(snapshot, approach)
+    local inside = Anthion.inInstance(snapshot, approach)
     step.destination = place.name
     step.reason = step.reason .. (place == places.falrin and " Speak to Falrin in the Dire Maul library."
         or " Speak to Ysida in Rivendare's area after the rescue.")
-    if not checkGroup(snapshot, step, approach, inside, false) then return true end
+    if not Anthion.checkGroup(snapshot, step, approach, inside, false) then return true end
     if inside then
         step.label = place == places.falrin and "Find Falrin" or "Find Ysida"
     else

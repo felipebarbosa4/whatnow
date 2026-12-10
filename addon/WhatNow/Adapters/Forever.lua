@@ -1126,7 +1126,7 @@ end
 local function matchesGiver(place, map, npc, party)
     if place.instance then
         if not party or party.map ~= place.instance then return false end
-    elseif place.map ~= map then
+    elseif place.map ~= map and (not place.alternate or place.alternate.map ~= map) then
         return false
     end
     for _, id in ipairs(place.npcs) do if id == npc then return true end end
@@ -1185,7 +1185,7 @@ local function setDialogue(snapshot, prefs, progress, gossip, rows, detail)
     for _, stage in ipairs(path) do
         if progress and matchesGiver(stage.handIn, map, npc, party) then
             for _, id in ipairs(stage.ids) do
-                if id == current then return setQuestProgress(id, #stage.items) end
+                if id == current then return setQuestProgress(id, #app.DungeonUpgrades.variant(stage, id).items) end
             end
         elseif not progress and matchesGiver(stage.giver, map, npc, party) then
             place = stage.giver
@@ -1229,7 +1229,7 @@ local function reputationExchange(route, id, repeatable, dialogue, material)
     return exchange
 end
 
-local function reputationStanding(id)
+function Forever.reputationStanding(id)
     local standing = read(C_Reputation and C_Reputation.GetFactionDataByID, id)
     local rank = field(standing, "reaction", "number")
     if field(standing, "factionID", "number") ~= id or field(standing, "isAccountWide", "boolean") ~= false
@@ -1243,11 +1243,11 @@ local function reputationStanding(id)
     return rank
 end
 
-local function currentPartyMap()
+local function currentPartyMap(allowRaid)
     local inside, kind = read(IsInInstance)
-    if inside ~= true or kind ~= "party" then return end
+    if inside ~= true or (kind ~= "party" and not (allowRaid and kind == "raid")) then return end
     local _, instanceKind, _, _, _, _, _, map, _, listing = read(GetInstanceInfo)
-    if instanceKind == "party" and E.integer(map) and map > 0 then
+    if instanceKind == kind and E.integer(map) and map > 0 then
         return map, E.integer(listing) and listing > 0 and listing or nil
     end
 end
@@ -1277,7 +1277,7 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
         or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "reputation") then return end
     local partyMap = not map and (snapshot.weeklyParty and snapshot.weeklyParty.map or currentPartyMap()) or nil
     if not app.Reputation.maps[map] and not app.Reputation.dungeonMaps[partyMap] then return end
-    local rank, remaining = reputationStanding(profile.faction)
+    local rank, remaining = Forever.reputationStanding(profile.faction)
     local data = { canProgress = rank and rank < 8, remaining = remaining, routes = {}, panel = progressVisible }
     local dialogue = {
         map = map,
@@ -1343,7 +1343,7 @@ local function argentSnapshot(snapshot, prefs, progress, gossip, rows, detail)
     local farm = profile.farm
     local farmPoint = position and map == farm.map and mapPoint(farm.map, farm.x, farm.y) or nil
     if not camp and not farmPoint then return end
-    local rank, remaining = reputationStanding(profile.faction)
+    local rank, remaining = Forever.reputationStanding(profile.faction)
     if not rank or rank < 4 then return end
     local equipped, carried, knownTrinkets = argentTrinkets(profile)
     local data = {
@@ -1831,7 +1831,7 @@ function Forever.capture(revision, prefs, context, home)
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if app.DungeonWrist.selected(prefs) then
-        local map, listing = currentPartyMap()
+        local map, listing = currentPartyMap(true)
         if map then snapshot.setParty = { map = map, listing = listing } end
         snapshot.setOutside = read(IsInInstance) == false
         snapshot.setRaid = read(IsInRaid)
