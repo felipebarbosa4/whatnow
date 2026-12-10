@@ -383,6 +383,17 @@ session can continue a confirmed objective from inside the appropriate
 instance. Planning a new run still requires feasible timing. The client
 must report the collected item and the later quest receipt independently.
 
+Alpha.105 uses the same distinction for the selected Blackstone Ring,
+Beaststalker's Tunic and Crescent Key goals. Maraudon uses the current
+party map. Upper Blackrock Spire and Dire Maul East also need a matching
+wing or current objective evidence. While time remains, a current group
+can keep the in-place objective visible. An ambiguous wing can prompt a
+check. Time to finish and random item drops remain unknown. A finite window
+also defers new Blackmaw Pouches runs. The current instance, sufficient
+unprotected stock, and a ready exchange can each support an appropriate
+action. [Equipment and key checks](https://github.com/felipebarbosa4/whatnow/issues/204) ·
+[Blackmaw checks](https://github.com/felipebarbosa4/whatnow/issues/205)
+
 [Build-pinned game maps](https://wago.tools/db2/Map/csv?build=1.60.1.71346) ·
 [Build-pinned group listings](https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346) ·
 [Current instance data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L103) ·

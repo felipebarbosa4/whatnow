@@ -1296,7 +1296,7 @@ do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldMap, oldPosition, oldFaction, oldLevel = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, UnitFactionGroup, UnitLevel
     local oldInside, oldInstance, oldJournal = IsInInstance, GetInstanceInfo, C_EncounterJournal
-    local oldGroup, oldInRaid = GetNumGroupMembers, IsInRaid
+    local oldGroup, oldInRaid, oldServer = GetNumGroupMembers, IsInRaid, GetServerTime
     local oldGossip, oldGossipFrame, oldProgress, oldButton = C_GossipInfo, GossipFrame, QuestFrameProgressPanel, QuestFrameCompleteButton
     local oldGUID, oldID, oldReady = UnitGUID, GetQuestID, IsQuestCompletable
     local oldNumItems, oldNumCurrencies, oldMoney = GetNumQuestItems, GetNumQuestCurrencies, GetQuestMoneyToGet
@@ -1317,6 +1317,7 @@ do
     C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end
     UnitFactionGroup = function() return faction end
     UnitLevel = function() return level end
+    GetServerTime = function() return 1800000000 end
     C_Reputation = { GetFactionDataByID = function(id)
         if id == 576 then
             return { factionID = id, reaction = rank, isAccountWide = isShared, currentStanding = standing,
@@ -1606,6 +1607,10 @@ do
     update("QUEST_POI_UPDATE")
     local tunnel = samplePlan().current
     assert(hud() == "Go to destination" and tunnel.direction == "N" and tunnel.point.map == 1452)
+    SlashCmdList.WHATNOW("session 30")
+    local timed = samplePlan().current
+    assert(timed and timed.quest == 8469 and timed.destination == "Salfa",
+        "A finite session should prefer the available Winterspring exchange over a new Blackmaw pouch run")
     inside, instance = true, 2975
     update("ZONE_CHANGED_NEW_AREA")
     assert(hud() ~= "Collect pouches")
@@ -1628,7 +1633,8 @@ do
     local firstPouches = WhatNowCharacter.accepted[97327].key
     assert(hud() == "Turn in materials" and firstPouches == pouchOccurrence
         and not WhatNowCharacter.progress[firstPouches])
-    print("PASS Blackmaw group confirmation, same-frame native entrance, exact instance and pouch stock")
+    assert(WhatNowCharacter.prefs.sessionSeconds == 1800)
+    print("PASS Blackmaw group confirmation, timed entry deferral, exact instance and pouch stock")
     carried[273050] = 14
     quests[2] = { id = 96246, title = "Blackmaw Pouches", ready = true }
     update("QUEST_ACCEPTED", 96246)
@@ -1638,6 +1644,7 @@ do
         "A premature repeat log entry cannot outrank or reserve stock beside the unfinished first exchange")
     quests[2] = nil
     update("QUEST_REMOVED", 96246)
+    SlashCmdList.WHATNOW("session auto")
     carried[273050], quests, standing = 2, {}, -3200
     update("QUEST_TURNED_IN", 97327)
     assert(WhatNowCharacter.progress[firstPouches].client and objective.target.item == 273050
@@ -1645,6 +1652,22 @@ do
     entrances = { pin(5, journal, 0.49, 0.389) }
     SlashCmdList.WHATNOW("group ready")
     assert(hud() == "Go to destination" and samplePlan().current.quest == 96246)
+    SlashCmdList.WHATNOW("pin")
+    local pinnedPouches, hornBatch = WhatNowCharacter.pinned, "timbermaw:86747"
+    assert(pinnedPouches == samplePlan().current.key)
+    local deferredHorns = WhatNowCharacter.later[hornBatch]
+    WhatNowCharacter.later[hornBatch] = nil
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check turn-in" and samplePlan().current.quest == 86747,
+        "A ready nearby Timbermaw exchange should outrank a timed, pinned new pouch run")
+    assert(WhatNowCharacter.pinned == pinnedPouches)
+    WhatNowCharacter.later[hornBatch] = deferredHorns
+    update("QUEST_LOG_UPDATE")
+    local afterExchange = samplePlan()
+    assert((not afterExchange.current or afterExchange.current.quest ~= 96246)
+        and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("pin")
     update = boot()
     objective = assert(namedFrame("WhatNowObjectiveIcon"))
     assert(hud() == "Prepare dungeon" and not samplePlan().current.point,
@@ -1672,7 +1695,7 @@ do
     C_Item, C_Reputation, Enum, Constants = oldItem, oldRep, oldEnum, oldConstants
     C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition, UnitFactionGroup, UnitLevel = oldMap, oldPosition, oldFaction, oldLevel
     IsInInstance, GetInstanceInfo, C_EncounterJournal = oldInside, oldInstance, oldJournal
-    GetNumGroupMembers, IsInRaid = oldGroup, oldInRaid
+    GetNumGroupMembers, IsInRaid, GetServerTime = oldGroup, oldInRaid, oldServer
     C_GossipInfo, GossipFrame, QuestFrameProgressPanel, QuestFrameCompleteButton = oldGossip, oldGossipFrame, oldProgress, oldButton
     UnitGUID, GetQuestID, IsQuestCompletable = oldGUID, oldID, oldReady
     GetNumQuestItems, GetNumQuestCurrencies, GetQuestMoneyToGet = oldNumItems, oldNumCurrencies, oldMoney
@@ -7305,6 +7328,9 @@ do
         groups = 5
         event("GROUP_ROSTER_UPDATE")
         assert(hud() == "Reach Dire Maul")
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() ~= "Reach Dire Maul", "A timed key session cannot offer to start an unmeasured dungeon")
+        SlashCmdList.WHATNOW("session auto")
         map, target, targetDead = 90001, "Creature-0-1-429-2-14354-1234", true
         event("ZONE_CHANGED_NEW_AREA")
         assert(hud() == "Reach Dire Maul", "A matching target in another instance cannot supply evidence")
@@ -7314,6 +7340,13 @@ do
         dungeon, target = 33, "Creature-0-1-429-2-14355-1234"
         event("ZONE_CHANGED_NEW_AREA")
         assert(hud() == "Find boss")
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Find boss", "A timed Crescent Key goal should continue in the confirmed East wing")
+        groups = 6
+        event("GROUP_ROSTER_UPDATE")
+        assert(hud() ~= "Find boss", "An oversized group cannot qualify for the in-place key route")
+        groups = 5
+        event("GROUP_ROSTER_UPDATE")
         target = secret
         event("PLAYER_TARGET_CHANGED")
         assert(hud() == "Find boss")
@@ -10309,10 +10342,14 @@ end
 do
     local getLevel, getInstance, isInside = UnitLevel, GetInstanceInfo, IsInInstance
     local getItemCount, getSlot, getLink = C_Item.GetItemCount, GetInventorySlotInfo, GetInventoryItemLink
+    local getGroup, getServer = GetNumGroupMembers, GetServerTime
     local level, instance, difficulty, stock = 60, nil, 1, 0
+    local party, now = 3, 1800000000
     local worn
     local item, encounter = 17713, 429
     UnitLevel = function() return level end
+    GetNumGroupMembers = function() return party end
+    GetServerTime = function() return now end
     IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
     GetInstanceInfo = function() return "Synthetic dungeon", "party", difficulty, "", 5, 0, false, instance end
     C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
@@ -10331,13 +10368,25 @@ do
     SlashCmdList.WHATNOW("seek 17713")
     local key = WhatNowCharacter.gearLoot.key
     assert(hud() == "Prepare dungeon" and not detailsShown())
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check dungeon time")
     instance = 329
     event("ZONE_CHANGED_NEW_AREA")
     event("ENCOUNTER_END", encounter, "Synthetic encounter", difficulty, 5, 1)
-    assert(hud() == "Prepare dungeon" and not WhatNowCharacter.gearLoot.encounterSeen)
+    assert(hud() == "Check dungeon time" and not WhatNowCharacter.gearLoot.encounterSeen)
     instance = 349
     event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find dungeon boss", "A timed Blackstone Ring goal should continue inside the current Maraudon party map")
+    party = secret
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Check dungeon time")
+    party = 3
+    event("GROUP_ROSTER_UPDATE")
     assert(hud() == "Find dungeon boss")
+    now = now + 1800
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Session time elapsed" and not WhatNowCharacter.progress[key])
+    SlashCmdList.WHATNOW("session 30")
     event("ENCOUNTER_END", encounter + 1, "Synthetic wrong encounter", difficulty, 5, 1)
     event("ENCOUNTER_END", encounter, "Synthetic wrong difficulty", difficulty + 1, 5, 1)
     event("ENCOUNTER_END", encounter, "Synthetic failed attempt", difficulty, 5, 0)
@@ -10351,6 +10400,7 @@ do
     stock = secret
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check bag stock" and not WhatNowCharacter.progress[key])
+    SlashCmdList.WHATNOW("session auto")
     stock, instance = 0, nil
     event("PLAYER_LEAVING_WORLD")
     event = boot()
@@ -10377,6 +10427,7 @@ do
 
     UnitLevel, GetInstanceInfo, IsInInstance = getLevel, getInstance, isInside
     C_Item.GetItemCount, GetInventorySlotInfo, GetInventoryItemLink = getItemCount, getSlot, getLink
+    GetNumGroupMembers, GetServerTime = getGroup, getServer
 end
 
 do
@@ -10453,18 +10504,20 @@ do
     assert(hud() == "Prepare dungeon", "Wearing the key avoids repeating the own-key chain")
     SlashCmdList.WHATNOW("session 30")
     assert(hud() == "Check dungeon time")
-    SlashCmdList.WHATNOW("session auto")
 
     instance, wing = 229, 31
     event("ZONE_CHANGED_NEW_AREA")
     event("ENCOUNTER_END", encounter, "Synthetic wrong wing", 1, 10, 1)
-    assert(hud() == "Prepare dungeon" and not WhatNowCharacter.gearLoot.encounterSeen)
+    assert(hud() == "Check dungeon time" and not WhatNowCharacter.gearLoot.encounterSeen)
     wing = nil
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Check dungeon wing")
     wornKey, wing = nil, 43
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Find dungeon boss", "Confirmed Upper Spire access can replace a carried key")
+    assert(hud() == "Find dungeon boss", "A timed gear goal should continue in the confirmed Upper Spire without a carried key")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Time to finish and drop chance are unknown."))
+    SlashCmdList.WHATNOW("details")
     event("ENCOUNTER_END", 280, "Synthetic legacy encounter", 1, 10, 1)
     event("ENCOUNTER_END", encounter, "Synthetic wrong difficulty", 2, 10, 1)
     assert(hud() == "Find dungeon boss" and not WhatNowCharacter.gearLoot.encounterSeen)

@@ -599,11 +599,17 @@ local function dungeonLoot(state, snapshot, wanted, profile)
             step.reason = "An earlier defeat is recorded. Check the encounter and loot for this visit."
         elseif access and not (observed.inWing or observed.encounter or observed.targetDead == false) then
             step.label, step.destination = "Check dungeon wing", profile.instance
-            step.reason = "Blackrock Spire has two wings. Continue toward the Upper Spire and confirm your route with the group."
-            step.sessionWork = "dungeon"
+            step.reason = "Blackrock Spire has two wings. Check your group's current wing for this objective."
         else
             step.label = "Find dungeon boss"
-            step.sessionWork = "dungeon"
+            local size = E.value(snapshot, "groupSize")
+            if E.integer(size) and size > 1 then
+                step.inDungeon = true
+                step.reason = "You are already inside " .. profile.instance .. ". " .. profile.boss .. " can drop the "
+                    .. profile.name .. ". Time to finish and drop chance are unknown."
+            else
+                step.sessionWork = "dungeon"
+            end
         end
     else
         step.sessionWork = "dungeon"
