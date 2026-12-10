@@ -12993,7 +12993,8 @@ do
         "Enum", "UnitFactionGroup", "UnitGUID", "GetPlayerFacing", "GetNumGroupMembers", "GetServerTime",
         "GetMaxBattlefieldID", "GetNumBattlegroundTypes", "GetBattlefieldStatus", "MerchantFrame", "C_MerchantFrame",
         "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
-        "C_TooltipInfo", "CanAffordMerchantItem", "BuyMerchantItem", "C_EquipmentSet", "GetInventoryItemLink", "GetInventorySlotInfo" }
+        "C_TooltipInfo", "CanAffordMerchantItem", "BuyMerchantItem", "C_EquipmentSet", "GetInventoryItemLink", "GetInventorySlotInfo",
+        "ItemLocation" }
     local old = {}
     for _, name in ipairs(globals) do old[name] = _G[name] end
     local faction, map, x, y = "Alliance", 1457, 0.83, 0.36
@@ -13301,6 +13302,156 @@ do
     update("EQUIPMENT_SETS_CHANGED")
     assert(not icon.target and writes == 0, "A protected worn set must not trigger an automatic cloak pursuit")
     print("PASS PvP cloak stat review, faction items, mark queues, actual purchase and acquired retirement")
+
+    local darkspear = { battlegroundID = 1157, name = "Darkspear Islands", canEnter = true, isHoliday = false,
+        isRandom = false, isTrainingGround = false }
+    local necklace, otherNecklace, mark = 274969, 274968, 274895
+    local darkMarks, ownedNecklace, wornNeck = 4, nil, 990028
+    local neckStats = { ITEM_MOD_STAMINA_SHORT = 10, ITEM_MOD_SPIRIT_SHORT = 4 }
+    local offeredStats = { ITEM_MOD_STAMINA_SHORT = 16, ITEM_MOD_SPIRIT_SHORT = 7 }
+    local counts, stats, info = C_Item.GetItemCount, C_Item.GetItemStats, C_Item.GetItemInfo
+    C_Item.GetItemCount = function(id)
+        if id == mark then return darkMarks end
+        if id == necklace or id == otherNecklace then return id == ownedNecklace and 1 or 0 end
+        return counts(id)
+    end
+    C_Item.GetItemStats = function(link)
+        local id = itemID(link)
+        if id == wornNeck then return neckStats end
+        if id == necklace or id == otherNecklace then return offeredStats end
+        return stats(link)
+    end
+    C_Item.GetItemInfo = function(link)
+        if wornNeck and itemID(link) == wornNeck then
+            return "Synthetic pendant", link, 3, 56, 55, "Armor", "Miscellaneous", 1, "INVTYPE_NECK", 134501,
+                10, 4, 0, 1, 9, nil, false
+        end
+        return info(link)
+    end
+    local equipmentSlots = { BackSlot = 15, NeckSlot = 2 }
+    GetInventorySlotInfo = function(slot) return equipmentSlots[slot] end
+    GetInventoryItemLink = function(unit, slot)
+        if unit == "player" and slot == 2 then return wornNeck and "item:" .. wornNeck end
+        if unit == "player" and slot == 15 then return "item:" .. wornID end
+    end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    C_Item.DoesItemExist = function(location) return location.index == 2 and wornNeck ~= nil end
+    C_EquipmentSet.GetItemIDs = function() return { [15] = wornID, [2] = wornNeck } end
+    C_GameRules.GetActiveGameMode = function() return 123 end
+
+    map, x, y, rank, cap, honor, protectedSet = 1453, 0.50, 0.56, 3, 4, 7500, false
+    ownedCloak, offers = 272698, { gulch, basin, darkspear }
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "James Battlewing"
+        and icon.target and icon.target.item == necklace and arrow:IsShown(),
+        "A useful Rank 4 necklace with missing marks should navigate to the matching Darkspear Islands Battlemaster")
+    SlashCmdList.WHATNOW("details")
+    assert(detailContains("Darkspear Islands marks available 4 / 10") and detailContains("PvP Rank 3 / 4")
+        and detailContains("Stamina +6") and detailContains("Spirit +3"))
+    SlashCmdList.WHATNOW("details")
+    ownedCloak = nil
+    update("BAG_UPDATE_DELAYED")
+    assert(icon.target.item == 272698 and select(2, hud()) == "Lady Hoteshem",
+        "The earlier justified cloak still comes first")
+    ownedCloak = 272698
+    for _, stop in ipairs({
+        {1455, "Alliance", 272698, necklace, "Sean Guardoff"},
+        {1457, "Alliance", 272698, necklace, "Pherry Leftee"},
+        {1454, "Horde", 272578, otherNecklace, "Gruga Bloodblade"},
+        {1456, "Horde", 272578, otherNecklace, "Borook Gallfist"},
+        {1458, "Horde", 272578, otherNecklace, "Rugbul Boomfirst"},
+    }) do
+        map, faction, ownedCloak = stop[1], stop[2], stop[3]
+        update("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Find Battlemaster" and select(2, hud()) == stop[5]
+            and icon.target.item == stop[4] and arrow:IsShown())
+    end
+    map, faction, ownedCloak = 1453, "Horde", 272578
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(not arrow:IsShown(), "A reviewed Alliance stand does not guide a Horde character")
+    map, faction, ownedCloak, x, y = 1455, "Alliance", 272698, 0.703, 0.888
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Review battleground" and select(2, hud()) == "Darkspear Islands")
+    for _, playable in ipairs(app.Pack.classes) do
+        class = playable
+        update("PLAYER_EQUIPMENT_CHANGED")
+        assert(icon.target.item == necklace and not detailsShown())
+    end
+    SlashCmdList.WHATNOW("session 30")
+    update("BATTLEFIELDS_SHOW", false, 1157)
+    assert(hud() == "Check match time")
+    local samples = {}
+    for _, seconds in ipairs({820, 1140, 1500}) do
+        samples[#samples + 1] = { map = 2524, mode = 123, faction = "Alliance", build = 71346,
+            seconds = seconds, observedAt = GetServerTime() - 60 }
+    end
+    WhatNowCharacter.battlegroundSamples = samples
+    update("BATTLEFIELDS_SHOW", false, 2)
+    assert(hud() == "Check match time", "An unrelated open queue cannot use the Darkspear match estimate")
+    update("BATTLEFIELDS_SHOW", false, 1157)
+    assert(hud() == "Review battleground" and select(2, hud()) == "Darkspear Islands")
+    queue = "confirm"
+    update("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and not arrow:IsShown())
+    queue, map, inside = "active", 2524, true
+    update("PLAYER_JOINED_PVP_MATCH")
+    assert(hud() == "Battleground active" and icon.target.item == necklace)
+    queue, map, inside, rank, darkMarks = "none", 1453, false, 4, 10
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("keep 274895 1")
+    assert(select(2, hud()) == "James Battlewing", "Reserved marks remain unavailable for the necklace")
+    SlashCmdList.WHATNOW("keep 274895 0")
+    assert(hud() == "Find PvP vendor" and select(2, hud()) == "Champion's Hall")
+
+    x, y, visible, npc, token.price = 0.751, 0.674, true, 12781, 100
+    local quoteMark, quoteMarks = 20559, 10
+    local listedNecklace = necklace
+    GetMerchantItemLink = function() return "|Hitem:" .. listedNecklace .. ":0|h[Necklace]|h" end
+    GetMerchantItemCostItem = function(_, term)
+        if term == 1 then return 134501, quoteMarks, "|Hitem:" .. quoteMark .. ":0|h[Mark]|h" end
+        return 132281, 7500, "|Hcurrency:1792|h[Honor]|h"
+    end
+    SlashCmdList.WHATNOW("gearbudget 100")
+    update("MERCHANT_SHOW")
+    assert(hud() == "Check necklace price" and not next(plan.reservations), "A different mark cannot fund this item")
+    quoteMark, quoteMarks = mark, 11
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check necklace price" and not next(plan.reservations), "The current offer governs the mark requirement")
+    quoteMarks, offeredStats.ITEM_MOD_STAMINA_SHORT = 10, 8
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check necklace price" and not next(plan.reservations), "The exact current item must still improve the slot")
+    offeredStats.ITEM_MOD_STAMINA_SHORT = 16
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Buy PvP necklace" and plan.reservations["bag:274895"] == 10
+        and plan.reservations.pvpHonor == 7500 and plan.reservations.cash == 100 and writes == 0)
+    protectedSet = true
+    update("EQUIPMENT_SETS_CHANGED")
+    assert(not icon.target and not next(plan.reservations), "A saved worn necklace must keep its protection")
+    protectedSet, wornNeck = false, nil
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(hud() == "Buy PvP necklace", "A verifiably empty neck slot can benefit")
+    ownedNecklace = necklace
+    update("BAG_UPDATE_DELAYED")
+    assert(not icon.target and not next(plan.reservations) and writes == 0)
+
+    faction, map, x, y, npc, ownedCloak = "Horde", 1454, 0.366, 0.659, 12793, 272578
+    update("MERCHANT_SHOW")
+    assert(hud() == "Check necklace price" and icon.target.item == otherNecklace and not next(plan.reservations))
+    listedNecklace = otherNecklace
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Buy PvP necklace" and icon.target.item == otherNecklace and plan.reservations["bag:274895"] == 10)
+    ownedNecklace, visible = otherNecklace, false
+    update("MERCHANT_CLOSED")
+    WhatNowCharacter.flight.totalSpent = 21
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.flight.totalSpent == 21 and WhatNowCharacter.battlegroundSamples == samples)
+    end
+    boot()
+    assert(WhatNowCharacter.flight.totalSpent == 21 and WhatNowCharacter.battlegroundSamples == samples
+        and not namedFrame("WhatNowObjectiveIcon").target)
+    print("PASS PvP necklaces, six Darkspear approaches, scoped play time, current vendor terms and rollback")
+
     WhatNowCharacter, quests, cash, class = saved, oldQuests, oldCash, oldClass
     for _, name in ipairs(globals) do _G[name] = old[name] end
 end
@@ -13571,6 +13722,19 @@ do
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Go to destination" and arrow:IsShown() and writes == 0, "Keep a usable native hand-in waypoint")
     print("PASS Field of Honor giver check, current duel objective, reviewed return and native receipt")
+
+    journey.id, journey.title, journey.ready = 96917, "Field of Honor: Week 6", false
+    row.battlegroundID, row.name = 1157, "Darkspear Islands"
+    complete, matchActive, eligible, objective = false, true, false, "Darkspear Islands matches 1/3"
+    faction, map, x, zone = "Alliance", 1455, 0.40, "Ironforge"
+    event("QUEST_ACCEPTED", journey.id)
+    assert(hud() == "Find Battlemaster" and select(2, hud()) == "Sean Guardoff" and arrow:IsShown())
+    inside, map, zone = true, 2524, row.name
+    event("PLAYER_JOINED_PVP_MATCH")
+    assert(hud() == "Continue PvP objective" and not arrow:IsShown()
+        and not WhatNowCharacter.progress[WhatNowCharacter.accepted[journey.id].key] and writes == 0)
+    print("PASS accepted Darkspear Field of Honor stage uses its capital approach and exact match")
+
     WhatNowCharacter, quests, C_QuestLog, C_Map = saved, oldQuests, oldLog, oldMap
     C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes = oldPvP, oldQueue, oldSlots, oldCount
     GetServerTime, Enum, Constants = oldTime, oldEnum, oldConstants
