@@ -14036,6 +14036,8 @@ do
         and tooltip.lines[2] == "Synthetic map target")
     worldPin.scripts.OnLeave(worldPin)
     assert(not tooltip:IsShown())
+    event("QUEST_LOG_UPDATE")
+    assert(not tooltip:IsShown(), "A planner refresh must not reopen a dismissed marker tooltip")
     hover(worldPin)
     shown:Hide()
     provider:OnHide()

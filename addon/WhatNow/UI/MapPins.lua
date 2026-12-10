@@ -159,7 +159,7 @@ function MapPins.create()
         end
         if currentStep and currentStep ~= previous then
             local tip = GameTooltip
-            local owner = F.read(tip and tip.GetOwner, tip)
+            local owner = tip and tip:IsShown() and F.read(tip.GetOwner, tip)
             if owner and (owner == mapPin or owner == miniPin) then showTooltip(owner) end
         end
     end
