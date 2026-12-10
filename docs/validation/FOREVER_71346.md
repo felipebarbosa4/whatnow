@@ -901,6 +901,24 @@ PvP Details directs the player to a capital-city Battlemaster when the game
 has supplied no eligible queue or quest. The native Rank pane shows Rank
 Points and available rewards. [Blizzard's PvP overview](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Battlemaster queue path](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
 
+Pack `forever-71346.57` adds local bearings in Stormwind, Ironforge,
+Darnassus, Orgrimmar, Thunder Bluff and Undercity. PvP Auto can choose a
+nearby Warsong Gulch or Arathi Basin Battlemaster to check the queue. A
+current matched quest can also use an Alterac Valley Battlemaster. Each
+point needs a readable position in the same capital, the matching faction,
+a solo character and the confirmed non-Hardcore ruleset. Arrival prompts a
+queue check. The native Battlefield panel and queue events refresh existing
+eligibility and invite checks. Darkspear Islands keeps its native queue path.
+[Warsong Gulch locations](https://www.wowhead.com/forever/guide/pvp/warsong-gulch-overview-guide) · [Arathi Basin locations](https://www.wowhead.com/forever/guide/pvp/arathi-basin-overview-guide) · [Alterac Valley locations](https://www.wowhead.com/forever/guide/pvp/alterac-valley-overview-guide) · [Build-pinned map identities](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346)
+
+An active match uses its own native map identity for the accepted objective.
+The map read leaves outdoor position and bearings unavailable inside the
+instance. Queue readiness and match duration keep their existing gates.
+The packaged replay exercises native-shaped instance, eligibility, invite,
+reach and scope transitions. Signed-in navigation remains tracked in
+[#221](https://github.com/felipebarbosa4/whatnow/issues/221).
+[Native Battlefield events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L1246)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy
@@ -1057,7 +1075,7 @@ stats, with role-specific performance left for the player to assess.
 | Domain | Faction, level and geography | Packaged behavior |
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
-| PvP | Both factions at level 60 with current PvP or Both scope, readable battleground state, and an observed Field of Honor offer or journal entry. | Current objectives, matched queue eligibility, an active match, ready hand-in and native receipt each have their own checks. |
+| PvP | Both factions at level 60. Local solo Battlemaster approaches in six faction capitals and current Field of Honor offer or journal evidence. | Local bearing and arrival, verified queue state, matching active match map, ready hand-in and native receipt each have their own checks. |
 | Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, character perk balance and readable profession rank. | Readable unfinished challenges and progress on request. Verified quest steps and reachable learned skill milestones can earn points. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop and the matched Maraudon encounter for Blackstone Ring. | Carried gear, current quest rewards, a scoped learned craft, ordinary current coin offers and an observed random-drop goal provide different acquisition paths. Exact worn and prospective set pieces can reveal a Dungeon Set 1 or 2 threshold change. |
@@ -1075,6 +1093,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-C01–C03, WN-C07, WN-C09, WN-P01, WN-P03, WN-P07–P10 | Exact TOC and generated data, generic inputs for all nine classes, secret-value fixture, known/unknown state, and deterministic plan commit |
 | Packaged Lua 5.1 replay | WN-P01, WN-P07, WN-Q01–Q03, WN-S01–S03 | Ordinary starts use local map evidence, coherent coordinates and known history. A missing, duplicate, hidden or conflicting source withholds the related cue. Current offers use native control state, known log space and the untagged, non-PvP detail. Acceptance carries the pin and triggers continued guidance after reload. The reward remains independent. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-Q05–Q07, WN-S01 and WN-S03 | An untagged Field of Honor stage stays in PvP. The replay covers a marked giver, open offer, fresh acceptance, exact available queue, wrong or inactive match, finite time, a native hand-in bearing and separate quest receipt. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q03, WN-T01–T03 and WN-S03 | Capital Battlemaster cues need compatible faction, scope and position. Replays exercise arrival, native queue refresh, player-controlled invite and the exact active match map with outdoor position suppressed. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |

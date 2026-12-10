@@ -270,16 +270,24 @@ local function journeyObjective(quest, stage, snapshot)
     end
     if stage.map then
         local match = snapshot.battleground
-        if match and match.inside and snapshot.playerMap == stage.map then
+        if match and match.inside and match.map == stage.map then
             return "Continue PvP objective", "This battleground matches the current quest objective.",
                 { name = match.name }, true
         end
         local eligible = (snapshot.journeyMatches or {})[stage.id]
+        local stop = (snapshot.battlemasters or {})[stage.id]
+        if stop and (not eligible or stop.distance > app.Routes.arrivalRange) then
+            return "Check PvP queue", "Speak with " .. stop.name .. " to check the " .. stop.queue .. " queue for this quest.",
+                { name = stop.name, point = stop.point, travelLabel = "Find Battlemaster", reviewed = true }
+        end
         if eligible then
-            return "Review battleground", "This quest uses the battleground currently available in your PvP pane."
+            return "Review battleground", "The game lists the battleground for this quest as available. Review it with a Battlemaster."
                 .. " Queue and match times are unknown.", { name = eligible }
         end
-        return "Check PvP objective", "Check the battleground for this objective in the PvP pane."
+        if match and match.status == "queued" then
+            return "PvP queue active", "A PvP queue is active. Check its current battleground and status in the game."
+        end
+        return "Check PvP objective", "Review the objective and check available queues with a Battlemaster."
     end
     if quest.location and quest.location.point then
         return "Follow PvP objective", "The quest log supplies a current objective and location.", quest.location

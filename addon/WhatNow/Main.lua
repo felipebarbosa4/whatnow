@@ -509,7 +509,7 @@ refresh = function()
         if marketReview then candidates[#candidates + 1] = marketReview end
         app.Gear.candidates(state, snapshot, candidates)
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
-        local battleground = app.Planner.battleground(snapshot)
+        local battleground = app.Planner.battleground(snapshot, state.prefs.content)
         if battleground then candidates[#candidates + 1] = battleground end
         app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
         local finish
@@ -617,6 +617,7 @@ local function startRuntime()
         "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
         "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
         "UPDATE_BATTLEFIELD_STATUS", "PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE", "PLAYER_JOINED_PVP_MATCH", "PVP_MATCH_STATE_CHANGED",
+        "BATTLEFIELDS_SHOW", "BATTLEFIELDS_CLOSED",
         "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "RECEIVED_ACHIEVEMENT_LIST", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
         "UPDATE_INSTANCE_INFO",
         "ENCOUNTER_START", "ENCOUNTER_END",

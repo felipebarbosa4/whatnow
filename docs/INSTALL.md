@@ -53,8 +53,11 @@ Use **Auto** for the default choice among qualified tasks.
 Choose **PvP** or **Both** to include Field of Honor. A current offer, a
 nearby quest marker or an accepted objective can provide guidance. Open
 Details to see the current objective and why the quest is relevant.
-When no queue or quest is confirmed, speak to a Battlemaster in a capital
-city to check available queues. Battlegrounds can advance Honor and Rank Points.
+In PvP Auto, the local arrow can lead you to a named Battlemaster in a
+covered faction capital. At arrival, speak to that NPC to check the queue.
+A matching Field of Honor objective can use the corresponding Battlemaster.
+Warsong Gulch and Arathi Basin can advance Honor and Rank Points. Check the
+game's queue and match timing before committing to a new match.
 
 Use `/whatnow legacy` or **Goals → Legacy Points** to view current challenges.
 The panel shows account-earned points and the confirmed balance available to

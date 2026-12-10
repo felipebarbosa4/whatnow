@@ -109,11 +109,27 @@ def compile_pack(interface):
     if not valid_item_ids([entry["id"] for entry in battlegrounds]) or not valid_item_ids([entry["map"] for entry in battlegrounds]):
         raise ValueError("Each journey battleground needs distinct queue and UI map identities.")
     unmapped = set(journey["quests"])
+    master_ids, capital_factions = [], {}
     for entry in battlegrounds:
         if (entry["source"] not in urls or not valid_item_ids(entry["quests"])
                 or not unmapped.issuperset(entry["quests"])):
             raise ValueError("Each matched journey quest needs one sourced battleground.")
         unmapped.difference_update(entry["quests"])
+        masters = entry.get("battlemasters")
+        if masters is None:
+            continue
+        if (not isinstance(masters["name"], str) or not masters["name"].strip()
+                or type(masters["rankPoints"]) is not bool or masters["source"] not in urls
+                or not valid_item_ids([stop["map"] for stop in masters["venues"]])):
+            raise ValueError("Battlemaster guidance needs a sourced battleground and unique capital maps.")
+        for stop in masters["venues"]:
+            if (not valid_route_point(stop, {"id", "map", "faction", "name", "x", "y"})
+                    or stop["faction"] not in ("Alliance", "Horde")
+                    or capital_factions.setdefault(stop["map"], stop["faction"]) != stop["faction"]):
+                raise ValueError("A Battlemaster needs a valid local point and consistent faction access.")
+            master_ids.append(stop["id"])
+    if not valid_item_ids(master_ids):
+        raise ValueError("Capital Battlemasters need unique NPC identities.")
     repairs = pack["repairVendors"]
     if any(repairs[key] not in urls for key in ("mapSource", "reputationSource")) or not repairs["venues"]:
         raise ValueError("Repair guidance needs sourced maps, reputation and merchants.")
