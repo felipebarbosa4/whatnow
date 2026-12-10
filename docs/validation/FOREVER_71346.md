@@ -364,7 +364,17 @@ matching native entrance. Upper and Lower Blackrock Spire share one portal.
 Dire Maul and Stratholme use reviewed outdoor approaches to their public
 main gates. These approaches lead to a named wing check at the gate. The
 public Stratholme approach leaves access to the internal gates for the
-group to confirm. Range and map frame are read from the current UI map.
+group to confirm.
+
+Starting with alpha.104, the two public gates can also be destinations while
+the confirmed group is in another zone. The destination map needs readable
+dimensions. The travel planner can guide the player to a discovered nearby
+flight master, recommend a current flight within budget, and show the gate bearing
+once the player reaches the destination map. A fare reservation is separate
+from payment and a gate arrival is separate from dungeon progress. Packaged
+replays exercise these transitions. Signed-in checks are tracked in
+[#202](https://github.com/felipebarbosa4/whatnow/issues/202) and
+[#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
 The current party instance must match the item. A separate wing listing
 or a matching current boss can identify a target on a shared map. The
