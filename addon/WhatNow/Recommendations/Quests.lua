@@ -733,12 +733,6 @@ local function attunementItems(quest, live, snapshot)
     return items
 end
 
-local function keyRoute(entrance)
-    local route = entrance.acquisition
-    return "Enter " .. route.dungeon .. " from " .. route.area .. ". Speak to " .. route.boss
-        .. " and follow him between stops. He can drop the " .. entrance.name .. " after the encounter."
-end
-
 local function keyTrack(entrance, snapshot)
     local route = entrance.acquisition
     local observed = (snapshot.dungeonKeys or {})[route.id] or {}
@@ -779,7 +773,12 @@ local function keyCandidate(entrance, snapshot)
     if not observed or (observed.count and observed.count > 0) then return end
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
     local group = E.value(snapshot, "groupSize")
-    local label, reason, destination = "Reach Dire Maul", keyRoute(entrance), route.dungeon
+    local party = E.integer(group) and group >= 2 and group <= 5
+    local encounter = "Speak to " .. route.boss .. " and follow him between stops. He can drop the "
+        .. entrance.name .. " after the encounter."
+    local label, destination = "Reach Dire Maul", route.dungeon
+    local reason = "Enter " .. route.dungeon .. " from " .. route.area .. ". " .. encounter
+    local inDungeon, sessionWork
     if not observed.count then
         label, reason, destination = "Check inventory", "Confirm your current carried key.", entrance.name
     elseif (faction ~= "Alliance" and faction ~= "Horde") or not E.integer(level) then
@@ -788,23 +787,30 @@ local function keyCandidate(entrance, snapshot)
         label, reason = "Review level", "The covered dungeon route is planned for level " .. route.recommendedLevel .. " and up."
     elseif observed.targetDead == true then
         label, reason, destination = "Check loot", "Your target is the defeated " .. route.boss .. ". Look for the key in the loot.", route.boss
-    elseif observed.targetDead == false then
-        label, destination = "Check target", route.boss
-    elseif observed.wing == true then
-        label = "Find boss"
+    elseif observed.targetDead == false or observed.wing == true then
+        label, destination = "Find boss", route.boss
+        if observed.targetDead == false then label = "Check target" end
+        if party then
+            inDungeon = true
+            reason = "You are already inside " .. route.dungeon .. ". " .. encounter .. " Time to finish is unknown."
+        else
+            sessionWork = "dungeon"
+        end
     elseif observed.inside then
         label = "Check dungeon wing"
-        reason = "Confirm you are in " .. route.dungeon .. ". " .. reason
-    elseif not E.integer(group) or group < 2 or group > 5 then
-        label = "Prepare group"
-        reason = "Form a dungeon party. " .. reason
+        reason = "Confirm you are in " .. route.dungeon .. "."
+    else
+        sessionWork = "dungeon"
+        if not party then
+            label = "Prepare group"
+            reason = "Form a dungeon party. " .. reason
+        end
     end
     return {
         key = "dungeon-key:" .. route.id, goal = "unlocks", title = entrance.name, priority = 9,
         item = entrance.item, itemName = entrance.name, attunement = route.id,
         unlockDestination = accessDestinations[entrance.item],
-        sessionWork = observed.count == 0 and E.integer(level) and level >= route.recommendedLevel
-            and (faction == "Alliance" or faction == "Horde") and observed.targetDead ~= true and "dungeon" or nil,
+        inDungeon = inDungeon, sessionWork = sessionWork,
         label = label, destination = destination, reason = reason,
         evidence = "Forever key source and current character observations",
     }

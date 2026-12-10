@@ -59,10 +59,12 @@ end
 
 local function dungeonCollection(step, dungeon, snapshot)
     if dungeon.inside then
-        step.phase = "objectives"
+        step.phase, step.inDungeon = "objectives", true
+        step.reason = step.reason .. " You are already inside the dungeon. Time to finish is unknown."
         return
     end
     step.phase, step.label, step.groupConfirmation = "prepare", "Prepare dungeon", dungeon.party
+    step.sessionWork = "dungeon"
     local size = E.value(snapshot, "groupSize")
     local ready = dungeon.party and size == snapshot.confirmedGroupSize
         and snapshot.groupQuest == step.quest and snapshot.groupOccurrence == step.key
@@ -184,8 +186,10 @@ local function localCandidate(route, seen, complete, intro, snapshot)
     end
 end
 
-local function preferred(step, distance, best, bestDistance, pinned)
-    if not best or step.key == pinned then return true end
+local function preferred(step, distance, best, bestDistance, pinned, timed)
+    if not best then return true end
+    if timed and step.sessionWork ~= best.sessionWork then return not step.sessionWork end
+    if step.key == pinned then return true end
     if best.key == pinned then return false end
     return step.priority > best.priority
         or (step.priority == best.priority and (distance < bestDistance
@@ -196,6 +200,7 @@ function Reputation.candidates(state, snapshot, candidates, visible)
     local data = snapshot.timbermaw
     if not data then return end
     local focus = state.prefs.goal
+    local timed = state.prefs.sessionSeconds ~= nil
     local position = E.value(snapshot, "position")
     local best, bestDistance
     for _, route in ipairs(profile.routes) do
@@ -220,7 +225,7 @@ function Reputation.candidates(state, snapshot, candidates, visible)
                 local step = localCandidate(route, seen, complete, intro, snapshot)
                 if step and not state.later[step.key] then
                     local distance = app.Routes.distance(position, seen.point) or math.huge
-                    if preferred(step, distance, best, bestDistance, state.pinned) then
+                    if preferred(step, distance, best, bestDistance, state.pinned, timed) then
                         best, bestDistance = step, distance
                     end
                 end
