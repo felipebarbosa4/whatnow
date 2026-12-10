@@ -325,6 +325,19 @@ local function checkBankRoom(step, snapshot, id)
     return step
 end
 
+local function checkCraftRoom(step, recipe)
+    step.item, step.itemName = recipe.output, recipe.name
+    step.flightIntent = nil
+    step.label = "Check bag space"
+    step.reason = "Check your regular bags for space to hold " .. recipe.name .. ". The recipe is ready."
+    step.evidence = "Open recipe and current bag space"
+    return step
+end
+
+local function fitCraftBatch(observed, possible)
+    if E.integer(observed.outputRoom) and observed.outputRoom > 0 then return math.min(possible, observed.outputRoom) end
+end
+
 local function addShortage(options, byItem, shortage)
     local current = byItem[shortage.id]
     if current then
@@ -341,19 +354,24 @@ local function prepareIntermediate(step, state, snapshot, deficit, retained)
     local planning = snapshot.recipes or snapshot.materialRecipes or {}
     local options, byItem = {}, {}
     for _, missing in ipairs(deficit) do addShortage(options, byItem, missing) end
-    local first = options[1]
+    local first, blockedRecipe = options[1]
     for _, missing in ipairs(deficit) do
         local source = producers[missing.id]
         if source and planning[source.id] then
             local batch = math.min(source.rollingCooldown and 1 or 10, missing.count)
             local costs, inputs, possible = Professions.stockCosts(state, snapshot, source, batch, retained)
-            if costs and possible > 0 and live[source.id] and live[source.id].ready then
-                if possible < batch then costs = Professions.stockCosts(state, snapshot, source, possible, retained) end
-                step.label, step.costs = "Craft materials", costs
-                step.item, step.itemName = source.output, source.name
-                step.reason = "Prepare " .. possible .. " " .. source.name
-                    .. " before the final recipe. Output counts will be read again." .. inputValue(snapshot, source, possible)
-                return true
+            local observed = live[source.id]
+            if costs and possible > 0 and observed and observed.ready then
+                local fit = fitCraftBatch(observed, possible)
+                if fit then
+                    if fit < batch then costs = Professions.stockCosts(state, snapshot, source, fit, retained) end
+                    step.label, step.costs = "Craft materials", costs
+                    step.item, step.itemName = source.output, source.name
+                    step.reason = "Prepare " .. fit .. " " .. source.name
+                        .. " before the final recipe. Output counts will be read again." .. inputValue(snapshot, source, fit)
+                    return true
+                end
+                blockedRecipe = blockedRecipe or source
             end
             for _, input in ipairs(inputs or {}) do
                 local option = addShortage(options, byItem, input)
@@ -361,10 +379,10 @@ local function prepareIntermediate(step, state, snapshot, deficit, retained)
             end
         end
     end
-    return false, options, first
+    return false, options, first, blockedRecipe
 end
 
-local function acquireMaterials(step, state, snapshot, options, first, bankBlocked)
+local function acquireMaterials(step, state, snapshot, options, first, bankBlocked, blockedRecipe)
     local offer = merchantMaterialOffer(state, snapshot, options)
     if offer and offer.ready then return describeMerchantMaterials(step, state, snapshot, offer) end
     if bankBlocked then return checkBankRoom(step, snapshot, bankBlocked) end
@@ -381,6 +399,7 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
         end
     end
     local nextNeed = auctionNeed or localNeed
+    if blockedRecipe and not nextNeed then return checkCraftRoom(step, blockedRecipe) end
     if offer and (not nextNeed or nextNeed.id == offer.item) then
         return describeMerchantMaterials(step, state, snapshot, offer)
     end
@@ -450,8 +469,9 @@ function Professions.candidate(state, snapshot)
     local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
     local costs, deficit, possible = Professions.stockCosts(state, snapshot, recipe, quantity)
     local readyBatch = costs and possible > 0 and observed and observed.ready
+    local fit = readyBatch and (wanted.gear and 1 or fitCraftBatch(observed, possible))
     local bankBlocked
-    if deficit and not readyBatch then
+    if deficit and not fit then
         local retrieve
         retrieve, bankBlocked = describeBank(goal, snapshot, deficit)
         if retrieve then return goal end
@@ -479,27 +499,30 @@ function Professions.candidate(state, snapshot)
         end
     end
     if not costs then return goal end
-    if #deficit == 0 or readyBatch then
+    local blockedRecipe = readyBatch and not fit and recipe or nil
+    if #deficit == 0 or fit then
         if recipe.station and (not observed or observed.requirements ~= true) then
             goal.label, goal.destination = "Check requirements", recipe.station
             goal.reason = "The current recipe requires access to " .. recipe.station
                 .. ". Inspect the required location in your own recipe window."
-        elseif readyBatch then
-            if possible < quantity then costs = Professions.stockCosts(state, snapshot, recipe, possible) end
+        elseif fit then
+            if fit < quantity then costs = Professions.stockCosts(state, snapshot, recipe, fit) end
             goal.label, goal.costs = wanted.gear and "Craft equipment" or "Craft items", costs
-            goal.reason = "Your current recipe and bag stock support " .. possible .. " craft(s). "
-                .. "Reserved materials remain protected." .. inputValue(snapshot, recipe, possible)
+            goal.reason = "Your current recipe, materials and bag space support " .. fit .. " craft(s). "
+                .. "Reserved materials remain protected." .. inputValue(snapshot, recipe, fit)
+        elseif blockedRecipe then
+            return checkCraftRoom(goal, blockedRecipe)
         elseif observed then
             goal.reason = "The materials are present. The current profession view still reports the recipe unavailable."
         end
         return goal
     end
-    local prepare, options, first = prepareIntermediate(goal, state, snapshot, deficit, costs)
+    local prepare, options, first, blockedIntermediate = prepareIntermediate(goal, state, snapshot, deficit, costs)
     if prepare then return goal end
     if #options > #deficit then
         local retrieve, blocked = describeBank(goal, snapshot, options)
         if retrieve then return goal end
         bankBlocked = bankBlocked or blocked
     end
-    return acquireMaterials(goal, state, snapshot, options, first, bankBlocked)
+    return acquireMaterials(goal, state, snapshot, options, first, bankBlocked, blockedRecipe or blockedIntermediate)
 end

@@ -587,23 +587,23 @@ end
 local function generalBags()
     local api, indexes = C_Container, Enum and Enum.BagIndex
     if not api or not indexes then return end
-    local bags = {}
+    local freeSlots, bags = 0, {}
     for _, key in ipairs(carriedBags) do
         local bag = F.plain(indexes[key])
         if E.integer(bag) then
             local free, family = read(api.GetContainerNumFreeSlots, bag)
             if family == 0 then
-                if E.integer(free) and free > 0 then return true end
+                if E.integer(free) then freeSlots = freeSlots + free end
                 bags[#bags + 1] = bag
             end
         end
     end
-    return nil, bags
+    return freeSlots, bags
 end
 
 function Character.hasGeneralBagSpace()
-    local emptySlot = generalBags()
-    return emptySlot
+    local free = generalBags()
+    return free and free > 0 or nil
 end
 
 local function farmBagsFull(item, stock)
@@ -649,9 +649,10 @@ local function reagentStack(row, materials, carried)
 end
 
 function Character.reagentBagRoom(materials, carried)
-    local emptySlot, bags = generalBags()
+    local free, bags = generalBags()
     local partial = {}
-    if emptySlot or not bags or not carried then return emptySlot, partial end
+    if free and free > 0 then return true, partial end
+    if not bags or not carried then return nil, partial end
     local api = C_Container
     for _, bag in ipairs(bags) do
         local count = read(api.GetContainerNumSlots, bag)
@@ -709,6 +710,60 @@ local function itemStackAndBinding(link)
     if not C_Item or type(C_Item.GetItemInfo) ~= "function" then return end
     local _, _, _, _, _, _, _, stack, _, _, _, _, _, binding = C_Item.GetItemInfo(link)
     return stack, binding
+end
+
+local function craftOutputRoom(recipe, carried, free, bags, wanted)
+    local id = recipe.output
+    local maximum = read(C_Item and C_Item.GetItemMaxStackSizeByID, id)
+    -- A confirmed empty normal slot holds at least one output even before stack metadata loads.
+    if not E.integer(maximum) or maximum == 0 then maximum = 1 end
+    local room = math.min(wanted, free * maximum)
+    if room >= wanted or not E.integer(carried[id]) or carried[id] == 0 then return room end
+
+    local output = read(C_TradeSkillUI.GetRecipeOutputItemData, recipe.id)
+    local link = field(output, "hyperlink", "string")
+    local reference, linkedID = app.Gear.itemReference(link)
+    local outputID = field(output, "itemID", "number")
+    if linkedID ~= id or (outputID and outputID ~= id) then return room end
+    local _, binding = read(itemStackAndBinding, link)
+    local unbound = F.plain(Enum.ItemBind and Enum.ItemBind.None)
+    if not E.integer(unbound) or binding ~= unbound then return room end
+
+    local container, materials = C_Container, { [id] = true }
+    local headroom, counted = 0, 0
+    for _, bag in ipairs(bags) do
+        local slots = read(container.GetContainerNumSlots, bag)
+        if E.integer(slots) and slots <= 100 then
+            for slot = 1, slots do
+                local row = read(container.GetContainerItemInfo, bag, slot)
+                local ref, roomInStack, limit = reagentStack(row, materials, carried)
+                if ref == reference then
+                    headroom = headroom + roomInStack
+                    counted = counted + limit - roomInStack
+                end
+            end
+        end
+    end
+    if counted > carried[id] then return room end
+    return math.min(wanted, room + headroom)
+end
+
+local function captureCraftOutputRoom(snapshot, craft)
+    local selected = app.Professions.stockRecipe(craft)
+    local carried, live = snapshot.carried, snapshot.recipes
+    local amount = selected and carried and carried[selected.output]
+    if not live or not E.integer(amount) or amount >= craft.target then return end
+    local free, bags = generalBags()
+    if not bags then return end
+    for _, recipe in ipairs(app.Pack.recipes) do
+        local observed = live[recipe.id]
+        if observed and observed.ready and (recipe == selected or selected.inputs[tostring(recipe.output)]) then
+            local wanted = recipe == selected and craft.target - amount or 10
+            wanted = math.min(wanted, recipe.rollingCooldown and 1 or 10)
+            local room = craftOutputRoom(recipe, carried, free, bags, wanted)
+            if room > 0 then observed.outputRoom = room end
+        end
+    end
 end
 
 local function merchantMaterial(index, row, link, reference, price, bundle, stock)
@@ -1047,6 +1102,9 @@ function Character.capture(snapshot, state, context)
             item(recipe.output)
             for id in pairs(recipe.inputs) do item(tonumber(id)) end
         end
+    end
+    if craft and not (state.progress[craft.key] and state.progress[craft.key].client) then
+        captureCraftOutputRoom(snapshot, craft)
     end
     if context.merchant then
         local recipe
