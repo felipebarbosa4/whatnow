@@ -436,7 +436,7 @@ refresh = function()
     revision = revision + 1
     context.hearthHistory = state and state.hearthSamples and home ~= nil
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
-    snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, state and state.tradeFollowUp)
+    snapshot = app.Forever.capture(revision, state and state.prefs or {}, context)
     if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements
         or (snapshot.timbermaw and snapshot.timbermaw.panel)) then
         app.Forever.watchQuestPanes(schedule)
@@ -446,10 +446,6 @@ refresh = function()
     if state then
         local legacyStart = app.Finish.hasPair(state) and state.finish.startedAt
         if snapshot.compatible then app.State.observeSessionTime(state, snapshot.serverTime, legacyStart) end
-        local followUp = snapshot.tradeFollowUp
-        if followUp and followUp.observed then
-            state.tradeFollowUp = { id = followUp.id, build = snapshot.build }
-        end
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
