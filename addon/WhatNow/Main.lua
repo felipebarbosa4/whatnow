@@ -193,6 +193,8 @@ local function dispatch(command, arg, extra)
     local step = plan.current
     if command == "details" then
         view.toggle("details")
+    elseif command == "journal" or command == "history" then
+        view.toggleJournal(command == "history" and "history" or "today")
     elseif command == "rewards" then
         if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
@@ -277,7 +279,8 @@ local function dispatch(command, arg, extra)
         elseif command == "pin" and step and not step.finish and not step.repair then
             if state.pinned == step.key then state.pinned = nil else state.pinned = step.key end
         elseif command == "done" and step and step.manual then
-            app.State.record(state, step.key, "manual")
+            app.State.record(state, step.key, "manual",
+                app.Journal.entry(step, app.Forever.read(GetServerTime), snapshot.dailyWindow))
             state.progress[step.key].manualPhase = step.phase
             state.lastManual = step.key
         elseif command == "undo" then
@@ -620,6 +623,8 @@ refresh = function()
     if endOfFarm and (not recheck or endOfFarm < recheck) then recheck = endOfFarm end
     local weeklyGiverRecheck = snapshot.weeklyGiverRecheck
     if weeklyGiverRecheck and (not recheck or weeklyGiverRecheck < recheck) then recheck = weeklyGiverRecheck end
+    local dailyRecheck = snapshot.dailyWindow and snapshot.dailyWindow.recheckAt
+    if dailyRecheck and (not recheck or dailyRecheck < recheck) then recheck = dailyRecheck end
     local merchantRecheck = snapshot.merchantRecheckAt
     if merchantRecheck and (not recheck or merchantRecheck < recheck) then recheck = merchantRecheck end
     watchRecheck(recheck)
@@ -939,17 +944,22 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local _, money = ...
             local cashAward = app.Forever.eventCash(money)
             local weekly = app.Quests.weeklyDungeon[id]
+            local rewarded
             if weekly then
                 local week = app.Forever.weeklyWindow()
-                if week then app.State.rewardQuest(state, id, cashAward, week) end
+                if week then rewarded = app.State.rewardQuest(state, id, cashAward, week) end
             else
                 local prior = state.accepted[id]
                 local period = app.Forever.eventQuestCalendar(id, prior)
                 if period then
-                    app.QuestCalendar.reward(state, id, cashAward, period)
+                    rewarded = app.QuestCalendar.reward(state, id, cashAward, period)
                 elseif not (prior and prior.calendar) then
-                    app.State.rewardQuest(state, id, cashAward)
+                    rewarded = app.State.rewardQuest(state, id, cashAward)
                 end
+            end
+            if rewarded then
+                local occurrence = state.accepted[id]
+                app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
             end
             if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
             if context.groupQuest == id then context.groupQuest = nil end

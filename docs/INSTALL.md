@@ -43,6 +43,12 @@ Click the cue or type `/whatnow` to open details and Next. Use
 `/whatnow settings` for optional settings and Shift-drag the cue to move it.
 The player makes every gameplay decision and performs every gameplay input.
 
+Choose **Journal** in Details or use `/whatnow journal` to see today's
+suggestions and recent work. **History** or `/whatnow history` shows completions
+already recorded for this character. The list identifies game confirmation and
+manual marks. **Undo done** removes the manual mark. Earlier records may have
+no date. The Today list follows the game's daily reset when the timer is readable.
+
 With your own profession window open, use **Settings → Stock** to select a
 verified learned recipe and the number of additional items to plan.
 

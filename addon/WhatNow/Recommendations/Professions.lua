@@ -543,7 +543,7 @@ function Professions.candidate(state, snapshot)
     if wanted.profession and not recipe then
         local count = snapshot.carried and snapshot.carried[wanted.output]
         if E.integer(count) and count >= wanted.target then
-            app.State.record(state, wanted.key, "client")
+            app.State.record(state, wanted.key, "client", { item = wanted.output, action = "Stock target reached" })
             return
         end
         return {
@@ -563,7 +563,7 @@ function Professions.candidate(state, snapshot)
     if not wanted.output then wanted.output = recipe.output end
     local amount = snapshot.carried and snapshot.carried[recipe.output]
     if (E.integer(amount) and amount >= wanted.target) or (wanted.gear and snapshot.equippedCraftEquipment == recipe.output) then
-        app.State.record(state, wanted.key, "client")
+        app.State.record(state, wanted.key, "client", { item = recipe.output, action = "Stock target reached" })
         return
     end
     local goal = {

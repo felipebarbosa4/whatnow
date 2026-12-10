@@ -1,0 +1,205 @@
+local _, app = ...
+local JournalView = {}
+app.JournalView = JournalView
+local Icon, Journal, Theme = app.GoalIcon, app.Journal, app.Theme
+local pageSize = 20
+
+local function font(parent, template)
+    return parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+end
+
+local function stepRow(step, current)
+    local model = app.Guidance.model({ current = step })
+    local objective = step.pvpObjective
+    local status = current and "Now" or "Next"
+    if objective and objective.count ~= nil then
+        status = status .. "  " .. objective.count .. "/" .. objective.total
+    end
+    local title, detail = step.title or model.label, model.label
+    if step.destination and step.destination ~= step.title then detail = detail .. "  ·  " .. step.destination end
+    return { title = title, detail = detail ~= title and detail or nil, status = status, icon = model.icon, current = current }
+end
+
+local function createRow(parent, openDetails)
+    local frame = CreateFrame("Button", nil, parent)
+    frame:SetHeight(50)
+    frame.background = Theme.fill(frame, Theme.inset)
+    frame.icon = Icon.create(frame, nil, 33)
+    frame.icon:SetPoint("LEFT", 9, 0)
+    frame.title = font(frame, "GameFontHighlight")
+    frame.title:SetPoint("TOPLEFT", 53, -8)
+    frame.title:SetPoint("TOPRIGHT", -10, -8)
+    frame.title:SetJustifyH("LEFT")
+    frame.title:SetMaxLines(1)
+    frame.detail = font(frame)
+    frame.detail:SetPoint("BOTTOMLEFT", 53, 8)
+    frame.detail:SetPoint("BOTTOMRIGHT", -94, 8)
+    frame.detail:SetJustifyH("LEFT")
+    frame.detail:SetMaxLines(1)
+    frame.detail:SetTextColor(unpack(Theme.muted))
+    frame.status = font(frame)
+    frame.status:SetPoint("BOTTOMRIGHT", -10, 8)
+    frame.status:SetJustifyH("RIGHT")
+    frame.status:SetTextColor(unpack(Theme.cream))
+    frame:SetScript("OnClick", function(self)
+        if self.current then openDetails() end
+    end)
+    frame.icon:SetScript("OnClick", function()
+        if frame.current then openDetails() end
+    end)
+    return frame
+end
+
+function JournalView.create(openDetails)
+    local panel = CreateFrame("Frame", "WhatNowJournal", UIParent)
+    panel:SetPoint("CENTER")
+    panel:SetClampedToScreen(true)
+    panel:SetFrameStrata("DIALOG")
+    panel:EnableMouse(true)
+    Theme.panel(panel)
+    panel:Hide()
+    if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowJournal") end
+
+    local heading = font(panel, "GameFontNormalLarge")
+    heading:SetPoint("TOPLEFT", 16, -16)
+    heading:SetText("WhatNow Journal")
+    local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -5, -4)
+    close:SetScript("OnClick", function() panel:Hide() end)
+
+    local scroll = CreateFrame("ScrollFrame", "WhatNowJournalScroll", panel, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 16, -85)
+    scroll:SetPoint("BOTTOMRIGHT", -34, 47)
+    local content = CreateFrame("Frame", nil, scroll)
+    scroll:SetScrollChild(content)
+    local subtitle = font(content, "GameFontNormal")
+    subtitle:SetPoint("TOPLEFT", 0, 0)
+    subtitle:SetPoint("TOPRIGHT", 0, 0)
+    subtitle:SetJustifyH("LEFT")
+    local rows, tabs = {}, {}
+    local mode, page = "today", 1
+    local currentPlan, character, currentSnapshot, width
+
+    local function control(name, label, size, click)
+        local button = CreateFrame("Button", name, panel, "UIPanelButtonTemplate")
+        button:SetSize(size, 23)
+        button:SetText(label)
+        button:SetScript("OnClick", click)
+        return button
+    end
+
+    local pagination = font(panel)
+    pagination:SetPoint("BOTTOM", 0, 17)
+    local previous, following
+    local function render()
+        local data, title = {}, ""
+        local today = currentSnapshot.dailyWindow
+        if mode == "today" then
+            if currentPlan.current then
+                data[#data + 1] = stepRow(currentPlan.current, true)
+                if currentPlan.next then data[#data + 1] = stepRow(currentPlan.next, false) end
+            else
+                title = currentPlan.status.label
+            end
+            local done = Journal.records(character, today, true)
+            if #done > 0 then
+                data[#data + 1] = { heading = "Completed today" }
+                for index = 1, math.min(3, #done) do data[#data + 1] = Journal.describe(done[index]) end
+            end
+            previous:Hide()
+            following:Hide()
+            pagination:SetText("")
+        else
+            local done = Journal.records(character)
+            page = math.min(page, math.max(1, math.ceil(#done / pageSize)))
+            local first, last = (page - 1) * pageSize + 1, math.min(page * pageSize, #done)
+            if last == 0 then title = "No completed steps recorded." end
+            for index = first, last do data[#data + 1] = Journal.describe(done[index]) end
+            pagination:SetText(#done > pageSize and (first .. "–" .. last .. " of " .. #done) or "")
+            if first > 1 then previous:Show() else previous:Hide() end
+            if last < #done then following:Show() else following:Hide() end
+        end
+        for key, tab in pairs(tabs) do
+            tab.background:SetColorTexture(unpack(key == mode and Theme.selected or Theme.inset))
+            tab.label:SetTextColor(unpack(key == mode and Theme.cream or Theme.muted))
+        end
+        subtitle:SetText(title)
+        local offset = title ~= "" and 25 or 0
+        for index, view in ipairs(data) do
+            local row = rows[index]
+            if not row then
+                row = createRow(content, openDetails)
+                rows[index] = row
+            end
+            row.current = view.current
+            row:SetPoint("TOPLEFT", 0, -offset)
+            row:SetPoint("TOPRIGHT", 0, -offset)
+            row:SetHeight(view.heading and 28 or 50)
+            row.background:SetColorTexture(unpack(view.current and Theme.selected or Theme.inset))
+            local inset = view.icon and 53 or 10
+            row.title:SetPoint("TOPLEFT", inset, -8)
+            row.detail:SetPoint("BOTTOMLEFT", inset, 8)
+            row.title:SetText(view.heading or view.title)
+            row.title:SetTextColor(unpack((view.date or view.heading) and Theme.muted or Theme.cream))
+            row.detail:SetText(view.date and (view.status .. (view.detail and "  ·  " .. view.detail or "")) or (view.detail or ""))
+            row.status:SetText(view.date or view.status or "")
+            Icon.render(row.icon, view.icon)
+            row:Show()
+            offset = offset + (view.heading and 28 or 50) + 4
+        end
+        for index = #data + 1, #rows do
+            Icon.render(rows[index].icon)
+            rows[index]:Hide()
+        end
+        content:SetSize(width - 50, math.max(1, offset))
+    end
+
+    local function selectTab(tab)
+        mode, page = tab, 1
+        scroll:SetVerticalScroll(0)
+        if currentPlan then render() end
+    end
+    for index, tab in ipairs({ "Today", "History" }) do
+        local key = tab:lower()
+        local button = CreateFrame("Button", "WhatNowJournal" .. tab, panel)
+        button:SetSize(80, 25)
+        button:SetPoint("TOPLEFT", 16 + (index - 1) * 86, -47)
+        button.background = Theme.fill(button, Theme.inset)
+        button.label = font(button, "GameFontHighlight")
+        button.label:SetAllPoints()
+        button:SetScript("OnClick", function() selectTab(key) end)
+        tabs[key] = button
+    end
+    previous = control("WhatNowJournalPrevious", "Previous", 76, function()
+        page = page - 1
+        scroll:SetVerticalScroll(0)
+        render()
+    end)
+    previous:SetPoint("BOTTOMLEFT", 16, 11)
+    following = control("WhatNowJournalMore", "More", 76, function()
+        page = page + 1
+        scroll:SetVerticalScroll(0)
+        render()
+    end)
+    following:SetPoint("BOTTOMRIGHT", -16, 11)
+    panel:SetScript("OnHide", function()
+        for _, row in ipairs(rows) do Icon.render(row.icon) end
+        currentPlan, character, currentSnapshot = nil, nil, nil
+    end)
+
+    return {
+        toggle = function(tab)
+            if panel:IsShown() and mode == tab then panel:Hide() return end
+            selectTab(tab)
+            panel:Show()
+        end,
+        hide = function() panel:Hide() end,
+        visible = function() return panel:IsShown() end,
+        render = function(plan, state, snapshot)
+            currentPlan, character, currentSnapshot = plan, state, snapshot
+            width = math.min(430, UIParent:GetWidth() - 20)
+            panel:SetSize(width, math.min(430, UIParent:GetHeight() - 20))
+            render()
+        end,
+    }
+end

@@ -680,10 +680,11 @@ local function dungeonLoot(state, snapshot, wanted, profile)
     local access = profile.accessItem and app.Quests.weeklyEntrances[profile.instance]
     local path = access and table.concat({ access.name, profile.instance, profile.boss, profile.name }, " > ")
     if observed and observed.owned then
-        app.State.record(state, wanted.key, "client")
+        app.State.record(state, wanted.key, "client", { title = profile.name, item = profile.item, action = "Item acquired" })
         if not access then return end
         if observed.equipped then
-            app.State.record(state, wanted.key .. ":equip", "client")
+            app.State.record(state, wanted.key .. ":equip", "client",
+                { title = profile.name, item = profile.item, action = "Item equipped" })
             return
         end
         return {
