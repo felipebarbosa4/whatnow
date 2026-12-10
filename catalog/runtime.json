@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.58",
-  "predecessor": "forever-71346.57",
+  "revision": "forever-71346.59",
+  "predecessor": "forever-71346.58",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -47,6 +47,13 @@
     "battlegroundSource": "https://wago.tools/db2/BattleMasterList/csv?build=1.60.1.71346",
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "quests": [96912, 96913, 96914, 96915, 96916, 96917, 96918, 96919, 96920, 96921],
+    "giver": {
+      "id": 267525, "name": "Wizzik Dustfizz", "site": "Gadgetzan", "map": 1446, "x": 0.519, "y": 0.272,
+      "quests": [96912, 96913, 96914, 96915],
+      "source": "https://azeroth.wiki/forever/creatures/wizzik-dustfizz"
+    },
+    "duelQuest": 96912,
+    "duelSource": "https://azeroth.wiki/forever/quests/field-of-honor-week-1",
     "battlegrounds": [
       {
         "id": 2, "map": 1460, "rankPoints": true, "quests": [96913, 96914],
@@ -789,6 +796,7 @@
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "Field of Honor quest offers, current objectives, matched battleground checks and native hand-in receipts",
+    "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first four stages",
     "faction PvP trinket progress, rank and Honor, reviewed capital quartermasters and exact native purchase checks",
     "local bearings to reviewed Battleground NPCs in six faction capitals, and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
@@ -2004,6 +2012,24 @@
       "reviewed": "2026-12-10",
       "scope": "Build 71346 queue identifiers for Warsong Gulch, Arathi Basin, Darkspear Islands and Alterac Valley",
       "reuse": "Individual numeric identities. No text or match timing bundled."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/wizzik-dustfizz",
+      "reviewed": "2026-12-10",
+      "scope": "Forever NPC 267525 gives and receives Field of Honor stages one through four at the same point in Gadgetzan",
+      "reuse": "Individual NPC and quest relationships and map point only. Current availability and rewards use game evidence."
+    },
+    {
+      "url": "https://wowfah.com/npc/wizzik-dustfizz-267525",
+      "reviewed": "2026-12-10",
+      "scope": "Cross-check of the Gadgetzan point and quest giver identity from reported Efficient Games sightings",
+      "reuse": "CC BY 4.0 sightings attributed to Efficient Games through WoW FAH. Individual factual location only."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/quests/field-of-honor-week-1",
+      "reviewed": "2026-12-10",
+      "scope": "Exact first Field of Honor stage and its duel objective, cross-checked with the current Forever PvP overview",
+      "reuse": "Objective type only. The client supplies the current objective and counts."
     },
     {
       "url": "https://www.wowhead.com/forever/quests/battlegrounds/warsong-gulch",

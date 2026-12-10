@@ -12155,9 +12155,13 @@ do
     local oldGossip, oldFrame, oldDetail, oldAccept = C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton
     local oldID, oldTitle, oldAuto = GetQuestID, GetTitleText, QuestGetAutoAccept
     local oldInstance, oldRules, oldFaction, oldFacing = IsInInstance, C_GameRules, UnitFactionGroup, GetPlayerFacing
+    local oldGUID, oldDate = UnitGUID, C_DateAndTime
     local journey = { id = 96913, title = "Field of Honor: Week 2", ready = false }
     local nextWeek = { id = 96914, title = "Field of Honor: Week 3" }
+    local duels = { id = 96912, title = "Field of Honor: Week 1", ready = false }
     local open, map, x, zone = "none", 1446, 0.4, "Tanaris"
+    local y, npc, faction, noOffer, otherStagesDone, staleMatchPoint = 0.5, nil, "Alliance", false, false, false
+    local week, duelHistory = 1799000000, false
     local eligible, inside, queue, matchActive = true, false, "none", true
     local indoorPositionReads = 0
     local marker, complete, gameReward, objective = false, false, false, "Warsong Gulch matches 1/3"
@@ -12167,17 +12171,22 @@ do
     Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = oldEnum })
     Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
     GetServerTime = function() return 1800000000 end
+    C_DateAndTime = setmetatable({ GetWeeklyResetStartTime = function() return week end }, { __index = oldDate })
     GetNumGroupMembers = function() return 0 end
     IsInInstance = function() return inside, inside and "pvp" or "none" end
     C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = oldRules })
-    UnitFactionGroup = function() return "Alliance" end
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit)
+        if unit == "npc" and npc then return "Creature-0-1-2-3-" .. npc .. "-4" end
+        if oldGUID then return oldGUID(unit) end
+    end
     GetPlayerFacing = function() return 0 end
     C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
         GetMapInfo = function() return { name = zone } end,
         GetMapWorldSize = function() return 1000, 1000 end,
         GetPlayerMapPosition = function()
             if inside then indoorPositionReads = indoorPositionReads + 1 end
-            return { GetXY = function() return x, 0.5 end }
+            return { GetXY = function() return x, y end }
         end,
     }, { __index = oldMap })
     C_QuestLog = setmetatable({
@@ -12189,7 +12198,7 @@ do
         GetQuestTagInfo = function() return nil end,
         IsComplete = function() return complete end,
         GetQuestObjectives = function(id)
-            if id == journey.id and objective then return {{ text = objective, finished = complete }} end
+            if (id == journey.id or id == duels.id) and objective then return {{ text = objective, finished = complete }} end
         end,
         IsAccountQuest = function() return false end,
         IsQuestDisabledForSession = function() return false end,
@@ -12197,10 +12206,13 @@ do
         IsRepeatableQuest = function() return false end,
         IsQuestFlaggedCompleted = function(id)
             if id == journey.id then return gameReward end
-            if id == nextWeek.id then return false end
+            if id == nextWeek.id or id == 96915 then return otherStagesDone end
+            if id == duels.id then return duelHistory end
         end,
         GetTitleForQuestID = function(id) if id == journey.id then return journey.title end end,
-        GetNextWaypoint = function(id) if id == journey.id and journey.ready then return 1446, 0.4, 0.5 end end,
+        GetNextWaypoint = function(id)
+            if id == journey.id and journey.ready then return staleMatchPoint and 1460 or 1446, 0.4, 0.5 end
+        end,
         GetQuestsOnMap = function()
             if marker then return {{ questID = journey.id, mapID = 1446, x = 0.5, y = 0.5, inProgress = false,
                 isQuestStart = true, isDaily = true, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false }} end
@@ -12213,8 +12225,10 @@ do
     GetBattlefieldStatus = function() return queue, row.name end
     GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 2 end
     GossipFrame = { IsVisible = function() return open == "gossip" end }
+    local chosenOffer
     C_GossipInfo = { GetAvailableQuests = function()
-        local offered = gameReward and nextWeek or journey
+        if noOffer then return {} end
+        local offered = chosenOffer or (gameReward and nextWeek or journey)
         return {{ questID = offered.id, title = offered.title, frequency = 0, isIgnored = false, isTrivial = false,
             isLegendary = false, isMeta = false }}
     end }
@@ -12225,7 +12239,7 @@ do
     GetQuestID = function() return detailID end
     GetTitleText = function()
         if paneChanged then detailID = nextWeek.id end
-        return journey.title
+        return chosenOffer and chosenOffer.title or journey.title
     end
     QuestGetAutoAccept = function() return false end
 
@@ -12312,14 +12326,102 @@ do
     open = "gossip"
     event("GOSSIP_SHOW")
     assert(hud() == "Review PvP quest" and WhatNowCharacter.progress[key].client and writes == 0 and not detailsShown())
+    print("PASS current Field of Honor offers, objectives, match scope, time window and quest receipt")
+
+    WhatNowCharacter, quests, open, x, y = nil, {}, "none", 0.40, 0.272
+    complete, marker, journey.ready, otherStagesDone = false, false, false, true
+    event = boot()
+    SlashCmdList.WHATNOW("content pvp")
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    label, destination = hud()
+    assert(label == "Find Wizzik" and destination == "Wizzik Dustfizz" and arrow:IsShown(),
+        "A covered uncompleted journey can lead to its verified quest giver before the game supplies a map marker")
+    SlashCmdList.WHATNOW("details")
+    assert(detailsContain("Gadgetzan") and detailsContain("Honor and Rank Points"))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "No verified task" and not arrow:IsShown())
+    faction = "Horde"
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() == "Find Wizzik" and arrow:IsShown(), "The Gadgetzan giver is neutral")
+    duelHistory = secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Review battleground", "A restricted completion value cannot establish an unfinished reviewed stage")
+    duelHistory = false
+    SlashCmdList.WHATNOW("goal unlocks")
+    assert(hud() == "No suitable task" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("goal auto")
+    x = 0.10
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check match time" and not arrow:IsShown(), "A finite window only qualifies nearby offer checks")
+    x = 0.519
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check PvP quests" and not arrow:IsShown() and not next(WhatNowCharacter.progress))
+
+    open, noOffer, npc = "gossip", true, 8131
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(hud() == "Check PvP quests", "An unrelated empty gossip menu cannot retire the giver check")
+    open, npc = "gossip", 267525
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(hud() == "Check match time", "The same visit should not repeat an observed empty offer check")
+    week = week + 604800
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check PvP quests", "The native week changing allows a new visit to be useful")
+    open = "gossip"
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    map = 1413
+    event("ZONE_CHANGED_NEW_AREA")
+    map = 1446
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check PvP quests", "A fresh visit can check for catch-up offers")
+
+    open, noOffer, chosenOffer, detailID = "gossip", false, duels, duels.id
+    event("GOSSIP_SHOW")
+    assert(hud() == "Review PvP quest")
+    open = "detail"
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept PvP quest" and writes == 0)
+    quests, open, objective = {duels}, "none", "Win 10 duels (1/10)"
+    event("QUEST_ACCEPTED", duels.id)
+    assert(hud() == "Check PvP time", "The known objective does not establish duel duration")
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Win duels" and not arrow:IsShown())
+    local duelKey = WhatNowCharacter.accepted[duels.id].key
+    complete, duels.ready, x = true, true, 0.40
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Return to Wizzik" and select(2, hud()) == "Wizzik Dustfizz" and arrow:IsShown())
+    queue = "confirm"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and not arrow:IsShown())
+    queue, x = "none", 0.519
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[duelKey])
+    quests = {}
+    event("QUEST_TURNED_IN", duels.id)
+    assert(WhatNowCharacter.progress[duelKey].client and hud() == "Review battleground",
+        "The distinct reward receipt retires an unfinished-looking native completion flag")
+
+    quests, journey.ready, gameReward, staleMatchPoint, x = {journey}, true, false, true, 0.40
+    event("QUEST_ACCEPTED", journey.id)
+    assert(hud() == "Return to Wizzik" and arrow:IsShown(), "A matching objective map can linger after a stage becomes ready")
+    staleMatchPoint = false
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Go to destination" and arrow:IsShown() and writes == 0, "Keep a usable native hand-in waypoint")
+    print("PASS Field of Honor giver check, current duel objective, reviewed return and native receipt")
     WhatNowCharacter, quests, C_QuestLog, C_Map = saved, oldQuests, oldLog, oldMap
     C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes = oldPvP, oldQueue, oldSlots, oldCount
     GetServerTime, Enum, Constants = oldTime, oldEnum, oldConstants
     GetNumGroupMembers = oldGroup
     C_GossipInfo, GossipFrame, QuestFrameDetailPanel, QuestFrameAcceptButton = oldGossip, oldFrame, oldDetail, oldAccept
     GetQuestID, GetTitleText, QuestGetAutoAccept = oldID, oldTitle, oldAuto
+    UnitGUID, C_DateAndTime = oldGUID, oldDate
     IsInInstance, C_GameRules, UnitFactionGroup, GetPlayerFacing = oldInstance, oldRules, oldFaction, oldFacing
-    print("PASS current Field of Honor offers, objectives, match scope, time window and quest receipt")
 end
 
 do

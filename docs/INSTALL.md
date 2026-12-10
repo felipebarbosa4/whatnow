@@ -53,6 +53,9 @@ Use **Auto** for the default choice among qualified tasks.
 Choose **PvP** or **Both** to include Field of Honor. A current offer, a
 nearby quest marker or an accepted objective can provide guidance. Open
 Details to see the current objective and why the quest is relevant.
+In Tanaris, PvP Auto can point to Wizzik Dustfizz in Gadgetzan to check
+unfinished seasonal quests. Talk to Wizzik to see the current offers. A
+ready hand-in for a reviewed stage can also point back to Wizzik.
 In PvP Auto, the local arrow can lead you to a named Battlemaster in a
 covered faction capital. At arrival, speak to that NPC to check the queue.
 A matching Field of Honor objective can use the corresponding Battlemaster.

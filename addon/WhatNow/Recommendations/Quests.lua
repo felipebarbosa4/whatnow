@@ -13,7 +13,12 @@ for _, id in ipairs(app.Pack.pvpJourney.quests) do pvpJourney[id] = {} end
 for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     for _, id in ipairs(battleground.quests) do pvpJourney[id] = battleground end
 end
+pvpJourney[app.Pack.pvpJourney.duelQuest].duels = true
 Quests.pvpJourney = pvpJourney
+local journeyGiver = app.Pack.pvpJourney.giver
+local journeyGiverQuests = {}
+for _, id in ipairs(journeyGiver.quests) do journeyGiverQuests[id] = true end
+Quests.journeyGiverQuests = journeyGiverQuests
 
 local journeyBenefit = "Field of Honor can award Honor and Rank Points. Check the current rewards in the game."
 for _, chain in ipairs(app.Pack.questChains) do
@@ -268,6 +273,9 @@ local function journeyObjective(quest, stage, snapshot)
     if not quest.pvpObjective then
         return "Check PvP objective", "The current quest objective could not be read."
     end
+    if stage.duels then
+        return "Win duels", "Win player duels to advance this Field of Honor stage.", quest.location
+    end
     if stage.map then
         local match = snapshot.battleground
         if match and match.inside and match.map == stage.map then
@@ -315,7 +323,7 @@ local function candidate(quest, occurrence, snapshot, state)
         and (not occurrence.calendar or snapshot.groupOccurrence == occurrence.key)
     local phase, label, detail, priority = "verify", "Check quest log", "The quest log cannot confirm the next action.", 0
     local location = quest.location
-    if journey and ready and location and location.point and location.point.map == journey.map then location = nil end
+    if journey and ready and location and journey.map and location.waypointMap == journey.map then location = nil end
     local collectionItem
     if not entry and not weeklyQuest and not journey then
         local reviewed, item = app.Forever.collectionRoute(snapshot, quest)
@@ -343,6 +351,10 @@ local function candidate(quest, occurrence, snapshot, state)
                 reviewed = point ~= nil
             end
             location = { name = authored.handIn, point = point, reviewed = reviewed, travelLabel = "Reach trade camp" }
+        elseif journeyGiverQuests[quest.id] and snapshot.pvpJourneyGiver
+            and (not location or (not location.point and location.waypointMap == journeyGiver.map)) then
+            location = { name = journeyGiver.name, point = snapshot.pvpJourneyGiver.point,
+                reviewed = true, travelLabel = "Return to Wizzik" }
         else
             location = locationNamed(location, authored.handIn)
         end
@@ -626,6 +638,28 @@ local function ordinaryPickups(candidates, snapshot, state)
             priority = journey and 4 or ordinaryPickupPriority, phase = "verify", fallback = true, ordinaryPickup = true,
             reason = reason, evidence = "Current matching quest start marker",
         }
+    end
+end
+
+local function journeyGiverCheck(candidates, snapshot, state)
+    local visit = snapshot.pvpJourneyGiver
+    if not visit or not visit.unfinished or (state.prefs.sessionSeconds and visit.distance > Quests.pickupRange) then return end
+    for id in pairs(snapshot.ordinaryStarts or {}) do
+        if pvpJourney[id] then return end
+    end
+    for _, id in ipairs(journeyGiver.quests) do
+        local occurrence = state.accepted[id]
+        if visit.unfinished[id] and not (occurrence and occurrence.rewarded) then
+            candidates[#candidates + 1] = {
+                key = "pvp-journey-giver:" .. journeyGiver.id, goal = "pvp", content = "pvp", title = "Field of Honor",
+                label = "Check PvP quests", travelLabel = "Find Wizzik", destination = journeyGiver.name,
+                point = visit.point, priority = 2, phase = "verify", fallback = true,
+                reason = "Check the current Field of Honor offers with " .. journeyGiver.name .. " in " .. journeyGiver.site
+                    .. ". " .. journeyBenefit,
+                evidence = "Personal quest history and reviewed Forever quest giver",
+            }
+            return
+        end
     end
 end
 
@@ -1178,6 +1212,7 @@ function Quests.candidates(state, snapshot)
     end
     weeklyOffers(candidates, snapshot, state)
     ordinaryPickups(candidates, snapshot, state)
+    journeyGiverCheck(candidates, snapshot, state)
     app.Reputation.candidates(state, snapshot, candidates, visible)
     local keyTarget = Quests.keyTarget(state.prefs)
     local key = keyTarget and keyCandidate(keyTarget, snapshot)
