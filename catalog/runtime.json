@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.61",
-  "predecessor": "forever-71346.60",
+  "revision": "forever-71346.62",
+  "predecessor": "forever-71346.61",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -13,6 +13,10 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "undermineGear": {
+    "currency": 3469,
+    "source": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346"
+  },
   "legacy": {
     "currency": 4225,
     "rewardTrack": 2802,
@@ -813,6 +817,7 @@
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
+    "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
@@ -1966,7 +1971,7 @@
     {
       "url": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever build 71346 Honor 1792 and Rank Points' separate faction track 2800",
+      "scope": "Forever build 71346 currency identities for Honor 1792 and Tarnished Undermine Real 3469",
       "reuse": "Game identifiers only. Current balances and ranks require native reads."
     },
     {

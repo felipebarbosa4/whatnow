@@ -172,7 +172,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if measured[step] then return 7 end
         if handInLimits[step] then return 12 end
         if preference or (canImproveRoutine and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
-        if immediateRewards[step] then return 9 end
+        if immediateRewards[step] or (canImproveRoutine and step.undermineGearReview) then return 9 end
         if step.key == state.current and not step.fallback then return 10 end
         return 11
     end
@@ -341,7 +341,8 @@ end
 function Planner.commit(state, plan, currentRevision)
     if not state or plan.revision ~= currentRevision then return false end
     local current = plan.current
-    if current and not current.repair and (not current.carriedStatGain or state.pinned == current.key) then
+    local temporary = current and (current.carriedStatGain or (current.undermineGearReview and not state.prefs.goal))
+    if current and not current.repair and (not temporary or state.pinned == current.key) then
         state.current = current.key
     end
     return true

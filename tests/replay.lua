@@ -7664,6 +7664,243 @@ do
 end
 
 do
+    local globals = {
+        "C_Map", "C_CurrencyInfo", "C_Container", "C_Item", "C_EquipmentSet", "C_MerchantFrame", "C_TooltipInfo", "C_DateAndTime",
+        "MerchantFrame", "ItemLocation", "Enum", "UnitGUID", "GetInventorySlotInfo", "GetInventoryItemLink",
+        "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
+        "CanAffordMerchantItem", "BuyMerchantItem", "GetNumGroupMembers", "GetServerTime", "C_QuestLog", "GetQuestLogRewardMoney",
+    }
+    local old, savedState, savedQuests, savedClass = {}, WhatNowCharacter, quests, class
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local map, x, balance, cap, earnedMax = 1434, 0.184, 165, 165, false
+    local vendor, currency, visible, space, canBuy = 227853, 3469, false, 1, true
+    local terms, stock, price, purse, usable = 1, -1, 0, 75, true
+    local duplicate, categorized, owned, trackedSet, tooltipCost, restricted = false, false, nil, false, false, false
+    local unique, bankCopy = false, false
+    local slot, sales, identity = "INVTYPE_CLOAK", 0, 3469
+    local item, current, raw = 953501, 953502, 953503
+    local stamina, required, worn = 7, 60, {}
+    local function itemLink(id, variant)
+        return "|Hitem:" .. id .. ":" .. (variant or 0) .. "|h[Synthetic equipment]|h"
+    end
+    local function linkID(link)
+        local _, id = app.Gear.itemReference(link)
+        return id
+    end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.758 end } end,
+    }, { __index = old.C_Map })
+    C_CurrencyInfo = { GetCurrencyInfo = function(id)
+        if id == currency then
+            return { currencyID = identity, quantity = balance, discovered = true, isAccountWide = false,
+                maxQuantity = cap, useTotalEarnedForMaxQty = earnedMax }
+        end
+    end }
+    C_DateAndTime = nil
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local row = old.C_QuestLog.GetInfo(index)
+            row.frequency = 0
+            return row
+        end,
+        GetNextWaypoint = function() return map, x, 0.758 end,
+        IsQuestTrivial = function() return true end,
+        GetQuestTagInfo = function() return nil end,
+    }, { __index = old.C_QuestLog })
+    GetQuestLogRewardMoney = function() return 400 end
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
+        TooltipDataType = { Currency = 4, Item = 0 } }, { __index = old.Enum })
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    local slots = { BackSlot = 15, Finger0Slot = 11, Finger1Slot = 12 }
+    GetInventorySlotInfo = function(key) return slots[key] end
+    GetInventoryItemLink = function(_, index) return worn[index] end
+    C_Item = setmetatable({
+        GetItemCount = function(id, bank)
+            if (owned and linkID(owned) == id) or (bank and bankCopy and id == item) then return 1 end
+            return 0
+        end,
+        GetItemInfoInstant = function(link) return linkID(link), nil, nil, slot end,
+        GetItemInfo = function(link)
+            local id = linkID(link)
+            if id then
+                return id == item and "Synthetic Real gear" or "Synthetic worn gear", link, nil, nil, required,
+                    nil, nil, nil, slot, nil, nil, nil, nil, nil, nil, nil, false
+            end
+        end,
+        GetItemStats = function(link)
+            return { ITEM_MOD_STAMINA_SHORT = linkID(link) == item and stamina or 5 }
+        end,
+        IsEquippableItem = function(link) return linkID(link) ~= nil end,
+        IsUsableItem = function() return usable end,
+        DoesItemExist = function(location) return restricted and secret or worn[location.index] ~= nil end,
+        GetItemUniquenessByID = function() if categorized then return true, "Shared", 1, 5 end return unique end,
+        GetItemIconByID = function() return 134501 end,
+    }, { __index = old.C_Item })
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return true end,
+        GetEquipmentSetIDs = function() return trackedSet and {1} or {} end,
+        GetItemIDs = function() return {current} end,
+    }
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 4 or 0 end,
+        GetContainerItemID = function(bag, index) if bag == 0 and index == 1 then return linkID(owned) end end,
+        GetContainerItemLink = function(bag, index) if bag == 0 and index == 1 then return owned end end,
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and space or 0, 0 end,
+    }
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. vendor .. "-4" end end
+    GetNumGroupMembers, GetServerTime = function() return 0 end, function() return 1800020000 end
+    MerchantFrame = { IsVisible = function() return visible end }
+    GetMerchantNumItems = function() return duplicate and 2 or 1 end
+    GetMerchantItemLink = function() return itemLink(item) end
+    GetMerchantItemCostInfo = function() return terms end
+    GetMerchantItemCostItem = function()
+        return 133799, purse, not tooltipCost and "|Hcurrency:" .. identity .. "|h[Synthetic currency]|h" or nil
+    end
+    C_TooltipInfo = { GetMerchantCostItem = function() return { type = 4, id = identity } end }
+    CanAffordMerchantItem = function() return canBuy end
+    BuyMerchantItem = function() sales = sales + 1 end
+    C_MerchantFrame = { GetItemInfo = function()
+        return { price = price, stackCount = 1, numAvailable = stock,
+            isPurchasable = true, isUsable = usable, hasExtendedCost = true }
+    end }
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Find Pix Xizzix" and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A confirmed full Real wallet should give a nearby endgame character a route to Pix")
+    balance = 164
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() ~= "Find Pix Xizzix")
+    balance, earnedMax = 165, true
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() ~= "Find Pix Xizzix", "A lifetime earning cap is not a holding limit")
+    balance, earnedMax = secret, false
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() ~= "Find Pix Xizzix")
+    balance, x = 165, 0.6
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() ~= "Find Pix Xizzix")
+    x = 0.284
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Review Real gear" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    SlashCmdList.WHATNOW("goal unlocks")
+    assert(hud() ~= "Review Real gear")
+    SlashCmdList.WHATNOW("goal auto")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Review Real gear")
+    SlashCmdList.WHATNOW("content pve")
+
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = makePlan(...)
+        return plan
+    end
+    local function compare()
+        assert(hud() == "Compare Real gear" and not detailsShown(), "A current pure Real offer has one review cue")
+        return plan.reservations.undermineReals
+    end
+    local function hideOffer()
+        event("MERCHANT_UPDATE")
+        assert(hud() ~= "Compare Real gear", "An unconfirmed offer cannot spend Reals in Auto")
+    end
+    visible, vendor = true, 12
+    event("MERCHANT_SHOW")
+    assert(hud() ~= "Compare Real gear")
+    vendor = 227853
+    event("MERCHANT_UPDATE")
+    assert(compare() == purse and not plan.reservations.cash and WhatNowCharacter.current == "undermine-real-vendor")
+    local icon = namedFrame("WhatNowObjectiveIcon")
+    assert(icon.target.item == item and icon.art.texture == 134501 and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    SlashCmdList.WHATNOW("details")
+    local details
+    for _, widget in ipairs(frames) do
+        if type(widget.text) == "string" and widget.text:find("75 Tarnished Undermine Reals. You have 165.", 1, true)
+            and widget.text:find("Stamina +7", 1, true) then details = true end
+    end
+    assert(details and detailsShown())
+    SlashCmdList.WHATNOW("details")
+    for _, classToken in ipairs(app.Pack.classes) do
+        class = classToken
+        event("MERCHANT_UPDATE")
+        assert(compare() == purse)
+    end
+    quests = {{ id = 953504, title = "Synthetic ready reward", ready = true }}
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest", "A ready local reward retains priority over equipment comparison")
+    local savedRoutine = WhatNowCharacter.current
+    quests = {}
+    event("QUEST_LOG_UPDATE")
+    assert(compare() == purse and WhatNowCharacter.current == savedRoutine)
+    terms = 2
+    hideOffer()
+    terms, price = 1, 1
+    hideOffer()
+    price, duplicate = 0, true
+    hideOffer()
+    duplicate, stock = false, 0
+    hideOffer()
+    stock, identity = -1, 1792
+    hideOffer()
+    identity, tooltipCost, restricted = currency, true, true
+    hideOffer()
+    restricted, usable = false, false
+    hideOffer()
+    usable, categorized = true, true
+    hideOffer()
+    categorized, unique, bankCopy = false, true, true
+    hideOffer()
+    unique, bankCopy, space = false, false, 0
+    hideOffer()
+    space, canBuy = 1, false
+    hideOffer()
+    canBuy, balance = true, 74
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() ~= "Compare Real gear" and not plan.reservations.undermineReals)
+    SlashCmdList.WHATNOW("goal gear")
+    assert(compare() == nil)
+    SlashCmdList.WHATNOW("goal auto")
+    balance = 125
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(compare() == purse)
+    worn[15] = itemLink(current)
+    event("PLAYER_EQUIPMENT_CHANGED", 15)
+    assert(compare() == purse, "A supported gain with no reported stat loss can justify a purchase")
+    trackedSet = true
+    hideOffer()
+    trackedSet, stamina = false, 4
+    hideOffer()
+    stamina, worn[15], slot = 7, nil, "INVTYPE_FINGER"
+    worn[11], worn[12] = itemLink(current), itemLink(raw)
+    event("PLAYER_EQUIPMENT_CHANGED", 11)
+    assert(compare() == purse and WhatNowCharacter.undermineGearItems[item].slot == slot)
+
+    visible, balance = false, 50
+    event("MERCHANT_CLOSED")
+    event = boot()
+    assert(hud() ~= "Review carried gear", "A balance change never proves possession")
+    owned = itemLink(item, 8)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review carried gear", "Only the matched carried variant advances the suggestion")
+    owned = itemLink(item)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review carried gear" and not detailsShown() and sales == 0)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.undermineGearItems[item].slot == slot, "Rollback preserves the saved suggestion")
+        event = boot()
+        assert(hud() == "Review carried gear")
+    end
+    worn[11], owned = owned, nil
+    event("PLAYER_EQUIPMENT_CHANGED", 11)
+    assert(hud() ~= "Review carried gear" and not WhatNowCharacter.undermineGearItems[item] and sales == 0)
+
+    WhatNowCharacter, quests, class = savedState, savedQuests, savedClass
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS Pix Real gear visit, exact live quote, protected comparisons and carried or equipped evidence")
+end
+
+do
     local getFaction, getLevel, getGUID = UnitFactionGroup, UnitLevel, UnitGUID
     local getInstance, isInside, isDead = GetInstanceInfo, IsInInstance, UnitIsDeadOrGhost
     local itemCount, itemIcon, originalTooltip = C_Item.GetItemCount, C_Item.GetItemIconByID, GameTooltip

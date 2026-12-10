@@ -545,6 +545,11 @@ refresh = function()
         if committed then
             app.Quests.trackCurrentHandIn(state, snapshot, plan.current)
             if plan.current.vendorGearItem then state.vendorGearItem = plan.current.vendorGearItem end
+            local offer = plan.current.undermineGearOffer
+            if offer then
+                state.undermineGearItems = state.undermineGearItems or {}
+                state.undermineGearItems[offer.id] = { reference = app.Gear.itemReference(offer.link), slot = offer.slot }
+            end
         end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
@@ -962,6 +967,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local class = snapshot and app.Evidence.value(snapshot, "class")
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.druidTeleport.class then return end
         elseif event == "CURRENCY_DISPLAY_UPDATE" and id and id ~= app.Pack.tradeCurrency
+            and id ~= app.Pack.undermineGear.currency
             and (id ~= app.Pack.pvpInsignia.honorCurrency or state.prefs.goal or state.prefs.content ~= "pvp") then
             return
         elseif event == "TRADE_SKILL_SHOW" then

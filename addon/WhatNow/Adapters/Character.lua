@@ -649,6 +649,43 @@ local function coinOffer(row)
     end
 end
 
+local realCurrency = app.Pack.undermineGear.currency
+
+local function realEquipment(link, snapshot)
+    local api = C_Item
+    local item = compareEquipment(link, snapshot)
+    if not (item and item.id and item.title and item.link and item.worn
+        and (singleSlots[item.slot] or pairedSlots[item.slot])) then return end
+    -- A shared limit can include items in other slots. Leave those offers for manual review.
+    local simpleLimit, unique = read(function()
+        local unique, name, maximum, category = api.GetItemUniquenessByID(link)
+        if issecretvalue and (issecretvalue(name) or issecretvalue(maximum) or issecretvalue(category)) then return end
+        return type(F.plain(unique)) == "boolean" and name == nil
+            and (maximum == nil or maximum == 0) and (category == nil or category == 0), unique
+    end)
+    if simpleLimit ~= true or item.limited then return end
+    for _, worn in ipairs(item.worn) do
+        local _, existing = app.Gear.itemReference(worn.link)
+        if existing == item.id or not (existing or worn.empty) then return end
+    end
+    return item, unique
+end
+
+local function realOffer(index, row, link, snapshot)
+    if type(row) ~= "table" or type(row.currencyID) ~= "nil" or type(row.spellID) ~= "nil"
+        or field(row, "price", "number") ~= 0 or field(row, "stackCount", "number") ~= 1
+        or field(row, "isUsable", "boolean") ~= true or field(row, "hasExtendedCost", "boolean") ~= true
+        or read(GetMerchantItemCostInfo, index) ~= 1 then return end
+    local kind, currency, amount = F.merchantCostTerm(index, 1)
+    if kind ~= "Currency" or currency ~= realCurrency or read(GetMerchantItemLink, index) ~= link then return end
+    local item, unique = realEquipment(link, snapshot)
+    if not item or (unique and read(C_Item.GetItemCount, item.id, true, false, false, false) ~= 0) then return end
+    local stock = field(row, "numAvailable", "number")
+    local available = (stock == -1 or (E.integer(stock) and stock > 0))
+        and field(row, "isPurchasable", "boolean") == true and read(CanAffordMerchantItem, index) == true
+    return { item = item, price = amount, available = available }
+end
+
 local function fillsEmptySlot(item)
     local slot = item and item.worn and item.worn[1]
     return slot and slot.empty == true and item.title and singleSlots[item.slot] and not item.limited
@@ -869,22 +906,30 @@ local function fitMerchantMaterials(materials, emptySlot, partial)
     end
 end
 
-local function captureMerchant(snapshot, prefs, recipe)
+local function captureMerchant(snapshot, prefs, recipe, undermine)
     local count, api = read(GetMerchantNumItems), C_MerchantFrame
     if not E.integer(count) or not api then return end
     local bags, equipment, materials = {}, {}, {}
+    local realOffers = undermine and undermine.open and count <= 80 and {} or nil
     local gear = not prefs.goal or prefs.goal == "gear"
     for index = 1, math.min(count, 80) do
         local link = read(GetMerchantItemLink, index)
         local reference, id = app.Gear.itemReference(link)
         local reagent = id and recipe and app.Professions.usesMaterial(recipe, id)
-        local bag, piece = id and gear and app.Gear.vendorItem[id], false
+        local bag, piece, realPiece = id and gear and app.Gear.vendorItem[id], false, false
         if id and gear and not bag and not prefs.compareItem then
             local itemID, _, _, kind = read(C_Item and C_Item.GetItemInfoInstant, link)
-            piece = itemID == id and singleSlots[kind] and bagCount(id) == 0
+            if itemID == id and (singleSlots[kind] or (realOffers and pairedSlots[kind])) and bagCount(id) == 0 then
+                piece = singleSlots[kind]
+                realPiece = realOffers ~= nil
+            end
         end
-        if reagent or bag or piece then
+        if reagent or bag or piece or realPiece then
             local row = read(api.GetItemInfo, index)
+            if realPiece then
+                if realOffers[id] == nil then realOffers[id] = realOffer(index, row, link, snapshot) or false
+                else realOffers[id] = false end
+            end
             local price, bundle, stock = coinOffer(row)
             if price and reagent then
                 local offer = merchantMaterial(index, row, link, reference, price, bundle, stock)
@@ -916,6 +961,10 @@ local function captureMerchant(snapshot, prefs, recipe)
         emptySlot = Character.hasGeneralBagSpace()
     end
     if #equipment > 0 then snapshot.gearBagSpace = emptySlot end
+    if realOffers then
+        undermine.offers = realOffers
+        undermine.bagSpace = Character.hasGeneralBagSpace()
+    end
 end
 
 local function questEquipment(quest, snapshot, kind, countRewards, getReward)
@@ -993,14 +1042,56 @@ local function lootDifficulty(profile)
     return difficulty
 end
 
-local function equippedLoot(item, kind)
+local function equippedLoot(item, kind, reference)
     local slots = pairedSlots[kind] or (singleSlots[kind] and {{ key = singleSlots[kind] }}) or {}
     for _, slot in ipairs(slots) do
         local index = read(GetInventorySlotInfo, slot.key)
         if E.integer(index) and index > 0 then
-            local _, id = app.Gear.itemReference(read(GetInventoryItemLink, "player", index))
-            if id == item then return true end
+            local ref, id = app.Gear.itemReference(read(GetInventoryItemLink, "player", index))
+            if id == item and (not reference or reference == ref) then return true end
         end
+    end
+end
+
+local function captureUndermineGear(snapshot, state, context, loot)
+    local prefs, craft = state.prefs, state.craft
+    local giver = app.Pack.weeklyDungeons.giverApproach
+    if snapshot.playerMap ~= giver.map then context.undermineReviewed = nil end
+    if prefs.content == "pvp" or (prefs.goal and prefs.goal ~= "gear") or prefs.compareItem or loot
+        or (craft and craft.gear and not (state.progress[craft.key] or {}).client) then return end
+
+    local items = {}
+    for id, record in pairs(state.undermineGearItems or {}) do
+        if equippedLoot(id, record.slot, record.reference) then
+            state.undermineGearItems[id] = nil
+        elseif (bagCount(id) or 0) > 0 then
+            local link = carriedLink(id, record.reference)
+            local item = link and realEquipment(link, snapshot)
+            if item then items[#items + 1] = item end
+        end
+    end
+    if #items > 0 then snapshot.undermineOwned = items end
+
+    local position = E.value(snapshot, "position")
+    if not position or position.map ~= giver.map then return end
+    local point = F.mapPoint(giver.map, giver.x, giver.y)
+    local distance = app.Routes.distance(position, point)
+    if not distance or distance > app.Routes.serviceRange then return end
+    local balance, info = F.characterCurrency(realCurrency)
+    if balance == nil then return end
+    if context.undermineReviewed ~= balance then context.undermineReviewed = nil end
+    snapshot.facts.undermineReals = E.observed(balance, "Current character Undermine Real balance", snapshot.revision)
+    local merchant = F.plain(MerchantFrame)
+    if context.merchant and read(field(merchant, "IsVisible", "function"), merchant) == true
+        and F.creatureID("npc") == giver.id then
+        context.undermineReviewed = balance
+        snapshot.undermineGear = { open = true }
+        return
+    end
+    local cap = field(info, "maxQuantity", "number")
+    if E.integer(cap) and cap > 0 and balance == cap and field(info, "useTotalEarnedForMaxQty", "boolean") == false
+        and context.undermineReviewed ~= balance and not (context.merchant or snapshot.questDialogue) then
+        snapshot.undermineGear = { point = point, cap = cap }
     end
 end
 
@@ -1166,10 +1257,7 @@ function Character.capture(snapshot, state, context)
         captureQuestEquipment(snapshot)
         if not app.State.isPaused(state) then captureCarriedEquipment(snapshot, context) end
     end
-    local comparison = snapshot.gearComparison
-    if snapshot.questGear or snapshot.carriedEquipment or (comparison and comparison.worn and not comparison.check) then
-        snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()
-    end
+    captureUndermineGear(snapshot, state, context, loot)
     if craft or prefs.goal == "professions" or context.craftRequest
         or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
         snapshot.carried = {}
@@ -1213,9 +1301,15 @@ function Character.capture(snapshot, state, context)
             if not E.integer(amount) or amount >= craft.target then recipe = nil end
         end
         if recipe or not prefs.goal or prefs.goal == "gear" then
-            captureMerchant(snapshot, prefs, recipe)
+            captureMerchant(snapshot, prefs, recipe, snapshot.undermineGear)
             if recipe then snapshot.materialRecipes = context.materialRecipes end
         end
+    end
+    local comparison = snapshot.gearComparison
+    if snapshot.questGear or snapshot.carriedEquipment or snapshot.undermineOwned
+        or (snapshot.undermineGear and next(snapshot.undermineGear.offers or {}))
+        or (comparison and comparison.worn and not comparison.check) then
+        snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()
     end
     snapshot.farmActive = context.farm ~= nil
     local farming = not prefs.goal or prefs.goal == "gold" or snapshot.farmActive
