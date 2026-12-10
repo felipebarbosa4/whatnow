@@ -1,8 +1,8 @@
 # WhatNow
 
-An English-first routine planner for **WoW: Forever**: open the game, follow the next useful direction and see a short benefit label. Goals, session length and explanations are optional controls.
+An English-first endgame routine planner for **WoW: Forever**. WhatNow starts at the supported level cap, currently 60. A short welcome explains the guide and saves your character's default focus and PvE/PvP preference.
 
-Auto starts from the character's verified options. Below level 60, mapped solo quests with readable XP can advance leveling. The HUD shows an arrow for the current mapped leg. Optional controls set a play window, choose PvE or PvP scope, or pursue an item. A ready nearby recurring hand-in can gain priority before a confirmed reset. Open Details to see the reason or a covered acquisition path, such as the Seal of Ascension route to Beaststalker's Tunic. See the build evidence for covered behavior and outstanding client checks.
+Auto chooses from the character's verified options. The HUD shows an arrow for the current mapped leg. Use Settings to start a play window, change your content preference or pursue an item. A ready nearby recurring hand-in can gain priority before a confirmed reset. Open Details to see the reason or a covered acquisition path, such as the Seal of Ascension route to Beaststalker's Tunic. See the build evidence for covered behavior and outstanding client checks.
 
 Download a candidate for WoW: Forever 1.60.1 build 71346 and check its current coverage before installing. [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [Installation](docs/INSTALL.md) · [Build evidence](docs/validation/FOREVER_71346.md)
 
@@ -10,7 +10,7 @@ Download a candidate for WoW: Forever 1.60.1 build 71346 and check its current c
 
 ## Minimal guidance and autonomous delivery
 
-Default play shows one direction/current destination and one English benefit or action phrase of at most three words. Auto guidance handles planning and progression. Explanations, settings and Next open on request. The player performs gameplay actions. The simulated preview follows the same compact presentation.
+After setup, default play shows one direction/current destination and one English benefit or action phrase of at most three words. Auto guidance handles planning and progression. Explanations, settings and Next open on request. The player performs gameplay actions. The simulated preview starts after setup.
 
 ## Complete all-class plan
 

@@ -96,7 +96,7 @@ def compile_pack(interface):
     has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
     if type(pack["levelCap"]) is not int or pack["levelCap"] < 1 or pack["levelCapSource"] not in urls:
-        raise ValueError("Auto leveling requires a sourced level cap.")
+        raise ValueError("Endgame activation requires a sourced level cap.")
     repairs = pack["repairVendors"]
     if any(repairs[key] not in urls for key in ("mapSource", "reputationSource")) or not repairs["venues"]:
         raise ValueError("Repair guidance needs sourced maps, reputation and merchants.")

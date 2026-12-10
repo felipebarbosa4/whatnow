@@ -55,9 +55,9 @@ Unknown or newly added classes receive a neutral fallback: applicable quests, ob
 
 ### Onboarding and reconfiguration
 
-Read available public state first. Ask only for unresolved choices that materially alter recommendations:
+At the supported level cap, introduce the guide and confirm the character's default focus and content scope once. Start with Auto and Both for a new character. Keep further choices in optional controls:
 
-1. Primary goal and optional secondary goal: gear, professions, gold, unlocks/reputation, leveling, PvP, exploration/collection or general routine.
+1. Primary goal and optional secondary goal for endgame work such as gear, professions, gold, unlocks, reputation or PvP.
 2. Current role and optional target role if the inferred build does not establish them.
 3. Session length, group preference and whether a return trip is required.
 4. Gold reserve and spending ceiling; current professions are kept by default.
@@ -236,7 +236,7 @@ Quest capacity is ruleset data, not a hard-coded Classic constant. When the log 
 
 Respect failed escorts, timed events, logout, death, queue invitations, manual route changes and activity completed outside WhatNow. Completion evidence updates the corresponding instance; mere passage of time does not. Avoid repeated instructions to visit the same NPC when the observation remains inaccessible: present the exact verification need once and allow deferral.
 
-At the level cap, recompute eligible rewards and goal relevance from the supported ruleset; never assume max-level XP converts to gold or that all unfinished quests are worthless. The player's selected leveling goal can offer a transition to gear/professions/gold; it does not silently replace the player's preferences.
+At the level cap, qualify quest rewards and unlocks from the supported ruleset and current character evidence. An unfinished earlier quest can advance a verified endgame goal.
 
 ## 7. Gold and farming
 
@@ -387,7 +387,7 @@ These are required test specifications, **not completed tests**. All values in f
 | REC-25 | Full quest log and player refuses abandonment | Preserve the log and produce a feasible alternative or blocked state. |
 | REC-26 | Timed/escort objective fails | Preserve failure evidence, recalculate restart/access conditions and do not claim success. |
 | REC-27 | Group member completed an objective without this character's credit | Do not inherit completion from party membership alone. |
-| REC-28 | Player reaches level cap mid-session | Offer a goal transition; recompute reward semantics only from verified rules. |
+| REC-28 | Player reaches the supported level cap mid-session | Present the first-use welcome when safe and start planning after the player confirms preferences. |
 | REC-29 | One loot item has several disposal alternatives and providers report different gross/net bases | Count one disposition; equivalent gross and net providers produce the same result after every sale fee, forfeited deposit and activity cost is allocated exactly once. Refundable deposits affect liquidity, not profit. |
 | REC-30 | Market listing value is high but sales evidence is absent | Keep inventory and cash separate; profitability remains unknown. |
 | REC-31 | Regional sale-rate statistic lacks a time/quantity interpretation | Do not treat it as this player's per-auction sale probability. |

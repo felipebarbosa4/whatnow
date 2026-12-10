@@ -3,11 +3,12 @@ local Settings = {}
 app.Settings = Settings
 local E = app.Evidence
 
-local goalChoices = {
+Settings.goalChoices = {
     { "Auto", "auto" }, { "Quests", "quests" }, { "Unlocks", "unlocks" },
     { "Dungeons", "dungeons" }, { "Reputation", "reputation" }, { "Professions", "professions" },
     { "Gear", "gear" }, { "Gold", "gold" },
 }
+Settings.contentChoices = { { "Both", "both" }, { "PvE", "pve" }, { "PvP", "pvp" } }
 local goalHelp = {
     auto = "WhatNow chooses useful progress from your character and the time you have. Picking a goal is optional.",
     quests = "Follow eligible quests and turn-ins confirmed by the journal or quest giver.",
@@ -165,10 +166,9 @@ function Settings.create(parent, dispatch, makeButton)
     end
 
     local goals = controls.Goals
-    choices(goals, "Goal", "goal", goalChoices, preference("goal", "auto"))
+    choices(goals, "Goal", "goal", Settings.goalChoices, preference("goal", "auto"))
     local goalDescription = line(goals, "", 48, "GameFontHighlightSmall")
-    choices(goals, "Content", "content", { { "Both", "both" }, { "PvE", "pve" }, { "PvP", "pvp" } },
-        preference("content", "both"))
+    choices(goals, "Content", "content", Settings.contentChoices, preference("content", "both"))
     local contentDescription = line(goals, "", 45, "GameFontHighlightSmall")
     local dungeonGear = app.Pack.dungeonGear
     local itemChoices = { { "None", "clear" }, { dungeonGear.name, tostring(dungeonGear.item) } }

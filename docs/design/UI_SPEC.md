@@ -24,7 +24,9 @@ Status replaces the current phrase instead of adding another explanation line: *
 
 “Autopilot” means automatic planning, route selection, supported progress tracking and advancement. The player moves, interacts, fights, casts, purchases and chooses rewards. WhatNow does not issue those gameplay inputs.
 
-On first use, start in **Auto** with no mandatory questionnaire. Auto is an explicit system policy visible in Settings and details, not a claim about what the player prefers. Read fresh available character facts, preserve any existing choices and select a useful feasible step without a heavyweight session dashboard.
+Guidance starts at the supported level cap, currently 60 on Forever. Below the cap or with an unreadable level, leave the HUD hidden and keep the character's saved plan untouched. A deliberate slash command can explain the requirement or open a compact diagnostic.
+
+On the first confirmed cap-level visit, show a brief welcome when the character is ready. Explain the cue, the arrow, Auto and Details. The preferences page offers a default focus and content scope per character, with **Auto** and **Both** selected for a fresh character. **Start WhatNow** saves those choices and starts guidance. **Later** closes the welcome. Use `/whatnow` to resume setup. Once completed, future logins resume quietly according to the character's preferences.
 
 Conservative defaults are:
 
@@ -48,7 +50,7 @@ Open Settings from Details or `/whatnow settings`. Goals, Travel and Spending pr
 
 Restore the character-specific checkpoint, revalidate volatile state and resume the last still-valid step quietly. Preserve completed work, deferrals, resource reservations and manual pause. Reset, logout or a level gain must not fabricate completion or reset unrelated progress.
 
-Below level 60, Auto can prioritize a mapped solo quest with positive, readable XP. A ready hand-in comes before a comparable unfinished quest. Details gives the current level, the client's XP and the reason for choosing the quest. Preserve user-selected goals, pinned steps, play windows and an active guide's navigation ownership. At 60, Auto may consider newly eligible verified endgame work.
+At the cap, Auto considers eligible endgame work within the supported coverage. Preserve user-selected goals, pinned steps, play windows and an active guide's navigation ownership. The play window belongs to the current session, with its own end time.
 
 When completion is confirmed, promote the next feasible step without asking whether to continue. Do not flip the arrow for small score fluctuations. Replan at meaningful changes: a blocked route, actual completion, changed group, changed bind, death, missed transport or an expired prerequisite. During a flight/loading transition, preserve the locked leg until the next meaningful observation. Combat suspension cannot clear a manual pause.
 
