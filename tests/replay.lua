@@ -2415,7 +2415,7 @@ do
     local npc, questID, pane = 10840, 5401, nil
     local standing, accountWide, fee, requiredItem, requiredCount = 5, false, 0, 12840, 20
     local commission, minion, paladin = 12846, 12840, 8414
-    local counts, done, equipped = {}, {}, nil
+    local counts, done, equipped, bagRoom = {}, {}, nil, 2
     local exchanges = { [5402] = true, [5403] = true, [5404] = true, [5406] = true, [5407] = true,
         [5408] = true, [5508] = true, [5509] = true, [5510] = true }
     local writes = 0
@@ -2435,7 +2435,7 @@ do
         IsEquippedItem = function(id) return id == equipped end,
         GetItemIconByID = function() return 133700 end,
     }, { __index = previous.C_Item })
-    C_Container = { GetContainerNumFreeSlots = function(bag) if bag == 0 then return 2, 0 end end }
+    C_Container = { GetContainerNumFreeSlots = function(bag) if bag == 0 then return bagRoom, 0 end end }
     Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
     Enum = setmetatable({ BagIndex = { Backpack = 0 }, QuestFrequency = { Default = 0 } }, { __index = previous.Enum })
     C_Reputation = { GetFactionDataByID = function(id)
@@ -2474,6 +2474,10 @@ do
     SlashCmdList.WHATNOW("goal reputation")
     assert(hud() == "Find Argent officer" and namedFrame("WhatNowDirectionArrow"):IsShown(),
         "A nearby cap-level character has the faction-correct Commission route")
+    bagRoom = 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Find Argent officer" and hud() ~= "Check bag space", "An unsolicited trip needs bag room")
+    bagRoom = 2
     x, npc, pane = 0.430, 10839, "gossip"
     event("GOSSIP_SHOW")
     assert(hud() ~= "Accept Commission", "Another NPC cannot establish the Commission offer")
@@ -2488,6 +2492,11 @@ do
     event("GOSSIP_CLOSED")
     event("QUEST_ACCEPTED", 5401)
     local picked = WhatNowCharacter.accepted[5401].key
+    bagRoom = 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space" and not WhatNowCharacter.progress[picked])
+    bagRoom = 2
+    event("BAG_UPDATE_DELAYED")
     assert(hud() == "Collect Commission" and not WhatNowCharacter.progress[picked])
     counts[commission], done[5401], quests = 1, true, {}
     event("QUEST_TURNED_IN", 5401, 0, 0)

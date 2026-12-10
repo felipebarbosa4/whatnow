@@ -283,7 +283,7 @@ local function argentCommission(state, snapshot, data, visible)
     local current = visible[camp.commission]
     if not offer or data.equipped or data.carried or not data.knownTrinkets then return end
     if not current and not data.canProgress then return end
-    local walking = not snapshot.questDialogue and data.firstCommission and offer.active == false
+    local walking = not snapshot.questDialogue and data.firstCommission and data.commissionRoom and offer.active == false
         and (app.Routes.distance(E.value(snapshot, "position"), data.point) or math.huge) <= app.Quests.pickupRange
     if not (current or (not data.commissionComplete and (offer.offer or walking))) then return end
     local step = argentStep(current, camp.commission, data, state)
