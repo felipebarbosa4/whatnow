@@ -14631,6 +14631,220 @@ do
 end
 
 do
+    local saved, oldQuests, oldLocale, oldCash = WhatNowCharacter, quests, GetLocale, GetMoney
+    local oldProfessions, oldProfession = GetProfessions, GetProfessionInfo
+    local oldTrade, oldItem, oldEquipped = C_TradeSkillUI, C_Item, GetInventoryItemLink
+    local oldTime, oldTimers, oldHouse, oldAuction = GetTime, C_Timer, AuctionHouseFrame, C_AuctionHouse
+    local oldTrainer, oldSteps, oldServices = C_Trainer, GetTrainerServiceStepIndex, GetNumTrainerServices
+    local oldOffer, oldSkillLine, oldCost, oldTrainerEnum = GetTrainerServiceInfo, GetTrainerServiceSkillLine,
+        GetTrainerServiceCost, Enum.TrainerType
+    local recipes = {
+        [17580] = { output = 13444, inputs = { [13463] = 3, [13467] = 2, [8925] = 1 } },
+    }
+    local first, second, alchemy = 7, 8, 290
+    local tradeLinked, worn = true, true
+    local coins, trainerPrice, availableService, trainerTitle = 300, 30, "unavailable", "Tailoring"
+    local rocket = "|Hitem:10588|h[Goblin Rocket Helmet]|h"
+    local bags = { [13494] = 1, [7068] = 1, [8925] = 1, [13463] = 1 }
+    GetLocale, GetMoney = function() return "enUS" end, function() return coins end
+    GetProfessions = function() return first, second end
+    GetProfessionInfo = function(index)
+        if index == 7 then return "Engineering", nil, 260, 300, nil, nil, 202 end
+        if index == 8 then return "Alchemy", nil, alchemy, 300, nil, nil, 171 end
+        if index == 9 then return "Mining", nil, 200, 225, nil, nil, 186 end
+    end
+    C_Item = setmetatable({
+        GetItemCount = function(id) return bags[id] or 0 end,
+        GetItemInfo = function(id)
+            return id == rocket and "Goblin Rocket Helmet" or "Fixture item " .. tostring(id)
+        end,
+    }, { __index = oldItem })
+    GetInventoryItemLink = function(unit, slot)
+        if unit == "player" and slot == 1 and worn then return rocket end
+    end
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return tradeLinked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 171 } end,
+        IsRecipeInSkillLine = function(id, profession) return profession == 171 and recipes[id] ~= nil end,
+        GetRecipeInfo = function() return { learned = true, disabled = false, craftable = false } end,
+        GetRecipeSchematic = function(id)
+            local recipe = recipes[id]
+            local reagents = {}
+            for item, quantity in pairs(recipe.inputs) do
+                reagents[#reagents + 1] = { required = true, quantityRequired = quantity, reagents = {{ itemID = item }} }
+            end
+            return { outputItemID = recipe.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = reagents }
+        end,
+    }
+    Enum.TrainerType = { Pet = 9 }
+    C_Trainer = { GetTrainerType = function() return 7 end }
+    GetTrainerServiceStepIndex, GetNumTrainerServices = function() return 1 end, function() return 1 end
+    GetTrainerServiceInfo = function() return "Fixture Apprentice", availableService end
+    GetTrainerServiceSkillLine = function() return trainerTitle end
+    GetTrainerServiceCost = function() return trainerPrice, true end
+
+    local now, work = 1200, {}
+    GetTime = function() return now end
+    C_Timer = { After = function(delay, action) work[#work + 1] = { at = now + delay, action = action } end }
+    local function pump(seconds)
+        now = now + (seconds or 0)
+        for turn = 1, 80 do
+            local ready
+            for index, job in ipairs(work) do
+                if job.at <= now then ready = table.remove(work, index) break end
+            end
+            if not ready then return end
+            assert(turn < 80, "The synthetic profession market must settle")
+            ready.action()
+        end
+    end
+    local function key(id, level)
+        return {itemID = id, itemLevel = level or 5, itemSuffix = 0, battlePetSpeciesID = 0}
+    end
+    local bag = key(4238)
+    local marketOpen, marketMode, priceItem, writes = false, "item", 13457, 0
+    local buy = { itemKey = bag, IsVisible = function() return marketOpen and marketMode == "item" end }
+    AuctionHouseFrame = {
+        IsVisible = function() return marketOpen end,
+        ItemBuyFrame = buy,
+        CommoditiesBuyFrame = { GetItemID = function() return priceItem end, BuyDisplay = { resultsLoaded = true },
+            IsVisible = function() return marketOpen and marketMode == "commodity" end },
+    }
+    local function row(resultKey, price, selfOwned, accountOwned)
+        return { itemKey = resultKey, quantity = 1, buyoutAmount = price, containsOwnerItem = selfOwned == true,
+            containsAccountItem = accountOwned == true }
+    end
+    local listings = { row(bag, 20, true), row(bag, 30, false, true), row(key(4238, 6), 40),
+        row(bag, nil), row(bag, 200) }
+    local function write() writes = writes + 1 end
+    C_AuctionHouse = {
+        GetNumItemSearchResults = function() return #listings end,
+        GetItemSearchResultInfo = function(_, index) return listings[index] end,
+        GetNumCommoditySearchResults = function(id) if id == priceItem then return 2 end end,
+        GetCommoditySearchResultInfo = function(id, index)
+            return { itemID = id, unitPrice = index == 1 and 10 or 175, quantity = 1,
+                numOwnerItems = index == 1 and 1 or 0, containsOwnerItem = index == 1, containsAccountItem = index == 1 }
+        end,
+        SendSearchQuery = write, PlaceBid = write, StartCommoditiesPurchase = write, ConfirmCommoditiesPurchase = write,
+    }
+    local function visibleText(phrase)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then
+                local parent = object
+                while parent and parent ~= UIParent and parent:IsShown() do parent = parent.parent end
+                if parent == UIParent then return true end
+            end
+        end
+    end
+
+    quests, WhatNowCharacter = {}, nil
+    local update = boot()
+    local function run(name, ...)
+        update(name, ...)
+        pump(0)
+    end
+    pump(0)
+    local plan, planFunction = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = planFunction(...)
+        return plan
+    end
+    local stock = { id = 17580, output = 13444, target = 4, key = "retained-stock:1" }
+    WhatNowCharacter.craft = stock
+    SlashCmdList.WHATNOW("profession tailoring")
+    assert(hud() == "Keep professions" and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    assert(visibleText("Equipped Goblin Rocket Helmet requires Engineering 235.")
+        and visibleText("Your saved craft uses this profession.") and visibleText("Alchemy 290/300"),
+        "The player needs the actual worn and saved-craft costs of replacing either full profession slot")
+    run("TRAINER_SHOW")
+    assert(visibleText("30 copper for the first rank.") and not plan.reservations.cash,
+        "The listed first rank can inform a comparison while the trainer is unavailable")
+    trainerTitle = "Blacksmithing"
+    run("TRAINER_UPDATE")
+    assert(not visibleText("30 copper for the first rank."))
+    run("TRADE_SKILL_SHOW")
+    assert(not visibleText("Recipes seen in your profession include Major Mana Potion"))
+    tradeLinked = false
+    run("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(visibleText("Recipes seen in your profession include Major Mana Potion"))
+    run("TRADE_SKILL_CLOSE")
+    assert(visibleText("Recipes seen in your profession include Major Mana Potion"))
+    alchemy, worn = 291, false
+    run("SKILL_LINES_CHANGED")
+    assert(visibleText("Alchemy 291/300") and not visibleText("Recipes seen in your profession include Major Mana Potion")
+        and not visibleText("Goblin Rocket Helmet"))
+
+    marketOpen = true
+    run("AUCTION_HOUSE_SHOW")
+    assert(not visibleText("200 copper"))
+    run("ITEM_SEARCH_RESULTS_UPDATED", bag)
+    assert(visibleText("Linen Bag for 200 copper in the open Auction House listing")
+        and not plan.reservations.cash and WhatNowCharacter.craft == stock and hud() == "Keep professions")
+    SlashCmdList.WHATNOW("materialbudget 225")
+    assert(visibleText("fits your material cap and protected funds"))
+    SlashCmdList.WHATNOW("reserve 101")
+    assert(visibleText("cash reserve and any outstanding fare leave too little"))
+    SlashCmdList.WHATNOW("reserve 0")
+    buy.itemKey = key(4240)
+    pump(1)
+    assert(not visibleText("200 copper"))
+    buy.itemKey = bag
+    run("ITEM_SEARCH_RESULTS_ADDED", key(4238, 6))
+    assert(not visibleText("200 copper"), "Different item keys supply no price even for the same base ID")
+    run("ITEM_SEARCH_RESULTS_UPDATED", bag)
+    assert(visibleText("200 copper"))
+    pump(31)
+    assert(not visibleText("200 copper"), "Old listing evidence expires while the panel stays open")
+
+    second, marketMode, trainerTitle = 9, "commodity", "Alchemy"
+    run("SKILL_LINES_CHANGED")
+    SlashCmdList.WHATNOW("profession alchemy")
+    run("COMMODITY_SEARCH_RESULTS_UPDATED", 13457)
+    assert(visibleText("Alchemy 290 and its recipe item.") and visibleText("You carry the recipe item.")
+        and visibleText("carried materials cover one craft") and visibleText("Greater Fire Protection Potion for 175 copper")
+        and not plan.reservations.cash)
+    bags[13457] = 1
+    run("BAG_UPDATE_DELAYED")
+    assert(visibleText("Greater Fire Protection Potion already available in your bags") and not visibleText("175 copper"))
+    SlashCmdList.WHATNOW("keep 13457 1")
+    assert(visibleText("175 copper"), "A protected potion cannot serve as available output for the comparison")
+    marketOpen = false
+    run("AUCTION_HOUSE_CLOSED")
+    assert(not visibleText("175 copper") and not visibleText("already available in your bags"))
+    second = nil
+    SlashCmdList.WHATNOW("trainingbudget 30")
+    run("SKILL_LINES_CHANGED")
+    assert(hud() == "Check trainer" and not plan.reservations.cash,
+        "A previously listed but unavailable training offer does not create a reservation")
+    availableService = "available"
+    run("TRAINER_UPDATE")
+    assert(hud() == "Learn Alchemy" and plan.reservations.cash == 30)
+
+    WhatNowCharacter.progress["retained-existing-progress"] = { client = true }
+    if arg[2] then
+        boot(arg[2])
+        pump(0)
+        assert(WhatNowCharacter.craft == stock and WhatNowCharacter.prefs.professionFocus == "alchemy"
+            and WhatNowCharacter.progress["retained-existing-progress"].client)
+    end
+    boot()
+    pump(0)
+    assert(WhatNowCharacter.craft == stock and not detailsShown() and writes == 0)
+
+    WhatNowCharacter, quests, GetLocale, GetMoney = saved, oldQuests, oldLocale, oldCash
+    GetProfessions, GetProfessionInfo = oldProfessions, oldProfession
+    C_TradeSkillUI, C_Item, GetInventoryItemLink = oldTrade, oldItem, oldEquipped
+    GetTime, C_Timer, AuctionHouseFrame, C_AuctionHouse = oldTime, oldTimers, oldHouse, oldAuction
+    C_Trainer, GetTrainerServiceStepIndex, GetNumTrainerServices = oldTrainer, oldSteps, oldServices
+    GetTrainerServiceInfo, GetTrainerServiceSkillLine, GetTrainerServiceCost, Enum.TrainerType =
+        oldOffer, oldSkillLine, oldCost, oldTrainerEnum
+    print("PASS primary profession comparison, retained dependencies, current alternatives and rollback")
+end
+
+do
     local savedState, savedQuests, savedLog, savedMap = WhatNowCharacter, quests, C_QuestLog, C_Map
     local savedLevel, savedCombat, savedTimer = UnitLevel, combat, C_Timer
     local level, observed = 59, 0

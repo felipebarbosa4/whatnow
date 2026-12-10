@@ -151,10 +151,11 @@ local function trainerOffer(choice)
     local count = read(GetNumTrainerServices)
     if not E.integer(index) or index < 1 or not E.integer(count) or index > count then return end
     local service, status = read(GetTrainerServiceInfo, index)
-    if not F.name(service) or status ~= "available" or read(GetTrainerServiceSkillLine, index) ~= choice.name then return end
+    if not F.name(service) or (status ~= "available" and status ~= "unavailable")
+        or read(GetTrainerServiceSkillLine, index) ~= choice.name then return end
     local cost, opensPrimary = read(GetTrainerServiceCost, index)
     if E.integer(cost) and type(opensPrimary) == "boolean" then
-        return { cost = cost, opensPrimary = opensPrimary }
+        return { cost = cost, opensPrimary = opensPrimary, unavailable = status ~= "available" }
     end
 end
 
@@ -301,8 +302,9 @@ end
 
 local function activeRecipes()
     local result, api = {}, ownTradeSkillAPI()
+    local profession
     if api then
-        local profession = field(read(api.GetBaseProfessionInfo), "professionID", "number")
+        profession = field(read(api.GetBaseProfessionInfo), "professionID", "number")
         if E.integer(profession) and profession > 0 then
             for _, recipe in ipairs(app.Pack.recipes) do
                 result[recipe.id] = checkedSchematic(api, recipe, profession)
@@ -312,12 +314,58 @@ local function activeRecipes()
                 local recipe, observation = selectedRecipe(api, profession, id)
                 if recipe then
                     result[id] = observation
-                    return result, recipe
+                    return result, recipe, profession
                 end
             end
         end
     end
-    return result
+    return result, nil, profession
+end
+
+local professionGear = {}
+for _, group in ipairs(app.Pack.professionReview.equippedRequirements) do
+    for id, rank in pairs(group.ranks) do
+        professionGear[tonumber(id)] = { skill = group.skill, rank = rank }
+    end
+end
+
+local function captureProfessionReplacement(snapshot, prefs, context, openProfession)
+    local choice = app.Professions.replacementChoice(prefs, snapshot)
+    if not choice or E.value(snapshot, "unsafe") ~= false then return end
+    local retained, roster = {}, {}
+    local samples = context.retainedProfessionRecipes or {}
+    context.retainedProfessionRecipes = samples
+    for index = 1, 2 do
+        local slot = snapshot.professionSlots[index]
+        roster[slot.id] = slot
+        if openProfession == slot.id then
+            local reviewed = {}
+            for _, recipe in ipairs(app.Pack.recipes) do
+                if snapshot.recipes[recipe.id] then reviewed[#reviewed + 1] = recipe end
+            end
+            local selected = snapshot.selectedRecipe
+            if selected and selected.profession == slot.id then reviewed[#reviewed + 1] = selected end
+            samples[slot.id] = { rank = slot.rank, cap = slot.cap, recipes = reviewed }
+        end
+        local sample = samples[slot.id]
+        local recipes = sample and sample.rank == slot.rank and sample.cap == slot.cap and sample.recipes
+        if sample and not recipes then samples[slot.id] = nil end
+        retained[slot.id] = { recipes = recipes or nil, gear = {} }
+    end
+    for slot = 1, 19 do
+        local link = read(GetInventoryItemLink, "player", slot)
+        local _, id = app.Gear.itemReference(link)
+        local requirement = professionGear[id]
+        local learned = requirement and roster[requirement.skill]
+        if learned and learned.rank >= requirement.rank and type(link) == "string" then
+            local name = F.name(read(C_Item and C_Item.GetItemInfo, link)) or F.name(link:match("|h%[(.-)%]|h"))
+            if name then
+                local gear = retained[learned.id].gear
+                gear[#gear + 1] = { name = name, rank = requirement.rank }
+            end
+        end
+    end
+    snapshot.professionReplacement = { choice = choice, retained = retained }
 end
 
 local function smallestBag()
@@ -1321,14 +1369,16 @@ function Character.capture(snapshot, state, context)
     snapshot.repair = repairSnapshot(snapshot, state, context)
     local craft = state.craft
     if prefs.goal == "professions" then professionContext(snapshot, prefs, context) end
+    local openProfession
     if context.trade then
-        snapshot.recipes, snapshot.selectedRecipe = activeRecipes()
+        snapshot.recipes, snapshot.selectedRecipe, openProfession = activeRecipes()
         context.materialRecipes = {}
         for id in pairs(snapshot.recipes) do context.materialRecipes[id] = true end
         local native = craft and craft.profession and app.Professions.stockRecipe(craft, snapshot.selectedRecipe)
         local observation = native and snapshot.recipes[native.id]
         context.nativeRecipe = observation and observation.requirements == true and observation.cooldown ~= nil and native or nil
     end
+    captureProfessionReplacement(snapshot, prefs, context, openProfession)
     if craft and craft.profession then
         snapshot.nativeRecipe = app.Professions.stockRecipe(craft, snapshot.selectedRecipe or context.nativeRecipe)
     end
@@ -1402,6 +1452,8 @@ function Character.capture(snapshot, state, context)
             for id in pairs(recipe.inputs) do item(tonumber(id)) end
         end
         if craft and craft.profession then item(craft.output) end
+        local replacement = snapshot.professionReplacement
+        if replacement and replacement.choice.pattern then item(replacement.choice.pattern) end
         local native = snapshot.nativeRecipe or snapshot.selectedRecipe
         if native then
             item(native.output)

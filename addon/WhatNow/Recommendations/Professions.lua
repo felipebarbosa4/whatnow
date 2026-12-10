@@ -9,8 +9,9 @@ for _, recipe in ipairs(app.Pack.recipes) do
 end
 Professions.recipes = recipes
 Professions.choices = app.Pack.professionChoices
-local choiceNames = {}
+local choiceNames, primarySkills = {}, {}
 for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name end
+for _, skill in ipairs(app.Pack.professionReview.primarySkills) do primarySkills[skill] = true end
 table.sort(choiceNames)
 
 function Professions.resource(id)
@@ -102,17 +103,27 @@ end
 
 local function skillForChoice(choice, slots, english)
     if not choice.primary then return slots[choice.rosterSlot] end
-    if not english then return end
     for slot = 1, 2 do
         local skill = slots[slot]
-        if skill and skill.name == choice.name then return skill end
+        if skill and (skill.id == choice.skill or (english and skill.name == choice.name)) then return skill end
     end
-    if slots[1] ~= nil and slots[2] ~= nil then return false end
+    for slot = 1, 2 do
+        local skill = slots[slot]
+        if skill == nil or (skill and not english and not primarySkills[skill.id]) then return end
+    end
+    return false
+end
+
+function Professions.replacementChoice(prefs, snapshot)
+    local choice = Professions.choices[prefs.professionFocus]
+    local slots = snapshot.professionSlots
+    if prefs.goal == "professions" and choice and choice.primary and slots and slots[1] and slots[2]
+        and skillForChoice(choice, slots, snapshot.englishProfessionNames) == false then return choice end
 end
 
 local function describeTraining(step, state, snapshot, choice, learning)
     local offer = snapshot.training
-    if not offer or offer.opensPrimary ~= (learning and choice.primary) then
+    if not offer or offer.unavailable or offer.opensPrimary ~= (learning and choice.primary) then
         step.reason = step.reason .. "\nVisit the appropriate trainer to check its current rank offer."
         return
     end
@@ -132,6 +143,84 @@ local function describeTraining(step, state, snapshot, choice, learning)
         step.costs = { cash = price }
         step.reason = step.reason .. " This fits your training cap and cash reserve."
     end
+end
+
+local function materialCash(state, snapshot)
+    local cash = E.value(snapshot, "cash")
+    if E.integer(cash) then
+        return cash - (state.prefs.cashReserve or 0) - app.Budget.outstandingFare(state.flight)
+    end
+end
+
+local function spendingCheck(cash, cap, price)
+    if cash == nil then return " Check your current cash." end
+    if price > cash then return " Your cash reserve and any outstanding fare leave too little to buy." end
+    if not E.integer(cap) or price > cap then return " Set or review your cap with /whatnow materialbudget copper." end
+end
+
+local function retainedProfession(skill, established, wanted)
+    local text = "Keep " .. skill.title .. " " .. skill.rank .. "/" .. skill.cap .. " to preserve your training."
+    local stockRecipe = wanted and recipes[wanted.id]
+    local craftSkill = wanted and (wanted.profession or (stockRecipe and stockRecipe.profession))
+    if wanted and not craftSkill then
+        for _, choice in pairs(Professions.choices) do
+            if choice.primary and choice.recipe == wanted.id then craftSkill = choice.skill end
+        end
+    end
+    local protectsCraft = craftSkill == skill.id
+    local examples = {}
+    for _, recipe in ipairs(established and established.recipes or {}) do
+        if #examples < 3 then examples[#examples + 1] = recipe.name end
+        if wanted and wanted.id == recipe.id then protectsCraft = true end
+    end
+    if #examples > 0 then text = text .. " Recipes seen in your profession include " .. table.concat(examples, ", ") .. "." end
+    if protectsCraft then text = text .. " Your saved craft uses this profession." end
+    for _, item in ipairs(established and established.gear or {}) do
+        text = text .. " Equipped " .. item.name .. " requires " .. skill.name .. " " .. item.rank .. "."
+    end
+    return text
+end
+
+local function replacementDetail(state, snapshot, choice, recipe)
+    local slots = snapshot.professionSlots
+    local retained = snapshot.professionReplacement and snapshot.professionReplacement.retained or {}
+    local wanted = state.craft
+    if wanted and (state.progress[wanted.key] or {}).client then wanted = nil end
+    local text = "Learning " .. choice.name .. " for " .. recipe.name .. " uses a primary slot."
+        .. " Replacing a profession gives up its skill and learned recipe access."
+    for index = 1, 2 do
+        local skill = slots[index]
+        text = text .. "\n\n" .. retainedProfession(skill, retained[skill.id], wanted)
+    end
+
+    local offer = snapshot.training
+    if offer and offer.opensPrimary then
+        text = text .. "\n\nThe open trainer lists " .. offer.cost .. " copper for the first rank."
+    end
+    if choice.patternSkill then
+        text = text .. " Learning this recipe requires " .. choice.name .. " " .. choice.patternSkill .. " and its recipe item."
+        local pattern = E.value(snapshot, Professions.resource(choice.pattern))
+        if pattern and pattern > 0 then text = text .. " You carry the recipe item." end
+    end
+    text = text .. " Check the remaining training and recipe costs in the game."
+    local costs, deficit = Professions.stockCosts(state, snapshot, recipe, 1)
+    if costs and #deficit == 0 then
+        text = text .. "\nYour carried materials cover one craft after the recipe is learned."
+    end
+
+    local available = E.value(snapshot, Professions.resource(recipe.output))
+    local market = snapshot.professionMarket
+    if available and available > 0 then
+        text = text .. "\n\nKeep both professions and use the " .. recipe.name .. " already available in your bags."
+    elseif market and market.item == recipe.output then
+        local blocker = spendingCheck(materialCash(state, snapshot), state.prefs.materialBudget, market.price)
+        text = text .. "\n\nTo keep both skills, compare one " .. recipe.name .. " for " .. market.price
+            .. " copper in the open Auction House listing."
+            .. (blocker or " This price fits your material cap and protected funds.")
+    else
+        text = text .. "\n\nCheck a current listing for " .. recipe.name .. " if you want the item while keeping both professions."
+    end
+    return text
 end
 
 local function assessment(state, snapshot)
@@ -161,11 +250,7 @@ local function assessment(state, snapshot)
         step.reason = step.reason .. "\nConfirm your " .. choice.name .. " skill and profession slots."
     elseif skill == false and choice.primary and slots[1] and slots[2] then
         step.label = "Keep professions"
-        step.reason = step.reason .. "\nTraining " .. choice.name .. " for " .. recipe.name .. " uses a primary slot."
-            .. " Replacing either skill gives up current rank and learned recipe access. Consider future training and recipe costs."
-        if snapshot.training and snapshot.training.opensPrimary then
-            step.reason = step.reason .. " The trainer lists " .. snapshot.training.cost .. " copper for the first rank."
-        end
+        step.reason = replacementDetail(state, snapshot, choice, recipe)
     elseif skill == false then
         step.label = "Check trainer"
         step.reason = step.reason .. "\n" .. (choice.primary and "A primary slot is available." or choice.name .. " uses its own secondary slot.")
@@ -189,19 +274,6 @@ local function assessment(state, snapshot)
         end
     end
     return step
-end
-
-local function materialCash(state, snapshot)
-    local cash = E.value(snapshot, "cash")
-    if E.integer(cash) then
-        return cash - (state.prefs.cashReserve or 0) - app.Budget.outstandingFare(state.flight)
-    end
-end
-
-local function spendingCheck(cash, cap, price)
-    if cash == nil then return " Check your current cash." end
-    if price > cash then return " Your cash reserve and any outstanding fare leave too little to buy." end
-    if not E.integer(cap) or price > cap then return " Set or review your cap with /whatnow materialbudget copper." end
 end
 
 local function describeCommodityPurchase(step, state, snapshot, market, quantity)
