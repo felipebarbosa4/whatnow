@@ -829,6 +829,57 @@ do
     event("QUEST_TURNED_IN", marker)
     assert(hud() == "Check quest log" and WhatNowCharacter.progress[accepted].client and writes == 0)
 
+    local priorLevel, priorParty = UnitLevel, GetNumGroupMembers
+    UnitLevel = function() return 59 end
+    GetNumGroupMembers = function() return 0 end
+    completed, x, total = false, 0.4, nil
+    quests, WhatNowCharacter = {{ id = alternate, title = otherTitle, map = 90001, ready = false }}, nil
+    event = boot()
+    local original = WhatNowCharacter
+    local originalKey = original.accepted[alternate].key
+    local flight = original.flight
+    local allowance, intent = flight.allowance, flight.intent
+    flight.spent, flight.totalSpent = 3, 23
+    assert(original.current == originalKey and hud() == "Do quest objectives")
+    quests[1].map = nil
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Find quest giver" and select(2, hud()):match("^E  ") and original.current == originalKey,
+        "A confirmed nearby offer should replace a blocked cue while the saved quest stays active")
+    assert(not original.accepted[marker] and not original.progress[originalKey])
+    local nearby = { id = 900429, title = "Synthetic nearby accepted", map = 90001, ready = false }
+    quests[2] = nearby
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Do quest objectives" and original.current == originalKey,
+        "Reachable accepted work takes precedence over picking up another quest")
+    quests[2] = nil
+    x = 0.55
+    event("ZONE_CHANGED")
+    assert(hud() == "Check quest giver" and not original.accepted[marker])
+    QuestFrameDetailPanel.shown = true
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept quest" and original.current == originalKey and not original.accepted[marker])
+    total = Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Route unavailable", "A full diary cannot authorize picking up the temporary offer")
+    total = nil
+    event("QUEST_LOG_UPDATE")
+    button:Disable()
+    assert(hud() == "Review quest offer")
+    button:Enable()
+    QuestFrameDetailPanel:Hide()
+    assert(hud() == "Check quest giver", "Closing the quest pane withdraws acceptance guidance")
+    quests[2] = { id = marker, title = title, map = 90001, ready = false }
+    event("QUEST_ACCEPTED", marker)
+    local localKey = original.accepted[marker].key
+    assert(hud() == "Go to destination" and not original.progress[localKey])
+    quests[1].map = 90001
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Go to destination" and namedFrame("WhatNowObjectiveIcon").target.title == otherTitle)
+    assert(original.current == originalKey and flight.intent == intent and flight.allowance == allowance
+        and flight.spent == 3 and flight.totalSpent == 23 and not original.progress[originalKey] and writes == 0)
+    UnitLevel, GetNumGroupMembers = priorLevel, priorParty
+    print("PASS live ordinary offers keep Auto useful while its saved quest lacks a route")
+
     C_QuestLog, quests, WhatNowCharacter = oldQuestLog, oldQuests, oldSave
     Enum, Constants = oldEnum, oldConstants
     C_Map.GetPlayerMapPosition, C_Timer, hooksecurefunc = oldPosition, oldTimer, oldHook
