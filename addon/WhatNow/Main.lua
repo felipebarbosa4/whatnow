@@ -299,6 +299,7 @@ local function dispatch(command, arg, extra)
             context.groupEntrance = arg == "access" and step.entranceTarget or nil
             context.groupLoadout = app.Evidence.value(snapshot, "loadout")
             context.confirmedGroupSize = app.Evidence.value(snapshot, "groupSize")
+            context.weeklyGate = nil
         elseif command == "group" and arg == "solo" then
             context.groupQuest, context.gearGroupAccess = nil, nil
         elseif command == "owner" and (arg == "auto" or arg == "whatnow" or arg == "other") then
@@ -908,7 +909,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRADE_SHOW" or event == "TRADE_CLOSED" then
             context.playerTrade = event == "TRADE_SHOW"
         elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
-            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) then return end
+            local weeklyTargetChanged = event == "PLAYER_TARGET_CHANGED" and snapshot.weeklyTargetWatch
+            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) and not weeklyTargetChanged then return end
             if event ~= "PLAYER_TARGET_CHANGED" and app.Forever.plain(value) ~= "target" then return end
             if event == "UNIT_HEALTH" and app.Forever.read(UnitIsDeadOrGhost, "target") == false then return end
         elseif app.Auction.events[event] then

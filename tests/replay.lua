@@ -6875,8 +6875,142 @@ do
     quests[1].ready = true
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[wingKey])
-    C_Item.GetItemCount = originalItemCount
     print("PASS weekly entry shows the current key and resumes loot guidance for the confirmed wing")
+
+    local previousJournal, previousBestMap = C_EncounterJournal, C_Map.GetBestMapForUnit
+    local previousInside, previousInstance, previousServerTime = IsInInstance, GetInstanceInfo, GetServerTime
+    local previousPosition, previousGUID = C_Map.GetPlayerMapPosition, UnitGUID
+    local approach, instance, wing = 1447, nil, nil
+    local creature, playerY, epoch = nil, 0.5, 1800000000
+    local gate = { journalInstanceID = 90110, areaPoiID = 90120, position = { GetXY = function() return 0.7, 0.5 end } }
+    local other = { journalInstanceID = 90111, areaPoiID = 90121, position = { GetXY = function() return 0.2, 0.5 end } }
+    local pins = { gate, other }
+    C_Map.GetBestMapForUnit = function() return approach end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return playerX, playerY end } end
+    GetServerTime = function() return epoch end
+    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+    GetInstanceInfo = function() return "Synthetic dungeon", "party", 1, nil, 5, nil, nil, instance, 5, wing end
+    UnitGUID = function(unit)
+        if unit == "target" then return creature and ("Creature-0-0-0-0-" .. creature .. "-1") or nil end
+        if previousGUID then return previousGUID(unit) end
+    end
+    C_EncounterJournal = {
+        GetInstanceForGameMap = function(map) if map == 2974 then return 90110 end end,
+        GetDungeonEntrancesForMap = function(map) if map == approach then return pins end end,
+    }
+    offered, counts = variants[4], {1, 0, 0}
+    quests, WhatNowCharacter = {{ id = offered.id, title = "Synthetic routed weekly", map = approach }}, nil
+    event = boot()
+    local routedKey = WhatNowCharacter.accepted[offered.id].key
+    local earlierFlight = WhatNowCharacter.flight
+    local currentPlan, originalPlan
+    local function watchWeeklyPlan()
+        originalPlan = app.Planner.plan
+        app.Planner.plan = function(...) currentPlan = originalPlan(...) return currentPlan end
+    end
+    watchWeeklyPlan()
+    assert(hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("goal dungeons")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Reach dungeon" and cueDestination("E  Blackmaw Hold") and currentPlan.current.item == 272027,
+        "A confirmed weekly group should get a bearing to the matching entrance in its current world map")
+    pins = { gate, { journalInstanceID = 90110, areaPoiID = 90122, position = other.position } }
+    event("ZONE_CHANGED")
+    assert(not currentPlan.current.point and cueDestination("Blackmaw Hold"), "Conflicting native portals cannot give a bearing")
+    pins, playerX = { gate, other }, 0.7
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Enter dungeon" and not cueDestination("E  Blackmaw Hold"))
+    assert(not WhatNowCharacter.progress[routedKey])
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check dungeon time", "New dungeon work with unknown duration stays deferred. Got " .. tostring(hud()))
+    counts[1], instance, wing = 0, 2974, 3268
+    event("PLAYER_ENTERING_WORLD")
+    assert(hud() == "Collect quest item" and cueDestination("Varrox Bleakhoof") and currentPlan.current.item == 272027,
+        "A timed weekly should retain the still-needed objective inside the verified instance")
+    assert(not currentPlan.current.point and not detailsShown() and not WhatNowCharacter.progress[routedKey])
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Collect quest item" and currentPlan.current.item == 272027)
+    wing = 3267
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check dungeon time", "A conflicting native listing cannot authorize the in-place step")
+    wing = 3268
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Collect quest item" and WhatNowCharacter.flight == earlierFlight)
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Confirm group" and currentPlan.current.item == 272027)
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Collect quest item")
+    groups = 0
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Check dungeon time" and not WhatNowCharacter.progress[routedKey])
+    groups = 5
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Confirm group")
+    SlashCmdList.WHATNOW("group ready")
+    local oldWindow = week
+    week = week + 604800
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Confirm group" and WhatNowCharacter.accepted[offered.id].key ~= routedKey)
+    SlashCmdList.WHATNOW("group ready")
+    epoch = epoch + 1800
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Session time elapsed" and not WhatNowCharacter.progress[routedKey])
+    week = oldWindow
+    print("PASS exact weekly entrances and in-progress objectives fit the current party and play window")
+
+    offered, counts = variants[2], {1, 0, 0}
+    approach, instance, wing, playerX, playerY = 1444, nil, nil, 0.4, 0.45
+    carried[18249] = 0
+    quests, WhatNowCharacter = {{ id = offered.id, title = "Synthetic shared approach weekly", map = approach }}, nil
+    event = boot()
+    watchWeeklyPlan()
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Check dungeon entry" and currentPlan.current.item == 18249 and not currentPlan.current.point)
+    SlashCmdList.WHATNOW("group access")
+    assert(hud() == "Reach main gate" and cueDestination("E  Dire Maul main gate") and currentPlan.current.item == 272022)
+    playerX = 0.59
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find dungeon wing" and cueDestination("Dire Maul main gate"))
+    playerX = 0.62
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find dungeon wing" and not currentPlan.current.point, "Passing the outdoor approach does not turn the arrow back")
+    instance, wing = 429, 35
+    event("PLAYER_ENTERING_WORLD")
+    assert(hud() == "Collect quest item" and cueDestination("Prince Tortheldrin") and currentPlan.current.item == 272021)
+    instance, wing, counts[2] = nil, nil, 1
+    event("PLAYER_ENTERING_WORLD")
+    assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul West"))
+
+    offered, counts = variants[3], {1, 0, 0}
+    approach, playerX, playerY = 1423, 0.4, 0.104
+    quests, WhatNowCharacter = {{ id = offered.id, title = "Synthetic split gate weekly", map = approach }}, nil
+    event = boot()
+    watchWeeklyPlan()
+    SlashCmdList.WHATNOW("goal dungeons")
+    SlashCmdList.WHATNOW("group ready")
+    assert(hud() == "Reach main gate" and cueDestination("W  Stratholme main gate") and currentPlan.current.item == 272024)
+    SlashCmdList.WHATNOW("session 30")
+    instance, wing = 329, 39
+    event("PLAYER_ENTERING_WORLD")
+    assert(hud() == "Check dungeon wing" and not currentPlan.current.point,
+        "Stratholme's generic listing leaves a local verification step, with no asserted route")
+    creature = 10813
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Collect quest item" and currentPlan.current.item == 272025 and not currentPlan.current.point)
+    creature = 10440
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Collect quest item" and currentPlan.current.item == 272024)
+    creature = nil
+    event("PLAYER_TARGET_CHANGED")
+    assert(hud() == "Check dungeon wing")
+    print("PASS weekly shared outdoor gates keep access scoped and resolve shared instances with current creature evidence")
+
+    C_Item.GetItemCount = originalItemCount
+    groups, instance, wing, playerX = 5, nil, nil, 0.4
+    app.Planner.plan = originalPlan
+    IsInInstance, GetInstanceInfo, GetServerTime = previousInside, previousInstance, previousServerTime
+    C_EncounterJournal, C_Map.GetBestMapForUnit = previousJournal, previousBestMap
+    C_Map.GetPlayerMapPosition, UnitGUID = previousPosition, previousGUID
 end
 
 do

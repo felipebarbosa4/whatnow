@@ -311,11 +311,15 @@ def compile_pack(interface):
         seen.update((route["intro"], route["id"]))
     weekly = pack["weeklyDungeons"]
     if (weekly["source"] not in urls or not weekly["quests"]
+            or any(weekly[key] not in urls for key in ("mapSource", "dungeonSource", "uiMapSource"))
             or any(type(weekly[key]) is not int or weekly[key] < 1 for key in ("handInMap", "minimumLevel"))
             or any(not isinstance(weekly[key], str) or not weekly[key].strip() for key in ("giver", "destination"))):
         raise ValueError("Weekly dungeon guidance needs a sourced quest giver, destination and level scope.")
     weekly_items = set()
     weekly_dungeons = set()
+    weekly_maps = {}
+    weekly_listings = {}
+    weekly_creatures = set()
     for quest in weekly["quests"]:
         quest_id = quest["id"]
         if (type(quest_id) is not int or quest_id <= 0 or quest_id in seen
@@ -324,11 +328,41 @@ def compile_pack(interface):
         seen.add(quest_id)
         for target in quest["targets"]:
             item = target["item"]
+            game_map, listing = target["map"], target["dungeonID"]
             if (type(item) is not int or item < 1 or item in weekly_items
+                    or any(type(value) is not int or value < 1 for value in (game_map, listing))
                     or any(not isinstance(target[key], str) or not target[key].strip() for key in ("dungeon", "boss"))):
                 raise ValueError(f"Invalid or duplicate weekly dungeon target for quest {quest_id}.")
+            if listing in weekly_listings and weekly_listings[listing] != game_map:
+                raise ValueError("A shared weekly dungeon listing must refer to the same game map.")
+            weekly_listings[listing] = game_map
+            creatures = target.get("creatures", [])
+            if not isinstance(creatures, list):
+                raise ValueError("Weekly target creatures need a sourced list.")
+            for creature in creatures:
+                if (not isinstance(creature, dict) or set(creature) != {"id", "source"}
+                        or type(creature["id"]) is not int or creature["id"] < 1
+                        or creature["id"] in weekly_creatures or creature["source"] not in urls):
+                    raise ValueError("Invalid or duplicate weekly target creature.")
+                weekly_creatures.add(creature["id"])
+            weekly_maps.setdefault(game_map, []).append(target)
             weekly_items.add(item)
             weekly_dungeons.add(target["dungeon"])
+    for targets in weekly_maps.values():
+        if len(targets) > 1 and any(not target.get("creatures") for target in targets):
+            raise ValueError("Weekly targets that share a game map need distinct creature evidence.")
+    portal = weekly["commonPortal"]
+    if (not isinstance(portal, dict) or set(portal) != {"map", "source"} or type(portal["map"]) is not int
+            or len(weekly_maps.get(portal["map"], ())) < 2 or portal["source"] not in urls):
+        raise ValueError("A common portal needs sourced shared weekly map evidence.")
+    approach_maps = set()
+    for approach in weekly["publicApproaches"]:
+        if (not valid_route_point(approach, {"instanceMap", "name", "map", "x", "y", "source"})
+                or type(approach["instanceMap"]) is not int or len(weekly_maps.get(approach["instanceMap"], ())) < 2
+                or approach["instanceMap"] in approach_maps or approach["instanceMap"] == portal["map"]
+                or approach["source"] not in urls):
+            raise ValueError("A public weekly approach needs a distinct sourced shared instance and UI map point.")
+        approach_maps.add(approach["instanceMap"])
     collection_ids = set()
     for profile in pack["questCollections"]:
         quest_id, items = profile["id"], profile["items"]

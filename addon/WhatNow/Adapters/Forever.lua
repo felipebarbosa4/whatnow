@@ -2,6 +2,10 @@ local _, app = ...
 local Forever = {}
 app.Forever = Forever
 local E = app.Evidence
+local weeklyApproaches = {}
+for _, approach in ipairs(app.Pack.weeklyDungeons.publicApproaches) do
+    weeklyApproaches[approach.instanceMap] = approach
+end
 local collectionProfiles, collectionRoutes = {}, {}
 for _, profile in ipairs(app.Pack.questCollections or {}) do
     collectionProfiles[profile.id] = profile.items
@@ -653,7 +657,28 @@ local function weeklyObjectives(api, id, targets)
     return completion
 end
 
-local function questSnapshot(playerMap, prefs, snapshot, limit)
+local function weeklyApproach(target, position, context, window)
+    if not position then return end
+    local approach = weeklyApproaches[target.map]
+    if approach then
+        if position.map ~= approach.map then return end
+        local point = mapPoint(approach.map, approach.x, approach.y)
+        local distance = app.Routes.distance(position, point)
+        if not distance then return end
+        if distance <= app.Routes.arrivalRange then
+            context.weeklyGate = { item = target.item, map = position.map, window = window, group = context.groupOccurrence }
+        end
+        local gate = context.weeklyGate
+        local reached = gate and gate.item == target.item and gate.window == window
+        return { point = not reached and point or nil, name = approach.name }
+    end
+    if #app.Quests.weeklyMaps[target.map] == 1 or target.map == app.Pack.weeklyDungeons.commonPortal.map then
+        local point = Forever.instanceEntrance(position, target.map)
+        if point then return { point = point } end
+    end
+end
+
+local function questSnapshot(playerMap, prefs, snapshot, limit, context)
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
@@ -720,10 +745,21 @@ local function questSnapshot(playerMap, prefs, snapshot, limit)
             local ready = read(api.ReadyForTurnIn, id)
             local requiredMoney = read(api.GetRequiredMoney, id)
             local currentObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil
-            local nextTarget = currentObjectives and app.Quests.nextWeeklyTarget(weekly, currentObjectives)
+            local party = snapshot.weeklyParty
+            local wings = party and app.Quests.weeklyMaps[party.map]
+            if currentObjectives and wings and #wings > 1 and not snapshot.weeklyTargetWatch then
+                for _, target in ipairs(weekly.targets) do
+                    if target.map == party.map and currentObjectives[target.item] == false then
+                        snapshot.weeklyTargetWatch = true
+                        party.creature = Forever.creatureID("target")
+                        break
+                    end
+                end
+            end
+            local nextTarget, inside = app.Quests.nextWeeklyTarget(weekly, currentObjectives, party)
             local entrance = nextTarget and app.Quests.weeklyEntrances[nextTarget.dungeon]
             local weeklyKeyCount
-            if entrance then
+            if entrance and not inside then
                 if entrance.acquisition then
                     weeklyKeyCount = snapshot.dungeonKeys[entrance.acquisition.id].count
                 else
@@ -761,6 +797,10 @@ local function questSnapshot(playerMap, prefs, snapshot, limit)
                 weeklyDeadline = window and periods.weekly or nil,
                 weeklyWindow = window,
                 weeklyObjectives = currentObjectives,
+                weeklyTarget = nextTarget,
+                weeklyInside = inside,
+                weeklyApproach = nextTarget and not inside and snapshot.groupQuest == id
+                    and weeklyApproach(nextTarget, E.value(snapshot, "position"), context, window) or nil,
                 weeklyKeyCount = weeklyKeyCount,
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
@@ -948,8 +988,10 @@ end
 local function currentPartyMap()
     local inside, kind = read(IsInInstance)
     if inside ~= true or kind ~= "party" then return end
-    local _, instanceKind, _, _, _, _, _, map = read(GetInstanceInfo)
-    if instanceKind == "party" and E.integer(map) and map > 0 then return map end
+    local _, instanceKind, _, _, _, _, _, map, _, listing = read(GetInstanceInfo)
+    if instanceKind == "party" and E.integer(map) and map > 0 then
+        return map, E.integer(listing) and listing > 0 and listing or nil
+    end
 end
 
 local function timbermawDungeon(route, snapshot, partyMap)
@@ -975,7 +1017,7 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
     local map, faction, level = snapshot.playerMap, E.value(snapshot, "faction"), E.value(snapshot, "level")
     if not level or (faction ~= "Alliance" and faction ~= "Horde")
         or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "reputation") then return end
-    local partyMap = not map and currentPartyMap() or nil
+    local partyMap = not map and (snapshot.weeklyParty and snapshot.weeklyParty.map or currentPartyMap()) or nil
     if not app.Reputation.maps[map] and not app.Reputation.dungeonMaps[partyMap] then return end
     local standing = read(C_Reputation and C_Reputation.GetFactionDataByID, profile.faction)
     local rank = field(standing, "reaction", "number")
@@ -1286,10 +1328,20 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if prefs.content ~= "pve" and not prefs.goal then snapshot.battleground = battlegroundSnapshot(groups) end
     if E.integer(groups) and groups > 1 then
-        snapshot.groupQuest = context.groupQuest
-        snapshot.groupOccurrence = context.groupOccurrence
-        snapshot.groupEntrance = context.groupEntrance
-        snapshot.confirmedGroupSize = context.confirmedGroupSize
+        if not context.confirmedGroupSize or groups == context.confirmedGroupSize then
+            snapshot.groupQuest = context.groupQuest
+            snapshot.groupOccurrence = context.groupOccurrence
+            snapshot.groupEntrance = context.groupEntrance
+            snapshot.confirmedGroupSize = context.confirmedGroupSize
+        end
+        if not playerMap then
+            local map, dungeon = currentPartyMap()
+            if map then snapshot.weeklyParty = { map = map, dungeon = dungeon } end
+        end
+    end
+    local gate = context.weeklyGate
+    if gate and (playerMap ~= gate.map or not snapshot.groupQuest or snapshot.groupOccurrence ~= gate.group) then
+        context.weeklyGate = nil
     end
     local locale = read(GetLocale)
     if locale == "enUS" then snapshot.zone = mapLabel(playerMap) end
@@ -1310,7 +1362,7 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
             and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
         local count
         snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
-            questSnapshot(playerMap, prefs, snapshot, limit)
+            questSnapshot(playerMap, prefs, snapshot, limit, context)
         if progressVisible then snapshot.collectionRequirements = collectionRequirements(snapshot, progress) end
         snapshot.questStarts = snapshot.questStarts or {}
         local slots

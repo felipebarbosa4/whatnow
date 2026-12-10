@@ -132,7 +132,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.finish then return 0 end
         if step.key == state.pinned then return 1 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
-        if step.matchInvite then return 3 end
+        if step.matchInvite or step.inDungeon then return 3 end
         if deadlines[step] then return 3 end
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
