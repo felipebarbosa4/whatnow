@@ -1902,6 +1902,13 @@ Routes.guidance(state, plan, fresh)
 assert(plan.current.label == "Check flight" and plan.current.destination == "Nearby discovered master"
     and plan.current.direction == "E")
 
+local function mockFreeOutputSlots()
+    local oldContainer, oldIndexes = C_Container, Enum.BagIndex
+    Enum.BagIndex = { Backpack = 0 }
+    C_Container = { GetContainerNumFreeSlots = function() return 10, 0 end }
+    return function() C_Container, Enum.BagIndex = oldContainer, oldIndexes end
+end
+local restoreOutputSlots = mockFreeOutputSlots()
 local inventory = { [2589] = 8, [2320] = 3, [2996] = 0, [4238] = 0 }
 C_Item = {
     GetItemCount = function(id, bank, uses, reagentBank, accountBank)
@@ -1933,6 +1940,8 @@ state.prefs.materialReserve = { [2589] = 2 }
 fresh = capture(24, state.prefs)
 app.Character.capture(fresh, state, {trade = true, craftRequest = true})
 assert(app.Professions.request(state, fresh, 3755, 1))
+fresh = capture(24, state.prefs)
+app.Character.capture(fresh, state, {trade = true})
 local craft = app.Professions.candidate(state, fresh)
 assert(craft.label == "Craft materials" and craft.costs["bag:2589"] == 6)
 inventory[2320] = 0
@@ -1971,6 +1980,7 @@ inventory[4238] = 1
 fresh = capture(27, state.prefs)
 app.Character.capture(fresh, state, {trade = false})
 assert(app.Professions.candidate(state, fresh) == nil and state.progress[state.craft.key].client)
+restoreOutputSlots()
 print("PASS recipe chain, protected carried stock, and observed output goal")
 
 state = app.State.open(nil)
@@ -7642,6 +7652,7 @@ do
     run("SKILL_LINES_CHANGED")
     assert(hud() == "Check materials" and not currentPlan.reservations.cash)
     closeMarket()
+    local restoreOutputSlots = mockFreeOutputSlots()
     run("TRADE_SKILL_SHOW")
     assert(hud() == "Check materials")
     learned = true
@@ -7809,6 +7820,7 @@ do
     run("BAG_UPDATE_DELAYED")
     assert(WhatNowCharacter.progress[alchemyKey].client and WhatNowCharacter.prefs.materialReserve[elementalFire] == 1)
     assert(writes == 0, "Market observation cannot drive the auction UI or send queries")
+    restoreOutputSlots()
     C_Timer, AuctionHouseFrame, C_AuctionHouse = nil, nil, nil
     print("PASS selected non-linen commodity identity, protected stock, scoped quotes and independent craft progress")
 end
@@ -7823,7 +7835,7 @@ do
     local tailors, linked, hook, bankReads, slotReads = false, false, nil, 0, 0
     local forbiddenCalls = 0
     local bags = { [2589] = 2, [2320] = 3 }
-    local carriedRows, stackLimits = {}, { [2589] = 4 }
+    local carriedRows, stackLimits = {}, { [1251] = 5, [2589] = 4 }
     local function stack(id, count, locked)
         return { itemID = id, stackCount = count, isLocked = locked or false, isBound = false,
             hyperlink = "|Hitem:" .. id .. ":0|h[Synthetic " .. id .. "]|h" }
@@ -7892,8 +7904,13 @@ do
             if bank ~= false or uses ~= false or reagents ~= false or shared ~= false then forbidden() end
             return bags[id] or 0
         end,
-        GetItemInfo = function(id) return "Synthetic " .. id end,
-        GetItemMaxStackSizeByID = function(link) return stackLimits[tonumber(link:match("item:(%d+)"))] end,
+        GetItemInfo = function(id)
+            return "Synthetic " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 0
+        end,
+        GetItemMaxStackSizeByID = function(item)
+            local id = type(item) == "number" and item or tonumber(item:match("item:(%d+)"))
+            return stackLimits[id]
+        end,
     }
     C_TradeSkillUI = {
         IsTradeSkillLinked = function() return linked end,
@@ -7904,6 +7921,10 @@ do
             return tailors and (id == 2963 or id == 3755 or id == 18560) or (not tailors and id == 3275)
         end,
         GetRecipeInfo = function() return { learned = true, disabled = false, craftable = true } end,
+        GetRecipeOutputItemData = function(id)
+            local output = app.Professions.recipes[id].output
+            return { itemID = output, hyperlink = stack(output, 1).hyperlink }
+        end,
         GetRecipeSchematic = function(id)
             local recipe = app.Professions.recipes[id]
             local reagents = {}
@@ -8052,6 +8073,28 @@ do
     open = false
     event("BANKFRAME_CLOSED")
     event("TRADE_SKILL_SHOW")
+    bags[2589], bags[2320], bags[2996] = 20, 0, 4
+    slots, stackLimits[2996], carriedRows[1] = 0, 5, stack(2996, 4)
+    SlashCmdList.WHATNOW("craft 3755 3")
+    local roomGoal = WhatNowCharacter.craft.key
+    assert(hud() == "Craft materials" and current.reservations["bag:2589"] == 2,
+        "A single verified opening must cap the intermediate batch")
+    bags[2320] = 9
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft materials", "The blocked final craft must leave the feasible intermediate open")
+    carriedRows[1], carriedRows[2] = stack(2996, 2), stack(2996, 2)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft materials" and current.reservations["bag:2589"] == 10)
+    bags[2320] = 0
+    carriedRows[1].isLocked, carriedRows[2].isLocked = true, true
+    event("ITEM_LOCK_CHANGED", 0, 1)
+    assert(hud() == "Check bag space" and current.current.item == 2996 and not next(current.reservations))
+    event("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+    assert(not WhatNowCharacter.progress[roomGoal])
+    slots, carriedRows[1], carriedRows[2] = 1, nil, nil
+    bags[2589], bags[2320], bags[2996], stackLimits[2996] = 2, 3, nil, nil
+    print("PASS intermediate craft batches fit exact output stacks and recheck locked bag room")
+
     SlashCmdList.WHATNOW("craft 18560 2")
     assert(hud() == "Check cooldown")
     event("TRADE_SKILL_CLOSE")
@@ -8316,6 +8359,10 @@ do
         assert(not WhatNowCharacter.progress[stock.key] and forbiddenCalls == 0)
         merchant(false)
         event("TRADE_SKILL_SHOW")
+        assert(hud() == "Craft items" and current.reservations["bag:2320"] == 3,
+            "One free slot holds one crafted bag")
+        slots = 2
+        event("BAG_UPDATE_DELAYED")
         assert(hud() == "Craft items" and current.reservations["bag:2320"] == 6)
         bags[4238] = 2
         event("BAG_UPDATE_DELAYED")
@@ -8331,6 +8378,7 @@ do
         event("BAG_UPDATE_DELAYED")
         checkMaterials()
         merchant(false)
+        slots = 3
         event("TRADE_SKILL_SHOW")
         assert(hud() == "Craft materials" and current.reservations["bag:2589"] == 6)
         assert(forbiddenCalls == 0 and not WhatNowCharacter.progress[WhatNowCharacter.craft.key])
@@ -8350,6 +8398,7 @@ end
 
 do
     local savedTrade, savedItem, savedFocus = C_TradeSkillUI, C_Item, Enum.RecipeRequirementType
+    local restoreOutputSlots = mockFreeOutputSlots()
     local savedProfessions, savedProfessionInfo, savedLocale = GetProfessions, GetProfessionInfo, GetLocale
     local savedTrainer, savedType, savedCash = C_Trainer, Enum.TrainerType, cash
     local savedStep, savedServices = GetTrainerServiceStepIndex, GetNumTrainerServices
@@ -8539,6 +8588,7 @@ do
     print("PASS an unrelated consumable goal does not protect the measured Linen Cloth")
 
     cash, C_TradeSkillUI, C_Item = savedCash, savedTrade, savedItem
+    restoreOutputSlots()
     Enum.RecipeRequirementType, Enum.TrainerType, C_Trainer = savedFocus, savedType, savedTrainer
     GetProfessions, GetProfessionInfo, GetLocale = savedProfessions, savedProfessionInfo, savedLocale
     GetTrainerServiceStepIndex, GetNumTrainerServices = savedStep, savedServices
@@ -8548,12 +8598,15 @@ end
 do
     local previousTrade, previousItem, previousLevel = C_TradeSkillUI, C_Item, UnitLevel
     local previousState, previousQuests, previousWidth = WhatNowCharacter, quests, UIParent.GetWidth
+    local previousContainer, previousEnum = C_Container, Enum
     local regular, heavy, cloth = 18629, 18630, 14047
     local native = {
         [regular] = { output = 14529, count = 1, learned = false },
         [heavy] = { output = 14530, count = 2, learned = false },
     }
-    local bags = { [cloth] = 9, [14530] = 2 }
+    local bags = { [cloth] = 9, [14530] = 19 }
+    local free, locked, bound, stackLimit = 0, false, false, 20
+    local outputLink, stackLink = "item:14530:0", "item:14530:0"
     local linked, writes = false, 0
     UnitLevel = function() return 60 end
     UIParent.GetWidth = function() return 320 end
@@ -8562,7 +8615,27 @@ do
             assert(bank == false and uses == false and reagent == false and shared == false)
             return bags[id] or 0
         end,
+        GetItemMaxStackSizeByID = function() return stackLimit end,
+        GetItemInfo = function()
+            return "Synthetic bandage", nil, nil, nil, nil, nil, nil, stackLimit, nil, nil, nil, nil, nil, 0
+        end,
     }, { __index = previousItem })
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4,
+        ReagentBag = 5, CharacterBankTab_1 = 6 }, ItemBind = { None = 0 } }, { __index = previousEnum })
+    C_Container = {
+        GetContainerNumFreeSlots = function(bag)
+            if bag == 0 then return free, 0 end
+            if bag == 1 then return 4, 64 end
+            return bag >= 5 and 4 or 0, 0
+        end,
+        GetContainerNumSlots = function(bag) return bag == 0 and 3 or 0 end,
+        GetContainerItemInfo = function(bag, slot)
+            if bag == 0 and slot == 1 then return { itemID = 14530, hyperlink = stackLink,
+                stackCount = bags[14530], isLocked = locked, isBound = bound } end
+            if bag == 0 and slot == 2 then return { itemID = 14529, hyperlink = "item:14529:0",
+                stackCount = 1, isLocked = false, isBound = false } end
+        end,
+    }
     C_TradeSkillUI = {
         IsTradeSkillLinked = function() return linked end,
         IsTradeSkillGuild = function() return false end,
@@ -8570,6 +8643,9 @@ do
         GetBaseProfessionInfo = function() return { professionID = 129 } end,
         IsRecipeInSkillLine = function(id, skill) return skill == 129 and native[id] ~= nil end,
         GetRecipeInfo = function(id) return { learned = native[id].learned, disabled = false, craftable = true } end,
+        GetRecipeOutputItemData = function(id)
+            return { itemID = native[id].output, hyperlink = id == heavy and outputLink or "item:14529:0" }
+        end,
         GetRecipeSchematic = function(id)
             local formula = native[id]
             return { outputItemID = formula.output, quantityMin = 1, quantityMax = 1,
@@ -8621,11 +8697,38 @@ do
     amount:SetText("3")
     chooseHeavy.scripts.OnClick(chooseHeavy)
     local target = assert(saved.craft)
-    assert(target.output == 14530 and target.target == 5 and hud() == "Craft items")
-    assert(current.reservations["bag:14047"] == 4, "A partial batch must leave four Runecloth protected")
+    assert(target.output == 14530 and target.target == 22 and hud() == "Craft items")
+    assert(current.reservations["bag:14047"] == 2, "A two-craft material allowance must fit the one unit of output room")
     assert(not current.reservations.cash and saved.flight == ledger and ledger.totalSpent == 18
         and not saved.progress[target.key] and writes == 0)
 
+    SlashCmdList.WHATNOW("")
+    SlashCmdList.WHATNOW("")
+    locked = true
+    update("ITEM_LOCK_CHANGED", 0, 1)
+    assert(hud() == "Check bag space" and not next(current.reservations) and not detailsShown())
+    SlashCmdList.WHATNOW("")
+    assert(detailsShown() and current.current.reason:find("Heavy Runecloth Bandage", 1, true)
+        and current.current.reason:find("regular bags", 1, true))
+    SlashCmdList.WHATNOW("")
+    locked, bound = false, true
+    update("ITEM_LOCK_CHANGED", 0, 1)
+    assert(hud() == "Check bag space", "A bound stack does not prove space for an unbound result")
+    bound, stackLink = false, "item:14530:4"
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space", "A different item variant does not establish exact output room")
+    stackLink, stackLimit, free = outputLink, nil, secret
+    update("ITEM_DATA_LOAD_RESULT", 14530, true)
+    assert(hud() == "Check bag space" and not next(current.reservations), "Unknown room cannot certify a craft")
+    free = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft items" and current.reservations["bag:14047"] == 2)
+    stackLimit = 20
+    update("ITEM_DATA_LOAD_RESULT", 14530, true)
+    assert(hud() == "Craft items" and current.reservations["bag:14047"] == 4,
+        "An empty regular slot and the current stack limit can fit both crafts above the protected reserve")
+
+    SlashCmdList.WHATNOW("settings")
     local chooseRegular = assert(button("Runecloth Bandage"))
     native[regular].count = 2
     chooseRegular.scripts.OnClick(chooseRegular)
@@ -8639,10 +8742,10 @@ do
     update("TRADE_SKILL_DATA_SOURCE_CHANGED")
     update("TRADE_SKILL_ITEM_CRAFTED_RESULT")
     assert(not saved.progress[target.key], "A craft event without the target stock cannot finish the goal")
-    bags[cloth], bags[14530] = 5, 4
+    bags[cloth], bags[14530] = 5, 21
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Check materials" and not current.reservations["bag:14047"] and not saved.progress[target.key])
-    bags[14530] = 5
+    bags[14530] = 22
     update("BAG_UPDATE_DELAYED")
     assert(saved.progress[target.key].client)
     local clear = assert(button("Clear goal"))
@@ -8657,12 +8760,14 @@ do
     assert(ledger.totalSpent == 18)
 
     C_TradeSkillUI, C_Item, UnitLevel = previousTrade, previousItem, previousLevel
+    C_Container, Enum = previousContainer, previousEnum
     WhatNowCharacter, quests, UIParent.GetWidth = previousState, previousQuests, previousWidth
-    print("PASS endgame First Aid stock menu, fresh recipes, protected Runecloth and observed completion")
+    print("PASS endgame First Aid stock menu, exact output room, protected Runecloth and observed completion")
 end
 
 do
     local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
+    local restoreOutputSlots = mockFreeOutputSlots()
     local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType
     local originalMap, originalInfo, originalSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText
     local originalLocale, originalFaction, originalLevel = GetLocale, UnitFactionGroup, UnitLevel
@@ -8980,6 +9085,7 @@ do
     C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText = originalMap, originalInfo, originalSubzone
     GetLocale, UnitFactionGroup, UnitLevel = originalLocale, originalFaction, originalLevel
     C_Item.GetItemInfo, C_GameRules.GetActiveGameMode = originalItemInfo, originalMode
+    restoreOutputSlots()
     GetServerTime, GetNumGroupMembers = originalServer, originalGroup
 end
 
@@ -11341,11 +11447,12 @@ if arg[2] then
     local bandageKey = WhatNowCharacter.craft.key
     assert(WhatNowCharacter.craft.output == 14530 and WhatNowCharacter.craft.target == 2)
     boot(arg[2])
-    assert(hud() == "Check craft goal" and WhatNowCharacter.craft.key == bandageKey
+    local previousBandageCue = app.Professions.recipes[18630] and "Check materials" or "Check craft goal"
+    assert(hud() == previousBandageCue and WhatNowCharacter.craft.key == bandageKey
         and WhatNowCharacter.craft.output == 14530 and not WhatNowCharacter.progress[bandageKey])
     boot()
     assert(hud() == "Check materials" and WhatNowCharacter.craft.key == bandageKey
         and WhatNowCharacter.craft.target == 2 and WhatNowCharacter.flight.totalSpent == 32)
     C_Item.GetItemCount = savedCount
-    print("PASS a new endgame First Aid goal survives rollback to a pack without the recipe")
+    print("PASS an endgame First Aid goal survives rollback with or without its recipe")
 end
