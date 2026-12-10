@@ -8112,6 +8112,12 @@ do
     queue, faction, map, x, y, vendor, coin = "none", "Horde", 1454, 0.372, 0.647, 12792, 0
     event("MERCHANT_UPDATE")
     assert(hud() == "Compare PvP armor" and select(2, hud()) == "Lady Palanseer")
+    map = nil
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Compare PvP armor" and plan.reservations.pvpHonor == 4500
+        and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "An open faction armor quartermaster can supply its current rare offer inside the hall")
+    map = 1454
     SlashCmdList.WHATNOW("content both")
     assert(hud() == "Compare PvP armor" and plan.reservations.pvpHonor == 4500)
     SlashCmdList.WHATNOW("content pve")
@@ -8349,10 +8355,11 @@ do
     visible, vendor, x = true, 12781, 0.759
     event("MERCHANT_SHOW")
     assert(not plan.reservations.pvpHonor, "The nearby accessory quartermaster cannot verify the seal")
-    vendor, price = 12777, 1450
+    vendor, price, map = 12777, 1450, nil
     event("MERCHANT_UPDATE")
     assert(hud() == "Buy armor seal" and icon.target.item == 275240 and plan.reservations.pvpHonor == 1450
         and plan.current.reason:find("Test Premier armor", 1, true) and not detailsShown())
+    map = 1453
     quotes = 2
     event("MERCHANT_FILTER_ITEM_UPDATE")
     assert(not plan.reservations.pvpHonor)
@@ -8418,7 +8425,7 @@ do
     SlashCmdList.WHATNOW("session 30")
     assert(not (plan.current and plan.current.sessionWork) and not plan.reservations.pvpHonor)
     SlashCmdList.WHATNOW("session auto")
-    map, faction, vendor, x, y, rank, visible, seal, coin = 1454, "Horde", 12792, 0.372, 0.647, 13, true, 275238, 0
+    map, faction, vendor, rank, visible, seal, coin = nil, "Horde", 12792, 13, true, 275238, 0
     event("MERCHANT_SHOW")
     assert(hud() == "Buy armor seal" and select(2, hud()) == "Lady Palanseer" and icon.target.item == 275238)
     SlashCmdList.WHATNOW("content pve")

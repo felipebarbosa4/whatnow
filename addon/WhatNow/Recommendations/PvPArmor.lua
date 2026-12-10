@@ -310,8 +310,8 @@ function PvPArmor.describeProgress(candidates, pursuit)
     end
 end
 
-local function armorMerchant(context, position, vendor)
-    if not (context.merchant and position and position.map == vendor.map) then return end
+local function armorMerchant(context, vendor)
+    if not context.merchant then return end
     local frame = F.plain(MerchantFrame)
     return read(field(frame, "IsVisible", "function"), frame) == true and F.creatureID("npc") == vendor.id
 end
@@ -409,7 +409,7 @@ function PvPArmor.epicCandidate(state, snapshot, context)
     local vendor = app.Pack.pvpArmor.vendors[E.value(snapshot, "faction")]
     if not vendor then return end
     local position = E.value(snapshot, "position")
-    local entries = armorMerchant(context, position, vendor) and offerIndex(context, vendor) or {}
+    local entries = armorMerchant(context, vendor) and offerIndex(context, vendor) or {}
     local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, honorCurrency)
     local honor = field(wallet, "quantity", "number")
     local bestStep, bestTarget, bestRank
@@ -442,7 +442,7 @@ function PvPArmor.candidate(state, snapshot, context)
     if not atCap then context.pvpArmorReviewed = nil end
     local position = E.value(snapshot, "position")
     if context.merchant then
-        if armorMerchant(context, position, vendor) then
+        if armorMerchant(context, vendor) then
             if atCap then context.pvpArmorReviewed = vendor.id end
             return armorOffer(state, snapshot, context, vendor, honor, faction)
         end

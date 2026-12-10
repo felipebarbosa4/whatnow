@@ -1101,6 +1101,13 @@ invitation or match.
 [Stormwind location and offers](https://foreverdb.net/npc/12777-captain-dirgehammer) ·
 [Orgrimmar location and offers](https://foreverdb.net/npc/12792-lady-palanseer)
 
+The visible merchant and the exact faction quartermaster identify a live
+offer even when outdoor coordinates are unavailable inside the faction
+hall. The outdoor coordinates still govern the approach cue.
+[Build-pinned areas](https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346) ·
+[UI map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346) ·
+[Issue #263](https://github.com/felipebarbosa4/whatnow/issues/263)
+
 **Compare PvP armor** looks for a usable rare level-55 item in the eight
 main armor slots. It compares a readable empty slot or an improvement that
 preserves reported stats and applicable set and saved-gear protection.
