@@ -9,7 +9,10 @@ local weekly = app.Pack.weeklyDungeons
 local weeklyEntrances, dungeonKeys = {}, {}
 local accessDestinations = {}
 for _, chain in ipairs(app.Pack.questChains) do
-    if chain.followUp then Quests.tradeFollowUpChain = chain end
+    if chain.followUp then
+        Quests.tradeFollowUpChain = chain
+        byID[chain.followUp.id] = { chain = chain, quest = chain.followUp, followUp = true }
+    end
     for index, stage in ipairs(chain.stages) do
         for _, quest in ipairs(stage.quests) do
             byID[quest.id] = { chain = chain, quest = quest, stage = index }
@@ -255,7 +258,8 @@ end
 
 local function candidate(quest, occurrence, snapshot, state)
     if occurrence.removed or occurrence.rewarded or quest.failed ~= false or quest.task ~= false then return end
-    local entry = quest.tradeFollowUp and snapshot.tradeFollowUp or byID[quest.id]
+    local entry = byID[quest.id]
+    if entry and entry.followUp and not quest.tradeFollowUp then return end
     local authored = entry and entry.quest or {}
     local trade = entry and entry.chain.reputation
     local accessReward = entry and authored.handInItems and entry.chain.rewardItem
@@ -290,12 +294,13 @@ local function candidate(quest, occurrence, snapshot, state)
         detail = "The game reports this accepted quest is ready to turn in."
         if trade then
             local point = location and location.point
-            if quest.tradeFollowUp then
-                point = point and location.questWaypoint and point.map == authored.map and point or nil
-            elseif location and location.name ~= entry.chain.zone then
-                point = nil
+            local nativeMap = location and location.waypointMap
+            local reviewed
+            if not point and (not nativeMap or nativeMap == entry.chain.camp.map) then
+                point = snapshot.tradeCamp
+                reviewed = point ~= nil
             end
-            location = { name = authored.handIn, point = point or nil }
+            location = { name = authored.handIn, point = point, reviewed = reviewed, travelLabel = "Reach trade camp" }
         else
             location = locationNamed(location, authored.handIn)
         end
@@ -461,7 +466,7 @@ end
 
 function Quests.decorateCollection(step, snapshot, remembered)
     if not step or step.phase ~= "objectives" or step.conflict or step.item or step.attunement
-        or step.goal == "gear" or not step.quest or byID[step.quest] or step.tradeFollowUp then return end
+        or step.goal == "gear" or not step.quest or byID[step.quest] then return end
     local observed = remembered and remembered[step.quest]
     local item = step.collectionItem
         or app.Forever.collectionItem(snapshot, step.quest, observed and observed.key == step.key and observed)
@@ -590,10 +595,10 @@ local function stageComplete(stage, history)
 end
 
 local function nextPickup(chain, quest, snapshot, currentFollowUp)
-    local id = currentFollowUp and currentFollowUp.id or quest.id
-    local offer = currentFollowUp and { title = quest.title } or snapshot.offers[id]
+    local id, offer = quest.id, snapshot.offers[quest.id]
+    if currentFollowUp then offer = currentFollowUp.offer end
     local step = {
-        key = "pickup:" .. id, quest = id, title = offer and offer.title or snapshot.chainTitles[id] or chain.title,
+        key = "pickup:" .. id, quest = id, title = offer and offer.title or snapshot.chainTitles[id] or quest.title or chain.title,
         goal = chainGoal(chain), label = "Check quest pickup", priority = 1,
         reason = "Your quest history points to this stage. Check whether the quest giver offers it when you arrive.",
         evidence = "Character quest history and Forever quest requirements", phase = "pickup",
@@ -627,8 +632,19 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
         step.flightIntent = chainIntent(chain)
     else
         local marker = snapshot.questStarts[id]
-        step.destination = marker and marker.name or quest.pickup
-        if marker then step.point, step.priority, step.flightIntent = marker.point, 2, chainIntent(chain) end
+        if chain.camp then
+            step.destination, step.travelLabel = quest.pickup, "Reach trade camp"
+            if marker and marker.point.map == chain.camp.map then
+                step.point, step.priority = marker.point, 2
+            elseif not marker and snapshot.tradeCamp then
+                step.point = snapshot.tradeCamp
+                step.evidence = "Character quest history and reviewed Forever trade camp"
+            end
+            if step.point then step.flightIntent = chainIntent(chain) end
+        else
+            step.destination = marker and marker.name or quest.pickup
+            if marker then step.point, step.priority, step.flightIntent = marker.point, 2, chainIntent(chain) end
+        end
     end
     if quest.tip then step.reason = step.reason .. " " .. quest.tip end
     if (quest.group == "escort" and offer) or (quest.group == "dungeon" and step.point) then
@@ -873,16 +889,17 @@ function Quests.attunements(state, snapshot)
     return tracks, "Confirm your character's faction to view its attunements."
 end
 
-local function tradeFollowUpCandidate(candidates, chain, state, snapshot, visible)
+local function tradeFollowUpCandidate(candidates, chain, state, snapshot, visible, focused)
+    local quest = chain.followUp
     local followUp = snapshot.tradeFollowUp
-    if not followUp then return end
-    local id = followUp.id
+    local id = quest.id
     local intent = chainIntent(chain) .. ":follow-up:" .. id
     local receipt = state.progress[intent]
-    if followUp.completed == true or rewarded(state, id) or (receipt and receipt.client) then
+    if (followUp and followUp.completed == true) or rewarded(state, id) or (receipt and receipt.client) then
         app.State.record(state, intent, "client")
         return "complete"
     end
+    if not followUp then return end
 
     local step = visible[id]
     if step and step.tradeFollowUp then
@@ -891,9 +908,10 @@ local function tradeFollowUpCandidate(candidates, chain, state, snapshot, visibl
         tradeDetails(step, snapshot)
         return "guiding"
     end
-    if followUp.offered then
-        step = nextPickup(chain, followUp.quest, snapshot, followUp)
-        step.destination = followUp.quest.pickup
+    if followUp.offer or (focused and followUp.active == false and followUp.completed == false) then
+        step = nextPickup(chain, quest, snapshot, followUp)
+        step.destination = quest.pickup
+        step.flightIntent = step.point and intent or nil
         candidates[#candidates + 1] = tradeDetails(step, snapshot)
         return "guiding"
     end
@@ -919,7 +937,7 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
     if chain.reputation and history[final] == true then app.State.record(state, intent, "client") end
     local prior = state.progress[intent]
     if history[final] == true or (prior and prior.client) then
-        local followUp = chain.followUp and tradeFollowUpCandidate(candidates, chain, state, snapshot, visible)
+        local followUp = chain.followUp and tradeFollowUpCandidate(candidates, chain, state, snapshot, visible, focused)
         if followUp == "guiding" then return end
         if focused and chain.rewardItem then
             candidates[#candidates + 1] = attunementTarget({

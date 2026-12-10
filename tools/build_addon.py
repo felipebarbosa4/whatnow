@@ -231,22 +231,28 @@ def compile_pack(interface):
         if "rewardItem" in chain and (type(chain["rewardItem"]) is not int or chain["rewardItem"] <= 0
                 or not chain.get("title") or not chain.get("rewardName") or len(stages[-1]["quests"]) != 1):
             raise ValueError(f"Invalid reward boundary for chain {chain['id']}.")
-        if "reputation" in chain and (type(chain["reputation"]) is not int or chain["reputation"] <= 0
-                or "rewardItem" in chain or not chain.get("title") or not chain.get("zone") or len(chain["factions"]) != 1):
-            raise ValueError(f"Invalid faction scope for chain {chain['id']}.")
+        if "reputation" in chain:
+            camp = chain.get("camp")
+            if (type(chain["reputation"]) is not int or chain["reputation"] <= 0
+                    or "rewardItem" in chain or not chain.get("title") or len(chain["factions"]) != 1
+                    or not valid_route_point(camp, {"name", "map", "x", "y", "giverID", "source", "mapSource"})
+                    or type(camp["giverID"]) is not int or camp["giverID"] <= 0
+                    or any(camp[key] not in urls for key in ("source", "mapSource"))):
+                raise ValueError(f"Invalid faction or camp scope for chain {chain['id']}.")
         if "followUp" in chain:
             follow_up = chain["followUp"]
             strings = ("title", "pickup", "handIn")
-            identifiers = ("giverID", "map", "objectiveCount")
-            sources = ("source", "giverSource", "mapSource")
+            identifiers = ("id", "objectiveCount")
+            sources = ("source",)
             if (has_trade_follow_up or "reputation" not in chain or not isinstance(follow_up, dict)
                     or set(follow_up) != {*strings, *identifiers, *sources, "activity"}
                     or any(not isinstance(follow_up[key], str) or not follow_up[key].strip() for key in strings + sources)
                     or any(follow_up[key] not in urls for key in sources)
                     or any(type(follow_up[key]) is not int or follow_up[key] < 1 for key in identifiers)
-                    or follow_up["activity"] != "writs"):
-                raise ValueError(f"Invalid observed trade follow-up for chain {chain['id']}.")
+                    or follow_up["id"] in seen or follow_up["activity"] != "writs"):
+                raise ValueError(f"Invalid authored trade follow-up for chain {chain['id']}.")
             has_trade_follow_up = True
+            seen.add(follow_up["id"])
         for index, stage in enumerate(stages):
             quests = stage["quests"]
             if (not quests or type(stage.get("any", False)) is not bool or (stage.get("any") and len(quests) < 2)

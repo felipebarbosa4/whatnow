@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.53",
-  "predecessor": "forever-71346.52",
+  "revision": "forever-71346.54",
+  "predecessor": "forever-71346.53",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -278,10 +278,12 @@
       "id": "trade-alliance",
       "title": "Azeroth Commerce Authority",
       "reputation": 2586,
-      "zone": "Redridge Mountains",
       "minimumLevel": 10,
       "factions": ["Alliance"],
       "source": "https://db.icy-veins.com/wow-forever/quests/98247",
+      "camp": {"name": "Three Corners, Redridge", "map": 1433, "x": 0.097, "y": 0.71, "giverID": 256390,
+        "source": "https://classic.goldgoblin.net/en/wow-forever-merchant-favor-guide/",
+        "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346"},
       "stages": [
         {"quests": [{"id": 98247, "startItem": 280179, "startName": "Shipping Label", "handIn": "Three Corners, Redridge"}]},
         {"quests": [{"id": 100360, "pickup": "Three Corners, Redridge", "handIn": "Three Corners, Redridge", "activity": "crates", "objectiveCount": 3}]},
@@ -292,21 +294,20 @@
       "id": "trade-horde",
       "title": "Durotar Supply and Logistics",
       "reputation": 2587,
-      "zone": "The Barrens",
       "minimumLevel": 10,
       "factions": ["Horde"],
       "source": "https://db.icy-veins.com/wow-forever/quests/98248",
+      "camp": {"name": "Crossroads Trade Camp", "map": 1413, "x": 0.501, "y": 0.293, "giverID": 256386,
+        "source": "https://classic.goldgoblin.net/en/wow-forever-merchant-favor-guide/",
+        "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346"},
       "followUp": {
+        "id": 100363,
         "title": "Special Deliveries",
-        "giverID": 256386,
-        "map": 1413,
         "pickup": "Crossroads Trade Camp",
         "handIn": "Crossroads Trade Camp",
         "activity": "writs",
         "objectiveCount": 3,
-        "source": "https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026",
-        "giverSource": "https://db.icy-veins.com/wow-forever/npcs/256386",
-        "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346"
+        "source": "https://zephras.com/forever/enUS/quest/100363/"
       },
       "stages": [
         {"quests": [{"id": 98248, "startItem": 280180, "startName": "Shipping Label", "handIn": "Crossroads Trade Camp"}]},
@@ -741,7 +742,7 @@
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
     "current Felcloth commodity listing review and unreserved carried-stock vendor value in Gold focus",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
-    "character-local Horde Special Deliveries identity from Dokimi's current conversation"
+    "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
   "sources": [
     {
@@ -1709,6 +1710,30 @@
       "reviewed": "2026-12-09",
       "scope": "Forever 71346 Alliance Special Deliveries identity, prerequisite, objective and return camp",
       "reuse": "Quest identifier and objective facts only."
+    },
+    {
+      "url": "https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-9-2026/2403040",
+      "reviewed": "2026-12-10",
+      "scope": "Blizzard's December 8 Forever changes identify Dokimi and Marcy Baker as the givers of two one-time follow-ups, their prerequisite order and the retroactive writ credit scope.",
+      "reuse": "Factual paraphrases only."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/quest/100363/",
+      "reviewed": "2026-12-10",
+      "scope": "The Forever 71346 record identifies Horde Special Deliveries 100363 and its objective text names Dokimi in the Barrens. Its generic zone field differs from the objective text and is unused.",
+      "reuse": "Quest identifier and objective facts only."
+    },
+    {
+      "url": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/src/corrections/Forever/foreverQuestFixes.lua#L9353-L9366",
+      "reviewed": "2026-12-10",
+      "scope": "Pinned Forever data corroborate Horde quest 100363, its prerequisite 100361 and Dokimi 256386 as the giver and recipient.",
+      "reuse": "Individual quest and NPC identifiers only. No QuestieDB code, prose or dataset records redistributed."
+    },
+    {
+      "url": "https://classic.goldgoblin.net/en/wow-forever-merchant-favor-guide/",
+      "reviewed": "2026-12-10",
+      "scope": "Forever camp approaches near Marcy Baker at 9.7, 71.0 in Redridge Mountains and Dokimi at 50.1, 29.3 in the Barrens. Cross-checked with ForeverDB and Forever XP. The latter's Dokimi position differs by 0.1 percentage point and supports the same camp.",
+      "reuse": "Two factual approach positions only. No maps, artwork or published routes redistributed."
     },
     {
       "url": "https://efficient.games/wowf/reputations/id2586",

@@ -676,21 +676,25 @@ the current encounter status is checked independently for each visit.
 Drop chance and encounter time remain unknown.
 [Forever item and drop source](https://foreverdb.net/item/17713-blackstone-ring) · [Maraudon map and bosses](https://zephras.com/forever/enUS/dungeon/349/) · [Encounter record](https://wow-forever.gg/dungeons/maraudon/princess-theradras/) · [Native encounter payload](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L40)
 
-Both faction Shipping Label quests and both versions of You're Hired! are
-covered. The Alliance Special Deliveries quest uses observed writ counts and
-current turn-in readiness, including when the client credits earlier work.
-For Horde Special Deliveries, the authored data use the verified giver,
-location, prerequisite and objective. The addon learns the numeric quest
-identity from one unambiguous offer or active quest at Dokimi in the Barrens,
-after confirmed completion of the Horde You're Hired! quest. The quest title
-must match in an English client and the API must report a character-scoped
-one-time quest. The identity is saved per character and build. A confirmed
-counter drives writ guidance. Turn-in readiness and completion use their
-own evidence. Unreadable or conflicting identity can leave a camp check.
-The public Horde quest ID and a live acceptance run remain pending.
-[Blizzard's December 8 hotfix](https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026) ·
-[Dokimi's creature record](https://db.icy-veins.com/wow-forever/npcs/256386) ·
-[Build-pinned gossip rows](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua) ·
+Pack `forever-71346.54` covers both factions' Shipping Label, You're Hired!
+and Special Deliveries. A ready hand-in or a known next trade pickup can
+use the reviewed approach to Marcy Baker at Three Corners or to Dokimi near
+the Crossroads. Current readiness and actual offers govern interaction.
+Same-map native hand-in coordinates take priority. A conflicting native
+map leaves the named camp. A bearing requires readable map geometry.
+
+The Horde Special Deliveries quest uses the sourced ID `100363` with the
+confirmed You're Hired! prerequisite and current character-scoped one-time
+state. It can resume in the current journal away from the camp. An offer
+requires the current Dokimi dialog and exact ID. Writ counts, readiness and
+receipt remain separate, including when a player received earlier writ
+credit. The introduction, follow-up and flight accounting keep their
+existing identities. Packaged replays cover upgrade and rollback. Signed-in
+checks are tracked in [#207](https://github.com/felipebarbosa4/whatnow/issues/207)
+and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+[Blizzard's trade changes](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-9-2026/2403040) ·
+[Forever 71346 quest record](https://zephras.com/forever/enUS/quest/100363/) ·
+[Reviewed faction camps](https://classic.goldgoblin.net/en/wow-forever-merchant-favor-guide/) ·
 [Build-pinned quest log](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
 
 The profession comparison uses observed ranks and caps. It preserves both
@@ -1007,7 +1011,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A03, WN-Q01–Q03, WN-Q09–Q10, WN-S01–S03 | Timbermaw introduction through receipt, both factions and collection items, the two Felwood givers, local proximity, protected stock, exact pane and charge, separate repeat occurrences and the observed standing cap. |
 | Packaged Lua 5.1 replay | WN-A03, WN-Q01–Q03, WN-Q09–Q10, WN-S01–S03 | Ekkal's outdoor introduction and horn supply, the first and repeatable pouch IDs with the same title, level and giver gates, a premature repeat entry, protected pouch stock, a five-item reservation, separate receipts, reload and the retained flight intent. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-Q07–Q08, WN-T01, WN-S01–S03 | Blackmaw group confirmation, group size and roster changes, role and talent invalidation, same-frame and conflicting entrance pins, exact party instance entry, protected stock, return cue and separate quest reward. The eligible repeat rechecks group readiness after reload. |
-| Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10 | Horde Special Deliveries offer and active gossip identity, faction and recurrence rejection, full log, three-writ counter, reload, one-time completion, and flight expenses carried forward |
+| Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q09–Q10, WN-T01 | Both trade-camp approaches, current issuer and Horde quest ID, faction and recurrence rejection, full log, map conflicts, three-writ counter, live-shaped taxi fare, reload, one-time completion and retained expenses |
 | Packaged Lua 5.1 replay | WN-Q03–Q04, WN-T01 | Comparable accepted quests at the same native-shaped point, independent reward receipts, item and money gates, unknown or mismatched frames, pinned intent and local continuation after confirmed progress |
 | Packaged Lua 5.1 replay | WN-P05, WN-P07, WN-P10, WN-Q03, WN-T01, WN-T06, WN-S01 | An unpaid same-frame solo quest supplies a single cue during an unresolved cross-map Auto route. A targeted flight check, ready or scheduled return, explicit choices, unreadable inputs and payment commitments retain their gates. A local reward leaves the original objective and flight history intact across reload. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-Q03, WN-Q08, WN-T06 and WN-S01–S03 | Unpinned Solo Auto keeps a verified local quest available when the active ordinary quest loses a destination or readable readiness, or when a confirmed party disperses. Details identify the original check. Resuming evidence, a pin, an unresolved paid hand-in, reload and a separate local reward retain their own behavior. |

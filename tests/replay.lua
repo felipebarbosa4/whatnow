@@ -3147,12 +3147,19 @@ end
 
 do
     local faction, level, visibleOffer = "Alliance", 9, false
-    local history = {[98247] = false, [100360] = false, [100362] = false, [98248] = false, [100361] = false}
+    local history = {[98247] = false, [100360] = false, [100362] = false, [98248] = false, [100361] = false, [100363] = false}
     local offers, objectives = {}, {}
+    local repeatableQuest = C_QuestLog.IsRepeatableQuest
+    local bestMap, playerPosition = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition
+    local positionX, positionY = 0.17, 0.71
     local standing, favor, accountWide = 1100, 0, false
     UnitFactionGroup = function() return faction end
     UnitLevel = function() return level end
     C_QuestLog.IsQuestFlaggedCompleted = function(id) return history[id] end
+    C_QuestLog.IsRepeatableQuest = function(id)
+        if id == 100363 then return false end
+        if repeatableQuest then return repeatableQuest(id) end
+    end
     C_QuestLog.GetQuestObjectives = function(id) return objectives[id] end
     C_GossipInfo.GetAvailableQuests = function() return offers end
     GetQuestID = function() return 98247 end
@@ -3187,10 +3194,13 @@ do
     assert(step.quest == 98248 and step.label == "Read quest item")
     history[98248], history[100361] = true, true
     step = app.Quests.candidates(state, app.Forever.capture(57, state.prefs, {}))[1]
-    assert(step.label == "Check trade camp" and step.reason:find("Special Deliveries", 1, true) and not step.point)
-    print("PASS current faction trade observations, item variants and unbound follow-up")
+    assert(step.quest == 100363 and step.point and step.point.map == 1413,
+        "The verified Horde follow-up has a camp route before the character sees its offer")
+    print("PASS current faction trade observations, item variants and the verified Horde pickup")
 
     faction, level, inventory[280179], standing, favor = "Alliance", 60, 1, 1400, 15
+    C_Map.GetBestMapForUnit = function() return 1433 end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return positionX, positionY end } end
     WhatNowCharacter = nil
     event = boot()
     assert(hud() == "Read quest item" and not detailsShown())
@@ -3200,7 +3210,14 @@ do
     assert(hud() == "Accept quest")
     quests = {{id = 98247, title = "Synthetic shipping label", ready = true}}
     event("QUEST_ACCEPTED", 98247)
-    assert(hud() == "Turn in quest")
+    local ready = app.Quests.candidates(WhatNowCharacter, app.Forever.capture(58, WhatNowCharacter.prefs, {}))[1]
+    assert(ready.quest == 98247 and ready.phase == "turnIn" and ready.point and ready.point.map == 1433,
+        "A ready Alliance hand-in should have a verified approach without a native waypoint")
+    local cue, place = hud()
+    assert(cue == "Reach trade camp" and place == "W  Three Corners, Redridge" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    positionX = 0.097
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[WhatNowCharacter.accepted[98247].key])
     inventory[280179] = 0
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check shipping label")
@@ -3232,39 +3249,44 @@ do
     event("QUEST_TURNED_IN", 100362, 1, 0)
     assert(hud() == "Review trade standing" and WhatNowCharacter.progress["quest-chain:trade-alliance"].client)
     assert(readDiagnostic():find("trade standing=readable\nfavor=readable", 1, true))
+    C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition = bestMap, playerPosition
+    C_QuestLog.IsRepeatableQuest = repeatableQuest
     print("PASS one-time trade progression, delayed flags and server-confirmed writ objectives")
 end
 
 do
-    -- The follow-up ID represents a synthetic client observation.
-    local id, other = 900901, 900902
-    local title = "Special Deliveries"
-    local map, locale, faction, level = 1413, "enUS", "Horde", 60
+    local id, other = 100363, 900902
+    local title = "Synthetic localized trade quest"
+    local map, x, y, locale, faction, level = 1413, 0.45, 0.293, "frFR", "Horde", 60
     local guid = "Creature-0-1-2-3-256386-0000000000"
     local giver = guid
     local available = { { questID = id, title = title, frequency = 0, repeatable = false } }
-    local active, counter = {}, {}
+    local counter = { { numRequired = 3, numFulfilled = 2, finished = false } }
     local gossipVisible, detailVisible, full = false, false, false
     local prerequisite, completed, repeatable, account = true, false, false, false
-    local cachedTitle, logFrequency = title, 0
-    local questLog, gossipInfo, bestMap, frequency = C_QuestLog, C_GossipInfo, C_Map.GetBestMapForUnit, Enum.QuestFrequency
+    local dimensions, nativeMap, logFrequency = true, nil, 0
+    local questLog, gossipInfo, mapAPI, frequency = C_QuestLog, C_GossipInfo, C_Map, Enum.QuestFrequency
     local gossip, questDetail = GossipFrame, QuestFrameDetailPanel
     local oldLocale, oldFaction, oldLevel, oldGUID = GetLocale, UnitFactionGroup, UnitLevel, UnitGUID
     local oldQuestID, oldTitle = GetQuestID, GetTitleText
     C_QuestLog = setmetatable({}, { __index = questLog })
-    C_GossipInfo = {}
+    C_GossipInfo = { GetAvailableQuests = function() return available end }
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function(uiMap)
+            if uiMap ~= 1413 or dimensions then return mapAPI.GetMapWorldSize(uiMap) end
+        end,
+    }, { __index = mapAPI })
     GetLocale = function() return locale end
     UnitFactionGroup = function() return faction end
     UnitLevel = function() return level end
     UnitGUID = function(unit) if unit == "npc" then return giver end end
-    C_Map.GetBestMapForUnit = function() return map end
     GossipFrame = { IsVisible = function() return gossipVisible end }
     QuestFrameDetailPanel = { IsVisible = function() return detailVisible end }
     GetQuestID = function() return id end
     GetTitleText = function() return title end
     Enum.QuestFrequency = { Default = 0, Weekly = 2 }
-    C_GossipInfo.GetAvailableQuests = function() return available end
-    C_GossipInfo.GetActiveQuests = function() return active end
     C_QuestLog.IsQuestFlaggedCompleted = function(questID)
         if questID == id then return completed end
         if questID == 100361 then return prerequisite end
@@ -3272,8 +3294,11 @@ do
     end
     C_QuestLog.IsAccountQuest = function(questID) return questID == id and account end
     C_QuestLog.IsRepeatableQuest = function(questID) return questID == id and repeatable end
-    C_QuestLog.GetTitleForQuestID = function(questID) if questID == id then return cachedTitle end end
     C_QuestLog.GetQuestObjectives = function(questID) if questID == id then return counter end end
+    C_QuestLog.GetNextWaypoint = function(questID)
+        if questID == id then return nativeMap, 0.48, 0.293 end
+        return questLog.GetNextWaypoint(questID)
+    end
     C_QuestLog.GetNumQuestLogEntries = function()
         if full then return #quests, Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT end
         return questLog.GetNumQuestLogEntries()
@@ -3287,89 +3312,83 @@ do
     WhatNowCharacter, quests = nil, {}
     event = boot()
     SlashCmdList.WHATNOW("goal reputation")
-    assert(hud() == "Check trade camp")
+    local cue, place = hud()
+    assert(cue == "Reach trade camp" and place == "E  Crossroads Trade Camp")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
     event("GOSSIP_SHOW")
-    assert(not WhatNowCharacter.tradeFollowUp, "Hidden gossip rows cannot identify a quest")
+    assert(hud() == "Reach trade camp" and not WhatNowCharacter.tradeFollowUp)
     gossipVisible, giver = true, "Creature-0-1-2-3-256385-0000000000"
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
+    assert(hud() ~= "Accept quest")
     giver, map = guid, 90001
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
-    map, locale = 1413, "frFR"
+    assert(hud() ~= "Accept quest")
+    map, faction = 1413, "Alliance"
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
-    locale, faction = "enUS", "Alliance"
-    event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
+    assert(hud() ~= "Accept quest")
     faction, level = "Horde", 9
-    event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
+    assert(not app.Forever.capture(88, WhatNowCharacter.prefs, { gossip = true }).tradeFollowUp)
     level, prerequisite = 60, secret
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
+    assert(hud() ~= "Accept quest")
     prerequisite, available[1].frequency = true, 2
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
+    assert(hud() ~= "Accept quest")
     available[1].frequency, available[1].repeatable = 0, secret
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
+    assert(hud() ~= "Accept quest")
     available[1].repeatable, repeatable = nil, true
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
+    assert(hud() ~= "Accept quest")
     repeatable, account = false, true
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp)
+    assert(hud() ~= "Accept quest")
     account, available[1].questID = false, 100362
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp, "The Horde binding must not alias the authored Alliance quest")
-    available[1].questID = id
-    active[1] = { questID = other, title = title, frequency = 0 }
+    assert(hud() ~= "Accept quest", "The Alliance ID cannot stand in for the Horde follow-up")
+    available[1].questID = other
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(not WhatNowCharacter.tradeFollowUp, "An active and available match are ambiguous together")
-    active[1], full = nil, true
+    assert(hud() ~= "Accept quest", "A different quest with the same title cannot stand in for the Horde follow-up")
+    available[2] = { questID = id, title = title, frequency = 0, repeatable = false }
+    available[3] = available[2]
     event("GOSSIP_OPTIONS_REFRESHED")
-    assert(hud() == "Check quest log" and WhatNowCharacter.tradeFollowUp.id == id)
+    assert(hud() ~= "Accept quest", "Two copies of the exact offer leave its current state uncertain")
+    available[3], full = nil, true
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Check quest log" and not WhatNowCharacter.tradeFollowUp)
     full = false
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Accept quest" and not detailsShown())
-    available[1].questID = other
-    event("GOSSIP_OPTIONS_REFRESHED")
-    assert(hud() == "Check trade camp" and WhatNowCharacter.tradeFollowUp.id == id)
-    print("PASS Horde follow-up requires current unique, faction, prerequisite and one-time quest evidence")
-
-    gossipVisible, detailVisible, available[1].questID = false, true, id
+    gossipVisible, detailVisible = false, true
     event("QUEST_DETAIL")
-    assert(hud() == "Accept quest")
+    assert(hud() == "Accept quest", "A localized current offer can be recognized by its exact ID")
+    print("PASS Horde follow-up accepts the exact NPC and localized quest ID only with the current offer and room")
+
     local intro = "quest-chain:trade-horde"
     local intent = intro .. ":follow-up:" .. id
+    detailVisible, map = false, 90001
+    quests, WhatNowCharacter = { { id = id, title = title, ready = false } }, nil
+    event = boot()
+    assert(hud() == "Review crafting writs" and not WhatNowCharacter.tradeFollowUp,
+        "A fresh character checkpoint can recognize the accepted follow-up away from Dokimi")
     local saved = WhatNowCharacter
-    saved.prefs.flightBudget = 40
-    saved.flight = { intent = intro, allowance = 40, spent = 16, totalSpent = 18 }
-    detailVisible = false
-    quests = { { id = id, title = title, ready = false, map = 1413 } }
-    counter[1] = { numRequired = 3, numFulfilled = 2, finished = false }
-    event("QUEST_ACCEPTED", id)
-    assert(hud() == "Review crafting writs" and not detailsShown())
-    assert(saved.progress[intro].client and not saved.progress[intent] and saved.flight.spent == 16)
+    saved.tradeFollowUp = { id = other, build = 71346 }
+    saved.prefs.goal, saved.prefs.flightBudget = "reputation", 40
+    saved.flight = { intent = intent, allowance = 40, spent = 16, totalSpent = 18 }
     local occurrence = saved.accepted[id].key
+    event = boot()
+    saved = WhatNowCharacter
+    assert(hud() == "Review crafting writs" and not detailsShown() and WhatNowCharacter.accepted[id].key == occurrence)
+    assert(saved.tradeFollowUp.id == other and saved.progress[intro].client and not saved.progress[intent])
     SlashCmdList.WHATNOW("")
     local remaining
     for _, object in ipairs(frames) do
         if object.text and object.text:find("fulfill 1 Craftsman's Writ.", 1, true) then remaining = true end
     end
     assert(remaining and detailsShown())
-    event = boot()
-    assert(hud() == "Review crafting writs" and not detailsShown() and WhatNowCharacter.accepted[id].key == occurrence)
-    local captured
-    cachedTitle = "A different quest"
-    captured = app.Forever.capture(88, WhatNowCharacter.prefs, {}, WhatNowCharacter.tradeFollowUp)
-    assert(not captured.tradeFollowUp)
-    cachedTitle = title
-    captured = app.Forever.capture(89, WhatNowCharacter.prefs, {}, { id = id, build = 99999 })
-    assert(not captured.tradeFollowUp)
+    SlashCmdList.WHATNOW("details")
     logFrequency = 2
-    captured = app.Forever.capture(90, WhatNowCharacter.prefs, {}, WhatNowCharacter.tradeFollowUp)
+    local captured = app.Forever.capture(89, saved.prefs, {})
     assert(not captured.quests[1].tradeFollowUp)
     logFrequency, counter[1].numRequired = 0, 4
     event("QUEST_LOG_UPDATE")
@@ -3377,39 +3396,79 @@ do
     counter[1] = { numRequired = 3, numFulfilled = 3, finished = true }
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check turn-in")
+
+    local taxi, taxiMap, taxiCost = C_TaxiMap, GetTaxiMapID, TaxiNodeCost
+    local fare = 20
+    GetTaxiMapID = function() return 90005 end
+    TaxiNodeCost = function(slot) if slot == 4 then return fare end end
+    C_Map.GetMapInfoAtPosition = function() return { mapID = 1413, mapType = Enum.UIMapType.Zone } end
+    C_Map.GetWorldPosFromMapPos = function(_, position) return 1, position end
+    C_Map.GetMapPosFromWorldPos = function(_, position, uiMap) return uiMap, position end
+    C_TaxiMap = { GetAllTaxiNodes = function()
+        return {
+            { nodeID = 99001, name = "Synthetic camp departure", state = Enum.FlightPathState.Current },
+            { nodeID = 99002, name = "Synthetic camp landing", state = Enum.FlightPathState.Reachable, slotIndex = 4,
+                position = { GetXY = function() return 0.5, 0.3 end },
+                isMapLayerTransition = false, useSpecialIcon = false },
+        }
+    end }
     quests[1].ready = true
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[occurrence])
+    event("TAXIMAP_OPENED")
+    local reservation = saved.flight.reservation
+    assert(hud() == "Take flight" and reservation and reservation.point.map == 1413 and reservation.fare == 20,
+        "A ready quest can use a current qualifying flight to the reviewed trade camp")
+    fare = 25
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check route" and not saved.flight.reservation and saved.flight.spent == 16,
+        "A new trade camp fare cannot exceed the existing intent's remaining allowance")
+    event("TAXIMAP_CLOSED")
+    C_TaxiMap, GetTaxiMapID, TaxiNodeCost = taxi, taxiMap, taxiCost
+    C_Map.GetMapInfoAtPosition, C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos = nil, nil, nil
+
+    map = 1413
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Reach trade camp" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    nativeMap = 90001
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Turn in quest" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A contradictory native map cannot be turned into a camp bearing")
+    nativeMap = 1413
+    local snapshot = app.Forever.capture(90, saved.prefs, {})
+    local handIn = app.Quests.candidates(saved, snapshot)[1]
+    assert(handIn and handIn.quest == id and handIn.point.x == 0.48,
+        "A valid native hand-in point takes precedence over the reviewed approach")
+    nativeMap, dimensions = nil, false
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in quest" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    dimensions, x = true, 0.501
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Turn in quest" and not saved.progress[occurrence] and not saved.flight.reservation)
+    assert(saved.flight.intent == intent and saved.flight.spent == 16 and saved.flight.totalSpent == 18)
     quests = {}
     event("QUEST_TURNED_IN", id, 0, 0)
     event("QUEST_TURNED_IN", id, 0, 0)
-    assert(hud() == "Review trade standing" and WhatNowCharacter.progress[intent].client
-        and WhatNowCharacter.progress[occurrence].client and WhatNowCharacter.flight.totalSpent == 18)
+    assert(hud() == "Review trade standing" and saved.progress[intent].client
+        and saved.progress[occurrence].client and saved.flight.totalSpent == 18)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[occurrence].client and WhatNowCharacter.progress[intent].client
+            and WhatNowCharacter.flight.totalSpent == 18 and WhatNowCharacter.tradeFollowUp.id == other)
+        event = boot()
+        assert(hud() == "Review trade standing" and WhatNowCharacter.progress[intent].client)
+    end
+    print("PASS Horde trade camp fallback, native waypoints, objective and reward evidence, and preserved flight expenses")
 
-    WhatNowCharacter = assert(app.State.open(nil))
+    WhatNowCharacter, completed = assert(app.State.open(nil)), true
     WhatNowCharacter.prefs.goal = "reputation"
-    giver, detailVisible = guid, true
     event = boot()
-    event("QUEST_DETAIL")
-    assert(WhatNowCharacter.tradeFollowUp.id == id and hud() == "Accept quest")
-    detailVisible, completed = false, true
-    event("QUEST_FINISHED")
     assert(hud() == "Review trade standing" and WhatNowCharacter.progress[intent].client)
     completed = false
     event = boot()
     assert(hud() == "Review trade standing" and WhatNowCharacter.progress[intent].client)
-    print("PASS scoped Horde objective counter, reload, independent turn-in and preserved flight expenses")
+    print("PASS canonical Horde completion resumes without depending on a learned binding")
 
-    quests, WhatNowCharacter = { { id = id, title = title, ready = false, map = 1413 } }, nil
-    event = boot()
-    assert(not WhatNowCharacter.tradeFollowUp)
-    gossipVisible, available, active = true, {}, { { questID = id, title = title } }
-    event("GOSSIP_SHOW")
-    assert(WhatNowCharacter.tradeFollowUp.id == id and hud() == "Check turn-in")
-    print("PASS active Dokimi gossip identifies an already accepted follow-up")
-
-    C_QuestLog, C_GossipInfo = questLog, gossipInfo
-    C_Map.GetBestMapForUnit, Enum.QuestFrequency = bestMap, frequency
+    C_QuestLog, C_GossipInfo, C_Map, Enum.QuestFrequency = questLog, gossipInfo, mapAPI, frequency
     GossipFrame, QuestFrameDetailPanel = gossip, questDetail
     GetLocale, UnitFactionGroup, UnitLevel, UnitGUID = oldLocale, oldFaction, oldLevel, oldGUID
     GetQuestID, GetTitleText = oldQuestID, oldTitle
