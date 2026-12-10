@@ -111,6 +111,14 @@ protected. The player chooses any reward in the native quest window. A quest
 receipt marks the exchange and the original slot history. Individual gear
 ownership still comes from the character's equipment and inventory.
 
+**Follow belt & gloves** resumes the next covered part of the set after
+the wrist reward. The guide follows the current native quest through Mux,
+the distiller, the three ectoplasm areas and the faction return. Details
+shows the next quest and the exact items, with current carried shortages
+as the active cues. An elemental rod purchase cue needs Vi'el's current
+quote, bag space, available coin and an explicit equipment budget. The
+last exchange checks both original pieces and the current quest pane.
+
 Use a consistent warm palette with dark brown surfaces and one aged-gold accent
 for addon panels, highlights and progress meters. Keep state readable in labels
 and counts as well as color. Use the game's objective and item icons and tooltips.

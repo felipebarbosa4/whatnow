@@ -72,7 +72,7 @@ function Wrist.capture(state, snapshot, context, base)
     return model
 end
 
-local function approach(state, snapshot, step, place, label, timedLabel)
+function Wrist.approach(state, snapshot, step, place, label, timedLabel)
     local point = app.Forever.mapPoint(place.map, place.x, place.y)
     local yards = app.Routes.distance(E.value(snapshot, "position"), point)
     if state.prefs.sessionSeconds and (not yards or yards > app.Quests.pickupRange) then
@@ -147,7 +147,7 @@ function Wrist.candidate(state, snapshot, model)
             step.label, step.reason = "No wrist offer", "This visit produced an empty offer list."
         elseif model.availableHistory and snapshot.questCoverage == "visible log" and not snapshot.questDialogue then
             step.label, step.destination = "Check wrist offer", giver.name
-            approach(state, snapshot, step, giver, "Find " .. giver.name, "Check travel time")
+            Wrist.approach(state, snapshot, step, giver, "Find " .. giver.name, "Check travel time")
         end
         return step
     end
@@ -165,7 +165,7 @@ function Wrist.candidate(state, snapshot, model)
         step.label, step.destination = "Collect quest samples", sample.area
         step.reason = model.samples .. "/" .. catalog.quantity .. " " .. sample.name .. " carried. Defeat " .. sample.enemy
             .. " near this approach. The game determines drops."
-        approach(state, snapshot, step, sample, "Collect quest samples", "Check farm time")
+        Wrist.approach(state, snapshot, step, sample, "Collect quest samples", "Check farm time")
         return step
     end
     if model.base.owned == false then return nil, true end
@@ -194,7 +194,7 @@ function Wrist.candidate(state, snapshot, model)
                 step.label, step.phase = "Turn in quest", "turnIn"
                 step.reason = "The game's hand-in confirms your materials and 20 gold. Choose your reward in the quest window."
             elseif not snapshot.questDialogue then
-                approach(state, snapshot, step, giver, "Find " .. giver.name, "Check travel time")
+                Wrist.approach(state, snapshot, step, giver, "Find " .. giver.name, "Check travel time")
             else
                 step.reason = "Review the two item requirements and coin cost in the game's hand-in."
             end

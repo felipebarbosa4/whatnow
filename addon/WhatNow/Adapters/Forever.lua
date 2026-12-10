@@ -562,7 +562,7 @@ end
 local function ordinaryPickup(id)
     local api = C_QuestLog
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
-        and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id]
+        and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonBelt.quests[id]
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -597,6 +597,7 @@ local function questContent(id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
     if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
+        or app.DungeonBelt.quests[id]
         or (observed and (info == nil or info == false)) or dungeonTag(tag)
         or (tag and tags and (tag == plain(tags.Raid) or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
 end
@@ -658,7 +659,8 @@ end
 local function collectionRequirements(snapshot, pane)
     local id = Forever.eventQuestID(read(GetQuestID))
     if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id]
-        or app.Quests.pvpMarkQuests[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id] then return end
+        or app.Quests.pvpMarkQuests[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
+        or app.DungeonBelt.quests[id] then return end
     local quest = activeCollectionQuest(snapshot, id, true)
     if not quest or quest.tradeFollowUp then return end
 
@@ -1121,44 +1123,78 @@ local function currentOffer(gossip, rows, detail, id)
     return found
 end
 
+local function matchesGiver(place, map, npc)
+    if place.map ~= map then return false end
+    for _, id in ipairs(place.npcs) do if id == npc then return true end end
+    return false
+end
+
+local function setQuestProgress(id, expected)
+    local button, offer = plain(QuestFrameCompleteButton), C_QuestOffer
+    local count = read(GetNumQuestItems)
+    local items
+    if count == expected and read(GetNumQuestCurrencies) == 0
+        and read(offer and offer.GetHideRequiredItems) == false then
+        items = requiredQuestItems(count)
+    end
+    local ready = read(IsQuestCompletable) == true and read(field(button, "IsVisible", "function"), button) == true
+        and read(field(button, "IsEnabled", "function"), button) == true
+    if read(GetQuestID) == id and read(function() return QuestFrameProgressPanel:IsVisible() end) == true then
+        return { progress = id, items = items, ready = ready, cost = read(C_QuestLog.GetRequiredMoney, id) }
+    end
+end
+
+local function availableSetOffer(gossip, rows, detail, id)
+    local api = C_QuestLog
+    return currentOffer(gossip, rows, detail, id) and read(api.IsOnQuest, id) == false
+        and read(api.IsQuestDisabledForSession, id) == false and read(api.IsQuestTask, id) == false
+end
+
 local function wristDialogue(snapshot, prefs, progress, gossip, rows, detail)
     if not app.DungeonWrist.selected(prefs) or not snapshot.questDialogue then return end
     local profile, aliases = app.DungeonWrist.profile(snapshot)
-    if not profile or snapshot.playerMap ~= profile.giver.map then return end
-    local npc = creatureID("npc")
-    if not npc then return end
-    local correctGiver = false
-    for _, id in ipairs(profile.giver.npcs) do
-        if id == npc then correctGiver = true break end
-    end
-    if not correctGiver then return end
-
-    local api = C_QuestLog
+    if not profile or not matchesGiver(profile.giver, snapshot.playerMap, creatureID("npc")) then return end
     if progress then
         local id = Forever.eventQuestID(read(GetQuestID))
-        if not id or app.DungeonWrist.quests[id] ~= aliases then return end
-        local button = plain(QuestFrameCompleteButton)
-        local offer = C_QuestOffer
-        local items = read(offer and offer.GetHideRequiredItems) == false and read(GetNumQuestItems) == 2
-            and read(GetNumQuestCurrencies) == 0 and requiredQuestItems(2) or nil
-        local ready = read(IsQuestCompletable) == true and read(field(button, "IsVisible", "function"), button) == true
-            and read(field(button, "IsEnabled", "function"), button) == true
-        if read(GetQuestID) == id and read(function() return QuestFrameProgressPanel:IsVisible() end) == true then
-            return { progress = id, items = items, ready = ready, cost = read(api.GetRequiredMoney, id) }
-        end
+        if id and app.DungeonWrist.quests[id] == aliases then return setQuestProgress(id, 2) end
         return
     end
 
     local witnessed
     for _, id in ipairs(aliases) do
-        if currentOffer(gossip, rows, detail, id) and read(api.IsOnQuest, id) == false
-            and read(api.IsQuestDisabledForSession, id) == false and read(api.IsQuestTask, id) == false then
+        if availableSetOffer(gossip, rows, detail, id) then
             if witnessed then return { ambiguous = true } end
             witnessed = id
         end
     end
     if witnessed then return { offer = witnessed, ready = detail and read(GetQuestID) == witnessed and acceptReady() } end
     if gossip and type(rows) == "table" and #rows == 0 then return { empty = true } end
+end
+
+local function beltDialogue(snapshot, prefs, progress, gossip, rows, detail)
+    if not app.DungeonWrist.selected(prefs) or not snapshot.questDialogue then return end
+    local path = app.DungeonBelt.path(snapshot)
+    local map, npc = snapshot.playerMap, creatureID("npc")
+    if not path or not npc then return end
+    local current = progress and Forever.eventQuestID(read(GetQuestID))
+    local witnessed, place
+    for _, stage in ipairs(path) do
+        if progress and matchesGiver(stage.handIn, map, npc) then
+            for _, id in ipairs(stage.ids) do
+                if id == current then return setQuestProgress(id, #stage.items) end
+            end
+        elseif not progress and matchesGiver(stage.giver, map, npc) then
+            place = stage.giver
+            for _, id in ipairs(stage.ids) do
+                if availableSetOffer(gossip, rows, detail, id) then
+                    if witnessed then return { ambiguous = true } end
+                    witnessed = id
+                end
+            end
+        end
+    end
+    if witnessed then return { offer = witnessed, ready = detail and read(GetQuestID) == witnessed and acceptReady() } end
+    if place and gossip and type(rows) == "table" and #rows == 0 then return { empty = true, place = place } end
 end
 
 local function reputationHandIn(material)
@@ -1834,6 +1870,7 @@ function Forever.capture(revision, prefs, context, home)
         if E.integer(count) and E.integer(limit) and limit > 0 then slots = math.max(0, limit - count) end
         observe("questSlots", slots, "Quest log count and the client's quest log limit")
         snapshot.wristDialogue = wristDialogue(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
+        snapshot.beltDialogue = beltDialogue(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.timbermaw = timbermawSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.argentDawn = argentSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
     else

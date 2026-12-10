@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.85",
-  "predecessor": "forever-71346.84",
+  "revision": "forever-71346.86",
+  "predecessor": "forever-71346.85",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1069,6 +1069,67 @@
     ]
   },
   "dungeonSets": {
+    "beltChain": {
+      "source": "https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards",
+      "mux": {"name": "Mux Manascrambler", "map": 1446, "x": 0.525, "y": 0.272, "npcs": [16014],
+        "source": "https://azeroth.wiki/forever/quests/givers/mux-manascrambler"},
+      "vendor": {"name": "Vi'el", "map": 1452, "x": 0.589, "y": 0.784, "npcs": [16015],
+        "source": "https://azeroth.wiki/forever/creatures/vi-el"},
+      "fuel": {"id": 9061, "name": "Goblin Rocket Fuel"},
+      "shared": [
+        {"id": 8921, "name": "The Ectoplasmic Distiller", "cost": 400000, "items": [
+          {"id": 16006, "name": "Delicate Arcanite Converter", "quantity": 1, "hint": "Engineering or the auction house."},
+          {"id": 16203, "name": "Greater Eternal Essence", "quantity": 4, "hint": "Disenchant eligible equipment or check the auction house."},
+          {"id": 13423, "name": "Stonescale Oil", "quantity": 10, "hint": "Alchemy or the auction house."},
+          {"id": 22338, "name": "Volcanic Ash", "quantity": 25, "label": "Collect volcanic ash",
+            "point": {"name": "Burning Steppes", "map": 1428, "x": 0.601, "y": 0.404,
+              "source": "https://azeroth.wiki/forever/map/burning-steppes/volcanic-ash"},
+            "hint": "Look for Volcanic Ash deposits in the Burning Steppes."}
+        ]},
+        {"id": 8924, "name": "Hunting for Ectoplasm", "cost": 0, "device": 21946, "items": [
+          {"id": 21946, "name": "Ectoplasmic Distiller", "quantity": 1, "hint": "Check your bags and the quest with Mux."},
+          {"id": 21937, "name": "Scorched Ectoplasm", "quantity": 12, "label": "Gather ectoplasm",
+            "point": {"name": "Southwind Village", "map": 1451, "x": 0.619, "y": 0.512,
+              "source": "https://azeroth.wiki/forever/creatures/tortured-druid"},
+            "hint": "Use the distiller near Tortured Druids or Sentinels."},
+          {"id": 21936, "name": "Frozen Ectoplasm", "quantity": 12, "label": "Gather ectoplasm",
+            "point": {"name": "Lake Kel'Theril", "map": 1452, "x": 0.521, "y": 0.447,
+              "source": "https://azeroth.wiki/forever/creatures/anguished-highborne"},
+            "hint": "Use the distiller near Anguished or Suffering Highborne."},
+          {"id": 21935, "name": "Stable Ectoplasm", "quantity": 12, "label": "Gather ectoplasm",
+            "point": {"name": "Eastern Plaguelands", "map": 1423, "x": 0.518, "y": 0.548,
+              "source": "https://azeroth.wiki/forever/map/eastern-plaguelands/hate-shrieker"},
+            "hint": "Use the distiller near Hate Shriekers or other eligible spirits."}
+        ]},
+        {"id": 8925, "name": "A Portable Power Source", "cost": 0, "items": [
+          {"id": 21938, "name": "Magma Core", "quantity": 1, "label": "Recover Magma Core",
+            "point": {"name": "Magma Lord Bokk", "map": 1428, "x": 0.354, "y": 0.578,
+              "source": "https://azeroth.wiki/forever/map/burning-steppes/magma-lord-bokk"},
+            "hint": "Defeat Magma Lord Bokk and loot the Magma Core."}
+        ]},
+        {"id": 8928, "name": "A Shifty Merchant", "cost": 0, "items": [
+          {"id": 21939, "name": "Fel Elemental Rod", "quantity": 1, "merchant": true,
+            "hint": "Check Vi'el inside the cave in Darkwhisper Gorge. Follow the walkable approach past the elites."}
+        ]}
+      ],
+      "reveal": {"id": 22115, "name": "Extra-Dimensional Ghost Revealer", "quantity": 1},
+      "Alliance": {
+        "delivery": 8922, "returnQuest": 8977, "container": {"id": 21985, "name": "Sealed Blood Container", "quantity": 1},
+        "quests": {
+          "DRUID": [84163, 8926], "HUNTER": [84164, 8931], "MAGE": [84165, 8932],
+          "PALADIN": [84166, 8933], "PRIEST": [84167, 8934], "ROGUE": [84168, 8935],
+          "SHAMAN": [97448], "WARLOCK": [84169, 8936], "WARRIOR": [84170, 8937]
+        }
+      },
+      "Horde": {
+        "delivery": 8923, "returnQuest": 8978, "container": {"id": 22382, "name": "Sealed Venom Container", "quantity": 1},
+        "quests": {
+          "DRUID": [84171, 8927], "HUNTER": [84172, 8938], "MAGE": [84173, 8939],
+          "PALADIN": [97412], "PRIEST": [84174, 8940], "ROGUE": [84175, 8941],
+          "SHAMAN": [84176, 8942], "WARLOCK": [84177, 8943], "WARRIOR": [84178, 8944]
+        }
+      }
+    },
     "wristUpgrade": {
       "name": "An Earnest Proposition",
       "cost": 200000,
@@ -1507,6 +1568,7 @@
     "locally measured round trips through a verified dungeon gate for supported boss objectives",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
+    "Dungeon Set 2 belt and glove progression for all classes, including Mux, the distiller, three ectoplasm areas, Bokk, Vi'el and Just Compensation",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
@@ -3382,6 +3444,41 @@
       "url": "https://azeroth.wiki/forever/map/silithus", "reviewed": "2026-12-10",
       "scope": "Forever Stonelash Pincer area in Silithus, a Horde wrist-upgrade sample approach",
       "reuse": "One approximate sample area point only. No drop rates, atlas media or travel estimates."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/quests/givers/mux-manascrambler", "reviewed": "2026-12-10",
+      "scope": "Forever Mux's Gadgetzan approach, faction introductions, distiller materials and 40 gold, ectoplasm, core, rod and faction returns",
+      "reuse": "Quest identities, individual requirements and approach facts only."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/vi-el", "reviewed": "2026-12-10",
+      "scope": "Vi'el and the Fel Elemental Rod at the entrance of Darkwhisper Gorge in Forever",
+      "reuse": "Merchant identity, item association and approximate approach only. Current terms come from the open merchant."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/map/burning-steppes/volcanic-ash", "reviewed": "2026-12-10",
+      "scope": "A representative Volcanic Ash collection point in Burning Steppes for The Ectoplasmic Distiller",
+      "reuse": "One approximate point and item association."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/tortured-druid", "reviewed": "2026-12-10",
+      "scope": "Southwind Village Tortured Druid and Scorched Ectoplasm in Forever",
+      "reuse": "One approximate point and item association."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/anguished-highborne", "reviewed": "2026-12-10",
+      "scope": "Lake Kel'Theril Anguished Highborne and Frozen Ectoplasm in Forever",
+      "reuse": "One approximate point and item association."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/map/eastern-plaguelands/hate-shrieker", "reviewed": "2026-12-10",
+      "scope": "Eastern Plaguelands Hate Shrieker and Stable Ectoplasm in Forever",
+      "reuse": "One approximate point and item association."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/map/burning-steppes/magma-lord-bokk", "reviewed": "2026-12-10",
+      "scope": "Magma Lord Bokk and Magma Core in Burning Steppes for Forever A Portable Power Source",
+      "reuse": "One approximate point and item association."
     }
   ]
 }
