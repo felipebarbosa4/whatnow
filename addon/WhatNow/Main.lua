@@ -1,6 +1,7 @@
 local addon, app = ...
 local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
+local level, welcome, welcomeOffered
 local context = {}
 local home
 -- These three events can also change the active Mage teleport cue.
@@ -23,6 +24,10 @@ local cooldownCheck
 local playerMoving, movementTicker = false, nil
 local performanceSample
 local performanceSeconds, performanceLimit = 30, 24
+
+local function canGuide()
+    return inWorld and level and level >= app.Pack.levelCap
+end
 
 local function startPerformanceSample()
     local now = inWorld and state and snapshot.compatible and app.Forever.read(GetTimePreciseSec)
@@ -106,7 +111,7 @@ end
 
 local function watchMovement()
     local step = plan and plan.current
-    if not (inWorld and playerMoving and step and step.approachPoint) then
+    if not (canGuide() and playerMoving and step and step.approachPoint) then
         if movementTicker then
             movementTicker:Cancel()
             movementTicker = nil
@@ -134,6 +139,14 @@ end
 
 local function line(message)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WhatNow: " .. message) end
+end
+
+local function addonVersion()
+    local version = app.Forever.read(C_AddOns and C_AddOns.GetAddOnMetadata, addon, "Version")
+    if type(version) == "string" and #version <= 40 and version:match("^%d+%.%d+%.%d+[A-Za-z0-9.%-]*$") then
+        return version
+    end
+    return "unknown"
 end
 
 local function startFarm(target, minutes)
@@ -175,7 +188,7 @@ local function startFarm(target, minutes)
 end
 
 local function dispatch(command, arg, extra)
-    if not view or not plan then return end
+    if not (canGuide() and view and plan) then return end
     local step = plan.current
     if command == "details" then
         view.toggle("details")
@@ -194,10 +207,6 @@ local function dispatch(command, arg, extra)
         local market = snapshot.commodityMarket
         local marketLabel = market and market.item ~= app.Pack.linen.item and "material market" or "linen market"
         if market and market.item == app.Pack.felcloth.item then marketLabel = "Felcloth market" end
-        local version = app.Forever.read(C_AddOns and C_AddOns.GetAddOnMetadata, addon, "Version")
-        if type(version) ~= "string" or #version > 40 or not version:match("^%d+%.%d+%.%d+[A-Za-z0-9.%-]*$") then
-            version = "unknown"
-        end
         local confirmedBind = app.Timing.currentHearthHome(home, snapshot)
         local level = app.Evidence.value(snapshot, "level")
         local bindPosition = confirmedBind and confirmedBind.bind == app.Evidence.value(snapshot, "bind")
@@ -205,7 +214,7 @@ local function dispatch(command, arg, extra)
                 or confirmedBind.origin == "client" and "observed binding" or "manual") or "unknown"
         local report = "build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
-            .. " | addon=" .. version
+            .. " | addon=" .. addonVersion()
             .. " | level=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
             .. " | direction=" .. (step and step.bearing and "mapped" or "none")
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
@@ -243,7 +252,7 @@ local function dispatch(command, arg, extra)
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
                     .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or "")
-        view.diagnose("WhatNow diagnostic\n" .. (report:gsub(" | ", "\n")) .. performanceReport())
+        app.Guidance.diagnose("WhatNow diagnostic\n" .. (report:gsub(" | ", "\n")) .. performanceReport())
     elseif state then
         if command == "pause" then
             app.State.togglePause(state)
@@ -411,7 +420,7 @@ local function dispatch(command, arg, extra)
 end
 
 refresh = function()
-    if not inWorld then return end
+    if not (canGuide() and view) then return end
     local sample = performanceSample
     local started = sample and performanceTime(sample)
     scheduled = false
@@ -537,7 +546,7 @@ refresh = function()
 end
 
 schedule = function()
-    if scheduled or not inWorld then return end
+    if scheduled or not (canGuide() and view) then return end
     scheduled = true
     if C_Timer and C_Timer.After then
         local queuedRevision = revision
@@ -570,93 +579,162 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_LEAVING_WORLD")
+
+local activationEvents = {
+    PLAYER_LEVEL_UP = true, UNIT_LEVEL = true, PLAYER_REGEN_ENABLED = true,
+    PLAYER_ALIVE = true, PLAYER_UNGHOST = true, PLAYER_CONTROL_GAINED = true,
+}
+for event in pairs(activationEvents) do pcall(events.RegisterEvent, events, event) end
+
+local function startRuntime()
+    app.State.beginSession(state)
+    view = app.Guidance.create(dispatch, state and state.prefs or {})
+    local observedEvents = {
+        "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_POI_UPDATE",
+        "QUEST_ITEM_UPDATE",
+        "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
+        "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
+        "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
+        "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
+        "UI_ERROR_MESSAGE",
+        "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
+        "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
+        "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
+        "UPDATE_BATTLEFIELD_STATUS", "PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE", "PLAYER_JOINED_PVP_MATCH",
+        "UPDATE_INSTANCE_INFO",
+        "ENCOUNTER_START", "ENCOUNTER_END",
+        "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
+        "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
+        "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
+        "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
+        "TRADE_SHOW", "TRADE_CLOSED",
+        "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
+        "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
+        "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED",
+        "UPDATE_INVENTORY_DURABILITY",
+        "ITEM_DATA_LOAD_RESULT",
+        "PLAYER_TARGET_CHANGED", "UNIT_FLAGS", "UNIT_HEALTH",
+    }
+    for _, name in ipairs(observedEvents) do
+        pcall(events.RegisterEvent, events, name)
+    end
+    if state then
+        for name in pairs(castEvents) do pcall(events.RegisterEvent, events, name) end
+        for name in pairs(app.Auction.events) do pcall(events.RegisterEvent, events, name) end
+        for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
+        for name in pairs(app.Bank.events) do pcall(events.RegisterEvent, events, name) end
+        app.Forever.observeTaxiSelection(function(slot)
+            if not canGuide() then return end
+            local flight = state.flight
+            if flight and flight.pending then context.flightAttempt, context.taxiRefusal = nil, nil end
+            local offer = app.Forever.selectedTaxiOffer(snapshot, context.taxiSession, slot)
+            if not offer then
+                context.taxiRefusal = nil
+                return
+            end
+            local cash = app.Evidence.value(snapshot, "cash")
+            app.Timing.beginFlight(context, snapshot, offer, app.Forever.read(GetTime))
+            if app.Budget.book(flight, offer, cash) then
+                context.flightAttempt = { trip = flight.pending, session = context.taxiSession }
+            else
+                context.taxiRefusal = nil
+            end
+            schedule()
+        end)
+    end
+end
+
+local function startIfEligible()
+    level = app.Forever.playerLevel()
+    if not canGuide() then
+        scheduled = false
+        if welcome then welcome.hide() end
+        if view then view.hide() end
+        watchMovement()
+        watchRecheck(nil)
+        return
+    end
+    if view then return true end
+
+    if not state and app.Forever.compatibility() then
+        local writable
+        state, writable = app.State.open(WhatNowCharacter)
+        if writable then WhatNowCharacter = state end
+    end
+    if state and state.onboardingComplete ~= true then
+        if not welcomeOffered and app.Forever.travelState() == false then
+            welcome = welcome or app.Guidance.createWelcome(function(draft)
+                if view then return end
+                level = app.Forever.playerLevel()
+                if not canGuide() or app.Forever.travelState() ~= false then return end
+                if state.prefs.goal ~= draft.goal and app.Finish.completed(state) then state.finish = nil end
+                state.prefs.goal, state.prefs.content = draft.goal, draft.content
+                state.onboardingComplete = true
+                welcome.hide()
+                startRuntime()
+                refresh()
+            end)
+            welcome.show(state.prefs)
+            welcomeOffered = true
+        end
+        return
+    end
+    startRuntime()
+    return true
+end
+
+local function inactiveMessage()
+    if canGuide() then return "Finish setup to start WhatNow." end
+    if level then return "Available at level " .. app.Pack.levelCap .. "." end
+    return "Waiting for your character level."
+end
+
 events:SetScript("OnEvent", function(_, event, value, ...)
+    if event == "UNIT_LEVEL" and app.Forever.plain(value) ~= "player" then return end
     if event == "ADDON_LOADED" and value == addon then
         events:UnregisterEvent("ADDON_LOADED")
-        local compatible = app.Forever.compatibility()
-        if compatible then
-            local writable
-            state, writable = app.State.open(WhatNowCharacter)
-            if writable then
-                WhatNowCharacter = state
-                app.State.beginSession(state)
-            end
-        end
-        view = app.Guidance.create(dispatch, state and state.prefs or {})
         SLASH_WHATNOW1 = "/whatnow"
         SlashCmdList.WHATNOW = function(input)
             local command, arg = input:match("^%s*(%S*)%s*(.-)%s*$")
             command = command:lower()
             if command ~= "compare" then arg = arg:lower() end
-            dispatch(command ~= "" and command or "details", arg)
-        end
-        local observedEvents = {
-            "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_POI_UPDATE",
-            "QUEST_ITEM_UPDATE",
-            "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
-            "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
-            "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED", "PLAYER_LEVEL_UP",
-            "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
-            "UI_ERROR_MESSAGE",
-            "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
-            "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
-            "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
-            "UPDATE_BATTLEFIELD_STATUS", "PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE", "PLAYER_JOINED_PVP_MATCH",
-            "UPDATE_INSTANCE_INFO",
-            "ENCOUNTER_START", "ENCOUNTER_END",
-            "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
-            "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
-            "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE",
-            "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
-            "TRADE_SHOW", "TRADE_CLOSED",
-            "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
-            "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
-            "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED",
-            "UPDATE_INVENTORY_DURABILITY",
-            "ITEM_DATA_LOAD_RESULT",
-            "PLAYER_TARGET_CHANGED", "UNIT_FLAGS", "UNIT_HEALTH",
-        }
-        for _, name in ipairs(observedEvents) do
-            pcall(events.RegisterEvent, events, name)
-        end
-        if state then
-            for name in pairs(castEvents) do pcall(events.RegisterEvent, events, name) end
-            for name in pairs(app.Auction.events) do pcall(events.RegisterEvent, events, name) end
-            for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
-            for name in pairs(app.Bank.events) do pcall(events.RegisterEvent, events, name) end
-            app.Forever.observeTaxiSelection(function(slot)
-                if not inWorld then return end
-                local flight = state.flight
-                if flight and flight.pending then context.flightAttempt, context.taxiRefusal = nil, nil end
-                local offer = app.Forever.selectedTaxiOffer(snapshot, context.taxiSession, slot)
-                if not offer then
-                    context.taxiRefusal = nil
-                    return
+            if command == "" then command = "details" end
+            if canGuide() and view and plan then
+                dispatch(command, arg)
+            elseif command == "diagnose" then
+                local _, build = app.Forever.compatibility()
+                app.Guidance.diagnose("WhatNow diagnostic\nbuild=" .. tostring(build or "outside coverage")
+                    .. "\npack=" .. app.Pack.revision .. "\naddon=" .. addonVersion()
+                    .. "\nlevel=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
+                    .. "\n" .. inactiveMessage())
+            elseif canGuide() then
+                if welcome and welcome.visible() then return end
+                welcomeOffered = false
+                if startIfEligible() then
+                    refresh()
+                    dispatch(command, arg)
                 end
-                local cash = app.Evidence.value(snapshot, "cash")
-                app.Timing.beginFlight(context, snapshot, offer, app.Forever.read(GetTime))
-                if app.Budget.book(flight, offer, cash) then
-                    context.flightAttempt = { trip = flight.pending, session = context.taxiSession }
-                else
-                    context.taxiRefusal = nil
-                end
-                schedule()
-            end)
+            else
+                line(inactiveMessage())
+            end
         end
-    elseif event == "PLAYER_ENTERING_WORLD" and view then
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        inWorld = true
+        local ready = startIfEligible()
         local reload = ...
         if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then
             context.hearthTiming = nil
             if home and home.origin == "arrival" then home = nil end
         end
         if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
+        if not ready then return end
         context.carriedGearLocations = nil
-        inWorld = true
         local speed = app.Forever.read(GetUnitSpeed, "player")
         playerMoving = app.Evidence.finite(speed) and speed > 0
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
         inWorld = false
+        if welcome then welcome.hide() end
         if view then view.updateDirection() end
         scheduled = false
         playerMoving = false
@@ -673,11 +751,23 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             attempt = nil
         end
         context = { hearthTiming = context.hearthTiming, flightAttempt = attempt }
+    elseif inWorld and activationEvents[event] and (not view or not canGuide()
+        or event == "PLAYER_LEVEL_UP" or event == "UNIT_LEVEL") then
+        if startIfEligible() then
+            if event == "PLAYER_LEVEL_UP" and context.farm then context.farm.comparisonBlocked = true end
+            refresh()
+        elseif event == "PLAYER_LEVEL_UP" and not canGuide() and app.Forever.plain(value) == app.Pack.levelCap
+            and C_Timer and type(C_Timer.After) == "function" then
+            -- The synchronous event can arrive before the player-level read updates.
+            C_Timer.After(0, function()
+                if inWorld and startIfEligible() then refresh() end
+            end)
+        end
     elseif event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STOPPED_MOVING" then
         playerMoving = event == "PLAYER_STARTED_MOVING"
         watchMovement()
         if state and not playerMoving then schedule() end
-    elseif state then
+    elseif view and state and canGuide() then
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
             context.carriedGearLocations = nil
         end

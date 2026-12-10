@@ -47,8 +47,8 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 
 | ID | Scenario | Required outcome | Minimum evidence |
 | --- | --- | --- | --- |
-| WN-P01 | First login with no selected goal, time budget or profession data | Start Auto without a wizard using recorded conservative system defaults, including the bounded ordinary-flight policy; preserve unknown inputs and other spending gates; offer qualified non-committing/verification work; optional settings stay available | Core + UI |
-| WN-P02 | Character below a target content level | Offer preparation and preview; do not claim current eligibility | Core |
+| WN-P01 | First use at the cap with no selected goal, play window or profession data | Offer the one-time welcome with Auto and Both defaults. Start safe guidance after confirmation. Preserve unknown inputs and spending gates. Keep settings available on request and resume quietly after reload. | Core + UI + live |
+| WN-P02 | Character below the supported cap or with an unreadable level | Leave the planner and HUD inactive. Preserve saved state. Offer setup once the cap is confirmed and the character is ready. | Core + UI + live |
 | WN-P03 | Missing AND term, satisfied OR branch and unknown negation | Correct three-valued results with evidence reasons | Core |
 | WN-P04 | Dependency cycle or incompatible exclusive branch | Reject affected path; keep other valid goals available | Catalog + core |
 | WN-P05 | Known short session or unknown session budget versus task of unknown duration | Include known travel/return; unknown budget stays unknown rather than a default player time; no unsupported fit claim; estimates and assumptions are on demand | Core + UI |

@@ -659,8 +659,6 @@ local function questSnapshot(playerMap, prefs, snapshot, limit)
     if not api then return result, "unknown" end
     local shown, total = read(api.GetNumQuestLogEntries)
     if not E.integer(shown) or not E.integer(total) then return result, "unknown" end
-    local level = E.value(snapshot, "level")
-    local leveling = not prefs.goal and E.integer(level) and level > 0 and level < app.Pack.levelCap
     local frequency, daily = weeklyFrequency(), dailyFrequency()
     local week, followUp = snapshot.weeklyWindow, snapshot.tradeFollowUp
     local periods = {}
@@ -767,7 +765,6 @@ local function questSnapshot(playerMap, prefs, snapshot, limit)
                 location = questLocation(id, api, ready == false and mapPOIs or {}),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = prefs.goal == "gold" and read(GetQuestLogRewardMoney, id) or nil,
-                experience = leveling and read(GetQuestLogRewardXP, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
                 carriesHandInItems = handInReady,
@@ -1174,6 +1171,11 @@ function Forever.compatibility()
     return false
 end
 
+function Forever.playerLevel()
+    local level = read(UnitLevel, "player")
+    if E.integer(level) and level > 0 then return level end
+end
+
 function Forever.travelState()
     local combat = read(InCombatLockdown)
     local dead = read(UnitIsDeadOrGhost, "player")
@@ -1254,9 +1256,8 @@ function Forever.capture(revision, prefs, context, savedFollowUp)
     observe("flying", taxi, "UnitOnTaxi")
 
     local _, class = read(UnitClass, "player")
-    local level = read(UnitLevel, "player")
     observe("class", name(class), "UnitClass")
-    observe("level", E.integer(level) and level > 0 and level or nil, "UnitLevel")
+    observe("level", Forever.playerLevel(), "UnitLevel")
     observe("faction", name(read(UnitFactionGroup, "player")), "UnitFactionGroup")
     observe("gameMode", read(C_GameRules and C_GameRules.GetActiveGameMode), "C_GameRules.GetActiveGameMode")
     observe("otherOwner", Forever.otherWaypoint(prefs), "C_Map.HasUserWaypoint and local navigation preference")

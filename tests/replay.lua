@@ -106,13 +106,20 @@ C_QuestLog = {
     GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
 }
 
-local function boot(addonPath, editPack)
+local function boot(addonPath, editPack, firstUse)
     addonPath = addonPath or root
     frames, app = {}, {}
     for path in io.lines(addonPath .. "/WhatNow.toc") do
         if path:match("%.lua$") then
             assert(loadfile(addonPath .. "/" .. path))("WhatNow", app)
             if editPack and path == "Data/Pack.lua" then editPack(app.Pack) end
+        end
+    end
+    if not firstUse and app.Guidance.createWelcome and app.Forever.compatibility() then
+        local saved = app.State.open(WhatNowCharacter)
+        if saved then
+            WhatNowCharacter = WhatNowCharacter or saved
+            WhatNowCharacter.onboardingComplete = true
         end
     end
     local listener = frames[1]
@@ -146,9 +153,8 @@ local function hud()
 end
 
 local function detailsShown()
-    for _, object in ipairs(frames) do
-        if object.parent == UIParent and object.kind == "Frame" then return object.shown end
-    end
+    local details = namedFrame("WhatNowDetails")
+    return details and details:IsShown() or false
 end
 
 local function diagnosticReport()
@@ -830,7 +836,7 @@ do
     assert(hud() == "Check quest log" and WhatNowCharacter.progress[accepted].client and writes == 0)
 
     local priorLevel, priorParty = UnitLevel, GetNumGroupMembers
-    UnitLevel = function() return 59 end
+    UnitLevel = function() return 60 end
     GetNumGroupMembers = function() return 0 end
     completed, x, total = false, 0.4, nil
     quests, WhatNowCharacter = {{ id = alternate, title = otherTitle, map = 90001, ready = false }}, nil
@@ -860,7 +866,7 @@ do
     assert(hud() == "Accept quest" and original.current == originalKey and not original.accepted[marker])
     total = Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Route unavailable", "A full diary cannot authorize picking up the temporary offer")
+    assert(hud() == "Check quest log", "A full diary cannot authorize picking up the temporary offer")
     total = nil
     event("QUEST_LOG_UPDATE")
     button:Disable()
@@ -1442,12 +1448,9 @@ do
     rank, isShared = 3, true
     update("UPDATE_FACTION")
     assert(hud() == "Check quest log")
-    rank, isShared, faction, level = 3, false, "Horde", 49
+    rank, isShared, faction, level = 3, false, "Horde", 60
     map, x, y, introductions[8464] = 1452, 0.278, 0.345, true
     update("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Check quest log")
-    level = 50
-    update("PLAYER_LEVEL_UP")
     objective = assert(namedFrame("WhatNowObjectiveIcon"))
     assert(hud() == "Collect beads" and objective.target.item == 21383)
     carried[21383] = 5
@@ -1457,7 +1460,7 @@ do
     assert(hud() == "Paused" and not objective:IsShown() and writes == 0)
     print("PASS Timbermaw local introductions, both collection supplies, native turn-in gates and repeated progress")
 
-    map, x, y, level = 1447, 0.42, 0.389, 47
+    map, x, y = 1447, 0.42, 0.389
     giver, markerQuest, marker, offered = 235903, 86746, true, false
     carried[235256], carried[273050] = 2, 5
     update("ZONE_CHANGED_NEW_AREA")
@@ -1483,10 +1486,7 @@ do
     SlashCmdList.WHATNOW("later")
 
     -- The two pouch quests have identical names, stock and giver.
-    faction, level, openID, itemID = "Alliance", 54, 97327, 273050
-    update("QUEST_PROGRESS")
-    assert(hud() == "Check quest log")
-    level, openID = 55, 96246
+    faction, openID, itemID = "Alliance", 96246, 273050
     update("QUEST_PROGRESS")
     assert(hud() == "Check quest log", "The repeatable pouch pane cannot replace the first quest")
     QuestFrameProgressPanel:Hide()
@@ -2437,7 +2437,7 @@ do
     local getCount, timers = C_Item.GetItemCount, C_Timer
     local completedQuest, accountQuest = C_QuestLog.IsQuestFlaggedCompleted, C_QuestLog.IsAccountQuest
     local opening = 1796857200
-    local clock, serverTime, level = 100, opening - 1, 58
+    local clock, serverTime, level = 100, opening - 1, 60
     local size, raidGroup, inside, faction = 10, true, nil, "Alliance"
     local amulets, orders, rows, requests, wake = 0, 0, {}, 0, nil
     UnitLevel = function() return level end
@@ -2485,9 +2485,9 @@ do
     local ordinary = WhatNowCharacter.accepted[900206].key
     serverTime = opening - 1
     SlashCmdList.WHATNOW("raid barrow")
-    assert(hud() == "Prepare for raid" and not wake and requests == 0)
-    level, serverTime = 60, secret
-    event("PLAYER_LEVEL_UP")
+    assert(hud() == "Prepare for raid" and wake.at == 101 and requests == 0)
+    serverTime = secret
+    event("QUEST_LOG_UPDATE")
     assert(hud() == "Check raid opening" and requests == 0)
     serverTime = opening - 1
     event("QUEST_LOG_UPDATE")
@@ -2498,7 +2498,7 @@ do
     SlashCmdList.WHATNOW("")
     assert(detailContains("Your current saved-instance state could not be confirmed."))
     SlashCmdList.WHATNOW("")
-    print("PASS first-raid level and official opening gates preserve unrelated quest work")
+    print("PASS confirmed raid opening and access gates preserve unrelated quest work")
 
     rows = { { map = 249, locked = true, reset = 100, total = 1, completed = 1 } }
     event("UPDATE_INSTANCE_INFO")
@@ -3122,7 +3122,7 @@ do
     assert(step.label == "Check trade camp" and step.reason:find("Special Deliveries", 1, true) and not step.point)
     print("PASS current faction trade observations, item variants and unbound follow-up")
 
-    faction, inventory[280179], standing, favor = "Alliance", 1, 1400, 15
+    faction, level, inventory[280179], standing, favor = "Alliance", 60, 1, 1400, 15
     WhatNowCharacter = nil
     event = boot()
     assert(hud() == "Read quest item" and not detailsShown())
@@ -6219,10 +6219,6 @@ do
     usable = true
     event("SKILL_LINES_CHANGED")
     assert(hud() == "Compare weapons" and detailsWith("Strength +5"))
-    level = 19
-    event("PLAYER_LEVEL_UP")
-    assert(hud() == "Check equipment")
-    level = 60
     print("PASS two-hand displacement, exact stats, confirmed empty slot and weapon skill refresh")
 
     worn[16], worn[17] = twoHand, nil
@@ -6723,10 +6719,7 @@ do
         fullLog = true
         event("QUEST_LOG_UPDATE")
         assert(hud() == "Check quest log")
-        fullLog, level = false, 59
-        event("PLAYER_LEVEL_UP")
-        assert(hud() == "Check quest log")
-        level, listedFrequency = 60, 1
+        fullLog, listedFrequency = false, 1
         event("GOSSIP_OPTIONS_REFRESHED")
         assert(hud() == "Check quest log")
         listedFrequency, visibleGossip = 2, false
@@ -6908,7 +6901,7 @@ do
     end
 
     for _, token in ipairs({"Alliance", "Horde"}) do
-        faction, level, map, dungeon, target, targetDead, carried, groups = token, 53, nil, nil, nil, false, 0, 1
+        faction, level, map, dungeon, target, targetDead, carried, groups = token, 60, nil, nil, nil, false, 0, 1
         quests, WhatNowCharacter = {}, nil
         local event = boot()
         assert(not namedFrame("WhatNowAttunements"))
@@ -6939,9 +6932,9 @@ do
         assert(not panel:IsShown() and not tooltip:IsShown())
 
         SlashCmdList.WHATNOW("key crescent")
-        assert(hud() == "Review level" and WhatNowCharacter.prefs.dungeonKey == "crescent")
-        level, faction = 54, secret
-        event("PLAYER_LEVEL_UP")
+        assert(hud() == "Prepare group" and WhatNowCharacter.prefs.dungeonKey == "crescent")
+        faction = secret
+        event("UPDATE_FACTION")
         assert(hud() == "Check character")
         faction = token
         event("UPDATE_FACTION")
@@ -7009,7 +7002,7 @@ end
 
 do
     local first, second, ring = 4742, 4743, 12344
-    local faction, level, offer, full = "Alliance", 56, first, false
+    local faction, level, offer, full = "Alliance", 60, first, false
     local carried = { [12219] = 0, [12335] = 0, [12336] = 0, [12337] = 0, [12339] = 0,
         [12300] = 0, [12323] = 0, [12324] = 0, [ring] = 0 }
     local questLog, gossipInfo, gossipFrame = C_QuestLog, C_GossipInfo, GossipFrame
@@ -7038,13 +7031,10 @@ do
     end
 
     for _, token in ipairs({"Alliance", "Horde"}) do
-        faction, level, offer = token, 56, first
+        faction, offer = token, first
         quests, WhatNowCharacter = {}, nil
         event = boot()
         event("GOSSIP_SHOW")
-        assert(hud() == "Check quest log")
-        level = 57
-        event("PLAYER_LEVEL_UP")
         assert(hud() == "Accept quest" and not detailsShown())
     end
     full = true
@@ -8710,10 +8700,7 @@ do
     SlashCmdList.WHATNOW("craft 18560 2")
     local gathering = WhatNowCharacter.craft.key
     assert(hud() == "Gather Felcloth" and currentPlan.current.destination == "Ruins of Constellas")
-    level = 54
-    event("PLAYER_LEVEL_UP")
-    assert(hud() == "Check materials" and not currentPlan.current.destination)
-    map, level = 90008, 60
+    map = 90008
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Check materials", "The native map ID controls the site, independent of the display label")
     map, subzone, faction = 1447, "Legashi Stronghold", "Horde"
@@ -9359,7 +9346,7 @@ end
 
 do
     quests, WhatNowCharacter, cash = {}, nil, 100
-    local map, level, bagSlots, family = 1436, 20, 4, 0
+    local map, level, bagSlots, family = 1436, 60, 4, 0
     local target, targetLevel, targetDead, tapped = "Foe Reaper 4000", 20, false, false
     local attackable, visible, player = true, true, false
     local stock, bagItem, bagLink = 0, nil, nil
@@ -9413,10 +9400,7 @@ do
     player, attackable = false, false
     event("UNIT_FLAGS", "target")
     assert(hud() == "Check equipment")
-    attackable, level = true, 19
-    event("PLAYER_LEVEL_UP")
-    assert(hud() == "Check equipment")
-    level, targetLevel = 20, 21
+    attackable, targetLevel = true, 21
     event("PLAYER_TARGET_CHANGED")
     assert(hud() == "Check equipment")
     targetLevel, map = 20, 1433
@@ -9543,15 +9527,12 @@ do
         end
     end
     for _, city in ipairs(cities) do
-        spell, faction, level = city[2], city[4], city[5]
+        spell, faction = city[2], city[4]
         quests = {{ id = 900106, title = "Synthetic capital turn-in", map = city[1], ready = true }}
         event = boot()
         assert(hud() == "Use Teleport" and cueHas(city[3]) and not detailsShown())
         faction = faction == "Alliance" and "Horde" or "Alliance"
         event("UPDATE_FACTION")
-        assert(hud() == "Check route")
-        faction, level = city[4], city[5] - 1
-        event("PLAYER_LEVEL_UP")
         assert(hud() == "Check route")
     end
     faction, level, spell, quests[1].map = "Alliance", 60, 3561, 1453
@@ -9655,7 +9636,7 @@ do
     local initialSpells, initialBook, initialForm = C_Spell, C_SpellBook, GetShapeshiftForm
     local initialCast, initialMap, initialPosition = UnitCastingInfo, C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition
     local initialLevel, initialFaction, initialClass = UnitLevel, UnitFactionGroup, class
-    local level, faction, map, form = 10, "Alliance", 1457, 0
+    local level, faction, map, form = 60, "Alliance", 1457, 0
     local playerX = 0.55
     local spell, known, inBook, usable, shortMana = 18960, true, true, true, false
     local casting, cooldown, writes = nil, false, 0
@@ -9689,10 +9670,7 @@ do
     faction = "Horde"
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Use Teleport")
-    level = 9
-    event("PLAYER_LEVEL_UP")
-    assert(hud() ~= "Use Teleport")
-    level, class = 10, "ROGUE"
+    class = "ROGUE"
     event("PLAYER_TALENT_UPDATE")
     assert(hud() ~= "Use Teleport")
     class, quest.map = "DRUID", 1436
@@ -9756,7 +9734,7 @@ end
 do
     local getLevel, getInstance, isInside = UnitLevel, GetInstanceInfo, IsInInstance
     local getItemCount, getSlot, getLink = C_Item.GetItemCount, GetInventorySlotInfo, GetInventoryItemLink
-    local level, instance, difficulty, stock = 48, nil, 1, 0
+    local level, instance, difficulty, stock = 60, nil, 1, 0
     local worn
     local item, encounter = 17713, 429
     UnitLevel = function() return level end
@@ -9777,10 +9755,7 @@ do
     event = boot()
     SlashCmdList.WHATNOW("seek 17713")
     local key = WhatNowCharacter.gearLoot.key
-    assert(hud() == "Gain levels" and not detailsShown())
-    level = 49
-    event("PLAYER_LEVEL_UP")
-    assert(hud() == "Prepare dungeon")
+    assert(hud() == "Prepare dungeon" and not detailsShown())
     instance = 329
     event("ZONE_CHANGED_NEW_AREA")
     event("ENCOUNTER_END", encounter, "Synthetic encounter", difficulty, 5, 1)
@@ -9845,7 +9820,7 @@ do
     C_GossipInfo = { GetAvailableQuests = function() return {{ questID = quest, title = "Synthetic key offer" }} end }
     GossipFrame = { IsVisible = function() return true end }
     UnitFactionGroup = function() return "Alliance" end
-    UnitLevel = function() return 59 end
+    UnitLevel = function() return 60 end
     GetNumGroupMembers = function() return party end
     GetServerTime = function() return 1800000000 end
     IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
@@ -10247,7 +10222,7 @@ do
     do
         local trade, getLevel = C_TradeSkillUI, UnitLevel
         local recipe, cloth, thread = 2402, 2997, 2321
-        local learned, linked, outputID, level = false, false, cape.id, 11
+        local learned, linked, outputID, level = false, false, cape.id, 60
         local threadQuantity, records = 1, true
         local outputLink = gearLink(cape.id)
         C_TradeSkillUI = {
@@ -10297,10 +10272,7 @@ do
         records, outputLink = true, gearLink(cheap)
         event("TRADE_SKILL_DETAILS_UPDATE")
         assert(hud() ~= "Review craft option")
-        outputLink, level = gearLink(cape.id), 10
-        event("PLAYER_LEVEL_UP")
-        assert(hud() ~= "Review craft option")
-        level, openSlot = 11, false
+        outputLink, openSlot = gearLink(cape.id), false
         event("PLAYER_EQUIPMENT_CHANGED", 15)
         assert(hud() ~= "Review craft option")
         openSlot, space = true, 0
@@ -10741,66 +10713,145 @@ do
 end
 
 do
-    local savedState, savedQuests, savedMap, savedLog = WhatNowCharacter, quests, C_Map, C_QuestLog
-    local savedLevel, savedXP, savedFacing = UnitLevel, GetQuestLogRewardXP, GetPlayerFacing
-    local savedTimer, savedParty, savedLocale = C_Timer, GetNumGroupMembers, GetLocale
-    local savedFrequency = Enum.QuestFrequency
-    local savedName, savedServerTime = C_Item.GetItemNameByID, GetServerTime
-    local blocked = { id = 943001, title = "Synthetic route unavailable", ready = false, xp = 12000 }
-    local localQuest = { id = 943002, title = "Synthetic mapped work", ready = false, map = 90001, xp = 4500 }
-    local handIn = { id = 943003, title = "Synthetic XP hand-in", ready = true, map = 90001, xp = 2500 }
-    local level, xpReads, facing, map, x, y = 59, 0, nil, 90001, 0.4, 0.5
-    local now = 1796811600
+    local savedState, savedQuests, savedLog, savedMap = WhatNowCharacter, quests, C_QuestLog, C_Map
+    local savedLevel, savedCombat, savedTimer = UnitLevel, combat, C_Timer
+    local level, observed = 59, 0
     UnitLevel = function() return level end
-    GetQuestLogRewardXP = function(id)
-        xpReads = xpReads + 1
-        return questByID(id).xp
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+    }, { __index = savedMap })
+    C_QuestLog = setmetatable({
+        GetNumQuestLogEntries = function()
+            observed = observed + 1
+            return #quests, #quests
+        end,
+        GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
+        GetRequiredMoney = function() return 0 end,
+    }, { __index = savedLog })
+    local legacy = app.State.open(nil)
+    legacy.prefs.goal, legacy.prefs.content, legacy.prefs.cashReserve = "quests", "pve", 15
+    legacy.progress["existing:done"] = { client = true }
+    legacy.flight = { intent = "existing:goal", allowance = 50, spent = 3, totalSpent = 8 }
+    WhatNowCharacter, quests = legacy, {{ id = 943021, title = "Synthetic hand-in", map = 90001, ready = true }}
+    local event = boot(nil, nil, true)
+    event("QUEST_LOG_UPDATE")
+    assert(WhatNowCharacter == legacy and observed == 0 and not namedFrame("WhatNowGuidance")
+        and not frames[1].events.QUEST_LOG_UPDATE, "Below the cap, WhatNow leaves saves and gameplay alone")
+    SlashCmdList.WHATNOW("settings")
+    assert(messages[#messages]:find("Available at level 60", 1, true))
+    assert(readDiagnostic():find("level=59/60", 1, true))
+
+    level = secret
+    event = boot(nil, nil, true)
+    assert(readDiagnostic():find("level=unknown", 1, true))
+    assert(not namedFrame("WhatNowWelcome") and observed == 0)
+    local delayed
+    C_Timer = { After = function(_, action) delayed = action end }
+    event("PLAYER_LEVEL_UP", 60)
+    assert(delayed and not namedFrame("WhatNowWelcome"), "Wait for the current player level to become readable")
+    level, combat = 60, true
+    event("UNIT_LEVEL", "target")
+    assert(not namedFrame("WhatNowWelcome"))
+    delayed()
+    C_Timer = savedTimer
+    assert(not namedFrame("WhatNowWelcome") and observed == 0, "The welcome waits while the character is in combat")
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    local welcome = assert(namedFrame("WhatNowWelcome"))
+    assert(welcome:IsShown() and not namedFrame("WhatNowGuidance") and observed == 0)
+    local greeting
+    for _, control in ipairs(frames) do
+        if control.text == "Congratulations on level 60!" then greeting = control end
     end
+    assert(greeting and greeting.parent:IsShown())
+    local function welcomeButton(label)
+        for _, control in ipairs(frames) do
+            local parent = control.parent
+            if control.text == label and control.scripts.OnClick and parent
+                and (parent == welcome or (parent.parent == welcome and parent:IsShown())) then
+                return control
+            end
+        end
+        error("Welcome button missing: " .. label)
+    end
+    welcomeButton("Continue").scripts.OnClick()
+    assert(not welcomeButton("Quests").enabled and not welcomeButton("PvE").enabled, "The welcome prefills existing choices")
+    welcomeButton("PvP").scripts.OnClick()
+    welcomeButton("Auto").scripts.OnClick()
+    welcomeButton("Back").scripts.OnClick()
+    welcomeButton("Continue").scripts.OnClick()
+    assert(not welcomeButton("Auto").enabled and not welcomeButton("PvP").enabled
+        and WhatNowCharacter.prefs.goal == "quests" and WhatNowCharacter.prefs.content == "pve")
+    welcomeButton("Later").scripts.OnClick()
+    event("PLAYER_CONTROL_GAINED")
+    assert(not welcome:IsShown() and not WhatNowCharacter.onboardingComplete and observed == 0)
+    SlashCmdList.WHATNOW("")
+    welcomeButton("Continue").scripts.OnClick()
+    welcomeButton("Both").scripts.OnClick()
+    welcomeButton("Start WhatNow").scripts.OnClick()
+    assert(not welcome:IsShown() and WhatNowCharacter.onboardingComplete and WhatNowCharacter.prefs.goal == "quests"
+        and not WhatNowCharacter.prefs.content and WhatNowCharacter.prefs.cashReserve == 15 and observed > 0)
+    assert(hud() == "Turn in quest" and not detailsShown(), "The configured guide should start at the ready hand-in. Got " .. hud())
+    assert(WhatNowCharacter.progress["existing:done"].client and WhatNowCharacter.flight.spent == 3
+        and WhatNowCharacter.flight.totalSpent == 8)
+    event = boot(nil, nil, true)
+    assert(not namedFrame("WhatNowWelcome") and hud() == "Turn in quest" and not detailsShown())
+    level = 59
+    event("UNIT_LEVEL", "player")
+    assert(not namedFrame("WhatNowGuidance"):IsShown())
+    level = 60
+    event("UNIT_LEVEL", "player")
+    assert(namedFrame("WhatNowGuidance"):IsShown() and not namedFrame("WhatNowWelcome"))
+
+    WhatNowCharacter = nil
+    event = boot(nil, nil, true)
+    welcome = assert(namedFrame("WhatNowWelcome"))
+    welcomeButton("Continue").scripts.OnClick()
+    assert(not welcomeButton("Auto").enabled and not welcomeButton("Both").enabled)
+    welcomeButton("Start WhatNow").scripts.OnClick()
+    assert(WhatNowCharacter.onboardingComplete and not WhatNowCharacter.prefs.goal and not WhatNowCharacter.prefs.content)
+    assert(hud() == "Turn in quest" and not detailsShown())
+
+    WhatNowCharacter, quests, C_QuestLog, C_Map = savedState, savedQuests, savedLog, savedMap
+    UnitLevel, combat, C_Timer = savedLevel, savedCombat, savedTimer
+    print("PASS cap-only activation, delayed first-use welcome, persistent choices, quiet reload and untouched progress")
+end
+
+do
+    local savedState, savedQuests, savedMap, savedLog = WhatNowCharacter, quests, C_Map, C_QuestLog
+    local savedFacing, savedTimer, savedParty, savedLocale = GetPlayerFacing, C_Timer, GetNumGroupMembers, GetLocale
+    local savedFrequency, savedName = Enum.QuestFrequency, C_Item.GetItemNameByID
+    local localQuest = { id = 943002, title = "Synthetic mapped work", ready = false, map = 90001 }
+    local facing, map, x, y = nil, 90001, 0.4, 0.5
     GetPlayerFacing = function() return facing end
     GetNumGroupMembers = function() return 0 end
     GetLocale = function() return "enUS" end
-    GetServerTime = function() return now end
     Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
-    C_Map, C_QuestLog = {}, {}
-    for key, value in pairs(savedMap) do C_Map[key] = value end
-    for key, value in pairs(savedLog) do C_QuestLog[key] = value end
-    C_Map.GetBestMapForUnit = function() return map end
-    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end
-    C_Map.HasUserWaypoint = function() return waypoint end
-    C_QuestLog.GetInfo = function(index)
-        return { questID = quests[index].id, title = quests[index].title, isHeader = false, isHidden = false,
-            frequency = 0, isTask = false, suggestedGroup = 0 }
-    end
-    C_QuestLog.GetNextWaypoint = function(id) return questByID(id).map, 0.6, 0.5 end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        HasUserWaypoint = function() return waypoint end,
+    }, { __index = savedMap })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = savedLog.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetNextWaypoint = function(id) return questByID(id).map, 0.6, 0.5 end,
+    }, { __index = savedLog })
     local sample
     C_Timer = { NewTicker = function(_, tick)
         sample = tick
         return { Cancel = function() sample = nil end }
     end }
-    local function detailContains(phrase)
-        for _, object in ipairs(frames) do
-            if object.kind == "FontString" and object.text and object.text:find(phrase, 1, true) then return true end
-        end
-    end
 
-    WhatNowCharacter, quests = nil, {blocked}
+    WhatNowCharacter, quests = nil, {localQuest}
     local event = boot()
     local character = WhatNowCharacter
-    local blockedKey = character.accepted[blocked.id].key
-    assert(hud() == "Route unavailable" and character.current == blockedKey,
-        "At level 59 an unresolved route should explain the blockage")
-    quests[2] = localQuest
-    SlashCmdList.WHATNOW("pin")
-    assert(character.current == blockedKey, "The player's pin takes precedence")
-    SlashCmdList.WHATNOW("pin")
-    local label, destination = hud()
-    assert(label == "Earn quest XP" and destination:match("^E  ") and not detailsShown())
-    assert(character.current == character.accepted[localQuest.id].key and not character.progress[blockedKey])
-    SlashCmdList.WHATNOW("details")
-    assert(detailContains("level 59 of 60") and detailContains("4500 XP") and not detailContains("12000 XP"))
-    SlashCmdList.WHATNOW("details")
-
     local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    assert(hud() == "Go to destination" and not detailsShown())
     local shaft
     for _, object in ipairs(frames) do
         if object.kind == "Line" and object.parent == arrow then shaft = object break end
@@ -10824,84 +10875,8 @@ do
     assert(not arrow:IsShown() and not character.progress[character.current], "Arrival ends only the travel cue")
     event("PLAYER_STOPPED_MOVING")
 
-    quests[3] = handIn
-    event("QUEST_LOG_UPDATE")
-    assert(hud() == "Turn in quest" and character.current == character.accepted[handIn.id].key,
-        "A ready local hand-in outranks unfinished work")
-    SlashCmdList.WHATNOW("session 30")
-    assert(hud() == "Turn in quest", "A nearby hand-in remains available in a limited session")
-    SlashCmdList.WHATNOW("session auto")
-    SlashCmdList.WHATNOW("goal quests")
-    local reads = xpReads
-    event("QUEST_LOG_UPDATE")
-    assert(xpReads == reads, "Explicit quest goals do not consult Auto XP ranking")
-    SlashCmdList.WHATNOW("goal auto")
-    handIn.xp, localQuest.xp = secret, 0
-    event("QUEST_LOG_UPDATE")
-    SlashCmdList.WHATNOW("details")
-    assert(not detailContains("The game lists"), "Restricted and zero rewards do not justify XP priority")
-    SlashCmdList.WHATNOW("details")
-    level, reads = 60, xpReads
-    event("PLAYER_LEVEL_UP", 60)
-    assert(xpReads == reads, "At the verified cap the planner stops looking for quest XP")
-
-    level, blocked.map, localQuest.xp = 59, map, 4500
-    WhatNowCharacter, quests = nil, {blocked}
-    event = boot()
-    character = WhatNowCharacter
-    blockedKey = character.accepted[blocked.id].key
-    local allowance = character.flight.allowance
-    character.flight.spent, character.flight.totalSpent = 1, 3
-    SlashCmdList.WHATNOW("session 30")
-    SlashCmdList.WHATNOW("pin")
-    blocked.map, quests[2] = nil, localQuest
-    event("QUEST_LOG_UPDATE")
-    assert(character.pinned == blockedKey and hud() == "Check quest log")
-    SlashCmdList.WHATNOW("pin")
-    assert(hud() == "Do quest objectives" and namedFrame("WhatNowObjectiveIcon").target.title == localQuest.title,
-        "Timed Auto should show a verified local XP objective when the saved route is blocked")
-    assert(character.current == blockedKey and character.flight.intent == blockedKey and character.flight.allowance == allowance
-        and character.flight.spent == 1 and character.flight.totalSpent == 3 and not detailsShown())
-    SlashCmdList.WHATNOW("details")
-    assert(detailContains("level 59 of 60") and detailContains("4500 XP") and detailContains("Time to finish is unknown"),
-        "Explain the XP benefit and the unconfirmed task duration")
-    SlashCmdList.WHATNOW("details")
-
-    event("PLAYER_STARTED_MOVING")
-    x = 0.54
-    assert(sample)()
-    assert(hud() == "Route unavailable", "A distant objective cannot get the timed local recovery")
-    SlashCmdList.WHATNOW("details")
-    assert(detailContains("Auto kept the quest you were following while its route is unconfirmed"))
-    SlashCmdList.WHATNOW("details")
-    x = 0.6
-    event("PLAYER_STOPPED_MOVING")
-    assert(hud() == "Do quest objectives", "Stopping by the mapped objective should restore local guidance")
-    level = 60
-    event("PLAYER_LEVEL_UP", 60)
-    assert(hud() == "Check quest log", "At the level cap the same objective has no XP priority")
-    level = 59
-    x, localQuest.xp = 0.6, secret
-    event("QUEST_LOG_UPDATE")
-    assert(hud() == "Route unavailable", "Unreadable XP cannot justify the local leveling recovery")
-    localQuest.xp, now = 4500, secret
-    event("QUEST_LOG_UPDATE")
-    assert(hud() == "Route unavailable", "An unreadable clock cannot qualify a timed alternative")
-    now = 1796811601
-    event = boot()
-    character = WhatNowCharacter
-    assert(namedFrame("WhatNowObjectiveIcon").target.title == localQuest.title and not character.progress[blockedKey])
-    blocked.map = map
-    event("QUEST_LOG_UPDATE")
-    assert(namedFrame("WhatNowObjectiveIcon").target.title == blocked.title and character.flight.spent == 1)
-    blocked.map, now = nil, 1796813400
-    event("QUEST_LOG_UPDATE")
-    assert(hud() == "Session time elapsed" and not character.progress[blockedKey])
-    now = 1796811600
-    print("PASS timed Auto recovers at a verified solo XP objective without changing the saved quest or budget")
-
-    level, map, x, y = 59, 1446, 0.52, 0.42
-    local sticky = { id = 4504, title = "Super Sticky", ready = false, xp = 5450 }
+    map, x, y = 1446, 0.52, 0.42
+    local sticky = { id = 4504, title = "Super Sticky", ready = false }
     local item = "Super Sticky Tar"
     C_Item.GetItemNameByID = function(id)
         if id == 11834 then return "Super Sticky Tar" end
@@ -10915,32 +10890,28 @@ do
     WhatNowCharacter, quests = nil, {sticky}
     event = boot()
     arrow = assert(namedFrame("WhatNowDirectionArrow"))
-    assert(hud() == "Earn quest XP" and select(2, hud()):match("Road to Un'Goro") and arrow:IsShown(),
-        "The accepted, matching collection objective should lead to the reviewed road")
-    SlashCmdList.WHATNOW("details")
-    assert(detailContains("Super Sticky Tar") and detailContains("2/12"))
-    SlashCmdList.WHATNOW("details")
+    assert(hud() == "Reach zone road" and select(2, hud()):match("Road to Un'Goro") and arrow:IsShown())
     x, y = 0.276, 0.542
     event("ZONE_CHANGED")
     assert(hud() == "Follow zone road" and not arrow:IsShown())
     map, x, y = 1449, 0.6, 0.49
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Earn quest XP" and select(2, hud()):match("Lakkari Tar Pits"))
+    assert(hud() == "Go to destination" and select(2, hud()):match("Lakkari Tar Pits"))
     sticky.map = 1449
     event("QUEST_LOG_UPDATE")
     assert(select(2, hud()) == "Synthetic zone 1449" and not arrow:IsShown(), "A usable native point wins")
     sticky.map, item = nil, "Different objective"
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Route unavailable" and not arrow:IsShown())
+    assert(hud() == "Check quest log" and not arrow:IsShown())
     sticky.ready = true
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Turn in quest" and select(2, hud()):match("Road to Tanaris") and arrow:IsShown())
+    assert(hud() == "Reach zone road" and select(2, hud()):match("Road to Tanaris") and arrow:IsShown())
     waypoint = true
     event("USER_WAYPOINT_UPDATED")
     assert(hud() == "Other guide active" and not arrow:IsShown())
     waypoint, map = false, 1446
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Turn in quest" and select(2, hud()):match("Tran'rek") and arrow:IsShown())
+    assert(hud() == "Go to destination" and select(2, hud()):match("Tran'rek") and arrow:IsShown())
     combat = true
     event("PLAYER_REGEN_DISABLED")
     assert(hud() == "Waiting" and not arrow:IsShown())
@@ -10950,11 +10921,9 @@ do
     event("PLAYER_LEAVING_WORLD")
     assert(not arrow:IsShown())
     WhatNowCharacter, quests, C_Map, C_QuestLog = savedState, savedQuests, savedMap, savedLog
-    UnitLevel, GetQuestLogRewardXP, GetPlayerFacing = savedLevel, savedXP, savedFacing
-    C_Timer, GetNumGroupMembers, GetLocale = savedTimer, savedParty, savedLocale
-    C_Item.GetItemNameByID, GetServerTime = savedName, savedServerTime
-    Enum.QuestFrequency = savedFrequency
-    print("PASS Auto uses verified level, feasible quest XP and real direction through both Super Sticky road legs")
+    GetPlayerFacing, C_Timer, GetNumGroupMembers, GetLocale = savedFacing, savedTimer, savedParty, savedLocale
+    C_Item.GetItemNameByID, Enum.QuestFrequency = savedName, savedFrequency
+    print("PASS endgame quest arrows, direction changes, both Super Sticky road approaches and ownership")
 end
 
 do
@@ -11101,7 +11070,7 @@ if arg[2] then
     }
     boot(arg[2])
     local restored = WhatNowCharacter
-    assert(restored.packRevision == previous and restored.prefs.paused)
+    assert(restored.packRevision == previous and restored.prefs.paused and restored.onboardingComplete)
     assert(restored.prefs.professionFocus == "firstaid" and restored.prefs.trainingBudget == 30)
     assert(restored.prefs.materialBudget == 80)
     assert(restored.tradeFollowUp.id == 900901 and restored.tradeFollowUp.build == 71346)
@@ -11121,8 +11090,9 @@ if arg[2] then
     assert(restored.progress["quest:900003:3"].client and restored.progress["quest:900003:3"].questFlag)
     assert(restored.flight.allowance == 40 and restored.flight.spent == 12 and restored.flight.totalSpent == 32)
     assert(restored.flight.pending.fare == 15)
-    boot()
+    boot(nil, nil, true)
     assert(WhatNowCharacter.packRevision == revision and WhatNowCharacter.progress["quest:900001:1"].client)
+    assert(WhatNowCharacter.onboardingComplete and not namedFrame("WhatNowWelcome"))
     assert(WhatNowCharacter.flight.pending.fare == 15 and WhatNowCharacter.flight.totalSpent == 32)
     assert(WhatNowCharacter.tradeFollowUp.id == 900901 and WhatNowCharacter.tradeFollowUp.build == 71346)
     assert(WhatNowCharacter.samples[1].subzone == "Jangolode Mine" and WhatNowCharacter.samples[1].linenDelta == 1)

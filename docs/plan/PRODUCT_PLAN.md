@@ -51,13 +51,13 @@ A Hunter is not necessarily the same build, level, pet setup or playstyle as ano
 
 The coverage plan includes Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage, Warlock and Druid profiles. The supported class set is supplied by the applicable ruleset pack, not assumed to be identical to Retail or another Classic variant. A new or unrecognized class gets generic verified planning plus a visible coverage gap; it must not inherit another class's specialist rules.
 
-All supported classes need fixtures for a low-level state, the level-cap transition, a mixed or changed build, missing data and a changed loadout. Specialized recommendations require verified profile coverage for the chosen build. “All-class compatible” must never be advertised as complete best-in-slot coverage for every possible talent allocation.
+Use shared fixtures for the below-cap gate and level-cap transition. Exercise a mixed or changed build, missing data and a changed loadout for all supported classes. Specialized recommendations require verified profile coverage for the chosen build. “All-class compatible” must never be advertised as complete best-in-slot coverage for every possible talent allocation.
 
 ## 4. First use and login routine
 
-### Start quietly in Auto
+### Welcome at the level cap
 
-Read available character facts first and start with a useful feasible step. There is no mandatory questionnaire or automatic full-screen planner. **Auto** is a recorded system policy visible in optional settings, not an inferred personal preference. Existing explicit choices always win.
+The character must be at the supported level cap before WhatNow starts. On first use at the cap, let the character finish combat or travel, explain the guide briefly and offer a default focus and PvE/PvP scope. Prefill any existing choices. The player can start with the **Auto** and **Both** defaults. Save the selection per character, then start planning. Completed setup resumes quietly on subsequent logins.
 
 The default policy selects a small stable queue of qualified, non-committing progress or verification steps, with the bounded ordinary-flight allowance below. It keeps current professions, protected loadouts and accepted commitments and uses solo-eligible work unless relevant group readiness is confirmed. It does not infer permission for a profession switch, respec or exclusive reward. Missing observations still block the affected action rather than becoming convenient defaults.
 
@@ -156,7 +156,7 @@ A reward review may highlight an option, but the player chooses the quest reward
 
 Represent progression as dependencies with alternatives, not a flat checklist. Each activity distinguishes pickup, objectives, ready-to-turn-in, reward/credit and later unlocks. Include class/faction variants, minimum/maximum applicability, mutually exclusive branches, timed/escort constraints, quest-log capacity and required item possession.
 
-On a returning character, use confirmed history to skip completed work and recover only the missing prerequisites. An outleveled quest may still unlock a valuable chain. A character reaching 60 does not invalidate every leveling quest: a reward, gold conversion or unlock is considered only under verified rules.
+On a returning character, use confirmed history to skip completed work and recover only the missing prerequisites. An earlier quest can still offer a verified reward or unlock an endgame chain.
 
 Bundle work when it shares a destination or objective and fits the plan. For a dungeon, prepare relevant quests, access requirements, role/loadout, consumables and post-run hand-ins before recommending travel. Do not assume a queued or advertised group is ready.
 
@@ -215,7 +215,7 @@ The default HUD contains a direction/action cue, the current destination and **o
 
 The destination is a separate proper-name field. Preserve enough identity to reach the correct NPC/place instead of abbreviating it into ambiguity. The phrase must be authored short; do not truncate meaning or join words with punctuation to evade the limit. A proposed icon size remains approximately 48 UI pixels, adjustable and subject to client review.
 
-There is no default Next card, explanation panel, task list, mandatory onboarding or automatic hover tooltip. Keep Next in the model and reveal it only on request. At a verified arrival, change the cue to the current action; advance after the action's own completion evidence. Repeated evidence must not skip multiple steps.
+After the one-time welcome, keep Next, explanations and the task list available on request. At a verified arrival, change the cue to the current action and advance after the action's own completion evidence. Repeated evidence must not skip multiple steps.
 
 A blocked state replaces the phrase with a short cue such as **Needs check**, **Route unavailable**, **Other guide active** or **Paused**, and suppresses a misleading arrow. Prefer an already qualified alternative where useful. Color is never the only status signal. Numeric time/distance/progress and detected key bindings are optional, off by default; any displayed value needs its own valid evidence.
 

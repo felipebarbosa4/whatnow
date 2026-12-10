@@ -110,13 +110,107 @@ local function diagnosticWindow()
     end
 end
 
+local showDiagnostic
+function Guidance.diagnose(text)
+    showDiagnostic = showDiagnostic or diagnosticWindow()
+    showDiagnostic(text)
+end
+
+function Guidance.createWelcome(onStart)
+    local frame = CreateFrame("Frame", "WhatNowWelcome", UIParent)
+    frame:SetSize(440, 332)
+    frame:SetPoint("CENTER", UIParent, "CENTER")
+    frame:SetFrameStrata("DIALOG")
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(true)
+    surface(frame, 0.05, 0.075, 0.11)
+    frame:Hide()
+    if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowWelcome") end
+
+    local intro = CreateFrame("Frame", nil, frame)
+    local setup = CreateFrame("Frame", nil, frame)
+    intro:SetAllPoints(frame)
+    setup:SetAllPoints(frame)
+    local function text(parent, value, y, font)
+        local label = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+        label:SetPoint("TOPLEFT", 21, -y)
+        label:SetPoint("TOPRIGHT", -21, -y)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(true)
+        label:SetText(value)
+        return label
+    end
+    text(intro, "Congratulations on level " .. app.Pack.levelCap .. "!", 24, "GameFontNormalLarge")
+    text(intro, "Let's get started. WhatNow shows one next action and an arrow when there is a verified direction.", 69)
+    text(intro, "Auto chooses from the activities it can confirm for you. Click the cue for the reason, the next step and Settings.", 127)
+    text(setup, "Your preferences", 24, "GameFontNormalLarge")
+    text(setup, "These choices apply to this character. Change them or set today's play time in Settings.", 55)
+
+    local draft, groups = {}, {}
+    local function updateChoices()
+        for _, group in ipairs(groups) do
+            local selected
+            for _, choice in ipairs(group.choices) do
+                if choice.value == draft[group.key] then
+                    selected = choice.label
+                    choice.button:Disable()
+                else
+                    choice.button:Enable()
+                end
+            end
+            group.heading:SetText(selected and (group.title .. "   " .. selected) or group.title)
+        end
+    end
+    local function choices(title, key, options, default, y)
+        local group = { title = title, key = key, heading = text(setup, title, y, "GameFontNormal"), choices = {} }
+        for index, option in ipairs(options) do
+            local value = option[2] ~= default and option[2] or nil
+            local control = button(setup, option[1], 126, function()
+                draft[key] = value
+                updateChoices()
+            end)
+            control:SetPoint("TOPLEFT", 21 + ((index - 1) % 3) * 136, -y - 21 - math.floor((index - 1) / 3) * 28)
+            group.choices[index] = { button = control, value = value, label = option[1] }
+        end
+        groups[#groups + 1] = group
+        return group
+    end
+    choices("Content", "content", app.Settings.contentChoices, "both", 98)
+    local goals = { unpack(app.Settings.goalChoices) }
+    goals[#goals + 1] = { "Current raid", "raids" }
+    local raidButton = choices("Focus", "goal", goals, "auto", 154).choices[#goals].button
+
+    local function page(preferences)
+        if preferences then
+            intro:Hide()
+            setup:Show()
+        else
+            setup:Hide()
+            intro:Show()
+        end
+    end
+    button(intro, "Continue", 113, function() page(true) end):SetPoint("BOTTOMRIGHT", -21, 17)
+    button(setup, "Start WhatNow", 113, function() onStart(draft) end):SetPoint("BOTTOMRIGHT", -21, 17)
+    button(setup, "Back", 75, function() page(false) end):SetPoint("BOTTOMRIGHT", -140, 17)
+    button(frame, "Later", 75, function() frame:Hide() end):SetPoint("BOTTOMLEFT", 21, 17)
+
+    return {
+        show = function(prefs)
+            draft = { goal = prefs.goal, content = prefs.content }
+            if prefs.goal == "raids" then raidButton:Show() else raidButton:Hide() end
+            updateChoices()
+            frame:SetScale(math.min(1, (UIParent:GetWidth() - 24) / 440, (UIParent:GetHeight() - 24) / 332))
+            page(false)
+            frame:Show()
+        end,
+        hide = function() frame:Hide() end,
+        visible = function() return frame:IsShown() end,
+    }
+end
+
 function Guidance.create(dispatch, prefs)
     local view = {}
-    local showDiagnostic, timeline, preferences, rewards
-    function view.diagnose(text)
-        showDiagnostic = showDiagnostic or diagnosticWindow()
-        showDiagnostic(text)
-    end
+    local timeline, preferences, rewards
 
     local hud = CreateFrame("Button", "WhatNowGuidance", UIParent)
     hud:SetSize(232, 59)
@@ -295,6 +389,7 @@ function Guidance.create(dispatch, prefs)
 
     function view.render(plan, state, snapshot)
         local model = Guidance.model(plan)
+        hud:Show()
         local size = state and state.prefs.scale
         hud:SetScale(type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1)
         hud:SetSize(model.icon and 258 or 232, model.destination and 63 or (model.icon and 48 or 38))
@@ -402,6 +497,12 @@ function Guidance.create(dispatch, prefs)
         details:Hide()
         timeline = timeline or app.Attunements.create()
         timeline.toggle(track)
+    end
+    function view.hide()
+        hud:Hide()
+        view.updateDirection()
+        details:Hide()
+        if timeline then timeline.hide() end
     end
     return view
 end

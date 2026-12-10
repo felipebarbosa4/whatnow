@@ -98,21 +98,6 @@ local function clockText(seconds)
     return minutes .. " min " .. (seconds % 60) .. " sec"
 end
 
-local function levelingLevel(snapshot)
-    local level = Evidence.value(snapshot, "level")
-    if Evidence.integer(level) and level > 0 and level < app.Pack.levelCap then return level end
-end
-
-local function offersSoloXP(step)
-    return step.soloQuest and not (step.conflict or step.costs or step.fallback)
-        and Evidence.integer(step.experience) and step.experience > 0
-end
-
-local function levelingNote(level, step, action)
-    return "You are level " .. level .. " of " .. app.Pack.levelCap .. ". The game lists "
-        .. step.experience .. " XP for this quest. " .. action
-end
-
 function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home)
     local plan = { revision = snapshot.revision, reservations = {}, queue = {} }
     local remaining, unknownTime
@@ -132,7 +117,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if remaining and remaining > 0 and Evidence.finite(snapshot.observedAt) then
         plan.sessionRecheckAt = snapshot.observedAt + remaining
     end
-    local eligible, nearby, deadlines, experience = {}, {}, {}, {}
+    local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured = {}, {}
     local preference = state.prefs.goal
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
@@ -141,7 +126,6 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local timedAuto = remaining and remaining > 0 and canReviewUpgrade and not (state.finish or state.pinned)
     local limited = state.prefs.sessionSeconds ~= nil
     local position = Evidence.value(snapshot, "position")
-    local level = canReviewUpgrade and levelingLevel(snapshot)
     local waitingHandIn = app.Finish.waitingHandIn(state, pendingFinish)
     local companion = resumeAtQuestStop(previous, state, snapshot, candidates)
     local function tier(step)
@@ -155,21 +139,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.repair then return 6 end
         if measured[step] then return 7 end
         if preference or (canReviewUpgrade and step.fillsEmptySlot) then return 8 end
-        if experience[step] then return 9 end
-        if handInLimits[step] then return 12 end
-        if step.key == state.current and not step.fallback then return 10 end
-        return 11
+        if handInLimits[step] then return 11 end
+        if step.key == state.current and not step.fallback then return 9 end
+        return 10
     end
     local function ahead(col, other)
         local first, second = tier(col), tier(other)
         if first ~= second then return first < second end
         local expiry, otherExpiry = deadlines[col], deadlines[other]
         if expiry and otherExpiry and expiry ~= otherExpiry then return expiry < otherExpiry end
-        if experience[col] and experience[other] then
-            local ready, otherReady = col.phase == "turnIn", other.phase == "turnIn"
-            if ready ~= otherReady then return ready end
-            if col.experience ~= other.experience then return col.experience > other.experience end
-        end
         if col.priority ~= other.priority then return col.priority > other.priority end
         return col.key < other.key
     end
@@ -186,14 +164,6 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 if not deferred or ahead(step, deferred) then deferred = step end
             elseif remaining ~= 0 or step.finish then
                 eligible[#eligible + 1] = step
-                if level and offersSoloXP(step) then
-                    local yards = app.Routes.distance(position, step.point)
-                    local viaRoad = step.road and app.Routes.distance(position, step.road.point)
-                    if (not limited and (yards or viaRoad))
-                        or (step.phase == "turnIn" and yards and yards <= app.Routes.arrivalRange) then
-                        experience[step] = true
-                    end
-                end
                 if not pendingFinish and (limited or step.resetIn) and step.phase == "turnIn"
                     and not (step.conflict or step.costs or step.fallback) then
                     local yards = app.Routes.distance(position, step.point)
@@ -258,17 +228,6 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 .. clockText(reset) .. "."
         elseif limited and nearby[current] then
             plan.priorityNote = "This hand-in is ready nearby. You can turn it in before committing to longer work."
-        elseif experience[current] then
-            local action = current.phase == "turnIn" and "This quest is ready to turn in."
-                or "This solo quest has a mapped next destination."
-            plan.priorityNote = levelingNote(level, current, action)
-            current.travelLabel = current.phase == "turnIn" and "Turn in quest" or "Earn quest XP"
-        elseif level and current.questCheck and current.phase == "objectives" and not current.point
-            and current.key ~= state.pinned then
-            current.label = "Route unavailable"
-            if current.key == state.current and not current.fallback then
-                plan.priorityNote = "Auto kept the quest you were following while its route is unconfirmed."
-            end
         end
     else
         if remaining == 0 then
@@ -304,27 +263,17 @@ end
 
 function Planner.localQuest(state, snapshot, candidates, waiting)
     local current, prefs = waiting.current, state.prefs
-    if not (current.soloQuest or current.questCheck) or current.costs or prefs.goal or state.pinned
+    if not (current.soloQuest or current.questCheck) or current.costs or prefs.goal or prefs.sessionSeconds or state.pinned
         or state.finish or waiting.hearthRecheckAt or (state.flight and state.flight.pending)
         or Evidence.value(snapshot, "groupSize") ~= 0 then return end
     local position = Evidence.value(snapshot, "position")
     if not position or (not current.questCheck and (not current.point or position.map == current.point.map)) then return end
-    local limited = prefs.sessionSeconds ~= nil
-    local level
-    if limited then
-        local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
-        level = levelingLevel(snapshot)
-        if not (remaining and remaining > 0 and level) then return end
-    end
     local nearby, offers = {}, {}
     for _, step in ipairs(candidates) do
         if step.key ~= current.key then
-            if step.soloQuest and not step.questCheck and not step.costs then
-                local yards = app.Routes.distance(position, step.point)
-                if yards and (not limited or (yards <= app.Routes.arrivalRange and offersSoloXP(step))) then
-                    nearby[#nearby + 1] = step
-                end
-            elseif not limited and step.ordinaryPickup and (not step.point or app.Routes.distance(position, step.point)) then
+            if step.soloQuest and not step.questCheck and not step.costs and app.Routes.distance(position, step.point) then
+                nearby[#nearby + 1] = step
+            elseif step.ordinaryPickup and (not step.point or app.Routes.distance(position, step.point)) then
                 offers[#offers + 1] = step
             end
         end
@@ -339,9 +288,6 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
     if step.ordinaryPickup then
         alternative = "Auto can check this local quest while "
         step.travelLabel = "Find quest giver"
-    end
-    if limited then
-        plan.priorityNote = levelingNote(level, step, "You are near its mapped objective. Time to finish is unknown.")
     end
     step.reason = step.reason .. "\n\n" .. alternative .. reason
     app.Routes.localGuidance(step, position)

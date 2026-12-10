@@ -6,7 +6,7 @@ This English GUI preview uses a simulated session. Its single cue demonstrates t
 
 Open `index.html` in a modern browser, keeping the `vendor/` folder beside it. There is no build step, server, account, or network dependency for the controls and icons. Source links open external reference pages only when selected.
 
-The example starts with an illustrative level-60 quest-log check. Click the cue to open details and Next. The demo banner and combat switch identify the browser simulation.
+The example starts after the character's welcome with an illustrative level-60 quest check. Click the cue to open Details and Next. The demo banner and combat switch identify the browser simulation.
 
 ## Explore the controls
 

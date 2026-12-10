@@ -16,7 +16,7 @@ Combat rotations, interrupts and crowd control are outside this planner. The rou
 
 ### Default Auto policy
 
-The latest [UI contract](UI_SPEC.md) uses automatic guidance without a required setup wizard. Store the active Auto system policy separately from explicit player goals and observations. With no preferences, select a conservative feasible progression or verification step from supported content and keep existing professions/loadouts. Ordinary public flights may use the documented bounded Auto allowance; purchases, crafting and other commitments still need their applicable resource policy, and unknown role/group choices cannot authorize a commitment. Missing session duration stays unknown: use a bounded rolling queue without claiming that a whole itinerary fits a session. Explicit goals, exclusions, manual pause and navigation ownership remain authoritative.
+The [UI contract](UI_SPEC.md) starts planning at the supported level cap after the character completes the welcome. Store the active Auto system policy separately from explicit player goals and observations. With no preferences, select a conservative feasible progression or verification step from supported content and keep existing professions and loadouts. Ordinary public flights may use the documented bounded Auto allowance. Purchases, crafting and other commitments follow their own applicable gates. With no session duration, use a bounded rolling queue. Explicit goals, exclusions, manual pause and navigation ownership remain authoritative.
 
 Present only the current direction/destination and one English benefit/action phrase of at most three words. The queue, scoring reasons, prerequisites and uncertainty details remain available on deliberate request. The planner advances on confirmed step evidence; arriving at an NPC does not complete the interaction. Research and implementation proceed under [AUTONOMOUS_DELIVERY.md](../plan/AUTONOMOUS_DELIVERY.md).
 
@@ -78,7 +78,7 @@ Corrections preserve the earlier evidence, add a replacement/retraction record, 
 8. **Execute checkpoints.** The player acts; new evidence advances the relevant step.
 9. **Reevaluate when warranted.** Preserve the current viable action and update future work.
 
-Distinguish **Verification**, **Planning** and **Action** steps. Opening goal setup cannot require goals already known; reviewing a recipe, offer or access requirement cannot require its discovery output. Only the later purchase, craft, travel or acceptance requires confirmed eligibility and resources. Preparation remains accessible before level 60 and before a group is ready. Unknown blocking inputs produce a bounded verification step, never a recursive request for the same missing result.
+Distinguish **Verification**, **Planning** and **Action** steps. A cap-level character can review a recipe, offer or access requirement before its output is known. Only the later purchase, craft, travel or acceptance requires confirmed eligibility and resources. Preparation can start before the group is ready. Unknown blocking inputs produce a bounded verification step.
 
 Time estimates are explicitly **Estimated**, with provenance and uncertainty. Unknown duration cannot prove a task fits a short session. No precise drop time, enemy time-to-die, guaranteed sale or gold/hour is inferred from a recommendation.
 
@@ -140,7 +140,7 @@ These are specification cases, not claims of executed game tests.
 
 | Case | Expected result |
 |---|---|
-| 1. Level 58 with level-60 objective | Preparation or preview; no false eligibility. |
+| 1. Character below the supported level cap | Keep guidance and setup inactive. Start the welcome at the confirmed cap. |
 | 2. Profession unreadable | **Needs Verification**, not “learn a profession.” |
 | 3. Account sharing unverified | No account-wide completion inferred. |
 | 4. Solo session | No immediate group execution task. |

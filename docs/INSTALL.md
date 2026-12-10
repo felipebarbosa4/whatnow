@@ -11,8 +11,10 @@ interface 16001. The release notes identify the exact archive and test scope.
    Keep the client's `WTF` folder and the character's SavedVariables in place.
 3. Extract the archive's `WhatNow` folder directly under `AddOns`. Check for
    `Interface/AddOns/WhatNow/WhatNow.toc` and enable WhatNow in the AddOns list.
-4. Enter the world. For the first live smoke check, use a character with a
-   readable accepted quest and run `/whatnow diagnose`. The diagnostic
+4. Enter the world on a level-60 character to complete the welcome. The guide
+   starts after **Start WhatNow**. Below the cap, the HUD stays hidden.
+5. For a live smoke check, use a cap-level character with a readable accepted
+   quest and run `/whatnow diagnose`. The diagnostic
    window selects the complete report. Press Ctrl+C (Command+C on macOS) to
    copy it. The report contains the addon version, client build and capability
    status. Character names, coordinates, quest IDs and balances stay private.

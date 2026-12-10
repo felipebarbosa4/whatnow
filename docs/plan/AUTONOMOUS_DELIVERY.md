@@ -23,7 +23,7 @@ The normal in-game display contains one guidance cue: direction/current destinat
 | A useful profession step | `Train profession` |
 | A required route check | `Check route` |
 
-Keep the next-step queue, source details, estimates, reasoning and diagnostic state in the model and optional views. Do not make a second card, large hover panel, dashboard or setup wizard part of normal play. The [interface contract](../design/UI_SPEC.md) owns presentation details and the handling of destination text, valid timers and unavailable routes.
+At the supported level cap, a one-time welcome explains guidance and saves the character's focus and content scope. During normal play, keep the next-step queue, source details, estimates, reasoning and diagnostics in the model and optional views. The [interface contract](../design/UI_SPEC.md) owns presentation details and the handling of destination text, valid timers and unavailable routes.
 
 Start with the documented **Auto** system policy when the player has not chosen preferences. This is a default, not evidence of the player's preferred goal or session length. An unknown session budget remains unknown. Prefer feasible, reversible progress and apply the [ordinary-flight allowance](PRODUCT_PLAN.md#4-first-use-and-login-routine) without requiring setup. Its canonical policy defines the initial-commit budget, preserved active-plan spending/allowance, live-cash checks and user-budget/reserve overrides. Purchases, material-consuming crafts, profession changes and other commitments retain their applicable gates; ordinary travel does not grant general spending permission. Preserve explicit player choices, protected resources, manual pause and another guide's navigation ownership.
 
