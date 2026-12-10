@@ -119,6 +119,15 @@ as the active cues. An elemental rod purchase cue needs Vi'el's current
 quote, bag space, available coin and an explicit equipment budget. The
 last exchange checks both original pieces and the current quest pane.
 
+**Upgrade boots, legs & shoulders** continues with Anthion after the game
+confirms Just Compensation. Details names the next quest. The current cue
+can identify the Ghost Revealer, a missing material, an outdoor dungeon
+approach or the goal within a confirmed instance. Group and gate access
+checks use the current party. A short play window can defer unmeasured
+dungeon work while a verified nearby reset hand-in remains eligible.
+The rescue uses the game's timer. The last exchange protects all three
+original pieces and waits for the native reward receipt.
+
 Use a consistent warm palette with dark brown surfaces and one aged-gold accent
 for addon panels, highlights and progress meters. Keep state readable in labels
 and counts as well as color. Use the game's objective and item icons and tooltips.

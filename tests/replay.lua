@@ -1842,7 +1842,8 @@ do
         "C_GossipInfo", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestGetAutoAccept", "GetQuestID", "GetTitleText",
         "QuestFrameProgressPanel", "QuestFrameCompleteButton", "C_QuestOffer", "GetNumQuestItems", "GetNumQuestCurrencies",
         "GetQuestItemInfo", "GetQuestItemLink", "IsQuestItemHidden", "IsQuestCompletable", "MerchantFrame", "C_MerchantFrame",
-        "GetMerchantNumItems", "GetMerchantItemLink", "CanAffordMerchantItem" }
+        "GetMerchantNumItems", "GetMerchantItemLink", "CanAffordMerchantItem", "GetNumGroupMembers", "IsInRaid",
+        "IsInInstance", "GetInstanceInfo" }
     local old = {}
     for _, name in ipairs(names) do old[name] = _G[name] end
     local faction, npc, map, x, y = "Alliance", 230319, 1455, 0.36, 0.526
@@ -1850,10 +1851,14 @@ do
     local worn, banked, protected, unreadable, complete, disputed, ready, open = nil, 0, false, false, {}, false, false, "none"
     local fee, requirement, writes, paneReady = 200000, 15, 0, true
     local stock, bags, savedItem, nativeItems = {}, nil, nil, nil
+    local partySize, instance, listing = 0, nil, nil
     local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7, FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
     local title = "An Earnest Proposition"
     UnitFactionGroup = function() return faction end
     GetPlayerFacing = function() return 0 end
+    GetNumGroupMembers, IsInRaid = function() return partySize end, function() return false end
+    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+    GetInstanceInfo = function() return "Test instance", "party", 1, nil, nil, nil, nil, instance, nil, listing end
     UnitGUID = function(unit) if unit == "npc" and npc then return "Creature-0-0-0-0-" .. npc .. "-AABBCC" end end
     C_Map = setmetatable({ GetBestMapForUnit = function() return map end, GetMapWorldSize = function() return 1000, 1000 end,
         GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end }, { __index = old.C_Map })
@@ -2190,18 +2195,169 @@ do
         progress()
         local clothReceipt = WhatNowCharacter.accepted[id].key
         turnIn()
-        assert(hud() == "Set exchange complete")
+        assert(hud() == "Check quest offer", "The Just Compensation receipt should advance to In Search of Anthion")
         if arg[2] then boot(arg[2]) assert(WhatNowCharacter.progress[clothReceipt].client) end
-        boot()
-        assert(hud() == "Set exchange complete" and WhatNowCharacter.progress[clothReceipt].client)
+        event = boot()
+        assert(hud() == "Check quest offer" and WhatNowCharacter.progress[clothReceipt].client)
+        print("PASS Dungeon Set 2 belt and glove chain, phase recovery, merchant quote, protected equipment, receipts and rollback")
+
+        local function inside(dungeon, wing, creature)
+            instance, listing, map, npc, open = dungeon, wing, nil, creature, "none"
+            event("ZONE_CHANGED_NEW_AREA")
+        end
+        local function outside(where, creature, px, py)
+            instance, listing, open = nil, nil, "none"
+            at(where, creature, px, py)
+        end
+        local arrow = function() return namedFrame("WhatNowDirectionArrow"):IsShown() end
+        accept(8929, "In Search of Anthion", {}, 0)
+        stock[22115] = 0
+        outside(1423, nil, 0.17, 0.113)
+        assert(hud() == "Check ghost revealer" and icon() == 22115)
+        stock[22115] = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Find Anthion" and select(2, hud()) == "Anthion Harmon" and arrow())
+        at(1423, 16016, 0.261, 0.113)
+        assert(hud() == "Reveal Anthion" and icon() == 22115)
+        progress()
+        turnIn()
+
+        accept(8945, "Dead Man's Plea", {}, 0)
+        assert(hud() == "Gather a party" and not arrow())
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check dungeon time" and not arrow(), "Do not schedule an unmeasured rescue in a short session")
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary").text:find("game's 45-minute rescue timer", 1, true))
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("session auto")
+        partySize = 5
+        outside(1423, nil, 0.34, 0.177)
+        event("GROUP_ROSTER_UPDATE")
+        assert(hud() == "Check dungeon entry" and not arrow())
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Check dungeon entry", "A party confirmation does not supply the service gate key")
+        SlashCmdList.WHATNOW("group access")
+        assert(hud() == "Find dungeon entrance" and select(2, hud()) == "Stratholme service gate" and arrow())
+        event("GROUP_ROSTER_UPDATE")
+        assert(not arrow(), "A roster event invalidates the party's gate confirmation")
+        stock[12382] = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Confirm group")
+        SlashCmdList.WHATNOW("group ready")
+        inside(230, nil, nil)
+        assert(hud() == "Check dungeon wing" and not arrow())
+        inside(329, 39, nil)
+        assert(hud() == "Rescue Ysida" and not arrow())
+        event("ENCOUNTER_END", 484, "Baron Rivendare", 1, 5, 1)
+        assert(hud() == "Rescue Ysida" and not WhatNowCharacter.accepted[8945].rewarded,
+            "Defeating the boss supplies neither rescue readiness nor the quest reward")
+        npc = 99938
+        progress()
+        assert(hud() ~= "Turn in quest", "The hand-in needs the exact Ysida dialogue")
+        npc = 16031
+        progress()
+        turnIn()
+        assert(hud() == "Find Ysida")
+
+        accept(8946, "Proof of Life", {{22139, 1}}, 0)
+        stock[22139] = 1
+        outside(1423, 16016, 0.261, 0.113)
+        progress()
+        turnIn()
+        accept(8947, "Anthion's Strange Request", {{11371, 3}, {12810, 20}, {14342, 3}, {15407, 4}}, 0)
+        assert(hud() == "Find quest materials" and icon() == 11371)
+        stock[11371], stock[12810], stock[14342], stock[15407] = 3, 20, 3, 4
+        WhatNowCharacter.prefs.materialReserve = { [14342] = 1 }
+        progress()
+        assert(hud() == "Check item reserve" and icon() == 14342)
+        WhatNowCharacter.prefs.materialReserve = {}
+        progress()
+        turnIn()
+
+        accept(8948, "Anthion's Old Friend", {{21983, 1}}, 0)
+        stock[21983], stock[18249] = 1, 1
+        outside(1444, nil, 0.55, 0.249)
+        assert(hud() == "Confirm group")
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Find dungeon entrance" and select(2, hud()) == "Dire Maul North entrance" and arrow())
+        inside(429, 33, nil)
+        assert(hud() == "Check dungeon wing", "Dire Maul East does not establish access to the library")
+        inside(429, 37, 16032)
+        assert(hud() == "Find Falrin")
+        progress()
+        turnIn()
+
+        accept(8949, "Falrin's Vendetta", {{21982, 25}}, 0)
+        stock[21982] = 14
+        inside(229, 31, nil)
+        assert(hud() == "Confirm group")
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Collect Ogre Warbeads" and select(2, hud()) == "Blackrock Spire ogres")
+        stock[21982] = 25
+        inside(429, 37, 16032)
+        progress()
+        turnIn()
+
+        accept(8950, "The Instigator's Enchantment", {{22224, 1}, {20520, 4}, {14344, 8}}, 0)
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Check dungeon wing", "A shared instance map is insufficient for the West objective")
+        outside(1444, nil, 0.54, 0.302)
+        assert(hud() == "Find dungeon entrance" and select(2, hud()) == "Dire Maul West entrance" and arrow())
+        inside(429, 35, nil)
+        assert(hud() == "Collect spectre essence" and icon() == 22224)
+        stock[22224], stock[20520], stock[14344] = 1, 4, 8
+        npc = 16032
+        progress()
+        turnIn()
+
+        accept(9015, "The Challenge", {{22047, 1}}, 0)
+        assert(hud() == "Check arena banner" and icon() == 21986)
+        stock[21986] = 1
+        outside(1427, nil, 0.27, 0.853)
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Find dungeon entrance" and select(2, hud()) == "Blackrock Mountain" and arrow())
+        inside(230, 29, nil)
+        stock[22047] = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Defeat Theldren", "The carried amulet alone cannot advance the arena objective")
+        outside(1423, 16016, 0.261, 0.113)
+        progress()
+        turnIn()
+
+        accept(84180, "Anthion's Parting Words", {{16675, 1}, {16678, 1}, {16679, 1}}, 0)
+        assert(hud() == "Prepare dungeon group", "A missing original piece has a Dungeon Set 1 route")
+        stock[16675], stock[16678], stock[16679], bags = 1, 1, 1, {16675, 16678, 16679}
+        savedItem, protected = 16679, true
+        outside(1455, 230319, 0.435, 0.526)
+        progress()
+        assert(hud() == "Review saved gear" and icon() == 16679)
+        protected, stock[16678] = false, 2
+        progress()
+        assert(hud() == "Review spare gear" and icon() == 16678)
+        stock[16678] = 1
+        nativeItems[3][1] = 16676
+        progress()
+        assert(hud() == "Review quest hand-in")
+        nativeItems[3][1] = 16679
+        progress()
+        local anthionReceipt = WhatNowCharacter.accepted[id].key
+        stock[16675], stock[16678], stock[16679] = 1, 1, 1
+        turnIn()
+        stock[16675], stock[16678], stock[16679] = 0, 0, 0
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Set exchange complete")
+        if arg[2] then boot(arg[2]) end
+        event = boot()
+        assert(WhatNowCharacter.progress[anthionReceipt].client and hud() == "Set exchange complete")
+        print("PASS Anthion chain, group timing and gates, instance scope, exact objectives, protected gear, receipts and rollback")
 
         id, title, nativeItems = 8925, "A Portable Power Source", nil
         class, faction, map, x, y = "PALADIN", "Horde", 1428, 0.40, 0.578
         stock, bags, complete, quests, WhatNowCharacter = {}, nil, {}, {{ id = id, title = title, ready = false }}, nil
+        partySize = 0
         boot()
         start()
         assert(hud() == "Recover Magma Core", "A live later quest resumes even if the earlier history is unavailable")
-        print("PASS Dungeon Set 2 belt and glove chain, phase recovery, merchant quote, protected equipment, receipts and rollback")
     end
 
     do
@@ -2221,8 +2377,8 @@ do
                 complete = { [returned] = true }
                 event = boot()
                 start()
-                local plan = app.DungeonBelt.path(app.Forever.capture(1, WhatNowCharacter.prefs))
-                local exchange = assert(plan[#plan])
+                local plan = app.DungeonUpgrades.path(app.Forever.capture(1, WhatNowCharacter.prefs))
+                local exchange = assert(plan[7])
                 assert(exchange.items[1].id == expected[3] and exchange.items[2].id == expected[4])
                 open = "detail"
                 event("QUEST_DETAIL")
@@ -2232,6 +2388,41 @@ do
         end
         complete = {}
         print("PASS Just Compensation identities and original gear for all 18 class and faction profiles")
+    end
+
+    do
+        local exchanges = {
+            DRUID = {84179, 84187, 16715, 16718, 16719}, HUNTER = {84180, 84188, 16675, 16679, 16678},
+            MAGE = {84181, 84189, 16682, 16689, 16687}, PALADIN = {84182, 97413, 16725, 16729, 16728},
+            PRIEST = {84183, 84190, 16691, 16695, 16694}, ROGUE = {84184, 84191, 16711, 16708, 16709},
+            SHAMAN = {97449, 84192, 16670, 16669, 16668}, WARLOCK = {84185, 84193, 16704, 16701, 16699},
+            WARRIOR = {84186, 84194, 16734, 16733, 16732},
+        }
+        for index, side in ipairs({ "Alliance", "Horde" }) do
+            faction, npc, map, x, y = side, 16016, 1423, 0.261, 0.113
+            for token, expected in pairs(exchanges) do
+                class, id, title, WhatNowCharacter, quests, open = token, expected[index], "Anthion's Parting Words", nil, {}, "none"
+                complete = { [9015] = true }
+                event = boot()
+                start()
+                local path = app.DungeonUpgrades.path(app.Forever.capture(1, WhatNowCharacter.prefs))
+                local exchange = assert(path[#path])
+                for number = 1, 3 do assert(exchange.items[number].id == expected[number + 2]) end
+                open = "detail"
+                event("QUEST_DETAIL")
+                assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[id],
+                    "Native Anthion offer scope for " .. side .. " " .. token)
+            end
+        end
+        class, map, npc, x, y = "PALADIN", 1454, 230317, 0.35, 0.383
+        id, title, WhatNowCharacter, quests, open, complete = 8930, "In Search of Anthion", nil, {}, "none", { [97412] = true }
+        event = boot()
+        start()
+        open = "detail"
+        event("QUEST_DETAIL")
+        assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[id], "Mokvar offers the Horde handoff")
+        complete = {}
+        print("PASS Anthion class exchange offers, original items and Horde predecessor handoff")
     end
 
     class, faction, map, x, y = "PALADIN", "Horde", 1454, 0.40, 0.6375

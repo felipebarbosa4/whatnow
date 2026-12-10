@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.86",
-  "predecessor": "forever-71346.85",
+  "revision": "forever-71346.87",
+  "predecessor": "forever-71346.86",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1069,6 +1069,67 @@
     ]
   },
   "dungeonSets": {
+    "anthionChain": {
+      "source": "https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards",
+      "questSource": "https://www.foreverwiki.net/w/Anthion_Harmon/",
+      "legacySource": "https://azeroth.wiki/forever/quests/the-challenge",
+      "places": {
+        "anthion": {"name": "Anthion Harmon", "npcs": [16016], "map": 1423, "x": 0.261, "y": 0.113,
+          "source": "https://azeroth.wiki/forever/creatures/anthion-harmon"},
+        "ysida": {"name": "Ysida Harmon", "npcs": [16031], "instance": 329, "approach": "stratholme",
+          "source": "https://www.foreverwiki.net/w/Ysida_Harmon/"},
+        "falrin": {"name": "Falrin Treeshaper", "npcs": [16032], "instance": 429, "approach": "library",
+          "source": "https://azeroth.wiki/forever/quests/givers/falrin-treeshaper"}
+      },
+      "approaches": {
+        "stratholme": {"name": "Stratholme service gate", "map": 1423, "x": 0.415, "y": 0.177, "instance": 329,
+          "key": {"id": 12382, "name": "Key to the City"}, "source": "https://azeroth.wiki/forever/dungeons/stratholme"},
+        "library": {"name": "Dire Maul North entrance", "map": 1444, "x": 0.625, "y": 0.249, "instance": 429, "listings": [37, 35],
+          "key": {"id": 18249, "name": "Crescent Key"}, "source": "https://azeroth.wiki/forever/dungeons/dire-maul"},
+        "west": {"name": "Dire Maul West entrance", "map": 1444, "x": 0.603, "y": 0.302, "instance": 429, "listings": [35],
+          "key": {"id": 18249, "name": "Crescent Key"}, "source": "https://azeroth.wiki/forever/dungeons/dire-maul"},
+        "arena": {"name": "Blackrock Mountain", "map": 1427, "x": 0.348, "y": 0.853, "instance": 230,
+          "source": "https://x1x.tw/wow/map/?layers=entrance&map=1427&x=34.8&y=85.3&z=2"}
+      },
+      "banner": {"id": 21986, "name": "Banner of Provocation"},
+      "shared": [
+        {"id": 8945, "name": "Dead Man's Plea", "giver": "anthion", "handIn": "ysida", "activity": "rescue", "items": []},
+        {"id": 8946, "name": "Proof of Life", "giver": "ysida", "handIn": "anthion", "items": [
+          {"id": 22139, "name": "Ysida's Locket", "quantity": 1, "hint": "Check your bags for the locket from Ysida."}
+        ]},
+        {"id": 8947, "name": "Anthion's Strange Request", "giver": "anthion", "handIn": "anthion", "items": [
+          {"id": 11371, "name": "Dark Iron Bar", "quantity": 3, "hint": "Check a miner who can smelt Dark Iron or the auction house."},
+          {"id": 12810, "name": "Enchanted Leather", "quantity": 20, "hint": "Check Enchanting or the auction house."},
+          {"id": 14342, "name": "Mooncloth", "quantity": 3, "hint": "Check Tailoring or the auction house."},
+          {"id": 15407, "name": "Cured Rugged Hide", "quantity": 4, "hint": "Check Leatherworking or the auction house."}
+        ]},
+        {"id": 8948, "name": "Anthion's Old Friend", "giver": "anthion", "handIn": "falrin", "items": [
+          {"id": 21983, "name": "Incomplete Banner of Provocation", "quantity": 1, "hint": "Check your bags for the banner from Anthion."}
+        ]},
+        {"id": 8949, "name": "Falrin's Vendetta", "giver": "falrin", "handIn": "falrin", "items": [
+          {"id": 21982, "name": "Ogre Warbeads", "quantity": 25, "activity": "beads"}
+        ]},
+        {"id": 8950, "name": "The Instigator's Enchantment", "giver": "falrin", "handIn": "falrin", "items": [
+          {"id": 22224, "name": "Jeering Spectre's Essence", "quantity": 1, "activity": "essence"},
+          {"id": 20520, "name": "Dark Rune", "quantity": 4, "hint": "Check carried runes, Scholomance or the auction house."},
+          {"id": 14344, "name": "Large Brilliant Shard", "quantity": 8, "hint": "Check Enchanting or the auction house."}
+        ]},
+        {"id": 9015, "name": "The Challenge", "giver": "falrin", "handIn": "anthion", "activity": "arena", "items": [
+          {"id": 22047, "name": "Top Piece of Lord Valthalak's Amulet", "quantity": 1,
+            "hint": "Check the Arena objective and loot from Theldren."}
+        ]}
+      ],
+      "Alliance": {"intro": 8929, "quests": {
+        "DRUID": [84179, 8951], "HUNTER": [84180, 8952], "MAGE": [84181, 8953],
+        "PALADIN": [84182, 8954], "PRIEST": [84183, 8955], "ROGUE": [84184, 8956],
+        "SHAMAN": [97449], "WARLOCK": [84185, 8958], "WARRIOR": [84186, 8959]
+      }},
+      "Horde": {"intro": 8930, "quests": {
+        "DRUID": [84187, 9016], "HUNTER": [84188, 9017], "MAGE": [84189, 9018],
+        "PALADIN": [97413], "PRIEST": [84190, 9019], "ROGUE": [84191, 9020],
+        "SHAMAN": [84192, 8957], "WARLOCK": [84193, 9021], "WARRIOR": [84194, 9022]
+      }}
+    },
     "beltChain": {
       "source": "https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards",
       "mux": {"name": "Mux Manascrambler", "map": 1446, "x": 0.525, "y": 0.272, "npcs": [16014],
@@ -1569,6 +1630,7 @@
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
     "Dungeon Set 2 belt and glove progression for all classes, including Mux, the distiller, three ectoplasm areas, Bokk, Vi'el and Just Compensation",
+    "Dungeon Set 2 boots, legs and shoulders for all classes, including Anthion, Ysida's rescue, Falrin, Theldren, materials and the verified exchange",
     "retention notes for currently compared slots when an item type is protected or observed in a readable saved equipment set",
     "current Westfall target as a possible Large Rucksack drop and observed carried bag alternative",
     "Blackstone Ring dungeon acquisition with separate encounter and owned-item observations",
@@ -3402,8 +3464,43 @@
     },
     {
       "url": "https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards", "reviewed": "2026-12-10",
-      "scope": "Forever An Earnest Proposition wrist exchange, faction sample items and drop families, 15 samples and 20 gold",
+      "scope": "Forever Dungeon Set 2 wrist, belt and gloves, and Anthion progression including the dungeon objectives, named materials and hand-in relationships",
       "reuse": "Individual quest, cost, item and source facts. Current acceptance and turn-in terms come from the game."
+    },
+    {
+      "url": "https://www.foreverwiki.net/w/Anthion_Harmon/", "reviewed": "2026-12-10",
+      "scope": "Forever 71139 Anthion quest links and 18 current class and faction records, with intermediate quest and item identities from the linked pages",
+      "reuse": "Individual quest, faction, class, item and NPC facts only. Do not copy quest text, loot rates or media."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/quests/the-challenge", "reviewed": "2026-12-10",
+      "scope": "The Challenge, its Blackrock Depths objective and retained Anthion's Parting Words quest identities in the linked class records",
+      "reuse": "Individual quest and item facts. Read native completion and eligibility."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/creatures/anthion-harmon", "reviewed": "2026-12-10",
+      "scope": "Anthion's outdoor approach in Eastern Plaguelands",
+      "reuse": "One approximate approach point and quest-giver association."
+    },
+    {
+      "url": "https://www.foreverwiki.net/w/Ysida_Harmon/", "reviewed": "2026-12-10",
+      "scope": "Ysida Harmon and matching quest relations in Stratholme",
+      "reuse": "NPC and quest facts only. No indoor coordinates."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/quests/givers/falrin-treeshaper", "reviewed": "2026-12-10",
+      "scope": "Falrin's quest relationships and the Dire Maul library",
+      "reuse": "NPC, quest, dungeon and material facts. No indoor coordinates."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/dungeons/stratholme", "reviewed": "2026-12-10",
+      "scope": "Stratholme service entrance, party size and Key to the City",
+      "reuse": "Approximate approach and access facts. The player confirms their group's access."
+    },
+    {
+      "url": "https://x1x.tw/wow/map/?layers=entrance&map=1427&x=34.8&y=85.3&z=2", "reviewed": "2026-12-10",
+      "scope": "Searing Gorge approach to Blackrock Mountain for Blackrock Depths",
+      "reuse": "One outdoor approach only. No claim of a portal bearing or indoor distance."
     },
     {
       "url": "https://www.foreverwiki.net/w/Deliana/", "reviewed": "2026-12-10",

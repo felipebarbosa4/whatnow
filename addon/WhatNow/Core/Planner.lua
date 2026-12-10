@@ -381,6 +381,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     .. " queue to compare your recent runs with your play window."
             end
             if work == "match" and deferred.quest then reason = reason .. "\n\n" .. deferred.reason end
+            if deferred.goal == "sets" and deferred.chainNext then reason = reason .. "\n\n" .. deferred.reason end
             if deferred.legacyPvPReason then reason = reason .. "\n\n" .. deferred.legacyPvPReason end
             plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath

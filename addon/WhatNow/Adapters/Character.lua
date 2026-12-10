@@ -1591,8 +1591,8 @@ function Character.capture(snapshot, state, context)
         if not app.State.isPaused(state) then captureCarriedEquipment(snapshot, context) end
     elseif snapshot.wristDialogue and snapshot.wristDialogue.progress then
         captureQuestEquipment(snapshot, snapshot.wristDialogue.progress)
-    elseif snapshot.beltDialogue and snapshot.beltDialogue.progress then
-        captureQuestEquipment(snapshot, snapshot.beltDialogue.progress)
+    elseif snapshot.setDialogue and snapshot.setDialogue.progress then
+        captureQuestEquipment(snapshot, snapshot.setDialogue.progress)
     end
     captureUndermineGear(snapshot, state, context, loot)
     if craft or prefs.goal == "professions" or context.craftRequest

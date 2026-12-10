@@ -1350,7 +1350,7 @@ function Quests.candidates(state, snapshot, home)
             or app.State.syncQuest(state, quest.id, quest.weeklyWindow)
         local step
         local marks = pvpMarkQuests[quest.id]
-        local setUpgrade = app.DungeonWrist.quests[quest.id] or app.DungeonBelt.quests[quest.id]
+        local setUpgrade = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
         if marks then
             if (state.prefs.goal == "quests" or state.pinned == occurrence.key) and quest.failed == false
                 and quest.task == false and not occurrence.removed and not occurrence.rewarded

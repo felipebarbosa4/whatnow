@@ -1714,6 +1714,26 @@ Native acceptance and hand-in controls govern quest transitions, and
 the final gear exchange protects both equipped and saved set items.
 [Issue #300](https://github.com/felipebarbosa4/whatnow/issues/300) · [Mux quest data](https://azeroth.wiki/forever/quests/givers/mux-manascrambler) · [Tier 0.5 chain](https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+## Dungeon Set 2 boots, legs and shoulders
+
+Pack `forever-71346.87` continues Just Compensation through In Search of
+Anthion, the Stratholme rescue, Proof of Life, Anthion's material request,
+Falrin's Dire Maul objectives, The Challenge and Anthion's Parting Words.
+The exchange uses 18 current class and faction records with verified
+legacy aliases. It requires the original boots, legs and shoulders. The
+game confirms quest readiness, current turn-in terms and the actual reward.
+
+The group routes cover the Stratholme service gate, Dire Maul North and
+West approaches and Blackrock Mountain from Searing Gorge. They use a
+scoped party confirmation and carried or confirmed key access before a
+gated approach. Where the wing is distinguished by the native party
+instance listing, the guide checks it. Inside dungeons it names the step
+and location. The game supplies the rescue timer. Finite windows defer
+unmeasured new dungeon work and can still select a verified nearby daily
+or weekly hand-in. The original gear exchange protects equipped pieces,
+saved sets and reserved stock.
+[Issue #302](https://github.com/felipebarbosa4/whatnow/issues/302) · [Tier 0.5 walkthrough](https://www.wowhead.com/forever/guide/tier-05-dungeon-set-2-quest-locations-rewards) · [Anthion's quests](https://www.foreverwiki.net/w/Anthion_Harmon/) · [Stratholme service entrance](https://azeroth.wiki/forever/dungeons/stratholme-the-gauntlet) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 ## Timed PvE dungeon visits
 
 Pack `forever-71346.80` binds 36 named Dungeon Set 1 and In Demand objectives
@@ -1739,7 +1759,7 @@ observations during an actual party visit.
 
 ## Candidate evidence
 
-Package `0.1.0-alpha.150`, game interface 16001, data pack `forever-71346.86`.
+Package `0.1.0-alpha.151`, game interface 16001, data pack `forever-71346.87`.
 The [QA Issue](https://github.com/felipebarbosa4/whatnow/issues/11) identifies
 the reviewed integration commit, CI runs and artifact checksums.
 
