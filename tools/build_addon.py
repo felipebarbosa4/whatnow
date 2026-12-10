@@ -480,10 +480,13 @@ def compile_pack(interface):
     if type(pack["tradeCurrency"]) is not int or pack["tradeCurrency"] <= 0:
         raise ValueError("Trade guidance needs the scoped currency identifier.")
     undermine_gear = pack["undermineGear"]
-    if (set(undermine_gear) != {"currency", "source"} or not valid_item_ids([undermine_gear["currency"]])
+    if (set(undermine_gear) != {"currency", "source", "earningSource", "lootSource", "encounters"}
+            or not valid_item_ids([undermine_gear["currency"]])
             or undermine_gear["currency"] in (pack["tradeCurrency"], pack["pvpInsignia"]["honorCurrency"])
-            or undermine_gear["source"] not in urls):
-        raise ValueError("Undermine equipment guidance needs a distinct sourced currency identifier.")
+            or any(undermine_gear[key] not in urls for key in ("source", "earningSource", "lootSource"))
+            or not valid_item_ids(undermine_gear["encounters"])
+            or not set(undermine_gear["encounters"]).issubset(row["id"] for row in pack["dungeonTiming"]["encounters"])):
+        raise ValueError("Undermine equipment guidance needs a distinct sourced currency and reviewed encounter identities.")
     for chain in pack["questChains"]:
         level = chain["minimumLevel"]
         stages = chain["stages"]

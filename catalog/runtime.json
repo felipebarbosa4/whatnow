@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.81",
-  "predecessor": "forever-71346.80",
+  "revision": "forever-71346.82",
+  "predecessor": "forever-71346.81",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -15,7 +15,13 @@
   "tradeCurrency": 3402,
   "undermineGear": {
     "currency": 3469,
-    "source": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346"
+    "source": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346",
+    "earningSource": "https://www.method.gg/wow-forever/tarnished-undermine-reals-in-wow-forever-how-to-farm-them-and-all-items",
+    "lootSource": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.lua",
+    "encounters": [
+      267, 268, 269, 270, 273, 275, 346, 361, 368, 472, 474, 475, 477, 478, 479, 480, 481, 483, 484,
+      2790, 2801, 2802, 2804, 2805, 2810, 2811, 3062, 3068, 3069, 3334, 3502, 3584
+    ]
   },
   "legacy": {
     "currency": 4225,
@@ -1367,6 +1373,7 @@
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
+    "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
     "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
@@ -1433,6 +1440,18 @@
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective"
   ],
   "sources": [
+    {
+      "url": "https://www.method.gg/wow-forever/tarnished-undermine-reals-in-wow-forever-how-to-farm-them-and-all-items",
+      "reviewed": "2026-12-10",
+      "scope": "Forever dungeon encounters with positive reported Real loot and the possible Undermine Satchel currency outcome",
+      "reuse": "Source associations only, cross-checked against the existing build-pinned encounter IDs. Current drops, availability and quantities come from client observations."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.lua",
+      "reviewed": "2026-12-10",
+      "scope": "The 71346 snapshot shows the loot pane using the current loot slot type, quantity and currency identity",
+      "reuse": "Public API facts only. No client UI code or assets redistributed."
+    },
     {
       "url": "https://db.icy-veins.com/wow-forever/quests/zones/arathi-basin/",
       "reviewed": "2026-12-10",

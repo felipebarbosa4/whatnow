@@ -179,7 +179,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local companion = resumeAtQuestStop(previous, state, snapshot, candidates)
     local function tier(step)
         if step.finish then return 0 end
-        if step.key == state.pinned then return 1 end
+        if state.pinned and (step.key == state.pinned or step.realFunding == state.pinned) then return 1 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
         if step.matchInvite or step.inDungeon or step.inBattleground then return 3 end
         if deadlines[step] then return 3 end

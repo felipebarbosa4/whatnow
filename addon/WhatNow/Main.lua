@@ -277,11 +277,16 @@ local function dispatch(command, arg, extra)
             app.State.togglePause(state)
         elseif command == "later" and step and not step.finish then
             state.later[step.key] = true
-            if state.pinned == step.key then state.pinned = nil end
+            if state.pinned == step.key then state.pinned, state.undermineTarget = nil, nil end
         elseif command == "restore" then
             state.later = {}
         elseif command == "pin" and step and not step.finish and not step.repair then
-            if state.pinned == step.key then state.pinned = nil else state.pinned = step.key end
+            local key = step.realFunding or step.key
+            if state.pinned == key then
+                state.pinned, state.undermineTarget = nil, nil
+            else
+                state.pinned, state.undermineTarget = key, step.undermineQuote
+            end
         elseif command == "done" and step and step.manual then
             app.State.record(state, step.key, "manual",
                 app.Journal.entry(step, app.Forever.read(GetServerTime), snapshot.dailyWindow))
@@ -545,6 +550,7 @@ refresh = function()
             end
             if step.dungeonVisit then app.DungeonTiming.describe(state, snapshot, step) end
         end
+        app.Gear.followPinnedReal(state, snapshot, candidates)
         local pvpReward = app.PvPRewards.observe(state, snapshot, context)
         local armor, pursuit = app.PvPArmor.candidate(state, snapshot, context)
         local seal, epic
@@ -717,7 +723,7 @@ local function startRuntime()
     view = app.Guidance.create(dispatch, state and state.prefs or {})
     local observedEvents = {
         "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_POI_UPDATE",
-        "QUEST_ITEM_UPDATE",
+        "QUEST_ITEM_UPDATE", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED",
         "PLAYER_MAP_CHANGED", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
         "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
         "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
@@ -1023,6 +1029,15 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local F = app.Forever
             local measured = app.DungeonTiming.encounter(context, event, F.plain(value), F.plain(difficulty), F.plain(success))
             if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success) and not measured then return end
+        elseif event == "LOOT_OPENED" then
+            if not state.undermineTarget then return end
+            context.realLoot = { cleared = {} }
+        elseif event == "LOOT_SLOT_CLEARED" then
+            if not context.realLoot or not id then return end
+            context.realLoot.cleared[id] = true
+        elseif event == "LOOT_CLOSED" then
+            if not context.realLoot then return end
+            context.realLoot = nil
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true
             context.questDetail = false

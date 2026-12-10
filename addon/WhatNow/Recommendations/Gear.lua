@@ -528,12 +528,41 @@ function Gear.pvpWeaponGain(item, snapshot, prefs)
     end
 end
 
+local realEncounters = {}
+for _, id in ipairs(app.Pack.undermineGear.encounters) do realEncounters[id] = true end
+
+function Gear.pinnedReal(state, snapshot)
+    local target, prefs = state.undermineTarget, state.prefs
+    if type(target) ~= "table" or prefs.content == "pvp" or prefs.compareItem
+        or (prefs.goal and prefs.goal ~= "gear") or not E.integer(target.id) or target.id == 0
+        or state.pinned ~= "undermine-real:" .. target.id or not E.integer(target.price) or target.price == 0
+        or type(target.slot) ~= "string" or type(target.name) ~= "string"
+        or target.build ~= snapshot.build or not E.integer(target.mode) or target.mode ~= E.value(snapshot, "gameMode")
+        or (target.faction ~= "Alliance" and target.faction ~= "Horde")
+        or target.faction ~= E.value(snapshot, "faction") then return end
+    local reference, id = Gear.itemReference(target.link)
+    if id == target.id and reference == target.reference then return target end
+end
+
+local function undermineQuote(item, price, snapshot)
+    local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
+    if E.integer(snapshot.build) and E.integer(mode) and (faction == "Alliance" or faction == "Horde") then
+        return {
+            id = item.id, reference = Gear.itemReference(item.link), link = item.link, name = item.title, slot = item.slot,
+            price = price, build = snapshot.build, mode = mode, faction = faction,
+        }
+    end
+end
+
 local function undermineEquipment(state, snapshot, filled)
     local best, bestGain, empty
-    for _, item in ipairs(snapshot.undermineOwned or {}) do
-        local gain, fillsSlot = Gear.merchantStatGain(item, snapshot, state.prefs)
-        if gain and (not best or (fillsSlot and not empty) or (fillsSlot == empty and item.id < best.id)) then
-            best, bestGain, empty = item, gain, fillsSlot
+    local pinned = Gear.pinnedReal(state, snapshot)
+    if not pinned then
+        for _, item in ipairs(snapshot.undermineOwned or {}) do
+            local gain, fillsSlot = Gear.merchantStatGain(item, snapshot, state.prefs)
+            if gain and (not best or (fillsSlot and not empty) or (fillsSlot == empty and item.id < best.id)) then
+                best, bestGain, empty = item, gain, fillsSlot
+            end
         end
     end
     if best then
@@ -550,7 +579,7 @@ local function undermineEquipment(state, snapshot, filled)
     if not shop then return end
     local vendor = app.Pack.weeklyDungeons
     local balance = E.value(snapshot, "undermineReals")
-    if shop.point then
+    if shop.point and not pinned then
         return {
             key = "undermine-real-vendor", goal = "gear", content = "pve", title = "Undermine equipment",
             destination = vendor.giver, point = shop.point, localRange = app.Routes.serviceRange,
@@ -563,11 +592,12 @@ local function undermineEquipment(state, snapshot, filled)
     end
     local ready, bestRank
     for _, offer in pairs(shop.offers or {}) do
-        if offer and not filled[offer.item.inventorySlot] then
+        if offer and not filled[offer.item.inventorySlot] and (not pinned
+            or (offer.item.id == pinned.id and Gear.itemReference(offer.item.link) == pinned.reference)) then
             local gain, fillsSlot = Gear.merchantStatGain(offer.item, snapshot, state.prefs)
             local canBuy = offer.available and shop.bagSpace == true and balance >= offer.price
             local rank = (canBuy and 2 or 0) + (fillsSlot and 1 or 0)
-            if gain and (canBuy or state.prefs.goal == "gear")
+            if gain and (canBuy or pinned or state.prefs.goal == "gear")
                 and (not best or rank > bestRank or (rank == bestRank and (
                     offer.price < best.price or (offer.price == best.price and offer.item.id < best.item.id)))) then
                 best, bestGain, empty, ready, bestRank = offer, gain, fillsSlot, canBuy, rank
@@ -589,12 +619,76 @@ local function undermineEquipment(state, snapshot, filled)
         destination = vendor.giver, item = item.id, itemName = item.title, itemLink = item.link,
         label = "Compare Real gear", priority = 4, phase = ready and "buy" or "verify",
         fallback = not ready, merchantGearReview = ready, undermineGearOffer = ready and item or nil,
+        undermineQuote = undermineQuote(item, best.price, snapshot),
         costs = ready and { undermineReals = best.price } or nil,
         reason = vendor.giver .. " offers this for " .. best.price .. " Tarnished Undermine Reals. You have " .. balance
             .. ". " .. (empty and "This fits an empty slot. " or "") .. bestGain .. blocker
             .. " Review its other effects before buying.",
         evidence = "Current Pix Xizzix offer, character wallet and equipped slots",
     }
+end
+
+function Gear.followPinnedReal(state, snapshot, candidates)
+    local target = Gear.pinnedReal(state, snapshot)
+    local observed = snapshot.pinnedReal
+    if not target or not observed then return end
+    for _, candidate in ipairs(candidates) do
+        if candidate.key == state.pinned and candidate.undermineQuote then
+            state.undermineTarget = candidate.undermineQuote
+            return
+        end
+    end
+
+    local step = {
+        key = state.pinned, goal = "gear", content = "pve", title = target.name,
+        item = target.id, itemName = target.name, itemLink = target.link,
+        phase = "verify", priority = -2, fallback = true,
+        evidence = "Chosen Pix Xizzix equipment offer",
+    }
+    local receiptKey = step.key .. ":acquired:" .. target.reference
+    local vendor, balance = app.Pack.weeklyDungeons, E.value(snapshot, "undermineReals")
+    if observed.carried or observed.equipped then
+        local journal = app.Journal.entry({ title = target.name, item = target.id, label = "Acquire gear" },
+            snapshot.serverTime, snapshot.dailyWindow)
+        app.State.record(state, receiptKey, "client", journal)
+        if observed.equipped then
+            state.pinned, state.undermineTarget = nil, nil
+            return
+        end
+        step.label, step.reason, step.itemLink = "Review carried gear", "You carry the exact upgrade you selected.", observed.carried
+        step.evidence = "Exact carried item variant"
+    elseif snapshot.undermineGear and snapshot.undermineGear.open then
+        step.label, step.destination = "Check Real offer", vendor.giver
+        step.reason = "Check the current offer for " .. target.name .. " and compare it with your equipped gear."
+    elseif balance == nil then
+        step.label, step.reason = "Check Real balance", "Check your Tarnished Undermine Real balance in the currency window."
+    elseif balance >= target.price then
+        local stop = vendor.giverApproach
+        step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y)
+        step.label, step.destination, step.travelLabel = "Review Real offer", vendor.giver, "Find Pix Xizzix"
+        step.flightIntent = step.point and receiptKey or nil
+        step.reason = "Your " .. balance .. " Reals cover the last quote of " .. target.price
+            .. ". Check the current offer and equipment comparison in Booty Bay."
+    elseif observed.loot then
+        step.label, step.reason, step.priority = "Loot Reals", "Your open loot window shows Tarnished Undermine Reals.", 12
+        step.evidence = "Current dungeon loot window and wallet"
+    else
+        step.label = "Earn Undermine Reals"
+        step.reason = "You have " .. balance .. " Reals and the last quote was " .. target.price
+            .. ". An eligible dungeon boss or an Undermine Satchel can provide Reals."
+        for _, work in ipairs(candidates) do
+            local visit = work.dungeonVisit
+            local weeklyReward = work.quest and app.Quests.weeklyDungeon[work.quest] and work.phase == "turnIn" and work.point
+            if not (work.conflict or work.fallback) and (weeklyReward or (visit and realEncounters[visit.encounter])) then
+                work.realFunding, work.progressionGoal = step.key, "gear"
+                local source = weeklyReward and "The Undermine Satchel can contain Reals."
+                    or "This encounter can award Reals. Check the current loot during the visit."
+                work.reason = work.reason .. "\n\n" .. source .. " Your last quote was " .. target.price
+                    .. " Reals for " .. target.name .. "."
+            end
+        end
+    end
+    candidates[#candidates + 1] = step
 end
 
 local function craftEquipment(state, snapshot)
