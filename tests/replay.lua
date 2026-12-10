@@ -1966,7 +1966,11 @@ do
     assert(hud() == "Accept wrist quest")
     Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 0
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest space")
+    assert(hud() == "Check quest space", "An unavailable capacity read cannot confirm acceptance")
+    Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 1
+    quests = {{ id = 99036, title = "Synthetic occupied quest slot", ready = false }}
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check quest space", "A full readable log cannot confirm acceptance")
     Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25
 
     open, quests = "none", {{ id = id, title = title, ready = false }}
