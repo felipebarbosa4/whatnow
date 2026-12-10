@@ -39,10 +39,15 @@ local function button(parent, label, width, action)
     return control
 end
 
+local function journeyStageDetails(stage)
+    return stage.objective .. "\nPublished rewards  ·  " .. stage.honor .. " Honor · " .. stage.rankPoints .. " Rank Points"
+end
+
 local function detailText(step, plan)
     local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")
     if step.lootPath then action = action .. "\n" .. step.lootPath end
     if step.handInPlace then action = action .. "\nHand in to " .. step.handInPlace end
+    if step.journeyStage then action = action .. "\n" .. journeyStageDetails(step.journeyStage) end
     local rationale = step.reason or ""
     local reason, rest
     if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
@@ -56,9 +61,8 @@ local function detailText(step, plan)
     local text = "|cfff2b85eCurrent|r\n" .. action .. "\n\n|cfff2b85eWhy|r\n" .. reason
     local nextStage = step.nextStage
     if nextStage then
-        text = text .. "\n\n|cfff2b85eNext in Field of Honor|r\n" .. nextStage.title .. "\n" .. nextStage.objective
-            .. "\n" .. nextStage.honor .. " Honor · " .. nextStage.rankPoints .. " Rank Points"
-            .. "\nCheck the offer with Wizzik."
+        text = text .. "\n\n|cfff2b85eNext in Field of Honor|r\n" .. nextStage.title .. "\n"
+            .. journeyStageDetails(nextStage) .. "\nCheck the offer with Wizzik."
     elseif plan.next then
         text = text .. "\n\n|cfff2b85eNext|r\n" .. (plan.next.title or plan.next.label)
         if plan.sharedQuestStop then text = text .. "\nSame quest destination." end

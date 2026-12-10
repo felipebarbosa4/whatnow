@@ -15842,6 +15842,76 @@ do
     event("QUEST_TURNED_IN", journey.id)
     assert(WhatNowCharacter.progress[key].client and not WhatNowCharacter.progress["quest:96914:1"])
     assert(not card:IsShown(), "The quest receipt should retire this objective card")
+    SlashCmdList.WHATNOW("details")
+
+    do
+        local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+        local oldPin = WhatNowCharacter.pinned
+        SlashCmdList.WHATNOW("session auto")
+        quests, gameReward, complete, x, y = {incidentalPvP}, false, false, 0.45, 0.272
+        event("QUEST_LOG_UPDATE")
+        local incidentalKey = assert(WhatNowCharacter.accepted[incidentalPvP.id].key)
+        WhatNowCharacter.current = incidentalKey
+        local function checkSuccessor()
+            local followLabel, followDestination = hud()
+            assert(followLabel == "Find Wizzik" and followDestination == "Wizzik Dustfizz" and arrow:IsShown(),
+                "A verified Week 2 receipt should lead to the Week 3 offer check ahead of incidental journal work")
+            assert(not detailsShown() and not WhatNowCharacter.accepted[nextWeek.id])
+        end
+        event("QUEST_LOG_UPDATE")
+        checkSuccessor()
+        SlashCmdList.WHATNOW("details")
+        assert(summary.text:find("Defeat 25 enemy players in Warsong Gulch", 1, true)
+            and summary.text:find("300 Honor", 1, true) and summary.text:find("500 Rank Points", 1, true)
+            and summary.text:find("check whether Wizzik offers it", 1, true),
+            "The pre-offer check explains the exact expected stage and its rewards")
+        SlashCmdList.WHATNOW("details")
+
+        faction = "Horde"
+        event("QUEST_LOG_UPDATE")
+        checkSuccessor()
+        faction = "Alliance"
+        WhatNowCharacter.pinned = incidentalKey
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest log" and not arrow:IsShown(), "An explicit quest pin wins")
+        WhatNowCharacter.pinned = oldPin
+        queue = "confirm"
+        event("UPDATE_BATTLEFIELD_STATUS", 1)
+        assert(hud() == "Review match invite" and not arrow:IsShown())
+        queue, x = "none", 0.1
+        event("UPDATE_BATTLEFIELD_STATUS", 1)
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() ~= "Find Wizzik" and not arrow:IsShown(), "A forecast cannot extend a timed travel window")
+        x = 0.45
+        event("PLAYER_STOPPED_MOVING")
+        checkSuccessor()
+
+        Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 1
+        event("QUEST_LOG_UPDATE")
+        assert(hud() ~= "Find Wizzik", "A full quest log withholds the proactive visit")
+        Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25
+        x = 0.519
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check next quest" and not arrow:IsShown() and not WhatNowCharacter.accepted[nextWeek.id])
+        open, npc, noOffer = "gossip", 267525, true
+        event("GOSSIP_SHOW")
+        open = "none"
+        event("GOSSIP_CLOSED")
+        assert(hud() ~= "Find Wizzik" and not WhatNowCharacter.accepted[nextWeek.id],
+            "A readable empty offer retires this check without creating a quest")
+        open, noOffer, chosenOffer, detailID = "detail", false, nextWeek, nextWeek.id
+        event("QUEST_DETAIL")
+        assert(hud() == "Accept PvP quest" and not arrow:IsShown() and not WhatNowCharacter.accepted[nextWeek.id])
+        SlashCmdList.WHATNOW("details")
+        assert(summary.text:find("Defeat 25 enemy players in Warsong Gulch", 1, true)
+            and summary.text:find("500 Rank Points", 1, true) and writes == 0,
+            "The live offer shows the known objective and reward before the player accepts")
+        SlashCmdList.WHATNOW("details")
+        quests, open, gameReward, chosenOffer = {}, "none", true, nil
+        event("QUEST_FINISHED")
+        print("PASS Field of Honor continuity from receipt to named giver check and verified offer")
+    end
+
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.prefs.content == "pvp")
@@ -15996,6 +16066,10 @@ do
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() == "Find Wizzik" and select(2, hud()) == "Wizzik Dustfizz",
         "Week 6 can lead to Wizzik after the earlier covered stages are complete")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("Complete three Darkspear Islands battles", 1, true),
+        "Current character history also supports the exact successor without an addon receipt")
+    SlashCmdList.WHATNOW("details")
     open, npc, chosenOffer, detailID = "gossip", 267525, journey, journey.id
     event("GOSSIP_SHOW")
     assert(hud() == "Review PvP quest")

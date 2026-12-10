@@ -1681,14 +1681,17 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     local point = mapPoint(giver.map, giver.x, giver.y)
     local distance = localVisit and app.Routes.distance(position, point) or nil
     if not point or (localVisit and not distance) then return end
-    local unfinished = {}
+    local unfinished, completed = {}, {}
     for _, id in ipairs(giver.quests) do
-        if Forever.characterQuestCompletion(id, false) == false
+        local complete = Forever.characterQuestCompletion(id, false)
+        if complete == true then
+            completed[id] = true
+        elseif complete == false
             and read(C_QuestLog.IsQuestDisabledForSession, id) == false and read(C_QuestLog.IsQuestTask, id) == false then
             unfinished[id] = true
         end
     end
-    if next(unfinished) then return { point = point, distance = distance, unfinished = unfinished } end
+    if next(unfinished) then return { point = point, distance = distance, unfinished = unfinished, completed = completed } end
 end
 
 function Forever.capture(revision, prefs, context, home)
