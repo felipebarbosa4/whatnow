@@ -1,7 +1,7 @@
 local _, app = ...
 local Guidance = {}
 app.Guidance = Guidance
-local Icon = app.GoalIcon
+local Icon, Theme = app.GoalIcon, app.Theme
 local PvPObjective = app.PvPObjective
 
 local function destinationText(step, playerRelative)
@@ -38,19 +38,13 @@ local function button(parent, label, width, action)
     return control
 end
 
-local function surface(frame, r, g, b)
-    local texture = frame:CreateTexture(nil, "BACKGROUND")
-    texture:SetAllPoints(frame)
-    texture:SetColorTexture(r, g, b, 0.96)
-end
-
 local function diagnosticWindow()
     local dialog = CreateFrame("Frame", "WhatNowDiagnostic", UIParent)
     dialog:SetPoint("CENTER", UIParent, "CENTER")
     dialog:SetFrameStrata("FULLSCREEN_DIALOG")
     dialog:SetClampedToScreen(true)
     dialog:EnableMouse(true)
-    surface(dialog, 0.05, 0.075, 0.11)
+    Theme.panel(dialog)
     dialog:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowDiagnostic") end
 
@@ -126,7 +120,7 @@ function Guidance.createWelcome(onStart)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
-    surface(frame, 0.05, 0.075, 0.11)
+    Theme.panel(frame)
     frame:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowWelcome") end
 
@@ -213,7 +207,7 @@ end
 
 function Guidance.create(dispatch, prefs)
     local view = {}
-    local timeline, preferences, rewards
+    local timeline, preferences, rewards, journal
 
     local hud = CreateFrame("Button", "WhatNowGuidance", UIParent)
     hud:SetSize(232, 59)
@@ -238,9 +232,9 @@ function Guidance.create(dispatch, prefs)
     end
     hud:SetScript("OnDragStart", startDrag)
     hud:SetScript("OnDragStop", stopDrag)
-    surface(hud, 0.051, 0.075, 0.11)
+    Theme.fill(hud, Theme.base)
     local accent = hud:CreateTexture(nil, "ARTWORK")
-    accent:SetColorTexture(0.34, 0.76, 0.93, 1)
+    accent:SetColorTexture(unpack(Theme.gold))
     accent:SetPoint("TOPLEFT", 0, 0)
     accent:SetPoint("BOTTOMLEFT", 0, 0)
     accent:SetWidth(3)
@@ -339,7 +333,7 @@ function Guidance.create(dispatch, prefs)
     local label = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     label:SetPoint("BOTTOMRIGHT", -12, 8)
     label:SetJustifyH("LEFT")
-    label:SetTextColor(0.73, 0.91, 1)
+    label:SetTextColor(unpack(Theme.cream))
 
     local details = CreateFrame("Frame", "WhatNowDetails", UIParent)
     details:SetSize(394, 365)
@@ -347,7 +341,7 @@ function Guidance.create(dispatch, prefs)
     details:SetFrameStrata("DIALOG")
     details:SetClampedToScreen(true)
     details:EnableMouse(true)
-    surface(details, 0.05, 0.075, 0.11)
+    Theme.panel(details)
     details:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowDetails") end
     local detailKey
@@ -440,7 +434,7 @@ function Guidance.create(dispatch, prefs)
         { "Settings", "settings", 75 }, { "Later", "later", 57 },
         { "Pin", "pin", 60 }, { "Pause", "pause", 68 },
         { "Mark done", "done", 88 }, { "Undo done", "undo", 88 },
-        { "Attunements", "attune", 108 },
+        { "Attunements", "attune", 108 }, { "Journal", "journal", 63 },
     }
     local controls = {}
     for index, spec in ipairs(actions) do
@@ -495,6 +489,7 @@ function Guidance.create(dispatch, prefs)
             local tracks, notice = app.Quests.attunements(state, snapshot)
             timeline.render(tracks, notice, plan.current and plan.current.quest)
         end
+        if journal and journal.visible() then journal.render(plan, state, snapshot) end
         if not details:IsShown() then return end
         local step = plan.current or plan.status
         if view.mode == "rewards" and not step.questRewards then view.mode = "details" end
@@ -534,7 +529,7 @@ function Guidance.create(dispatch, prefs)
             if preferences then preferences.hide() end
             local width = math.min(394, UIParent:GetWidth() - 20)
             details:SetSize(width, math.min(365, UIParent:GetHeight() - 20))
-            controlScale = math.min(1, (width - 44) / (88 + 88 + 108))
+            controlScale = math.min(1, (width - 44) / (88 + 88 + 108 + 63))
             bodyScroll:Show()
             local bodyWidth = width - 51
             bodyContent:SetWidth(bodyWidth)
@@ -609,6 +604,7 @@ function Guidance.create(dispatch, prefs)
 
     function view.toggle(mode)
         if timeline then timeline.hide() end
+        if journal then journal.hide() end
         if details:IsShown() and view.mode == mode then
             details:Hide()
         else
@@ -618,14 +614,22 @@ function Guidance.create(dispatch, prefs)
     end
     function view.toggleAttunements(track)
         details:Hide()
+        if journal then journal.hide() end
         timeline = timeline or app.Attunements.create()
         timeline.toggle(track)
+    end
+    function view.toggleJournal(tab)
+        details:Hide()
+        if timeline then timeline.hide() end
+        journal = journal or app.JournalView.create(function() dispatch("details") end)
+        journal.toggle(tab)
     end
     function view.hide()
         hud:Hide()
         view.updateDirection()
         details:Hide()
         if timeline then timeline.hide() end
+        if journal then journal.hide() end
     end
     return view
 end

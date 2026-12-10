@@ -1516,6 +1516,22 @@ disabled.
 [Input box template](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml) ·
 [Escape handling](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIParent/UIParent.lua)
 
+## Journal and daily refresh
+
+Pack `forever-71346.77` presents the existing current and next planner steps in
+an on-demand Journal. Its Today section uses the same native daily window as the
+quest planner. A readable reset schedules a refresh through the existing timer.
+The per-character History reads completion receipts and manual marks. Actual
+turn-ins and manual marks can store the current server clock. Earlier and
+undated receipts retain their original evidence. Saved completion, preferences
+and flight accounting stay in their existing character fields.
+[Journal](https://github.com/felipebarbosa4/whatnow/issues/276) · [Native daily reset](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/DateAndTimeDocumentation.lua#L700)
+
+The color palette covers the HUD, Journal, Details, Settings, Attunements,
+welcome and diagnostic plus the objective card. Native artwork and tooltips
+keep their game colors. Journal layout, text and contrast still need
+signed-in checks after packaged replay. [Palette](https://github.com/felipebarbosa4/whatnow/issues/277)
+
 ## Candidate evidence
 
 Package `0.1.0-alpha.73`, game interface 16001, data pack `forever-71346.39`.

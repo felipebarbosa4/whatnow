@@ -71,6 +71,18 @@ When completion is confirmed, promote the next feasible step without asking whet
 
 Click the cue or use an explicit keyboard-accessible action to open the current step's details. A context menu provides **Pause**, **Resume**, **Later**, **Change goal** and **Details**, as applicable. Hovering must not open a large panel or diagnostic text. Closing a detail view returns to the single cue.
 
+Open **Journal** from Details or with `/whatnow journal`. **Today** shows
+the live current step, the next eligible step when available and recent
+completions from the current confirmed daily reset window. Click the current row
+for its Details. **History** shows the character's recorded work, most recent
+dated entries first. Use visible labels for game-confirmed and manually marked
+entries. Show undated completion records without adding a date. Opening the
+Journal leaves the character's planning and navigation selections intact.
+
+Use a consistent warm palette with dark brown surfaces and one aged-gold accent
+for addon panels, highlights and progress meters. Keep state readable in labels
+and counts as well as color. Use the game's objective and item icons and tooltips.
+
 Hovering over the objective icon opens a small native-style tooltip for that objective. Moving away dismisses it. Click a covered attunement objective icon or use **Attunements** in details or `/whatnow attune` to open the scrollable chain view. It shows the Upper Spire and Crescent keys and the character's faction branches for Onyxia and Scholomance. Alternate and parallel steps are grouped by their requirements. Step tooltips show their status and covered locations, objectives and hand-ins. The Crescent Key track shows the approach, the encounter and the key tooltip. Completion comes from current character evidence or a recorded client receipt. Holding a key establishes current possession while individual history remains independently reported.
 
 Known step materials and quest starters have their own hover icons inside the chain view. Show carried counts when readable and a question mark for a checked count the client could not provide. The HUD shows a confirmed missing requirement during item collection, the gift when the current step is to open it, and the entrance key during a covered weekly access check.
@@ -79,7 +91,7 @@ For a current Field of Honor objective, use the known battleground or duel icon 
 
 For the current quest with readable equipment comparisons, **Rewards** in details and `/whatnow rewards` open a scrollable list of fixed rewards and choose-one options. Each row shows the exact native item tooltip and observed changes for the relevant equipped slots. A qualifying fixed reward or sole qualifying choice can supply the cue's item. Several qualifying choices with no qualifying fixed item keep the cue on the quest or its current objective. Reward selection stays in the game's quest window.
 
-Expanded information can include the next step, reasons, requirements, cost/time estimates, source scope, recurrence and alternatives. Keep the existing proposed Today, Goals, Gear, Professions, Gold, Quests, Travel, Sources and Settings views behind this deliberate navigation. None is opened automatically by ordinary travel or login.
+Expanded information can include the next step, reasons, requirements, cost/time estimates, source scope, recurrence and alternatives. Keep Today, History, Goals, Gear, Professions, Gold, Quests, Travel, Sources and Settings behind deliberate navigation.
 
 Source-supported, observed, manually confirmed, estimated, unknown and unavailable data remain distinct in details. The minimal HUD is not an excuse to show an unverified action as ready. A verification task discovers a missing condition; an execution task requires it first.
 

@@ -797,7 +797,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
     if not E.integer(shown) or not E.integer(total) then return result, "unknown" end
     local frequency, daily = weeklyFrequency(), dailyFrequency()
     local week, followUp = snapshot.weeklyWindow, snapshot.tradeFollowUp
-    local periods = {}
+    local periods = { daily = snapshot.dailyWindow }
     local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
     local mapPOIs, questStarts, pickupPoints = {}, {}, {}
     local pickupOrigin = E.integer(limit) and total < limit and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy")
@@ -1654,6 +1654,7 @@ function Forever.capture(revision, prefs, context, home)
     end
     local locale = read(GetLocale)
     if locale == "enUS" then snapshot.zone = mapLabel(playerMap) end
+    snapshot.dailyWindow = calendarPeriod("daily", snapshot.build, E.value(snapshot, "gameMode"), clock)
     snapshot.weeklyWindow = Forever.weeklyWindow()
     keySnapshot(snapshot, prefs)
     local gossipVisible, gossipRows

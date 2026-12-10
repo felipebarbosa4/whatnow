@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.76",
-  "predecessor": "forever-71346.75",
+  "revision": "forever-71346.77",
+  "predecessor": "forever-71346.76",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1045,6 +1045,7 @@
     ]
   },
   "coverage": [
+    "on-demand current routine and per-character completion history with refresh at a readable native daily reset",
     "distinct map waypoint and navigation preference cues, with deliberate handoff in Details",
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
@@ -1802,6 +1803,12 @@
       "reviewed": "2026-12-10",
       "scope": "Forever 71346 quest identity and journal index matching, character and repeatability queries, current-map pins, quest tags, native objective counters and turn-in readiness",
       "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/DateAndTimeDocumentation.lua",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 native seconds until daily reset. A readable countdown schedules a fresh routine assessment.",
+      "reuse": "Interface facts only. No inferred realm reset hour or copied UI code."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua",

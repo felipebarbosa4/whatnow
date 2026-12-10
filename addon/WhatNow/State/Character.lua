@@ -188,8 +188,10 @@ function State.removeQuest(state, questID)
     if occurrence then occurrence.removed = true end
 end
 
-function State.record(state, key, origin)
+function State.record(state, key, origin, entry)
     local history = state.progress[key] or {}
+    local field = origin .. "Journal"
+    if entry and (not history[origin] or not history[field]) then history[field] = entry end
     state.progress[key] = history
     history[origin] = true
 end
@@ -214,6 +216,7 @@ function State.undo(state)
     if entry then
         entry.manual = nil
         entry.manualPhase = nil
+        entry.manualJournal = nil
         if not entry.client then state.progress[key] = nil end
     end
     state.lastManual = nil

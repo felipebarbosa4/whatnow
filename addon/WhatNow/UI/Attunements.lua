@@ -1,7 +1,7 @@
 local _, app = ...
 local Attunements = {}
 app.Attunements = Attunements
-local Icon, F = app.GoalIcon, app.Forever
+local Icon, F, Theme = app.GoalIcon, app.Forever, app.Theme
 
 local groupNotes = {
     group = "Group objective",
@@ -24,12 +24,6 @@ local function font(parent, template)
     local text = parent:CreateFontString(nil, "OVERLAY", template)
     text:SetJustifyH("LEFT")
     return text
-end
-
-local function fill(parent)
-    local texture = parent:CreateTexture(nil, "BACKGROUND")
-    texture:SetAllPoints(parent)
-    return texture
 end
 
 local function questTitle(id)
@@ -76,7 +70,7 @@ function Attunements.create()
     panel:SetFrameStrata("DIALOG")
     panel:SetClampedToScreen(true)
     panel:EnableMouse(true)
-    fill(panel):SetColorTexture(0.047, 0.069, 0.10, 0.98)
+    Theme.panel(panel)
     panel:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowAttunements") end
 
@@ -96,7 +90,7 @@ function Attunements.create()
     local canvas = CreateFrame("Frame", nil, scroll)
     scroll:SetScrollChild(canvas)
     local connector = canvas:CreateTexture(nil, "BACKGROUND")
-    connector:SetColorTexture(0.20, 0.35, 0.43, 1)
+    connector:SetColorTexture(unpack(Theme.border))
     connector:SetPoint("TOPLEFT", 14, -14)
 
     local timeline, tabs, rows, headings = {}, {}, {}, {}
@@ -111,7 +105,7 @@ function Attunements.create()
 
     local function addTab()
         local button = CreateFrame("Button", nil, panel)
-        button.background = fill(button)
+        button.background = Theme.fill(button, Theme.inset)
         button.icon = Icon.create(button, nil, 32)
         button.icon:SetPoint("LEFT", 6, 0)
         button.icon:SetScript("OnClick", function() choose(button) end)
@@ -126,7 +120,7 @@ function Attunements.create()
 
     local function addRow()
         local row = CreateFrame("Frame", nil, canvas)
-        row.background = fill(row)
+        row.background = Theme.fill(row, Theme.inset)
         row.icon = Icon.create(row, nil, 30)
         row.icon:SetPoint("TOPLEFT", 0, -5)
         row.materials = {}
@@ -163,11 +157,7 @@ function Attunements.create()
             local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
             tab:SetPoint("TOPLEFT", 18 + column * (tabWidth + 8), -45 - row * 52)
             tab:SetSize(tabWidth, 44)
-            if track == chosen then
-                tab.background:SetColorTexture(0.12, 0.26, 0.34, 1)
-            else
-                tab.background:SetColorTexture(0.08, 0.14, 0.20, 1)
-            end
+            tab.background:SetColorTexture(unpack(track == chosen and Theme.selected or Theme.inset))
             tab.text:SetText(track.name)
             Icon.render(tab.icon, { item = track.item, itemName = track.itemName, description = track.summary })
             tab:Show()
@@ -199,19 +189,11 @@ function Attunements.create()
                 local rowHeight = entry.items and 84 or 39
                 row:SetHeight(rowHeight)
                 if quest then rowByQuest[quest] = row end
-                if quest and quest == activeQuest then
-                    row.background:SetColorTexture(0.09, 0.18, 0.24, 0.9)
-                else
-                    row.background:SetColorTexture(0.06, 0.10, 0.14, 0.6)
-                end
+                row.background:SetColorTexture(unpack(quest and quest == activeQuest and Theme.selected or Theme.inset))
                 local title = entry.title or (quest and questTitle(quest))
                 row.title:SetText(title or ("Quest " .. quest))
                 row.status:SetText(entry.status)
-                if entry.status == "Completed" then
-                    row.status:SetTextColor(0.57, 0.85, 0.65)
-                else
-                    row.status:SetTextColor(0.70, 0.81, 0.90)
-                end
+                row.status:SetTextColor(unpack(entry.status == "Completed" and Theme.cream or Theme.muted))
                 Icon.render(row.icon, { quest = quest ~= nil, item = entry.item, itemName = entry.itemName,
                     title = row.title:GetText(), description = stepTooltip(entry),
                     turnIn = entry.status == "Ready to turn in" or entry.status == "Completed" })

@@ -1,7 +1,7 @@
 local _, app = ...
 local PvPObjective = {}
 app.PvPObjective = PvPObjective
-local Icon = app.GoalIcon
+local Icon, Theme = app.GoalIcon, app.Theme
 local maxSegments, gap = 6, 4
 
 local function progressText(objective)
@@ -21,9 +21,7 @@ function PvPObjective.create(parent)
     local card = CreateFrame("Frame", "WhatNowPvPObjective", parent)
     card:SetPoint("TOPLEFT")
     card:SetPoint("TOPRIGHT")
-    local background = card:CreateTexture(nil, "BACKGROUND")
-    background:SetAllPoints()
-    background:SetColorTexture(0.09, 0.14, 0.20, 1)
+    Theme.fill(card, Theme.inset)
 
     local banner = CreateFrame("Frame", nil, card)
     banner:SetPoint("TOPLEFT")
@@ -34,12 +32,12 @@ function PvPObjective.create(parent)
     card.art:SetTexCoord(0.04, 0.96, 0.25, 0.65)
     local shade = banner:CreateTexture(nil, "ARTWORK")
     shade:SetAllPoints()
-    shade:SetColorTexture(0.04, 0.07, 0.12, 0.72)
+    shade:SetColorTexture(Theme.base[1], Theme.base[2], Theme.base[3], 0.72)
     local trim = banner:CreateTexture(nil, "OVERLAY")
     trim:SetPoint("BOTTOMLEFT")
     trim:SetPoint("BOTTOMRIGHT")
     trim:SetHeight(1)
-    trim:SetColorTexture(0.61, 0.44, 0.25, 1)
+    trim:SetColorTexture(unpack(Theme.border))
 
     card.badge = Icon.create(banner, "WhatNowPvPObjectiveIcon", 38)
     card.badge:SetPoint("LEFT", 12, 0)
@@ -66,7 +64,7 @@ function PvPObjective.create(parent)
     end
     card.fill = card:CreateTexture(nil, "OVERLAY")
     card.fill:SetHeight(8)
-    card.fill:SetColorTexture(0.94, 0.65, 0.31, 1)
+    card.fill:SetColorTexture(unpack(Theme.gold))
     card.fill:SetPoint("BOTTOMLEFT", 12, 13)
     card:Hide()
     return card
@@ -96,11 +94,7 @@ function PvPObjective.render(card, objective, width, turnIn)
             local segmentWidth = math.max(1, (barWidth - gap * (segments - 1)) / segments)
             segment:SetPoint("BOTTOMLEFT", 12 + (index - 1) * (segmentWidth + gap), 13)
             segment:SetWidth(segmentWidth)
-            if segmented and index <= count then
-                segment:SetColorTexture(0.94, 0.65, 0.31, 1)
-            else
-                segment:SetColorTexture(0.23, 0.30, 0.39, 1)
-            end
+            segment:SetColorTexture(unpack(segmented and index <= count and Theme.gold or Theme.border))
             segment:Show()
         else
             segment:Hide()

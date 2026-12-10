@@ -216,6 +216,8 @@ function Finish.arrive(state, snapshot, step)
     if not step or not step.finish then return false end
     local distance = app.Routes.distance(E.value(snapshot, "position"), step.point)
     if not distance or distance > app.Routes.arrivalRange then return false end
-    app.State.record(state, step.key, "client")
+    app.State.record(state, step.key, "client", app.Journal.entry({
+        title = step.destination or step.title, label = "Finish reached",
+    }, app.Forever.read(GetServerTime), snapshot.dailyWindow))
     return true
 end

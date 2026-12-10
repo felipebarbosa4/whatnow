@@ -1,7 +1,7 @@
 local _, app = ...
 local GoalIcon = {}
 app.GoalIcon = GoalIcon
-local E, F = app.Evidence, app.Forever
+local E, F, Theme = app.Evidence, app.Forever, app.Theme
 
 local unknownIcon = "Interface/Icons/INV_Misc_QuestionMark"
 local questIcon = "Interface/GossipFrame/AvailableQuestIcon"
@@ -48,19 +48,16 @@ local function showTooltip(button)
         tip:ClearLines()
         tip:SetText(title or "Current objective")
     end
-    if target.description and target.description ~= title then
-        tip:AddLine(target.description, 0.84, 0.90, 0.95, true)
-    end
-    if target.attunement then tip:AddLine("Click for attunement steps.", 0.57, 0.83, 0.98, true) end
+    local r, g, b = unpack(Theme.cream)
+    if target.description and target.description ~= title then tip:AddLine(target.description, r, g, b, true) end
+    if target.attunement then tip:AddLine("Click for attunement steps.", r, g, b, true) end
     tip:Show()
 end
 
 function GoalIcon.create(parent, name, size)
     local button = CreateFrame("Button", name, parent)
     button:SetSize(size, size)
-    local border = button:CreateTexture(nil, "BACKGROUND")
-    border:SetAllPoints(button)
-    border:SetColorTexture(0.19, 0.35, 0.43, 1)
+    Theme.fill(button, Theme.border)
     local art = button:CreateTexture(nil, "ARTWORK")
     art:SetPoint("TOPLEFT", 2, -2)
     art:SetPoint("BOTTOMRIGHT", -2, 2)

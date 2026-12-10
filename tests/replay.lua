@@ -5316,6 +5316,137 @@ do
 end
 
 do
+    local oldCharacter, oldQuests, oldLog, oldEnum = WhatNowCharacter, quests, C_QuestLog, Enum
+    local oldTime, oldServer, oldTimer, oldCalendar, oldDate = GetTime, GetServerTime, C_Timer, C_DateAndTime, date
+    local daily = { id = 900562, title = "Synthetic daily delivery", map = 90001, frequency = 1, ready = true }
+    local ordinary = { id = 900563, title = "Synthetic endgame task", map = 90001, frequency = 0, ready = true }
+    local epoch, uptime, reset, wake, readable = 1800000000, 510, 1800000020, nil, true
+    GetTime = function() return uptime end
+    GetServerTime = function() return readable and epoch or secret end
+    date = os.date
+    C_DateAndTime = { GetSecondsUntilDailyReset = function() return reset - epoch end }
+    C_Timer = { NewTimer = function(delay, callback)
+        wake = { at = uptime + delay, callback = callback, Cancel = function() end }
+        return wake
+    end }
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1 } }, { __index = oldEnum })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = oldLog.GetInfo(index)
+            info.frequency = quests[index].frequency
+            return info
+        end,
+        GetLogIndexForQuestID = function(id)
+            for index, quest in ipairs(quests) do if quest.id == id then return index end end
+        end,
+        GetTitleForQuestID = function(id) if id == 900564 then return "Earlier delivery" end end,
+    }, { __index = oldLog })
+    WhatNowCharacter, quests = app.State.open(nil), { daily, ordinary }
+    WhatNowCharacter.progress["quest:900564:1"] = { client = true }
+    WhatNowCharacter.serial = 1
+    local event = boot()
+    assert(not namedFrame("WhatNowJournal") and not detailsShown())
+    local initial = WhatNowCharacter.current
+    local ahead = WhatNowCharacter.accepted[ordinary.id].key
+    assert(initial == WhatNowCharacter.accepted[daily.id].key and hud() == "Turn in quest")
+    local journalButton
+    SlashCmdList.WHATNOW("details")
+    local details = namedFrame("WhatNowDetails")
+    for _, object in ipairs(frames) do
+        if object.parent == details and object.kind == "Button" and object.text == "Journal" then journalButton = object end
+    end
+    assert(journalButton, "Details should open the new on-demand Journal")
+    journalButton.scripts.OnClick(journalButton)
+    local panel = assert(namedFrame("WhatNowJournal"))
+    local function visible(text)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object.text and object.text:find(text, 1, true) then
+                local parent = object
+                while parent and parent ~= panel and parent.IsShown and parent:IsShown() do parent = parent.parent end
+                if parent == panel and panel:IsShown() then return true end
+            end
+        end
+    end
+    assert(panel:IsShown() and not detailsShown() and visible(daily.title) and visible(ordinary.title)
+        and visible("Now") and visible("Next") and not visible("Earlier delivery") and not visible("Completed today"))
+    assert(WhatNowCharacter.current == initial and not WhatNowCharacter.progress[initial])
+    do
+        local pages = { namedFrame("WhatNowGuidance"), details, panel }
+        for _, parent in ipairs(pages) do
+            local warm
+            for _, node in ipairs(frames) do
+                if node.parent == parent and node.color and node.color[1] == app.Theme.base[1]
+                    and node.color[2] == app.Theme.base[2] and node.color[3] == app.Theme.base[3] then warm = true end
+            end
+            assert(warm, "Main addon surfaces should share the warm palette")
+        end
+    end
+    quests = { ordinary }
+    event("QUEST_TURNED_IN", daily.id, 0, 34)
+    local record = assert(WhatNowCharacter.progress[initial])
+    assert(record.client and record.cashAward == 34 and record.clientJournal.at == epoch)
+    assert(WhatNowCharacter.current == ahead and visible("Completed today") and visible("Quest turned in")
+        and visible(daily.title) and visible(ordinary.title) and not visible("Next"))
+    event("QUEST_TURNED_IN", daily.id, 0, 67)
+    assert(record.cashAward == 34 and record.clientJournal.at == epoch)
+    SlashCmdList.WHATNOW("done")
+    assert(WhatNowCharacter.progress[ahead].manual and visible("Marked done"))
+    SlashCmdList.WHATNOW("undo")
+    assert(not WhatNowCharacter.progress[ahead] and not visible("Marked done") and WhatNowCharacter.current == ahead)
+    local historyTab = namedFrame("WhatNowJournalHistory")
+    historyTab.scripts.OnClick(historyTab)
+    assert(visible("Earlier delivery") and visible("Undated") and visible("Game confirmed") and not visible("Completed today"))
+    local _, before = hud()
+    local todayTab = namedFrame("WhatNowJournalToday")
+    todayTab.scripts.OnClick(todayTab)
+    assert(not visible("Earlier delivery") and select(2, hud()) == before)
+
+    local afterReset = assert(wake)
+    assert(afterReset.at == 533)
+    quests, epoch, uptime, reset = { daily, ordinary }, epoch + 23, afterReset.at, reset + 86400
+    afterReset.callback()
+    local second = WhatNowCharacter.accepted[daily.id].key
+    assert(second ~= initial and visible(daily.title) and not visible("Completed today"),
+        "The reset timer should replan a new occurrence and retain prior history without movement")
+    assert(WhatNowCharacter.progress[initial].client and not WhatNowCharacter.progress[second])
+    readable = false
+    event("QUEST_LOG_UPDATE")
+    assert(not visible("Completed today") and WhatNowCharacter.progress[initial].clientJournal.at == 1800000000)
+    readable = true
+    local total = #app.Journal.records(WhatNowCharacter) + 20
+    WhatNowCharacter.progress["pvp-journey:71346:123:96913"] = { client = true }
+    WhatNowCharacter.progress["finish:8:hand-ins"] = { client = true }
+    for index = 1, 20 do
+        WhatNowCharacter.progress["quest:" .. (900570 + index) .. ":" .. (100 + index)] = { client = true }
+    end
+    historyTab.scripts.OnClick(historyTab)
+    local more = assert(namedFrame("WhatNowJournalMore"))
+    assert(more:IsShown() and visible("1–20 of " .. total),
+        "History should paginate the saved work and omit duplicate flight ledger receipts")
+    more.scripts.OnClick(more)
+    assert(visible("21–" .. total .. " of " .. total) and not more:IsShown() and not visible("Earlier delivery"))
+    local previous = assert(namedFrame("WhatNowJournalPrevious"))
+    previous.scripts.OnClick(previous)
+    assert(visible("Earlier delivery"))
+
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[initial].clientJournal.at == 1800000000)
+    end
+    boot()
+    assert(not namedFrame("WhatNowJournal"))
+    SlashCmdList.WHATNOW("history")
+    panel = assert(namedFrame("WhatNowJournal"))
+    assert(visible("Earlier delivery") and visible(daily.title))
+    SlashCmdList.WHATNOW("details")
+    assert(detailsShown() and not panel:IsShown())
+
+    WhatNowCharacter, quests, C_QuestLog, Enum = oldCharacter, oldQuests, oldLog, oldEnum
+    GetTime, GetServerTime, C_Timer, C_DateAndTime, date = oldTime, oldServer, oldTimer, oldCalendar, oldDate
+    print("PASS on-demand journal, native and manual history, day refresh, warm palette and exact rollback")
+end
+
+do
     local questLog, frequencies = C_QuestLog, Enum.QuestFrequency
     local getMap, getPosition = C_Map.GetBestMapForUnit, C_Map.GetPlayerMapPosition
     local getBind, getGroup, getMode = GetBindLocation, GetNumGroupMembers, C_GameRules.GetActiveGameMode
@@ -5681,7 +5812,7 @@ do
 
         epoch, uptime = epoch + 29, uptime + 29
         event = boot()
-        assert(wake.at == 460 and hud() == "Turn in quest")
+        assert(wake.at == 448 and hud() == "Turn in quest")
         SlashCmdList.WHATNOW("details")
         assert(detailContains("31 sec remaining"))
         epoch = epoch - 1
@@ -5689,14 +5820,21 @@ do
         assert(detailContains("remaining play time is unavailable") and not detailContains("31 sec remaining"))
         epoch = epoch + 1
         event("QUEST_LOG_UPDATE")
-        epoch, uptime = epoch + 31, wake.at
+        epoch, uptime = epoch + 19, wake.at
+        dailyBoundary = dailyBoundary + 86400
+        wake.callback()
+        assert(wake.at == 460 and hud() == "Turn in quest" and detailContains("12 sec remaining"),
+            "Refreshing on the day boundary must retain the original play window")
+        epoch, uptime = epoch + 12, wake.at
         wake.callback()
         assert(hud() == "Session time elapsed" and not WhatNowCharacter.progress[WhatNowCharacter.accepted[second.id].key])
         SlashCmdList.WHATNOW("details")
         SlashCmdList.WHATNOW("session 1")
         assert(hud() == "Turn in quest" and wake.at == uptime + 60 and WhatNowCharacter.later[dailyKey])
+        local endedWindow = wake
         SlashCmdList.WHATNOW("session auto")
-        assert(not WhatNowCharacter.playWindow and wake.cancelled and WhatNowCharacter.flight.totalSpent == 27)
+        assert(not WhatNowCharacter.playWindow and endedWindow.cancelled and wake.at > endedWindow.at
+            and WhatNowCharacter.flight.totalSpent == 27)
         print("PASS Auto play windows prefer eligible nearby resets, preserve choices and expire through reload")
 
         GetTime, C_Timer, C_Item.GetItemNameByID, C_QuestLog.GetQuestObjectives = clock, timerAPI, itemName, objectives
