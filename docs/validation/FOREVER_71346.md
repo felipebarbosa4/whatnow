@@ -1217,6 +1217,26 @@ seasonal quests and match state keep their existing priority. Details
 shows the challenge and observed progress. Signed-in verification is
 tracked in [#255](https://github.com/felipebarbosa4/whatnow/issues/255).
 
+Pack `forever-71346.68` can recommend one affordable next perk rank in the
+optional Legacy view. The selected focus or current activity supplies a
+purpose. Current visible node, entry, spell, rank, cost and eligibility
+confirm the choice. The three configurations must have settled allocations.
+The view reads the committed balance and keeps it separate from account
+earnings. The game's Legacy Tree controls purchases and allocation.
+[Blizzard's perk effects](https://news.blizzard.com/en-us/article/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system) ·
+[Build-pinned perk entry links](https://wago.tools/db2/TraitNodeXTraitNodeEntry/csv?build=1.60.1.71346) ·
+[Native rank and currency reads](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua)
+
+PvP and reputation can use the next rank of For Great Honor or Diplomat.
+While their verified spending requirement is outstanding, a current
+Reinforce rank can contribute if the three trees' committed spending leaves
+capacity for the target. The native qualifier group supplies current
+progress. The advice includes the immediate benefit and why it helps
+reach the chosen perk. Signed-in rank, cost and refresh are tracked in
+[#257](https://github.com/felipebarbosa4/whatnow/issues/257).
+[Build-pinned spend condition](https://wago.tools/db2/TraitCond/csv?build=1.60.1.71346) ·
+[Qualifying nodes](https://wago.tools/db2/TraitNodeGroupXTraitNode/csv?build=1.60.1.71346)
+
 ## Local Timbermaw reputation
 
 The pack covers Timbermaw Ally, Deadwood of the North and Winterfall
@@ -1367,7 +1387,7 @@ stats, with role-specific performance left for the player to assess.
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
 | PvP | Both factions at level 60. Battlemasters for four battlegrounds in six capitals, Wizzik Dustfizz in Gadgetzan for the first four Field of Honor stages, and faction accessory vendors in Stormwind and Orgrimmar. | Current routes, queues, match and quest receipts use separate evidence. The trinket, Rank 3 cloak and Rank 4 necklace paths check available rank, Honor, stock and applicable marks. |
-| Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, perk balance, learned professions, PvP rank and battleground reputations. | Readable unfinished challenges and progress on request. Verified quest steps, reachable learned skill milestones and contributing battlegrounds can advance points. |
+| Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, perk balance, learned professions, PvP rank and battleground reputations. | Readable unfinished challenges and progress on request. Verified quest steps, reachable learned skill milestones and contributing battlegrounds can advance points. The optional view can suggest an eligible perk rank with its current cost and purpose. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
@@ -1393,6 +1413,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-G01–G05, WN-S01–S03 and WN-T01–T05 | An exact prior armor quote can lead to its mark queue, scoped timed review or contributing Honor queue. Kept marks, unknown eligibility, the current season, current equipment and the fresh vendor quote control advancement. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-S01–S03 and WN-Q10 | PvP Legacy guidance covers reachable and capped ranks, eligible faction reputation in both achievement sets, alternate queues, current invites, native award, measured play windows and preserved progress during rollback. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-S01–S03 and WN-Q10 | Optional perk advice covers visible and gated ranks, committed capacity across trees, staged and unknown changes, current cost, verified activities, scope, native allocation refresh and preserved progress during rollback. |
 | Packaged Lua 5.1 replay | WN-P07, WN-P10, WN-G05 and WN-S01–S03 | Goal focus qualifies both queued steps and their reservations. An unrelated pinned quest stays outside Gold focus while a verified positive cash quest can qualify. A nonempty journal with free slots can show a scoped new quest start. Focus changes keep the active flight allowance and reward history. |
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |
 | Packaged Lua 5.1 replay | WN-Q03 and WN-S01–S03 | The first missing collection item supplies the icon and tooltip from known identity and matching progress. Equal quantities in a multi-item quest, inconsistent or duplicate rows, supplied items, reload and native turn-in have separate outcomes. |

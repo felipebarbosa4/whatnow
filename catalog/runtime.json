@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.67",
-  "predecessor": "forever-71346.66",
+  "revision": "forever-71346.68",
+  "predecessor": "forever-71346.67",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -23,6 +23,29 @@
     "professionTree": 1187,
     "skillCriterion": 7,
     "questCriterion": 27,
+    "perks": {
+      "adventureTree": 1188,
+      "resourcefulnessTree": 1189,
+      "resourcefulnessGate": {"condition": 49264, "perkGroup": 12453, "qualifyingGroup": 12450, "required": 5, "rankCost": 1},
+      "choices": {
+        "skill": {"tree": 1187, "node": 110290, "entry": 136841, "definition": 141604, "spell": 1225451, "ranks": 5,
+          "name": "Working Overtime", "benefit": "Improve your chance to gain tradeskill skill points."},
+        "gather": {"tree": 1187, "node": 110291, "entry": 136848, "definition": 141611, "spell": 1225435, "ranks": 5,
+          "name": "Bountiful Harvest", "benefit": "Gather more Scarce resources from Herbalism, Mining or Skinning."},
+        "discount": {"tree": 1187, "node": 110286, "entry": 136843, "definition": 141606, "spell": 1225459, "ranks": 2,
+          "name": "Bartering", "benefit": "Reduce the coin price of items bought from vendors."},
+        "outdoors": {"tree": 1188, "node": 110296, "entry": 136864, "definition": 141627, "spell": 1225472, "ranks": 5,
+          "name": "Thrill of Adventure", "benefit": "Recover health and mana after a non-trivial kill."},
+        "flying": {"tree": 1188, "node": 110300, "entry": 136853, "definition": 141616, "spell": 1225490, "ranks": 1,
+          "name": "Frequent Flier", "benefit": "Reduce flight fares and make flight-path travel faster."},
+        "reinforce": {"tree": 1189, "node": 110318, "entry": 136865, "definition": 141628, "spell": 1225497, "ranks": 5,
+          "name": "Reinforce", "benefit": "Reduce durability lost on death."},
+        "reputation": {"tree": 1189, "node": 110314, "entry": 136868, "definition": 141631, "spell": 1225485, "ranks": 5,
+          "name": "Diplomat", "benefit": "Increase reputation gains."},
+        "honor": {"tree": 1189, "node": 110319, "entry": 136869, "definition": 141632, "spell": 1225501, "ranks": 5,
+          "name": "For Great Honor", "benefit": "Earn more Honor from PvP."}
+      }
+    },
     "pvp": {
       "rankCriterion": 261,
       "rankAsset": 3473,
@@ -924,6 +947,7 @@
     "local bearings to four battlegrounds' reviewed Battlemasters in six faction capitals and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
     "current PvP Legacy challenges and contributing battlegrounds for reachable weekly ranks and the character's battleground reputations",
+    "optional Legacy perk advice with current visible ranks, committed balance and exact costs, including the Resourcefulness starter path",
     "nearby ordinary quest start markers with free log space and current native offers through acceptance, including temporary alternatives for a blocked Auto quest",
     "exact current native tracker items for visible ordinary accepted quests, with item icons and tooltips",
     "three Timbermaw Hold introductions and local repeatable feather and bead hand-ins with current standing and carried-stock checks",
@@ -2124,6 +2148,72 @@
       "reviewed": "2026-12-10",
       "scope": "Native Legacy point display uses the current tree currency quantity and reward track renown",
       "reuse": "Read semantics only. No interface assets copied."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua",
+      "reviewed": "2026-12-10",
+      "scope": "Read-only Legacy tree allocations, node eligibility, cost, gate conditions and refresh events",
+      "reuse": "Public client read semantics only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitNode/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "The supported visible perk nodes and their tree identities in build 71346",
+      "reuse": "Numeric identities only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitNodeXTraitNodeEntry/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Supported perk node and single entry relationships",
+      "reuse": "Numeric relationships only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitNodeEntry/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Legacy perk entry definitions and available rank limits",
+      "reuse": "Numeric identities and limits only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitDefinition/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Perk definition and spell relationships",
+      "reuse": "Numeric relationships only."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Exact English names for the eight reviewed Legacy perk spells",
+      "reuse": "Individual perk names only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitCond/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Condition 49264 requires five Legacy Points spent in the qualifying Resourcefulness group",
+      "reuse": "Condition identity and required amount only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitNodeGroupXTraitCond/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Resourcefulness spending condition applied to the For Great Honor and Diplomat group",
+      "reuse": "Numeric gate relationship only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitNodeGroupXTraitNode/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Reinforce contributes to the qualifying Resourcefulness spend group",
+      "reuse": "Numeric group relationship only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitTreeXTraitCost/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Resourcefulness uses the Legacy tree rank cost in build 71346",
+      "reuse": "Cost identity only."
+    },
+    {
+      "url": "https://wago.tools/db2/TraitCost/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 Resourcefulness cost of one Legacy Point per rank before live affordability and eligibility checks",
+      "reuse": "Numeric cost only."
     },
     {
       "url": "https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.71346",

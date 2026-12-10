@@ -403,6 +403,7 @@ local function gatherHerb(step, missing, option)
         return step
     end
     step.destination, step.point, step.localRange = option.name, option.point, app.Routes.serviceRange
+    step.gatherHerb = herb.item
     step.label, step.travelLabel = "Gather " .. herb.name, "Find " .. herb.name
     step.reason = "Collect " .. missing.count .. " more " .. herb.name .. " for your stock target. "
         .. "Your Herbalism is " .. option.rank .. " and this herb requires " .. herb.minimumSkill .. ". "

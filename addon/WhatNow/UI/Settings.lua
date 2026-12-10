@@ -18,7 +18,7 @@ local goalHelp = {
     professions = "Review your skills, learned recipes and ways to get the materials you need.",
     gear = "Compare usable equipment and find a supported way to get an upgrade.",
     gold = "Find verified coin rewards and supported ways to gather or sell materials.",
-    legacy = "Follow current quests and reachable milestones in professions you already know to earn Legacy Points.",
+    legacy = "Earn points through eligible quests, profession milestones and PvP challenges. Review available perk ranks in Legacy Points.",
     raids = "Prepare the selected raid using current access requirements and lockout evidence.",
 }
 local contentHelp = {
