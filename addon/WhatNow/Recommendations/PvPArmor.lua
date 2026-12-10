@@ -6,6 +6,11 @@ local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
 local honorCurrency = app.Pack.pvpInsignia.honorCurrency
 local marks, matchMaps, knownQueues = {}, {}, {}
+local pvpSeals, sealItems, baseArmor = app.Pack.pvpSeals, {}, {}
+for _, seal in ipairs(pvpSeals.seals) do
+    sealItems[seal.item] = true
+    for _, id in ipairs(seal.baseItems) do baseArmor[id] = seal.item end
+end
 for _, mark in ipairs(app.Pack.pvpArmor.marks) do marks[mark.item] = mark end
 for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do
     matchMaps[match.map], knownQueues[match.id] = match.id, true
@@ -46,7 +51,7 @@ local function offerIndex(context, vendor)
                 entries[id] = nil
             else
                 local item, _, _, kind = read(C_Item and C_Item.GetItemInfoInstant, link)
-                if item == id and app.Character.isPvPArmorSlot(kind) then
+                if sealItems[id] or (item == id and app.Character.isPvPArmorSlot(kind)) then
                     entries[id] = { id = id, reference = reference, index = index, link = link }
                 end
                 seen[id] = true
@@ -138,7 +143,7 @@ local function armorOffer(state, snapshot, context, vendor, honor, faction)
     local space = app.Character.hasGeneralBagSpace()
     local best, bestRank
     for id, entry in pairs(entries) do
-        if not state.later["pvp-armor:" .. id] then
+        if not sealItems[id] and not state.later["pvp-armor:" .. id] then
             local offer = liveOffer(entry, snapshot, slots)
             local gain, empty
             if offer then gain, empty = app.Gear.merchantStatGain(offer.item, snapshot, state.prefs, true) end
@@ -305,6 +310,121 @@ function PvPArmor.describeProgress(candidates, pursuit)
     end
 end
 
+local function armorMerchant(context, vendor)
+    if not context.merchant then return end
+    local frame = F.plain(MerchantFrame)
+    return read(field(frame, "IsVisible", "function"), frame) == true and F.creatureID("npc") == vendor.id
+end
+
+local function sealTarget(seal, state, snapshot, entry, honor)
+    local worn = app.Character.pvpEquipmentSlot(snapshot, seal.slot)
+    local _, id = app.Gear.itemReference(worn and worn.link)
+    local reserve = state.prefs.materialReserve or {}
+    if not id or baseArmor[id] ~= seal.item or not worn.title or worn.quality ~= app.Pack.pvpArmor.quality
+        or snapshot.savedSetsReadable ~= true or (snapshot.savedSetItems or {})[id]
+        or (reserve[id] or 0) > 0 or (reserve[seal.item] or 0) > 0 then return end
+    local itemLevel = read(C_Item and C_Item.GetDetailedItemLevelInfo, worn.link)
+    if itemLevel ~= pvpSeals.baseLevel then return end
+    local key = "pvp-seal:" .. id
+    local held = F.itemCount(seal.item)
+    if not E.integer(held) or state.later[key] then return end
+    local rank, points, cap = app.PvPRewards.rankProgress(seal.rank)
+    if not rank then return end
+    local offer = entry and app.PvPRewards.readMerchantOffer(entry.index, entry.link)
+    local price = offer and offer.honor or seal.honor
+    local note = worn.title .. " → " .. seal.name .. ". Requires Rank " .. seal.rank .. ". Your rank is " .. rank .. "."
+    if points then note = note .. " " .. points .. " Rank Points to go." end
+    if cap and rank < seal.rank and cap < seal.rank then
+        note = note .. " This week's rank cap is " .. cap .. "."
+        if rank == cap then note = note .. " You have reached it." end
+    end
+    if held == 0 then
+        if E.integer(honor) then note = note .. " Honor " .. honor .. " / " .. price .. "." end
+        note = note .. (offer and " Price from the open merchant." or " Check the current price at the quartermaster.")
+    end
+    return {
+        profile = { item = seal.item, name = seal.name }, slot = { noun = "armor seal" },
+        key = key, worn = worn, note = note, held = held, offer = offer,
+        rankReady = rank >= seal.rank, rankOpen = rank < seal.rank and cap and rank < cap,
+        capped = rank < seal.rank and cap == rank, needsHonor = held == 0 and E.integer(honor) and honor < price,
+    }
+end
+
+local function sealStep(target, state, snapshot, context, vendor, position, honor)
+    if not target.rankReady then return end
+    local profile, offer = target.profile, target.offer
+    local step = {
+        key = target.key, goal = "gear", content = "pvp", title = profile.name,
+        item = profile.item, itemName = profile.name, pvpMilestone = target.note,
+        phase = "verify", priority = 1, fallback = true,
+    }
+    if target.held > 0 then
+        step.label, step.priority, step.fallback = "Review armor upgrade", 6, nil
+        step.reason = "Your bags contain this seal for " .. target.worn.title
+            .. ". Check the item target, effects and set bonuses in the game before using it."
+        step.evidence = "Current matching seal and equipped Premier armor"
+    elseif offer then
+        local reason, cash = nil, offer.cash
+        if not E.integer(honor) or honor < offer.honor then
+            reason = "Check your available Honor against the current offer."
+        elseif not offer.ready then
+            reason = "Check current stock and purchase requirements."
+        elseif app.Character.hasGeneralBagSpace() ~= true then
+            reason = "Check for a free slot in a general bag."
+        else
+            reason = coinBlocker(cash, state, snapshot)
+        end
+        step.destination, step.itemLink = vendor.name, offer.link
+        step.reason = "This seal upgrades " .. target.worn.title .. ". The merchant asks for " .. offer.honor
+            .. " Honor" .. (cash > 0 and (" and " .. cash .. " copper") or "") .. ". "
+            .. (reason or "Review the item in the merchant window before buying.")
+        step.evidence = "Current matching seal offer and equipped Premier armor"
+        if reason then
+            step.label = "Review armor seal"
+        else
+            snapshot.facts.pvpHonor = E.observed(honor, "Current Honor balance", snapshot.revision)
+            step.label, step.phase, step.priority, step.fallback = "Buy armor seal", "buy", 4, nil
+            step.merchantGearReview = true
+            step.costs = { pvpHonor = offer.honor, cash = cash > 0 and cash or nil }
+        end
+    elseif not context.merchant and not target.needsHonor and E.integer(honor)
+        and position and position.map == vendor.map and app.Character.hasGeneralBagSpace() == true then
+        local point = F.mapPoint(vendor.map, vendor.x, vendor.y)
+        local range = state.prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
+        local distance = point and app.Routes.distance(position, point)
+        if not distance or distance > range then return end
+        step.label, step.travelLabel, step.destination = "Check seal offer", "Find armor seal", vendor.name
+        step.point, step.localRange = point, range
+        step.reason = "Speak with " .. vendor.name .. " to check the current price and stock for this upgrade to "
+            .. target.worn.title .. "."
+        step.evidence = "Current rank, equipped Premier armor and reviewed quartermaster"
+    else
+        return
+    end
+    return step
+end
+
+function PvPArmor.epicCandidate(state, snapshot, context)
+    if not pvpAuto(state) or not eligibleScope(state, snapshot) then return end
+    local vendor = app.Pack.pvpArmor.vendors[E.value(snapshot, "faction")]
+    if not vendor then return end
+    local position = E.value(snapshot, "position")
+    local entries = armorMerchant(context, vendor) and offerIndex(context, vendor) or {}
+    local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, honorCurrency)
+    local honor = field(wallet, "quantity", "number")
+    local bestStep, bestTarget, bestRank
+    for _, seal in ipairs(pvpSeals.seals) do
+        local target = sealTarget(seal, state, snapshot, entries[seal.item], honor)
+        if target then
+            local step = sealStep(target, state, snapshot, context, vendor, position, honor)
+            local rank = step and (step.fallback and 2 or step.priority) or ((target.rankOpen or target.needsHonor) and 1 or 0)
+            if not bestRank or rank > bestRank then bestStep, bestTarget, bestRank = step, target, rank end
+        end
+    end
+    if bestTarget then snapshot.pvpMilestone = bestTarget.note end
+    return bestStep, bestTarget
+end
+
 function PvPArmor.candidate(state, snapshot, context)
     if not eligibleScope(state, snapshot) then return end
     local faction = E.value(snapshot, "faction")
@@ -322,9 +442,7 @@ function PvPArmor.candidate(state, snapshot, context)
     if not atCap then context.pvpArmorReviewed = nil end
     local position = E.value(snapshot, "position")
     if context.merchant then
-        local frame = F.plain(MerchantFrame)
-        if position and position.map == vendor.map
-            and read(field(frame, "IsVisible", "function"), frame) == true and F.creatureID("npc") == vendor.id then
+        if armorMerchant(context, vendor) then
             if atCap then context.pvpArmorReviewed = vendor.id end
             return armorOffer(state, snapshot, context, vendor, honor, faction)
         end

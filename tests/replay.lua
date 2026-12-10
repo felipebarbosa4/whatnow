@@ -8112,6 +8112,12 @@ do
     queue, faction, map, x, y, vendor, coin = "none", "Horde", 1454, 0.372, 0.647, 12792, 0
     event("MERCHANT_UPDATE")
     assert(hud() == "Compare PvP armor" and select(2, hud()) == "Lady Palanseer")
+    map = nil
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Compare PvP armor" and plan.reservations.pvpHonor == 4500
+        and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "An open faction armor quartermaster can supply its current rare offer inside the hall")
+    map = 1454
     SlashCmdList.WHATNOW("content both")
     assert(hud() == "Compare PvP armor" and plan.reservations.pvpHonor == 4500)
     SlashCmdList.WHATNOW("content pve")
@@ -8253,6 +8259,181 @@ do
     WhatNowCharacter, quests, cash, class = saved, savedQuests, savedCash, savedClass
     for _, name in ipairs(globals) do _G[name] = old[name] end
     print("PASS remembered PvP armor, exact mark routes, timed queues, season and live return quotes")
+end
+
+do
+    local globals = {
+        "C_Map", "C_GameRules", "C_PvP", "C_CurrencyInfo", "C_MajorFactions", "C_Item", "C_Container", "C_EquipmentSet",
+        "C_MerchantFrame", "Enum", "MerchantFrame", "UnitGUID", "UnitFactionGroup", "GetPlayerFacing",
+        "GetNumGroupMembers", "GetMaxBattlefieldID", "GetNumBattlegroundTypes", "GetBattlefieldStatus",
+        "GetInventorySlotInfo", "GetInventoryItemLink", "GetMerchantNumItems", "GetMerchantItemLink",
+        "GetMerchantItemCostInfo", "GetMerchantItemCostItem", "CanAffordMerchantItem", "BuyMerchantItem", "GetServerTime",
+    }
+    local old, saved, savedQuests, savedCash, savedClass = {}, WhatNowCharacter, quests, cash, class
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local map, faction, vendor, x, y = 1453, "Alliance", 12777, 0.700, 0.670
+    local wrist, chest, seal, equippedSlot = 272483, 272734, 275240, 9
+    local equipped, quality, itemLevel, carried = wrist, 3, 60, nil
+    local rank, cap, honor, price, coin, stock, terms = 8, 9, 2100, 1200, 0, -1, 1
+    local visible, safeSet, reserved, wrongTerm, quotes, writes = false, true, false, false, 1, 0
+    local status, slots = "none", { WristSlot = 9, ChestSlot = 5 }
+    local function link(id) return "|Hitem:" .. id .. ":0|h[Premier fixture]|h" end
+    local function itemID(value) local _, id = app.Gear.itemReference(value) return id end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = old.C_Map })
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
+    C_PvP = {
+        IsBattleground = function() return false end,
+        GetBattlegroundInfo = function(index)
+            return { battlegroundID = index == 1 and 1 or 2, name = index == 1 and "Alterac Valley" or "Warsong Gulch",
+                isRandom = false, isTrainingGround = false, canEnter = true }
+        end,
+    }
+    GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return 2 end
+    GetBattlefieldStatus = function() return status, "Warsong Gulch" end
+    C_MajorFactions = {
+        GetMajorFactionProgressionInfo = function(id)
+            if id == 2800 then return { renownLevel = rank, currentWeekProgressiveMaxLevel = cap, renownReputationEarned = 250 } end
+        end,
+        GetTotalReputationForRenownLevel = function(_, atRank) return atRank * 1000 end,
+    }
+    C_CurrencyInfo = { GetCurrencyInfo = function(id)
+        if id == 1792 then return { quantity = honor, maxQuantity = 25000, useTotalEarnedForMaxQty = false } end
+    end }
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. vendor .. "-4" end end
+    GetNumGroupMembers, GetPlayerFacing = function() return 0 end, function() return 0 end
+    GetServerTime = function() return 1800020000 end
+    GetInventorySlotInfo = function(slot) return slots[slot] end
+    GetInventoryItemLink = function(_, slot) if equipped and slot == equippedSlot then return link(equipped) end end
+    C_Item = setmetatable({
+        GetItemCount = function(id)
+            if id == carried or id == 274445 or id == 274444 or id == 272698 or id == 272578
+                or id == 274969 or id == 274968 then return 1 end
+            return 0
+        end,
+        GetItemInfo = function(value)
+            if itemID(value) == equipped then
+                local kind = equippedSlot == 9 and "INVTYPE_WRIST" or "INVTYPE_CHEST"
+                return "Test Premier armor", value, quality, itemLevel, 55, "Armor", nil, 1,
+                    kind, nil, nil, nil, nil, nil, nil, 546, false
+            end
+        end,
+        GetDetailedItemLevelInfo = function(value) if itemID(value) == equipped then return itemLevel end end,
+        GetItemIconByID = function() return 134501 end,
+    }, { __index = old.C_Item })
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return safeSet end,
+        GetEquipmentSetIDs = function() return reserved and {1} or {} end,
+        GetItemIDs = function() return {equipped} end,
+    }
+    Enum = setmetatable({ BagIndex = { Backpack = 0 } }, { __index = old.Enum })
+    C_Container = { GetContainerNumFreeSlots = function(bag) return bag == 0 and slots.free or 0, 0 end }
+    slots.free = 1
+    MerchantFrame = { IsVisible = function() return visible end }
+    GetMerchantNumItems = function() return 104 end
+    GetMerchantItemLink = function(index) if index == 103 or (index == 104 and quotes == 2) then return link(seal) end end
+    GetMerchantItemCostInfo = function() return terms end
+    GetMerchantItemCostItem = function() return 134501, price, wrongTerm and link(20558) or "|Hcurrency:1792|h[Honor]|h" end
+    C_MerchantFrame = { GetItemInfo = function()
+        return { price = coin, numAvailable = stock, stackCount = 1, isPurchasable = true, isUsable = true, hasExtendedCost = true }
+    end }
+    CanAffordMerchantItem, BuyMerchantItem = function() return true end, function() writes = writes + 1 end
+
+    WhatNowCharacter, quests, cash, class = nil, {}, 500, "HUNTER"
+    local event = boot()
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() == "Find armor seal" and select(2, hud()) == "Captain Dirgehammer"
+        and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A ready worn Premier armor upgrade should point to the exact faction seal offer")
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...) plan = makePlan(...) return plan end
+    local icon = namedFrame("WhatNowObjectiveIcon")
+    visible, vendor, x = true, 12781, 0.759
+    event("MERCHANT_SHOW")
+    assert(not plan.reservations.pvpHonor, "The nearby accessory quartermaster cannot verify the seal")
+    vendor, price, map = 12777, 1450, nil
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Buy armor seal" and icon.target.item == 275240 and plan.reservations.pvpHonor == 1450
+        and plan.current.reason:find("Test Premier armor", 1, true) and not detailsShown())
+    map = 1453
+    quotes = 2
+    event("MERCHANT_FILTER_ITEM_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    quotes, wrongTerm = 1, true
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    wrongTerm, terms = false, 2
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    terms, stock = 1, 0
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    stock, slots.free, coin = -1, 0, 100
+    event("BAG_UPDATE_DELAYED")
+    assert(not plan.reservations.pvpHonor)
+    slots.free = 1
+    SlashCmdList.WHATNOW("gearbudget 100")
+    SlashCmdList.WHATNOW("reserve 450")
+    assert(not plan.reservations.cash)
+    SlashCmdList.WHATNOW("reserve 300")
+    assert(plan.reservations.cash == 100 and plan.reservations.pvpHonor == 1450)
+    reserved = true
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(not plan.reservations.pvpHonor, "A saved-set piece needs manual review before an upgrade")
+    reserved, safeSet = false, false
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(not plan.reservations.pvpHonor)
+    safeSet = true
+    SlashCmdList.WHATNOW("keep 272483 1")
+    assert(not plan.reservations.pvpHonor)
+    SlashCmdList.WHATNOW("keep 272483 0")
+    status = "confirm"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and not plan.reservations.pvpHonor)
+
+    status, visible, honor, carried = "none", false, 700, 275244
+    event("MERCHANT_CLOSED")
+    assert(hud() ~= "Review armor upgrade", "A different seal and spend alone cannot advance the upgrade")
+    carried = 275240
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review armor upgrade" and icon.target.item == 275240 and not plan.reservations.pvpHonor)
+    SlashCmdList.WHATNOW("keep 275240 1")
+    assert(hud() ~= "Review armor upgrade")
+    SlashCmdList.WHATNOW("keep 275240 0")
+    equipped = 990301
+    event("PLAYER_EQUIPMENT_CHANGED", 9)
+    assert(hud() ~= "Review armor upgrade", "A rare item outside the reviewed Premier identities cannot use this path")
+    equipped, itemLevel = wrist, 65
+    event("PLAYER_EQUIPMENT_CHANGED", 9)
+    assert(hud() ~= "Review armor upgrade", "An increased current item level retires the original base even if quality stays cached")
+    itemLevel, quality = 65, 4
+    event("PLAYER_EQUIPMENT_CHANGED", 9)
+    assert(hud() ~= "Review armor upgrade", "Current epic armor retires the rare-piece guidance even if a seal remains")
+    itemLevel, quality, equipped, carried, equippedSlot = 60, 3, chest, nil, 5
+    rank, cap, honor = 12, 12, 3000
+    event("PLAYER_EQUIPMENT_CHANGED", 5)
+    local milestone = (plan.current or plan.status or {}).pvpMilestone
+    assert(milestone and milestone:find("Rank 13", 1, true) and milestone:find("reached", 1, true)
+        and not plan.reservations.pvpHonor)
+    cap = 14
+    event("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    assert(plan.current and plan.current.battleground == 2 and plan.current.pvpMilestone:find("750 Rank Points", 1, true))
+    SlashCmdList.WHATNOW("session 30")
+    assert(not (plan.current and plan.current.sessionWork) and not plan.reservations.pvpHonor)
+    SlashCmdList.WHATNOW("session auto")
+    map, faction, vendor, rank, visible, seal, coin = nil, "Horde", 12792, 13, true, 275238, 0
+    event("MERCHANT_SHOW")
+    assert(hud() == "Buy armor seal" and select(2, hud()) == "Lady Palanseer" and icon.target.item == 275238)
+    SlashCmdList.WHATNOW("content pve")
+    assert(not plan.reservations.pvpHonor and writes == 0)
+
+    WhatNowCharacter, quests, cash, class = saved, savedQuests, savedCash, savedClass
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS Premier armor seals, weekly rank, current merchant terms, possession and protected gear")
 end
 
 do

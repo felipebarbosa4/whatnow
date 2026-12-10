@@ -205,6 +205,21 @@ def compile_pack(interface):
             raise ValueError("Each armor quartermaster needs a reviewed point in its faction capital.")
     if any(not isinstance(mark["name"], str) or not mark["name"].strip() or mark["source"] not in urls for mark in armor_marks):
         raise ValueError("Each recognized PvP armor mark needs a name and provenance.")
+    seal_pack = pack["pvpSeals"]
+    seals = seal_pack["seals"]
+    slot_ranks = {
+        "WristSlot": 8, "WaistSlot": 8, "FeetSlot": 9, "HandsSlot": 10,
+        "ShoulderSlot": 12, "LegsSlot": 12, "ChestSlot": 13, "HeadSlot": 13,
+    }
+    seal_ids = [seal["item"] for seal in seals]
+    seal_bases = [item for seal in seals for item in seal["baseItems"]]
+    if (seal_pack["baseLevel"] != 60 or any(seal_pack[field] not in urls for field in ("baseSource", "offerSource"))
+            or len(seals) != len(slot_ranks) or {seal["slot"]: seal["rank"] for seal in seals} != slot_ranks
+            or not valid_item_ids(seal_ids + seal_bases)
+            or any(len(seal["baseItems"]) != (29 if seal["slot"] == "HeadSlot" else 30)
+                   or not isinstance(seal["name"], str) or not seal["name"].strip()
+                   or not valid_item_ids([seal["honor"]]) for seal in seals)):
+        raise ValueError("PvP seals need sourced base armor, distinct item identities and the reviewed slot requirements.")
     unmapped = set(journey["quests"])
     master_ids, capital_factions = [], {}
     for entry in battlegrounds:

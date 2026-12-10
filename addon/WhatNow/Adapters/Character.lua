@@ -531,8 +531,9 @@ local function equipmentSlot(api, native)
     local link, empty = equipmentLink(api, native.key)
     local observed = { label = native.label, empty = empty }
     if link then
-        local title, _, kind, setID = equipmentInfo(api, link)
+        local title, _, kind, setID, quality = equipmentInfo(api, link)
         observed.link, observed.title, observed.kind, observed.setID = link, F.name(title), kind, setID
+        observed.quality = quality
         observed.stats = read(api.GetItemStats, link)
     end
     return observed
