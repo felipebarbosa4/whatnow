@@ -36,9 +36,10 @@ function Economy.commodityAsk(market, quantity)
     end
 end
 
-local function unreservedStock(state, quantity, item)
+local function unreservedStock(state, snapshot, quantity, item)
     local craft = state.craft
-    local recipe = app.Professions.stockRecipe(craft)
+    local recipe = app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
+        or (craft and craft.profession and type(craft.inputs) == "table" and craft)
     if recipe and not state.progress[craft.key] and app.Professions.usesMaterial(recipe, item) then
         return 0
     end
@@ -108,7 +109,7 @@ function Economy.close(state, start, snapshot, finish)
     if isFelcloth then quote = snapshot.felclothVendor end
     local vendor
     if E.integer(quote) and delta > 0 then
-        vendor = math.min(delta, unreservedStock(state, finish.stock, start.item)) * quote
+        vendor = math.min(delta, unreservedStock(state, snapshot, finish.stock, start.item)) * quote
     end
     local samples, field = sampleHistory(state, isFelcloth)
     if #samples >= 6 then table.remove(samples, 1) end
@@ -303,7 +304,7 @@ function Economy.marketReview(state, snapshot)
             .. " Sale fees, net sale proceeds and time to sell are unknown."
     end
     if E.integer(stock) and E.integer(vendor) then
-        local held = unreservedStock(state, stock, item)
+        local held = unreservedStock(state, snapshot, stock, item)
         if held > 0 then
             reason = reason .. " Your " .. held .. " unreserved " .. material .. (held == 1 and " has " or " have ")
                 .. (held * vendor) .. " copper in vendor value."

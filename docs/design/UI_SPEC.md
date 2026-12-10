@@ -46,6 +46,12 @@ The budget belongs to a finite goal intent, not to each rolling queue or UI sess
 
 Open Settings from Details or `/whatnow settings`. Goals, Travel and Spending provide controls for the available preferences. Commands includes advanced options and the diagnostic. Values use visible units. Apply or Enter saves an edit. Keep drafts during ordinary refreshes and discard unapplied drafts when the view closes. The login preference and manual pause remain independent. A missing hard requirement can lead to a qualified alternative or a bounded verification step with an optional explanation.
 
+To stock a learned item, select its recipe in the character's own profession
+window and open **Settings → Stock**. Choose how many more items to carry.
+For a recipe with a fixed yield and verified ingredients, the planner checks
+whole batches against material reserves, available bag space and current craft
+requirements. Use **Details** to see the next batch and remaining target.
+
 ## Progress, login and interruptions
 
 Restore the character-specific checkpoint, revalidate volatile state and resume the last still-valid step quietly. Preserve completed work, deferrals, resource reservations and manual pause. Reset, logout or a level gain must not fabricate completion or reset unrelated progress.

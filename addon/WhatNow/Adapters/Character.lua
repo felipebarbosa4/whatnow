@@ -166,10 +166,10 @@ local function professionContext(snapshot, prefs, context)
     end
 end
 
-local function stationRequirements(api, id)
+local function recipeRequirements(api, id, station)
     local requirements = read(api.GetRecipeRequirements, id)
     local focusType = Enum and Enum.RecipeRequirementType and F.plain(Enum.RecipeRequirementType.SpellFocus)
-    if type(requirements) ~= "table" or #requirements > 10 or not E.integer(focusType) then return end
+    if type(requirements) ~= "table" or #requirements > 10 or (station and not E.integer(focusType)) then return end
     local hasFocus, allMet = false, true
     for _, requirement in ipairs(requirements) do
         requirement = F.plain(requirement)
@@ -179,17 +179,45 @@ local function stationRequirements(api, id)
         if kind == focusType then hasFocus = true end
         allMet = allMet and met
     end
-    if hasFocus then return allMet end
+    if not station or hasFocus then return allMet end
 end
 
 local function recipeCooldown(api, id)
     -- A successful nil remaining time differs from an unavailable or restricted read.
     if type(api.GetRecipeCooldown) ~= "function" then return end
-    local ok, remaining, daily = pcall(api.GetRecipeCooldown, id)
-    if not ok or (issecretvalue and (issecretvalue(remaining) or issecretvalue(daily))) then return end
-    if daily ~= nil and daily ~= false then return end
-    if remaining == nil then return 0 end
-    if E.finite(remaining) and remaining >= 0 then return remaining end
+    local ok, remaining, daily, charges, maximum = pcall(api.GetRecipeCooldown, id)
+    if not ok or (issecretvalue and (issecretvalue(remaining) or issecretvalue(daily)
+        or issecretvalue(charges) or issecretvalue(maximum))) then return end
+    if daily ~= nil and type(daily) ~= "boolean" then return end
+    if remaining == nil then remaining = 0 end
+    if E.finite(remaining) and remaining >= 0 then return remaining, daily, charges, maximum end
+end
+
+local function recipeInputs(scheme, ordinary)
+    local slots = field(scheme, "reagentSlotSchematics", "table")
+    if not slots or #slots > 10 then return end
+    local basic = field(Enum and F.plain(Enum.CraftingReagentType), "Basic", "number")
+    local itemSlot = field(Enum and F.plain(Enum.TradeskillSlotDataType), "Reagent", "number")
+    if ordinary and (#slots == 0 or not basic or not itemSlot) then return end
+    local requirements = {}
+    for index = 1, #slots do
+        local slot = F.plain(slots[index])
+        local reagents = field(slot, "reagents", "table")
+        if not reagents or #reagents ~= 1 or field(slot, "required", "boolean") ~= true then return end
+        local reagent = F.plain(reagents[1])
+        local id = field(reagent, "itemID", "number")
+        local count = field(slot, "quantityRequired", "number")
+        if not E.integer(id) or id == 0 or not E.integer(count) or count < 1 then return end
+        if ordinary then
+            local quantities = field(slot, "variableQuantities", "table")
+            if field(slot, "reagentType", "number") ~= basic or field(slot, "dataSlotType", "number") ~= itemSlot
+                or field(slot, "hiddenInCraftingForm", "boolean") ~= false or not quantities or next(quantities)
+                or type(reagent.currencyID) ~= "nil" then return end
+        end
+        local key = tostring(id)
+        requirements[key] = (requirements[key] or 0) + count
+    end
+    return requirements
 end
 
 local function checkedSchematic(api, recipe, profession)
@@ -201,19 +229,8 @@ local function checkedSchematic(api, recipe, profession)
     local scheme = read(api.GetRecipeSchematic, recipe.id, false)
     if field(scheme, "outputItemID", "number") ~= recipe.output
         or field(scheme, "quantityMin", "number") ~= 1 or field(scheme, "quantityMax", "number") ~= 1 then return end
-    local slots = field(scheme, "reagentSlotSchematics", "table")
-    if not slots or #slots > 10 then return end
-    local requirements = {}
-    for _, slot in ipairs(slots) do
-        slot = F.plain(slot)
-        local reagents = field(slot, "reagents", "table")
-        if not reagents or #reagents ~= 1 or field(slot, "required", "boolean") ~= true then return end
-        local id = field(F.plain(reagents[1]), "itemID", "number")
-        local count = field(slot, "quantityRequired", "number")
-        if not E.integer(id) or not E.integer(count) or count < 1 then return end
-        local key = tostring(id)
-        requirements[key] = (requirements[key] or 0) + count
-    end
+    local requirements = recipeInputs(scheme)
+    if not requirements then return end
     for id, count in pairs(recipe.inputs) do
         if count ~= requirements[id] then return end
         requirements[id] = nil
@@ -221,14 +238,57 @@ local function checkedSchematic(api, recipe, profession)
     if next(requirements) then return end
     local result = { ready = not disabled and field(info, "craftable", "boolean") == true }
     if recipe.rollingCooldown then
-        result.cooldown = recipeCooldown(api, recipe.id)
+        local remaining, daily = recipeCooldown(api, recipe.id)
+        result.cooldown = not daily and remaining or nil
         result.ready = result.ready and result.cooldown == 0
     end
     if recipe.station then
-        result.requirements = stationRequirements(api, recipe.id)
+        result.requirements = recipeRequirements(api, recipe.id, recipe.station)
         result.ready = result.ready and result.requirements == true
     end
     return result
+end
+
+local function selectedRecipeID()
+    local page = field(F.plain(ProfessionsFrame), "CraftingPage", "table")
+    local form = field(page, "SchematicForm", "table")
+    if read(field(form, "IsVisible", "function"), form) ~= true then return end
+    local transaction = read(field(form, "GetTransaction", "function"), form)
+    if read(field(transaction, "IsRecraft", "function"), transaction) ~= false then return end
+    local id = field(read(field(form, "GetRecipeInfo", "function"), form), "recipeID", "number")
+    if E.integer(id) and id > 0 then return id end
+end
+
+local function selectedRecipe(api, profession, id)
+    if read(api.IsRecipeInSkillLine, id, profession) ~= true then return end
+    local info = read(api.GetRecipeInfo, id)
+    local name = F.name(field(info, "name", "string"))
+    if not name or field(info, "recipeID", "number") ~= id or field(info, "learned", "boolean") ~= true
+        or field(info, "disabled", "boolean") ~= false or field(info, "supportsQualities", "boolean") ~= false
+        or field(info, "supportsCraftingStats", "boolean") ~= false or type(info.unlockedRecipeLevel) ~= "nil" then return end
+    local scheme = read(api.GetRecipeSchematic, id, false)
+    local item = field(Enum and F.plain(Enum.TradeskillRecipeType), "Item", "number")
+    local output = field(scheme, "outputItemID", "number")
+    local perCraft = field(scheme, "quantityMin", "number")
+    if not item or field(scheme, "recipeID", "number") ~= id or field(scheme, "recipeType", "number") ~= item
+        or field(scheme, "isRecraft", "boolean") ~= false or not E.integer(output) or output == 0
+        or not E.integer(perCraft) or perCraft == 0 or perCraft ~= field(scheme, "quantityMax", "number") then return end
+    local inputs = recipeInputs(scheme, true)
+    if not inputs or inputs[tostring(output)] then return end
+
+    local result = { requirements = recipeRequirements(api, id) }
+    local remaining, daily, charges, maximum = recipeCooldown(api, id)
+    if E.integer(maximum) and maximum > 0 and E.integer(charges) and charges <= maximum then
+        result.craftLimit = charges
+        if charges > 0 then result.cooldown = 0
+        elseif remaining and remaining > 0 then result.cooldown = remaining end
+    elseif (maximum == nil or maximum == 0) and (charges == nil or charges == 0) then
+        result.cooldown = remaining
+        if daily then result.craftLimit = 1 end
+    end
+    result.ready = field(info, "craftable", "boolean") == true and result.requirements == true and result.cooldown == 0
+    return { id = id, name = name, output = output, outputPerCraft = perCraft,
+        profession = profession, inputs = inputs, native = true }, result
 end
 
 local function activeRecipes()
@@ -237,9 +297,17 @@ local function activeRecipes()
     if api and read(api.IsTradeSkillLinked) == false and read(api.IsTradeSkillGuild) == false
         and read(api.IsNPCCrafting) == false then
         local profession = field(read(api.GetBaseProfessionInfo), "professionID", "number")
-        if E.integer(profession) then
+        if E.integer(profession) and profession > 0 then
             for _, recipe in ipairs(app.Pack.recipes) do
                 result[recipe.id] = checkedSchematic(api, recipe, profession)
+            end
+            local id = selectedRecipeID()
+            if id and not app.Professions.recipes[id] then
+                local recipe, observation = selectedRecipe(api, profession, id)
+                if recipe then
+                    result[id] = observation
+                    return result, recipe
+                end
             end
         end
     end
@@ -749,20 +817,24 @@ local function craftOutputRoom(recipe, carried, free, bags, wanted)
 end
 
 local function captureCraftOutputRoom(snapshot, craft)
-    local selected = app.Professions.stockRecipe(craft)
+    local selected = app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
     local carried, live = snapshot.carried, snapshot.recipes
     local amount = selected and carried and carried[selected.output]
     if not live or not E.integer(amount) or amount >= craft.target then return end
     local free, bags = generalBags()
     if not bags then return end
-    for _, recipe in ipairs(app.Pack.recipes) do
+    local function measure(recipe, needed)
         local observed = live[recipe.id]
-        if observed and observed.ready and (recipe == selected or selected.inputs[tostring(recipe.output)]) then
-            local wanted = recipe == selected and craft.target - amount or 10
-            wanted = math.min(wanted, recipe.rollingCooldown and 1 or 10)
+        if observed and observed.ready then
+            local perCraft = recipe.outputPerCraft or 1
+            local wanted = app.Professions.craftCount(recipe, needed) * perCraft
             local room = craftOutputRoom(recipe, carried, free, bags, wanted)
             if room > 0 then observed.outputRoom = room end
         end
+    end
+    measure(selected, craft.target - amount)
+    for _, recipe in ipairs(app.Pack.recipes) do
+        if recipe ~= selected and selected.inputs[tostring(recipe.output)] then measure(recipe, 10) end
     end
 end
 
@@ -1023,13 +1095,19 @@ function Character.capture(snapshot, state, context)
     end
     snapshot.smallestBag = smallestBag()
     snapshot.repair = repairSnapshot(snapshot, state, context)
+    local craft = state.craft
     if prefs.goal == "professions" then professionContext(snapshot, prefs, context) end
     if context.trade then
-        snapshot.recipes = activeRecipes()
+        snapshot.recipes, snapshot.selectedRecipe = activeRecipes()
         context.materialRecipes = {}
         for id in pairs(snapshot.recipes) do context.materialRecipes[id] = true end
+        local native = craft and craft.profession and app.Professions.stockRecipe(craft, snapshot.selectedRecipe)
+        local observation = native and snapshot.recipes[native.id]
+        context.nativeRecipe = observation and observation.requirements == true and observation.cooldown ~= nil and native or nil
     end
-    local craft = state.craft
+    if craft and craft.profession then
+        snapshot.nativeRecipe = app.Professions.stockRecipe(craft, snapshot.selectedRecipe or context.nativeRecipe)
+    end
     if (craft and craft.gear) or (snapshot.recipes and not prefs.compareItem and (not prefs.goal or prefs.goal == "gear")) then
         captureCraftEquipment(snapshot, craft)
     end
@@ -1102,6 +1180,13 @@ function Character.capture(snapshot, state, context)
             item(recipe.output)
             for id in pairs(recipe.inputs) do item(tonumber(id)) end
         end
+        if craft and craft.profession then item(craft.output) end
+        local native = snapshot.nativeRecipe or snapshot.selectedRecipe
+        if native then
+            item(native.output)
+            for id in pairs(native.inputs) do item(tonumber(id)) end
+        end
+        if snapshot.selectedRecipe and snapshot.selectedRecipe ~= native then item(snapshot.selectedRecipe.output) end
     end
     if craft and not (state.progress[craft.key] and state.progress[craft.key].client) then
         captureCraftOutputRoom(snapshot, craft)
@@ -1112,7 +1197,7 @@ function Character.capture(snapshot, state, context)
             or prefs.goal == "gear" and craft and craft.gear
         if focused and craft and not (state.progress[craft.key] and state.progress[craft.key].client)
             and context.materialRecipes and context.materialRecipes[craft.id] then
-            recipe = app.Professions.stockRecipe(craft)
+            recipe = app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
             local amount = recipe and snapshot.carried[recipe.output]
             if not E.integer(amount) or amount >= craft.target then recipe = nil end
         end

@@ -17,15 +17,23 @@ function Professions.resource(id)
     return "bag:" .. id
 end
 
-function Professions.recipeForRequest(value)
+function Professions.recipeForRequest(value, selected)
     if not value then return end
     local id = value:match("^%d+$") and tonumber(value)
-    return recipes[id] or recipeNames[value:lower()]
+    return recipes[id] or recipeNames[value:lower()] or (selected and selected.id == id and selected)
 end
 
-function Professions.stockRecipe(wanted)
-    local recipe = wanted and recipes[wanted.id]
+function Professions.stockRecipe(wanted, observed)
+    if not wanted then return end
+    local recipe = recipes[wanted.id]
+    if wanted.profession then
+        recipe = observed and observed.id == wanted.id and observed.profession == wanted.profession and observed
+    end
     if recipe and (not wanted.output or wanted.output == recipe.output) then return recipe end
+end
+
+function Professions.craftCount(recipe, outputs)
+    return math.min(recipe.rollingCooldown and 1 or 10, math.ceil(outputs / (recipe.outputPerCraft or 1)))
 end
 
 function Professions.usesMaterial(recipe, item)
@@ -39,7 +47,7 @@ function Professions.usesMaterial(recipe, item)
 end
 
 function Professions.request(state, snapshot, id, quantity)
-    local recipe = recipes[id]
+    local recipe = Professions.recipeForRequest(tostring(id), snapshot.selectedRecipe)
     if not recipe or not E.integer(quantity) or quantity < 1 or quantity > 10 then return false end
     local present = snapshot.carried and snapshot.carried[recipe.output]
     if not E.integer(present) then return false end
@@ -47,7 +55,8 @@ function Professions.request(state, snapshot, id, quantity)
     local gear = quantity == 1 and present == 0 and offer and offer.recipe == recipe and not offer.owned
     state.serial = state.serial + 1
     state.craft = { id = id, output = recipe.output, target = present + quantity,
-        key = "stock:" .. state.serial, gear = gear or nil }
+        key = "stock:" .. state.serial, gear = gear or nil, profession = recipe.native and recipe.profession or nil,
+        inputs = recipe.native and recipe.inputs or nil }
     state.prefs.goal = gear and "gear" or "professions"
     state.prefs.professionFocus = nil
     return true
@@ -334,8 +343,10 @@ local function checkCraftRoom(step, recipe)
     return step
 end
 
-local function fitCraftBatch(observed, possible)
-    if E.integer(observed.outputRoom) and observed.outputRoom > 0 then return math.min(possible, observed.outputRoom) end
+local function fitCraftBatch(observed, possible, outputPerCraft)
+    if not E.integer(observed.outputRoom) then return end
+    local fit = math.min(possible, math.floor(observed.outputRoom / (outputPerCraft or 1)))
+    if fit > 0 then return fit end
 end
 
 local function addShortage(options, byItem, shortage)
@@ -429,7 +440,18 @@ function Professions.candidate(state, snapshot)
     if not wanted and state.prefs.goal ~= "professions" then return end
     if not wanted then return assessment(state, snapshot) end
     if state.progress[wanted.key] and state.progress[wanted.key].client then return end
-    local recipe = Professions.stockRecipe(wanted)
+    local recipe = Professions.stockRecipe(wanted, snapshot.nativeRecipe)
+    if wanted.profession and not recipe then
+        local count = snapshot.carried and snapshot.carried[wanted.output]
+        if E.integer(count) and count >= wanted.target then
+            app.State.record(state, wanted.key, "client")
+            return
+        end
+        return {
+            key = wanted.key, goal = "professions", item = wanted.output, label = "Check recipe", priority = 0,
+            fallback = true, reason = "Select the saved recipe in your own profession window to check the current materials.",
+        }
+    end
     if not recipe then
         return {
             key = wanted.key, goal = wanted.gear and "gear" or "professions",
@@ -466,17 +488,26 @@ function Professions.candidate(state, snapshot)
     local planning = snapshot.recipes or snapshot.materialRecipes or {}
     if not E.integer(amount) or not planning[recipe.id] then return goal end
     local observed = live[recipe.id]
-    local quantity = math.min(recipe.rollingCooldown and 1 or 10, wanted.target - amount)
+    local quantity = Professions.craftCount(recipe, wanted.target - amount)
+    if recipe.native and observed then
+        -- Remember which stock to protect. Craft readiness still comes from the current profession window.
+        wanted.inputs = recipe.inputs
+        if observed.requirements ~= true then
+            goal.label, goal.reason = "Check requirements", "Check the recipe's current tools and station in your profession window."
+            return goal
+        end
+        if observed.craftLimit and observed.craftLimit > 0 then quantity = math.min(quantity, observed.craftLimit) end
+    end
     local costs, deficit, possible = Professions.stockCosts(state, snapshot, recipe, quantity)
     local readyBatch = costs and possible > 0 and observed and observed.ready
-    local fit = readyBatch and (wanted.gear and 1 or fitCraftBatch(observed, possible))
+    local fit = readyBatch and (wanted.gear and 1 or fitCraftBatch(observed, possible, recipe.outputPerCraft))
     local bankBlocked
     if deficit and not fit then
         local retrieve
         retrieve, bankBlocked = describeBank(goal, snapshot, deficit)
         if retrieve then return goal end
     end
-    if recipe.rollingCooldown then
+    if recipe.rollingCooldown or (recipe.native and observed) then
         if bankBlocked then return checkBankRoom(goal, snapshot, bankBlocked) end
         if not observed then return goal end
         local seconds = observed.cooldown
@@ -510,6 +541,9 @@ function Professions.candidate(state, snapshot)
             goal.label, goal.costs = wanted.gear and "Craft equipment" or "Craft items", costs
             goal.reason = "Your current recipe, materials and bag space support " .. fit .. " craft(s). "
                 .. "Reserved materials remain protected." .. inputValue(snapshot, recipe, fit)
+            if recipe.outputPerCraft and recipe.outputPerCraft > 1 then
+                goal.reason = goal.reason .. "\nThe planned batch makes " .. (fit * recipe.outputPerCraft) .. " items."
+            end
         elseif blockedRecipe then
             return checkCraftRoom(goal, blockedRecipe)
         elseif observed then

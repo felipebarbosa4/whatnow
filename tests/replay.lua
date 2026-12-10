@@ -9295,6 +9295,204 @@ do
 end
 
 do
+    local savedTrade, savedItem, savedContainer, savedEnum = C_TradeSkillUI, C_Item, C_Container, Enum
+    local savedFrame, savedQuests, savedCharacter = ProfessionsFrame, quests, WhatNowCharacter
+    local savedRegistry, savedCash = EventRegistry, cash
+    local recipeID, outputID, materialID, skillLine = 974001, 974002, 2589, 974004
+    local recipeName = "Synthetic precision fittings"
+    local ready, visible, linked, learned, recraft = true, true, false, true, false
+    local slots, maximum, yield, output, stock, materials = 1, 4, 3, outputID, 1, 12
+    local cooldown, charges, maxCharges, requirement, daily = nil, nil, nil, true, false
+    local currency, variable, alternative, writes = nil, false, false, 0
+    local otherProfession, otherSelection = false, false
+    Enum = setmetatable({ BagIndex = { Backpack = 0 }, ItemBind = { None = 0 }, TradeskillRecipeType = { Item = 1 },
+        TradeskillSlotDataType = { Reagent = 1 }, CraftingReagentType = { Basic = 1 } }, { __index = savedEnum })
+    C_Container = { GetContainerNumFreeSlots = function() return slots, 0 end, GetContainerNumSlots = function() return 10 end }
+    C_Item = setmetatable({
+        GetItemCount = function(id)
+            if id == outputID then return stock end
+            if id == materialID then return materials end
+            return 0
+        end,
+        GetItemMaxStackSizeByID = function(id) if id == outputID then return maximum end end,
+        GetItemInfo = function()
+            return "Synthetic material", nil, nil, nil, nil, nil, nil, 20, nil, nil, 7, nil, nil, 0
+        end,
+    }, { __index = savedItem })
+    local function info(id)
+        if id == recipeID then
+            return { recipeID = id, name = recipeName, learned = learned, disabled = false,
+                craftable = ready, supportsQualities = false, supportsCraftingStats = false }
+        end
+    end
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = otherProfession and skillLine + 1 or skillLine } end,
+        IsRecipeInSkillLine = function(id, profession) return id == recipeID and profession == skillLine end,
+        GetRecipeInfo = info,
+        GetRecipeCooldown = function() return cooldown, daily, charges, maxCharges end,
+        GetRecipeRequirements = function() return {{ met = requirement, type = 0 }} end,
+        GetRecipeSchematic = function(id, isRecraft)
+            if id ~= recipeID or isRecraft then return end
+            local options = {{ itemID = materialID, currencyID = currency }}
+            if alternative then options[2] = { itemID = materialID + 1 } end
+            return { recipeID = id, recipeType = 1, isRecraft = false, name = recipeName, outputItemID = output,
+                quantityMin = yield, quantityMax = variable and yield + 1 or yield,
+                reagentSlotSchematics = {{ required = true, hiddenInCraftingForm = false, reagentType = 1,
+                    dataSlotType = 1, quantityRequired = 2, variableQuantities = {}, reagents = options }} }
+        end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    ProfessionsFrame = { CraftingPage = { SchematicForm = {
+        IsVisible = function() return visible end,
+        GetRecipeInfo = function() return info(otherSelection and recipeID + 1 or recipeID) end,
+        GetTransaction = function() return { IsRecraft = function() return recraft end } end,
+    } } }
+    local selectionChanged
+    EventRegistry = { RegisterCallback = function(_, event, callback)
+        if event == "Professions.RecipeSelected" then selectionChanged = callback end
+    end }
+    quests, WhatNowCharacter, cash = {}, nil, 123
+    local update = boot()
+    local plan
+    local originalPlan = app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = originalPlan(...)
+        return plan
+    end
+    SlashCmdList.WHATNOW("settings")
+    local panel = assert(namedFrame("WhatNowSettings"))
+    local function button(label)
+        for _, object in ipairs(frames) do
+            if object.kind == "Button" and object.text == label and object.enabled then
+                local node = object
+                while node and node ~= panel and node:IsShown() do node = node.parent end
+                if node == panel and panel:IsShown() then return object end
+            end
+        end
+    end
+    local tab = assert(button("Stock"))
+    tab.scripts.OnClick(tab)
+    update("TRADE_SKILL_SHOW")
+    local choose = assert(button(recipeName), "The current confirmed recipe should be offered in Stock outside the pack")
+    local amount = assert(namedFrame("WhatNowStockAmount"))
+    amount:SetText("5")
+    otherSelection = true
+    choose.scripts.OnClick(choose)
+    assert(not WhatNowCharacter.craft, "A stale Stock button must not select the old recipe")
+    otherSelection = false
+    assert(selectionChanged)()
+    choose = assert(button(recipeName))
+    choose.scripts.OnClick(choose)
+    local target = assert(WhatNowCharacter.craft)
+    assert(target.id == recipeID and target.output == outputID and target.target == 6)
+    assert(hud() == "Craft items" and plan.reservations["bag:" .. materialID] == 2,
+        "One slot with four spaces holds one three-item craft")
+    assert(writes == 0 and not WhatNowCharacter.progress[target.key])
+
+    slots = 2
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft items" and plan.reservations["bag:" .. materialID] == 4)
+    slots, maximum = 1, 2
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space" and not next(plan.reservations))
+    slots, maximum, cooldown, charges, maxCharges = 2, 4, 90, 1, 2
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Craft items" and plan.reservations["bag:" .. materialID] == 2)
+    charges = 0
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check cooldown" and not next(plan.reservations))
+    cooldown, charges, maxCharges, daily = nil, nil, nil, true
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Craft items" and plan.reservations["bag:" .. materialID] == 2,
+        "A ready daily recipe with no charge count can plan one craft")
+    daily = false
+    cooldown, charges, maxCharges, requirement = nil, nil, nil, false
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check requirements" and not next(plan.reservations))
+    requirement, variable = true, true
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(not button(recipeName) and not next(plan.reservations) and WhatNowCharacter.craft == target)
+    variable, currency = false, 42
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(not button(recipeName) and not next(plan.reservations))
+    currency, alternative = nil, true
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(not button(recipeName) and not next(plan.reservations))
+    alternative, linked = false, true
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(not button(recipeName) and not next(plan.reservations))
+    linked, learned = false, false
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(not button(recipeName) and not next(plan.reservations))
+    learned, recraft = true, true
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(not button(recipeName) and not next(plan.reservations))
+    recraft, otherProfession = false, true
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(not button(recipeName) and not next(plan.reservations))
+    otherProfession, output = false, outputID + 10
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(not next(plan.reservations) and WhatNowCharacter.craft == target)
+
+    output = outputID
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Craft items")
+    local oldMerchant, oldCount, oldLink = C_MerchantFrame, GetMerchantNumItems, GetMerchantItemLink
+    local oldMaximum, oldAfford, oldBuy = GetMerchantItemMaxStack, CanAffordMerchantItem, BuyMerchantItem
+    local offer = { name = "Synthetic cloth offer", price = 8, stackCount = 1, numAvailable = -1,
+        isPurchasable = true, isUsable = true, hasExtendedCost = false, isQuestStartItem = false }
+    C_MerchantFrame = { GetItemInfo = function() return offer end }
+    GetMerchantNumItems = function() return 1 end
+    GetMerchantItemLink = function() return "|Hitem:2589:0|h[Synthetic cloth]|h" end
+    GetMerchantItemMaxStack = function() return 20 end
+    CanAffordMerchantItem = function() return true end
+    BuyMerchantItem = function() writes = writes + 1 end
+    update("TRADE_SKILL_CLOSE")
+    materials = 0
+    SlashCmdList.WHATNOW("materialbudget 50")
+    update("MERCHANT_SHOW")
+    assert(hud() == "Buy materials" and plan.reservations.cash == 32 and not plan.reservations["bag:" .. materialID],
+        "A current merchant can fill the observed selected recipe's shortage after closing the profession pane")
+    SlashCmdList.WHATNOW("reserve 120")
+    assert(not plan.reservations.cash, "The current offer must honor the cash reserve")
+    SlashCmdList.WHATNOW("reserve 0")
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Check recipe" and not next(plan.reservations), "A skill change withdraws the cached material plan")
+    update("MERCHANT_CLOSED")
+    C_MerchantFrame, GetMerchantNumItems, GetMerchantItemLink = oldMerchant, oldCount, oldLink
+    GetMerchantItemMaxStack, CanAffordMerchantItem, BuyMerchantItem = oldMaximum, oldAfford, oldBuy
+    materials = 12
+
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.craft.key == target.key and WhatNowCharacter.craft.output == outputID
+            and WhatNowCharacter.craft.inputs[tostring(materialID)] == 2 and not WhatNowCharacter.progress[target.key])
+    end
+    update = boot()
+    assert(WhatNowCharacter.craft.key == target.key and hud() == "Check recipe")
+    SlashCmdList.WHATNOW("goal gold")
+    local market = app.Economy.marketReview(WhatNowCharacter, {
+        commodityMarket = { item = materialID }, linenStock = materials, linenVendor = 7,
+    })
+    assert(market and not market.reason:find("unreserved", 1, true), "The saved stock goal protects those inputs after reload")
+    SlashCmdList.WHATNOW("goal professions")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft items")
+    update("TRADE_SKILL_CLOSE")
+    assert(not WhatNowCharacter.progress[target.key])
+    stock = 6
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[target.key].client and writes == 0)
+    C_TradeSkillUI, C_Item, C_Container, Enum = savedTrade, savedItem, savedContainer, savedEnum
+    ProfessionsFrame, quests, WhatNowCharacter = savedFrame, savedQuests, savedCharacter
+    EventRegistry, cash = savedRegistry, savedCash
+    print("PASS selected learned item recipe plans fixed output, live craftability and preserved stock")
+end
+
+do
     local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
     local restoreOutputSlots = mockFreeOutputSlots()
     local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType

@@ -271,11 +271,12 @@ function Settings.create(parent, dispatch, makeButton)
     local activePage, width, plan, state, snapshot
     local function renderStock(contentWidth)
         local wanted = state and state.craft
-        local active = app.Professions.stockRecipe(wanted)
+        local active = app.Professions.stockRecipe(wanted, snapshot.nativeRecipe)
         if wanted then
             local carried = snapshot.carried and snapshot.carried[wanted.output]
             local progress = E.integer(carried) and (carried .. "/" .. wanted.target) or (wanted.target .. " target")
-            stockTarget:SetText((active and active.name or "Saved stock goal") .. "  " .. progress)
+            local name = (active and active.name) or (snapshot.itemNames or {})[wanted.output] or "Saved stock goal"
+            stockTarget:SetText(name .. "  " .. progress)
             clearStock:Enable()
             clearStock:Show()
         else
@@ -283,36 +284,40 @@ function Settings.create(parent, dispatch, makeButton)
             clearStock:Hide()
         end
 
-        local count = 0
+        local available = {}
         local live = state and snapshot.recipes
-        for _, recipe in ipairs(app.Pack.recipes) do
-            if live and live[recipe.id] then
-                count = count + 1
-                local option = stockChoices[count]
-                if not option then
-                    option = {}
-                    option.button = makeButton(stock.frame, recipe.name, contentWidth, function()
-                        local chosen = option.recipe
-                        if not chosen then return end
-                        local amount = inputValue(stockLimits, stockAmount:GetText())
-                        if not amount then
-                            stock.error:SetText("Enter a whole number from 1 to 10.")
-                            return
-                        end
-                        stock.error:SetText("")
-                        stockAmount:ClearFocus()
-                        dispatch("craft", chosen.id .. " " .. amount, "stock")
-                    end)
-                    stockChoices[count] = option
-                end
-                option.recipe = recipe
-                option.button:SetText(recipe.name)
-                option.button:SetWidth(contentWidth)
-                option.button:SetPoint("TOPLEFT", 0, -stock.offset - (count - 1) * 29)
-                option.button:Enable()
-                option.button:Show()
+        if live then
+            if snapshot.selectedRecipe then available[#available + 1] = snapshot.selectedRecipe end
+            for _, recipe in ipairs(app.Pack.recipes) do
+                if live[recipe.id] then available[#available + 1] = recipe end
             end
         end
+        for index, recipe in ipairs(available) do
+            local option = stockChoices[index]
+            if not option then
+                option = {}
+                option.button = makeButton(stock.frame, recipe.name, contentWidth, function()
+                    local chosen = option.recipe
+                    if not chosen then return end
+                    local amount = inputValue(stockLimits, stockAmount:GetText())
+                    if not amount then
+                        stock.error:SetText("Enter a whole number from 1 to 10.")
+                        return
+                    end
+                    stock.error:SetText("")
+                    stockAmount:ClearFocus()
+                    dispatch("craft", chosen.id .. " " .. amount, "stock")
+                end)
+                stockChoices[index] = option
+            end
+            option.recipe = recipe
+            option.button:SetText(recipe.name)
+            option.button:SetWidth(contentWidth)
+            option.button:SetPoint("TOPLEFT", 0, -stock.offset - (index - 1) * 29)
+            option.button:Enable()
+            option.button:Show()
+        end
+        local count = #available
         for index = count + 1, #stockChoices do
             local option = stockChoices[index]
             option.recipe = nil
@@ -325,8 +330,8 @@ function Settings.create(parent, dispatch, makeButton)
             stock.error:Show()
             return stock.offset + count * 29
         end
-        stockHelp:SetText(live and "No matching learned recipes are visible."
-            or "Open your own profession window to find supported recipes.")
+        stockHelp:SetText(live and "Select a learned item recipe in your profession window."
+            or "Open your own profession window and select a recipe.")
         quantityLabel:Hide()
         stockAmount:ClearFocus()
         stockAmount:Hide()

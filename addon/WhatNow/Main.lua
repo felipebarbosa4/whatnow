@@ -381,17 +381,17 @@ local function dispatch(command, arg, extra)
             state.craft = nil
         elseif command == "craft" then
             local input, quantity = arg:match("^(.-)%s+(%d+)$")
-            local recipe = app.Professions.recipeForRequest(input)
             quantity = tonumber(quantity)
-            if recipe and within(quantity, 1, 10) then
+            if input and input ~= "" and within(quantity, 1, 10) then
                 context.craftRequest = true
                 refresh()
                 context.craftRequest = nil
             end
+            local recipe = app.Professions.recipeForRequest(input, snapshot.selectedRecipe)
             if extra == "stock" and recipe and not (snapshot.recipes and snapshot.recipes[recipe.id]) then
                 line("Open your own profession window to confirm this recipe.")
             elseif not recipe or not app.Professions.request(state, snapshot, recipe.id, quantity) then
-                line("Use a supported English recipe name or ID, an amount of 1–10 and readable carried stock.")
+                line("Choose a verified recipe in Settings or use its ID with 1–10 additional items.")
             end
         elseif command == "keep" then
             local item, quantity = arg:match("^(%d+)%s+(%d+)$")
@@ -623,6 +623,12 @@ local function startRuntime()
     }
     for _, name in ipairs(observedEvents) do
         pcall(events.RegisterEvent, events, name)
+    end
+    local registry = EventRegistry
+    if registry and type(registry.RegisterCallback) == "function" then
+        pcall(registry.RegisterCallback, registry, "Professions.RecipeSelected", function()
+            if context.trade and state and (state.craft or view.settingsVisible()) then schedule() end
+        end, events)
     end
     if state then
         for name in pairs(castEvents) do pcall(events.RegisterEvent, events, name) end
@@ -894,6 +900,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trade = false
         elseif event == "TRADE_SKILL_DETAILS_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED"
             or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then
+            if event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then context.nativeRecipe = nil end
             local goal = state.prefs.goal
             if not context.trade or (not state.craft and goal and goal ~= "gear" and not view.settingsVisible()) then return end
         elseif event == "TRAINER_SHOW" then
@@ -903,7 +910,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRAINER_UPDATE" and state.prefs.goal ~= "professions" then
             return
         elseif event == "SKILL_LINES_CHANGED" then
-            context.materialRecipes = nil
+            context.materialRecipes, context.nativeRecipe = nil, nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" then return end
         elseif event == "MERCHANT_SHOW" then
             context.merchant = true

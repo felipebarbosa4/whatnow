@@ -98,6 +98,7 @@ local function domains(saved)
     local craft = saved.craft
     if craft ~= nil and (type(craft) ~= "table" or not E.integer(craft.id)
         or not count(craft.output) or craft.output == 0
+        or (craft.profession ~= nil and (not E.integer(craft.profession) or craft.profession == 0))
         or not E.integer(craft.target) or type(craft.key) ~= "string") then return false end
     if saved.samples ~= nil then
         if type(saved.samples) ~= "table" or #saved.samples > 6 then return false end
