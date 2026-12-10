@@ -11883,10 +11883,10 @@ do
     assert(hud() == "Check route" and not arrow:IsShown(), "Coordinate compatibility does not prove time for a hand-in")
     SlashCmdList.WHATNOW("session auto")
     localQuest.ready, GetServerTime = false, clock
-    map, x = 90002, 0.5
-    event("ZONE_CHANGED_NEW_AREA")
-    assert(arrow:IsShown() and select(2, hud()):match("^E  ") and not character.progress[key],
-        "A changed map must use its own current geometry without marking the objective complete")
+    map, x = 90002, 0.7
+    event("PLAYER_MAP_CHANGED", 90001, 90002)
+    assert(arrow:IsShown() and select(2, hud()):match("^W  ") and not character.progress[key],
+        "The map-change event must refresh the current geometry even while stationary")
     assert(ledger.spent == 3 and ledger.totalSpent == 9 and not ledger.reservation)
     quests = {}
     event("QUEST_TURNED_IN", localQuest.id, 0)

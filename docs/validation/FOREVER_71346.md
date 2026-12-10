@@ -948,11 +948,13 @@ Alpha.108 extends the local approach to a destination within 250 yards
 whose outdoor zone map differs from the player's. The live map APIs
 must report the same world instance for both points, place the target
 inside the current map and reproduce its world position within one yard.
-The arrow uses the converted point during movement. Map, range and
-arrival changes can trigger a fresh comparison. Verified transport
+The arrow uses the converted point during movement. The native map-change
+event triggers a fresh comparison even at rest. Range and arrival changes
+also recheck the approach. Verified transport
 choices, play-window qualification and quest receipts retain their own
 checks. The signed-in overlap and orientation remain pending.
 [Native map transforms](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L359) ·
+[Player map-change event](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L588) ·
 [Native vector creation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedXML/Vector2D.lua#L51)
 
 ## Deliberate settings and login pause
