@@ -2403,6 +2403,183 @@ do
     print("PASS Ekkal's horn route and separate first and repeatable pouch exchanges protect stock and progress")
 end
 
+do
+    local globals = { "C_Item", "C_Container", "C_Map", "C_QuestLog", "C_Reputation", "C_GossipInfo", "GossipFrame",
+        "QuestFrameProgressPanel", "QuestFrameCompleteButton", "UnitFactionGroup", "UnitGUID", "GetPlayerFacing",
+        "GetServerTime", "GetQuestID", "GetQuestItemInfo", "GetQuestItemLink", "GetNumQuestItems", "GetNumQuestCurrencies",
+        "GetQuestMoneyToGet", "IsQuestCompletable", "Constants", "Enum", "CompleteQuest", "AcceptQuest", "EquipItemByName" }
+    local previous, saved, oldQuests, oldClass = {}, WhatNowCharacter, quests, class
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    for _, name in ipairs(globals) do previous[name] = _G[name] end
+    local map, x, y, faction = 1422, 0.412, 0.836, "Alliance"
+    local npc, questID, pane = 10840, 5401, nil
+    local standing, accountWide, fee, requiredItem, requiredCount = 5, false, 0, 12840, 20
+    local commission, minion, paladin = 12846, 12840, 8414
+    local counts, done, equipped = {}, {}, nil
+    local exchanges = { [5402] = true, [5403] = true, [5404] = true, [5406] = true, [5407] = true,
+        [5408] = true, [5508] = true, [5509] = true, [5510] = true }
+    local writes = 0
+    local function unwantedWrite() writes = writes + 1 end
+    CompleteQuest, AcceptQuest, EquipItemByName = unwantedWrite, unwantedWrite, unwantedWrite
+    UnitFactionGroup, GetPlayerFacing = function() return faction end, function() return 0 end
+    GetServerTime = function() return 1800024400 end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-0" end end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 4000, 4000 end,
+        GetMapInfo = function() return { name = "Synthetic Plaguelands" } end,
+    }, { __index = previous.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(id, bank) assert(not bank) return counts[id] or 0 end,
+        IsEquippedItem = function(id) return id == equipped end,
+        GetItemIconByID = function() return 133700 end,
+    }, { __index = previous.C_Item })
+    C_Container = { GetContainerNumFreeSlots = function(bag) if bag == 0 then return 2, 0 end end }
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    Enum = setmetatable({ BagIndex = { Backpack = 0 }, QuestFrequency = { Default = 0 } }, { __index = previous.Enum })
+    C_Reputation = { GetFactionDataByID = function(id)
+        if id == 529 then return { factionID = id, reaction = standing, isAccountWide = accountWide,
+            currentStanding = 3400, currentReactionThreshold = 3000, nextReactionThreshold = 9000 } end
+    end }
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local row = previous.C_QuestLog.GetInfo(index)
+            row.frequency = 0
+            return row
+        end,
+        GetNextWaypoint = function() return map, x, y end,
+        GetQuestTagInfo = function() end,
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function(id) return exchanges[id] == true end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestFlaggedCompleted = function(id) return done[id] == true end,
+        IsQuestTask = function() return false end,
+        GetRequiredMoney = function() return fee end,
+    }, { __index = previous.C_QuestLog })
+    C_GossipInfo = { GetAvailableQuests = function()
+        if pane == "gossip" then return {{ questID = questID, title = "Native-shaped offer", isIgnored = false }} end
+    end }
+    GossipFrame = { IsVisible = function() return pane == "gossip" end }
+    QuestFrameProgressPanel = { IsVisible = function() return pane == "progress" end }
+    QuestFrameCompleteButton = { IsVisible = function() return pane == "progress" end, IsEnabled = function() return true end }
+    GetQuestID, IsQuestCompletable = function() return questID end, function() return true end
+    GetNumQuestItems, GetNumQuestCurrencies = function() return 1 end, function() return 0 end
+    GetQuestMoneyToGet = function() return fee end
+    GetQuestItemInfo = function() return "Shown stone", 133700, requiredCount end
+    GetQuestItemLink = function() return "item:" .. requiredItem end
+    WhatNowCharacter, quests, class = nil, {}, "WARRIOR"
+    local event = boot()
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("goal reputation")
+    assert(hud() == "Find Argent officer" and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A nearby cap-level character has the faction-correct Commission route")
+    x, npc, pane = 0.430, 10839, "gossip"
+    event("GOSSIP_SHOW")
+    assert(hud() ~= "Accept Commission", "Another NPC cannot establish the Commission offer")
+    npc = 10840
+    for id = 1, 25 do quests[id] = { id = 952000 + id, title = "Unrelated quest", ready = false } end
+    event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Check quest space")
+    quests = {}
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Accept Commission" and namedFrame("WhatNowObjectiveIcon").target.item == commission and not detailsShown())
+    pane, quests = nil, {{ id = 5401, title = "Argent Dawn Commission", ready = true }}
+    event("GOSSIP_CLOSED")
+    event("QUEST_ACCEPTED", 5401)
+    local picked = WhatNowCharacter.accepted[5401].key
+    assert(hud() == "Collect Commission" and not WhatNowCharacter.progress[picked])
+    counts[commission], done[5401], quests = 1, true, {}
+    event("QUEST_TURNED_IN", 5401, 0, 0)
+    assert(WhatNowCharacter.progress[picked].client and hud() == "Equip Argent trinket")
+    equipped = commission
+    event("PLAYER_EQUIPMENT_CHANGED", 13)
+    assert(hud() == "Find Sorrow Hill" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    x, y = 0.499, 0.780
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Gather Scourgestones" and namedFrame("WhatNowObjectiveIcon").target.item == minion)
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() ~= "Gather Scourgestones", "Unknown collection time cannot establish a timed fit")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Gather Scourgestones")
+    SlashCmdList.WHATNOW("content pve")
+
+    x, y, class, questID, pane = 0.430, 0.836, "PALADIN", 5402, "progress"
+    quests = {{ id = paladin, title = "Dispelling Evil", ready = true }}
+    counts[minion] = 20
+    event("QUEST_PROGRESS")
+    assert(hud() ~= "Turn in stones", "The Paladin's active quest protects its full stack")
+    SlashCmdList.WHATNOW("keep 12840 5")
+    counts[minion], fee = 44, 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Turn in stones", "The protected stock and class stack both need room")
+    counts[minion], fee = 45, 1
+    event("QUEST_ITEM_UPDATE")
+    assert(hud() == "Review stone exchange", "Unverified coin terms never become a ready exchange")
+    fee, requiredItem = 0, 12841
+    event("QUEST_ITEM_UPDATE")
+    assert(hud() == "Review stone exchange")
+    requiredItem, npc = minion, 10839
+    event("QUEST_ITEM_UPDATE")
+    assert(hud() ~= "Turn in stones")
+    npc = 10840
+    event("QUEST_ITEM_UPDATE")
+    local first = WhatNowCharacter.accepted[5402].key
+    assert(hud() == "Turn in stones" and not WhatNowCharacter.progress[first])
+    SlashCmdList.WHATNOW("pin")
+    assert(WhatNowCharacter.pinned == first)
+    counts[minion] = 25
+    event("QUEST_TURNED_IN", 5402, 0, 0)
+    event("QUEST_TURNED_IN", 5402, 0, 0)
+    assert(WhatNowCharacter.progress[first].client and WhatNowCharacter.accepted[5402].key == first and not WhatNowCharacter.pinned)
+    pane = nil
+    event("QUEST_FINISHED")
+    counts[minion], pane = 45, "progress"
+    event("QUEST_PROGRESS")
+    local second = WhatNowCharacter.accepted[5402].key
+    assert(second ~= first and hud() == "Turn in stones" and not WhatNowCharacter.progress[second])
+    counts[minion], pane = 25, nil
+    event("QUEST_TURNED_IN", 5402, 0, 0)
+    assert(WhatNowCharacter.progress[first].client and WhatNowCharacter.progress[second].client)
+
+    class, faction, equipped, quests = "WARRIOR", "Horde", 19812, {}
+    map, x, y, npc, questID, pane = 1420, 0.831, 0.685, 10839, 5407, "progress"
+    requiredItem, requiredCount, counts[12841] = 12841, 10, 10
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in stones" and namedFrame("WhatNowObjectiveIcon").target.item == 12841)
+    map, x, y, npc, questID, faction = 1423, 0.716, 0.501, 11039, 5508, "Alliance"
+    requiredItem, requiredCount, counts[12843] = 12843, 1, 1
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in stones" and namedFrame("WhatNowObjectiveIcon").target.item == 12843)
+    accountWide = true
+    event("UPDATE_FACTION")
+    assert(hud() ~= "Turn in stones", "Account-wide or uncertain standing cannot drive character-specific guidance")
+    pane, accountWide = nil, false
+    event("QUEST_FINISHED")
+    local routineID = 952501
+    quests = {{ id = routineID, title = "Synthetic ordinary routine", ready = false }}
+    SlashCmdList.WHATNOW("goal auto")
+    local routine = WhatNowCharacter.accepted[routineID].key
+    assert(WhatNowCharacter.current == routine)
+    pane = "progress"
+    event("QUEST_PROGRESS")
+    assert(hud() == "Turn in stones" and WhatNowCharacter.current == routine, "A live exchange leaves the Auto routine saved")
+    pane, quests = nil, {}
+    event("QUEST_FINISHED")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[picked].client and WhatNowCharacter.progress[first].client
+            and WhatNowCharacter.progress[second].client, "Rollback preserves separate reputation quest receipts")
+    end
+    boot()
+    assert(not detailsShown() and WhatNowCharacter.progress[second].client and writes == 0)
+    WhatNowCharacter, quests, class = saved, oldQuests, oldClass
+    for _, name in ipairs(globals) do _G[name] = previous[name] end
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS three Argent Dawn camps, Commission, Sorrow Hill, Paladin stock, distinct exchanges and rollback")
+end
+
 event("QUEST_LOG_UPDATE")
 assert(hud() == "Turn in quest", "Position and log refresh cannot award a quest")
 event("QUEST_TURNED_IN", 900001)

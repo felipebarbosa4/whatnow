@@ -476,7 +476,7 @@ refresh = function()
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements
-        or (snapshot.timbermaw and snapshot.timbermaw.panel)) then
+        or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
     local candidates = {}
@@ -511,6 +511,7 @@ refresh = function()
         if changed then home = nil end
         local reviewingLegacy = view.legacyVisible()
         app.Legacy.observe(snapshot, context, reviewingLegacy)
+        app.Reputation.observeArgentHandIn(state, snapshot, context)
         candidates = app.Quests.candidates(state, snapshot, currentHome)
         app.Quests.observeCollection(state, snapshot, context)
         app.Quests.reserveHandIns(candidates, state, snapshot, context.questCollections)
@@ -999,6 +1000,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if rewarded then
                 local occurrence = state.accepted[id]
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
+                if app.Reputation.argentQuests[id] and state.pinned == occurrence.key then state.pinned = nil end
             end
             if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
             if context.groupQuest == id then context.groupQuest = nil end

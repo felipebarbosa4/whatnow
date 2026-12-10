@@ -1381,6 +1381,7 @@ function Quests.candidates(state, snapshot, home)
     ordinaryPickups(candidates, snapshot, state)
     journeyGiverCheck(candidates, snapshot, state, home)
     app.Reputation.candidates(state, snapshot, candidates, visible)
+    app.Reputation.argentCandidates(state, snapshot, candidates, visible)
     local keyTarget = Quests.keyTarget(state.prefs)
     local key = keyTarget and keyCandidate(keyTarget, snapshot)
     if key then candidates[#candidates + 1] = key end
