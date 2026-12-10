@@ -960,6 +960,17 @@ def compile_pack(interface):
         outputs.add(recipe["output"])
         recipe_ids.add(recipe["id"])
         recipe_names.add(name.lower())
+    transmutes = pack["alchemyTransmutes"]
+    transmute_sources = {"categorySource", "cooldownSource", "toolSource", "castSource", "spellSource"}
+    alchemy = pack["professionChoices"]["alchemy"]["skill"]
+    rolling_alchemy = {recipe["id"] for recipe in pack["recipes"]
+                       if recipe.get("rollingCooldown") and recipe.get("profession") == alchemy}
+    if (set(transmutes) != {"recipes", "castSeconds", "cooldownHours"} | transmute_sources
+            or not valid_item_ids(transmutes["recipes"]) or len(transmutes["recipes"]) < 2
+            or not set(transmutes["recipes"]) <= rolling_alchemy
+            or any(type(transmutes[key]) is not int or transmutes[key] < 1 for key in ("castSeconds", "cooldownHours"))
+            or any(transmutes[key] not in urls for key in transmute_sources)):
+        raise ValueError("Shared transmutations need sourced timing, tools and distinct rolling Alchemy recipes.")
     for key, choice in pack["professionChoices"].items():
         if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls
                 or type(choice["primary"]) is not bool or choice["recipe"] not in recipe_ids

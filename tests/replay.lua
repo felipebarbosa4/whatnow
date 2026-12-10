@@ -13411,6 +13411,166 @@ do
 end
 
 do
+    local oldState, oldQuests = WhatNowCharacter, quests
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldItem, oldTrade, oldFrame, oldRegistry = C_Item, C_TradeSkillUI, ProfessionsFrame, EventRegistry
+    local oldClock, oldServer, oldTimer, oldCalendar = GetTime, GetServerTime, C_Timer, C_DateAndTime
+    local oldRequirement = Enum.RecipeRequirementType
+    local restoreBags = mockFreeOutputSlots()
+    local arcanite, legionite = 17187, 1317279
+    local recipes = {
+        [arcanite] = { name = "Arcanite Bar", output = 12360, first = 12359, second = 12363 },
+        [legionite] = { name = "Legionite Bar", output = 251290, first = 251291, second = 248819 },
+    }
+    local stock = { [12359] = 2, [12363] = 2, [251291] = 2, [248819] = 2 }
+    local now, resetAt, readyAt = 100, 140, 180
+    local selected, readyTool, toolKind, free = arcanite, true, 1, 1
+    local linked, conflicting, restricted, daily, writes, wake = false, false, false, false, 0, nil
+    Enum.RecipeRequirementType = { SpellFocus = 0, Totem = 1 }
+    C_Container.GetContainerNumFreeSlots = function() return free, 0 end
+    C_Item = setmetatable({
+        GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemInfo = function(id)
+            for _, recipe in pairs(recipes) do if id == recipe.output then return recipe.name end end
+        end,
+    }, { __index = oldItem })
+    GetTime = function() return now end
+    GetServerTime = function() return 1900000000 + now end
+    C_DateAndTime = { GetSecondsUntilDailyReset = function() return (resetAt - now) % 86400 end }
+    C_Timer = { NewTimer = function(wait, callback)
+        wake = { at = now + wait, callback = callback, Cancel = function(self) self.cancelled = true end }
+        return wake
+    end }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 171 } end,
+        IsRecipeInSkillLine = function(id, skill) return skill == 171 and recipes[id] ~= nil end,
+        GetRecipeInfo = function(id) if recipes[id] then
+            return { recipeID = id, learned = true, disabled = false, craftable = true }
+        end end,
+        GetRecipeSchematic = function(id)
+            local row = recipes[id]
+            return { outputItemID = row.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
+                { required = true, quantityRequired = 1, reagents = {{ itemID = row.first }} },
+                { required = true, quantityRequired = 1, reagents = {{ itemID = row.second }} },
+            } }
+        end,
+        GetRecipeRequirements = function() return {{ type = toolKind, met = readyTool }} end,
+        GetRecipeCooldown = function(id)
+            if restricted then return secret end
+            if conflicting and id == arcanite then return end
+            if now < readyAt then return readyAt - now, daily end
+        end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    ProfessionsFrame = { CraftingPage = { SchematicForm = {
+        IsVisible = function() return true end,
+        GetTransaction = function() return { IsRecraft = function() return false end } end,
+        GetRecipeInfo = function() return { recipeID = selected } end,
+    } } }
+    local selectRecipe
+    EventRegistry = { RegisterCallback = function(_, name, callback)
+        if name == "Professions.RecipeSelected" then selectRecipe = callback end
+    end }
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    SlashCmdList.WHATNOW("content pve")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() ~= "Review transmute", "The initial shared cooldown withholds the opportunity")
+    now, conflicting = resetAt + 4, true
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() ~= "Review transmute" and wake and wake.at == readyAt and not wake.cancelled,
+        "Neither a daily reset nor one conflicting ready display clears the shared lock")
+    now, conflicting = readyAt, false
+    wake.callback()
+    local label, result = hud()
+    assert(label == "Review transmute" and result == "Arcanite Bar" and not detailsShown() and not WhatNowCharacter.craft)
+    SlashCmdList.WHATNOW("details")
+    local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(summary:find("25 seconds", 1, true) and summary:find("47-hour cooldown shared", 1, true))
+    SlashCmdList.WHATNOW("details")
+    WhatNowCharacter.pinned = "review-transmute:" .. arcanite
+    selected = legionite
+    assert(selectRecipe)()
+    label, result = hud()
+    assert(label == "Review transmute" and result == "Arcanite Bar", "An explicit pin keeps its ready transmute")
+    WhatNowCharacter.pinned = nil
+    assert(selectRecipe)()
+    label, result = hud()
+    assert(label == "Review transmute" and result == "Legionite Bar")
+    SlashCmdList.WHATNOW("keep 248819 2")
+    label, result = hud()
+    assert(label == "Review transmute" and result == "Arcanite Bar", "Use only ingredients outside protected stock")
+    SlashCmdList.WHATNOW("keep 248819 0")
+    toolKind = 0
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() ~= "Review transmute", "A facility flag cannot stand in for a confirmed tool")
+    toolKind, free = 1, 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review transmute")
+    free, linked = 1, true
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() ~= "Review transmute")
+    linked = false
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() == "Review transmute")
+    now = now + 34
+    wake.callback()
+    assert(hud() ~= "Review transmute", "The timed recommendation expires at less than 27 seconds remaining")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("craft " .. legionite .. " 2")
+    local goal = assert(WhatNowCharacter.craft)
+    local plan, originalPlan = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = originalPlan(...)
+        return plan
+    end
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Transmute bar" and plan.reservations["bag:248819"] == 1 and plan.reservations["bag:251291"] == 1)
+    readyTool = false
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check transmute tool" and not next(plan.reservations))
+    readyTool, restricted = true, true
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check cooldown")
+    restricted, daily, readyAt = false, true, now + 100
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check cooldown" and not plan.current.recipeRecheckAt)
+    daily = false
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+    assert(not WhatNowCharacter.progress[goal.key] and not next(plan.reservations))
+    stock[251290], stock[251291], stock[248819] = 1, 1, 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check cooldown" and not WhatNowCharacter.progress[goal.key])
+    update("PLAYER_LEAVING_WORLD")
+    goal.profession = 171
+    goal.inputs = { ["251291"] = 1, ["248819"] = 1 }
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.craft.key == goal.key and not WhatNowCharacter.progress[goal.key])
+    end
+    update = boot()
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Check cooldown")
+    now = readyAt
+    wake.callback()
+    assert(hud() == "Transmute bar")
+    stock[251290], stock[251291], stock[248819] = 2, 0, 0
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[goal.key].client and writes == 0)
+    update("PLAYER_LEAVING_WORLD")
+    WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW = oldState, oldQuests, oldApp, oldFrames, oldSlash
+    C_Item, C_TradeSkillUI, ProfessionsFrame, EventRegistry = oldItem, oldTrade, oldFrame, oldRegistry
+    GetTime, GetServerTime, C_Timer, C_DateAndTime = oldClock, oldServer, oldTimer, oldCalendar
+    Enum.RecipeRequirementType = oldRequirement
+    restoreBags()
+    print("PASS shared Alchemy cooldowns, short Auto review and single-bar stock progression")
+end
+
+do
     local oldState, oldQuests, oldCash, oldCombat = WhatNowCharacter, quests, cash, combat
     local oldMap, oldItem, oldContainer, oldBags = C_Map, C_Item, C_Container, Enum.BagIndex
     local getClock, getServer, timers, locale = GetTime, GetServerTime, C_Timer, GetLocale

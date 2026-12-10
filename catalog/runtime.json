@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.88",
-  "predecessor": "forever-71346.87",
+  "revision": "forever-71346.89",
+  "predecessor": "forever-71346.88",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1507,6 +1507,18 @@
       "itemSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346"},
     {"id": 18560, "name": "Mooncloth", "output": 14342, "inputs": {"14256": 2},
       "rollingCooldown": true, "station": "Moonwell", "source": "https://zephras.com/forever/enUS/spell/18560/"},
+    {"id": 17187, "name": "Transmute: Arcanite", "output": 12360, "profession": 171,
+      "rollingCooldown": true, "inputs": {"12359": 1, "12363": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
+    {"id": 1317279, "name": "Transmute: Legionite", "output": 251290, "profession": 171,
+      "rollingCooldown": true, "inputs": {"251291": 1, "248819": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
     {"id": 1244436, "name": "Major Healing Potion", "output": 13446, "profession": 129,
       "inputs": {"3713": 3, "8925": 1, "13464": 1},
       "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
@@ -1534,6 +1546,16 @@
       "stationSource": "https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346",
       "focusSource": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346"}
   ],
+  "alchemyTransmutes": {
+    "recipes": [17187, 1317279],
+    "castSeconds": 25,
+    "cooldownHours": 47,
+    "categorySource": "https://wago.tools/db2/SpellCategories/csv?build=1.60.1.71346",
+    "cooldownSource": "https://wago.tools/db2/SpellCooldowns/csv?build=1.60.1.71346",
+    "toolSource": "https://wago.tools/db2/SpellTotems/csv?build=1.60.1.71346",
+    "castSource": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
+    "spellSource": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346"
+  },
   "professionChoices": {
     "tailoring": {"name": "Tailoring", "primary": true, "skill": 197, "recipe": 3755,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
@@ -1656,6 +1678,7 @@
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
     "learned Dedicated Study as a short PvE profession action based on current skills, readiness and rolling cooldown",
+    "Arcanite and Legionite stock and short-session review from the own Alchemy window, with a shared rolling cooldown and native tool requirements",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
     "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
@@ -2216,26 +2239,56 @@
     {
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17574, 17580, 18629, 18630, 24801 and 1244436",
+      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17187, 17574, 17580, 18629, 18630, 24801, 1244436 and 1317279",
       "reuse": "Recipe identity and input facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 created item IDs and quantities for spells 2402, 17574, 17580, 18629, 18630, 24801 and 1244436",
+      "scope": "Forever 71346 created item IDs and quantities for spells 2402, 17187, 17574, 17580, 18629, 18630, 24801, 1244436 and 1317279",
       "reuse": "Recipe output facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 Herbalism skill line 182 and profession assignments for spells 17574, 17580, 18629, 18630, 24801 and 1244436",
+      "scope": "Forever 71346 Herbalism skill line 182 and profession assignments for spells 17187, 17574, 17580, 18629, 18630, 24801, 1244436 and 1317279",
       "reuse": "Skill-line and spell identities only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 English spell names for spells 17574, 17580, 18629, 18630, 24801 and 1244436",
+      "scope": "Forever 71346 English spell names for spells 17187, 17574, 17580, 18629, 18630, 24801, 1244436 and 1317279",
       "reuse": "Short identifying names only. Source tables are not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellCategories/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Arcanite, Legionite and the companion transmutes belong to category 310",
+      "reuse": "Cooldown category relationship only. Source table is not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellCooldowns/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Arcanite and Legionite both start a 169200-second category cooldown",
+      "reuse": "Cooldown values only. Source table is not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellTotems/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Both supported transmutes require tool category 12",
+      "reuse": "Tool category relationships only. Source table is not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Cast-time row 37 supplies the 25000 ms base duration",
+      "reuse": "Cast duration only. Source table is not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Both supported transmutes use cast-time row 37",
+      "reuse": "Cast-time identity relationship only. Source table is not redistributed."
     },
     {
       "url": "https://zephras.com/forever/enUS/object/176584/",

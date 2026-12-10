@@ -537,6 +537,8 @@ refresh = function()
         if state.prefs.goal == "gold" then snapshot.farmReview = context.farmReview end
         local profession = app.Professions.candidate(state, snapshot)
         if profession then candidates[#candidates + 1] = profession end
+        local transmute = app.Professions.transmuteCandidate(state, snapshot)
+        if transmute then candidates[#candidates + 1] = transmute end
         local study = app.Professions.studyCandidate(state, snapshot)
         if study then candidates[#candidates + 1] = study end
         local economy = app.Economy.candidate(state, snapshot)
@@ -661,6 +663,8 @@ refresh = function()
     if merchantRecheck and (not recheck or merchantRecheck < recheck) then recheck = merchantRecheck end
     local studyRecheck = snapshot.studyRecheckAt
     if studyRecheck and (not recheck or studyRecheck < recheck) then recheck = studyRecheck end
+    local transmuteRecheck = snapshot.transmuteRecheckAt
+    if transmuteRecheck and (not recheck or transmuteRecheck < recheck) then recheck = transmuteRecheck end
     watchRecheck(recheck)
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
@@ -762,7 +766,7 @@ local function startRuntime()
     local registry = EventRegistry
     if registry and type(registry.RegisterCallback) == "function" then
         pcall(registry.RegisterCallback, registry, "Professions.RecipeSelected", function()
-            if context.trade and state and (state.craft or state.prefs.professionFocus or view.settingsVisible()) then schedule() end
+            if context.trade and state then schedule() end
         end, events)
     end
     if state then

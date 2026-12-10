@@ -247,20 +247,20 @@ local function professionContext(snapshot, prefs, context)
     end
 end
 
-local function recipeRequirements(api, id, station)
+local function recipeRequirements(api, id, requiredKind)
     local requirements = read(api.GetRecipeRequirements, id)
-    local focusType = Enum and Enum.RecipeRequirementType and F.plain(Enum.RecipeRequirementType.SpellFocus)
-    if type(requirements) ~= "table" or #requirements > 10 or (station and not E.integer(focusType)) then return end
-    local hasFocus, allMet = false, true
+    local expected = requiredKind and field(Enum and F.plain(Enum.RecipeRequirementType), requiredKind, "number")
+    if type(requirements) ~= "table" or #requirements > 10 or (requiredKind and not E.integer(expected)) then return end
+    local found, allMet = requiredKind == nil, true
     for _, requirement in ipairs(requirements) do
         requirement = F.plain(requirement)
         local kind = field(requirement, "type", "number")
         local met = field(requirement, "met", "boolean")
         if not E.integer(kind) or met == nil then return end
-        if kind == focusType then hasFocus = true end
+        if kind == expected then found = true end
         allMet = allMet and met
     end
-    if not station or hasFocus then return allMet end
+    if found then return allMet end
 end
 
 local function recipeCooldown(api, id)
@@ -323,8 +323,8 @@ local function checkedSchematic(api, recipe, profession)
         result.cooldown = not daily and remaining or nil
         result.ready = result.ready and result.cooldown == 0
     end
-    if recipe.station then
-        result.requirements = recipeRequirements(api, recipe.id, recipe.station)
+    if recipe.station or app.Professions.transmutes[recipe.id] then
+        result.requirements = recipeRequirements(api, recipe.id, recipe.station and "SpellFocus" or "Totem")
         result.ready = result.ready and result.requirements == true
     end
     return result
@@ -380,14 +380,14 @@ end
 
 local function activeRecipes()
     local result, api = {}, ownTradeSkillAPI()
-    local profession
+    local profession, id
     if api then
         profession = field(read(api.GetBaseProfessionInfo), "professionID", "number")
         if E.integer(profession) and profession > 0 then
             for _, recipe in ipairs(app.Pack.recipes) do
                 result[recipe.id] = checkedSchematic(api, recipe, profession)
             end
-            local id = selectedRecipeID()
+            id = selectedRecipeID()
             if id and not app.Professions.recipes[id] then
                 local recipe, observation = selectedRecipe(api, profession, id)
                 if recipe then
@@ -397,7 +397,28 @@ local function activeRecipes()
             end
         end
     end
-    return result, nil, profession
+    return result, nil, profession, id
+end
+
+local function checkSharedTransmutes(snapshot)
+    local ids = app.Pack.alchemyTransmutes.recipes
+    local knownWait, ready
+    for _, id in ipairs(ids) do
+        local observation = snapshot.recipes[id]
+        local remaining = observation and observation.cooldown
+        if remaining and remaining > 0 then knownWait = math.min(knownWait or remaining, remaining) end
+        if observation and observation.ready then ready = true end
+    end
+    if not knownWait then return ready end
+    for _, id in ipairs(ids) do
+        local observation = snapshot.recipes[id]
+        if observation and observation.cooldown == 0 then
+            observation.ready, observation.cooldown = false, nil
+        end
+    end
+    if knownWait <= 300 and E.finite(snapshot.observedAt) then
+        snapshot.transmuteRecheckAt = snapshot.observedAt + knownWait
+    end
 end
 
 local professionGear = {}
@@ -1159,21 +1180,25 @@ local function captureCraftOutputRoom(snapshot, craft)
     local selected = app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
     local carried, live = snapshot.carried, snapshot.recipes
     local amount = selected and carried and carried[selected.output]
-    if not live or not E.integer(amount) or amount >= craft.target then return end
+    if not live or (not snapshot.reviewTransmute and (not E.integer(amount) or amount >= craft.target)) then return end
     local free, bags = generalBags()
     if not bags then return end
     local function measure(recipe, needed)
         local observed = live[recipe.id]
-        if observed and observed.ready then
+        if observed and observed.ready and E.integer(carried[recipe.output]) then
             local perCraft = recipe.outputPerCraft or 1
             local wanted = app.Professions.craftCount(recipe, needed) * perCraft
             local room = craftOutputRoom(recipe, carried, free, bags, wanted)
             if room > 0 then observed.outputRoom = room end
         end
     end
-    measure(selected, craft.target - amount)
-    for _, recipe in ipairs(app.Pack.recipes) do
-        if recipe ~= selected and selected.inputs[tostring(recipe.output)] then measure(recipe, 10) end
+    if snapshot.reviewTransmute then
+        for _, id in ipairs(app.Pack.alchemyTransmutes.recipes) do measure(app.Professions.transmutes[id], 1) end
+    else
+        measure(selected, craft.target - amount)
+        for _, recipe in ipairs(app.Pack.recipes) do
+            if recipe ~= selected and selected.inputs[tostring(recipe.output)] then measure(recipe, 10) end
+        end
     end
 end
 
@@ -1528,11 +1553,14 @@ function Character.capture(snapshot, state, context)
     snapshot.smallestBag = smallestBag()
     snapshot.repair = repairSnapshot(snapshot, state, context)
     local craft = state.craft
+    local activeCraft = craft and not (state.progress[craft.key] or {}).client
     if prefs.goal == "professions" then professionContext(snapshot, prefs, context) end
     captureStudy(snapshot, state, context)
     local openProfession
     if context.trade then
-        snapshot.recipes, snapshot.selectedRecipe, openProfession = activeRecipes()
+        snapshot.recipes, snapshot.selectedRecipe, openProfession, snapshot.selectedTransmute = activeRecipes()
+        local readyTransmute = checkSharedTransmutes(snapshot)
+        snapshot.reviewTransmute = readyTransmute and not prefs.goal and prefs.content ~= "pvp" and not activeCraft
         context.materialRecipes = {}
         for id in pairs(snapshot.recipes) do context.materialRecipes[id] = true end
         local native = craft and craft.profession and app.Professions.stockRecipe(craft, snapshot.selectedRecipe)
@@ -1595,7 +1623,7 @@ function Character.capture(snapshot, state, context)
         captureQuestEquipment(snapshot, snapshot.setDialogue.progress)
     end
     captureUndermineGear(snapshot, state, context, loot)
-    if craft or prefs.goal == "professions" or context.craftRequest
+    if craft or prefs.goal == "professions" or context.craftRequest or snapshot.reviewTransmute
         or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
         snapshot.carried = {}
         snapshot.itemNames = {}
@@ -1627,7 +1655,7 @@ function Character.capture(snapshot, state, context)
         if snapshot.selectedRecipe and snapshot.selectedRecipe ~= native then item(snapshot.selectedRecipe.output) end
     end
     if craft then captureHerbGathering(snapshot, state, context) end
-    if craft and not (state.progress[craft.key] and state.progress[craft.key].client) then
+    if activeCraft or snapshot.reviewTransmute then
         captureCraftOutputRoom(snapshot, craft)
     end
     if context.merchant then

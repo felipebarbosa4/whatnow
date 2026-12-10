@@ -9,6 +9,9 @@ for _, recipe in ipairs(app.Pack.recipes) do
 end
 Professions.recipes = recipes
 Professions.choices = app.Pack.professionChoices
+Professions.transmutes = {}
+local transmutation = app.Pack.alchemyTransmutes
+for _, id in ipairs(transmutation.recipes) do Professions.transmutes[id] = recipes[id] end
 local choiceNames, primarySkills = {}, {}
 for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name end
 for _, skill in ipairs(app.Pack.professionReview.primarySkills) do primarySkills[skill] = true end
@@ -27,7 +30,7 @@ end
 function Professions.stockRecipe(wanted, observed)
     if not wanted then return end
     local recipe = recipes[wanted.id]
-    if wanted.profession then
+    if wanted.profession and (not recipe or recipe.profession ~= wanted.profession) then
         recipe = observed and observed.id == wanted.id and observed.profession == wanted.profession and observed
     end
     if recipe and (not wanted.output or wanted.output == recipe.output) then return recipe end
@@ -533,6 +536,53 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     return step
 end
 
+local function transmuteFits(state, snapshot)
+    if state.prefs.sessionSeconds == nil then return true end
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    local required = transmutation.castSeconds + 2
+    if not remaining or remaining < required then return false end
+    if E.finite(snapshot.observedAt) then
+        local recheck = snapshot.observedAt + remaining - required + 1
+        snapshot.transmuteRecheckAt = math.min(snapshot.transmuteRecheckAt or recheck, recheck)
+    end
+    return true
+end
+
+local function transmuteTerms()
+    return "Allow " .. transmutation.castSeconds .. " seconds to cast. This recipe starts a "
+        .. transmutation.cooldownHours .. "-hour cooldown shared with other transmutes."
+end
+
+function Professions.transmuteCandidate(state, snapshot)
+    if not snapshot.reviewTransmute or state.finish or snapshot.timedFarm
+        or (state.flight and (state.flight.pending or state.flight.reservation))
+        or not transmuteFits(state, snapshot) then return end
+    local choice
+    for _, id in ipairs(transmutation.recipes) do
+        local recipe, observed = Professions.transmutes[id], snapshot.recipes[id]
+        local key = "review-transmute:" .. id
+        if not state.later[key] and observed and observed.ready and observed.outputRoom then
+            local _, _, possible = Professions.stockCosts(state, snapshot, recipe, 1)
+            if possible == 1 then
+                if state.pinned == key then
+                    choice = recipe
+                    break
+                end
+                if not choice or id == snapshot.selectedTransmute then choice = recipe end
+            end
+        end
+    end
+    if not choice then return end
+    local item = choice.output
+    return {
+        key = "review-transmute:" .. choice.id, goal = "professions", content = "pve",
+        title = choice.name, destination = (snapshot.itemNames or {})[item] or choice.name,
+        label = "Review transmute", item = item, priority = 3, transmuteReview = true,
+        reason = transmuteTerms() .. " Use Stock in Settings to choose which bar to make.",
+        evidence = "Current Alchemy recipe, tools, cooldown and available stock",
+    }
+end
+
 function Professions.studyCandidate(state, snapshot)
     local observed, prefs, craft = snapshot.study, state.prefs, state.craft
     if not observed or (prefs.goal == "professions" and prefs.professionFocus) or state.finish or snapshot.timedFarm
@@ -618,6 +668,11 @@ function Professions.candidate(state, snapshot)
     if not E.integer(amount) or not (planning[recipe.id] or snapshot.herbGathering) then return goal end
     local observed = live[recipe.id]
     local quantity = Professions.craftCount(recipe, wanted.target - amount)
+    local transmute = Professions.transmutes[recipe.id]
+    if transmute and observed and observed.requirements ~= true then
+        goal.label, goal.reason = "Check transmute tool", "Check the tool shown in your current Alchemy recipe."
+        return goal
+    end
     if recipe.native and observed then
         -- Remember which stock to protect. Craft readiness still comes from the current profession window.
         wanted.inputs = recipe.inputs
@@ -666,10 +721,19 @@ function Professions.candidate(state, snapshot)
             goal.reason = "The current recipe requires access to " .. recipe.station
                 .. ". Inspect the required location in your own recipe window."
         elseif fit then
+            if transmute and not transmuteFits(state, snapshot) then
+                goal.label, goal.reason = "Check play time", "The remaining play time could not fit a transmute cast and its margin."
+                return goal
+            end
             if fit < quantity then costs = Professions.stockCosts(state, snapshot, recipe, fit) end
-            goal.label, goal.costs = wanted.gear and "Craft equipment" or "Craft items", costs
-            goal.reason = "Your current recipe, materials and bag space support " .. fit .. " craft(s). "
-                .. "Reserved materials remain protected." .. inputValue(snapshot, recipe, fit)
+            goal.label, goal.costs = transmute and "Transmute bar" or (wanted.gear and "Craft equipment" or "Craft items"), costs
+            if transmute then
+                goal.reason = "Your available materials and bag space support one bar. " .. transmuteTerms()
+            else
+                goal.reason = "Your current recipe, materials and bag space support " .. fit .. " craft(s). "
+                    .. "Reserved materials remain protected."
+            end
+            goal.reason = goal.reason .. inputValue(snapshot, recipe, fit)
             if recipe.outputPerCraft and recipe.outputPerCraft > 1 then
                 goal.reason = goal.reason .. "\nThe planned batch makes " .. (fit * recipe.outputPerCraft) .. " items."
             end
