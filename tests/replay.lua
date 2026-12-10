@@ -8437,6 +8437,257 @@ do
 end
 
 do
+    local globals = {
+        "C_Map", "C_GameRules", "C_PvP", "C_CurrencyInfo", "C_MajorFactions", "C_Item", "C_Container", "C_EquipmentSet",
+        "C_MerchantFrame", "C_SkillInfo", "C_PaperDollInfo", "CanDualWield", "Enum", "ItemLocation", "MerchantFrame",
+        "UnitGUID", "UnitFactionGroup", "GetPlayerFacing", "GetNumGroupMembers", "GetMaxBattlefieldID",
+        "GetNumBattlegroundTypes", "GetBattlefieldStatus", "GetInventorySlotInfo", "GetInventoryItemLink",
+        "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
+        "CanAffordMerchantItem", "BuyMerchantItem", "GetServerTime", "GetCurrentArenaSeason",
+    }
+    local old, saved, savedQuests, savedCash, savedClass = {}, WhatNowCharacter, quests, cash, class
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local bow, axe, shield, plain, tome = 272841, 272593, 272591, 272592, 272685
+    local wornBow, wornAxe, main, off, wrist = 990401, 990402, 990403, 990404, 272483
+    local data = {
+        [bow] = {"Test Premier bow", "INVTYPE_RANGED", 2, 2, 65, 12, 34},
+        [axe] = {"Test Premier axe", "INVTYPE_2HWEAPON", 2, 1, 65, 20, 53},
+        [shield] = {"Test Premier shield", "INVTYPE_SHIELD", 4, 6, 65, 16, nil, 900},
+        [plain] = {"Test Premier handaxe", "INVTYPE_WEAPON", 2, 0, 65, 14, 41},
+        [tome] = {"Test Premier tome", "INVTYPE_HOLDABLE", 4, 0, 65, 13},
+        [wornBow] = {"Worn bow", "INVTYPE_RANGED", 2, 2, 55, 7, 30},
+        [wornAxe] = {"Worn axe", "INVTYPE_2HWEAPON", 2, 1, 55, 14, 46},
+        [main] = {"Worn handaxe", "INVTYPE_WEAPON", 2, 0, 70, 16, 49},
+        [off] = {"Worn shield", "INVTYPE_SHIELD", 4, 6, 55, 10, nil, 840},
+        [wrist] = {"Worn Premier wrist", "INVTYPE_WRIST", 4, 3, 60, 12},
+    }
+    local bag = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    local slots = { MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18, WristSlot = 9 }
+    local equipped = {[18] = wornBow}
+    local active, vendor, faction, map, x, y = bow, 12782, "Alliance", 1453, 0.680, 0.676
+    local rank, cap, honor, held, mark, required, price = 13, 14, 13200, 4, 274895, 10, 12000
+    local season = 1
+    local coin, storage, stock, status, writes = 0, 1, -1, "none", 0
+    local protected, visible, duplicate, dual, skill, carried, bankCopy = false, false, false, false, 300, nil, false
+    local function link(id) return "|Hitem:" .. id .. ":0|h[" .. (data[id] and data[id][1] or "Fixture") .. "]|h" end
+    local function itemID(value)
+        if type(value) == "number" then return value end
+        local _, id = app.Gear.itemReference(value)
+        return id
+    end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = old.C_Map })
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end, GetActiveGameMode = function() return 123 end },
+        { __index = old.C_GameRules })
+    GetCurrentArenaSeason = function() return season end
+    local offers = {{1, "Alterac Valley"}, {1157, "Darkspear Islands"}, {2, "Warsong Gulch"}}
+    C_PvP = {
+        IsBattleground = function() return false end,
+        GetBattlegroundInfo = function(index)
+            local option = offers[index]
+            return { battlegroundID = option[1], name = option[2], isRandom = false, isTrainingGround = false, canEnter = true }
+        end,
+    }
+    GetNumBattlegroundTypes, GetMaxBattlefieldID = function() return #offers end, function() return 1 end
+    GetBattlefieldStatus = function() return status, "Darkspear Islands" end
+    GetNumGroupMembers, GetPlayerFacing = function() return 0 end, function() return 0 end
+    GetServerTime = function() return 1800020000 end
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. vendor .. "-4" end end
+    C_MajorFactions = {
+        GetMajorFactionProgressionInfo = function(id)
+            if id == 2800 then return { renownLevel = rank, currentWeekProgressiveMaxLevel = cap, renownReputationEarned = 250 } end
+        end,
+        GetTotalReputationForRenownLevel = function(_, level) return level * 1000 end,
+    }
+    C_CurrencyInfo = { GetCurrencyInfo = function(id)
+        if id == 1792 then return { quantity = honor, maxQuantity = 25000, useTotalEarnedForMaxQty = false } end
+    end }
+    Enum = setmetatable({ BagIndex = bag, ItemClass = { Weapon = 2 }, ItemWeaponSubclass = { Axe1H = 0, Axe2H = 1, Bows = 2 } },
+        { __index = old.Enum })
+    C_SkillInfo = { GetSkillLineInfoByID = function(id) return { skillID = id, rank = skill, name = "Test weapon skill" } end }
+    C_PaperDollInfo = { IsRangedSlotShown = function() return equipped[18] ~= nil end }
+    CanDualWield = function() return dual end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    GetInventorySlotInfo = function(key) return slots[key] end
+    GetInventoryItemLink = function(_, index) if equipped[index] then return link(equipped[index]) end end
+    C_Item = setmetatable({
+        GetItemCount = function(id, withBank)
+            if id == mark then return held end
+            if id == 274445 or id == 274444 or id == 272698 or id == 272578 or id == 274969 or id == 274968
+                or id == carried or (id == active and withBank and bankCopy) then return 1 end
+            return 0
+        end,
+        IsEquippedItem = function(id) return id == equipped[16] or id == equipped[17] or id == equipped[18] end,
+        IsEquippableItem = function(value) return data[itemID(value)] ~= nil end,
+        IsUsableItem = function(value) return data[itemID(value)] ~= nil end,
+        IsItemDataCachedByID = function() return true end,
+        GetItemInfoInstant = function(value)
+            local id = itemID(value)
+            local item = data[id]
+            if item then return id, nil, nil, item[2], nil, item[3], item[4] end
+        end,
+        GetItemInfo = function(value)
+            local id = itemID(value)
+            local item = data[id]
+            if item then
+                return item[1], link(id), id == wrist and 3 or 4, item[5], id == wrist and 55 or 60,
+                    nil, nil, nil, item[2], nil, nil, nil, nil, nil, nil, nil, false
+            end
+        end,
+        GetDetailedItemLevelInfo = function(value) local item = data[itemID(value)] if item then return item[5] end end,
+        GetItemStats = function(value)
+            local item = data[itemID(value)]
+            if item then return { ITEM_MOD_STAMINA_SHORT = item[6], ITEM_MOD_DAMAGE_PER_SECOND_SHORT = item[7],
+                RESISTANCE0_NAME = item[8] } end
+        end,
+        DoesItemExist = function(location) return equipped[location.index] ~= nil end,
+        GetItemUniqueness = function() return 0, 0 end,
+        GetItemIconByID = function() return 134501 end,
+    }, { __index = old.C_Item })
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return true end,
+        GetEquipmentSetIDs = function() return protected and {1} or {} end,
+        GetItemIDs = function() return {equipped[18] or equipped[16]} end,
+    }
+    C_Container = {
+        GetContainerNumFreeSlots = function(index) return index == 0 and storage or 0, 0 end,
+        GetContainerNumSlots = function(index) return index == 0 and 4 or 0 end,
+        GetContainerItemID = function(index, slot) if index == 0 and slot == 1 then return carried end end,
+        GetContainerItemLink = function(index, slot) if index == 0 and slot == 1 and carried then return link(carried) end end,
+    }
+    MerchantFrame = { IsVisible = function() return visible end }
+    GetMerchantNumItems = function() return duplicate and 2 or 1 end
+    GetMerchantItemLink = function() return link(active) end
+    GetMerchantItemCostInfo = function() return 2 end
+    GetMerchantItemCostItem = function(_, term)
+        if term == 1 then return 134501, required, link(mark) end
+        return 134501, price, "|Hcurrency:1792|h[Honor]|h"
+    end
+    C_MerchantFrame = { GetItemInfo = function()
+        return { price = coin, numAvailable = stock, stackCount = 1, isPurchasable = rank >= 14,
+            isUsable = true, hasExtendedCost = true }
+    end }
+    CanAffordMerchantItem, BuyMerchantItem = function() return true end, function() writes = writes + 1 end
+
+    WhatNowCharacter, quests, cash, class = nil, {}, 500, "HUNTER"
+    local event = boot()
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...) plan = makePlan(...) return plan end
+    local icon = namedFrame("WhatNowObjectiveIcon")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(plan.current and plan.current.battleground == 1157 and icon.target.item == bow
+        and plan.current.pvpMilestone:find("750 Rank Points", 1, true),
+        "PvP Auto should connect useful Rank 14 gear to the exact mark and rank progression")
+    rank, cap, equipped[9] = 7, 7, wrist
+    event("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    assert(plan.current.pvpMilestone:find("You have reached it.", 1, true)
+        and plan.current.pvpMilestone:find("Test Premier bow", 1, true),
+        "The selected weapon queue explains its weapon goal when an earlier seal is beyond the weekly cap")
+    SlashCmdList.WHATNOW("session 30")
+    assert(not (plan.current and plan.current.sessionWork) and not plan.reservations.pvpHonor)
+    SlashCmdList.WHATNOW("session auto")
+    rank, cap, held, equipped[9] = 14, 14, 10, nil
+    event("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    assert(hud() == "Find weapon vendor" and select(2, hud()) == "Captain O'Neal"
+        and namedFrame("WhatNowDirectionArrow"):IsShown())
+    visible, map, vendor = true, nil, 12777
+    event("MERCHANT_SHOW")
+    assert(not plan.reservations.pvpHonor)
+    vendor, price, required = 12782, 12700, 11
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Compare PvP weapon" and not plan.reservations.pvpHonor)
+    held = 11
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Buy PvP weapon" and icon.target.item == bow and plan.reservations.pvpHonor == 12700
+        and plan.reservations["bag:274895"] == 11 and plan.current.reason:find("30.0 to 34.0", 1, true))
+    SlashCmdList.WHATNOW("keep 274895 1")
+    assert(not plan.reservations.pvpHonor)
+    SlashCmdList.WHATNOW("keep 274895 0")
+    stock = 0
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    stock, duplicate = -1, true
+    event("MERCHANT_FILTER_ITEM_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    duplicate, stock, storage = false, -1, 0
+    event("BAG_UPDATE_DELAYED")
+    assert(not plan.reservations.pvpHonor)
+    storage, coin = 1, 100
+    SlashCmdList.WHATNOW("gearbudget 100")
+    SlashCmdList.WHATNOW("reserve 450")
+    assert(not plan.reservations.cash)
+    SlashCmdList.WHATNOW("reserve 300")
+    assert(plan.reservations.cash == 100)
+    protected = true
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(not plan.reservations.pvpHonor)
+    protected, skill = false, 0
+    event("UPDATE_FACTION")
+    assert(not plan.reservations.pvpHonor)
+    skill, data[wornBow][7] = 300, 40
+    event("PLAYER_EQUIPMENT_CHANGED", 18)
+    assert(hud() == "Compare PvP weapon" and not plan.reservations.pvpHonor)
+    data[wornBow][7], bankCopy = 30, true
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    bankCopy, status = false, "confirm"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert(hud() == "Review match invite" and not plan.reservations.pvpHonor)
+    status, visible, honor = "none", false, 900
+    event("MERCHANT_CLOSED")
+    assert(hud() ~= "Review carried weapon")
+    assert(plan.current.pvpMilestone:find("900 / 12700", 1, true)
+        and plan.current.pvpMilestone:find("Recheck these earlier terms", 1, true))
+    season = 2
+    event("UPDATE_FACTION")
+    assert(plan.current.pvpMilestone:find("900 / 12000", 1, true)
+        and not plan.current.pvpMilestone:find("earlier terms", 1, true))
+    carried = bow
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review carried weapon" and not plan.reservations.pvpHonor)
+    equipped[18], carried = bow, nil
+    event("PLAYER_EQUIPMENT_CHANGED", 18)
+    assert(hud() ~= "Review carried weapon")
+
+    faction, vendor, class, active, visible = "Horde", 14581, "WARRIOR", axe, true
+    equipped[16], equipped[17], equipped[18] = main, off, nil
+    honor, held, mark, required, price, coin = 24000, 20, 20560, 20, 22500, 0
+    event("MERCHANT_SHOW")
+    assert(hud() ~= "Buy PvP weapon" and not plan.reservations.pvpHonor,
+        "Replacing a one-hand and shield needs an independent comparison")
+    equipped[16], equipped[17] = wornAxe, nil
+    event("PLAYER_EQUIPMENT_CHANGED", 16)
+    assert(hud() == "Buy PvP weapon" and select(2, hud()) == "Sergeant Thunderhorn"
+        and plan.reservations["bag:20560"] == 20)
+    mark = 274895
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor, "An unmatched mark quote cannot reserve resources")
+    active, price, required = shield, 10500, 10
+    equipped[16], equipped[17] = main, off
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Buy PvP weapon" and plan.reservations.pvpHonor == 10500 and icon.target.item == shield)
+    active, equipped[17] = tome, nil
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Buy PvP weapon" and icon.target.item == tome)
+    active, dual, price = plain, true, 12000
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Buy PvP weapon" and plan.current.reason:find("empty off hand", 1, true))
+    dual = false
+    event("MERCHANT_UPDATE")
+    assert(not plan.reservations.pvpHonor)
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() ~= "Buy PvP weapon" and not plan.reservations.pvpHonor and writes == 0)
+
+    WhatNowCharacter, quests, cash, class = saved, savedQuests, savedCash, savedClass
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    print("PASS Rank 14 weapons, precise marks, hand layouts, traded stats and exact possession")
+end
+
+do
     local getFaction, getLevel, getGUID = UnitFactionGroup, UnitLevel, UnitGUID
     local getInstance, isInside, isDead = GetInstanceInfo, IsInInstance, UnitIsDeadOrGhost
     local itemCount, itemIcon, originalTooltip = C_Item.GetItemCount, C_Item.GetItemIconByID, GameTooltip

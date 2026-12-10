@@ -220,6 +220,25 @@ def compile_pack(interface):
                    or not isinstance(seal["name"], str) or not seal["name"].strip()
                    or not valid_item_ids([seal["honor"]]) for seal in seals)):
         raise ValueError("PvP seals need sourced base armor, distinct item identities and the reviewed slot requirements.")
+    weapons = pack["pvpWeapons"]
+    weapon_factions, weapon_offers = weapons["factions"], weapons["offers"]
+    offer_counts = {"weapon": 12, "offHand": 4, "twoHand": 6}
+    if (weapons["requiredRank"] != 14 or weapons["itemLevel"] != 65 or weapons["itemSource"] not in urls
+            or set(weapon_factions) != set(factions) or set(weapon_offers) != set(offer_counts)
+            or any(terms["mark"] not in (20560, 274895)
+                   or not valid_item_ids([terms["honor"], terms["quantity"]]) for terms in weapon_offers.values())):
+        raise ValueError("PvP weapons need both factions and sourced Rank 14 offer terms.")
+    weapon_ids = []
+    for faction, profile in weapon_factions.items():
+        vendor, item_groups = profile["vendor"], profile["items"]
+        if (not valid_route_point(vendor, {"id", "name", "map", "x", "y", "source"}) or vendor["source"] not in urls
+                or not valid_item_ids([vendor["id"]]) or vendor["map"] != armor_vendors[faction]["map"]
+                or {kind: len(items) for kind, items in item_groups.items()} != offer_counts):
+            raise ValueError("Each faction needs a reviewed weapons quartermaster and all expected offer groups.")
+        weapon_ids.extend(item for items in item_groups.values() for item in items)
+    if not valid_item_ids(weapon_ids + seal_ids + cloak_ids) or not valid_item_ids(
+            [profile["vendor"]["id"] for profile in weapon_factions.values()] + [v["id"] for v in armor_vendors.values()]):
+        raise ValueError("Rank 14 offers and quartermasters need distinct identities.")
     unmapped = set(journey["quests"])
     master_ids, capital_factions = [], {}
     for entry in battlegrounds:

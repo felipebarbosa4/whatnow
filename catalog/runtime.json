@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.70",
-  "predecessor": "forever-71346.69",
+  "revision": "forever-71346.71",
+  "predecessor": "forever-71346.70",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -174,6 +174,34 @@
           272634, 272722, 272726, 272730, 272734, 272739, 272742, 272800, 272816, 272852,
           273357, 273371, 273380, 273384, 273448, 274179, 274194, 274219, 274230, 274244]}
     ]
+  },
+  "pvpWeapons": {
+    "requiredRank": 14,
+    "itemLevel": 65,
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "offers": {
+      "weapon": {"honor": 12000, "mark": 274895, "quantity": 10},
+      "offHand": {"honor": 10500, "mark": 274895, "quantity": 10},
+      "twoHand": {"honor": 22500, "mark": 20560, "quantity": 20}
+    },
+    "factions": {
+      "Alliance": {
+        "vendor": {"id": 12782, "name": "Captain O'Neal", "map": 1453, "x": 0.744, "y": 0.676, "source": "https://foreverdb.net/npc/12782-captain-oneal"},
+        "items": {
+          "weapon": [272693, 272839, 272841, 272842, 272843, 272844, 272845, 272846, 272847, 272856, 272857, 272859],
+          "offHand": [272838, 278157, 278158, 278468],
+          "twoHand": [272840, 272848, 272849, 272850, 272851, 272858]
+        }
+      },
+      "Horde": {
+        "vendor": {"id": 14581, "name": "Sergeant Thunderhorn", "map": 1454, "x": 0.369, "y": 0.671, "source": "https://foreverdb.net/npc/14581-sergeant-thunderhorn"},
+        "items": {
+          "weapon": [272452, 272592, 272594, 272595, 272596, 272597, 272598, 272599, 272600, 272681, 272683, 272684],
+          "offHand": [272591, 272685, 272686, 278469],
+          "twoHand": [272593, 272601, 272602, 272603, 272604, 272682]
+        }
+      }
+    }
   },
   "pvpJourney": {
     "line": 6293,
@@ -1004,6 +1032,7 @@
     "contextual Rank 4 PvP necklace comparisons, Darkspear Islands mark objectives and exact current faction merchant offers",
     "faction Honor armor quartermasters, exact rare armor offers, carried mark checks and matching acquired gear review",
     "season-scoped armor pursuits with current Honor, matching battleground marks and a verified quartermaster recheck",
+    "equipped Premier armor seal goals and Rank 14 weapon and off-hand comparisons with current rank, Honor and exact quartermaster terms",
     "faction PvP trinket progress, rank and Honor, reviewed capital quartermasters and exact native purchase checks",
     "local bearings to four battlegrounds' reviewed Battlemasters in six faction capitals and exact Field of Honor match maps inside PvP instances",
     "Current Legacy Points, unfinished challenge progress, and verified quest and learned profession opportunities",
@@ -2309,7 +2338,7 @@
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 accessory and Emboldened Seal identities, rare Premier armor restrictions, reviewed equipped profession requirements and the Greater Fire Protection Potion pattern's Alchemy rank",
+      "scope": "Build 71346 accessory, Emboldened Seal and Premier Rank 14 equipment identities, rare Premier armor restrictions, reviewed equipped profession requirements and the Greater Fire Protection Potion pattern's Alchemy rank",
       "reuse": "Numeric item identities and equipment facts. Actual stat amounts cross-checked with the item records."
     },
     {
@@ -2323,6 +2352,18 @@
       "reviewed": "2026-12-10",
       "scope": "Recorded Honor terms for the eight Emboldened Seals and the Stormwind and Orgrimmar faction vendors",
       "reuse": "Individual planning prices corroborated by the independent vendor table and Blizzard rank unlocks. Advice to purchase uses the current offer."
+    },
+    {
+      "url": "https://foreverdb.net/npc/12782-captain-oneal",
+      "reviewed": "2026-12-10",
+      "scope": "Alliance weapons quartermaster approach and 22 Premier weapon, shield and tome identities with recorded Honor and mark terms",
+      "reuse": "Individual offer and location facts. Use the current quote to advise a purchase."
+    },
+    {
+      "url": "https://foreverdb.net/npc/14581-sergeant-thunderhorn",
+      "reviewed": "2026-12-10",
+      "scope": "Horde weapons quartermaster approach and 22 Premier weapon, shield and tome identities with recorded Honor and mark terms",
+      "reuse": "Individual offer and location facts. Use the current quote to advise a purchase."
     },
     {
       "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346",

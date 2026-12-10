@@ -492,6 +492,42 @@ function Gear.merchantStatGain(item, snapshot, prefs, allowNewSet)
     end
 end
 
+function Gear.pvpWeaponGain(item, snapshot, prefs)
+    if snapshot.savedSetsReadable ~= true then return end
+    for _, worn in ipairs(item.worn) do
+        if not (worn.empty or (worn.link and worn.setID ~= nil and not keepReason(worn, snapshot, prefs))) then return end
+    end
+    local worn, other = item.worn[1], item.worn[2]
+    if worn.empty and (not other or other.empty) then return 3, "This fits your empty " .. worn.label:lower() .. "." end
+    if not worn.link then return end
+    local actualLevel = app.Forever.read(C_Item and C_Item.GetDetailedItemLevelInfo, worn.link)
+    local itemLevel = app.Pack.pvpWeapons.itemLevel
+    local delta = E.integer(actualLevel) and itemLevel > actualLevel
+    local damage = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
+    local before, after = statValue(worn.stats, damage), statValue(item.stats, damage)
+    local damageGain = before and after and after > before
+    local gains = gainsInSlot(item, worn, true)
+    if worn.kind == item.slot and (not other or other.empty)
+        and canReviewStatGain(item, worn, snapshot, prefs) then
+        local read = app.Forever.read
+        local _, _, _, _, _, _, family = read(C_Item.GetItemInfoInstant, item.link)
+        local _, _, _, _, _, _, wornFamily = read(C_Item.GetItemInfoInstant, worn.link)
+        if item.weaponSkill and E.integer(family) and family == wornFamily
+            and before and after and after >= before and (damageGain or gains) then
+            return 2, "Listed weapon DPS " .. string.format("%.1f to %.1f.", before, after)
+                .. (gains and (" " .. gains .. ".") or "")
+        elseif not item.weaponSkill and gains then
+            return 2, gains .. "."
+        end
+    end
+    if delta or damageGain or gains then
+        local reason = delta and ("Item level " .. actualLevel .. " to " .. itemLevel .. ".")
+            or damageGain and ("Listed weapon DPS " .. string.format("%.1f to %.1f.", before, after))
+            or (gains .. ".")
+        return 1, reason .. " Compare the full equipment setup."
+    end
+end
+
 local function undermineEquipment(state, snapshot, filled)
     local best, bestGain, empty
     for _, item in ipairs(snapshot.undermineOwned or {}) do

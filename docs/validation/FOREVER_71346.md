@@ -1176,6 +1176,44 @@ from the purchase, a changed balance or an item leaving the slot.
 [Build-pinned seal effects](https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346) ·
 [Issue #261](https://github.com/felipebarbosa4/whatnow/issues/261)
 
+### Rank 14 weapons and off-hands
+
+Pack `forever-71346.71` covers the 22 Premier offers each at Captain
+O'Neal in Stormwind and Sergeant Thunderhorn in Orgrimmar. The respective
+planning terms are 12,000 Honor and ten Darkspear Islands marks for weapons
+other than two-handers, 10,500 Honor and ten Darkspear Islands marks for
+shields and tomes, and 22,500 Honor and twenty Alterac Valley marks for
+two-handers. The open weapons quartermaster supplies the actual quote.
+A prior quote can guide progress during the same session, build, game mode
+and PvP season. A purchase always needs the current offer.
+[Blizzard's rank unlock](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) ·
+[Pinned item records](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346) ·
+[Alliance vendor and offers](https://foreverdb.net/npc/12782-captain-oneal) ·
+[Horde vendor and offers](https://foreverdb.net/npc/14581-sergeant-thunderhorn)
+
+Current proficiency, usability and equipped slots qualify the comparison.
+It covers main hand, off hand, two-handed setups and the ranged slot.
+Native dual-wield and retained-hand rules govern the alternative hand.
+Saved loadouts and items marked to keep retain their protection. A proven
+empty slot or a comparable improvement in native reported weapon DPS or
+equipment stats can support purchase guidance. A higher item level or
+different setup can support a review. Details uses the observed item and
+reports the worn pieces, reported stats, and considerations such as speed,
+enchants and effects. It gives no estimate of the change to combat damage.
+[Native item reads](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua) ·
+[Native weapon skill families](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua)
+
+PvP Auto uses the current rank and weekly cap, Honor and available marks
+after reserves. Earlier eligible PvP gear remains available. An eligible
+match or Field of Honor objective can advance the target while the
+existing invite and play-window rules apply. A local vendor approach needs
+readable outdoor position. The exact visible merchant establishes price
+and stock even inside the hall. A purchase cue requires Rank 14, a
+comparable choice, current resources and general bag space. Carried
+inventory supplies a separate review cue. The player makes each purchase
+and equipment change. The signed-in checks remain in #11.
+[Issue #264](https://github.com/felipebarbosa4/whatnow/issues/264)
+
 ## Observed solo battleground duration
 
 The native queue slot supplies elapsed time while it is queued. WhatNow
@@ -1469,6 +1507,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The current Honor armor review exercises the holding cap, both local vendors, all nine class tokens, large and changed offer lists, a prior set or protected item, mixed costs, current queue continuity and exact variant acquisition. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-G01–G05, WN-S01–S03 and WN-T01–T05 | An exact prior armor quote can lead to its mark queue, scoped timed review or contributing Honor queue. Kept marks, unknown eligibility, the current season, current equipment and the fresh vendor quote control advancement. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05, WN-S01–S03 and WN-T01–T03 | Two faction seal vendors, early and late rank gates, live prices, ambiguous terms, stock, bag space, saved sets and item reserves. A carried seal and current matching equipped piece govern review. A current epic item retires that rare base. Match invitations and short play windows preserve queue rules. |
+| Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05, WN-S01–S03 and WN-T01–T03 | Rank 14 weapon comparison uses the exact faction vendor and current terms. Replays cover ranked and capped progress, protected resources and sets, ranged, main and off hand, two-handed swaps, stock, possession and short play windows. |
 | Packaged Lua 5.1 replay | WN-C03, WN-C07, WN-P05–P07, WN-Q03, WN-Q10, WN-S01 and WN-S03 | Legacy view separates account earnings and available currency. A verified quest start, short local hand-in, existing skill threshold, native award, missing data and rollback retain their separate gates. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-S01–S03 and WN-Q10 | PvP Legacy guidance covers reachable and capped ranks, eligible faction reputation in both achievement sets, alternate queues, current invites, native award, measured play windows and preserved progress during rollback. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-S01–S03 and WN-Q10 | Optional perk advice covers visible and gated ranks, committed capacity across trees, staged and unknown changes, current cost, verified activities, scope, native allocation refresh and preserved progress during rollback. |
