@@ -74,6 +74,7 @@ function Sets.capture(state, snapshot, context, reviewing)
         local exchanged = (wristDone and slot == "WristSlot")
             or (completed.belt and (slot == "WaistSlot" or slot == "HandsSlot"))
             or (completed.anthion and (slot == "FeetSlot" or slot == "LegsSlot" or slot == "ShoulderSlot"))
+            or (completed.bodley and (slot == "HeadSlot" or slot == "ChestSlot"))
         if exchanged and row.owned == false then
             row.status, row.exchanged = "Exchanged", true
             model.missing, model.exchanged = model.missing - 1, model.exchanged + 1
@@ -239,6 +240,7 @@ function Sets.candidate(state, snapshot)
     if prerequisite then
         local title = model.upgrade and model.upgrade.entry.name or "An Earnest Proposition"
         step.reason = "The original set piece is needed for " .. title .. ". " .. step.reason
+        step.dungeonSetUpgrade = true
     end
     return step
 end
@@ -285,7 +287,7 @@ function Sets.select(state, snapshot, option)
     end
     state.prefs.goal, state.prefs.setItem, state.prefs.setUpgrade = "sets", selected, upgrade or nil
     if type(state.pinned) == "string" and (state.pinned:match("^set:%d+$") or state.pinned:match("^set:wrist:")
-        or state.pinned:match("^set:belt:") or state.pinned:match("^set:anthion:")) then
+        or state.pinned:match("^set:belt:") or state.pinned:match("^set:anthion:") or state.pinned:match("^set:bodley:")) then
         state.pinned = nil
     end
     return true

@@ -180,6 +180,51 @@ def validate_dungeon_anthion(data, classes, urls):
         raise ValueError("Anthion route quest identities must be distinct.")
 
 
+def validate_dungeon_bodley(data, classes, urls):
+    if data["source"] not in urls or len(data["components"]) != 4 or len(data["summons"]) != 4:
+        raise ValueError("The Bodley route needs reviewed records for the four component and summon variants.")
+    point_fields = {"name", "map", "x", "y", "source"}
+    points = [data["bodley"], data["bodley"]["alternate"], *data["approaches"].values(), *data["argentVendors"]]
+    if not valid_item_ids(data["bodley"]["npcs"] + data["spirit"]["npcs"] + [data["valthalak"]["npc"]]):
+        raise ValueError("The Bodley route needs exact contact and encounter identities.")
+    if not valid_item_ids([row["brazier"] for row in data["summons"]] + [data["valthalak"]["brazier"]]):
+        raise ValueError("The summon variants need distinct brazier identities.")
+    for vendor in data["argentVendors"]:
+        if not valid_item_ids(vendor["npcs"]) or vendor["faction"] not in ("Both", "Alliance", "Horde"):
+            raise ValueError("A Hallowed Brazier quote needs a scoped quartermaster identity.")
+    identities = [data["valthalak"][key] for key in ("quest", "returnQuest")]
+    for phase in ("kings", "alcaz", "finalPreparations"):
+        identities.append(data[phase]["id"])
+    for row in data["components"]:
+        identities.extend([row["first"], row["second"]])
+    for row in data["summons"]:
+        identities.extend([row["left"], row["right"]])
+        if row["route"] not in {"lower"} | set(data["approaches"]) or not (row["boss"].strip() and row["room"].strip()):
+            raise ValueError("A summon stage needs an assigned boss and its reviewed approach.")
+    requirements = [*data["kings"]["items"], *data["alcaz"]["items"], *data["finalPreparations"]["items"],
+                    *(row["item"] for row in data["components"]), *(data[key] for key in ("leftPiece", "rightPiece", "topPiece", "amulet"))]
+    terms = [{key: item[key] for key in ("id", "quantity", "name")} for item in requirements]
+    if not valid_quest_items(terms):
+        raise ValueError("Each Bodley material must have an exact identity and amount.")
+    for item in requirements:
+        if "point" in item:
+            points.append(item["point"])
+            if not 0 < len(item["label"].split()) <= 3:
+                raise ValueError("The active Bodley gathering phrase must be at most three words.")
+    for place in points:
+        point = {field: place[field] for field in point_fields}
+        if point["source"] not in urls or not valid_route_point(point, point_fields):
+            raise ValueError("Each Bodley approach needs a reviewed outdoor point.")
+    for faction in ("Alliance", "Horde"):
+        branch = data[faction]
+        if set(branch["quests"]) != set(classes) or any(not valid_item_ids(ids) for ids in branch["quests"].values()):
+            raise ValueError(f"{faction} Saving the Best for Last needs every class variant.")
+        identities.extend([branch["intro"], branch["back"]])
+        identities.extend(quest_id for ids in branch["quests"].values() for quest_id in ids)
+    if not valid_item_ids(identities):
+        raise ValueError("Bodley route quest identities must be distinct.")
+
+
 def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
     slots = {"HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot"}
     sources, locations, profiles = data["sources"], data["locations"], data["classes"]
@@ -284,7 +329,9 @@ def compile_pack(interface):
         raise ValueError("Endgame activation requires a sourced level cap.")
     legacy = pack["legacy"]
     legacy_fields = {"currency", "rewardTrack", "professionTree", "skillCriterion", "questCriterion"}
-    if set(legacy) != legacy_fields | {"pvp", "perks", "study"} or not valid_item_ids([legacy[key] for key in legacy_fields]):
+    if (set(legacy) != legacy_fields | {"pvp", "perks", "study", "dungeonSetAchievements"}
+            or not valid_item_ids([legacy[key] for key in legacy_fields])
+            or len(legacy["dungeonSetAchievements"]) != 2 or not valid_item_ids(legacy["dungeonSetAchievements"])):
         raise ValueError("Legacy guidance needs distinct positive currency, tree and criterion identities.")
     study = legacy["study"]
     if (set(study) != {"spell", "maxSkill", "cooldownSeconds", "source"}
@@ -489,6 +536,7 @@ def compile_pack(interface):
     validate_dungeon_wrist(dungeon_sets["wristUpgrade"], pack["classes"], urls)
     validate_dungeon_belt(dungeon_sets["beltChain"], pack["classes"], urls)
     validate_dungeon_anthion(dungeon_sets["anthionChain"], pack["classes"], urls)
+    validate_dungeon_bodley(dungeon_sets["bodleyChain"], pack["classes"], urls)
     validate_dungeon_timing(pack["dungeonTiming"], dungeon_sets["acquisition"], pack["weeklyDungeons"], urls)
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]

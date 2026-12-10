@@ -149,9 +149,10 @@ function JournalView.create(openDetails, openSets, followSet)
             if not selectionAvailable then selected = nil end
             if set and canFollow then
                 if set.upgrade and not set.upgrade.complete then
-                    local anthion = set.upgrade.entry.chain == "anthion"
-                    upgrade:SetWidth(anthion and 205 or 135)
-                    upgrade:SetText(anthion and "Upgrade boots, legs & shoulders" or "Follow belt & gloves")
+                    local chain = set.upgrade.entry.chain
+                    upgrade:SetWidth(chain == "anthion" and 205 or chain == "bodley" and 157 or 135)
+                    upgrade:SetText(chain == "anthion" and "Upgrade boots, legs & shoulders"
+                        or chain == "bodley" and "Upgrade helm & chest" or "Follow belt & gloves")
                     upgrade:Show()
                 elseif not set.upgrade and set.wrist and not set.wrist.complete then
                     upgrade:SetWidth(135)

@@ -128,6 +128,15 @@ dungeon work while a verified nearby reset hand-in remains eligible.
 The rescue uses the game's timer. The last exchange protects all three
 original pieces and waits for the native reward receipt.
 
+**Upgrade helm & chest** follows Bodley from the last Anthion hand-in.
+For a choice of relic or summoned boss, wait for the exact native offer or
+accepted quest before showing the assignment. Show the active component's
+icon and the reviewed approach when it can be guided. Gate the Hallowed
+Brazier purchase cue on Argent Dawn standing, the current merchant quote,
+bag space and the equipment budget. The final gear hand-in protects the
+original helm and chest. Legacy Details shows the current eligible account
+challenge and the separate native earned and spendable balances.
+
 Use a consistent warm palette with dark brown surfaces and one aged-gold accent
 for addon panels, highlights and progress meters. Keep state readable in labels
 and counts as well as color. Use the game's objective and item icons and tooltips.

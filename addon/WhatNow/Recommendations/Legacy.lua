@@ -4,7 +4,8 @@ app.Legacy = Legacy
 local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
 local data, pvp = app.Pack.legacy, app.Pack.legacy.pvp
-local profiles, matchByMap = {}, {}
+local profiles, matchByMap, dungeonSetAchievements = {}, {}, {}
+for _, id in ipairs(data.dungeonSetAchievements) do dungeonSetAchievements[id] = true end
 for _, rows in ipairs({ pvp.ranks, pvp.reputations }) do
     for _, profile in ipairs(rows) do
         for _, id in ipairs(profile.achievements) do profiles[id] = profile end
@@ -12,7 +13,7 @@ for _, rows in ipairs({ pvp.ranks, pvp.reputations }) do
 end
 for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do matchByMap[match.map] = match.id end
 
-local function criteria(challenge, profile)
+local function criteria(challenge, profile, setQuest)
     local count = read(GetAchievementNumCriteria, challenge.id)
     if not E.integer(count) or count == 0 or count > 80 then return end
     local finished, readable = 0, true
@@ -24,6 +25,9 @@ local function criteria(challenge, profile)
         if complete then finished = finished + 1 end
         local measured = E.integer(quantity) and E.integer(required) and required > 0
         local open = measured and complete == false and eligible == true and quantity < required
+        if setQuest and open and asset == setQuest and required == 1 and kind == data.questCriterion then
+            challenge.setQuest = asset
+        end
         if count == 1 and measured then
             challenge.progress = quantity .. "/" .. required
             if open and E.integer(asset) and asset > 0 then
@@ -44,11 +48,15 @@ local function criteria(challenge, profile)
             end
         end
     end
-    if count > 1 and readable then challenge.progress = finished .. "/" .. count .. " objectives" end
+    if challenge.setQuest then
+        challenge.progress = "Finish Saving the Best for Last"
+    elseif count > 1 and readable and not dungeonSetAchievements[challenge.id] then
+        challenge.progress = finished .. "/" .. count .. " objectives"
+    end
     challenge.pvpStandings = standings
 end
 
-local function challenges()
+local function challenges(snapshot)
     local categories = read(GetCategoryList)
     local traits = C_Traits
     if type(categories) ~= "table" or #categories == 0 or #categories > 64
@@ -56,6 +64,8 @@ local function challenges()
     local result, seen = { rows = {}, quests = {}, pvp = {} }, {}
     local scanned = 0
     local achievements = C_AchievementInfo
+    local branch = app.Pack.dungeonSets.bodleyChain[E.value(snapshot, "faction")]
+    local aliases = branch and branch.quests[E.value(snapshot, "class")]
     for _, category in ipairs(categories) do
         category = F.plain(category)
         local count = E.integer(category) and read(GetCategoryNumAchievements, category)
@@ -78,7 +88,7 @@ local function challenges()
                             result.partial = true
                         elseif valid == true and not complete then
                             challenge = { id = id, title = title, category = group }
-                            criteria(challenge, profile)
+                            criteria(challenge, profile, dungeonSetAchievements[id] and aliases and aliases[1])
                             if challenge.quest then
                                 local duplicate = result.quests[challenge.quest] ~= nil
                                 result.quests[challenge.quest] = not duplicate and challenge or false
@@ -88,6 +98,9 @@ local function challenges()
                         if profile and valid ~= false then
                             -- The native validity check selects the achievement set. An ambiguous pair cannot guide a point.
                             result.pvp[profile] = result.pvp[profile] == nil and challenge or false
+                        end
+                        if dungeonSetAchievements[id] and valid ~= false then
+                            result.dungeonSet = result.dungeonSet == nil and challenge and challenge.setQuest and challenge or false
                         end
                     end
                 elseif not E.integer(id) or id == 0 then
@@ -141,7 +154,7 @@ function Legacy.observe(snapshot, context, reviewing)
     if E.value(snapshot, "unsafe") ~= false or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
     local mode = E.value(snapshot, "gameMode")
     if context.legacyMode ~= mode then context.legacy, context.legacyMode = nil, mode end
-    if context.legacy == nil then context.legacy = challenges() or false end
+    if context.legacy == nil then context.legacy = challenges(snapshot) or false end
     snapshot.legacy = context.legacy or nil
     if reviewing then snapshot.legacyEarned, snapshot.legacySpendable = balances() end
 end
@@ -271,7 +284,12 @@ function Legacy.candidates(state, snapshot, candidates, reviewing)
     end
     for _, step in ipairs(candidates) do
         local reward = questRewards[step.quest]
-        if reward and not step.conflict and (step.ordinaryPickup or step.phase == "objectives" or step.phase == "turnIn") then
+        local setPoint = snapshot.legacy.dungeonSet
+        if step.dungeonSetUpgrade and setPoint and not step.conflict then
+            step.legacyPoint = setPoint
+            step.reason = "The game lists a Legacy Point for finishing this set chain.\n\n" .. step.reason
+        elseif reward and not dungeonSetAchievements[reward.id] and not step.conflict
+            and (step.ordinaryPickup or step.phase == "objectives" or step.phase == "turnIn") then
             step.legacyPoint = reward
             step.reason = "This quest can earn a Legacy Point for " .. reward.title .. ".\n\n" .. step.reason
         end
