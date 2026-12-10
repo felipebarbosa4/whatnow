@@ -38,6 +38,23 @@ end
 
 Forever.read, Forever.field, Forever.name, Forever.plain = read, field, name, plain
 
+function Forever.merchantCostTerm(index, term)
+    local _, amount, link = read(GetMerchantItemCostItem, index, term)
+    if not E.integer(amount) or amount == 0 then return end
+    if type(link) == "string" then
+        local currency = link:match("|Hcurrency:(%d+)[|:]")
+        if currency then return "Currency", tonumber(currency), amount end
+        local _, item = app.Gear.itemReference(link)
+        if item then return "Item", item, amount end
+    end
+    local types = Enum and plain(Enum.TooltipDataType)
+    local info = read(C_TooltipInfo and C_TooltipInfo.GetMerchantCostItem, index, term)
+    local kind, id = field(info, "type", "number"), field(info, "id", "number")
+    if not kind or not id then return end
+    if kind == field(types, "Currency", "number") then return "Currency", id, amount end
+    if kind == field(types, "Item", "number") then return "Item", id, amount end
+end
+
 function Forever.performanceUsage(addon)
     local usage = {}
     if type(UpdateAddOnMemoryUsage) == "function" and type(GetAddOnMemoryUsage) == "function" then
@@ -1212,12 +1229,17 @@ local function tradeFacts(snapshot, chain)
     end
     snapshot.facts.tradeStanding = E.observed(remaining, "Current character faction standing", snapshot.revision)
 
-    local id = app.Pack.tradeCurrency
+    local quantity = Forever.characterCurrency(app.Pack.tradeCurrency)
+    snapshot.facts.tradeFavor = E.observed(quantity, "Current character trade currency", snapshot.revision)
+end
+
+function Forever.characterCurrency(id)
     local info = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, id)
     local quantity = field(info, "quantity", "number")
-    local known = field(info, "currencyID", "number") == id and field(info, "discovered", "boolean") == true
-        and field(info, "isAccountWide", "boolean") == false and E.integer(quantity)
-    snapshot.facts.tradeFavor = E.observed(known and quantity or nil, "Current character trade currency", snapshot.revision)
+    if field(info, "currencyID", "number") == id and field(info, "discovered", "boolean") == true
+        and field(info, "isAccountWide", "boolean") == false and E.integer(quantity) then
+        return quantity, info
+    end
 end
 
 local function keySnapshot(snapshot, prefs)

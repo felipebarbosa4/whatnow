@@ -282,6 +282,11 @@ def compile_pack(interface):
         teleport_spells.add(city["spell"])
     if type(pack["tradeCurrency"]) is not int or pack["tradeCurrency"] <= 0:
         raise ValueError("Trade guidance needs the scoped currency identifier.")
+    undermine_gear = pack["undermineGear"]
+    if (set(undermine_gear) != {"currency", "source"} or not valid_item_ids([undermine_gear["currency"]])
+            or undermine_gear["currency"] in (pack["tradeCurrency"], pack["pvpInsignia"]["honorCurrency"])
+            or undermine_gear["source"] not in urls):
+        raise ValueError("Undermine equipment guidance needs a distinct sourced currency identifier.")
     for chain in pack["questChains"]:
         level = chain["minimumLevel"]
         stages = chain["stages"]

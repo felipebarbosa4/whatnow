@@ -52,29 +52,12 @@ local function milestone(target, points, cap)
     return description .. "\n" .. rankText .. "\n" .. honorText .. marks
 end
 
-local function costItem(index, term)
-    local _, amount, link = read(GetMerchantItemCostItem, index, term)
-    if not E.integer(amount) or amount == 0 then return end
-    if type(link) == "string" then
-        local currency = link:match("|Hcurrency:(%d+)[|:]")
-        if currency then return "Currency", tonumber(currency), amount end
-        local _, item = app.Gear.itemReference(link)
-        if item then return "Item", item, amount end
-    end
-    local types = Enum and F.plain(Enum.TooltipDataType)
-    local info = read(C_TooltipInfo and C_TooltipInfo.GetMerchantCostItem, index, term)
-    local kind, id = field(info, "type", "number"), field(info, "id", "number")
-    if not kind or not id then return end
-    if kind == field(types, "Currency", "number") then return "Currency", id, amount end
-    if kind == field(types, "Item", "number") then return "Item", id, amount end
-end
-
 local function merchantCosts(index, mark)
     local terms = mark and 2 or 1
     if read(GetMerchantItemCostInfo, index) ~= terms then return end
     local honor, marks
     for term = 1, terms do
-        local kind, id, amount = costItem(index, term)
+        local kind, id, amount = F.merchantCostTerm(index, term)
         if kind == "Currency" and id == insignia.honorCurrency and not honor then
             honor = amount
         elseif mark and kind == "Item" and id == mark.item and not marks then

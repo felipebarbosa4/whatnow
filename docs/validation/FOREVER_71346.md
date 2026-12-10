@@ -372,6 +372,27 @@ The gate interaction remains a live-client acceptance case.
 [Scholomance entry](https://wowfwiki.com/index.php?title=Scholomance&oldid=131978) ·
 [Dire Maul wing doors](https://www.warcrafttavern.com/forever/guides/dire-maul)
 
+### Equipment from Pix Xizzix
+
+In PvE or Both, Auto and Gear can point to nearby Pix Xizzix when the
+character's native Tarnished Undermine Real balance reaches its holding
+limit. The visit uses the reviewed Stranglethorn Vale approach. At the open
+matching merchant the addon uses current single-item offers payable entirely
+in Reals. Auto reviews an affordable stat gain for supported armor and
+accessory slots with readable gear, current stock and general bag space.
+Occupied slots require comparable stats and readable equipment sets. Shared
+item limit categories and unverified comparisons stay available for manual
+inspection in the merchant window. The player controls purchases and equips.
+
+Details show the price, wallet and observed gain for the selected item.
+The saved offer follows the exact observed item variant in a carried bag
+through vendor closure and reload. An equipped match retires the suggestion.
+The Lua replay covers the shared path for all nine classes. Signed-in QA
+tracks the native window, exact link behavior and transaction events.
+[Currency record](https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346) ·
+[Pix Xizzix scope](https://github.com/ATTWoWAddon/AllTheThings/blob/f9f3fc6516e06bde81b2ad5e588af28fa4f318e6/.contrib/.db/forever/expansion%20features/undermine%20trader.lua#L186) ·
+[Acceptance](https://github.com/felipebarbosa4/whatnow/issues/241)
+
 ### Weekly entrances and in-progress objectives
 
 The In Demand weekly has a reviewed approach to Pix Xizzix in Booty Bay.

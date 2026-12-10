@@ -472,6 +472,90 @@ local function vendorEquipment(state, snapshot, reservedSlot, filled)
     }
 end
 
+local function realGearGain(item, snapshot, prefs)
+    for _, worn in ipairs(item.worn) do
+        if worn.empty then
+            local gains = gainsInSlot(item, worn, true)
+            if gains then return gains .. ".", true end
+        end
+    end
+    for _, worn in ipairs(item.worn) do
+        if worn.link and canReviewStatGain(item, worn, snapshot, prefs) then
+            local gains = gainsInSlot(item, worn, true)
+            if gains then return "Compared with " .. slotName(worn) .. ", " .. gains .. ".", false end
+        end
+    end
+end
+
+local function undermineEquipment(state, snapshot, filled)
+    local best, bestGain, empty
+    for _, item in ipairs(snapshot.undermineOwned or {}) do
+        local gain, fillsSlot = realGearGain(item, snapshot, state.prefs)
+        if gain and (not best or (fillsSlot and not empty) or (fillsSlot == empty and item.id < best.id)) then
+            best, bestGain, empty = item, gain, fillsSlot
+        end
+    end
+    if best then
+        return {
+            key = "carried-real-gear:" .. best.id, goal = "gear", content = "pve", title = best.title,
+            item = best.id, itemName = best.title, itemLink = best.link, label = "Review carried gear",
+            priority = 5, undermineGearReview = true,
+            reason = "The matching item is in your bags. " .. bestGain .. " Review its other effects before equipping.",
+            evidence = "Current carried variant and equipped slots",
+        }
+    end
+
+    local shop = snapshot.undermineGear
+    if not shop then return end
+    local vendor = app.Pack.weeklyDungeons
+    local balance = E.value(snapshot, "undermineReals")
+    if shop.point then
+        return {
+            key = "undermine-real-vendor", goal = "gear", content = "pve", title = "Undermine equipment",
+            destination = vendor.giver, point = shop.point, localRange = app.Routes.serviceRange,
+            label = "Review Real gear", travelLabel = "Find Pix Xizzix", phase = "verify",
+            priority = 2, fallback = true,
+            reason = "Your Tarnished Undermine Reals are at their holding limit of " .. shop.cap .. ". "
+                .. "Check Pix Xizzix in Booty Bay for an equipment improvement.",
+            evidence = "Current character wallet and reviewed merchant location",
+        }
+    end
+    local ready, bestRank
+    for _, offer in pairs(shop.offers or {}) do
+        if offer and not filled[offer.item.inventorySlot] then
+            local gain, fillsSlot = realGearGain(offer.item, snapshot, state.prefs)
+            local canBuy = offer.available and shop.bagSpace == true and balance >= offer.price
+            local rank = (canBuy and 2 or 0) + (fillsSlot and 1 or 0)
+            if gain and (canBuy or state.prefs.goal == "gear")
+                and (not best or rank > bestRank or (rank == bestRank and (
+                    offer.price < best.price or (offer.price == best.price and offer.item.id < best.item.id)))) then
+                best, bestGain, empty, ready, bestRank = offer, gain, fillsSlot, canBuy, rank
+            end
+        end
+    end
+    if not best then return end
+    local blocker = ""
+    if balance < best.price then
+        blocker = " You need " .. (best.price - balance) .. " more."
+    elseif shop.bagSpace ~= true then
+        blocker = " Free a slot in a general bag."
+    elseif not ready then
+        blocker = " Check current stock and purchase requirements in the merchant window."
+    end
+    local item = best.item
+    return {
+        key = "undermine-real:" .. item.id, goal = "gear", content = "pve", title = item.title,
+        destination = vendor.giver, item = item.id, itemName = item.title, itemLink = item.link,
+        label = "Compare Real gear", priority = 4, phase = ready and "buy" or "verify",
+        fallback = not ready, undermineGearReview = ready, undermineGearOffer = ready and item or nil,
+        costs = ready and { undermineReals = best.price } or nil,
+        reason = vendor.giver .. " offers this for " .. best.price .. " Tarnished Undermine Reals. You have " .. balance
+            .. ". " .. (empty and "This fits an empty slot. " or "") .. bestGain .. blocker
+            .. " Review its other effects before buying.",
+        evidence = "Current Pix Xizzix offer, character wallet and equipped slots",
+    }
+end
+
 local function craftEquipment(state, snapshot)
     local offer = snapshot.craftEquipment
     if not offer then return end
@@ -694,6 +778,8 @@ function Gear.candidates(state, snapshot, candidates)
         local equipment = (snapshot.vendorEquipment or snapshot.ownedVendorGear)
             and vendorEquipment(state, snapshot, reservedSlot, filled)
         if equipment then candidates[#candidates + 1] = equipment end
+        local undermine = undermineEquipment(state, snapshot, filled)
+        if undermine then candidates[#candidates + 1] = undermine end
         local craftStep = craft and not filled[craft.item.inventorySlot] and craftEquipment(state, snapshot)
         if craftStep then candidates[#candidates + 1] = craftStep end
     end
