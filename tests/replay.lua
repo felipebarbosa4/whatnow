@@ -18650,6 +18650,7 @@ do
     event("BATTLEFIELDS_SHOW", false, 3)
     assert(plan.current and plan.current.quest == basinQuest.id and plan.current.matchBudget == 720
         and WhatNowCharacter.pinned == key, "A different measured weekly can fit even while the pinned quest stays pending")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown(), "A confirmed queue can retain the last yards to its Battlemaster")
     assert(card.title:GetText() == other.name and card.progress:GetText() == "2/3"
         and card.art.texture == 131820 and badge.art.texture == 236712)
     SlashCmdList.WHATNOW("details")
