@@ -25114,31 +25114,72 @@ do
         "GetPlayerFacing", "GetServerTime", "UnitGUID", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "GetLocale",
         "QuestFrameProgressPanel", "QuestFrameCompleteButton", "GetQuestID", "GetTitleText", "QuestGetAutoAccept",
         "IsQuestCompletable", "GetNumQuestItems", "GetNumQuestCurrencies", "GetQuestMoneyToGet", "GetQuestItemInfo",
-        "GetQuestItemLink", "IsInInstance", "GetInstanceInfo" }
-    local old, saved, journal = {}, WhatNowCharacter, quests
+        "GetQuestItemLink", "IsInInstance", "GetInstanceInfo", "GetSubZoneText", "C_TaxiMap", "GetTaxiMapID",
+        "TaxiNodeCost", "TakeTaxiNode", "hooksecurefunc", "WorldMapFrame", "CreateFromMixins", "MapCanvasDataProviderMixin" }
+    local old, saved, journal, oldCash, oldTaxi = {}, WhatNowCharacter, quests, cash, onTaxi
     for _, name in ipairs(names) do old[name] = _G[name] end
     local mote, aura = 274964, 1297774
     local function itemLink(id) return "|cffffffff|Hitem:" .. id .. ":::::::::|h[Item]|h|r" end
     for _, side in ipairs({
         { name = "Alliance", giver = "Archmage Celindra", npc = 252085, map = 1416, x = 0.142, y = 0.60,
-            faction = 2740, intro = 96603, exchange = 96602, tool = 275730, use = "Use Arcane Censer" },
+            faction = 2740, intro = 96603, exchange = 96602, tool = 275730, use = "Use Arcane Censer",
+            originMap = 1455, origin = 6, master = "Ironforge", flight = 14, feederMap = 1424,
+            feeder = "Southshore", fx = 0.4944208, fy = 0.5210063, approach = "Find north stairs", landmark = "Dalaran stairs approach" },
         { name = "Horde", giver = "Nuara Tremorhoof", npc = 272633, map = 1412, x = 0.335, y = 0.227,
-            faction = 2787, intro = 98477, exchange = 98476, tool = 281371, use = "Use Elemental Attractor" },
+            faction = 2787, intro = 98477, exchange = 98476, tool = 281371, use = "Use Elemental Attractor",
+            originMap = 1454, origin = 23, master = "Orgrimmar", flight = 22, feederMap = 1456,
+            feeder = "Thunder Bluff", fx = 0.4665453, fy = 0.4989845, approach = "Find lift sign", landmark = "North lift sign" },
     }) do
-        local map, x, y = side.map, side.x - 0.06, side.y
+        local map, x, y = side.map, side.x - 0.03, side.y
         local faction, npc, rank, stock, toolCount = side.name, side.npc, 5, 0, 0
         local pane, selected, completed, ends, instance = nil, side.intro, false, nil, nil
         local required, material, usable, cooldown, objectiveSize = 10, mote, true, 0, 10
+        local subzone, userWaypoint = "Localized plateau", false
+        local fare, duplicate, learned, conflicting, take = 5, false, true, false, nil
         local intro = {id = side.intro, title = "Unstable Magic", ready = false, map = side.map}
         local exchange = {id = side.exchange, title = "More Unstable Magic", ready = false, map = side.map}
         local function shown(name) return function() return pane == name end end
+        local function vector(px, py) return { GetXY = function() return px, py end } end
+        local canvas = frame("Frame", nil, UIParent)
+        canvas:SetSize(800, 500)
+        WorldMapFrame = frame("WorldMapFrame", nil, UIParent)
+        WorldMapFrame.GetMapID = function() return map end
+        WorldMapFrame.GetCanvas = function() return canvas end
+        WorldMapFrame.AddDataProvider = function(self, provider) provider:OnAdded(self) end
+        MapCanvasDataProviderMixin = { OnAdded = function(self, owner) self.map = owner end, GetMap = function(self) return self.map end }
+        CreateFromMixins = function(mixin) return setmetatable({}, { __index = mixin }) end
         C_Map = setmetatable({
             GetBestMapForUnit = function() return map end,
-            GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+            GetPlayerMapPosition = function() return vector(x, y) end,
             GetMapWorldSize = function() return 3000, 3000 end,
             GetMapInfo = function(id) return { name = id == 1427 and "Searing Gorge" or "Quest zone", mapType = 3 } end,
+            GetAreaInfo = function(id) if id == 17045 then return "Localized plateau" end end,
+            HasUserWaypoint = function() return userWaypoint end,
+            GetMapInfoAtPosition = function() return {mapID = conflicting and 1446 or side.feederMap, mapType = 3} end,
         }, {__index = old.C_Map})
-        Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, {__index = old.Enum})
+        Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }, UIMapType = {Zone = 3, Micro = 5},
+            FlightPathState = {Current = 0, Reachable = 1}, FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 } }, {__index = old.Enum})
+        local owner = Enum.FlightPathFaction[side.name]
+        C_TaxiMap = {
+            GetTaxiNodesForMap = function(id)
+                if id == side.originMap then return {{ nodeID = side.origin, name = side.master, faction = owner,
+                    position = vector(0.48, 0.5), isUndiscovered = false }} end
+                if id == side.feederMap then return {{ nodeID = side.flight, name = side.feeder, faction = owner,
+                    position = vector(side.fx, side.fy), isUndiscovered = not learned }} end
+            end,
+            GetAllTaxiNodes = function()
+                local function offered(slot)
+                    return {nodeID = side.flight, name = side.feeder, state = 1, slotIndex = slot,
+                        position = vector(side.fx, side.fy), useSpecialIcon = false, isMapLayerTransition = false}
+                end
+                return {{nodeID = side.origin, name = side.master, state = 0}, offered(6), duplicate and offered(7) or nil}
+            end,
+        }
+        GetTaxiMapID = function() return side.feederMap end
+        TaxiNodeCost = function() return fare end
+        TakeTaxiNode = function(slot) if take then take(slot) end end
+        hooksecurefunc = function(name, callback) if name == "TakeTaxiNode" then take = callback end end
+        GetSubZoneText = function() return subzone end
         Constants = {QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 }}
         C_QuestLog = setmetatable({
             GetInfo = function(index)
@@ -25192,6 +25233,7 @@ do
         GetInstanceInfo = function() return nil, "party", nil, nil, nil, nil, nil, instance end
 
         WhatNowCharacter, quests = nil, {}
+        cash, onTaxi = 123, false
         local event = boot()
         local function expect(action, destination)
             local label, place = hud()
@@ -25211,6 +25253,7 @@ do
         event("QUEST_ACCEPTED", intro.id)
         expect(side.use)
         local introKey = assert(WhatNowCharacter.accepted[intro.id].key)
+        assert(WhatNowCharacter.flight.intent == introKey, "Accepting the quest adopts the travel allowance for the giver visit")
         local icon = assert(namedFrame("WhatNowObjectiveIcon"))
         assert(icon.target.item == side.tool and not WhatNowCharacter.progress[introKey])
         usable = false
@@ -25243,6 +25286,85 @@ do
         WhatNowCharacter.prefs.materialReserve[mote] = 0
         event("BAG_UPDATE_DELAYED")
         expect("Turn in motes", side.giver)
+
+        -- The same turn-in is the travel objective when the player leaves the giver's site.
+        if side.name == "Alliance" then x, y = 0.209, 0.64 else subzone = "Mulgore" end
+        event("ZONE_CHANGED")
+        SlashCmdList.WHATNOW("session 30")
+        expect("Check travel time")
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("session auto")
+        map, x, y = 2521, 0.61, 0.80
+        event("ZONE_CHANGED_NEW_AREA")
+        expect("Check skycutter", side.name == "Alliance" and "Valanaar Alliance dock" or "Valanaar Horde dock")
+        map, x, y = side.originMap, 0.50, 0.50
+        learned = false
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() ~= "Check flight", "Withhold the feeder check until the correct destination is discovered")
+        learned = true
+        event("TAXI_NODE_STATUS_CHANGED")
+        expect("Check flight", side.master)
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not WhatNowCharacter.progress[introKey])
+        local snapshot = app.Forever.capture(95, WhatNowCharacter.prefs, {})
+        snapshot.facts.hearth = app.Evidence.observed({ready = true}, "Fixture: ready return", snapshot.revision)
+        local goal = app.Forever.mapPoint(side.map, side.x, side.y)
+        local route = {current = {point = goal, label = "Turn in motes", moteGiver = true, flightIntent = introKey,
+            reason = "The native quest is ready."}, reservations = {}}
+        local bind = app.Evidence.value(snapshot, "bind")
+        app.Routes.guidance(WhatNowCharacter, route, snapshot, {bind = bind, point = goal, subzone = "Localized plateau"})
+        assert(route.current.label == "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
+        duplicate = true
+        event("TAXIMAP_OPENED")
+        assert(hud() ~= "Take flight")
+        duplicate, conflicting = false, true
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() ~= "Take flight")
+        conflicting, fare = false, 200
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() ~= "Take flight" and not WhatNowCharacter.flight.reservation)
+        fare = 5
+        event("TAXI_NODE_STATUS_CHANGED")
+        expect("Take flight", side.feeder)
+        assert(WhatNowCharacter.flight.reservation.id == side.flight and WhatNowCharacter.flight.intent == introKey)
+        TakeTaxiNode(6)
+        cash, onTaxi = cash - fare, true
+        event("PLAYER_CONTROL_LOST")
+        map, x, y, onTaxi = side.feederMap, side.fx, side.fy, false
+        event("TAXIMAP_CLOSED")
+        event("PLAYER_CONTROL_GAINED")
+        expect(side.approach, side.landmark)
+        local pin = assert(namedFrame("WhatNowWorldWaypoint"))
+        assert(pin:IsShown() and namedFrame("WhatNowDirectionArrow"):IsShown())
+        assert(WhatNowCharacter.flight.spent == fare and not WhatNowCharacter.flight.pending and not WhatNowCharacter.progress[introKey])
+        userWaypoint = true
+        event("USER_WAYPOINT_UPDATED")
+        expect("Map marker active")
+        assert(not pin:IsShown())
+        userWaypoint = false
+        if side.name == "Alliance" then
+            map, x, y = 1416, 0.232, 0.89
+            event("ZONE_CHANGED_NEW_AREA")
+            expect("Find south road", "Dalaran south road")
+            x, y = 0.226, 0.842
+            event("PLAYER_STOPPED_MOVING")
+            expect("Find Violet Gate", "Violet Gate")
+        else
+            map, x, y, subzone = 1412, 0.44, 0.24, "Mulgore"
+            event("ZONE_CHANGED_NEW_AREA")
+            expect("Find mountain trail", "Skywatcher trailhead")
+            x, y = 0.403, 0.176
+            event("PLAYER_STOPPED_MOVING")
+            expect("Follow mountain trail", "Skywatcher trailhead")
+            x, y, subzone = side.x, side.y, secret
+            event("ZONE_CHANGED")
+            expect("Check plateau access", "Skywatcher Plateau")
+        end
+        event = boot()
+        assert(WhatNowCharacter.flight.spent == fare and WhatNowCharacter.current == introKey)
+        map, x, y, subzone = side.map, side.x, side.y, "Localized plateau"
+        event("ZONE_CHANGED")
+        expect("Turn in motes", side.giver)
+        assert(not WhatNowCharacter.progress[introKey])
         pane, material = "progress", 88888
         event("QUEST_PROGRESS")
         expect("Review mote turn-in", side.giver)
@@ -25291,6 +25413,7 @@ do
         end
     end
     for _, name in ipairs(names) do _G[name] = old[name] end
-    WhatNowCharacter, quests = saved, journal
+    WhatNowCharacter, quests, cash, onTaxi = saved, journal, oldCash, oldTaxi
     print("PASS both Unstable Magic factions, exact tool and objective evidence, protected batches and repeat receipts")
+    print("PASS Unstable Magic feeder flights, overland approaches, flight settlement, ownership and resumed hand-in")
 end

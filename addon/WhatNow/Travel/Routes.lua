@@ -226,7 +226,7 @@ local function flightVerification(state, step, position, snapshot)
     elseif landing and landing.undiscovered == true then
         step.label = "Check route"
         step.reason = corridor.destination .. " is undiscovered. Check another way to continue."
-    elseif snapshot.flightMaster and (not unavailable or snapshot.flightMaster.id ~= origin.id) then
+    elseif not step.moteGiver and snapshot.flightMaster and (not unavailable or snapshot.flightMaster.id ~= origin.id) then
         local limit = not step.journeyReturn and Routes.flightMasterRange or nil
         local detail = "Open the flight map to check for a usable connection."
         if step.journeyReturn then detail = detail .. "\n\n" .. step.reason end
@@ -364,6 +364,97 @@ local function reserveTaxi(budget, taxi)
 end
 
 local crossingLabels = { boat = "Check boat", zeppelin = "Check zeppelin", skycutter = "Check skycutter", portal = "Use portal" }
+
+local function atMoteSite(access, point, subzone)
+    if not point or point.frame or point.map ~= access.second.map then return false end
+    local box = access.arrival
+    if point.x < box[1] or point.x > box[3] or point.y < box[2] or point.y > box[4] then return false end
+    -- Dalaran's city core is identifiable on the outdoor map. The Mulgore
+    -- plateau shares its coordinates with the plains below the cliffs.
+    return access.faction == "Alliance" or inDepartureArea({fromArea = access.area}, subzone)
+end
+
+local function moteAccess(step, snapshot, position)
+    if not step.moteGiver or not position or position.frame then return end
+    local access = app.Pack.moteAccess[E.value(snapshot, "faction") or ""]
+    if not access or step.point.map ~= access.second.map then return end
+    local F = app.Forever
+    if not atMoteSite(access, position, F.name(F.read(GetSubZoneText))) then return access end
+end
+
+local function guideMoteApproach(step, snapshot, position, access, stage, limited)
+    step.worldPin = nil
+    if limited then
+        step.label, step.destination = "Check travel time", access.destination
+        step.reason = "The approach to " .. access.destination .. " has no confirmed travel time for this window.\n\n" .. step.reason
+        return false
+    end
+    local anchor = app.Forever.mapPoint(stage.map, stage.x, stage.y)
+    local distance = Routes.distance(position, anchor)
+    if not distance then return false end
+    local followingStairs = access.faction == "Alliance" and stage == access.first
+        and position.y <= stage.y and math.abs(position.x - stage.x) < 0.035
+    local followingTrail = access.faction == "Horde" and stage == access.second
+        and position.x <= stage.x and position.x >= 0.36 and position.y >= 0.155 and position.y <= 0.227
+    local nearUnconfirmedPlateau = access.faction == "Horde" and stage == access.second
+        and (Routes.distance(position, step.point) or math.huge) <= Routes.arrivalRange
+    if nearUnconfirmedPlateau then
+        step.label, step.destination = "Check plateau access", access.destination
+    else
+        if not (followingStairs or followingTrail) then
+            step.worldPin = anchor
+            guideApproach(step, position, anchor)
+        end
+        step.label, step.destination = step.direction and stage.travelLabel or stage.nearLabel, stage.name
+    end
+    step.reason = stage.instruction .. "\n\n" .. step.reason
+    if E.finite(snapshot.observedAt) and (not step.direction or distance <= 80) then
+        step.travelRecheckAt = snapshot.observedAt + 2
+    end
+    return true
+end
+
+local function guideMoteTravel(state, plan, snapshot, position, access, protected, limited)
+    local step = plan.current
+    local stage = position.map == access.first.map and access.first or position.map == access.second.map and access.second
+    if stage == access.second and access.road and (position.y >= 0.861 or (position.y >= 0.73 and position.x >= 0.275)) then
+        stage = access.road
+    end
+    if stage then return guideMoteApproach(step, snapshot, position, access, stage, limited) end
+    if limited then return end
+    local F, flight = app.Forever, access.flight
+    local landing = F.mapPoint(flight.map, flight.x, flight.y)
+    if not landing then return end
+    local note = "Continue on foot from " .. flight.name .. " to " .. access.destination .. ". Time beyond the flight stop is unknown.\n\n"
+        .. step.reason
+    if snapshot.taxiOpen then
+        F.captureDirectFlightOffers(snapshot, flight.map)
+        local taxi = snapshot.taxi
+        for _, offer in ipairs(taxi and taxi.nodes or {}) do
+            local distance = Routes.distance(offer.point, landing)
+            if offer.id == flight.node and distance and distance <= Routes.arrivalRange
+                and not app.FlightNetwork.unavailable(snapshot, taxi.origin, flight.node)
+                and F.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) == offer
+                and app.Budget.canReserve(state.flight, state.prefs, offer.fare, E.value(snapshot, "cash"), protected) then
+                reserveTaxi(state.flight, offer)
+                step.worldPin = nil
+                step.label, step.destination = "Take flight", offer.name
+                step.reason = "The current flight fits your remaining fare allowance. " .. note
+                return true
+            end
+        end
+    else
+        local master = F.checkFarmFlight(snapshot, landing, flight.node, Routes.arrivalRange)
+        local check = snapshot.flightCheck
+        local fare = master and check and check.origin == master.id and check.fares[flight.node]
+        if master and (not E.integer(fare)
+            or app.Budget.canReserve(state.flight, state.prefs, fare, E.value(snapshot, "cash"), protected)) then
+            step.worldPin = master.point
+            flightMasterCue(step, position, master, "Check flight", "Check the current flight to " .. flight.name .. ". " .. note)
+            return true
+        end
+    end
+end
 
 local ferry = app.Pack.feathermoonFerry
 
@@ -765,7 +856,8 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     local position = E.value(snapshot, "position")
     local ferryTarget, ferryOrigin = ferryCrossing(position, step.point, E.value(snapshot, "faction"))
-    if not ferryTarget and Routes.localGuidance(step, position) then
+    local access = moteAccess(step, snapshot, position)
+    if not ferryTarget and not access and Routes.localGuidance(step, position) then
         if step.journeyReturn then step.worldPin = step.point end
         return
     end
@@ -794,9 +886,14 @@ function Routes.guidance(state, plan, snapshot, home)
         acceptLanding = function(node) return Routes.ferryShore(node.point) == ferryTarget end
         if home and Routes.ferryShore(home.point) ~= ferryTarget then home = nil end
     end
-    local taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding)
+    local taxi, flightEstimate, flightSeconds
+    if not access then
+        taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding)
+    end
+    local directHome = home
+    if access and home and not atMoteSite(access, home.point, home.subzone) then directHome = nil end
     local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
-        hearthTravel(state, snapshot, step.point, position, home, plan.reserveHearth and not plan.itinerary)
+        hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary)
     local chosen
     if plan.itinerary and not unknownLimit then
         chosen = app.Itinerary.choose(state, plan, snapshot, home, taxi, flightEstimate, hearthEstimate, {
@@ -883,7 +980,10 @@ function Routes.guidance(state, plan, snapshot, home)
         if ferryTarget then
             checkAvailable = guideFerry(step, position, ferryTarget, ferryOrigin, prefs.sessionSeconds ~= nil or timedHandIn,
                 snapshot.observedAt)
-        else
+        elseif access then
+            checkAvailable = guideMoteTravel(state, plan, snapshot, position, access, protected, prefs.sessionSeconds ~= nil or timedHandIn)
+        end
+        if checkAvailable == nil then
             checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
         end
         if returnReason and step.label == "Check route" then

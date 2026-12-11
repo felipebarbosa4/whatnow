@@ -20,6 +20,13 @@ local function canExchangeMotes(state, seen)
     return E.integer(seen.rank) and seen.rank < motes.repeatBelow and motesIntroDone(state, seen)
 end
 
+local function adoptMoteTravel(state, id, occurrence)
+    local flight = state.flight
+    if flight and not flight.pending and flight.intent == "mote-offer:" .. id then
+        flight.intent = occurrence.key
+    end
+end
+
 function Reputation.observeMoteHandIn(state, snapshot, context)
     if context.moteHandIn and not snapshot.moteProgressVisible then context.moteHandIn = nil end
     local seen = snapshot.unstableMagic
@@ -28,7 +35,8 @@ function Reputation.observeMoteHandIn(state, snapshot, context)
     if trade and trade.active == false and trade.readyLink and canExchangeMotes(state, seen)
         and E.integer(seen.stock) and seen.stock >= motes.repeatQuantity and not context.moteHandIn then
         context.moteHandIn = seen.side.exchange
-        app.State.accept(state, seen.side.exchange)
+        local occurrence = app.State.accept(state, seen.side.exchange)
+        adoptMoteTravel(state, seen.side.exchange, occurrence)
     end
 end
 
@@ -51,6 +59,7 @@ local function moteGiver(step, state, snapshot, seen)
     local distance = app.Routes.distance(E.value(snapshot, "position"), point)
     if point and (not state.prefs.sessionSeconds or (distance and distance <= app.Quests.pickupRange)) then
         step.point, step.worldPin, step.travelLabel = point, point, "Find quest giver"
+        step.moteGiver, step.flightIntent = true, step.key
     end
     return distance
 end
@@ -98,6 +107,7 @@ function Reputation.acceptedMotes(state, snapshot, quest, occurrence)
     if (repeated and not canExchangeMotes(state, seen)) or (not repeated and quest.id ~= seen.side.intro) then return end
     local trade = repeated and seen.exchange or seen.intro
     if not (trade and trade.active == true) then return end
+    adoptMoteTravel(state, quest.id, occurrence)
     local step = moteStep(state, seen, quest.id, occurrence.key, repeated)
     if state.pinned == "mote-offer:" .. quest.id then state.pinned = step.key end
     step.priority = 3

@@ -1916,6 +1916,25 @@ no estimated profit, drop rate or quest credit from travel.
 
 [Issue #379](https://github.com/felipebarbosa4/whatnow/issues/379) · [Official binding hotfix](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-7-2026/2403040/1) · [Kirin Tor chain](https://www.icy-veins.com/wow-forever/kirin-tor-reputation-guide) · [Earthen Ring chain](https://www.icy-veins.com/wow-forever/earthen-ring-reputation-guide) · [Build-pinned item effects](https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346) · [Searing Gorge approach](https://azeroth.wiki/forever/map/searing-gorge)
 
+Pack `forever-71346.123` uses Southshore node 14 and Thunder Bluff node 22
+as flight stops for the two giver visits. A check at a known master needs
+scoped discovery and connectivity. Boarding advice uses an exact ordinary
+offer and current affordable fare. A verified direct return and the
+existing Valanaar passenger approaches still work. The same occurrence
+retains the ordinary-flight allowance and a separately confirmed fare.
+
+On the ground, the Alliance route uses the approach north of Hillsbrad
+Fields, the south road and the Violet Gate landmark. The approximate road
+turn on the Alterac map projects through assignments 46726 and 46734.
+The Horde uses the north lift sign in Thunder Bluff and the Mulgore trail
+near 40.3, 17.6. A readable localized Skywatcher Plateau subzone and a
+position on the reviewed camp side qualify local guidance. The map and
+minimap use the normal approach markers. A time limit can withhold an
+unmeasured approach. Observing the intended map or terrain never awards the
+quest. Actual use of the landmarks, lifts and routes remains in client QA.
+
+[Issue #381](https://github.com/felipebarbosa4/whatnow/issues/381) · [Alliance stair route](https://raiddex.com/en/wow-forever/guides/city-of-dalaran) · [Violet Gate landmark](https://foreverquestlog.com/npcs/246797/) · [Horde trail](https://www.izoate.com/blog/how-to-get-back-to-zephras-isle-in-wow-forever-find-your-alliance-or-horde-skyboat-route/) · [North lift sign](https://outof.games/realms/forever/object/50506-elevator-to-mulgore/) · [Taxi nodes](https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346)
+
 ## Cenarion Circle armor recipes
 
 Pack `forever-71346.109` links 24 Friendly and Honored patterns and
