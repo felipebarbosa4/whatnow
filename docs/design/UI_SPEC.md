@@ -51,6 +51,10 @@ The budget belongs to a finite goal intent, not to each rolling queue or UI sess
 
 Open Settings from Details or `/whatnow settings`. Goals, Travel and Spending provide controls for the available preferences. Commands includes advanced options and the diagnostic. Values use visible units. Apply or Enter saves an edit. Keep drafts during ordinary refreshes and discard unapplied drafts when the view closes. The login preference and manual pause remain independent. A missing hard requirement can lead to a qualified alternative or a bounded verification step with an optional explanation.
 
+Hold **Shift** and drag the Details title bar to move the shared window.
+The character keeps its position across mode changes and reloads. The
+panel stays within the current screen as its size changes.
+
 To stock a learned item, select its recipe in the character's own profession
 window and open **Settings → Stock**. Choose how many more items to carry.
 For a recipe with a fixed yield and verified ingredients, the planner checks
@@ -58,8 +62,9 @@ whole batches against material reserves, available bag space and current craft
 requirements. Use **Details** to see the next batch and remaining target.
 
 Recipe Details shows an output icon and the current batch size. Each
-ingredient has its own item tooltip and a count in usable-bags/required
-order. Missing quantities show a source when supported by current evidence.
+ingredient has its own item tooltip and a count in usable-bags/per-craft
+order. The batch total and the exact shortage appear below. Missing
+quantities show a source when supported by current evidence.
 If a missing ingredient blocks the skill-up craft, WhatNow can show the nearest
 verified shopping stop in the current city during an open-ended session.
 **Map** selects a specific stop. **Clear** returns to the normal craft cue.
@@ -68,7 +73,18 @@ Shopping stops follow observed bag quantities.
 Skill-up guidance keeps a viable orange or yellow recipe selected through
 ordinary gains. A confirmed difficulty change, missing requirements or a
 better newly learned recipe can change the recommendation. The card uses a
-colored marker with a tooltip for the native skill-up indication.
+colored marker with a tooltip for the native skill-up indication. Each
+confirmed craft in the current batch reduces the displayed crafts and
+remaining material requirements. After the batch, **Plan next batch**
+refreshes the same recipe if it remains suitable.
+
+**Recipes** in Details jumps to viable recipes the character can learn.
+Options use a matching skill check and show the estimated pattern price,
+material value, and sale value for the first small batch. The estimated
+spread includes the pattern cost and excludes fees and deposits. Choose
+the **Auction House** or **Find vendor** option to direct WhatNow to the
+corresponding source. An eligible pattern already in the bags can take
+the place of the shopping stop. The game handles purchases and learning.
 
 ## Progress, login and interruptions
 

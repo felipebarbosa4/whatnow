@@ -2720,6 +2720,43 @@ in QA.
 · [Ironforge vendor](https://everlookdb.com/npc/5128/bombus-finespindle)
 · [Issue #395](https://github.com/felipebarbosa4/whatnow/issues/395)
 
+### Recipe learning, batch quantities and panel placement
+
+Alpha.199 pairs exact pattern, recipe and fixed item output across the six
+primary crafting professions. The reviewed catalog joins the build 71346
+Item, ItemSparse, ItemEffect, ItemXItemEffect, SkillLineAbility and
+SpellEffect tables. Each candidate still requires the player's own recipe
+identity, unmet learning status, supported ingredients and an orange or
+yellow skill band. An orange band can use its build-pinned cutoff when
+the client's unlearned view omits difficulty. A static record establishes
+identity and binding. The market uses recent, optional Auctionator
+estimates. An unpriced or stale pattern or output cannot support an
+auction purchase recommendation. Bound pattern routes cover Wicked
+Leather Gauntlets and Runic Leather Headband through their reviewed
+suppliers. Vendor prices are base estimates and can change in the live
+merchant window.
+
+The replay checks market and vendor choices, an invalid AH channel for a
+bound pattern, cost after learning, arrival and bag acquisition, observed
+recipe learning, and missing or stale quotes. The reagent card shows bag
+quantity against one craft and displays the batch requirement separately.
+The title bar moves on Shift + left-drag and retains its position through
+reloads and changes to panel or screen size. Exact successful player
+craft spell casts consume one attempt in the current skill batch.
+Repeated cast IDs, unrelated spells and bag-only changes leave the
+attempt count unchanged. At zero, the card clears purchases for that batch.
+The skill milestone still depends on the reported profession rank.
+Signed-in recipe comparison, market listings, purchase guidance, batch
+progress and dragging remain in #11.
+
+[Forever item learning effects](https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346)
+· [Item bindings and base prices](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346)
+· [Skill thresholds](https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346)
+· [Native recipe fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua#L388)
+· [Recipe comparison #397](https://github.com/felipebarbosa4/whatnow/issues/397)
+· [Panel movement #398](https://github.com/felipebarbosa4/whatnow/issues/398)
+· [Batch progression #399](https://github.com/felipebarbosa4/whatnow/issues/399)
+
 ### Permanent enchant changes
 
 Alpha.193 checks the dedicated permanent enchant field of the exact item

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.125",
-  "predecessor": "forever-71346.124",
+  "revision": "forever-71346.126",
+  "predecessor": "forever-71346.125",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2540,7 +2540,7 @@
     "materialSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
     "comparisonRecipes": [10556, 10552, 10558],
     "stages": [
-      {"recipe": 19049, "rank": 235, "stop": 255, "yellow": 255, "gray": 275, "pattern": 15725,
+      {"recipe": 19049, "rank": 235, "stop": 255, "yellow": 255, "gray": 275, "pattern": 15725, "basePrice": 12000,
         "source": "https://www.wowhead.com/forever/item=15725/pattern-wicked-leather-gauntlets",
         "vendors": {
           "Alliance": {"name": "Leonard Porter", "zone": "Western Plaguelands", "map": 1422, "x": 0.430, "y": 0.842},
@@ -2549,7 +2549,7 @@
       {"recipe": 19052, "rank": 240, "stop": 270, "yellow": 260, "gray": 280, "pattern": 15728,
         "source": "https://www.wowhead.com/forever/item=15728/pattern-wicked-leather-bracers",
         "drop": {"name": "Legashi Rogue", "zone": "Azshara"}},
-      {"recipe": 19082, "rank": 265, "stop": 300, "yellow": 285, "gray": 305, "pattern": 15756,
+      {"recipe": 19082, "rank": 265, "stop": 300, "yellow": 285, "gray": 305, "pattern": 15756, "basePrice": 22000,
         "source": "https://www.wowhead.com/forever/item=15756/pattern-runic-leather-headband",
         "vendors": {
           "Both": {"name": "Jase Farlane", "zone": "Eastern Plaguelands", "map": 1423, "x": 0.708, "y": 0.482}

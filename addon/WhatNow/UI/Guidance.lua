@@ -405,9 +405,9 @@ function Guidance.create(dispatch, prefs)
 
     local details = CreateFrame("Frame", "WhatNowDetails", UIParent)
     details:SetSize(394, 365)
-    details:SetPoint("CENTER", UIParent, "CENTER", 0, 75)
     details:SetFrameStrata("DIALOG")
     details:SetClampedToScreen(true)
+    details:SetMovable(true)
     details:EnableMouse(true)
     Theme.panel(details)
     details:Hide()
@@ -418,6 +418,42 @@ function Guidance.create(dispatch, prefs)
     heading:SetPoint("TOPRIGHT", -50, -16)
     heading:SetJustifyH("LEFT")
     heading:SetMaxLines(1)
+    local drag = CreateFrame("Button", "WhatNowDetailsTitleDrag", details)
+    drag:SetPoint("TOPLEFT", 8, -6)
+    drag:SetHeight(34)
+    drag:RegisterForDrag("LeftButton")
+    local draggingDetails, detailX, detailY
+    local function placeDetails(settings)
+        if draggingDetails then return end
+        local x, y = settings.detailsX, settings.detailsY
+        if not (app.Evidence.finite(x) and app.Evidence.finite(y)) then x, y = 0, 75 end
+        local width, height = details:GetSize()
+        local maxX = math.max(0, (UIParent:GetWidth() - width) / 2)
+        local maxY = math.max(0, (UIParent:GetHeight() - height) / 2)
+        x, y = math.max(-maxX, math.min(x, maxX)), math.max(-maxY, math.min(y, maxY))
+        if x == detailX and y == detailY then return end
+        detailX, detailY = x, y
+        details:ClearAllPoints()
+        details:SetPoint("CENTER", UIParent, "CENTER", x, y)
+    end
+    local function stopDetailsDrag()
+        if not draggingDetails then return end
+        details:StopMovingOrSizing()
+        draggingDetails, detailX, detailY = nil, nil, nil
+        return true
+    end
+    drag:SetScript("OnDragStart", function()
+        if app.Forever.read(IsShiftKeyDown) ~= true then return end
+        draggingDetails = true
+        details:StartMoving()
+    end)
+    drag:SetScript("OnDragStop", function()
+        if not stopDetailsDrag() then return end
+        local x, y = details:GetCenter()
+        local cx, cy = UIParent:GetCenter()
+        if x and y and cx and cy then dispatch("detailsposition", x - cx, y - cy) end
+    end)
+    placeDetails(prefs)
     local close = button(details, "Close", 60, function() details:Hide() end)
     close:SetPoint("TOPRIGHT", -10, -10)
     local rewardsButton = button(details, "Rewards", 72, function()
@@ -429,9 +465,16 @@ function Guidance.create(dispatch, prefs)
     bodyScroll:SetPoint("TOPLEFT", 17, -49)
     bodyScroll:SetPoint("BOTTOMRIGHT", -34, 82)
     local bodyContent = CreateFrame("Frame", nil, bodyScroll)
+    local learningOffset
+    local learningButton = button(details, "Recipes", 72, function()
+        if learningOffset then bodyScroll:SetVerticalScroll(learningOffset) end
+    end)
+    learningButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    learningButton:Hide()
     bodyScroll:SetScrollChild(bodyContent)
     local pvpCard = PvPObjective.create(bodyContent)
     local craftCard = RecipeCard.create(bodyContent, button, dispatch)
+    local learningCard = RecipeCard.createLearning(bodyContent, button, dispatch)
     local body = Theme.readable(bodyContent:CreateFontString("WhatNowDetailsSummary", "OVERLAY", "GameFontHighlight"))
     body:SetPoint("TOPLEFT")
     body:SetPoint("TOPRIGHT")
@@ -443,10 +486,12 @@ function Guidance.create(dispatch, prefs)
     extra:SetWordWrap(true)
     extra:Hide()
     details:SetScript("OnHide", function()
+        stopDetailsDrag()
         if preferences then preferences.hide() end
         if rewards then rewards.hide() end
         PvPObjective.render(pvpCard)
         RecipeCard.render(craftCard)
+        RecipeCard.renderLearning(learningCard)
         detailKey, moreInfo = nil, false
         view.mode = nil
     end)
@@ -586,7 +631,11 @@ function Guidance.create(dispatch, prefs)
         local comparing = view.mode == "rewards"
         local reviewingLegacy = view.mode == "legacy"
         local showRewardsButton = not settings and not reviewingLegacy and step.questRewards ~= nil
-        heading:SetPoint("TOPRIGHT", showRewardsButton and -160 or -82, -16)
+        local showLearningButton = view.mode == "details" and step.recipeLearning ~= nil and not showRewardsButton
+        local wideControls = showRewardsButton or showLearningButton
+        heading:SetPoint("TOPRIGHT", wideControls and -160 or -82, -16)
+        drag:SetPoint("TOPRIGHT", wideControls and -154 or -76, -6)
+        if showLearningButton then learningButton:Show() else learningButton:Hide() end
         heading:SetText(settings and "Settings" or comparing and "Quest rewards"
             or reviewingLegacy and "Legacy Points" or (step.title or step.label))
         if showRewardsButton then
@@ -600,6 +649,7 @@ function Guidance.create(dispatch, prefs)
         if settings or comparing or reviewingLegacy then
             PvPObjective.render(pvpCard)
             RecipeCard.render(craftCard)
+            RecipeCard.renderLearning(learningCard)
             extra:Hide()
             more:Hide()
         end
@@ -622,7 +672,8 @@ function Guidance.create(dispatch, prefs)
         else
             if preferences then preferences.hide() end
             local width = math.min(394, UIParent:GetWidth() - 20)
-            details:SetSize(width, math.min(step.recipeCard and not reviewingLegacy and 490 or 379, UIParent:GetHeight() - 20))
+            details:SetSize(width, math.min((step.recipeCard or step.recipeLearning) and not reviewingLegacy and 490 or 379,
+                UIParent:GetHeight() - 20))
             controlScale = math.min(1, (width - 44) / (88 + 88 + 108 + 63))
             bodyScroll:Show()
             local bodyWidth = width - 51
@@ -632,6 +683,9 @@ function Guidance.create(dispatch, prefs)
                 local cardHeight = PvPObjective.render(pvpCard, step.pvpObjective, bodyWidth, step.phase == "turnIn")
                 cardHeight = math.max(cardHeight, RecipeCard.render(craftCard, step.recipeCard))
                 if cardHeight > 0 then offset = cardHeight + 12 end
+                learningOffset = offset
+                local learningHeight = RecipeCard.renderLearning(learningCard, step.recipeLearning, offset)
+                if learningHeight > 0 then offset = offset + learningHeight + 12 end
             end
             body:SetPoint("TOPLEFT", 0, -offset)
             body:SetPoint("TOPRIGHT", 0, -offset)
@@ -660,6 +714,7 @@ function Guidance.create(dispatch, prefs)
                 bodyContent:SetHeight(height + 6)
             end
         end
+        placeDetails(state and state.prefs or prefs)
         local canFollow = view.mode == "details" and step.canFollowWhatNow
         for _, spec in ipairs(actions) do
             local action = spec[2]
