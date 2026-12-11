@@ -513,7 +513,7 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
         alternative = "Auto can review the nearby weekly while "
     elseif step.ordinaryPickup then
         alternative = "Auto can check this local quest while "
-        step.travelLabel = "Find quest giver"
+        step.travelLabel = step.travelLabel or "Find quest giver"
     end
     step.reason = step.reason .. "\n\n" .. alternative .. reason
     if timed and step.phase ~= "turnIn" then
