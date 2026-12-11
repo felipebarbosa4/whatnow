@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.109",
-  "predecessor": "forever-71346.108",
+  "revision": "forever-71346.110",
+  "predecessor": "forever-71346.109",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -609,6 +609,16 @@
         "source": "https://foreverbase.org/en/db/npc/1323/"},
       {"id": 3319, "name": "Sana", "map": 1454, "x": 0.560, "y": 0.727, "reputation": 76, "faction": "Horde",
         "source": "https://foreverbase.org/en/db/npc/3319/"}
+    ]
+  },
+  "goldVendors": {
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "reputationSource": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",
+    "venues": [
+      {"id": 11184, "name": "Wixxrak", "map": 1452, "x": 0.617, "y": 0.380, "reputation": 577,
+        "source": "https://azeroth.wiki/forever/map/winterspring/wixxrak"},
+      {"id": 16256, "name": "Jessica Chambers", "map": 1423, "x": 0.718, "y": 0.485, "reputation": 529,
+        "source": "https://kovarel.com/wow-forever/npcs/16256-jessica-chambers"}
     ]
   },
   "argentDawn": {
@@ -2900,12 +2910,15 @@
     "two endgame Runecloth sources with local approaches, measured solo comparisons and assistance with learned First Aid stock targets",
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
     "current Felcloth and Runecloth commodity listing review, unreserved carried-stock vendor value and confirmed merchant transactions in Gold focus",
+    "nearby bag-space merchant guidance in Gold with reviewed faction access and an unreserved whole stack in an ordinary bag",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective",
     "150 Forever Craftsman's Writ starter and quest identities with carried-writ guidance and character-scoped Journal history",
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://azeroth.wiki/forever/map/winterspring/wixxrak", "reviewed": "2026-12-11", "scope": "Wixxrak's Forever Everlook approach, cross-checked with the Out of Games merchant listing and the Wowhead Everlook faction assignment", "reuse": "Merchant identity, service and approximate point facts only."},
+    {"url": "https://kovarel.com/wow-forever/npcs/16256-jessica-chambers", "reviewed": "2026-12-11", "scope": "Jessica Chambers's NPC identity, vendor role, Argent Dawn faction and approach at Light's Hope Chapel, cross-checked with the Azeroth map", "reuse": "Merchant identity, service and approximate point facts only."},
     {"url": "https://azeroth.wiki/forever/creatures/mishta", "reviewed": "2026-12-11", "scope": "Mishta at Cenarion Hold and her six Forever Venomspew and Swarmtender patterns", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},
     {"url": "https://kovarel.com/wow-forever/npcs/15293-aendel-windspear", "reviewed": "2026-12-11", "scope": "Aendel Windspear on the road near Southwind Village and his twelve Forever leatherworking patterns", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},
     {"url": "https://azeroth.wiki/forever/creatures/vargus", "reviewed": "2026-12-11", "scope": "Vargus at Cenarion Hold and his six Forever Goregasher and Clutchlord plans", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},

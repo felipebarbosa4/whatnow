@@ -635,7 +635,27 @@ function Character.carriedMatches(index)
     return found
 end
 
-function Character.vendorStock(materials)
+function Character.saleBagRoom()
+    local api, indexes = C_Container, Enum and Enum.BagIndex
+    if not (api and indexes) then return end
+    local ordinary = {}
+    for _, key in ipairs(carriedBags) do
+        local bag = F.plain(indexes[key])
+        local slots = E.integer(bag) and read(api.GetContainerNumSlots, bag)
+        if not E.integer(slots) or slots > 100 then return end
+        if slots > 0 then
+            local free, family = read(api.GetContainerNumFreeSlots, bag)
+            if not E.integer(family) or not E.integer(free) or free > slots then return end
+            if family == 0 then
+                if free > 0 then return true end
+                ordinary[bag] = true
+            end
+        end
+    end
+    if next(ordinary) then return false, ordinary end
+end
+
+function Character.vendorStock(materials, ordinaryBags)
     local api, indexes = C_Container, Enum and Enum.BagIndex
     if not (api and indexes) then return end
     local stock = {}
@@ -656,6 +676,9 @@ function Character.vendorStock(materials)
                 if field(row, "hasNoValue", "boolean") == false and field(row, "isLocked", "boolean") == false
                     and field(row, "isBound", "boolean") == false then
                     material.sellable = material.sellable + count
+                    if ordinaryBags and ordinaryBags[bag] and (not material.smallestStack or count < material.smallestStack) then
+                        material.smallestStack = count
+                    end
                 end
             end
         end
@@ -1600,23 +1623,13 @@ local repairSlots = {
     "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot", "BackSlot",
 }
 
-local function repairLocation(snapshot, prefs, context)
-    local refusedVendor
-    local frame = F.plain(MerchantFrame)
-    if context.merchant and read(field(frame, "IsVisible", "function"), frame) == true then
-        local service = read(CanMerchantRepair)
-        if service == true then return { name = F.name(read(UnitName, "npc")) or "Repair vendor", open = true } end
-        if service == false then
-            refusedVendor = F.creatureID("npc")
-            if not refusedVendor then return end
-        end
-    end
+function Character.nearbyVendor(snapshot, venues, range, refusedVendor)
     local position = E.value(snapshot, "position")
     if not position then return end
     local faction = E.value(snapshot, "faction")
-    local range = prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
+    if faction ~= "Alliance" and faction ~= "Horde" then return end
     local best, bestDistance
-    for _, vendor in ipairs(app.Pack.repairVendors.venues) do
+    for _, vendor in ipairs(venues) do
         if vendor.map == position.map and vendor.id ~= refusedVendor and (not vendor.faction or vendor.faction == faction) then
             local data = read(C_Reputation and C_Reputation.GetFactionDataByID, vendor.reputation)
             local rank = field(data, "reaction", "number")
@@ -1632,6 +1645,21 @@ local function repairLocation(snapshot, prefs, context)
         end
     end
     return best
+end
+
+local function repairLocation(snapshot, prefs, context)
+    local refusedVendor
+    local frame = F.plain(MerchantFrame)
+    if context.merchant and read(field(frame, "IsVisible", "function"), frame) == true then
+        local service = read(CanMerchantRepair)
+        if service == true then return { name = F.name(read(UnitName, "npc")) or "Repair vendor", open = true } end
+        if service == false then
+            refusedVendor = F.creatureID("npc")
+            if not refusedVendor then return end
+        end
+    end
+    local range = prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
+    return Character.nearbyVendor(snapshot, app.Pack.repairVendors.venues, range, refusedVendor)
 end
 
 local function repairSnapshot(snapshot, state, context)

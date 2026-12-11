@@ -543,7 +543,6 @@ refresh = function()
         app.Writs.capture(snapshot, state, context, view.writsVisible())
         app.DungeonSets.capture(state, snapshot, context, view.setsVisible())
         app.TierSets.capture(state, snapshot, context, view.tierVisible())
-        app.Merchant.capture(snapshot, state, context)
         app.Bank.capture(snapshot, state, context, schedule)
         app.RaidInfo.capture(state, snapshot, context)
         app.Quests.reconcileHandIns(state, snapshot)
@@ -600,6 +599,9 @@ refresh = function()
                 snapshot.timedFarm = context.farm
             end
         end
+        app.Merchant.capture(snapshot, state, context)
+        local farmReview = context.farmReview
+        if farmReview and farmReview.bagLimited and snapshot.goldBagRoom == true then context.farmReview = nil end
         if state.prefs.goal == "gold" then snapshot.farmReview = context.farmReview end
         local profession = app.Professions.candidate(state, snapshot)
         if profession then candidates[#candidates + 1] = profession end
@@ -1256,8 +1258,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)
         elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
+            and not (state.prefs.goal == "gold" and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"))
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
-                or (snapshot and (snapshot.herbGathering or snapshot.merchantValues))
+                or (snapshot and (snapshot.herbGathering or snapshot.merchantValues or snapshot.goldBagRoom == false))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
             return
         elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then
