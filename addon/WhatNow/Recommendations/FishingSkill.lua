@@ -6,7 +6,7 @@ local E, F, Routes = app.Evidence, app.Forever, app.Routes
 local pack = app.Pack.fishingSkill
 
 local function point(stop)
-    return F.mapPoint(stop.map, stop.x, stop.y)
+    return F.mapPoint(stop.map, stop.x, stop.y, stop.npc)
 end
 
 local function guideStop(step, state, snapshot, stop, action, travel, cast)

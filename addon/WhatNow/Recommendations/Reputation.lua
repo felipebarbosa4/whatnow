@@ -55,7 +55,7 @@ end
 local function moteGiver(step, state, snapshot, seen)
     if snapshot.questDialogue then return end
     local side = seen.side
-    local point = app.Forever.mapPoint(side.map, side.x, side.y)
+    local point = app.Forever.mapPoint(side.map, side.x, side.y, side.giverID)
     local distance = app.Routes.distance(E.value(snapshot, "position"), point)
     if point and (not state.prefs.sessionSeconds or (distance and distance <= app.Quests.pickupRange)) then
         step.point, step.worldPin, step.travelLabel = point, point, "Find quest giver"
@@ -225,7 +225,8 @@ local function introCandidate(route, seen, snapshot)
         step.reason = room and "Review the current offer with the quest giver."
             or "Check for a free quest slot before starting the quest."
     elseif room and not snapshot.questDialogue and distance and distance <= app.Quests.pickupRange then
-        step.point, step.localRange = marker.point, app.Quests.pickupRange
+        step.point = distance <= app.Routes.arrivalRange and seen.point or marker.point
+        step.localRange = app.Quests.pickupRange
         step.label, step.priority = "Check quest giver", 1
         step.reason = "The current map shows the matched quest at this giver."
     else

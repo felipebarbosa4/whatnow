@@ -2,6 +2,13 @@
 
 ### NPC approach and nearby highlight
 
+Alpha.228 carries the reviewed creature IDs through the local Argent Dawn,
+Timbermaw, Unstable Magic, Silithus Twilight and fishing NPC approaches. A
+Timbermaw pickup uses the reviewed giver position when the native quest marker
+agrees within 30 yards. Unidentified markers and collection areas keep their
+existing map guidance. The replay checks the correct Argent officer's nameplate
+at two yards and the separate arrival and quest states. [Issue #442](https://github.com/felipebarbosa4/whatnow/issues/442)
+
 Alpha.224 keeps the arrow through the final mapped yard. The existing NPC identity
 also follows a validated outdoor map projection, the reviewed Loren and Undermine
 vendor routes, and a native Wizzik hand-in point close to his reviewed location.

@@ -3724,7 +3724,7 @@ do
 end
 
 do
-    local globals = { "C_Item", "C_Container", "C_Map", "C_QuestLog", "C_Reputation", "C_GossipInfo", "GossipFrame",
+    local globals = { "C_Item", "C_Container", "C_Map", "C_QuestLog", "C_Reputation", "C_GossipInfo", "GossipFrame", "C_NamePlate",
         "QuestFrameProgressPanel", "QuestFrameCompleteButton", "UnitFactionGroup", "UnitGUID", "GetPlayerFacing",
         "GetServerTime", "GetQuestID", "GetQuestItemInfo", "GetQuestItemLink", "GetNumQuestItems", "GetNumQuestCurrencies",
         "GetQuestMoneyToGet", "IsQuestCompletable", "Constants", "Enum", "CompleteQuest", "AcceptQuest", "EquipItemByName" }
@@ -3743,7 +3743,18 @@ do
     CompleteQuest, AcceptQuest, EquipItemByName = unwantedWrite, unwantedWrite, unwantedWrite
     UnitFactionGroup, GetPlayerFacing = function() return faction end, function() return 0 end
     GetServerTime = function() return 1800024400 end
-    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-0" end end
+    local plate, plateNPC = frame("Frame"), 10839
+    function plate:GetUnit() return "nameplate1" end
+    function plate:IsVisible() return self:IsShown() end
+    function plate:IsForbidden() return false end
+    C_NamePlate = {
+        GetNamePlates = function() return {plate} end,
+        GetNamePlateForUnit = function(unit) if unit == "nameplate1" then return plate end end,
+    }
+    UnitGUID = function(unit)
+        local guidNPC = unit == "npc" and npc or unit == "nameplate1" and plateNPC
+        if guidNPC then return "Creature-0-1-2-3-" .. guidNPC .. "-0" end
+    end
     C_Map = setmetatable({
         GetBestMapForUnit = function() return map end,
         GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
@@ -3794,6 +3805,18 @@ do
     SlashCmdList.WHATNOW("goal reputation")
     assert(hud() == "Find Argent officer" and namedFrame("WhatNowDirectionArrow"):IsShown(),
         "A nearby cap-level character has the faction-correct Commission route")
+    local arrow, highlight = namedFrame("WhatNowDirectionArrow"), namedFrame("WhatNowNpcMarker")
+    x = 0.4295
+    event("PLAYER_STOPPED_MOVING")
+    assert(arrow:IsShown() and not highlight:IsShown(), "Keep the Argent officer arrow at two yards without marking the wrong officer")
+    plateNPC = 10840
+    event("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    assert(arrow:IsShown() and highlight:IsShown() and highlight.points.BOTTOM[1] == plate)
+    x = 0.430
+    event("PLAYER_STOPPED_MOVING")
+    assert(not arrow:IsShown() and highlight:IsShown() and not next(WhatNowCharacter.progress),
+        "Arrival keeps the correct officer marked and the Commission pending")
+    x, plateNPC = 0.412, 10839
     bagRoom = 0
     event("BAG_UPDATE_DELAYED")
     assert(hud() ~= "Find Argent officer" and hud() ~= "Check bag space", "An unsolicited trip needs bag room")
@@ -28662,6 +28685,10 @@ do
     disabled = false
     update("QUEST_LOG_UPDATE")
     expect("Find Nat Pagle", "Nat Pagle")
+    x = 0.584
+    update("PLAYER_STOPPED_MOVING")
+    expect("Find Nat Pagle", "Nat Pagle")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown(), "Keep the arrow on the final approach to Nat Pagle")
     x = 0.586
     update("ZONE_CHANGED")
     expect("Check quest offer", "Nat Pagle")

@@ -1738,7 +1738,7 @@ local function timbermawSnapshot(snapshot, prefs, progressVisible, gossip, rows,
                 introOffer = giverFrame and dialogue.npc == route.giverID
                     and currentOffer(gossip, rows, detail, route.intro),
                 giverFrame = giverFrame,
-                point = giverFrame and position and mapPoint(map, route.x, route.y) or nil,
+                point = giverFrame and position and mapPoint(map, route.x, route.y, route.giverID) or nil,
                 dungeon = dungeon,
             }
             if route.introExchange then
@@ -1807,7 +1807,7 @@ local function argentSnapshot(snapshot, prefs, progress, gossip, rows, detail)
     end
     data.classReserve = classReserve == true
     if not camp then return data end
-    data.point = position and mapPoint(camp.map, camp.x, camp.y) or nil
+    data.point = position and mapPoint(camp.map, camp.x, camp.y, camp.giverID) or nil
     local dialogue = {
         map = map, npc = snapshot.questDialogue and creatureID("npc"),
         progressID = progress and Forever.eventQuestID(read(GetQuestID)), gossip = gossip, rows = rows, detail = detail,
