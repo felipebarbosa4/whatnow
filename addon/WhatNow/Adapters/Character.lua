@@ -458,9 +458,9 @@ local function selectedRecipeID()
     if E.integer(id) and id > 0 then return id end
 end
 
-local function selectedRecipe(api, profession, id)
+local function selectedRecipe(api, profession, id, info)
     if read(api.IsRecipeInSkillLine, id, profession) ~= true then return end
-    local info = read(api.GetRecipeInfo, id)
+    info = info or read(api.GetRecipeInfo, id)
     local name = F.name(field(info, "name", "string"))
     if not name or field(info, "recipeID", "number") ~= id or field(info, "learned", "boolean") ~= true
         or field(info, "disabled", "boolean") ~= false or field(info, "supportsQualities", "boolean") ~= false
@@ -494,6 +494,55 @@ local function ownTradeSkillAPI()
     local api = C_TradeSkillUI
     if api and read(api.IsTradeSkillLinked) == false and read(api.IsTradeSkillGuild) == false
         and read(api.IsNPCCrafting) == false then return api end
+end
+
+-- Read the player's full recipe list without changing the profession UI or its filters.
+function Character.leatherworkingRecipes(snapshot, context)
+    local route = app.Pack.leatherworkingSkill
+    local knowledge = context.leatherworkingKnowledge
+    if not context.trade then return nil, knowledge end
+    local api = ownTradeSkillAPI()
+    if not api or field(read(api.GetBaseProfessionInfo), "professionID", "number") ~= route.skill then return end
+    local colors = F.plain(Enum and Enum.TradeskillRelativeDifficulty)
+    local optimal, medium, easy = field(colors, "Optimal", "number"), field(colors, "Medium", "number"),
+        field(colors, "Easy", "number")
+    local ids = read(api.GetAllRecipeIDs)
+    local result, seen = {}, {}
+    knowledge = {}
+    context.leatherworkingKnowledge = knowledge
+
+    local function observe(id, reviewed)
+        if not E.integer(id) or id == 0 or seen[id] then return end
+        seen[id] = true
+        local info = read(api.GetRecipeInfo, id)
+        if field(info, "recipeID", "number") ~= id then return end
+        local learned = field(info, "learned", "boolean")
+        if reviewed then knowledge[id] = learned end
+        local difficulty = field(info, "relativeDifficulty", "number")
+        if learned ~= true or difficulty == nil then return end
+        local color = difficulty == optimal and "Orange" or difficulty == medium and "Yellow" or difficulty == easy and "Green"
+        if not color then return end
+        local recipe, observed
+        if reviewed then
+            recipe, observed = reviewed, (snapshot.recipes or {})[id]
+            if observed and recipeRequirements(api, id) ~= true then observed = nil end
+        else
+            recipe, observed = selectedRecipe(api, route.skill, id, info)
+            if observed and (observed.requirements ~= true or observed.cooldown ~= 0 or observed.craftLimit) then observed = nil end
+        end
+        if not observed then return end
+        local spell = read(C_Spell and C_Spell.GetSpellInfo, id)
+        local ms = field(spell, "castTime", "number")
+        local seconds = E.finite(ms) and ms > 0 and ms / 1000 or recipe.castSeconds
+        result[#result + 1] = { recipe = recipe, ready = observed.ready, color = color, seconds = seconds }
+    end
+    for _, stage in ipairs(route.stages) do observe(stage.recipe, app.Professions.recipes[stage.recipe]) end
+    for _, stage in ipairs(route.alternatives) do observe(stage.recipe, app.Professions.recipes[stage.recipe]) end
+    for _, id in ipairs(route.comparisonRecipes) do observe(id, app.Professions.recipes[id]) end
+    if type(ids) == "table" and #ids <= 1200 then
+        for _, id in ipairs(ids) do observe(F.plain(id)) end
+    end
+    return result, knowledge
 end
 
 local function activeRecipes()

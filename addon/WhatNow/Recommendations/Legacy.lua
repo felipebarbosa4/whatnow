@@ -163,7 +163,7 @@ local function professionMilestone(challenge, slots)
     for index = 1, 2 do
         local slot = slots[index]
         if slot and (slot.id == challenge.skill or slot.id == parent) then
-            return { challenge = challenge, name = slot.name, rank = rank, need = challenge.required - rank }
+            return { challenge = challenge, profession = slot.id, name = slot.name, rank = rank, need = challenge.required - rank }
         end
     end
 end
@@ -287,7 +287,7 @@ function Legacy.describeBattleground(snapshot, opportunities, step)
     snapshot.legacyPvPMilestone = { title = primary.challenge.title, reason = step.legacyPvPReason }
 end
 
-function Legacy.candidates(state, snapshot, candidates, reviewing)
+function Legacy.candidates(state, snapshot, candidates, reviewing, context)
     if not snapshot.legacy then return end
     local questRewards, best = snapshot.legacy.quests, nil
     local wantsSkill = state.prefs.content ~= "pvp" and (not state.prefs.goal or state.prefs.goal == "legacy" or reviewing)
@@ -318,13 +318,15 @@ function Legacy.candidates(state, snapshot, candidates, reviewing)
         snapshot.legacyMilestone = best
         if not state.prefs.goal or state.prefs.goal == "legacy" then
             local challenge = best.challenge
-            candidates[#candidates + 1] = {
+            local step = {
                 key = "legacy:" .. challenge.id, goal = "legacy", content = "pve", legacyPoint = challenge,
                 label = "Review skill gains", destination = best.name, title = challenge.title,
                 priority = 1, fallback = true, evidence = "Current profession and Legacy challenge",
                 reason = "Your " .. best.name .. " skill is " .. best.rank .. "/" .. challenge.required
                     .. ". This milestone can earn a Legacy Point. Review your learned recipes for skill gains.",
             }
+            app.Professions.guideLeatherworking(step, best, state, snapshot, context)
+            candidates[#candidates + 1] = step
         end
     end
 end

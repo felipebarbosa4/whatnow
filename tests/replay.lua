@@ -25417,3 +25417,168 @@ do
     print("PASS both Unstable Magic factions, exact tool and objective evidence, protected batches and repeat receipts")
     print("PASS Unstable Magic feeder flights, overland approaches, flight settlement, ownership and resumed hand-in")
 end
+
+do
+    local saved, names = {}, { "GetCategoryList", "GetCategoryNumAchievements", "GetCategoryInfo",
+        "GetAchievementInfo", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "C_AchievementInfo",
+        "C_Traits", "C_TradeSkillUI", "C_Spell", "GetProfessions", "GetProfessionInfo", "Auctionator", "C_Item", "Enum",
+        "C_GameRules", "C_Map", "UnitFactionGroup" }
+    for _, name in ipairs(names) do saved[name] = _G[name] end
+    local oldState, oldQuests, oldCash = WhatNowCharacter, quests, cash
+    local map, x, y, faction = 1422, 0.362, 0.842, "Alliance"
+    local restoreBags = mockFreeOutputSlots()
+    local rank, age, linked, limitedBags, mutations = 235, 0, false, false, 0
+    local achievement, family, skill = 62026, 2945, 165
+    local gloves, leggings, helm, bracers, runic, tooled, custom = 19049, 10556, 10552, 19052, 19082, 1255022, 982001
+    local known = { [gloves] = true, [leggings] = true, [helm] = true }
+    local colors = { [gloves] = 0, [leggings] = 1, [helm] = 2, [bracers] = 0, [runic] = 1, [tooled] = 1, [custom] = 1 }
+    local carried = { [4304] = 6, [8343] = 1, [8170] = 2, [2325] = 1, [14341] = 1 }
+    local quotes = { [4304] = 500, [8167] = 100, [8170] = 900, [8185] = 16000, [8191] = 21000,
+        [15083] = 9000, [15084] = 15000, [15094] = 22000, [14047] = 300, [252557] = 25000, [982002] = 100000 }
+    Enum = setmetatable({ TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2, Trivial = 3 },
+        TradeskillRecipeType = { Item = 1 }, TradeskillSlotDataType = { Reagent = 1 },
+        CraftingReagentType = { Basic = 1 } }, { __index = Enum })
+    C_Container.GetContainerNumFreeSlots = function() return limitedBags and 0 or 5, 0 end
+    GetCategoryList = function() return {15591} end
+    GetCategoryNumAchievements = function() return 1 end
+    GetCategoryInfo = function() return "Legacy" end
+    GetAchievementInfo = function() return achievement, "Artisan Leatherworker", 1, rank == 300 end
+    GetAchievementNumCriteria = function() return 1 end
+    GetAchievementCriteriaInfo = function()
+        return "Leatherworking", 7, rank == 300, rank, 300, nil, nil, family, nil, nil, true
+    end
+    C_AchievementInfo = { IsValidAchievement = function(id) return id == achievement end }
+    C_Traits = { GetTraitCurrencyForAchievement = function() return 1 end }
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = C_GameRules })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return {GetXY = function() return x, y end} end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = C_Map })
+    UnitFactionGroup = function() return faction end
+    GetProfessions = function() return 1 end
+    GetProfessionInfo = function() return "Leatherworking", 1, rank, 300, 0, 0, skill end
+    C_Item = setmetatable({ GetItemCount = function(id) return carried[id] or 0 end }, { __index = C_Item })
+    C_Spell = { GetSpellInfo = function(id) return { castTime = id == tooled and 12500 or 60000 } end }
+    local function recipeInfo(id)
+        local recipe = app.Professions.recipes[id]
+        if not recipe and id ~= custom then return end
+        return { recipeID = id, name = recipe and recipe.name or "Synthetic wristbands",
+            learned = known[id] == true, relativeDifficulty = colors[id], disabled = false,
+            craftable = true, supportsCraftingStats = false, supportsQualities = false }
+    end
+    C_TradeSkillUI = {
+        GetProfessionInfoBySkillLineID = function(id)
+            assert(id == family)
+            return { professionID = id, parentProfessionID = skill, skillLevel = rank, maxSkillLevel = 300,
+                isPrimaryProfession = true }
+        end,
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = skill } end,
+        IsRecipeInSkillLine = function(_, profession) return profession == skill end,
+        GetAllRecipeIDs = function() return {gloves, leggings, helm, bracers, runic, tooled, custom} end,
+        GetRecipeInfo = recipeInfo,
+        GetRecipeCooldown = function() return nil, false end,
+        GetRecipeRequirements = function() return {} end,
+        GetRecipeSchematic = function(id)
+            local recipe = app.Professions.recipes[id]
+            if id == custom then recipe = {output = 982002, inputs = {["4304"] = 1}} end
+            local ingredients = {}
+            for reagent, count in pairs(assert(recipe).inputs) do
+                ingredients[#ingredients + 1] = { required = true, quantityRequired = count, hiddenInCraftingForm = false,
+                    reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = tonumber(reagent) }} }
+            end
+            return { recipeID = id, recipeType = 1, isRecraft = false, outputItemID = recipe.output,
+                quantityMin = 1, quantityMax = 1, reagentSlotSchematics = ingredients }
+        end,
+        CraftRecipe = function() mutations = mutations + 1 end,
+    }
+    Auctionator = { API = { v1 = {
+        GetAuctionAgeByItemID = function(caller) assert(caller == "WhatNow") return age end,
+        GetAuctionPriceByItemID = function(caller, id) assert(caller == "WhatNow") return quotes[id] end,
+        MultiSearch = function() mutations = mutations + 1 end,
+    } } }
+    WhatNowCharacter, quests, cash = nil, {}, 200000
+    local update = boot()
+    assert(hud() == "Open Leatherworking" and select(2, hud()) == "Wicked Leather Gauntlets")
+    assert(not detailsShown())
+    SlashCmdList.WHATNOW("goal legacy")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Gather craft materials" and select(2, hud()) == "Turtle Scale Leggings",
+        "At 235, a viable yellow sale estimate can beat an orange loss and a higher green estimate")
+    SlashCmdList.WHATNOW("details")
+    local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
+    assert(summary.text:find("Leatherworking 235/300", 1, true)
+        and summary.text:find("8 Thick Leather, 28 Turtle Scale", 1, true)
+        and summary.text:find("0g 68s 00c", 1, true) and summary.text:find("before fees", 1, true))
+    assert(not extra:IsShown())
+    SlashCmdList.WHATNOW("detailmore")
+    assert(extra:IsShown() and extra.text:find("Turtle Scale Helm", 1, true)
+        and extra.text:find("270 to 300", 1, true) and extra.text:find("cached", 1, true))
+    SlashCmdList.WHATNOW("details")
+
+    carried[4304], carried[8167] = 14, 28
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft one" and select(2, hud()) == "Turtle Scale Leggings")
+    SlashCmdList.WHATNOW("keep 4304 1")
+    assert(hud() == "Gather craft materials")
+    SlashCmdList.WHATNOW("keep 4304 0")
+    limitedBags = true
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space")
+    limitedBags = false
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() == "Check play time")
+    SlashCmdList.WHATNOW("session auto")
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+    assert(hud() == "Craft one" and rank == 235)
+    quotes[8167] = nil
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(select(2, hud()) == "Wicked Leather Gauntlets", "An incomplete price cannot establish a favorable margin")
+    quotes[8167], age = 100, 2
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(select(2, hud()) == "Wicked Leather Gauntlets", "Stale data must not make yellow win")
+    age, known[custom] = 0, true
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(select(2, hud()) == "Synthetic wristbands", "A supported learned recipe outside the catalog can win")
+    known[custom], linked = false, true
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() == "Open Leatherworking", "A linked view does not supply the player's learned recipes")
+    linked, known[gloves], known[leggings], known[helm] = false, false, false, false
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    local label, destination = hud()
+    assert(label == "Find pattern vendor" and destination:find("Leonard Porter", 1, true), label .. " / " .. tostring(destination))
+    update("TRADE_SKILL_CLOSE")
+    assert(hud() == "Find pattern vendor", "Keep the confirmed vendor check after closing the profession window")
+    map, x, y, faction = 1420, 0.77, 0.696, "Horde"
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(select(2, hud()):find("Werg Thickblade", 1, true))
+    carried[15725] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Learn pattern")
+    known[gloves], carried[15725] = true, 0
+    update("NEW_RECIPE_LEARNED", gloves)
+    assert(hud() == "Open Leatherworking")
+    update("TRADE_SKILL_SHOW")
+    rank, known[bracers], colors[gloves] = 255, true, 1
+    update("SKILL_LINES_CHANGED")
+    assert(select(2, hud()) == "Wicked Leather Bracers")
+    rank, known[runic], known[tooled] = 295, true, true
+    colors[bracers], colors[gloves] = 3, 3
+    carried[8170], carried[6261] = 14, 1
+    update("SKILL_LINES_CHANGED")
+    assert(select(2, hud()) == "Tooled Leather Bracers")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(select(2, hud()) ~= "Tooled Leather Bracers")
+    SlashCmdList.WHATNOW("content pve")
+    rank = 300
+    update("SKILL_LINES_CHANGED")
+    assert(select(2, hud()) ~= "Tooled Leather Bracers" and mutations == 0)
+    if arg[2] then boot(arg[2]) assert(WhatNowCharacter.prefs.goal == "legacy" and not WhatNowCharacter.craft) end
+    for _, name in ipairs(names) do _G[name] = saved[name] end
+    restoreBags()
+    WhatNowCharacter, quests, cash = oldState, oldQuests, oldCash
+    print("PASS Leatherworking milestone prices, missing stock, native skill colors, pattern routes and rollback")
+end

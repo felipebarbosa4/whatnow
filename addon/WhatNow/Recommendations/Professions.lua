@@ -450,6 +450,192 @@ local function fitCraftWindow(step, state, snapshot, seconds, batch)
     return fit
 end
 
+local leatherworking = app.Pack.leatherworkingSkill
+local colorPriority = { Orange = 1, Yellow = 2, Green = 3 }
+
+local function itemName(id)
+    local F = app.Forever
+    return leatherworking.materials[tostring(id)]
+        or F.name(F.read(C_Item and C_Item.GetItemNameByID, id)) or ("Item " .. id)
+end
+
+local function coins(amount)
+    local absolute = math.abs(amount)
+    return (amount < 0 and "-" or "") .. string.format("%dg %02ds %02dc",
+        math.floor(absolute / 10000), math.floor(absolute / 100) % 100, absolute % 100)
+end
+
+local function leatherCost(recipe, state, snapshot, prices)
+    local function quote(id)
+        if prices[id] == nil then prices[id] = app.Auction.cachedPrice(tonumber(id)) or false end
+        return prices[id] or nil
+    end
+    local cost, outlay, stockKnown, missing, materials, costs = 0, 0, true, {}, {}, {}
+    local ids = {}
+    for id in pairs(recipe.inputs) do ids[#ids + 1] = id end
+    table.sort(ids, function(a, b) return tonumber(a) < tonumber(b) end)
+    for _, id in ipairs(ids) do
+        local count, name = recipe.inputs[id], itemName(tonumber(id))
+        materials[#materials + 1] = count .. " " .. name
+        local available, resource = app.Forever.handInStock(snapshot, state.prefs, tonumber(id))
+        stockKnown = stockKnown and available ~= nil
+        costs[resource] = count
+        local need = available and math.max(0, count - available)
+        if need and need > 0 then missing[#missing + 1] = need .. " " .. name end
+        local auction, vendor = quote(id), leatherworking.vendorBase[id]
+        local price = auction and vendor and math.min(auction, vendor) or auction or vendor
+        cost = cost and price and cost + count * price
+        if need ~= 0 then outlay = outlay and need and price and outlay + need * price end
+    end
+    local sale = quote(tostring(recipe.output))
+    if sale then sale = sale * (recipe.outputPerCraft or 1) end
+    return {
+        cost = cost, sale = sale, spread = sale and cost and sale - cost or nil, outlay = outlay,
+        stockKnown = stockKnown, missing = missing, materials = table.concat(materials, ", "), costs = costs,
+    }
+end
+
+local function compareLeatherworking(a, b)
+    if a.fits ~= b.fits then return a.fits end
+    if a.protected ~= b.protected then return not a.protected end
+    if a.priority ~= b.priority then return a.priority < b.priority end
+    if a.ready ~= b.ready then return a.ready end
+    local aSpread, bSpread = a.estimate.spread, b.estimate.spread
+    if aSpread ~= bSpread then return (aSpread or -math.huge) > (bSpread or -math.huge) end
+    if a.seconds ~= b.seconds then return (a.seconds or math.huge) < (b.seconds or math.huge) end
+    return a.recipe.id < b.recipe.id
+end
+
+local function leatherComparison(choices, route)
+    local rows = { "Route to 300", route }
+    if #choices == 0 then return table.concat(rows, "\n") end
+    rows[#rows + 1] = ""
+    rows[#rows + 1] = "Recipe comparison  -  spread per craft"
+    for index = 1, math.min(#choices, 8) do
+        local choice = choices[index]
+        local spread = choice.estimate.spread
+        rows[#rows + 1] = choice.recipe.name .. "  -  " .. choice.color
+            .. (spread and ("  -  " .. (spread > 0 and "+" or "") .. coins(spread)) or "  -  Price incomplete")
+    end
+    rows[#rows + 1] = ""
+    rows[#rows + 1] = "Auctionator prices are cached from today or yesterday. Thread and dye may use undiscounted vendor prices."
+    rows[#rows + 1] = "Sale estimates are before fees and deposits. An item may take time to sell."
+    return table.concat(rows, "\n")
+end
+
+local function guideLeatherPattern(step, stage, recipe, state, snapshot, knowledge)
+    step.item, step.itemName = stage.pattern, "Pattern: " .. recipe.name
+    if not knowledge or knowledge[recipe.id] ~= false then
+        step.label, step.destination = "Open Leatherworking", recipe.name
+        step.reason = step.reason .. " Open your Leatherworking window to check the learned recipe, color and prices."
+        return
+    end
+    local count = app.Forever.itemCount(stage.pattern)
+    local available = app.Forever.handInStock(snapshot, state.prefs, stage.pattern)
+    step.destination = step.itemName
+    if available and available > 0 then
+        step.label = "Learn pattern"
+        step.reason = step.reason .. " Use the pattern in your bags, then open Leatherworking."
+    elseif count ~= 0 then
+        step.label = "Check pattern"
+        step.reason = step.reason .. " Check whether the pattern is accessible in your bags."
+    else
+        local faction = E.value(snapshot, "faction")
+        local vendor = stage.vendors and (stage.vendors[faction] or stage.vendors.Both)
+        if vendor then
+            step.label, step.travelLabel, step.destination = "Check pattern stock", "Find pattern vendor", vendor.name
+            step.point = app.Forever.mapPoint(vendor.map, vendor.x, vendor.y)
+            step.worldPin = step.point
+            step.reason = step.reason .. " Check " .. step.itemName .. " at " .. vendor.name .. " in " .. vendor.zone .. "."
+        elseif stage.drop then
+            step.label = "Find pattern"
+            step.reason = step.reason .. " Check the auction house for " .. step.itemName .. " or look for "
+                .. stage.drop.name .. " in " .. stage.drop.zone .. "."
+        else
+            step.label = "Check pattern"
+        end
+    end
+end
+
+function Professions.guideLeatherworking(step, milestone, state, snapshot, context)
+    local rank, target = milestone.rank, milestone.challenge.required
+    if milestone.profession ~= leatherworking.skill or target ~= leatherworking.target
+        or rank < leatherworking.start then return end
+    local stock = state.craft
+    if stock and not (state.progress[stock.key] or {}).client then return end
+    local stage, route, from = nil, {}, rank
+    for _, candidate in ipairs(leatherworking.stages) do
+        if rank < candidate.stop then
+            stage = stage or candidate
+            route[#route + 1] = from .. " to " .. candidate.stop .. "  -  " .. recipes[candidate.recipe].name
+            from = candidate.stop
+        end
+    end
+    if not stage then return end
+    local reference = table.concat(route, "\n")
+    local rows, knowledge = app.Character.leatherworkingRecipes(snapshot, context)
+    local choices, prices = {}, {}
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
+    for _, row in ipairs(rows or {}) do
+        local estimate = leatherCost(row.recipe, state, snapshot, prices)
+        local fits = state.prefs.sessionSeconds == nil or (row.seconds and remaining and remaining >= row.seconds + 2) or false
+        local overBudget = estimate.outlay and estimate.outlay > 0
+            and ((cash and estimate.outlay > cash) or (cap and estimate.outlay > cap)) or false
+        row.estimate, row.fits, row.protected = estimate, fits, overBudget
+        row.ready = row.ready and estimate.stockKnown and #estimate.missing == 0
+        row.priority = colorPriority[row.color]
+        if row.priority <= 2 and estimate.spread and estimate.spread > 0 then row.priority = 0 end
+        choices[#choices + 1] = row
+    end
+    table.sort(choices, compareLeatherworking)
+    local current = choices[1]
+    local recipe = current and current.recipe or recipes[stage.recipe]
+    local estimate = current and current.estimate or leatherCost(recipe, state, snapshot, prices)
+    step.reason = "Leatherworking " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point."
+    step.craftComparison = leatherComparison(choices, reference)
+    step.reason = step.reason .. "\nOne " .. recipe.name .. " uses " .. estimate.materials .. "."
+    if not current then
+        guideLeatherPattern(step, stage, recipe, state, snapshot, knowledge)
+        return
+    end
+    step.item, step.itemName, step.destination = recipe.output, recipe.name, recipe.name
+    step.reason = step.reason .. "\n" .. current.color
+        .. (current.color == "Orange" and " skill-up. Recheck after crafting." or " skill-up chance. Craft one and recheck.")
+    if current.priority == 0 and current.color == "Yellow" then
+        step.reason = step.reason .. " The cached sale estimate exceeds the materials cost."
+    end
+    if estimate.cost then step.reason = step.reason .. "\nEstimated materials per craft " .. coins(estimate.cost) .. "." end
+    if estimate.spread then
+        step.reason = step.reason .. "\nEstimated sale " .. coins(estimate.sale)
+            .. ". Estimated spread " .. coins(estimate.spread) .. " before fees."
+    elseif not estimate.cost or not estimate.sale then
+        step.reason = step.reason .. " Some recent Auctionator prices are unavailable."
+    end
+    if #estimate.missing > 0 then
+        step.reason = step.reason .. "\nMissing in your usable bags  " .. table.concat(estimate.missing, ", ") .. "."
+    end
+    if not estimate.stockKnown then
+        step.label = "Check craft materials"
+    elseif #estimate.missing > 0 then
+        step.label = "Gather craft materials"
+        if estimate.outlay then
+            step.reason = step.reason .. " Estimated outlay " .. coins(estimate.outlay) .. "."
+                .. (spendingCheck(materialCash(state, snapshot), state.prefs.materialBudget, estimate.outlay) or "")
+        end
+    elseif not current.fits then
+        step.label = "Check play time"
+    elseif not current.ready then
+        step.label = "Review recipe"
+    elseif not app.Character.hasGeneralBagSpace() then
+        step.label = "Check bag space"
+    else
+        fitCraftWindow(step, state, snapshot, current.seconds, 1)
+        step.label, step.costs, step.priority = "Craft one", estimate.costs, 3
+        step.fallback = false
+    end
+end
+
 function Professions.writCraft(step, state, snapshot, recipe)
     local observed = (snapshot.recipes or {})[recipe.id]
     local goal = state.craft

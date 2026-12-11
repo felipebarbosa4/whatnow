@@ -91,6 +91,7 @@ local function detailText(step, plan)
     end
     add(rest)
     add(step.pvpMilestone)
+    add(step.craftComparison)
     add(plan.sessionNote)
     add(plan.marketComparison)
     add(plan.farmNote)
