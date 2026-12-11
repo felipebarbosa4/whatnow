@@ -602,7 +602,7 @@ local function ordinaryPickup(id)
     local api = C_QuestLog
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
         and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
-        and not app.Writs.byQuest[id] and id ~= app.Watchers.owlQuest
+        and not app.Writs.byQuest[id] and not app.TierSets.quests[id] and id ~= app.Watchers.owlQuest
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -702,7 +702,7 @@ local function collectionRequirements(snapshot, pane)
     local id = Forever.eventQuestID(read(GetQuestID))
     if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id]
         or app.Quests.pvpMarkQuests[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
-        or app.DungeonUpgrades.quests[id] then return end
+        or app.DungeonUpgrades.quests[id] or app.TierSets.quests[id] then return end
     local quest = activeCollectionQuest(snapshot, id, true)
     if not quest or quest.tradeFollowUp then return end
 
@@ -786,27 +786,39 @@ function Forever.collectionRoute(snapshot, quest)
     return location, item
 end
 
-local function weeklyObjectives(api, id, targets)
+local function countedQuestItems(api, id, targets, token)
     local rows = read(api.GetQuestObjectives, id)
-    if type(rows) ~= "table" or #rows ~= #targets then return end
+    if type(rows) ~= "table" then return end
+    local includesToken = token and #rows == #targets + 1
+    if #rows ~= #targets and not includesToken then return end
+    local locale = token and read(GetLocale)
+    local english = locale == "enUS" or locale == "enGB"
     local names = {}
-    for _, target in ipairs(targets) do
-        local itemName = read(C_Item and C_Item.GetItemNameByID, target.item)
+    local function addName(target)
+        local itemName = read(C_Item and C_Item.GetItemNameByID, target.item) or (english and target.name)
         if type(itemName) ~= "string" or not name(itemName) or names[itemName] then return end
         names[itemName] = target.item
+        return true
     end
+    for _, target in ipairs(targets) do if not addName(target) then return end end
+    if includesToken and not addName(token) then return end
     local completion = {}
     for index = 1, #rows do
         local row = plain(rows[index])
-        local itemName = itemObjectiveLabel(field(row, "text", "string"))
+        local itemName, textCount, textRequired = itemObjectiveLabel(field(row, "text", "string"))
         local item = itemName and names[itemName]
         local count = field(row, "numFulfilled", "number")
         if not item or completion[item] ~= nil or field(row, "type", "string") ~= "item"
             or field(row, "numRequired", "number") ~= 1 or (count ~= 0 and count ~= 1)
+            or (token and textCount and (textCount ~= count or textRequired ~= 1))
             or field(row, "finished", "boolean") ~= (count == 1) then return end
         completion[item] = count == 1
     end
     return completion
+end
+
+function Forever.exchangeObjectives(id, targets, token)
+    if C_QuestLog then return countedQuestItems(C_QuestLog, id, targets, token) end
 end
 
 local function weeklyApproach(target, position, context, window)
@@ -932,7 +944,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
             local ready = read(api.ReadyForTurnIn, id)
             local complete = read(api.IsComplete, id)
             local requiredMoney = read(api.GetRequiredMoney, id)
-            local currentObjectives = window and ready == false and weeklyObjectives(api, id, weekly.targets) or nil
+            local currentObjectives = window and ready == false and countedQuestItems(api, id, weekly.targets) or nil
             local party = snapshot.weeklyParty
             local wings = party and app.Quests.weeklyMaps[party.map]
             if currentObjectives and wings and #wings > 1 and not snapshot.weeklyTargetWatch then
@@ -1922,9 +1934,12 @@ function Forever.capture(revision, prefs, context, home)
     if snapshot.taxiOpen or context.flightCheck or context.flightHistory then rememberFlightCheck(snapshot, context) end
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
-    if app.DungeonWrist.selected(prefs) then
+    if app.DungeonWrist.selected(prefs) or prefs.goal == "tier" then
         local map, listing = currentPartyMap(true)
-        if map then snapshot.setParty = { map = map, listing = listing } end
+        if map then
+            snapshot.setParty = { map = map, listing = listing,
+                creature = prefs.goal == "tier" and creatureID("target") or nil }
+        end
         snapshot.setOutside = read(IsInInstance) == false
         snapshot.setRaid = read(IsInRaid)
     end

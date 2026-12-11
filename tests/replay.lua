@@ -20837,3 +20837,194 @@ do
     WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
     print("PASS native-shaped raid set comparisons protect exact thresholds and keep unreadable counts unknown")
 end
+
+do
+    local globals = { "C_Item", "C_Map", "C_EncounterJournal", "GetInventorySlotInfo", "ItemLocation", "GetLocale",
+        "GetNumGroupMembers", "IsInRaid", "IsInInstance", "GetInstanceInfo", "UnitGUID", "GetPlayerFacing", "GetServerTime" }
+    local saved = {}
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+    local storedState, storedQuests, storedClass = WhatNowCharacter, quests, class
+    local objectives = C_QuestLog.GetQuestObjectives
+    local helm, warden, helmQuest = 280898, 279031, 98971
+    local shoulder, shoulderQuest = 280897, 99005
+    local left, right, mantle, pauldron = 285808, 285868, 285872, 285873
+    local seal, map, x, y, size = 12344, 1428, 0.405, 0.258, 0
+    local instance, listing, target
+    local bags, rows = {}, {}
+    local names = {
+        [left] = "Eye of Blackhand", [right] = "Eye of Drakkisath", [mantle] = "Mantle of the Grand Crusader",
+        [pauldron] = "Shattered Pauldron of Rivendare", [warden] = "Corrupted Helm of the Warden",
+        [279032] = "Corrupted Helm of the Sentinel", [285951] = "Direhorn Matriarch's Heart",
+        [285952] = "Stone Heart of the Watcher", [285949] = "Blood of Immol'thar", [285953] = "Crown Jewels of Eldre'Thalas",
+        [285960] = "Everfrost Sample", [285962] = "Gandling's Signet Ring",
+    }
+    local function objective(item, count)
+        return { text = count .. "/1 " .. assert(names[item]), type = "item", numFulfilled = count,
+            numRequired = 1, finished = count == 1 }
+    end
+    local function observeQuest(id, title, ...)
+        quests = {{ id = id, title = title, ready = false }}
+        rows = {...}
+    end
+    C_Item = setmetatable({ GetItemCount = function(id) return bags[id] or 0 end,
+        GetItemNameByID = function(id) return names[id] end, DoesItemExist = function() return false end,
+    }, { __index = saved.C_Item or {} })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return not instance and map or nil end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = saved.C_Map })
+    C_EncounterJournal = nil
+    GetInventorySlotInfo = function() return 1 end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return index end }
+    GetLocale = function() return "enUS" end
+    GetServerTime = function() return 1796930000 end
+    GetPlayerFacing = function() return 0 end
+    GetNumGroupMembers = function() return size end
+    IsInRaid = function() return false end
+    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+    GetInstanceInfo = function() return "Synthetic dungeon", "party", 1, nil, nil, nil, nil, instance, nil, listing end
+    UnitGUID = function(unit)
+        if unit == "target" and target then return "Creature-0-0-0-0-" .. target .. "-AABBCC" end
+        if unit ~= "target" then return "Player-0-synthetic-" .. unit end
+    end
+    C_QuestLog.GetQuestObjectives = function(id) if quests[1] and quests[1].id == id then return rows end end
+
+    local function expect(label, destination)
+        local got, location = hud()
+        assert(got == label and (not destination or location == destination),
+            "Expected " .. label .. " / " .. tostring(destination) .. ", got " .. got .. " / " .. tostring(location))
+    end
+    local function arrowVisible() return namedFrame("WhatNowDirectionArrow"):IsShown() end
+    local function iconItem()
+        local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+        return icon.target and icon.target.item
+    end
+
+    class, WhatNowCharacter = "HUNTER", nil
+    observeQuest(98970, "The Eyes of the Spire", objective(left, 0), objective(right, 0))
+    local event = boot()
+    SlashCmdList.WHATNOW("followtier " .. helm)
+    assert(not WhatNowCharacter.prefs.tierItem, "A Druid quest cannot start a Hunter exchange")
+    observeQuest(helmQuest, "The Eyes of the Spire", objective(left, 0), objective(right, 0), objective(279032, 1))
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("followtier " .. helm)
+    assert(not WhatNowCharacter.prefs.tierItem, "The exact slot's wrong token group must block objective matching")
+    quests, bags[warden], map, x, y = {}, 1, 2482, 0.51, 0.476
+    event("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("followtier " .. helm)
+    expect("Visit Loren", "Loren Ravenlock")
+    observeQuest(helmQuest, "The Eyes of the Spire", objective(left, 0), objective(right, 0), objective(warden, 0))
+    bags[warden] = 0
+    event("QUEST_ACCEPTED", helmQuest)
+    expect("Gather a party", "Upper Blackrock Spire")
+    assert(iconItem() == left and not detailsShown())
+    map, x, y = 1428, 0.405, 0.258
+    event("ZONE_CHANGED_NEW_AREA")
+    size = 5
+    event("GROUP_ROSTER_UPDATE")
+    expect("Check dungeon entry")
+    assert(iconItem() == seal and not arrowVisible())
+    SlashCmdList.WHATNOW("group access")
+    expect("Reach dungeon gate", "Blackrock Spire entrance")
+    assert(arrowVisible() and iconItem() == left)
+    local key = "tier:" .. helm .. ":found"
+    assert(WhatNowCharacter.flight and WhatNowCharacter.flight.intent == key)
+    WhatNowCharacter.flight.spent = 5
+    SlashCmdList.WHATNOW("session 30")
+    expect("Check dungeon time")
+    assert(not arrowVisible())
+    SlashCmdList.WHATNOW("session auto")
+    instance, listing = 229, 31
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check dungeon wing")
+    assert(not arrowVisible())
+    listing = 43
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Collect quest item", "Warchief Rend Blackhand")
+    assert(iconItem() == left and not WhatNowCharacter.progress[key])
+    rows[1], bags[left] = objective(left, 1), 1
+    event("QUEST_LOG_UPDATE")
+    expect("Collect quest item", "General Drakkisath")
+    assert(iconItem() == right and WhatNowCharacter.flight.spent == 5)
+
+    instance, listing, map, x, y, size = nil, nil, 2482, 0.51, 0.476, 0
+    rows[2], rows[3], bags[right], bags[warden] = objective(right, 1), objective(warden, 1), 1, 1
+    quests[1].ready = true
+    WhatNowCharacter.prefs.materialReserve = { [left] = 1 }
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Check turn-in items")
+    assert(iconItem() == left and not arrowVisible())
+    WhatNowCharacter.prefs.materialReserve = nil
+    event = boot()
+    expect("Return to Loren", "Loren Ravenlock")
+    assert(arrowVisible() and not namedFrame("WhatNowJournal") and WhatNowCharacter.flight.spent == 5)
+    x = 0.686
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Review tier reward", "Loren Ravenlock")
+    assert(iconItem() == helm and not WhatNowCharacter.progress[key])
+    quests = {}
+    event("QUEST_LOG_UPDATE")
+    event("QUEST_TURNED_IN", helmQuest, 1, 0)
+    expect("Check tier reward")
+    assert(not WhatNowCharacter.progress[key] and WhatNowCharacter.prefs.tierItem == helm)
+    if arg[2] then boot(arg[2]) end
+    event = boot()
+    expect("Check tier reward")
+    bags[280937] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(not WhatNowCharacter.progress[key], "A different set reward cannot finish the chosen piece")
+    bags[helm] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[key].client and not WhatNowCharacter.prefs.tierItem)
+
+    class, WhatNowCharacter, size, instance, listing = "HUNTER", nil, 5, 329, 39
+    observeQuest(shoulderQuest, "The Weight of the World", objective(mantle, 0), objective(pauldron, 0))
+    event = boot()
+    SlashCmdList.WHATNOW("followtier " .. shoulder)
+    expect("Check dungeon wing")
+    target = 10440
+    event("PLAYER_TARGET_CHANGED")
+    expect("Confirm group")
+    assert(iconItem() == pauldron)
+    SlashCmdList.WHATNOW("group ready")
+    expect("Collect quest item", "Baron Rivendare")
+    target = 10813
+    event("PLAYER_TARGET_CHANGED")
+    expect("Confirm group")
+    assert(iconItem() == mantle, "Changing Stratholme wings requires distinct group confirmation")
+
+    size, instance, listing, target = 0, nil, nil, nil
+    local otherExchanges = {
+        { 99021, "Heart of Flesh, Heart of Stone", 280896, 285951, 285952, "The Shaper's Terrace" },
+        { 99009, "Blood Pact", 280893, 285949, nil, "Dire Maul West" },
+        { 99032, "A Kingly Tribute", 280895, 285953, nil, "Dire Maul North" },
+        { 99041, "The Path of Frost", 280894, 285960, 285962, "Scholomance" },
+    }
+    for _, exchange in ipairs(otherExchanges) do
+        local id, title, piece, part, second, dungeon = unpack(exchange, 1, 6)
+        WhatNowCharacter = nil
+        observeQuest(id, title, objective(part, 0))
+        if second then rows[2] = objective(second, 0) end
+        boot()
+        if piece == 280896 then
+            SlashCmdList.WHATNOW("tier")
+            for _, object in ipairs(frames) do
+                if object.target and object.target.item == piece and object.parent.select then
+                    object.scripts.OnClick(object)
+                    break
+                end
+            end
+            local follow = assert(namedFrame("WhatNowJournalFollowSet"))
+            assert(follow.text == "Follow exchange")
+            follow.scripts.OnClick(follow)
+        else
+            SlashCmdList.WHATNOW("followtier " .. piece)
+        end
+        expect("Gather a party", dungeon)
+        assert(iconItem() == part)
+    end
+    C_QuestLog.GetQuestObjectives = objectives
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    WhatNowCharacter, quests, class = storedState, storedQuests, storedClass
+    print("PASS all six accepted Tier 1 exchange routes, class and token scope, live wing, play window, reserves and exact reward")
+end

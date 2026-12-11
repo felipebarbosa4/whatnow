@@ -61,9 +61,13 @@ Open **Tier 1** in the Journal or run `/whatnow tier` for your class's raid
 rewards. Use **Next variant** if your class has more than one set. Hover a
 piece for its matching token, known source and covered exchange requirements.
 With **PvE** or **Both** selected and the token in your bags, click the piece
-and choose **Follow token** to reach Loren Ravenlock in Mount Hyjal. Verify the
-reward in the game. The Journal records the exact piece when the client reports
-that you own it. Use **Stop following** to clear the target.
+and choose **Follow token** to reach Loren Ravenlock in Mount Hyjal. If you
+already accepted a matching exchange, choose **Follow exchange**. The guide
+uses the quest log to identify the missing item and its dungeon. Use
+**Travel → Current group** to confirm the route and any required access.
+When the quest is ready, return to Loren and verify the offered piece in the
+game. The Journal records it when the client reports that you own it. Use
+**Stop following** to clear the target.
 
 Open **Writs** in the Journal or use `/whatnow writs` to check carried,
 accepted and completed Craftsman's Writs. Auto can suggest a carried writ
