@@ -699,7 +699,7 @@ function Guidance.create(dispatch, prefs)
     function view.toggleAttunements(track)
         details:Hide()
         if journal then journal.hide() end
-        timeline = timeline or app.Attunements.create()
+        timeline = timeline or app.Attunements.create(dispatch)
         timeline.toggle(track)
     end
     function view.toggleJournal(tab)

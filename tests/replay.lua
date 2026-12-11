@@ -23658,3 +23658,165 @@ do
     WhatNowCharacter, quests = saved, oldQuests
     print("PASS Darkmoon Faire calendar venues, protected stock, exact merchant and trophy receipts, and rollback")
 end
+
+do
+    local saved, previous, previousQuests = {}, WhatNowCharacter, quests
+    local globals = { "C_Map", "C_Item", "C_QuestLog", "C_QuestOffer", "C_Timer", "C_EncounterJournal", "Constants", "Enum",
+        "GetPlayerFacing", "GetServerTime", "IsInRaid", "IsInInstance", "GetInstanceInfo", "UnitIsDeadOrGhost", "UnitFactionGroup",
+        "GetNumGroupMembers", "UnitGUID", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestFrameProgressPanel",
+        "QuestFrameCompleteButton", "QuestGetAutoAccept", "GetQuestID", "GetTitleText", "GetNumQuestItems", "GetNumQuestCurrencies",
+        "GetQuestItemInfo", "GetQuestItemLink", "IsQuestCompletable", "IsQuestItemHidden" }
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+    local intro, final, ironfel, keyItem = 3801, 3802, 10999, 11000
+    local map, x, y, instance, npc, target = 1428, 0.35, 0.29, nil, 8888, nil
+    local offer, pane, requirement, questMap = intro, nil, ironfel, nil
+    local faction, dead, targetDead, group, health = "Alliance", false, false, 1, false
+    local owned, flags = {}, {}
+    local introQuest = { id = intro, title = "Dark Iron Legacy", ready = true }
+    local finalQuest = { id = final, title = "Dark Iron Legacy", ready = false }
+    local function visible(which) return function() return pane == which end end
+    local function link(id) return "|Hitem:" .. id .. "|h[Item]|h" end
+    C_Timer, C_EncounterJournal = nil, nil
+    GetServerTime = function() return 1900000000 end
+    GetPlayerFacing = function() return 0 end
+    UnitFactionGroup = function() return faction end
+    UnitIsDeadOrGhost = function(unit) if unit == "target" then return targetDead end return dead end
+    UnitGUID = function(unit)
+        local creature = unit == "npc" and npc or (unit == "target" and target)
+        if creature then return "Creature-0-1-2-3-" .. creature .. "-4" end
+    end
+    IsInRaid = function() return false end
+    GetNumGroupMembers = function() return group end
+    IsInInstance = function() if instance then return true, "party" end return false, "none" end
+    GetInstanceInfo = function() return "Synthetic Depths", "party", nil, nil, nil, nil, nil, instance, nil, 29 end
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    Enum = setmetatable({ UIMapType = { Zone = 3, Dungeon = 4, Micro = 5 },
+        QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = saved.Enum })
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) return { name = "Synthetic map", mapType = id == 91000 and 4 or 3 } end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        HasUserWaypoint = function() return false end,
+    }, { __index = saved.C_Map })
+    C_Item = setmetatable({ GetItemCount = function(id) return owned[id] or 0 end }, { __index = saved.C_Item })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local row = quests[index]
+            return { questID = row.id, title = row.title, isHeader = false, isHidden = false,
+                isTask = false, suggestedGroup = row.id == final and 5 or 0, frequency = 0 }
+        end,
+        IsOnQuest = function(id) return questByID(id) ~= nil end,
+        IsFailed = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsAccountQuest = function() return false end,
+        IsQuestFlaggedCompleted = function(id) return flags[id] == true end,
+        IsQuestTask = function() return false end,
+        IsQuestDisabledForSession = function() return false end,
+        GetRequiredMoney = function() return 0 end,
+        ReadyForTurnIn = function(id) return (questByID(id) or {}).ready end,
+        IsComplete = function(id) return (questByID(id) or {}).ready end,
+        GetNextWaypoint = function(id) if questMap and id == final then return questMap, 0.52, 0.50 end end,
+    }, { __index = saved.C_QuestLog })
+    QuestFrameDetailPanel, QuestFrameAcceptButton = { IsVisible = visible("offer") },
+        { IsVisible = visible("offer"), IsEnabled = function() return true end }
+    QuestFrameProgressPanel, QuestFrameCompleteButton = { IsVisible = visible("progress") },
+        { IsVisible = visible("progress"), IsEnabled = function() return health end }
+    QuestGetAutoAccept = function() return false end
+    GetQuestID = function() return offer end
+    GetTitleText = function() return "Dark Iron Legacy" end
+    GetNumQuestItems = function() return 1 end
+    GetNumQuestCurrencies = function() return 0 end
+    GetQuestItemInfo = function() return "Ironfel", 134332, 1 end
+    GetQuestItemLink = function() return link(requirement) end
+    IsQuestCompletable = function() return health end
+    IsQuestItemHidden = function() return 0 end
+    C_QuestOffer = { GetHideRequiredItems = function() return false end }
+
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    local function expect(label, destination, bearing)
+        local shown, stop = hud()
+        assert(shown == label and (not destination or stop == destination)
+            and namedFrame("WhatNowDirectionArrow"):IsShown() == bearing,
+            "Shadowforge expected " .. label .. " at " .. tostring(destination) .. ", got " .. shown .. " at " .. tostring(stop))
+        assert(not detailsShown())
+    end
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("attune shadowforge")
+    local follow = namedFrame("WhatNowFollowAttunement")
+    assert(follow and follow:IsShown() and follow.track == "shadowforge", "Show the Shadowforge key in the opt-in Attunements panel")
+    follow.scripts.OnClick(follow)
+    assert(WhatNowCharacter.prefs.dungeonKey == "shadowforge" and not namedFrame("WhatNowAttunements"):IsShown())
+    expect("Reach Forgewright's Tomb", "Franclorn Forgewright", true)
+    x, pane, npc = 0.290, "offer", 12345
+    event("QUEST_DETAIL")
+    assert(hud() ~= "Accept quest", "A matching title and quest ID at the wrong creature cannot qualify the cue")
+    dead, npc = true, 8888
+    event("QUEST_DETAIL")
+    expect("Waiting", nil, false)
+    SlashCmdList.WHATNOW("attune shadowforge")
+    assert(namedFrame("WhatNowAttunements"):IsShown() and not WhatNowCharacter.accepted[intro])
+    SlashCmdList.WHATNOW("attune shadowforge")
+    quests, pane = { introQuest }, nil
+    event("QUEST_ACCEPTED", intro)
+    local introKey = assert(WhatNowCharacter.accepted[intro].key)
+    quests, flags[intro], pane, offer = {}, true, "offer", final
+    event("QUEST_TURNED_IN", intro, 0, 0)
+    assert(WhatNowCharacter.progress[introKey].client and not WhatNowCharacter.progress["shadowforge:key"])
+    dead, pane, quests, faction = false, nil, { finalQuest }, "Horde"
+    event("QUEST_ACCEPTED", final)
+    event("PLAYER_ALIVE")
+    local questKey = assert(WhatNowCharacter.accepted[final].key)
+    expect("Prepare group", "Blackrock Depths", false)
+    group, map, x, y = 3, 1427, 0.32, 0.81
+    event("GROUP_ROSTER_UPDATE")
+    expect("Prepare group", "Blackrock Depths", false)
+    SlashCmdList.WHATNOW("group ready")
+    expect("Reach Blackrock Depths", "Blackrock Mountain", true)
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() ~= "Reach Blackrock Depths", "A fresh run with no measured duration cannot take over the timed session")
+    SlashCmdList.WHATNOW("session auto")
+    map, instance, x, y, questMap = 91000, 229, 0.40, 0.50, 91000
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Find Fineous" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    instance = 230
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Find Fineous", "Fineous Darkvire", true)
+    assert(namedFrame("WhatNowObjectiveIcon").target.item == ironfel)
+    target, targetDead = 9056, true
+    event("PLAYER_TARGET_CHANGED")
+    expect("Check Ironfel loot", "Fineous Darkvire", false)
+    assert(not WhatNowCharacter.progress[questKey])
+    owned[ironfel] = 1
+    event("BAG_UPDATE_DELAYED")
+    expect("Find monument", "Monument of Franclorn Forgewright", false)
+    finalQuest.ready = true
+    event("QUEST_LOG_UPDATE")
+    expect("Find monument", "Monument of Franclorn Forgewright", true)
+    event = boot()
+    expect("Find monument", "Monument of Franclorn Forgewright", true)
+    assert(WhatNowCharacter.accepted[final].key == questKey and not WhatNowCharacter.progress[questKey])
+    offer, pane, health, requirement = final, "progress", true, 70000
+    event("QUEST_PROGRESS")
+    expect("Review hand-in", "Monument of Franclorn Forgewright", false)
+    requirement = ironfel
+    event("QUEST_PROGRESS")
+    expect("Turn in quest", "Monument of Franclorn Forgewright", false)
+    flags[final], owned[ironfel], pane, quests = true, 0, nil, {}
+    event("QUEST_TURNED_IN", final, 0, 0)
+    expect("Check key storage", nil, false)
+    assert(WhatNowCharacter.progress[questKey].client and WhatNowCharacter.progress["shadowforge:key"].client)
+    owned[keyItem] = 1
+    event("BAG_UPDATE_DELAYED")
+    expect("Key in bags", nil, false)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[questKey].client and WhatNowCharacter.progress[introKey].client)
+    end
+    event = boot()
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Key in bags")
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    WhatNowCharacter, quests = previous, previousQuests
+    print("PASS Shadowforge Key attunement, ghost and group gates, dungeon direction, distinct receipts and rollback")
+end
