@@ -1433,6 +1433,7 @@ function Quests.candidates(state, snapshot, home)
         local marks = pvpMarkQuests[quest.id]
         local equipmentExchange = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
             or app.TierSets.quests[quest.id] or app.Twilight.owns(quest.id)
+            or (app.Darkmoon.quests[quest.id] and state.prefs.goal ~= "quests")
             or (app.Hyjal.quests[quest.id] and snapshot.hyjalAccess)
             or (snapshot.blastedBuff and app.Blasted.quests[quest.id] == snapshot.blastedBuff.profile)
             or (app.Barkskin.quests[quest.id] and (snapshot.barkskin or state.prefs.content == "pvp"

@@ -655,6 +655,8 @@ refresh = function()
         if study then candidates[#candidates + 1] = study end
         local fishing = app.FishingTournament.candidate(state, snapshot, context)
         if fishing then candidates[#candidates + 1] = fishing end
+        local faire = app.Darkmoon.candidate(state, snapshot, context)
+        if faire then candidates[#candidates + 1] = faire end
         local economy = app.Economy.candidate(state, snapshot)
         if economy then candidates[#candidates + 1] = economy end
         if not (context.merchant or context.auction or context.mail or context.playerTrade or context.trainer
@@ -802,6 +804,8 @@ refresh = function()
     if saltRecheck and (not recheck or saltRecheck < recheck) then recheck = saltRecheck end
     local fishingRecheck = snapshot.fishingRecheckAt
     if fishingRecheck and (not recheck or fishingRecheck < recheck) then recheck = fishingRecheck end
+    local darkmoonRecheck = snapshot.darkmoonRecheckAt
+    if darkmoonRecheck and (not recheck or darkmoonRecheck < recheck) then recheck = darkmoonRecheck end
     watchRecheck(recheck)
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
@@ -1159,6 +1163,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 end
             end
             app.FishingTournament.reward(state, snapshot, context, id, cashAward, rewarded)
+            app.Darkmoon.reward(state, snapshot, context, id, rewarded)
             if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
             if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "PLAYER_MONEY" and context.farm then
@@ -1267,6 +1272,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.druidTeleport.class then return end
         elseif event == "CURRENCY_DISPLAY_UPDATE" and id and id ~= app.Pack.tradeCurrency
             and id ~= app.Pack.undermineGear.currency
+            and id ~= app.Pack.darkmoonFaire.currency
             and (id ~= app.Pack.pvpInsignia.honorCurrency or (state.prefs.goal and state.prefs.goal ~= "gear")
                 or state.prefs.content == "pve" or (state.prefs.content ~= "pvp" and not context.merchant)) then
             return

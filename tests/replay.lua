@@ -23484,3 +23484,177 @@ do
     WhatNowCharacter, quests, class = previous, previousQuests, previousClass
     print("PASS all nine Forever class books, native offers, North access, Lorekeepers, receipts and rollback")
 end
+
+do
+    local saved, oldQuests = WhatNowCharacter, quests
+    local globals = { "C_Calendar", "C_DateAndTime", "C_Map", "C_Item", "C_Container", "C_CurrencyInfo", "C_MerchantFrame",
+        "C_Timer", "C_QuestLog", "C_QuestOffer", "Enum", "UnitGUID", "GetPlayerFacing", "GetServerTime", "MerchantFrame",
+        "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem", "CanAffordMerchantItem",
+        "QuestFrameProgressPanel", "QuestFrameCompleteButton", "QuestFrameDetailPanel", "GetQuestID", "GetNumQuestItems",
+        "GetNumQuestCurrencies", "GetQuestItemInfo", "GetQuestItemLink", "IsQuestCompletable", "IsQuestItemHidden" }
+    local old = {}
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local map, x, y, npc, pane = 1429, 0.385, 0.689, 14828, nil
+    local slots, room, tickets, carried, banked = 12, 2, 50, 0, 0
+    local stock, costCurrency, cost, eligible, rows = -1, 515, 50, true, 1
+    local trophies, wanted, offer, trophyItem = 12, 10, 7903, 11404
+    local clock, hour, started, ends, texture, otherTexture = 1900000000, 12, 7, 13, 235447, nil
+    local function showing(name) return function() return pane == name end end
+    local function date(day, h) return { year = 2026, month = 12, monthDay = day, hour = h, minute = 0 } end
+    local function itemLink(id) return "|Hitem:" .. id .. "|h[Item]|h" end
+    C_Timer = nil
+    GetPlayerFacing = function() return 0 end
+    GetServerTime = function() return clock end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetMapWorldSize = function() return 2000, 2000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = old.C_Map })
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }, { __index = old.Enum })
+    C_Container = { GetContainerNumSlots = function(id) return id == 0 and 16 or slots end,
+        GetContainerNumFreeSlots = function(id) return id == 0 and room or 0, 0 end }
+    C_Item = setmetatable({ GetItemCount = function(id, includeBank)
+        if id == 19291 then return carried + (includeBank and banked or 0) end
+        return id == trophyItem and trophies or 0
+    end, IsEquippedItem = function() return false end }, { __index = old.C_Item })
+    C_CurrencyInfo = { GetCurrencyInfo = function(id)
+        if id == 515 and tickets ~= nil then return { currencyID = id, quantity = tickets, discovered = true, isAccountWide = false } end
+    end }
+    C_DateAndTime = { GetCurrentCalendarTime = function() return date(11, hour) end }
+    C_Calendar = {
+        GetMonthInfo = function() return { year = 2027, month = 1 } end,
+        GetNumDayEvents = function(offset, day) if offset == -1 and day == 11 then return 1 end end,
+        GetDayEvent = function() return { calendarType = "HOLIDAY", iconTexture = texture } end,
+        GetHolidayInfo = function() return { texture = otherTexture or texture, startTime = date(started, 9), endTime = date(ends, 9) } end,
+    }
+    MerchantFrame = { IsVisible = showing("merchant") }
+    GetMerchantNumItems = function() return rows end
+    GetMerchantItemLink = function() return itemLink(19291) end
+    C_MerchantFrame = { GetItemInfo = function()
+        return { numAvailable = stock, price = 0, stackCount = 1, hasExtendedCost = true, isUsable = true, isPurchasable = true }
+    end }
+    GetMerchantItemCostInfo = function() return 1 end
+    GetMerchantItemCostItem = function() return 1, cost, "|Hcurrency:" .. costCurrency .. "|h[Ticket]|h" end
+    CanAffordMerchantItem = function() return eligible end
+    QuestFrameProgressPanel, QuestFrameCompleteButton = { IsVisible = showing("progress") },
+        { IsVisible = showing("progress"), IsEnabled = function() return true end }
+    QuestFrameDetailPanel = { IsVisible = showing("detail") }
+    C_QuestLog = setmetatable({ GetRequiredMoney = function() return 0 end }, { __index = old.C_QuestLog })
+    C_QuestOffer = { GetHideRequiredItems = function() return false end }
+    GetQuestID = function() return offer end
+    GetNumQuestItems = function() return 1 end
+    GetNumQuestCurrencies = function() return 0 end
+    GetQuestItemInfo = function() return "Trophy", 134332, wanted end
+    GetQuestItemLink = function() return itemLink(trophyItem) end
+    IsQuestCompletable, IsQuestItemHidden = showing("progress"), function() return 0 end
+
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local function expect(label, destination, bearing)
+        local actual, stop = hud()
+        assert(actual == label and (not destination or stop == destination) and arrow:IsShown() == bearing,
+            "Current Faire expected " .. label .. " at " .. tostring(destination) .. ", got " .. actual .. " at " .. tostring(stop))
+        assert(not detailsShown())
+    end
+    SlashCmdList.WHATNOW("content pve")
+    expect("Find Faire", "Darkmoon Faire", true)
+    otherTexture = 235450
+    event("CALENDAR_UPDATE_EVENT_LIST")
+    assert(hud() ~= "Find Faire" and not arrow:IsShown(), "Conflicting current venue evidence must withhold the route")
+    otherTexture, ends = nil, 11
+    event("CALENDAR_UPDATE_EVENT_LIST")
+    assert(hud() ~= "Find Faire" and not arrow:IsShown(), "An expired local Faire has no bearing")
+    map, x, y, texture, ends = 1412, 0.343, 0.377, 235450, 13
+    event("ZONE_CHANGED_NEW_AREA")
+    expect("Find Faire", "Darkmoon Faire", true)
+    SlashCmdList.WHATNOW("session 1")
+    clock = clock + 35
+    event("CALENDAR_UPDATE_EVENT_LIST")
+    assert(hud() ~= "Find Faire" and not arrow:IsShown(), "Do not start a Faire approach on a nearly spent session")
+    SlashCmdList.WHATNOW("session auto")
+    expect("Find Faire", "Darkmoon Faire", true)
+    x = 0.373
+    event("PLAYER_STOPPED_MOVING")
+    expect("Find Gelvas", "Darkmoon Faire", false)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Find Gelvas")
+    SlashCmdList.WHATNOW("content pve")
+    slots = 14
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Find Gelvas", "An equal-capacity bag is no upgrade")
+    slots, banked = 12, 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Find Gelvas", "The unique bag in one's bank already supplies ownership")
+    banked, pane, texture = 0, "merchant", nil
+    event("MERCHANT_SHOW")
+    expect("Buy Darkmoon bag", "Gelvas Grimegate", false)
+    assert(namedFrame("WhatNowObjectiveIcon").target.item == 19291)
+    costCurrency = 1792
+    event("MERCHANT_UPDATE")
+    expect("Review bag offer", "Gelvas Grimegate", false)
+    costCurrency, rows = 515, 2
+    event("MERCHANT_UPDATE")
+    expect("Review bag offer", "Gelvas Grimegate", false)
+    rows, room = 1, 0
+    event("BAG_UPDATE_DELAYED")
+    expect("Check bag space", "Gelvas Grimegate", false)
+    room, stock, eligible = 1, 0, false
+    event("MERCHANT_UPDATE")
+    expect("Review bag offer", "Gelvas Grimegate", false)
+    stock, eligible = -1, true
+    event("MERCHANT_UPDATE")
+    expect("Buy Darkmoon bag", "Gelvas Grimegate", false)
+    local bagKey = "darkmoon:storage-box:owned"
+    tickets = 0
+    event("CURRENCY_DISPLAY_UPDATE", 515)
+    assert(hud() ~= "Buy Darkmoon bag" and not WhatNowCharacter.progress[bagKey],
+        "A ticket change is not a bag receipt: " .. hud() .. ", recorded=" .. tostring(WhatNowCharacter.progress[bagKey] ~= nil))
+    carried = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[bagKey].client and hud() ~= "Buy Darkmoon bag")
+
+    WhatNowCharacter, carried, pane, tickets, texture = nil, 0, nil, 35, 235450
+    event = boot()
+    arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    SlashCmdList.WHATNOW("content pve")
+    WhatNowCharacter.prefs.materialReserve = { [trophyItem] = 3 }
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Find Yebb", "Protected trophies cannot qualify an exchange")
+    WhatNowCharacter.prefs.materialReserve[trophyItem] = 2
+    event("BAG_UPDATE_DELAYED")
+    expect("Find Yebb", "Darkmoon Faire", false)
+    npc, pane, wanted = 14829, "progress", 11
+    event("QUEST_PROGRESS")
+    expect("Review trophy exchange", "Yebb Neblegear", false)
+    local function tallyReceipts()
+        local count = 0
+        for key, receipt in pairs(WhatNowCharacter.progress) do
+            if key:match("^darkmoon:hand%-in:") and receipt.client then count = count + 1 end
+        end
+        return count
+    end
+    event("QUEST_TURNED_IN", offer, 0, 0)
+    assert(tallyReceipts() == 0, "A different amount must not associate the receipt with this reviewed offer")
+    wanted = 10
+    event("QUEST_PROGRESS")
+    expect("Turn in trophies", "Yebb Neblegear", false)
+    assert(tallyReceipts() == 0)
+    event("QUEST_TURNED_IN", offer, 0, 0)
+    event("QUEST_TURNED_IN", offer, 0, 0)
+    assert(tallyReceipts() == 1 and hud() ~= "Buy Darkmoon bag", "Deduplicate the observed exchange and await the separate wallet")
+    pane = nil
+    event("QUEST_FINISHED")
+    offer, trophyItem, pane = 8223, 19933, "progress"
+    event("QUEST_PROGRESS")
+    expect("Turn in trophies", "Yebb Neblegear", false)
+    event("QUEST_TURNED_IN", offer, 0, 0)
+    assert(tallyReceipts() == 2)
+    if arg[2] then
+        boot(arg[2])
+        assert(tallyReceipts() == 2, "Rolling back keeps the native exchange receipts")
+    end
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests = saved, oldQuests
+    print("PASS Darkmoon Faire calendar venues, protected stock, exact merchant and trophy receipts, and rollback")
+end

@@ -6,29 +6,10 @@ local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
 local pack = app.Pack.fishingTournament
 
-local function calendarMinute(value)
-    local year, month = field(value, "year", "number"), field(value, "month", "number")
-    local day = field(value, "monthDay", "number")
-    local hour, minute = field(value, "hour", "number"), field(value, "minute", "number")
-    if E.integer(year) and year >= 2000 and E.integer(month) and month >= 1 and month <= 12
-        and E.integer(day) and day >= 1 and day <= 31 and E.integer(hour) and hour < 24
-        and E.integer(minute) and minute < 60 then
-        return year * 10000 + month * 100 + day, hour * 60 + minute, year, month, day
-    end
-end
-
 local function activeWindow(snapshot)
-    local calendar, clock = C_Calendar, C_DateAndTime
-    if not calendar or not clock then return end
-    local day, minute, year, month, dayOfMonth = calendarMinute(read(clock.GetCurrentCalendarTime))
+    local calendar, offset, dayOfMonth, count, day, minute = F.calendarDay()
     local mode = E.value(snapshot, "gameMode")
-    if not day or not E.integer(mode) then return end
-    local view = read(calendar.GetMonthInfo, 0)
-    local viewMonth, viewYear = field(view, "month", "number"), field(view, "year", "number")
-    if not E.integer(viewMonth) or viewMonth < 1 or viewMonth > 12 or not E.integer(viewYear) then return end
-    local offset = (year - viewYear) * 12 + month - viewMonth
-    local count = read(calendar.GetNumDayEvents, offset, dayOfMonth)
-    if not E.integer(count) or count > 64 then return end
+    if not calendar or not E.integer(mode) then return end
 
     local opens, closes
     for index = 1, count do
@@ -39,8 +20,8 @@ local function activeWindow(snapshot)
                 texture = field(read(calendar.GetHolidayInfo, offset, dayOfMonth, index), "texture", "number")
             end
             if texture == pack.texture then
-                local startDay, start = calendarMinute(field(event, "startTime", "table"))
-                local endDay, finish = calendarMinute(field(event, "endTime", "table"))
+                local startDay, start = F.calendarMinute(field(event, "startTime", "table"))
+                local endDay, finish = F.calendarMinute(field(event, "endTime", "table"))
                 if startDay ~= day or endDay ~= day or finish <= start
                     or (opens and (opens ~= start or closes ~= finish)) then return end
                 opens, closes = start, finish

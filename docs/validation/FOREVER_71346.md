@@ -2002,6 +2002,33 @@ preserve a single entry. Signed-in calendar, coast and NPC checks remain open.
 [Coast and giver approaches](https://azeroth.wiki/forever/map/stranglethorn-vale) ·
 [Blizzard's tournament updates](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-8-2026/2403040/1)
 
+## Darkmoon Faire bag upgrade
+
+Pack `forever-71346.116` identifies the current Elwynn Forest or Mulgore Faire
+window using native holiday artwork and timestamps. In PvE Auto or Gear, the
+guide can point to the matching fairgrounds within 250 yards when the character
+has a smaller general bag and can use the tickets or carried trophies. The
+bearing is to a reviewed fairgrounds approach. The merchant and quest panes
+identify the NPCs for each exchange.
+
+The 14-slot Darkmoon Storage Box is unique. The guide checks existing ownership
+including the personal bank, general bag space and a current Gelvas offer with
+exactly 50 Darkmoon Prize Tickets and no additional cost. The nearby route can
+also check Yebb's Evil Bat Eye or Glowing Scorpid Blood exchange if the carried
+quantity remains sufficient after material reserves. The current quest progress
+pane must report the matching ten items, no coin cost and an enabled completion
+control to recommend turning them in. An exact native quest receipt records the
+exchange. A separate carried or equipped item observation records the bag.
+
+Packaged replay covers both venues, conflicting and expired calendar entries,
+bag eligibility and space, protected trophies, duplicate or changed offers,
+separate receipts and rollback. Calendar, wallet, merchant and reward details
+await signed-in checks.
+[Issue #360](https://github.com/felipebarbosa4/whatnow/issues/360) ·
+[Build-pinned Holidays](https://wago.tools/db2/Holidays/csv?build=1.60.1.71346) ·
+[Forever fairgrounds and rewards](https://www.wowhead.com/forever/guide/darkmoon-faire-event-overview-guide) ·
+[Gelvas and Yebb currency entries](https://zephras.com/forever/enUS/currency/515/)
+
 ## Journal and daily refresh
 
 Pack `forever-71346.77` presents the existing current and next planner steps in

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.115",
-  "predecessor": "forever-71346.114",
+  "revision": "forever-71346.116",
+  "predecessor": "forever-71346.115",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -13,6 +13,25 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "darkmoonFaire": {
+    "holidaySource": "https://wago.tools/db2/Holidays/csv?build=1.60.1.71346",
+    "routeSource": "https://www.wowhead.com/forever/guide/darkmoon-faire-event-overview-guide",
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "vendorSource": "https://zephras.com/forever/enUS/currency/515/",
+    "bag": {"item": 19291, "name": "Darkmoon Storage Box", "slots": 14, "tickets": 50, "vendor": 14828},
+    "currency": 515,
+    "collector": 14829,
+    "venues": [
+      {"name": "Darkmoon Faire", "map": 1429, "x": 0.415, "y": 0.689, "holiday": 263, "textures": [235448, 235447, 235446],
+        "source": "https://www.wowhead.com/forever/event=263/darkmoon-faire"},
+      {"name": "Darkmoon Faire", "map": 1412, "x": 0.373, "y": 0.377, "holiday": 264, "textures": [235451, 235450, 235449],
+        "source": "https://www.wowhead.com/forever/event=264/darkmoon-faire"}
+    ],
+    "trophies": [
+      {"item": 11404, "name": "Evil Bat Eye", "count": 10, "quests": [7903, 7943]},
+      {"item": 19933, "name": "Glowing Scorpid Blood", "count": 10, "quests": [8222, 8223]}
+    ]
+  },
   "classBooks": {
     "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
     "routeSource": "https://www.icy-veins.com/wow-forever/news/behind-on-gear-in-wow-forever-dire-maul-has-a-trinket-for-your-class/",
@@ -2904,6 +2923,7 @@
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "daily Undermine Real flag review for 30 dungeon encounters, current dungeon loot cues and scoped Pix equipment funding",
     "all nine Royal Seal of Eldre'Thalas class-book quests, live starter offers, Crescent Key library approach, and separate native hand-in and ownership evidence",
+    "nearby Darkmoon Faire bag upgrade route using live Elwynn or Mulgore calendar, the exact Gelvas ticket offer and current Yebb trophy hand-ins",
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
     "learned Dedicated Study as a short PvE profession action based on current skills, readiness and rolling cooldown",
     "five role-selectable Blasted Lands consumables with current local first and repeat exchanges, protected parts, item access and outdoor gathering guidance",
@@ -2997,6 +3017,10 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://www.wowhead.com/forever/guide/darkmoon-faire-event-overview-guide", "reviewed": "2026-12-11", "scope": "Forever open Faire approaches, Gelvas ticket redemption, 50-ticket unique bag and Yebb trophy types. Alternate older Mulgore NPC markers differ, so the live-route coordinate is treated as an approach to the fairgrounds.", "reuse": "Factual approach, item and exchange identities only. Live windows, NPC and terms are confirmed separately."},
+    {"url": "https://www.wowhead.com/forever/event=263/darkmoon-faire", "reviewed": "2026-12-11", "scope": "Forever event 263 identifies Elwynn Forest", "reuse": "Event and venue identity only."},
+    {"url": "https://www.wowhead.com/forever/event=264/darkmoon-faire", "reviewed": "2026-12-11", "scope": "Forever event 264 identifies Mulgore", "reuse": "Event and venue identity only."},
+    {"url": "https://zephras.com/forever/enUS/currency/515/", "reviewed": "2026-12-11", "scope": "Forever Darkmoon Prize Ticket currency and listed Gelvas Storage Box exchange", "reuse": "Currency and offer identity only. Actual current terms and wallet come from the player client."},
     {"url": "https://www.icy-veins.com/wow-forever/news/behind-on-gear-in-wow-forever-dire-maul-has-a-trinket-for-your-class/", "reviewed": "2026-12-11", "scope": "Forever class-book acquisition and the Crescent Key shortcut west from the first Dire Maul North courtyard", "reuse": "Factual room sequence, access and acquisition facts only. No guide text, map or artwork copied."},
     {"url": "https://dailyrespawn.com/article/how-to-get-the-royal-seal-of-eldrethalas-in-wow-forever-dire-maul-class-books-fo", "reviewed": "2026-12-11", "scope": "Nine Forever class-specific Royal Seal reward and recipient relationships. Cross-checked with the nine quest records at zephras.com and the build 71346 book starts.", "reuse": "Quest, item, class and recipient identities only. No claimed drop rates, guaranteed safety, prices or travel times."},
     {"url": "https://guide.wow4ever.se/en/objects/175404", "reviewed": "2026-12-11", "scope": "Player-reported Forever Rich Thorium Vein for object 175404 near 67,49 in the Eastern Plaguelands, cross-checked with region coverage and nearby map points. Used as a rounded search approach.", "reuse": "One factual observed location and object identity. No map imagery, tracking data, live spawn or yield estimate reused."},
@@ -3616,7 +3640,7 @@
     {
       "url": "https://wago.tools/db2/Holidays/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever holiday 301 has the unique texture 235458 in build 71346",
+      "scope": "Build 71346 holiday 301 uses texture 235458. Darkmoon Faire holidays 263 and 264 use distinct start, ongoing and end textures.",
       "reuse": "Holiday and texture identities only. The addon reads the active window from the game."
     },
     {
