@@ -27664,3 +27664,220 @@ do
     WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
     print("PASS six standalone primary targets, both roster slots, fixed crafts, market and trainer gates, independent stock and rollback")
 end
+
+do
+    local keys = { "GetProfessions", "GetProfessionInfo", "GetInventoryItemID", "GetServerTime", "GetTime",
+        "C_Item", "C_Container", "C_EquipmentSet", "C_TradeSkillUI", "C_Spell", "Auctionator", "ProfessionsFrame", "Enum" }
+    local saved = {}
+    for _, key in ipairs(keys) do saved[key] = _G[key] end
+    local previous, previousQuests, previousCash = WhatNowCharacter, quests, cash
+    local recipe, alternate, reagent, gear = 991050, 991051, 11137, 991055
+    local items = {
+        first = { id = gear, equipped = false, bag = 0, slot = 1, enchant = 0 },
+        second = { id = gear, equipped = true, slot = 9, enchant = 232 },
+    }
+    local rank, clock, carried = 280, 200, 10
+    local guid, callback, currentRecipe, valid, locked, blocked, savedSet, price, writes
+    local function link(item)
+        if item.enchant == nil then return "item:" .. item.id end
+        return "item:" .. item.id .. ":" .. item.enchant .. ":0:0"
+    end
+    local function currentItem() return items[guid] end
+    GetProfessions = function() return 7, nil end
+    GetProfessionInfo = function(slot) if slot == 7 then return "Enchanting", 1, rank, 300, 0, 0, 2940 end end
+    GetInventoryItemID = function(unit, slot)
+        local item = currentItem()
+        if item and unit == "player" and item.equipped and slot == item.slot then return item.id end
+    end
+    GetServerTime = function() return 1900000000 + clock end
+    GetTime = function() return clock end
+    C_Container = setmetatable({
+        GetContainerItemID = function(bag, slot)
+            local item = currentItem()
+            if item and not item.equipped and bag == item.bag and slot == item.slot then return item.id end
+        end,
+    }, { __index = saved.C_Container or {} })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return id == reagent and carried or 0 end,
+        GetItemNameByID = function(id) return id == reagent and "Vision Dust" or "Synthetic Bracers" end,
+        GetItemLocation = function(id)
+            local item = items[id]
+            if not item then return end
+            return { guid = id, item = item,
+                IsEquipmentSlot = function() return item.equipped end,
+                IsBagAndSlot = function() return not item.equipped end,
+                GetEquipmentSlot = function() return item.slot end,
+                GetBagAndSlot = function() return item.bag, item.slot end }
+        end,
+        IsLocked = function() return locked end,
+        DoesItemExist = function(location) return items[location.guid] == location.item end,
+        GetItemGUID = function(location) return location.guid end,
+        GetItemLink = function(location) return link(location.item) end,
+        GetItemInfoInstant = function(reference)
+            local _, id = app.Gear.itemReference(reference)
+            if id == gear then return id, nil, nil, "INVTYPE_WRIST", 1, 4 end
+        end,
+    }, { __index = saved.C_Item or {} })
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return true end,
+        GetEquipmentSetIDs = function() return savedSet and {1} or {} end,
+        GetItemIDs = function() return {gear} end,
+    }
+    Enum = setmetatable({ TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2 },
+        TradeskillRecipeType = { Item = 1, Enchant = 3 }, TradeskillSlotDataType = { Reagent = 1 },
+        CraftingReagentType = { Basic = 1 }, ItemClass = { Weapon = 2, Armor = 4 },
+        BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }, { __index = saved.Enum })
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 333 } end,
+        GetAllRecipeIDs = function() return {recipe, alternate} end,
+        IsRecipeInSkillLine = function(id, line) return (id == recipe or id == alternate) and line == 2940 end,
+        GetRecipeInfo = function(id)
+            local enchant = id == recipe
+            return { recipeID = id, name = enchant and "Synthetic bracer enchant" or "Synthetic wand",
+                learned = true, isEnchantingRecipe = enchant, canSkillUp = true, relativeDifficulty = enchant and 0 or 1,
+                numSkillUps = 1, supportsQualities = false, supportsCraftingStats = false,
+                disabled = blocked == true, craftable = carried >= (enchant and 1 or 2) }
+        end,
+        GetRecipeSchematic = function(id)
+            return { recipeID = id, recipeType = id == recipe and 3 or 1, isRecraft = false,
+                outputItemID = id == alternate and 991052 or nil, quantityMin = 1, quantityMax = 1,
+                reagentSlotSchematics = {{ required = true, quantityRequired = id == recipe and 1 or 2,
+                    hiddenInCraftingForm = false, reagentType = 1, dataSlotType = 1,
+                    variableQuantities = {}, reagents = {{ itemID = reagent }} }} }
+        end,
+        GetRecipeRequirements = function() return blocked and {{type = 1, met = false, name = "Synthetic rod"}} or {} end,
+        GetRecipeCooldown = function() return nil, false end,
+        IsEnchantTargetValid = function(id, target) return valid and id == recipe and items[target] ~= nil end,
+        CraftEnchant = function() writes = writes + 1 end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    C_Spell = { GetSpellInfo = function() return { castTime = 3000, iconID = 136244 } end }
+    Auctionator = { API = { v1 = {
+        GetAuctionAgeByItemID = function(_, id) assert(id ~= nil and id ~= gear) return 0 end,
+        GetAuctionPriceByItemID = function(_, id) if id == reagent then return price end end,
+    } } }
+    local transaction = {
+        IsRecraft = function() return false end,
+        GetEnchantAllocation = function()
+            if guid then return { GetItemGUID = function() return guid end } end
+        end,
+    }
+    local form = {
+        Event = { AllocationsModified = "AllocationsModified" }, IsVisible = function() return true end,
+        GetTransaction = function() return transaction end,
+        GetRecipeInfo = function() return { recipeID = currentRecipe } end,
+        RegisterCallback = function(_, event, handler) assert(event == "AllocationsModified") callback = handler end,
+        UnregisterCallback = function() callback = nil end,
+    }
+    ProfessionsFrame = { CraftingPage = { SchematicForm = form } }
+    WhatNowCharacter, quests, cash = nil, {}, 10000
+    currentRecipe, valid, locked, blocked, savedSet, price, writes = recipe, true, false, false, false, 250, 0
+    local update = boot()
+    local function expect(label)
+        assert(hud() == label, "Enchanting expected " .. label .. ", saw " .. tostring(hud()))
+    end
+    local function modify()
+        assert(callback, "The native allocation changes refresh the skill plan")
+        callback()
+    end
+    SlashCmdList.WHATNOW("goal gold")
+    local wanted = { id = 3275, target = 20, output = 1251, key = "stock:enchant-fixture" }
+    WhatNowCharacter.craft = wanted
+    SlashCmdList.WHATNOW("skill enchanting 282")
+    local target = WhatNowCharacter.skillTarget
+    update("TRADE_SKILL_SHOW")
+    expect("Choose target item")
+    assert(not detailsShown())
+    guid, valid = "first", false
+    modify()
+    expect("Check target item")
+    valid, items.first.bag = true, 8
+    modify()
+    expect("Check target item")
+    items.first.bag, savedSet = 0, true
+    modify()
+    expect("Choose another item")
+    savedSet = false
+    WhatNowCharacter.prefs.materialReserve = { [gear] = 1 }
+    modify()
+    expect("Choose another item")
+    WhatNowCharacter.prefs.materialReserve = {}
+    items.first.enchant = nil
+    modify()
+    expect("Check target enchant")
+    items.first.enchant, blocked = 0, true
+    update("TRADE_SKILL_LIST_UPDATE")
+    expect("Check craft requirements")
+    blocked, carried, price = false, 0, nil
+    update("BAG_UPDATE_DELAYED")
+    expect("Check material cost")
+    carried, price = 10, 250
+    update("BAG_UPDATE_DELAYED")
+    expect("Enchant selected item")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowRecipeTotals").text == "Materials 0g 02s 50c"
+        and namedFrame("WhatNowEnchantTargetIcon").target.itemLink == link(items.first))
+    SlashCmdList.WHATNOW("nextskilloption")
+    expect("Craft recipe")
+    SlashCmdList.WHATNOW("nextskilloption")
+    expect("Enchant selected item")
+    guid = "second"
+    modify()
+    expect("Review enchant replacement")
+    local targetFrame = assert(namedFrame("WhatNowEnchantTarget"))
+    local confirm
+    for _, control in ipairs(frames) do
+        if control.parent == targetFrame and control.text == "Confirm replacement" then confirm = control break end
+    end
+    assert(confirm and confirm:IsShown())
+    confirm.scripts.OnClick()
+    expect("Enchant selected item")
+    guid = "first"
+    modify()
+    guid = "second"
+    modify()
+    expect("Review enchant replacement")
+    confirm.scripts.OnClick()
+    expect("Enchant selected item")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.skillTarget.key == target.key and WhatNowCharacter.craft.key == wanted.key)
+        update = boot()
+        update("TRADE_SKILL_SHOW")
+        expect("Review enchant replacement")
+    end
+    guid = "first"
+    modify()
+    expect("Enchant selected item")
+    update("UNIT_SPELLCAST_START", "player", "Cast-enchant-1", recipe)
+    expect("Enchant underway")
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT", { isEnchant = true, itemGUID = "second" })
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-enchant-1", alternate)
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-enchant-1", recipe)
+    expect("Enchant underway")
+    items.first.enchant = 865
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT", { isEnchant = true, itemGUID = "first" })
+    expect("Batch complete")
+    assert(not (WhatNowCharacter.progress[target.key] or {}).client)
+    SlashCmdList.WHATNOW("nextskillbatch")
+    expect("Review enchant replacement")
+    SlashCmdList.WHATNOW("details")
+    if not detailsShown() then SlashCmdList.WHATNOW("details") end
+    SlashCmdList.WHATNOW("approveenchant")
+    expect("Enchant selected item")
+    update("UNIT_SPELLCAST_START", "player", "Cast-enchant-2", recipe)
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT", { isEnchant = true, itemGUID = "first" })
+    expect("Enchant underway")
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-enchant-2", recipe)
+    expect("Batch complete")
+    rank = 282
+    update("SKILL_LINES_CHANGED")
+    assert(WhatNowCharacter.progress[target.key].client and WhatNowCharacter.prefs.goal == "gold"
+        and WhatNowCharacter.craft.key == wanted.key and writes == 0)
+    for _, key in ipairs(keys) do _G[key] = saved[key] end
+    WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
+    print("PASS equipment enchant comparison, native selection and protection, one-attempt confirmation, exact result and rollback")
+end

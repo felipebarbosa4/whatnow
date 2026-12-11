@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.132",
-  "predecessor": "forever-71346.131",
+  "revision": "forever-71346.133",
+  "predecessor": "forever-71346.132",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -3291,6 +3291,7 @@
     "deliberate Cooking and First Aid skill targets with native cap and recipe checks, Artisan quests, batch and market alternatives",
     "deliberate Fishing skill targets with separate base rank and bonuses, capital trainers, Expert book and four Artisan catch approaches",
     "independent rank targets for six primary crafting professions with fixed-item skill recipes, current training offers and faction-scoped rank trainer approaches",
+    "direct equipment enchants in Enchanting skill goals with one-attempt material estimates, native selected item and explicit replacement review",
     "three Hyjal Summit reputation quests with confirmed raid scope, current objective progress, same-floor native waypoints and distinct character turn-ins",
     "Artisan Tier second-piece unlock with current Guardians of Hyjal standing, reviewed local quest opportunities, exact Seed Pod offer and distinct character unlock evidence",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",

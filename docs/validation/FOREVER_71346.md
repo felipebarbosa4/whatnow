@@ -2862,6 +2862,31 @@ and upgrade and rollback. Signed-in verification remains in #11.
 · [Artisan Enchanting approach](https://www.method.gg/wow-forever/enchanting-in-wow-forever-1-300-leveling-guide-and-trainers)
 · [Issue #415](https://github.com/felipebarbosa4/whatnow/issues/415)
 
+### Equipment enchants in skill goals
+
+Alpha.209 compares learned direct enchants with fixed-output recipes
+in the Enchanting skill goal. The live schematic and current skill
+color govern eligibility. The recipe card shows the estimate for one
+application. A direct enchant does not create a sellable output or
+advance stock.
+
+The native enchanting form supplies the selected item. The adapter
+checks the exact GUID, current equipment or carried bag location,
+item lock, native recipe fit, saved equipment sets, material reserve
+and permanent enchant field. Accepting a replacement applies only
+to that recipe and item selection in the current session. WhatNow
+never starts the enchant. A matching cast and a native enchant result
+for the same item confirm the attempt. The actual profession rank
+still controls completion and goal restoration.
+
+Signed-in confirmation of native selection, replacement and the
+result event remains in #11. The replays use synthetic gear and
+quotes. The feature does not use trade targets or predict sale profit.
+
+[Pinned native trade-skill API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua)
+· [Native enchant allocation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsTransaction.lua)
+· [Issue #417](https://github.com/felipebarbosa4/whatnow/issues/417)
+
 ### Talent points and Tier 1 review
 
 Alpha.201 observes the committed point split for each of the nine

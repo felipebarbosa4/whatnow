@@ -332,6 +332,8 @@ local function dispatch(command, arg, extra)
             app.Professions.nextLearningOption(step, context, arg, extra)
         elseif command == "nextskilloption" then
             app.Professions.nextSkillOption(step, context)
+        elseif command == "approveenchant" and view.detailsVisible() then
+            app.Enchanting.approve(step, context)
         elseif command == "nextskillbatch" and step and step.skillBatch and step.skillBatch.remaining == 0 then
             context.skillBatches[step.skillBatch.recipe] = nil
         elseif command == "pause" then
@@ -609,6 +611,8 @@ refresh = function()
         app.Forever.watchQuestPanes(schedule)
     end
     context.reviewRecipeLearning = view.detailsVisible() or context.recipeLearning ~= nil
+    local skill = app.Professions.skillChoice(state)
+    app.Enchanting.watchForm(context, context.trade and skill and skill.skill == app.Enchanting.skill, schedule)
     local candidates = {}
     local marketReview, pendingFinish, currentHome
     if state then
@@ -844,7 +848,7 @@ refresh = function()
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt
-        or current.fishingSkillRecheckAt)
+        or current.fishingSkillRecheckAt or current.enchantRecheckAt)
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
     local travelRecheck = current and current.travelRecheckAt
@@ -959,6 +963,7 @@ local function startRuntime()
         "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
         "TRADE_SHOW", "TRADE_CLOSED",
         "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
+        "TRADE_SKILL_ITEM_UPDATE",
         "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED",
         "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED",
         "UPDATE_INVENTORY_DURABILITY",
@@ -1326,8 +1331,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local saltCast = app.Character.saltCast(snapshot, context, event, castID, spell)
             local tracked = app.Timing.hearthCast(context, snapshot, home, event, castID, spell)
             local seedCast = event == "UNIT_SPELLCAST_SUCCEEDED" and app.TierSets.observeSeedCast(state, spell)
-            local crafted = event == "UNIT_SPELLCAST_SUCCEEDED" and context.trade
-                and app.Professions.observeSkillCraft(plan and plan.current, context, castID, spell)
+            local step = plan and plan.current
+            local crafted = context.trade and (app.Enchanting.observeCast(step, context, event, castID, spell)
+                or event == "UNIT_SPELLCAST_SUCCEEDED" and app.Professions.observeSkillCraft(step, context, castID, spell))
             local class = app.Evidence.value(snapshot, "class")
             local travelCast = (castEvents[event] and class == app.Pack.mageTeleports.class)
                 or (class == app.Pack.druidTeleport.class and spell == app.Pack.druidTeleport.spell)
@@ -1350,7 +1356,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRADE_SKILL_CLOSE" then
             context.trade = false
         elseif event == "TRADE_SKILL_DETAILS_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED"
-            or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then
+            or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" or event == "TRADE_SKILL_ITEM_UPDATE" then
+            if event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then app.Enchanting.observeResult(context, app.Forever.plain(value)) end
             if event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then context.nativeRecipe = nil end
             if event ~= "TRADE_SKILL_DETAILS_UPDATE" then context.skillRecipeView = nil end
             local goal = state.prefs.goal
@@ -1402,6 +1409,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
             and not (state.prefs.goal == "gold" and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"))
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
+                or context.enchantForm
                 or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
             return

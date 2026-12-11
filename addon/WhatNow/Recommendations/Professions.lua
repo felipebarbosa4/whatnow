@@ -564,7 +564,7 @@ local function milestoneCost(recipe, state, snapshot, prices, attempts, reagents
         cost = cost and price and cost + count * price
         if need ~= 0 then outlay = outlay and need and price and outlay + need * price end
     end
-    local sale = quote(tostring(recipe.output))
+    local sale = recipe.output and quote(tostring(recipe.output))
     if sale then sale = sale * (recipe.outputPerCraft or 1) * attempts end
     return {
         cost = cost, sale = sale, spread = sale and cost and sale - cost or nil, outlay = outlay,
@@ -757,7 +757,9 @@ function Professions.describeRecipe(step, state, snapshot, shopping)
             end
         end
     end
-    step.recipeCard = { item = recipe.output, name = recipe.name, reagents = reagents, batch = batch, skillBatch = step.skillBatch ~= nil,
+    step.recipeCard = { item = recipe.output, spell = step.spell, texture = step.spellTexture,
+        name = recipe.name, reagents = reagents, batch = batch, skillBatch = step.skillBatch ~= nil,
+        enchantTarget = step.enchantTarget, enchantReplace = step.enchantReplace,
         alternative = step.craftAlternative,
         color = step.craftColor, rank = step.craftRank, cost = batch > 0 and estimate.cost and coins(estimate.cost),
         spread = batch > 0 and estimate.spread and ((estimate.spread > 0 and "+" or "") .. coins(estimate.spread)),
@@ -841,6 +843,7 @@ function Professions.nextSkillOption(step, context)
     if not option then return end
     context.manualSkillRecipe = { key = step.key, recipe = option.id }
     context.recipeLearning, context.recipeShopping = nil, nil
+    context.enchantApproval = nil
 end
 
 local function skillShopping(step, choice, state, snapshot, prices, skillBand, cash, cap, batchLimit)
@@ -874,7 +877,8 @@ end
 function Professions.observeSkillCraft(step, context, castID, spell)
     local batch = context.skillBatch
     if not (batch and step and step.skillBatch == batch and spell == batch.recipe and type(castID) == "string"
-        and castID ~= "" and not batch.receipts[castID]) then return end
+        and castID ~= "" and not batch.receipts[castID]
+        and not (step.craftRecipe and step.craftRecipe.equipmentEnchant)) then return end
     local remaining = batch.remaining or batch.shown
     if not remaining or remaining == 0 then return end
     batch.receipts[castID] = true
@@ -971,7 +975,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         if priority <= 2 and estimate.spread and estimate.spread > 0 then priority = 0 end
         local uncheckedOutlay = not stage and (not estimate.stockKnown
             or (#estimate.missing > 0 and (not estimate.outlay or not cash)))
-        choices[#choices + 1] = { recipe = row.recipe, color = row.color, seconds = row.seconds,
+        choices[#choices + 1] = { recipe = row.recipe, color = row.color, seconds = row.seconds, texture = row.texture,
             skillUps = row.skillUps, estimate = estimate,
             fits = fits, protected = overBudget or uncheckedOutlay or row.blocked,
             blocked = row.blocked, requirement = row.requirement,
@@ -1045,7 +1049,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     end
     context.skillBatch = batch
     local shopping, attempts
-    if not current.blocked then
+    if not current.blocked and not recipe.equipmentEnchant then
         shopping, attempts = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank,
             cash, cap, batch.remaining or 5)
     end
@@ -1056,6 +1060,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     step.craftRank = rank .. "/" .. (milestone.requestedRank or target)
     step.craftComparison = skillRecipeComparison(choices, reference, shopping)
     step.item, step.itemName, step.destination = recipe.output, recipe.name, recipe.name
+    if recipe.equipmentEnchant then step.spell, step.spellTexture = recipe.id, current.texture end
     if current.priority == 0 and current.color == "Yellow" then
         step.reason = step.reason .. " The cached sale estimate exceeds the materials cost."
     end
@@ -1080,6 +1085,12 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         step.label = "Check play time"
     elseif not open then
         step.label = stage and "Open Leatherworking" or "Open profession"
+    elseif recipe.equipmentEnchant then
+        app.Enchanting.guide(step, state, snapshot, context, current.seconds, current.ready)
+        if step.enchantReady then
+            fitCraftWindow(step, state, snapshot, current.seconds, 1)
+            step.costs, step.priority = estimate.costs, 3
+        end
     elseif not current.ready then
         step.label = "Review recipe"
     elseif not app.Character.hasGeneralBagSpace() then
