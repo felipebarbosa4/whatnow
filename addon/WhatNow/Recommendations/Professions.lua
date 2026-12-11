@@ -505,6 +505,12 @@ local function compareSkillRecipes(a, b)
     if a.ready ~= b.ready then return a.ready end
     local aSpread, bSpread = a.estimate.spread, b.estimate.spread
     if aSpread ~= bSpread then return (aSpread or -math.huge) > (bSpread or -math.huge) end
+    if a.estimate.outlay ~= b.estimate.outlay then
+        return (a.estimate.outlay or math.huge) < (b.estimate.outlay or math.huge)
+    end
+    if a.estimate.cost ~= b.estimate.cost then
+        return (a.estimate.cost or math.huge) < (b.estimate.cost or math.huge)
+    end
     if a.seconds ~= b.seconds then return (a.seconds or math.huge) < (b.seconds or math.huge) end
     return a.recipe.id < b.recipe.id
 end
@@ -546,12 +552,13 @@ local function skillRecipeComparison(choices, route, shopping)
     end
     if #choices == 0 then return table.concat(rows, "\n") end
     if route then rows[#rows + 1] = "" end
-    rows[#rows + 1] = "Recipe comparison  -  spread per craft"
+    rows[#rows + 1] = "Recipe comparison per craft"
     for index = 1, math.min(#choices, 8) do
         local choice = choices[index]
-        local spread = choice.estimate.spread
-        rows[#rows + 1] = choice.recipe.name .. "  -  " .. choice.color
-            .. (spread and ("  -  " .. (spread > 0 and "+" or "") .. coins(spread)) or "  -  Price incomplete")
+        local spread, cost = choice.estimate.spread, choice.estimate.cost
+        local price = spread and ("Spread " .. (spread > 0 and "+" or "") .. coins(spread))
+            or (cost and ("Materials " .. coins(cost)) or "Price incomplete")
+        rows[#rows + 1] = choice.recipe.name .. "  -  " .. choice.color .. "  -  " .. price
     end
     rows[#rows + 1] = ""
     rows[#rows + 1] = "Auctionator prices are cached from today or yesterday. Thread and dye may use undiscounted vendor prices."

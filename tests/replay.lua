@@ -26103,6 +26103,7 @@ do
     local material, sale, loss = 983001, 983002, 983003
     local age, carried, mutations = 0, 0, 0
     local listed = { good, orange }
+    local costOnly = false
     local invalidKind, slots = nil, C_Container.GetContainerNumFreeSlots
     Enum = setmetatable({ TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2, Trivial = 3 },
         TradeskillRecipeType = { Item = 1, Enchant = 2 }, TradeskillSlotDataType = { Reagent = 1 },
@@ -26154,7 +26155,8 @@ do
         GetRecipeInfo = function(id)
             return { recipeID = id, name = id == good and opened.name .. " synthetic recipe" or "Synthetic alternative",
                 learned = id ~= invalid or invalidKind ~= "unlearned", canSkillUp = id ~= invalid or invalidKind ~= "no skill up",
-                relativeDifficulty = id == good and 1 or 0, numSkillUps = 2, disabled = false, craftable = carried >= 2,
+                relativeDifficulty = (id == good or (id == orange and costOnly)) and 1 or 0,
+                numSkillUps = 2, disabled = false, craftable = carried >= (id == orange and 1 or 2),
                 supportsCraftingStats = false, supportsQualities = id == invalid and invalidKind == "quality" }
         end,
         GetRecipeCooldown = function(id)
@@ -26171,14 +26173,16 @@ do
             local variable = id == invalid and invalidKind == "variable yield"
             return { recipeID = id, recipeType = effect and 2 or 1, isRecraft = false,
                 outputItemID = id == orange and loss or sale, quantityMin = 2, quantityMax = variable and 3 or 2,
-                reagentSlotSchematics = {{ required = true, quantityRequired = 2, hiddenInCraftingForm = false,
+                reagentSlotSchematics = {{ required = true, quantityRequired = id == orange and 1 or 2, hiddenInCraftingForm = false,
                     reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = material }} }} }
         end,
         CraftRecipe = function() mutations = mutations + 1 end,
     }
     Auctionator = { API = { v1 = {
         GetAuctionAgeByItemID = function() return age end,
-        GetAuctionPriceByItemID = function(_, id) return ({ [material] = 100, [sale] = 500, [loss] = 40 })[id] end,
+        GetAuctionPriceByItemID = function(_, id)
+            if not costOnly or id == material then return ({ [material] = 100, [sale] = 500, [loss] = 40 })[id] end
+        end,
     } } }
     local update
     for _, profile in ipairs(profiles) do
@@ -26199,6 +26203,12 @@ do
     SlashCmdList.WHATNOW("materialbudget 550")
     assert(extra.text:find("Materials for 2 attempts", 1, true))
     SlashCmdList.WHATNOW("materialbudget auto")
+    costOnly = true
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(select(2, hud()) == "Synthetic alternative" and extra.text:find("Materials 0g 01s 00c", 1, true)
+        and not summary.text:find("Estimated sale ", 1, true),
+        "Equal skill colors can compare known ingredient costs with no output quotes")
+    costOnly = false
     age = 2
     update("TRADE_SKILL_LIST_UPDATE")
     assert(select(2, hud()) == "Synthetic alternative" and not extra.text:find("Estimated outlay", 1, true))
