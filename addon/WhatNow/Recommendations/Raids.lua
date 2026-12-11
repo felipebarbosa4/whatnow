@@ -70,7 +70,6 @@ function Raids.candidate(state, snapshot)
         step.reason = step.reason .. "\n\n" .. text
     end
     if snapshot.raidInstance == raid.map then
-        step.inRaid = true
         step.label = "Review encounters"
         explain("You are in this raid. Confirm the current encounters with your group.")
         if personalSave(step, snapshot, explain) then step.label = "Review lockout" end

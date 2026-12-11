@@ -181,7 +181,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.finish then return 0 end
         if state.pinned and (step.key == state.pinned or step.realFunding == state.pinned) then return 1 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
-        if step.matchInvite or step.inDungeon or step.inBattleground or step.inRaid then return 3 end
+        if step.matchInvite or step.inDungeon or step.inBattleground or step.autoRaid then return 3 end
         if deadlines[step] then return 3 end
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
