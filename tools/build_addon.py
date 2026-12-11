@@ -80,6 +80,32 @@ def valid_transport_point(point):
             and (point["x"] != 0 or point["y"] != 0))
 
 
+def validate_flight_network(network, urls):
+    sources, continents, nodes = network["sources"], network["continents"], network["nodes"]
+    if (set(network) != {"sources", "continents", "nodes"}
+            or set(sources) != {"nodes", "paths", "waypoints", "maps", "freeLinks"}
+            or not set(sources.values()) <= urls or len(continents) != 2
+            or any(set(continent) != {"world", "map"} or type(continent["world"]) is not int
+                   for continent in continents)
+            or {continent["world"] for continent in continents} != {0, 1}
+            or not valid_item_ids([continent["map"] for continent in continents])
+            or not valid_item_ids([node["id"] for node in nodes])):
+        raise ValueError("The flight network needs sourced continents and distinct public node identities.")
+    by_id = {node["id"]: node for node in nodes}
+    for node in nodes:
+        if (set(node) != {"id", "world", "faction", "outbound"}
+                or type(node["world"]) is not int or node["world"] not in (0, 1)
+                or node["faction"] not in ("Alliance", "Horde", "Neutral")
+                or not valid_item_ids(node["outbound"]) or node["id"] in node["outbound"]):
+            raise ValueError("Each public flight stop needs a faction, continent and distinct directed connections.")
+        for arrival in node["outbound"]:
+            landing = by_id.get(arrival)
+            if (not landing or landing["world"] != node["world"]
+                    or (node["faction"] != landing["faction"]
+                        and "Neutral" not in (node["faction"], landing["faction"]))):
+                raise ValueError("An ordinary flight connection requires same-continent, faction-compatible stops.")
+
+
 def validate_dungeon_wrist(data, classes, urls):
     factions = ("Alliance", "Horde")
     if (set(data) != {*factions, "name", "cost", "quantity", "source", "mapSource"}
@@ -618,6 +644,7 @@ def compile_pack(interface):
             or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", family) or type(skill) is not int or skill <= 0
                    for family, skill in weapons["skills"].items())):
         raise ValueError("Weapon skills need sourced subclass names and positive skill-line identifiers.")
+    validate_flight_network(pack["flightNetwork"], urls)
     directions = set()
     for corridor in pack["flightCorridors"]:
         route = corridor["faction"], corridor["fromMap"], corridor["toMap"]

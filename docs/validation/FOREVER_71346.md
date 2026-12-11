@@ -125,6 +125,38 @@ map from the open offer prevents recovery even if its position is unreadable.
 The live reachable slot and fare within the active allowance remain required.
 [Pinned flight map API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Map node provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedMapDataProviders/FlightPointDataProvider.lua) · [Open flight map provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua)
 
+### First-time flight checks
+
+Pack `forever-71346.93` contains 65 public flight stops and 286 directed
+connections in the Eastern Kingdoms and Kalimdor. The stop filter uses
+ordinary faction-map membership, a character discovery bit and valid
+mount slots. An ordinary connection has eligible endpoints and route
+waypoints in the same world. The two reviewed zero-cost Auberdine and
+Rut'theran links belong to the Alliance graph. The pack stores identities,
+faction and topology. The current game supplies coordinates and fares.
+[Issue #314](https://github.com/felipebarbosa4/whatnow/issues/314) ·
+[Build-pinned stops](https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346) ·
+[Directed paths](https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346) ·
+[Path waypoints](https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346) ·
+[Free Rut'theran link](https://metabot.gg/en/wow-forever/zones/teldrassil)
+
+With the flight map closed, compatible live departure and landing rows can
+guide a check without a previous trip. The wider approach requires current
+discovery at both endpoints and along a matching connection. A short play
+window, an unknown connection through intermediate stops or a nearby new
+departure uses the existing local check range. The rank uses discovery
+confidence and the combined departure and landing approach distances.
+An explicit unavailable row withdraws that pair during the current map
+scope. Other applicable departures remain eligible.
+
+The check can lead to the flight master for a reviewed boarding zone. An
+open current ordinary offer still governs the fare reservation. The next
+cue at the port follows the observed location. The replay covers both
+continents and factions, first-time, connected and restricted discovery,
+time and actual fares, unavailable flights, the next boarding cue and
+rollback. Native map reads, current flight menu and arrival remain open in
+#11. [Native taxi interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua)
+
 The three verified mainland services support a named boarding check for both
 directions. Current origin and quest destination must match their exact UI
 map IDs, and faction must be readable. A supported available return or
@@ -1923,7 +1955,7 @@ stats, with role-specific performance left for the player to assess.
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. Felcloth in Felwood and Azshara. Runecloth in The Vice and Winterfall Village at level 60 for both factions. | Local samples, unsold stock, the open cloth market, seller invoices and confirmed merchant transactions use separate current evidence. |
-| Navigation | Both factions in readable native map frames, current ordinary flights, verified mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
+| Navigation | Both factions in readable native map frames, ordinary flight connections in both continents, reviewed mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination and verified stop can guide a departure check. The live flight map, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
 The exact candidate has packaged replay and install verification. Signed-in
 layouts and gameplay are recorded separately by version and scope.

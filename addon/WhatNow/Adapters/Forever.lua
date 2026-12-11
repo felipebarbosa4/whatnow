@@ -285,7 +285,7 @@ local function rememberFlightCheck(snapshot, context)
     context.flightCheck, snapshot.flightCheck = check, check
 end
 
-local function mapFlightNodes(map, faction)
+local function mapFlightNodes(map, faction, discoveryOnly)
     local types = Enum and Enum.FlightPathFaction
     local side = types and plain(types[faction])
     if not E.integer(side) then return {} end
@@ -299,10 +299,14 @@ local function mapFlightNodes(map, faction)
         local label = name(field(row, "name", "string"))
         if label and E.integer(owner) and (owner == side or owner == neutral) then
             local id = field(row, "nodeID", "number")
-            local x, y = vector(plain(row.position))
+            local point
+            if not discoveryOnly then
+                local x, y = vector(plain(row.position))
+                point = mapPoint(map, x, y)
+            end
             nodes[#nodes + 1] = {
                 id = E.integer(id) and id > 0 and id or nil,
-                name = label, point = mapPoint(map, x, y),
+                name = label, point = point,
                 undiscovered = field(row, "isUndiscovered", "boolean"),
             }
         end
@@ -350,7 +354,7 @@ function Forever.flightConnection(snapshot, from, to, originID, landingID)
     if landing then return origin, landing end
 end
 
-function Forever.captureFlightApproach(snapshot, goal, journeyReturn)
+function Forever.captureFlightApproach(snapshot, goal, journeyReturn, sessionLimited)
     local position = E.value(snapshot, "position")
     local faction = E.value(snapshot, "faction")
     if not goal or not position or goal.map == position.map or not faction then return end
@@ -376,16 +380,51 @@ function Forever.captureFlightApproach(snapshot, goal, journeyReturn)
             not corridor.toID and corridor.toNode or nil, corridor.toID)
         if corridor.onward and not (origin and origin.point) then
             local point = mapPoint(position.map, corridor.fromPoint.x, corridor.fromPoint.y)
-            if point then origin = { name = corridor.fromNode, point = point, undiscovered = origin and origin.undiscovered } end
+            if point then
+                origin = { id = corridor.fromID, name = corridor.fromNode, point = point,
+                    undiscovered = origin and origin.undiscovered }
+            end
         end
         snapshot.flightCorridor = {
-            origin = origin, landing = landing, destination = corridor.toNode, onward = corridor.onward, approach = corridor.approach,
+            origin = origin, landing = landing, landingID = corridor.toID, destination = corridor.toNode,
+            onward = corridor.onward, approach = corridor.approach,
         }
     end
+    local network = app.FlightNetwork
+    local continent = network.continentMap(nodes, faction)
+    local transit = continent and mapFlightNodes(continent, faction, true)
+    local flight, rejected
+    if continent then
+        flight, rejected = network.approach(snapshot, goal, nodes, observedFlightNodes(snapshot, goal.map, faction),
+            transit, sessionLimited)
+    end
+    if continent and not flight and not sessionLimited then
+        for _, route in ipairs(app.Routes.transportsTo(goal.map, faction)) do
+            local landing = route.fromFlightNodes and route.fromFlightNodes[faction]
+            local anchor = route.fromPoint
+            if landing and anchor and route.fromMap ~= position.map then
+                local boarding = mapPoint(route.fromMap, anchor.x, anchor.y)
+                if boarding then
+                    local option, unavailable = network.approach(snapshot, boarding, nodes,
+                        observedFlightNodes(snapshot, route.fromMap, faction), transit, false, landing)
+                    for id in pairs(unavailable or {}) do
+                        rejected = rejected or {}
+                        rejected[id] = true
+                    end
+                    if option and network.preferred(option, flight) then
+                        option.crossing, flight = route, option
+                    end
+                end
+            end
+        end
+    end
+    snapshot.networkFlight = flight
     local nearest, range
     for _, node in ipairs(nodes) do
         local distance = app.Routes.distance(position, node.point)
         if node.undiscovered == false and distance and (journeyReturn or distance <= app.Routes.flightMasterRange)
+            and not (rejected and rejected[node.id])
+            and (not node.id or matchingFlightNode(nodes, nil, node.id) == node)
             and (not range or distance < range) then
             nearest, range = node, distance
         end

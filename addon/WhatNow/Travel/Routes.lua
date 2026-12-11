@@ -120,10 +120,9 @@ end
 
 local function recordedDeparture(state, snapshot, position, goal)
     if not position then return end
-    local check = snapshot.flightCheck
     local departure, arrival, bestDistance
     for _, flight in ipairs(app.Timing.flightConnections(state, snapshot)) do
-        if not (check and check.origin == flight.origin and check.states[flight.landing] == "unreachable") then
+        if not app.FlightNetwork.unavailable(snapshot, flight.origin, flight.landing) then
             local origin, landing = app.Forever.flightConnection(snapshot, position, goal, flight.origin, flight.landing)
             if origin and landing then
                 local approach = Routes.distance(position, origin.point)
@@ -159,7 +158,9 @@ local function flightVerification(state, step, position, snapshot)
     local corridor = snapshot.flightCorridor
     local origin = corridor and corridor.origin
     local landing = corridor and corridor.landing
-    if corridor and corridor.onward and origin then
+    local unavailable = origin and app.FlightNetwork.unavailable(snapshot, origin.id,
+        corridor.landingID or (landing and landing.id))
+    if corridor and corridor.onward and origin and not unavailable then
         local label = origin.undiscovered == true and "Learn flight path" or "Check flight"
         local reason = "Check the flight to " .. corridor.destination .. " with this flight master."
         if corridor.approach then reason = corridor.approach .. " " .. reason end
@@ -171,20 +172,34 @@ local function flightVerification(state, step, position, snapshot)
         end
         flightMasterCue(step, position, origin, label, reason .. "\n\n" .. step.reason)
         return true
-    elseif landing and landing.undiscovered == true then
-        step.label = "Check route"
-        step.reason = corridor.destination .. " is undiscovered. Check another way to continue."
-    elseif origin and origin.undiscovered == true and landing and landing.undiscovered == false then
+    elseif origin and origin.undiscovered == true and landing and landing.undiscovered == false and not unavailable then
         flightMasterCue(step, position, origin, "Learn flight path",
             "This flight master can be discovered here. Check a current offer after you speak to them.", Routes.flightMasterRange)
         return true
-    elseif origin and origin.undiscovered == false then
+    elseif origin and origin.undiscovered == false and not (unavailable or (landing and landing.undiscovered == true)) then
         local detail = landing and landing.undiscovered == false
             and ("Both flight points are discovered. Check the current offer to " .. corridor.destination .. ".")
             or ("Check discovery, availability and fare for " .. corridor.destination .. ".")
         flightMasterCue(step, position, origin, "Check flight", detail, Routes.flightMasterRange)
         return true
-    elseif snapshot.flightMaster then
+    end
+    local network = snapshot.networkFlight
+    if network then
+        local learns = network.origin.undiscovered == true
+        local label = learns and "Learn flight path" or "Check flight"
+        local reason = (learns and "Discover this departure and check the flight to " or "Check the flight to ")
+            .. network.landing.name .. ". The flight master confirms the current connection and fare."
+        if network.crossing then
+            local crossing = network.crossing
+            reason = reason .. " Continue to " .. crossing.fromStop .. " for the " .. crossing.mode .. " to " .. crossing.toStop .. "."
+        end
+        flightMasterCue(step, position, network.origin, label, reason .. "\n\n" .. step.reason, network.limit)
+        step.worldPin = network.origin.point
+        return false
+    elseif landing and landing.undiscovered == true then
+        step.label = "Check route"
+        step.reason = corridor.destination .. " is undiscovered. Check another way to continue."
+    elseif snapshot.flightMaster and (not unavailable or snapshot.flightMaster.id ~= origin.id) then
         local limit = not step.journeyReturn and Routes.flightMasterRange or nil
         local detail = "Open the flight map to check for a usable connection."
         if step.journeyReturn then detail = detail .. "\n\n" .. step.reason end

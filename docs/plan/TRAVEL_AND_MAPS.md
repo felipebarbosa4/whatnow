@@ -109,6 +109,14 @@ explicit unavailable result from the last checked origin withdraws that
 remembered connection within its scope. The current flight map supplies
 the offer and fare.
 
+A reviewed directed connection can guide a departure check on a character
+with no previous trip. A wider approach needs current readable departure
+and landing nodes and discovery along the connection. With a finite play
+window or uncertain intermediate discovery, the check stays within the
+local range. A reviewed boarding zone can be the first destination for a
+boat or zeppelin journey. The open flight map confirms the offer, and the
+existing time, fare and return gates govern the flight recommendation.
+
 During a flight, keep **In transit** and the expected destination. A failure, early exit, unexpected arrival or manual change invalidates the next-leg assumptions. Starting any flight is not sufficient evidence of arriving at the requested node.
 
 ## 6. Hearthstone identity and cooldown

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.92",
-  "predecessor": "forever-71346.91",
+  "revision": "forever-71346.93",
+  "predecessor": "forever-71346.92",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -579,6 +579,83 @@
       {"spell": 3566, "map": 1456, "name": "Thunder Bluff", "spellName": "Teleport: Thunder Bluff", "faction": "Horde", "level": 30},
       {"spell": 3565, "map": 1457, "name": "Darnassus", "spellName": "Teleport: Darnassus", "faction": "Alliance", "level": 30},
       {"spell": 3563, "map": 1458, "name": "Undercity", "spellName": "Teleport: Undercity", "faction": "Horde", "level": 20}
+    ]
+  },
+  "flightNetwork": {
+    "sources": {
+      "nodes": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
+      "paths": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346",
+      "waypoints": "https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346",
+      "maps": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+      "freeLinks": "https://metabot.gg/en/wow-forever/zones/teldrassil"
+    },
+    "continents": [{"world": 0, "map": 1415}, {"world": 1, "map": 1414}],
+    "nodes": [
+      {"id": 2, "world": 0, "faction": "Alliance", "outbound": [4, 5, 6, 12, 19, 45, 71]},
+      {"id": 4, "world": 0, "faction": "Alliance", "outbound": [2, 5, 12, 19]},
+      {"id": 5, "world": 0, "faction": "Alliance", "outbound": [2, 4, 12, 71, 3276]},
+      {"id": 6, "world": 0, "faction": "Alliance", "outbound": [2, 7, 8, 14, 16, 43, 66, 67, 74]},
+      {"id": 7, "world": 0, "faction": "Alliance", "outbound": [6, 8, 14, 16]},
+      {"id": 8, "world": 0, "faction": "Alliance", "outbound": [6, 7, 16, 3276]},
+      {"id": 10, "world": 0, "faction": "Horde", "outbound": [11, 13]},
+      {"id": 11, "world": 0, "faction": "Horde", "outbound": [10, 13, 17, 21, 68, 76]},
+      {"id": 12, "world": 0, "faction": "Alliance", "outbound": [2, 4, 5, 19, 45]},
+      {"id": 13, "world": 0, "faction": "Horde", "outbound": [10, 11, 17, 76]},
+      {"id": 14, "world": 0, "faction": "Alliance", "outbound": [6, 7, 16, 43, 66]},
+      {"id": 16, "world": 0, "faction": "Alliance", "outbound": [6, 7, 8, 14, 43]},
+      {"id": 17, "world": 0, "faction": "Horde", "outbound": [11, 13, 21, 76, 3203]},
+      {"id": 18, "world": 0, "faction": "Horde", "outbound": [20, 21, 56]},
+      {"id": 19, "world": 0, "faction": "Alliance", "outbound": [2, 4, 12]},
+      {"id": 20, "world": 0, "faction": "Horde", "outbound": [18, 21, 56]},
+      {"id": 21, "world": 0, "faction": "Horde", "outbound": [11, 17, 18, 20, 56, 70, 75, 3203]},
+      {"id": 22, "world": 1, "faction": "Horde", "outbound": [23, 25, 29, 30, 38, 40, 42, 44, 55, 77]},
+      {"id": 23, "world": 1, "faction": "Horde", "outbound": [22, 25, 40, 44, 48, 53, 55, 61]},
+      {"id": 25, "world": 1, "faction": "Horde", "outbound": [22, 23, 29, 30, 40, 42, 44, 48, 55, 58, 61, 77, 80]},
+      {"id": 26, "world": 1, "faction": "Alliance", "outbound": [27, 28, 32, 33, 37, 41, 49, 64, 65]},
+      {"id": 27, "world": 1, "faction": "Alliance", "outbound": [26]},
+      {"id": 28, "world": 1, "faction": "Alliance", "outbound": [26, 33, 64]},
+      {"id": 29, "world": 1, "faction": "Horde", "outbound": [22, 25, 38]},
+      {"id": 30, "world": 1, "faction": "Horde", "outbound": [22, 25, 40, 42, 77]},
+      {"id": 31, "world": 1, "faction": "Alliance", "outbound": [32, 39, 41]},
+      {"id": 32, "world": 1, "faction": "Alliance", "outbound": [26, 31, 37, 39, 64, 80]},
+      {"id": 33, "world": 1, "faction": "Alliance", "outbound": [26, 28, 37]},
+      {"id": 37, "world": 1, "faction": "Alliance", "outbound": [26, 32, 33, 41]},
+      {"id": 38, "world": 1, "faction": "Horde", "outbound": [22, 29, 42]},
+      {"id": 39, "world": 1, "faction": "Alliance", "outbound": [31, 32, 73, 79]},
+      {"id": 40, "world": 1, "faction": "Horde", "outbound": [22, 23, 25, 30, 42, 55, 72, 79]},
+      {"id": 41, "world": 1, "faction": "Alliance", "outbound": [26, 31, 37, 73]},
+      {"id": 42, "world": 1, "faction": "Horde", "outbound": [22, 25, 30, 38, 40, 72]},
+      {"id": 43, "world": 0, "faction": "Alliance", "outbound": [6, 14, 16, 66, 67]},
+      {"id": 44, "world": 1, "faction": "Horde", "outbound": [22, 23, 25, 48, 53, 61]},
+      {"id": 45, "world": 0, "faction": "Alliance", "outbound": [2, 12, 71]},
+      {"id": 48, "world": 1, "faction": "Horde", "outbound": [23, 25, 44, 53, 69]},
+      {"id": 49, "world": 1, "faction": "Alliance", "outbound": [26, 52, 65]},
+      {"id": 52, "world": 1, "faction": "Alliance", "outbound": [49, 64, 65, 3242]},
+      {"id": 53, "world": 1, "faction": "Horde", "outbound": [23, 44, 48, 69, 3242]},
+      {"id": 55, "world": 1, "faction": "Horde", "outbound": [22, 23, 25, 40]},
+      {"id": 56, "world": 0, "faction": "Horde", "outbound": [18, 20, 21, 70, 3203]},
+      {"id": 58, "world": 1, "faction": "Horde", "outbound": [25, 61]},
+      {"id": 61, "world": 1, "faction": "Horde", "outbound": [23, 25, 44, 58]},
+      {"id": 64, "world": 1, "faction": "Alliance", "outbound": [26, 28, 32, 52, 65, 80]},
+      {"id": 65, "world": 1, "faction": "Alliance", "outbound": [26, 49, 52, 64]},
+      {"id": 66, "world": 0, "faction": "Alliance", "outbound": [6, 14, 43, 67]},
+      {"id": 67, "world": 0, "faction": "Alliance", "outbound": [6, 43, 66]},
+      {"id": 68, "world": 0, "faction": "Horde", "outbound": [11, 76]},
+      {"id": 69, "world": 1, "faction": "Horde", "outbound": [48, 53]},
+      {"id": 70, "world": 0, "faction": "Horde", "outbound": [21, 56, 75, 3203]},
+      {"id": 71, "world": 0, "faction": "Alliance", "outbound": [2, 5, 45, 74, 3276]},
+      {"id": 72, "world": 1, "faction": "Horde", "outbound": [40, 42, 79]},
+      {"id": 73, "world": 1, "faction": "Alliance", "outbound": [39, 41, 79]},
+      {"id": 74, "world": 0, "faction": "Alliance", "outbound": [6, 71]},
+      {"id": 75, "world": 0, "faction": "Horde", "outbound": [21, 70]},
+      {"id": 76, "world": 0, "faction": "Horde", "outbound": [11, 13, 17, 68]},
+      {"id": 77, "world": 1, "faction": "Horde", "outbound": [22, 25, 30]},
+      {"id": 79, "world": 1, "faction": "Neutral", "outbound": [39, 40, 72, 73]},
+      {"id": 80, "world": 1, "faction": "Neutral", "outbound": [25, 32, 64]},
+      {"id": 559, "world": 1, "faction": "Neutral", "outbound": [3242]},
+      {"id": 3203, "world": 0, "faction": "Horde", "outbound": [17, 21, 56, 70]},
+      {"id": 3242, "world": 1, "faction": "Neutral", "outbound": [52, 53, 559]},
+      {"id": 3276, "world": 0, "faction": "Alliance", "outbound": [5, 8, 71]}
     ]
   },
   "flightCorridors": [
@@ -1776,6 +1853,7 @@
     "distinct map waypoint and navigation preference cues, with deliberate handoff in Details",
     "same-zone bearings to six reviewed boat and zeppelin boarding areas with unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
+    "live departure and arrival checks using scoped flight connections in the Eastern Kingdoms and Kalimdor, including approaches for reviewed ferry or zeppelin routes",
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
@@ -2512,7 +2590,7 @@
     {
       "url": "https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 stationary endpoints for transport paths 241, 285, 292, 302, 11391 and 11616, matched to their map assignments",
+      "scope": "Forever 71346 stationary endpoints for reviewed mainland transports and same-world waypoint membership for the ordinary flight network",
       "reuse": "Client path, stop and continent facts and derived boarding-area points. Route geometry and service timing are omitted."
     },
     {
@@ -2524,14 +2602,20 @@
     {
       "url": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 public flight master identities, faction scope and the position of reviewed stations toward Gadgetzan and the capitals",
+      "scope": "Forever 71346 ordinary flight-master identities, world and faction membership, and the approach points for reviewed stations toward Gadgetzan and the capitals",
       "reuse": "Node and faction facts, with derived local points for the reviewed stations. Source tables and prices are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Directed Forever 71346 taxi connectivity to Gadgetzan, from Auberdine to Everlook, between Orgrimmar and Horde Cenarion Hold, from Stormwind or Menethil to Ironforge, from Horde Gadgetzan to Orgrimmar, and from Farholde Keep via Lakeshire to Stormwind",
+      "scope": "Forever 71346 directed ordinary flight connections between scoped public nodes in the Eastern Kingdoms and Kalimdor",
       "reuse": "Directed connection facts only. Fares, discovery and availability are left to the current client."
+    },
+    {
+      "url": "https://metabot.gg/en/wow-forever/zones/teldrassil",
+      "reviewed": "2026-12-10",
+      "scope": "Rut\u0027theran Village is a public Alliance node linked to Auberdine by the ordinary free flight",
+      "reuse": "Connection type and endpoints only. The open flight map supplies the current fare."
     },
     {
       "url": "https://news.blizzard.com/en-us/article/24304071/world-of-warcraft-forever-found-photos-panel-recap",
@@ -2722,7 +2806,7 @@
     {
       "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 UI map records for capitals, quest, transport and gathering zones, including Eastern Plaguelands 1423, Azshara 1447, Deadwind Pass 1430 and Winterspring 1452",
+      "scope": "Forever 71346 UI map records for the Eastern Kingdoms 1415, Kalimdor 1414, capitals and reviewed quest, transport and gathering zones",
       "reuse": "Map identifiers and place names only. Landing coordinates are not asserted."
     },
     {
