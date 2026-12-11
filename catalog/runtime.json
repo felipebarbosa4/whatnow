@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.101",
-  "predecessor": "forever-71346.100",
+  "revision": "forever-71346.102",
+  "predecessor": "forever-71346.101",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2361,6 +2361,17 @@
       "focusSource": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346",
       "castSource": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
       "spellSource": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346"},
+    {"id": 1306126, "name": "Smelt Heavy Thorium", "output": 251291, "profession": 186,
+      "station": "Molten Foundry", "label": "Smelt heavy thorium", "castSeconds": 3,
+      "inputs": {"248815": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://www.wowhead.com/forever/spell=1306126/smelt-heavy-thorium",
+      "stationSource": "https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346",
+      "focusSource": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346",
+      "castSource": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
+      "spellSource": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346"},
     {"id": 1244436, "name": "Major Healing Potion", "output": 13446, "profession": 129,
       "inputs": {"3713": 3, "8925": 1, "13464": 1},
       "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
@@ -2558,6 +2569,29 @@
         "approachSource": "https://azeroth.wiki/forever/map/eastern-plaguelands"}
     ]
   },
+  "mining": {
+    "skill": 186, "ore": 10620, "crystal": 12363, "heavyOre": 248815, "tools": [2901],
+    "ruleSource": "https://www.wowhead.com/forever/guide/professions/mining/overview-leveling",
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "areas": [
+      {"id": "farm:mining:hyjal-rich", "map": 2482, "zone": "Mount Hyjal", "destination": "Mount Hyjal",
+        "faction": "Neutral", "minimumLevel": 60, "minimumSkill": 275, "wholeMap": true,
+        "node": 175404, "targets": "Rich Thorium Veins", "items": [10620, 12363],
+        "point": {"map": 2482, "x": 0.213, "y": 0.511, "name": "Mount Hyjal"},
+        "source": "https://www.foreverdb.app/en/forever/objects/175404/rich-thorium-vein"},
+      {"id": "farm:mining:winterspring-rich", "map": 1452, "zone": "Winterspring", "destination": "Winterspring",
+        "faction": "Neutral", "minimumLevel": 60, "minimumSkill": 275, "wholeMap": true,
+        "node": 175404, "targets": "Rich Thorium Veins", "items": [10620, 12363],
+        "point": {"map": 1452, "x": 0.676, "y": 0.387, "name": "Winterspring"},
+        "source": "https://www.foreverdb.app/en/forever/objects/175404/rich-thorium-vein"},
+      {"id": "farm:mining:hyjal-heavy", "map": 2482, "zone": "Mount Hyjal", "destination": "Mount Hyjal",
+        "faction": "Neutral", "minimumLevel": 60, "minimumSkill": 300, "wholeMap": true,
+        "node": 566779, "targets": "Heavy Thorium Veins", "items": [248815],
+        "point": {"map": 2482, "x": 0.161, "y": 0.618, "name": "Mount Hyjal"},
+        "source": "https://outof.games/realms/forever/object/566779-heavy-thorium-vein/"}
+    ]
+  },
   "coverage": [
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
@@ -2620,6 +2654,7 @@
     "Mooncloth stock with native moonwell requirements and a rolling recipe cooldown",
     "carried Salt Shaker readiness and confirmed use, plus Cured Rugged Hide stock with live Tanning Rack requirements and two-hide batches",
     "Rugged Leather and Rugged Hide supply and local measurements at Fungal Rock and Eastwall Tower with live Skinning, tool and bag checks",
+    "Thorium Ore and Arcane Crystal in Mount Hyjal and Winterspring, Heavy Thorium Ore in Mount Hyjal, separate measured runs and confirmed Molten Foundry smelting",
     "Woolen Cape acquisition for a confirmed empty back slot from a current learned tailoring recipe and accessible materials",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
@@ -2652,6 +2687,18 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://www.wowhead.com/forever/guide/professions/mining/overview-leveling", "reviewed": "2026-12-10",
+      "scope": "Forever Mining Pick requirement, 275 Rich Thorium and 300 Heavy Thorium Gathering",
+      "reuse": "Skill and tool requirements only."},
+    {"url": "https://www.foreverdb.app/en/forever/objects/175404/rich-thorium-vein", "reviewed": "2026-12-10",
+      "scope": "Forever Rich Thorium Vein observations in Mount Hyjal and Winterspring and observed Thorium Ore and Arcane Crystal",
+      "reuse": "Object, possible outputs and one recorded approach per zone. No spawn map, rates or page text redistributed."},
+    {"url": "https://outof.games/realms/forever/object/566779-heavy-thorium-vein/", "reviewed": "2026-12-10",
+      "scope": "Forever Heavy Thorium Vein, Heavy Thorium Ore and a recorded Mount Hyjal approach",
+      "reuse": "Object, material and one recorded search point only."},
+    {"url": "https://www.wowhead.com/forever/spell=1306126/smelt-heavy-thorium", "reviewed": "2026-12-10",
+      "scope": "Learned Heavy Thorium smelting at Mining 300, requiring one Heavy Thorium Ore",
+      "reuse": "Recipe name, requirement and input identity only."},
     {"url": "https://kovarel.com/wow-forever/guides/phase-1-raids", "reviewed": "2026-12-10", "scope": "Forever Phase 1 Artisan's Tier equip category and its default one-item limit for 72 craftable pieces", "reuse": "Referenced facts only. No third-party text, artwork or recipe tables are redistributed."},
     {"url": "https://foreverdiff.com/items/rousing-seed-pod-274379/", "reviewed": "2026-12-10", "scope": "Forever 1.60.1.71346 Rousing Seed Pod use effect, level and Guardians of Hyjal standing", "reuse": "Referenced facts only. No third-party text, artwork or recipe tables are redistributed."},
     {
@@ -3245,7 +3292,7 @@
     {
       "url": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 Iron Oven and Tanning Rack names for spell focuses 2257 and 2249",
+      "scope": "Forever 71346 Iron Oven, Tanning Rack and Molten Foundry names for spell focuses 2257, 2249 and 2259",
       "reuse": "Focus identification only. Source tables are not redistributed."
     },
     {

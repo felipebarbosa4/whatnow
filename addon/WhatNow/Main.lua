@@ -168,7 +168,9 @@ local function startFarm(target, minutes, item)
         return
     end
     state.prefs.goal = "gold"
+    context.farmRequest = item
     refresh()
+    context.farmRequest = nil
     local sample, reason = app.Economy.readSample(snapshot, item)
     if not sample then
         line(reason or "Current data is unreadable.")
@@ -553,7 +555,7 @@ refresh = function()
         local farm = context.farm
         if farm then
             local leftSite = position and (position.map ~= farm.map or (farm.subzone and
-                (snapshot.subzone ~= farm.subzone or E.value(snapshot, "gameMode") ~= farm.mode
+                ((not farm.wholeMap and snapshot.subzone ~= farm.subzone) or E.value(snapshot, "gameMode") ~= farm.mode
                     or E.value(snapshot, "faction") ~= farm.faction)))
             if leftSite or E.value(snapshot, "flying") == true then farm.interrupted = true end
             if farm.target then

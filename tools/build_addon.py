@@ -1158,6 +1158,28 @@ def compile_pack(interface):
                 or point["map"] != area["map"] or point["name"] != area["destination"]):
             raise ValueError("A Skinning site needs reviewed drops, rank and an exact local landmark.")
         area_ids.add(area["id"])
+    mining = pack["mining"]
+    products = [mining["ore"], mining["crystal"], mining["heavyOre"]]
+    if (not valid_item_ids(products) or not valid_item_ids([mining["skill"]]) or not valid_item_ids(mining["tools"])
+            or set(products) & {linen["item"], felcloth["item"], runecloth["item"], skinning["hide"], skinning["leather"]}
+            or any(mining[key] not in urls for key in ("ruleSource", "itemSource", "mapSource"))):
+        raise ValueError("Mining needs distinct sourced items, tools, maps and skill.")
+    observed_products = set()
+    for area in mining["areas"]:
+        point = area["point"]
+        if (not re.fullmatch(r"farm:mining:[a-z-]+", area["id"]) or area["id"] in area_ids
+                or area["source"] not in urls or not valid_item_ids([area["node"]])
+                or area["faction"] != "Neutral" or area["minimumLevel"] != pack["levelCap"]
+                or area["minimumSkill"] not in {275, 300} or area["wholeMap"] is not True
+                or not valid_item_ids(area["items"]) or not set(area["items"]) <= set(products)
+                or not all(area[key].strip() for key in ("zone", "destination", "targets"))
+                or not valid_route_point(point, {"map", "x", "y", "name"})
+                or point["map"] != area["map"] or point["name"] != area["destination"]):
+            raise ValueError("Mining source needs a reviewed node, output, rank and same-map search point.")
+        observed_products.update(area["items"])
+        area_ids.add(area["id"])
+    if observed_products != set(products):
+        raise ValueError("Each tracked mining material needs a reviewed source.")
     herbalism = pack["herbalism"]
     herbs = herbalism["herbs"]
     if (not valid_item_ids([herbalism["skill"]]) or not valid_item_ids([herb["item"] for herb in herbs])
