@@ -4,6 +4,27 @@ app.DungeonSets = Sets
 local E = app.Evidence
 local catalog = app.Pack.dungeonSets.acquisition
 local Wrist, Upgrades = app.DungeonWrist, app.DungeonUpgrades
+local sources = {}
+for _, class in pairs(catalog.classes) do
+    for _, piece in ipairs(class.pieces) do
+        local creature = piece.creature
+        for _, id in ipairs(piece.locations) do
+            if creature then
+                local map = catalog.locations[id].map
+                local dungeon = sources[map] or { creatures = {}, encounters = {} }
+                sources[map] = dungeon
+                local source = dungeon.creatures[creature] or { creature = creature, location = id, items = {} }
+                source.items[piece.item] = true
+                dungeon.creatures[creature] = source
+                local encounter = app.DungeonTiming.encounterID(map, piece.boss)
+                if encounter then
+                    local group = dungeon.encounters[encounter] or {}
+                    dungeon.encounters[encounter], group[creature] = group, source
+                end
+            end
+        end
+    end
+end
 
 local function wantsSets(prefs)
     return prefs.content ~= "pvp" and (prefs.goal == "sets" or (not prefs.goal and prefs.content == "pve"))
@@ -17,11 +38,110 @@ local function observeInstance()
     local F = app.Forever
     local inside, kind = F.read(IsInInstance)
     if inside == true and (kind == "party" or kind == "raid") then
-        local _, instanceKind, _, _, _, _, _, map, _, listing = F.read(GetInstanceInfo)
+        local _, instanceKind, difficulty, _, _, _, _, map, _, listing = F.read(GetInstanceInfo)
         if instanceKind == kind and E.integer(map) and map > 0 then
-            return { map = map, listing = F.plain(listing), creature = F.creatureID("target") }
+            local guid = F.read(UnitGUID, "target")
+            return { map = map, kind = kind, difficulty = difficulty, listing = listing,
+                targetGUID = guid, creature = F.creatureFromGUID(guid) }
         end
     end
+end
+
+local function currentRun(context, instance, create)
+    local run = context.setRun
+    if not instance or not E.integer(instance.difficulty) or instance.difficulty < 1 or not sources[instance.map] then
+        context.setRun = nil
+        return
+    end
+    if run and (run.map ~= instance.map or run.kind ~= instance.kind or run.difficulty ~= instance.difficulty
+        or run.listing ~= instance.listing) then run = nil end
+    if not run and create then
+        run = { map = instance.map, kind = instance.kind, difficulty = instance.difficulty, listing = instance.listing,
+            bosses = {}, items = {} }
+    end
+    context.setRun = run
+    return run
+end
+
+local function observeDefeat(run, source, missing, guid)
+    local attempt = run.bosses[source.creature]
+    if not attempt then
+        attempt = { source = source }
+        run.bosses[source.creature] = attempt
+    end
+    attempt.guid = attempt.guid or guid
+    for item in pairs(source.items) do
+        if missing and missing[item] then run.items[item] = true end
+    end
+end
+
+function Sets.observeEncounter(state, context, event, id, difficulty, success)
+    if not wantsSets(state.prefs) then return end
+    local instance = observeInstance()
+    if not instance or instance.difficulty ~= difficulty then return end
+    local dungeon = sources[instance.map]
+    local matches = dungeon and dungeon.encounters[id]
+    if not matches then return end
+    local run = currentRun(context, instance, true)
+    if not run then return end
+    local first = next(matches)
+    local oneCorpse = next(matches, first) == nil
+    for _, source in pairs(matches) do
+        run.wing = source.location
+        if event == "ENCOUNTER_START" then
+            for prior, attempt in pairs(run.bosses) do
+                if not matches[prior] and attempt.source.location == source.location then attempt.checked = true end
+            end
+        elseif success == 1 and oneCorpse then
+            -- When several named corpses share an encounter, confirm the exact corpse at loot time.
+            observeDefeat(run, source, context.setMissing, instance.creature == source.creature and instance.targetGUID or nil)
+        end
+    end
+    return true
+end
+
+local function observeLootSlot(run, instance, missing, ok, ...)
+    if not ok then return end
+    local F, dungeon = app.Forever, sources[run.map]
+    for index = 1, select("#", ...), 2 do
+        local guid, quantity = select(index, ...)
+        guid, quantity = F.plain(guid), F.plain(quantity)
+        local creature = F.creatureFromGUID(guid)
+        local source = creature and dungeon.creatures[creature]
+        if source and E.integer(quantity) and quantity > 0 then
+            if guid == instance.targetGUID and F.read(UnitIsDeadOrGhost, "target") == true then
+                observeDefeat(run, source, missing, guid)
+                run.wing = source.location
+            end
+            local attempt = run.bosses[creature]
+            if attempt and (not attempt.guid or attempt.guid == guid) then
+                run.loot = run.loot or {}
+                run.loot[creature] = true
+            end
+        end
+    end
+end
+
+function Sets.observeLoot(state, context, event, fromItem)
+    if not wantsSets(state.prefs) then return end
+    local F = app.Forever
+    local instance = observeInstance()
+    local run = currentRun(context, instance, event ~= "LOOT_CLOSED")
+    if not run then return end
+    if event == "LOOT_CLOSED" then
+        local matching = run.loot
+        run.loot = nil
+        for creature in pairs(matching or {}) do run.bosses[creature].checked = true end
+        return matching ~= nil
+    end
+    if event == "LOOT_READY" then run.loot = nil end
+    if fromItem == true or type(GetLootSourceInfo) ~= "function" then return end
+    local count = F.read(GetNumLootItems)
+    if not E.integer(count) or count < 1 or count > 80 then return end
+    for slot = 1, count do
+        observeLootSlot(run, instance, context.setMissing, pcall(GetLootSourceInfo, slot))
+    end
+    return run.loot ~= nil
 end
 
 function Sets.capture(state, snapshot, context, reviewing)
@@ -32,7 +152,17 @@ function Sets.capture(state, snapshot, context, reviewing)
     local class = catalog.classes[E.value(snapshot, "class")]
     if not class or (faction ~= "Alliance" and faction ~= "Horde") then return end
 
+    local size = E.value(snapshot, "groupSize")
     local model = { name = app.Gear.armorSets[class.set].name, count = 0, missing = 0, exchanged = 0, rows = {}, byItem = {} }
+    if pursuing then
+        local instance = observeInstance()
+        model.size = E.integer(size) and size > 1 and size or nil
+        model.raid = app.Forever.read(IsInRaid)
+        model.instance = model.size and instance or nil
+        model.run = currentRun(context, instance, false)
+    end
+    local pending = model.run and model.run.items
+    local missing = {}
     local wristRow
     for _, piece in ipairs(class.pieces) do
         local status, owned = app.Character.itemOwnership(piece.slot, piece.item)
@@ -43,14 +173,16 @@ function Sets.capture(state, snapshot, context, reviewing)
         if owned then
             model.count = model.count + 1
             if state.prefs.setItem == piece.item then state.prefs.setItem = nil end
-            if context.setPending == piece.item then
+            if context.setPending == piece.item or (pending and pending[piece.item]) then
                 local entry = app.Journal.entry({ title = piece.name, item = piece.item, label = "Set piece found" },
                     app.Forever.read(GetServerTime), snapshot.dailyWindow)
                 app.State.record(state, key(piece.item) .. ":found", "client", entry)
-                context.setPending = nil
+                if context.setPending == piece.item then context.setPending = nil end
+                if pending then pending[piece.item] = nil end
             end
         elseif owned == false then
             model.missing = model.missing + 1
+            missing[piece.item] = true
         end
     end
     model.wrist = Wrist.capture(state, snapshot, context, wristRow)
@@ -70,10 +202,7 @@ function Sets.capture(state, snapshot, context, reviewing)
     end
     snapshot.dungeonSet = model
     if not pursuing then return end
-    local size = E.value(snapshot, "groupSize")
-    model.size = E.integer(size) and size > 1 and size or nil
-    model.raid = app.Forever.read(IsInRaid)
-    model.instance = model.size and observeInstance() or nil
+    context.setMissing = missing
     local group = context.setGroup
     if not model.size or (group and group.size ~= model.size) then context.setGroup = nil end
     model.group = context.setGroup
@@ -88,7 +217,9 @@ local function routeFor(model, snapshot, piece, id)
     local instance = model.instance
     local targeted = piece.creature and instance and piece.creature == instance.creature
     local sameMap = instance and instance.map == location.map
-    local inside = sameMap and (targeted or (not location.sharedWing
+    local run = sameMap and model.run
+    local attempt = run and run.bosses[piece.creature]
+    local inside = sameMap and (targeted or (run and run.wing == id) or (not location.sharedWing
         and (not location.listing or instance.listing == location.listing)))
     local fits = partyFits(model, location)
     local group = fits and model.group and model.group.location == id and model.group
@@ -114,19 +245,20 @@ local function routeFor(model, snapshot, piece, id)
         end
         point, approach = entry.point, entry.name
     end
-    local score = inside and fits and 60 or sameMap and 40 or group and access and 30 or group and 25
+    local score = attempt and not attempt.checked and fits and 80 or inside and fits and 60 or sameMap and 40
+        or group and access and 30 or group and 25
         or point and position.map == point.map and 10 or 0
     if access then score = score + 2 end
     if piece.boss then score = score + 1 end
     return {
         id = id, location = location, gate = gate, access = access, fits = fits, group = group,
-        point = point, approach = approach, inside = inside and fits, sameMap = sameMap, targeted = targeted,
+        point = point, approach = approach, inside = inside and fits, sameMap = sameMap, targeted = targeted, attempt = attempt,
         score = score,
     }
 end
 
 local function bestRoute(state, model, snapshot, prerequisite)
-    local selected, best
+    local selected, best, checked
     local requested = prerequisite or (state.prefs.goal == "sets" and state.prefs.setItem)
     for _, row in ipairs(model.rows) do
         local piece = row.piece
@@ -137,11 +269,15 @@ local function bestRoute(state, model, snapshot, prerequisite)
                 if state.current == key(piece.item) then route.score = route.score + 5 end
                 if requested == piece.item then route.score = route.score + 100 end
                 if state.pinned == key(piece.item) then route.score = route.score + 200 end
-                if not best or route.score > best.score then selected, best = piece, route end
+                if route.attempt and route.attempt.checked then
+                    if piece.item == requested or not checked then checked = piece end
+                elseif not best or route.score > best.score then
+                    selected, best = piece, route
+                end
             end
         end
     end
-    return selected, best
+    return selected, best, checked
 end
 
 function Sets.candidate(state, snapshot)
@@ -159,10 +295,19 @@ function Sets.candidate(state, snapshot)
         end
         if not prerequisite then return upgrade end
     end
-    local piece, route
+    local piece, route, checked
     if following or model.instance or model.group then
         model.approaches = {}
-        piece, route = bestRoute(state, model, snapshot, prerequisite)
+        piece, route, checked = bestRoute(state, model, snapshot, prerequisite)
+    end
+    if following and checked and (checked.item == (prerequisite or state.prefs.setItem) or not route or not route.inside) then
+        return {
+            key = key(checked.item), goal = "sets", content = "pve", title = checked.name,
+            item = checked.item, itemName = checked.name, itemTexture = checked.icon, destination = checked.boss,
+            label = "Review another run", priority = 2,
+            reason = "This boss was checked during the current visit. Your piece remains pending until its acquisition is observed.",
+            evidence = "Same-visit encounter and loot observations",
+        }
     end
     if not (following or (route and (route.inside or route.group))) then
         if model.missing == 0 then return end
@@ -193,7 +338,10 @@ function Sets.candidate(state, snapshot)
         reason = "Agree on the dungeon and wing with your group. " .. why,
         evidence = "Reviewed Forever drop source and current equipment and inventory",
     }
-    if route.inside then
+    if route.attempt and route.fits then
+        step.label, step.destination, step.inDungeon, step.fallback = "Check set loot", piece.boss, true, false
+        step.reason = "The encounter ended in this visit. Check the loot and any pending rolls. " .. why
+    elseif route.inside then
         local dead = route.targeted and app.Forever.read(UnitIsDeadOrGhost, "target") == true
         step.label = dead and "Check set loot" or (piece.boss and "Find set boss" or "Find set drops")
         step.destination = piece.boss or location.name

@@ -20,6 +20,11 @@ function DungeonTiming.target(map, wing, listing, boss, gate)
     end
 end
 
+function DungeonTiming.encounterID(map, boss)
+    local match = encounters[map] and encounters[map][boss]
+    return match and match.id
+end
+
 local function atGate(gate, position)
     local distance = app.Routes.distance(gate, position)
     return distance and distance <= app.Routes.arrivalRange

@@ -794,7 +794,7 @@ local function startRuntime()
     view = app.Guidance.create(dispatch, state and state.prefs or {})
     local observedEvents = {
         "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_POI_UPDATE",
-        "QUEST_ITEM_UPDATE", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED", "CALENDAR_UPDATE_EVENT_LIST",
+        "QUEST_ITEM_UPDATE", "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED", "CALENDAR_UPDATE_EVENT_LIST",
         "PLAYER_MAP_CHANGED", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
         "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
         "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
@@ -1111,15 +1111,22 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if not inWorld then return end
             local F = app.Forever
             local measured = app.DungeonTiming.encounter(context, event, F.plain(value), F.plain(difficulty), F.plain(success))
-            if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success) and not measured then return end
+            local set = app.DungeonSets.observeEncounter(state, context, event, F.plain(value), F.plain(difficulty), F.plain(success))
+            if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success) and not (measured or set) then return end
+        elseif event == "LOOT_READY" then
+            if not app.DungeonSets.observeLoot(state, context, event) then return end
         elseif event == "LOOT_OPENED" then
-            if not state.undermineTarget then return end
-            context.realLoot = { cleared = {} }
+            local observed = app.DungeonSets.observeLoot(state, context, event, app.Forever.plain(...))
+            if state.undermineTarget then
+                context.realLoot = { cleared = {} }
+            elseif not observed then
+                return
+            end
         elseif event == "LOOT_SLOT_CLEARED" then
             if not context.realLoot or not id then return end
             context.realLoot.cleared[id] = true
         elseif event == "LOOT_CLOSED" then
-            if not context.realLoot then return end
+            if not app.DungeonSets.observeLoot(state, context, event) and not context.realLoot then return end
             context.realLoot = nil
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true

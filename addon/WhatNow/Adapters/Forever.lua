@@ -1158,11 +1158,14 @@ function Forever.watchQuestPanes(refresh)
     end
 end
 
-local function creatureID(unit)
-    local guid = read(UnitGUID, unit)
+function Forever.creatureFromGUID(guid)
     if type(guid) == "string" then
         return tonumber(guid:match("^Creature%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-[^-]+$"))
     end
+end
+
+local function creatureID(unit)
+    return Forever.creatureFromGUID(read(UnitGUID, unit))
 end
 Forever.creatureID = creatureID
 
