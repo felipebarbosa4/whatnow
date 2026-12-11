@@ -858,7 +858,7 @@ local function learnedWeaponSkill(api, link, kind)
             local info = read(C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID, id)
             local rank = field(info, "rank", "number")
             if field(info, "skillID", "number") == id and E.integer(rank) and rank > 0 then
-                return { rank = rank, name = F.name(field(info, "name", "string")) }
+                return { rank = rank, name = F.name(field(info, "name", "string")), family = subclass }
             end
             return
         end
@@ -958,6 +958,75 @@ local function carriedComparison(id, wanted, snapshot)
     if link then return compareEquipment(link, snapshot) end
 end
 
+local function simpleItemLimit(api, link)
+    return read(function()
+        local unique, name, maximum, category = api.GetItemUniquenessByID(link)
+        if issecretvalue and (issecretvalue(name) or issecretvalue(maximum) or issecretvalue(category)) then return end
+        return type(F.plain(unique)) == "boolean" and name == nil
+            and (maximum == nil or maximum == 0) and (category == nil or category == 0), unique
+    end)
+end
+
+local weaponDPSToken = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
+
+local function tooltipWeaponDPS(link)
+    local locale = read(GetLocale)
+    if (locale ~= "enUS" and locale ~= "enGB") or F.plain(DPS_TEMPLATE) ~= "(%s damage per second)" then return end
+    local tooltip = read(C_TooltipInfo and C_TooltipInfo.GetHyperlink, link)
+    local foundRef, foundID = app.Gear.itemReference(field(tooltip, "hyperlink", "string"))
+    local reference, id = app.Gear.itemReference(link)
+    local types = Enum and F.plain(Enum.TooltipDataType)
+    local itemType = types and F.plain(types.Item)
+    local lines = field(tooltip, "lines", "table")
+    if not lines or #lines > 64 or foundRef ~= reference or foundID ~= id
+        or field(tooltip, "id", "number") ~= id or not E.integer(itemType)
+        or field(tooltip, "type", "number") ~= itemType then return end
+    local dps
+    for _, line in ipairs(lines) do
+        local left = field(F.plain(line), "leftText", "string")
+        if left then
+            local value = left:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%((%d+%.?%d*) damage per second%)$")
+            if value then
+                local amount = tonumber(value)
+                if dps or not E.finite(amount) or amount <= 0 then return end
+                dps = amount
+            end
+        end
+    end
+    return dps
+end
+
+local function carriedWeaponComparison(item, kind, slot, unique)
+    if not item or item.slot ~= kind or item.check or item.limited or not item.title
+        or item.setID == nil or not item.worn then return end
+    local worn, second = item.worn[1], item.worn[2]
+    if second and not second.empty then return end
+    if item.retained and unique then
+        local _, keptID = app.Gear.itemReference(item.retained.link)
+        if keptID == item.id then return end
+    end
+    item.inventorySlot = slot.key
+    if worn.empty then return item end
+    if not worn.link then return end
+    if not item.weaponSkill then return worn.kind == item.slot and item or nil end
+
+    local wantedMode, wornMode = handModes[item.slot], handModes[worn.kind]
+    local equivalent = wornMode == wantedMode or (slot == handSlots.off and (wornMode == "main" or wornMode == "off"))
+    local wornID, _, _, wornKind, _, class, family = read(C_Item.GetItemInfoInstant, worn.link)
+    local _, expectedID = app.Gear.itemReference(worn.link)
+    local classes = Enum and F.plain(Enum.ItemClass)
+    if not equivalent or wornID ~= expectedID or wornKind ~= worn.kind or not classes
+        or class ~= F.plain(classes.Weapon) or family ~= item.weaponSkill.family then return end
+    local before = field(worn.stats, weaponDPSToken, "number")
+    local after = field(item.stats, weaponDPSToken, "number")
+    if not before or not after then
+        before, after = tooltipWeaponDPS(worn.link), tooltipWeaponDPS(item.link)
+    end
+    if not E.finite(before) or not E.finite(after) or before <= 0 or after < before then return end
+    item.weaponDPS = { before = before, after = after }
+    return item
+end
+
 local function discoverCarriedEquipment(container, indexes)
     local entries = {}
     for _, key in ipairs(carriedBags) do
@@ -970,8 +1039,8 @@ local function discoverCarriedEquipment(container, indexes)
                 local reference, id = app.Gear.itemReference(link)
                 if id and field(row, "itemID", "number") == id then
                     local itemID, _, _, kind = read(C_Item.GetItemInfoInstant, link)
-                    if itemID == id and singleSlots[kind] then
-                        entries[#entries + 1] = { bag = bag, slot = slot, link = link, id = id, reference = reference }
+                    if itemID == id and (singleSlots[kind] or handModes[kind]) then
+                        entries[#entries + 1] = { bag = bag, slot = slot, link = link, id = id, reference = reference, kind = kind }
                     end
                 end
             end
@@ -986,7 +1055,7 @@ local function captureCarriedEquipment(snapshot, context)
         or type(container.GetContainerItemInfo) ~= "function" then return end
     -- The cache locates potential items. The row and equipment checks below govern each new cue.
     if not context.carriedGearLocations then context.carriedGearLocations = discoverCarriedEquipment(container, indexes) end
-    local items, seen, slots = {}, {}, {}
+    local items, weapons, seen, slots = {}, {}, {}, {}
     for _, entry in ipairs(context.carriedGearLocations) do
         if not seen[entry.reference] then
             local row = read(container.GetContainerItemInfo, entry.bag, entry.slot)
@@ -994,15 +1063,37 @@ local function captureCarriedEquipment(snapshot, context)
             if field(row, "itemID", "number") == entry.id and field(row, "hyperlink", "string") == entry.link
                 and field(row, "isLocked", "boolean") == false and E.integer(quantity) and quantity > 0 then
                 seen[entry.reference] = true
-                local item = compareEquipment(entry.link, snapshot, slots)
-                if item and item.title and item.inventorySlot and not item.limited then
-                    item.reference = entry.reference
-                    items[#items + 1] = item
+                local mode = handModes[entry.kind]
+                if mode then
+                    local simple, unique = simpleItemLimit(C_Item, entry.link)
+                    if simple == true then
+                        local slot = mode == "both" and handSlots.main or handSlots[mode]
+                        local normal = carriedWeaponComparison(compareEquipment(entry.link, snapshot, slots), entry.kind, slot, unique)
+                        if normal then
+                            normal.reference = entry.reference
+                            weapons[#weapons + 1] = normal
+                        end
+                        if entry.kind == "INVTYPE_WEAPON" and read(CanDualWield) == true then
+                            local off = carriedWeaponComparison(compareEquipment(entry.link, snapshot, slots, true),
+                                entry.kind, handSlots.off, unique)
+                            if off then
+                                off.reference = entry.reference
+                                weapons[#weapons + 1] = off
+                            end
+                        end
+                    end
+                else
+                    local item = compareEquipment(entry.link, snapshot, slots)
+                    if item and item.title and item.inventorySlot and not item.limited then
+                        item.reference = entry.reference
+                        items[#items + 1] = item
+                    end
                 end
             end
         end
     end
     if #items > 0 then snapshot.carriedEquipment = items end
+    if #weapons > 0 then snapshot.carriedWeapons = weapons end
 end
 
 local function coinOffer(row)
@@ -1024,12 +1115,7 @@ local function ordinaryEquipment(link, snapshot, slots)
     if not (item and item.id and item.title and item.link and item.worn
         and (singleSlots[item.slot] or pairedSlots[item.slot])) then return end
     -- A shared limit can include items in other slots. Leave those offers for manual review.
-    local simpleLimit, unique = read(function()
-        local unique, name, maximum, category = api.GetItemUniquenessByID(link)
-        if issecretvalue and (issecretvalue(name) or issecretvalue(maximum) or issecretvalue(category)) then return end
-        return type(F.plain(unique)) == "boolean" and name == nil
-            and (maximum == nil or maximum == 0) and (category == nil or category == 0), unique
-    end)
+    local simpleLimit, unique = simpleItemLimit(api, link)
     if simpleLimit ~= true or item.limited then return end
     for _, worn in ipairs(item.worn) do
         local _, existing = app.Gear.itemReference(worn.link)
@@ -1871,7 +1957,7 @@ function Character.capture(snapshot, state, context)
         end
     end
     local comparison = snapshot.gearComparison
-    if snapshot.questGear or snapshot.carriedEquipment or snapshot.undermineOwned
+    if snapshot.questGear or snapshot.carriedEquipment or snapshot.carriedWeapons or snapshot.undermineOwned
         or (snapshot.undermineGear and next(snapshot.undermineGear.offers or {}))
         or (comparison and comparison.worn and not comparison.check) then
         snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()

@@ -524,6 +524,38 @@ local function bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
     }, empty and space and best.inventorySlot
 end
 
+local function carriedWeapon(state, snapshot)
+    if state.prefs.content == "pvp" or state.undermineTarget or Gear.lootGoal(state) then return end
+    local craft = state.craft
+    if craft and craft.gear and not state.later[craft.key] and not (state.progress[craft.key] or {}).client then return end
+    local best, bestKey, bestPriority
+    for _, item in ipairs(snapshot.carriedWeapons or {}) do
+        local key = "carried-weapon:" .. item.reference .. ":" .. item.inventorySlot
+        local saved = state.progress[key]
+        local worn, dps = item.worn[1], item.weaponDPS
+        if not state.later[key] and not (saved and (saved.manual or saved.client))
+            and (worn.empty or (canReviewStatGain(item, worn, snapshot, state.prefs)
+                and ((dps and dps.after > dps.before) or gainsInSlot(item, worn, true)))) then
+            local priority = worn.empty and (item.inventorySlot == "MainHandSlot" and 6 or 5) or 2.5
+            if key == state.pinned then priority = 7 end
+            if not best or priority > bestPriority or (priority == bestPriority and key < bestKey) then
+                best, bestKey, bestPriority = item, key, priority
+            end
+        end
+    end
+    if not best then return end
+    local worn, dps = best.worn[1], best.weaponDPS
+    local reason = Gear.equipmentDetails(best, snapshot, state.prefs, "on the carried item")
+    if dps then reason = reason .. "\n" .. string.format("Listed weapon DPS %.1f to %.1f.", dps.before, dps.after) end
+    return {
+        key = bestKey, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
+        label = best.weaponSkill and "Review carried weapon" or "Review off-hand", priority = bestPriority,
+        carriedWeapon = true, fillsEmptySlot = worn.empty, fallback = true, phase = "verify",
+        reason = reason .. "\nReview weapon speed and effects before changing gear.",
+        evidence = "Exact carried variant, current weapon layout and reported item data",
+    }
+end
+
 function Gear.pvpWeaponGain(item, snapshot, prefs)
     if snapshot.savedSetsReadable ~= true then return end
     for _, worn in ipairs(item.worn) do
@@ -939,6 +971,8 @@ function Gear.candidates(state, snapshot, candidates)
             reservedSlot = recipe and recipe.equipmentSlot or reservedSlot
         end
         local filled, carriedSlots = carriedEquipment(state, snapshot, candidates, reservedSlot)
+        local weapon = carriedWeapon(state, snapshot)
+        if weapon then candidates[#candidates + 1] = weapon end
         local banked, bankSlot = bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
         if banked then candidates[#candidates + 1] = banked end
         if bankSlot then filled[bankSlot] = true end

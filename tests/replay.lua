@@ -24061,3 +24061,207 @@ do
     WhatNowCharacter, quests = original, originalQuests
     print("PASS personal bank gear scope, current variants and protection, bounded reads and carried handoff")
 end
+
+do
+    local globals = { "C_Item", "C_Container", "C_EquipmentSet", "C_SkillInfo", "C_PaperDollInfo", "C_TooltipInfo",
+        "C_Timer", "Enum", "ItemLocation", "GetInventorySlotInfo", "GetInventoryItemLink", "GetLocale", "DPS_TEMPLATE",
+        "CanDualWield", "EquipItemByName" }
+    local old, original, oldQuests = {}, WhatNowCharacter, quests
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local originalSword = "|Hitem:88001:0|h[Worn blade]|h"
+    local sword = "|Hitem:88002:7|h[Carried blade]|h"
+    local wrongFamily = "|Hitem:88003:0|h[Other blade]|h"
+    local staff = "|Hitem:88004:0|h[Staff]|h"
+    local shield = "|Hitem:88005:0|h[Shield]|h"
+    local bow = "|Hitem:88006:0|h[Bow]|h"
+    local oldShield = "|Hitem:88007:0|h[Worn shield]|h"
+    local models = {
+        [originalSword] = {88001, "Worn blade", "INVTYPE_WEAPON", 7, 20, 4},
+        [sword] = {88002, "Carried blade", "INVTYPE_WEAPON", 7, 32, 6},
+        [wrongFamily] = {88003, "Other blade", "INVTYPE_WEAPON", 0, 42, 6},
+        [staff] = {88004, "Staff", "INVTYPE_2HWEAPON", 10, 49, 7},
+        [shield] = {88005, "Shield", "INVTYPE_SHIELD", 6, nil, 8},
+        [bow] = {88006, "Bow", "INVTYPE_RANGED", 2, 24, 6},
+        [oldShield] = {88007, "Worn shield", "INVTYPE_SHIELD", 6, nil, 3},
+    }
+    local skill, usable, locked, dual, ranged, readable, limit = 275, true, false, false, false, true, false
+    local knownSets, keepSet, nativeStats, tooltipMode, locale = true, false, true, "exact", "enUS"
+    local carried, equipped = sword, { [16] = originalSword, [17] = shield }
+    local reads, writes = 0, 0
+    C_Timer = nil
+    Enum = setmetatable({ BagIndex = { Backpack = 0 }, ItemClass = { Weapon = 2 }, TooltipDataType = { Item = 0 },
+        ItemWeaponSubclass = { Sword1H = 7, Axe1H = 0, Staff = 10, Bows = 2 } }, { __index = old.Enum })
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    GetInventorySlotInfo = function(slot) return ({ MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18 })[slot] end
+    GetInventoryItemLink = function(_, slot) return equipped[slot] end
+    GetLocale = function() return locale end
+    DPS_TEMPLATE = "(%s damage per second)"
+    CanDualWield = function() return dual end
+    EquipItemByName = function() writes = writes + 1 end
+    C_PaperDollInfo = { IsRangedSlotShown = function() return ranged end }
+    C_Container = {
+        GetContainerNumSlots = function(id) if id == 0 then return 8 end end,
+        GetContainerNumFreeSlots = function(id) if id == 0 then return 3, 0 end end,
+        GetContainerItemInfo = function(id, slot)
+            if id == 0 then
+                reads = reads + 1
+                if slot == 1 and carried then
+                    return { itemID = models[carried][1], hyperlink = carried, stackCount = 1, isLocked = locked }
+                end
+            end
+        end,
+        GetContainerItemID = function(id, slot) if id == 0 and slot == 1 and carried then return models[carried][1] end end,
+        GetContainerItemLink = function(id, slot) if id == 0 and slot == 1 then return carried end end,
+    }
+    C_Item = {
+        GetItemCount = function(id) return carried and id == models[carried][1] and 1 or 0 end,
+        GetItemInfoInstant = function(link)
+            local row = models[link]
+            if row then return row[1], nil, nil, row[3], nil, row[3] == "INVTYPE_SHIELD" and 4 or 2, row[4] end
+        end,
+        GetItemInfo = function(link)
+            local row = models[link]
+            if row then return row[2], link, 2, 50, 40, nil, nil, nil, row[3], nil, nil, nil, nil, nil, nil, 0, false end
+        end,
+        IsEquippableItem = function(link) return models[link] ~= nil end,
+        IsUsableItem = function() return usable end,
+        GetItemStats = function(link)
+            local row = models[link]
+            if row then return { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = nativeStats and row[5] or nil, ITEM_MOD_AGILITY_SHORT = row[6] } end
+        end,
+        DoesItemExist = function(location)
+            if not readable and location.index == 16 then return secret end
+            return equipped[location.index] ~= nil
+        end,
+        GetItemUniquenessByID = function() return false, nil, nil, limit and 17 or nil end,
+        GetItemUniqueness = function() if limit then return 17, 1 end end,
+    }
+    C_SkillInfo = { GetSkillLineInfoByID = function(id)
+        return { skillID = id, rank = skill, name = "Synthetic weapon skill" }
+    end }
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return knownSets end,
+        GetEquipmentSetIDs = function() return keepSet and { 1 } or {} end,
+        GetItemIDs = function() return { [16] = 88001 } end,
+    }
+    C_TooltipInfo = { GetHyperlink = function(link)
+        if tooltipMode == "absent" or not models[link] then return end
+        local number = models[link][5]
+        if not number then return end
+        local lines = {{ leftText = models[link][2] }, { leftText = string.format("(%.1f damage per second)", number) }}
+        if tooltipMode == "duplicate" then lines[3] = lines[2] end
+        return { type = 0, id = models[link][1], hyperlink = tooltipMode == "wrong" and staff or link, lines = lines }
+    end }
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    local function expect(label, link)
+        assert(hud() == label, "Carried weapon expected " .. label .. ", got " .. hud())
+        assert(not detailsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        if link then assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == link) end
+    end
+    expect("Review carried weapon", sword)
+    assert(not WhatNowCharacter.current and not WhatNowCharacter.flight)
+    SlashCmdList.WHATNOW("details")
+    local summary = assert(namedFrame("WhatNowDetailsSummary"))
+    assert(summary.text:find("Main hand", 1, true) and summary.text:find("Listed weapon DPS 20.0 to 32.0", 1, true))
+    SlashCmdList.WHATNOW("details")
+    local beforeReads = reads
+    event("PLAYER_STOPPED_MOVING")
+    expect("Review carried weapon", sword)
+    assert(reads - beforeReads <= 2, "A movement recheck should re-read the carried row without rescanning the bag")
+    locked = secret
+    event("ITEM_LOCK_CHANGED", 0, 1)
+    expect("No verified task")
+    locked, skill = false, secret
+    event("SKILL_LINES_CHANGED")
+    expect("No verified task")
+    skill, usable = 275, false
+    event("SPELLS_CHANGED")
+    expect("No verified task")
+    usable, limit = true, true
+    event("ITEM_DATA_LOAD_RESULT", 88002, true)
+    expect("No verified task")
+    limit, carried = false, wrongFamily
+    event("BAG_UPDATE_DELAYED")
+    expect("No verified task")
+    carried, nativeStats, tooltipMode = sword, false, "duplicate"
+    event("BAG_UPDATE_DELAYED")
+    expect("No verified task")
+    tooltipMode = "wrong"
+    event("ITEM_DATA_LOAD_RESULT", 88002, true)
+    expect("No verified task")
+    tooltipMode, locale = "exact", "ptBR"
+    event("ITEM_DATA_LOAD_RESULT", 88002, true)
+    expect("No verified task")
+    locale = "enUS"
+    event("ITEM_DATA_LOAD_RESULT", 88002, true)
+    expect("Review carried weapon", sword)
+    nativeStats, models[sword][5], models[sword][6] = true, 18, 8
+    event("ITEM_DATA_LOAD_RESULT", 88002, true)
+    expect("No verified task")
+    models[sword][5], models[sword][6] = 32, 2
+    event("ITEM_DATA_LOAD_RESULT", 88002, true)
+    expect("No verified task")
+    models[sword][6], knownSets = 6, false
+    event("EQUIPMENT_SETS_CHANGED")
+    expect("No verified task")
+    knownSets, keepSet = true, true
+    event("EQUIPMENT_SETS_CHANGED")
+    expect("No verified task")
+    keepSet = false
+    SlashCmdList.WHATNOW("keep 88001 1")
+    expect("No verified task")
+    SlashCmdList.WHATNOW("keep 88001 0")
+    expect("Review carried weapon", sword)
+    equipped[17], dual = nil, true
+    event("PLAYER_EQUIPMENT_CHANGED", 17)
+    expect("Review carried weapon", sword)
+    SlashCmdList.WHATNOW("details")
+    assert(summary.text:find("Off hand", 1, true) and summary.text:find("This slot is empty", 1, true))
+    SlashCmdList.WHATNOW("details")
+    carried, dual, equipped[17] = shield, false, oldShield
+    event("BAG_UPDATE_DELAYED")
+    expect("Review off-hand", shield)
+    equipped[16] = staff
+    event("PLAYER_EQUIPMENT_CHANGED", 16)
+    expect("No verified task")
+    carried, dual, equipped[17] = staff, false, shield
+    event("BAG_UPDATE_DELAYED")
+    expect("No verified task")
+    equipped[16], equipped[17], readable = nil, nil, false
+    event("PLAYER_EQUIPMENT_CHANGED", 16)
+    expect("No verified task")
+    readable = true
+    event("PLAYER_EQUIPMENT_CHANGED", 16)
+    expect("Review carried weapon", staff)
+    carried, equipped[16] = nil, staff
+    event("PLAYER_EQUIPMENT_CHANGED", 16)
+    expect("No verified task")
+    carried = bow
+    event("BAG_UPDATE_DELAYED")
+    expect("No verified task")
+    ranged = true
+    event("PLAYER_EQUIPMENT_CHANGED", 18)
+    expect("Review carried weapon", bow)
+    SlashCmdList.WHATNOW("seek 17713")
+    assert(hud() ~= "Review carried weapon" and WhatNowCharacter.gearLoot.item == 17713,
+        "A deliberately selected gear source keeps its own guidance")
+    SlashCmdList.WHATNOW("seek clear")
+    expect("Review carried weapon", bow)
+    SlashCmdList.WHATNOW("compare " .. bow)
+    expect("Compare weapons", bow)
+    SlashCmdList.WHATNOW("compare clear")
+    expect("Review carried weapon", bow)
+    event = boot()
+    expect("Review carried weapon", bow)
+    assert(not next(WhatNowCharacter.progress) and writes == 0)
+    if arg[2] then
+        event = boot(arg[2])
+        SlashCmdList.WHATNOW("compare " .. bow)
+        expect("Compare weapons", bow)
+        assert(not next(WhatNowCharacter.progress) and writes == 0)
+    end
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests = original, oldQuests
+    print("PASS carried weapons with current layouts, proficiency, exact DPS, protection and rollback")
+end
