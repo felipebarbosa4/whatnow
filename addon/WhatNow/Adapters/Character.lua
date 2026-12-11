@@ -6,6 +6,7 @@ local F = app.Forever
 local read, field, bagCount = F.read, F.field, F.itemCount
 local study = app.Pack.legacy.study
 local shaker = app.Pack.saltShaker
+local skinning = app.Pack.skinning
 local refinedSalt = app.Professions.recipes[shaker.recipe]
 local rawSalt = tonumber((next(refinedSalt.inputs)))
 local supportedClasses = {}
@@ -145,6 +146,18 @@ end
 
 function Character.professionSlots()
     if type(GetProfessions) == "function" then return professionSlots(pcall(GetProfessions)) end
+end
+
+local function skinningRankWithKnife(snapshot)
+    local rank
+    for _, skill in pairs(snapshot.professionSlots or Character.professionSlots() or {}) do
+        if skill and skill.id == skinning.skill then rank = skill.rank break end
+    end
+    if not rank then return end
+    for _, tool in ipairs(skinning.tools) do
+        local count = bagCount(tool)
+        if E.integer(count) and count > 0 then return rank end
+    end
 end
 
 function Character.saltCast(snapshot, context, event, castID, spell)
@@ -1775,18 +1788,35 @@ function Character.capture(snapshot, state, context)
     local farm = context.farm
     snapshot.farmActive = farm ~= nil
     local farming = not prefs.goal or prefs.goal == "gold" or snapshot.farmActive
+    local position = E.value(snapshot, "position")
+    if prefs.content ~= "pvp" and position and (farming or activeCraft) then
+        local recipe = activeCraft and app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
+        local needsSkins = recipe and (app.Professions.usesMaterial(recipe, skinning.leather)
+            or app.Professions.usesMaterial(recipe, skinning.hide))
+        local localSite = false
+        for _, site in ipairs(skinning.areas) do
+            if site.map == position.map then localSite = true break end
+        end
+        if localSite or needsSkins then snapshot.skinningRank = skinningRankWithKnife(snapshot) end
+    end
     local area, localMaterial
     if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
-    local position = area and E.value(snapshot, "position")
-    if position and position.map == (area.measurementMap or area.map) then
-        local locale = read(GetLocale)
-        if locale == "enUS" or locale == "enGB" then snapshot.subzone = F.name(read(GetSubZoneText)) end
+    if area and position and position.map == (area.measurementMap or area.map) then
+        local subzone = F.name(read(GetSubZoneText))
+        if area.areaID then
+            local name = F.name(read(C_Map and C_Map.GetAreaInfo, area.areaID))
+            if name and name == subzone then snapshot.subzone = area.destination end
+        else
+            local locale = read(GetLocale)
+            if locale == "enUS" or locale == "enGB" then snapshot.subzone = subzone end
+        end
     end
     local market = snapshot.commodityMarket
     for _, profile in ipairs(app.Economy.materials) do
         local item = profile.item
         local goldStock = prefs.goal == "gold" and (profile.key == "linen" or (market and market.item == item))
-        if (farming and profile == localMaterial) or goldStock or (farm and farm.item == item) then
+        local localSkin = profile.skinning and localMaterial and localMaterial.skinning
+        if (farming and (profile == localMaterial or localSkin)) or goldStock or (farm and farm.item == item) then
             snapshot[profile.stockField] = snapshot.carried and snapshot.carried[item] or bagCount(item)
             local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, item)
             snapshot[profile.vendorField] = E.integer(vendor) and vendor or nil

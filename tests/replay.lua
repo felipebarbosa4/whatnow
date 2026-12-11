@@ -20053,3 +20053,179 @@ do
     GetPlayerFacing = oldFacing
     print("PASS passenger transport transfers, directed loop, scoped docks and rollback")
 end
+
+do
+    local globals = { "C_Map", "C_Item", "C_Container", "C_TradeSkillUI", "C_Timer", "GetTime", "GetServerTime",
+        "GetLocale", "GetSubZoneText", "GetNumGroupMembers", "GetPlayerFacing", "UnitFactionGroup",
+        "GetProfessions", "GetProfessionInfo", "IsInInstance" }
+    local old, saved, previousQuests, previousCash = {}, WhatNowCharacter, quests, cash
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local oldBags, oldRequirement = Enum.BagIndex, Enum.RecipeRequirementType
+    local knife, keen, leather, hide, cured, salt = 7005, 269716, 8170, 8171, 15407, 15409
+    local stock = { [knife] = 1, [hide] = 1, [salt] = 1 }
+    local map, x, y, subzone, faction = 1449, 0.35, 0.16, "Cratera de Un'Goro", "Alliance"
+    local rank, now, bagSlots = 265, 1000, 2
+    local position = { GetXY = function() return x, y end }
+    local itemNames = { [leather] = "Rugged Leather", [hide] = "Rugged Hide", [cured] = "Cured Rugged Hide" }
+    C_Map = {
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return position end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) return { name = id == 1449 and "Un'Goro Crater" or "Eastern Plaguelands", mapType = 3 } end,
+        GetAreaInfo = function(id)
+            return ({ [542] = "Rocha Fúngica", [2271] = "Torre do Muro Leste" })[id]
+        end,
+    }
+    GetLocale = function() return "ptBR" end
+    GetSubZoneText = function() return subzone end
+    GetPlayerFacing = function() return 0 end
+    UnitFactionGroup = function() return faction end
+    GetNumGroupMembers = function() return 0 end
+    GetTime = function() return now end
+    GetServerTime = function() return 1900000000 + now end
+    C_Timer = nil
+    IsInInstance = function() return false end
+    GetProfessions = function() return 1, 2 end
+    GetProfessionInfo = function(index)
+        if index == 1 then return "Esfolamento", 1, rank, 300, 0, 0, 393 end
+        if index == 2 then return "Couros", 1, 300, 300, 0, 0, 165 end
+    end
+    Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    C_Container = {
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and bagSlots or 0, 0 end,
+        GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+        GetContainerItemInfo = function() return { itemID = leather, stackCount = stock[leather] } end,
+    }
+    C_Item = {
+        GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+            assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+            return stock[id] or 0
+        end,
+        GetItemInfo = function(id)
+            if itemNames[id] then return itemNames[id], nil, nil, nil, nil, nil, nil, 20, nil, nil, 500 end
+        end,
+        GetItemMaxStackSizeByID = function() return 20 end,
+    }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 165 } end,
+        IsRecipeInSkillLine = function(id, skill) return id == 19047 and skill == 165 end,
+        GetRecipeInfo = function() return { learned = true, disabled = false, craftable = stock[hide] > 3 } end,
+        GetRecipeSchematic = function()
+            return { outputItemID = cured, quantityMin = 2, quantityMax = 2, reagentSlotSchematics = {
+                { required = true, quantityRequired = 1, reagents = {{ itemID = hide }} },
+                { required = true, quantityRequired = 1, reagents = {{ itemID = salt }} },
+            } }
+        end,
+        GetRecipeRequirements = function() return {{ type = 0, met = true }} end,
+    }
+    Enum.RecipeRequirementType = { SpellFocus = 0 }
+
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local update = boot()
+    local label, destination = hud()
+    assert(label == "Find rugged leather" and destination and destination:find("Fungal Rock", 1, true),
+        "A carried Skinning knife should expose the Fungal Rock approach")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "Find rugged leather")
+    stock[knife] = secret
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Find rugged leather", "A restricted ordinary knife count proves no available knife")
+    stock[knife], stock[keen], rank = nil, 1, 264
+    update("SKILL_LINES_CHANGED")
+    assert(hud() ~= "Find rugged leather")
+    rank = 265
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Find rugged leather", "An exact alternate carried knife and sufficient rank qualify")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Find rugged leather")
+    SlashCmdList.WHATNOW("content pve")
+
+    SlashCmdList.WHATNOW("farm start 2 5 8171")
+    assert(hud() == "Find rugged leather" and not WhatNowCharacter.ruggedHideSamples,
+        "The zone alone does not establish the requested collection site")
+    x, y, subzone = 0.658, 0.164, "Rocha Fúngica"
+    update("ZONE_CHANGED")
+    assert(hud() == "Gather rugged leather")
+    SlashCmdList.WHATNOW("farm start 2 5")
+    stock[leather], now = 2, now + 30
+    update("BAG_UPDATE_DELAYED")
+    local sample = WhatNowCharacter.ruggedLeatherSamples[1]
+    assert(hud() == "Review farm" and sample.ruggedLeatherDelta == 2 and sample.purseDelta == 0
+        and sample.unsoldVendorValue == 1000 and sample.subzone == "Fungal Rock" and sample.seconds == 30)
+    SlashCmdList.WHATNOW("keep 8171 3")
+    SlashCmdList.WHATNOW("farm start 2 5 8171")
+    assert(hud() == "Gather rugged hide", "Selecting hides measures them independently of the default leather")
+    stock[hide], now = 3, now + 20
+    update("BAG_UPDATE_DELAYED")
+    sample = WhatNowCharacter.ruggedHideSamples[1]
+    assert(hud() == "Review farm" and sample.ruggedHideDelta == 2 and sample.unsoldVendorValue == 0)
+    SlashCmdList.WHATNOW("farm start 2 5 8171")
+    update("TRADE_SHOW")
+    stock[hide], now = 5, now + 10
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review farm" and #WhatNowCharacter.ruggedHideSamples == 1,
+        "Stock transferred during player trade must not be counted as a comparable run")
+    update("TRADE_CLOSED")
+    SlashCmdList.WHATNOW("farm start 5 5 8171")
+    stock[keen], now = nil, now + 10
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review farm" and #WhatNowCharacter.ruggedHideSamples == 1)
+
+    stock[keen], stock[leather], bagSlots = 1, 18, 0
+    SlashCmdList.WHATNOW("farm start 5 5")
+    assert(hud() == "Gather rugged leather", "The remaining space in the tracked stack is usable")
+    stock[leather], now = 20, now + 15
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review bag room" and #WhatNowCharacter.ruggedLeatherSamples == 2)
+
+    SlashCmdList.WHATNOW("farm clear")
+    map, x, y, subzone, faction, rank = 1423, 0.60, 0.40, "Torre do Muro Leste", "Horde", 279
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Gather rugged leather")
+    rank, bagSlots = 280, 2
+    update("SKILL_LINES_CHANGED")
+    label, destination = hud()
+    assert(label == "Gather rugged leather" and destination == "Eastwall Tower")
+    SlashCmdList.WHATNOW("session 1")
+    SlashCmdList.WHATNOW("farm start 5 5")
+    stock[leather], now = 21, now + 60
+    update("BAG_UPDATE_DELAYED")
+    sample = WhatNowCharacter.ruggedLeatherSamples[3]
+    assert(hud() == "Session time elapsed" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
+        and sample.subzone == "Eastwall Tower", "The shorter play window ends the current target")
+    SlashCmdList.WHATNOW("session auto")
+
+    map, x, y, subzone, stock[hide] = 1449, 0.658, 0.164, "Rocha Fúngica", 3
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("goal professions")
+    SlashCmdList.WHATNOW("craft Cured Rugged Hide 2")
+    local key = WhatNowCharacter.craft.key
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Gather rugged hide" and not WhatNowCharacter.progress[key])
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Skin Un'Goro", 1, true))
+    SlashCmdList.WHATNOW("details")
+    stock[hide] = 4
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Cure rugged hides" and not WhatNowCharacter.progress[key])
+    stock[cured], stock[hide], stock[salt] = 2, 3, 0
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[key].client)
+
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.prefs.materialReserve[hide] == 3
+            and #WhatNowCharacter.ruggedLeatherSamples == 3 and #WhatNowCharacter.ruggedHideSamples == 1)
+    end
+    boot()
+    assert(WhatNowCharacter.progress[key].client and not detailsShown())
+    assert(WhatNowCharacter.ruggedLeatherSamples[1].ruggedLeatherDelta == 2)
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    Enum.BagIndex, Enum.RecipeRequirementType = oldBags, oldRequirement
+    WhatNowCharacter, quests, cash = saved, previousQuests, previousCash
+    print("PASS endgame Skinning sites, local leather and hide measurements, reserved stock and rollback")
+end

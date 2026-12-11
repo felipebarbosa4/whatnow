@@ -559,6 +559,11 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
         step.label, step.destination = "Gather " .. material, source.destination
         step.reason = "Collect " .. first.count .. " more " .. material .. ". " .. source.targets .. " in " .. source.zone
             .. " can drop it. The next step uses your updated bag count."
+        if profile.skinning then
+            step.content = "pve"
+            step.reason = "Skin " .. source.targets .. " at " .. source.destination .. " for " .. first.count .. " more "
+                .. profile.name .. " for your stock target. The next step uses your updated bag count."
+        end
         app.Economy.guideSource(step, snapshot, source)
     else
         step.reason = "The requested batch needs more accessible materials. First shortage: "

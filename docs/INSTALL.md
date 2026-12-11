@@ -361,7 +361,7 @@ of your verified recipe. The cue shows that ingredient and details show the
 current listing estimate when enough is available. For purchase guidance, set
 a material cap and open checkout for the exact shortage. Buy and collect the
 ingredient yourself. Open the recipe book again for current crafting guidance.
-In Gold focus, open the native buy view for Linen Cloth or Felcloth. If there
+In Gold focus, open the native buy view for a covered cloth or Skinning material. If there
 is no higher-priority Gold step, the cue shows the item icon and a price review.
 Hover the icon for the item tooltip. Open WhatNow details to see a current
 asking price and the vendor value of any unreserved stock you carry, when
@@ -403,8 +403,18 @@ its cloth range is higher and its purse range holds up. An explicit travel
 limit or a pinned local farm keeps the current guidance. Travel time and
 future sale proceeds remain unknown.
 
-For a timed goal, use `/whatnow farm start 12 5` at a covered cloth source
-while solo. This measures 12 additional carried cloth over five minutes.
+At level 60, Auto and Gold can guide Skinning at Fungal Rock in Un'Goro
+Crater or Eastwall Tower in Eastern Plaguelands. Carry a Skinning Knife or
+Keen Skinning Knife and have Skinning 265 or 280 respectively. Details name
+the creatures for the current area. For a learned Cured Rugged Hide stock
+goal, open Leatherworking so WhatNow can verify the recipe and identify a
+local Rugged Hide shortage.
+
+For a timed goal, use `/whatnow farm start 12 5` at a covered source
+while solo. This measures 12 additional carried items over five minutes.
+At a Skinning site the default item is Rugged Leather. Add `8171` after
+the minutes to measure Rugged Hide. The result shows the net change in your
+bags and purse, with any unsold vendor estimate recorded separately.
 The measurement also ends at the current play window, when carried bags
 and matching stacks are full, or when the purse crosses your configured
 coin reserve. Details shows the observed result and the reason for the
@@ -438,8 +448,8 @@ available to spend still comes from the current purse.
 | `/whatnow trainingbudget copper\|auto` | Set a per-step training cap. Open the relevant trainer for a current quoted cost. `auto` returns to price review. |
 | `/whatnow materialbudget copper\|auto` | Set a per-purchase material cap in copper. `auto` uses review-only guidance. |
 | `/whatnow craft name-or-ID amount`, `/whatnow keep item amount` | Set a stock goal of 1–10 outputs by English recipe name or spell ID, or protect a quantity of an item type. |
-| `/whatnow farm start\|stop` | Measure net cloth and purse change. The covered Felcloth areas use the current named subzone. Details show observed wallet movements and a separate vendor estimate when available. Death, leaving the area or taking a flight interrupts the sample. |
-| `/whatnow farm start cloth minutes`, `/whatnow farm clear` | Measure an optional target for a covered solo farm and review the observed result. Clear dismisses the current review and preserves recorded samples. |
+| `/whatnow farm start\|stop` | Measure net stock and purse change. Details show observed wallet movements and a separate vendor estimate when available. Death, leaving the area or taking a flight interrupts the sample. |
+| `/whatnow farm start quantity minutes [item ID]`, `/whatnow farm clear` | Measure an optional target for a covered solo farm. Enter an item ID to choose the material when a site supports multiple items. Clear dismisses the current review and preserves recorded samples. |
 
 ## Build and verify
 

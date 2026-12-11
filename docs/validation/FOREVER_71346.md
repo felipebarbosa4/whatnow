@@ -892,8 +892,24 @@ the existing solo, bag room, reserve and session gates.
 [Winterfall Ursa observations](https://ahledger.com/wow-forever/npcs/7438-winterfall-ursa) ·
 [Reviewed Forever landmarks](https://www.wowhead.com/forever/guide/explore-azeroth-legacy-challenge-coordinates-and-tomtom-commands-wow-forever-35397)
 
+Pack `forever-71346.96` adds two level-60 Skinning sources for both factions.
+Fungal Rock uses the recorded Stompers and Thunderers up to level 53.
+Eastwall Tower uses Noxious Plaguebats up to level 56. The advisor requires
+the current Skinning rank and a carried knife in the reviewed tool category.
+The arrow marks an approach on the current map. A measurement starts inside
+the matching localized client area, uses net carried stock and purse change,
+and keeps reserved stock outside the unsold vendor estimate. A learned Cured
+Rugged Hide stock goal can also guide collection for a current shortage.
+Live Skinning, acquisition and navigation remain in QA.
+[Fungal Rock sightings](https://zephras.com/forever/enUS/zone/490/) ·
+[Eastwall Tower sightings](https://zephras.com/forever/enUS/zone/139/) ·
+[Skinning rules](https://www.wowhead.com/forever/guide/professions/skinning/overview-leveling) ·
+[Tool category](https://wago.tools/db2/SpellTotems/csv?build=1.60.1.71346) ·
+[Issue #320](https://github.com/felipebarbosa4/whatnow/issues/320)
+
 Gold focus compares the two known Runecloth sites, the two known Felcloth
-sites and the two Linen Cloth sites for the current faction. Each case needs at least two qualifying
+sites, two Skinning sites for a selected material and two Linen Cloth sites
+for the current faction. Each case needs at least two qualifying
 observations per site from the past seven days. The game
 session clock measures each visit and the server clock dates it. Each run
 needs at least one minute of elapsed time, matching current level, build,
