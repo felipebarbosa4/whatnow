@@ -229,7 +229,7 @@ local function dispatch(command, arg, extra)
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")
-        if step and step.craftRecipe and view.detailsVisible() then refresh() return end
+        if view.detailsVisible() and step and (step.craftRecipe or step.legacyPoint) then refresh() return end
     elseif command == "detailmore" then
         view.toggleMore()
     elseif command == "journal" or command == "history" or command == "sets" or command == "writs"
@@ -245,7 +245,7 @@ local function dispatch(command, arg, extra)
         if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
-        if step and step.craftRecipe and view.detailsVisible() then refresh() return end
+        if step and (step.craftRecipe or step.legacyPoint) and view.detailsVisible() then refresh() return end
     elseif command == "legacy" then
         view.toggle("legacy")
         if view.legacyVisible() then
@@ -325,6 +325,10 @@ local function dispatch(command, arg, extra)
     elseif state then
         if command == "ingredient" then
             app.Professions.selectShopping(step, context, tonumber(arg))
+        elseif command == "recipelearning" then
+            app.Professions.selectRecipeLearning(step, context, arg, extra)
+        elseif command == "nextskillbatch" and step and step.skillBatch and step.skillBatch.remaining == 0 then
+            context.skillBatch = nil
         elseif command == "pause" then
             app.State.togglePause(state)
         elseif command == "later" and step and not (step.finish or step.realLoot) then
@@ -405,6 +409,8 @@ local function dispatch(command, arg, extra)
             app.State.setResume(state, arg == "on")
         elseif command == "position" then
             state.prefs.x, state.prefs.y = arg, extra
+        elseif command == "detailsposition" and app.Evidence.finite(arg) and app.Evidence.finite(extra) then
+            state.prefs.detailsX, state.prefs.detailsY = arg, extra
         elseif command == "arrow" then
             if arg == "reset" then
                 state.prefs.arrowX, state.prefs.arrowY = nil, nil
@@ -577,6 +583,7 @@ refresh = function()
         or (snapshot.blastedBuff and snapshot.blastedBuff.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
+    context.reviewRecipeLearning = view.detailsVisible() or context.recipeLearning ~= nil
     local candidates = {}
     local marketReview, pendingFinish, currentHome
     if state then
@@ -758,9 +765,10 @@ refresh = function()
         local needsShopping = plan.current.label == "Gather craft materials" and state.prefs.sessionSeconds == nil
         if view.detailsVisible() or context.recipeShopping or needsShopping then
             app.Professions.describeRecipe(plan.current, state, snapshot, context.recipeShopping)
-            if not pendingFinish and not (state.flight and state.flight.pending) then
-                app.Professions.shoppingGuidance(plan.current, context, snapshot, state.prefs.sessionSeconds ~= nil)
-            end
+        end
+        if not pendingFinish and not (state.flight and state.flight.pending)
+            and not app.Professions.guideRecipeLearning(plan.current, context) then
+            app.Professions.shoppingGuidance(plan.current, context, snapshot, state.prefs.sessionSeconds ~= nil)
         end
         if committed then
             app.Quests.trackCurrentHandIn(state, snapshot, plan.current)
@@ -1284,10 +1292,12 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             end
             local saltCast = app.Character.saltCast(snapshot, context, event, castID, spell)
             local tracked = app.Timing.hearthCast(context, snapshot, home, event, castID, spell)
+            local crafted = event == "UNIT_SPELLCAST_SUCCEEDED" and context.trade
+                and app.Professions.observeSkillCraft(plan and plan.current, context, castID, spell)
             local class = app.Evidence.value(snapshot, "class")
             local travelCast = (castEvents[event] and class == app.Pack.mageTeleports.class)
                 or (class == app.Pack.druidTeleport.class and spell == app.Pack.druidTeleport.spell)
-            if not tracked and not travelCast and not studyCast and not saltCast then return end
+            if not tracked and not travelCast and not studyCast and not saltCast and not crafted then return end
         elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" then
             local class = snapshot and app.Evidence.value(snapshot, "class")
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.mageTeleports.class

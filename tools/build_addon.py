@@ -466,6 +466,25 @@ def valid_positive_stats(stats):
 
 def compile_pack(interface):
     pack = json.loads(PACK.read_text(encoding="utf-8"))
+    recipe_items = json.loads(PACK.with_name("recipe_items.json").read_text(encoding="utf-8"))
+    patterns = set()
+    recipe_professions = {164, 165, 171, 197, 202, 333}
+    if recipe_items["build"] != "1.60.1.71346" or 71346 not in pack["builds"]:
+        raise ValueError("Recipe-learning items must use the supported Forever build.")
+    if recipe_items["columns"] != ["profession", "recipe", "pattern", "output", "rank", "yellow", "gray", "tradable"]:
+        raise ValueError("Recipe-learning columns differ from the runtime contract.")
+    by_profession = {}
+    for profession, recipe, pattern, output, rank, yellow, gray, tradable in recipe_items["rows"]:
+        if (any(type(v) is not int or v < 1 for v in (profession, recipe, pattern, output, rank, yellow, gray))
+                or not rank < 300 or not rank <= yellow <= gray or profession not in recipe_professions
+                or type(tradable) is not bool or pattern in patterns):
+            raise ValueError(f"Invalid recipe-learning item {pattern}.")
+        patterns.add(pattern)
+        by_profession.setdefault(str(profession), []).append({
+            "recipe": recipe, "pattern": pattern, "output": output, "rank": rank, "yellow": yellow, "gray": gray,
+            "tradable": tradable,
+        })
+    pack["recipeItems"] = by_profession
     if pack["contract"] != 1 or pack["edition"] != "Forever" or pack["interface"] != interface:
         raise ValueError("Pack and TOC do not support the same client contract.")
     if not re.fullmatch(PACK_REVISION, pack["revision"]) or not pack["builds"]:

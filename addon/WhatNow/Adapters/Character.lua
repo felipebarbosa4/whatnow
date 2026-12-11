@@ -470,11 +470,12 @@ local function selectedRecipeID()
     if E.integer(id) and id > 0 then return id end
 end
 
-local function selectedRecipe(api, profession, id, info, skillLine)
-    if read(api.IsRecipeInSkillLine, id, skillLine or profession) ~= true then return end
+local function selectedRecipe(api, profession, id, info, skillLine, unlearned, allowBase)
+    if read(api.IsRecipeInSkillLine, id, skillLine or profession) ~= true
+        and not (allowBase and read(api.IsRecipeInSkillLine, id, profession) == true) then return end
     info = info or read(api.GetRecipeInfo, id)
     local name = F.name(field(info, "name", "string"))
-    if not name or field(info, "recipeID", "number") ~= id or field(info, "learned", "boolean") ~= true
+    if not name or field(info, "recipeID", "number") ~= id or field(info, "learned", "boolean") ~= (not unlearned)
         or field(info, "disabled", "boolean") ~= false or field(info, "supportsQualities", "boolean") ~= false
         or field(info, "supportsCraftingStats", "boolean") ~= false or type(info.unlockedRecipeLevel) ~= "nil" then return end
     local scheme = read(api.GetRecipeSchematic, id, false)
@@ -520,7 +521,7 @@ function Character.skillRecipes(snapshot, context, milestone, route)
     local last = context.skillRecipeView
     if not context.trade then
         if last and last.profession == profession and last.challenge == challenge.id and last.rank == rank then
-            return last.recipes, last.knowledge
+            return last.recipes, last.knowledge, false, last.opportunities
         end
         return
     end
@@ -545,8 +546,7 @@ function Character.skillRecipes(snapshot, context, milestone, route)
             recipe, observed = reviewed, (snapshot.recipes or {})[id]
             if observed and recipeRequirements(api, id) ~= true then observed = nil end
         else
-            local skillLine = not route and challenge.skill or nil
-            recipe, observed = selectedRecipe(api, profession, id, info, skillLine)
+            recipe, observed = selectedRecipe(api, profession, id, info, challenge.skill, false, route ~= nil)
             if observed and (observed.requirements ~= true or observed.cooldown ~= 0 or observed.craftLimit) then observed = nil end
         end
         if not observed then return end
@@ -568,8 +568,41 @@ function Character.skillRecipes(snapshot, context, milestone, route)
     elseif route and #result > 0 then
         snapshot.skillRecipeCoverage = #result .. " reviewed"
     end
-    context.skillRecipeView = { profession = profession, challenge = challenge.id, rank = rank, recipes = result, knowledge = knowledge }
-    return result, knowledge, true
+    local opportunities = {}
+    if context.reviewRecipeLearning then
+        local observed = {}
+        for _, pattern in ipairs(app.Pack.recipeItems[tostring(profession)] or {}) do
+            local id = pattern.recipe
+            if pattern.rank <= rank and rank < pattern.gray then
+                if observed[id] == nil then
+                    local info = read(api.GetRecipeInfo, id)
+                    local color = recipeSkillColor(info, true)
+                    -- Before the pinned yellow threshold, the learning item's skill band also proves an orange craft.
+                    if not color and rank < pattern.yellow
+                        and field(info, "relativeDifficulty", "number") == nil then color = "Orange" end
+                    local recipe, status
+                    if color == "Orange" or color == "Yellow" then
+                        recipe, status = selectedRecipe(api, profession, id, info, challenge.skill, true, true)
+                    end
+                    local spell = recipe and read(C_Spell and C_Spell.GetSpellInfo, id)
+                    local ms = field(spell, "castTime", "number")
+                    local skillUps = field(info, "numSkillUps", "number")
+                    observed[id] = status and status.requirements == true and status.cooldown == 0
+                        and not status.craftLimit and {
+                            recipe = recipe, color = color, seconds = E.finite(ms) and ms > 0 and ms / 1000 or nil,
+                            skillUps = E.integer(skillUps) and skillUps > 0 and skillUps or 1,
+                        } or false
+                end
+                local row = observed[id]
+                if row and row.recipe.output == pattern.output then
+                    opportunities[#opportunities + 1] = { craft = row, pattern = pattern }
+                end
+            end
+        end
+    end
+    context.skillRecipeView = { profession = profession, challenge = challenge.id, rank = rank, recipes = result,
+        knowledge = knowledge, opportunities = opportunities }
+    return result, knowledge, true, opportunities
 end
 
 local function activeRecipes()

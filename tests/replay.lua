@@ -12987,7 +12987,8 @@ do
         "An empty regular slot and the current stack limit can fit both crafts above the protected reserve")
     SlashCmdList.WHATNOW("details")
     assert(namedFrame("WhatNowRecipeName").text == "Heavy Runecloth Bandage"
-        and namedFrame("WhatNowReagentQuantity1").text:find(" / 4", 1, true),
+        and namedFrame("WhatNowReagentQuantity1").text:find(" / 2", 1, true)
+        and namedFrame("WhatNowReagentShortage1").text:find("Batch 4", 1, true),
         "The stock card shows the reagent requirement for both planned First Aid crafts")
     if detailsShown() then SlashCmdList.WHATNOW("details") end
 
@@ -25522,7 +25523,8 @@ do
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
     assert(summary.text:find("Leatherworking 235/300", 1, true)
         and namedFrame("WhatNowRecipeName").text == "Turtle Scale Leggings"
-        and namedFrame("WhatNowReagentQuantity1").text == "6 / 70"
+        and namedFrame("WhatNowReagentQuantity1").text == "6 / 14"
+        and namedFrame("WhatNowReagentShortage1").text:find("Batch 70", 1, true)
         and namedFrame("WhatNowRecipeTotals").text:find("Est. outlay 5g 40s 00c", 1, true)
         and not summary.text:find("Yellow skill-up", 1, true))
     assert(not extra:IsShown())
@@ -26332,10 +26334,10 @@ do
     SlashCmdList.WHATNOW("details")
     local card = namedFrame("WhatNowRecipeCard")
     assert(card:IsShown() and namedFrame("WhatNowRecipeBatch").text:find("5 crafts", 1, true))
-    assert(namedFrame("WhatNowReagentQuantity1").text == "24 / 30"
-        and namedFrame("WhatNowReagentQuantity2").text == "0 / 5")
-    assert(namedFrame("WhatNowReagentShortage1").text == "Buy +6  ·  AH estimate"
-        and namedFrame("WhatNowReagentShortage2").text == "Buy +5  ·  Bombus Finespindle")
+    assert(namedFrame("WhatNowReagentQuantity1").text == "24 / 6"
+        and namedFrame("WhatNowReagentQuantity2").text == "0 / 1")
+    assert(namedFrame("WhatNowReagentShortage1").text == "Batch 30  ·  Buy +6  ·  AH estimate"
+        and namedFrame("WhatNowReagentShortage2").text == "Batch 5  ·  Buy +5  ·  Bombus Finespindle")
     local leatherIcon, skillBadge = namedFrame("WhatNowReagentIcon1"), namedFrame("WhatNowRecipeSkill")
     assert(leatherIcon.art.texture == 608170 and skillBadge:IsShown())
     leatherIcon.scripts.OnEnter(leatherIcon)
@@ -26369,15 +26371,153 @@ do
     stock[14341] = 5
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Craft recipe" and not routeButton(2) and mutations == 0)
+    local batchCaption = namedFrame("WhatNowRecipeBatch")
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-skill-1", good)
+    stock[8170], stock[14341] = 24, 4
+    update("BAG_UPDATE_DELAYED")
+    assert(batchCaption.text:find("4 crafts left", 1, true)
+        and namedFrame("WhatNowReagentQuantity1").text == "24 / 6"
+        and namedFrame("WhatNowReagentShortage1").text == "Batch 24",
+        "A successful craft reduces the batch requirement and its material counts")
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-skill-1", good)
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-unrelated", orange)
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT", { itemID = sale, quantity = 2 })
+    assert(batchCaption.text:find("4 crafts left", 1, true), "Other casts and duplicate reports cannot consume more crafts")
+    for index = 2, 5 do
+        update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-skill-" .. index, good)
+        stock[8170], stock[14341] = stock[8170] - 6, stock[14341] - 1
+        update("BAG_UPDATE_DELAYED")
+    end
+    assert(hud() == "Batch complete" and batchCaption.text:find("Batch complete", 1, true) and not routeButton(1),
+        "The finished batch no longer requests more ingredients")
+    for _, button in ipairs(frames) do
+        if button.parent == card and button.text == "Plan next batch" then button.scripts.OnClick() break end
+    end
+    assert(not batchCaption.text:find("Batch complete", 1, true))
+    print("PASS confirmed skill crafts count down their batch without duplicate or unrelated progress")
     SlashCmdList.WHATNOW("details")
     assert(not card:IsShown() and not detailsShown())
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.prefs.goal == "legacy" and WhatNowCharacter.prefs.content == "pve")
     end
+
+    current = profiles[5]
+    opened, current.id, current.rank, current.target = current, 62026, 248, 300
+    age, stock, x, y = 0, { [8170] = 100, [14341] = 20 }, 0.41, 0.4
+    local known, regularInfo, regularScheme = {}, C_TradeSkillUI.GetRecipeInfo, C_TradeSkillUI.GetRecipeSchematic
+    local outputBySpell = { [19049] = 15083, [19052] = 15084 }
+    local nameBySpell = { [19049] = "Wicked Leather Gauntlets", [19052] = "Wicked Leather Bracers" }
+    local itemBySpell = { [19049] = 15725, [19052] = 15728 }
+    local noSkill = false
+    C_TradeSkillUI.GetRecipeInfo = function(id)
+        local info = regularInfo(id)
+        if outputBySpell[id] then
+            info.learned, info.name = known[id] == true, nameBySpell[id]
+            info.relativeDifficulty, info.canSkillUp, info.numSkillUps = noSkill and 3 or 0, not noSkill, 1
+        end
+        return info
+    end
+    C_TradeSkillUI.GetRecipeSchematic = function(id)
+        local recipe = regularScheme(id)
+        if outputBySpell[id] then
+            recipe.outputItemID, recipe.quantityMin, recipe.quantityMax = outputBySpell[id], 1, 1
+            recipe.reagentSlotSchematics = {}
+            for _, pair in ipairs({{8170, 8}, {2325, 1}, {14341, 1}}) do
+                recipe.reagentSlotSchematics[#recipe.reagentSlotSchematics + 1] = {
+                    required = true, quantityRequired = pair[2], hiddenInCraftingForm = false,
+                    reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = pair[1] }},
+                }
+            end
+        end
+        return recipe
+    end
+    local quotes = { [15725] = 1, [15728] = 500, [15083] = 25000, [15084] = 20000,
+        [8170] = 100, [14341] = 500, [2325] = 100, [sale] = 1000 }
+    Auctionator.API.v1.GetAuctionPriceByItemID = function(_, id) return quotes[id] end
+    WhatNowCharacter = nil
+    update = boot()
+    SlashCmdList.WHATNOW("goal legacy")
+    update("TRADE_SKILL_SHOW")
+    local panel = namedFrame("WhatNowRecipeLearning")
+    assert(not panel:IsShown() and select(2, hud()) == "Leatherworking synthetic recipe",
+        "Speculative options never replace the learned craft automatically: " .. tostring(hud()))
+    SlashCmdList.WHATNOW("details")
+    assert(panel:IsShown(), "Open Details to compare learnable recipes")
+    assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Bracers"
+        and namedFrame("WhatNowLearningName2").text == "Wicked Leather Gauntlets",
+        "The tradable pattern can use the AH and a bound pattern can only use its verified vendor")
+    assert(namedFrame("WhatNowLearningValue1").text:find("Pattern 0g 05s 00c", 1, true)
+        and namedFrame("WhatNowLearningSpread1").text == "Est. +9g 25s 00c after pattern, before fees")
+    local function learningButton(index, label)
+        local icon = namedFrame("WhatNowLearningPattern" .. index)
+        for _, control in ipairs(frames) do
+            if control.parent == icon.parent and control.text == label and control:IsShown() then return control end
+        end
+    end
+    assert(learningButton(1, "Auction House")).scripts.OnClick()
+    assert(hud() == "Find auction house" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    assert(learningButton(2, "Find vendor")).scripts.OnClick()
+    city, x, y = 1422, 0.410, 0.800
+    update("ZONE_CHANGED")
+    assert(hud() == "Find pattern vendor" and select(2, hud()):find("Leonard Porter", 1, true))
+    stock[itemBySpell[19049]] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Learn pattern")
+    known[19049], stock[itemBySpell[19049]] = true, nil
+    listed = {good, 19049}
+    update("NEW_RECIPE_LEARNED", 19049)
+    assert(hud() ~= "Find pattern vendor" and not learningButton(2, "Find vendor"))
+    local bracersQuote = quotes[15084]
+    quotes[15084] = nil
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(not panel:IsShown(), "Missing output price cannot imply a profitable purchase")
+    quotes[15084], age = bracersQuote, 2
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(not panel:IsShown(), "Stale prices cannot support a pattern purchase")
+    age, noSkill = 0, true
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(not panel:IsShown(), "A trivial recipe cannot be offered for skill gains")
+    assert(mutations == 0, "Learning routes leave all purchases, learning and crafting to the player")
+    print("PASS verified learnable recipes with distinct market and vendor routes, costs, receipts and stale prices")
     restoreBags()
     for _, key in ipairs(names) do _G[key] = saved[key] end
     WhatNowCharacter, cash = oldState, oldCash
     print("PASS learned recipes and cached prices across six Legacy crafts with rank, budget and rollback")
     print("PASS recipe card icons, colored difficulty, batch counts and verified reagent shopping routes")
+end
+
+do
+    local savedState, savedShift, savedWidth = WhatNowCharacter, IsShiftKeyDown, UIParent.GetWidth
+    local shift = false
+    IsShiftKeyDown = function() return shift end
+    WhatNowCharacter = nil
+    local update = boot()
+    SlashCmdList.WHATNOW("details")
+    local panel, drag = namedFrame("WhatNowDetails"), namedFrame("WhatNowDetailsTitleDrag")
+    drag.scripts.OnDragStart()
+    drag.scripts.OnDragStop()
+    assert(not panel.moving and WhatNowCharacter.prefs.detailsX == nil)
+    shift = true
+    drag.scripts.OnDragStart()
+    assert(panel.moving)
+    panel.centerX, panel.centerY = 710, 310
+    drag.scripts.OnDragStop()
+    assert(not panel.moving and WhatNowCharacter.prefs.detailsX == 230 and WhatNowCharacter.prefs.detailsY == 10)
+    assert(panel.points.CENTER[3] == 230 and panel.points.CENTER[4] == 10)
+    drag.scripts.OnDragStart()
+    SlashCmdList.WHATNOW("details")
+    assert(not panel.moving and not detailsShown() and WhatNowCharacter.prefs.detailsX == 230)
+
+    update = boot()
+    SlashCmdList.WHATNOW("details")
+    panel = namedFrame("WhatNowDetails")
+    assert(panel.points.CENTER[3] == 230 and panel.points.CENTER[4] == 10)
+    UIParent.GetWidth = function() return 470 end
+    update("ZONE_CHANGED")
+    assert(panel.points.CENTER[3] == 38 and WhatNowCharacter.prefs.detailsX == 230)
+    SlashCmdList.WHATNOW("settings")
+    assert(panel.points.CENTER[3] == 10 and panel.points.CENTER[4] == 10)
+    WhatNowCharacter, IsShiftKeyDown, UIParent.GetWidth = savedState, savedShift, savedWidth
+    print("PASS Shift-drag Details, persistence, mode resizing, and cancel on hide")
 end
