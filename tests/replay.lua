@@ -19539,6 +19539,7 @@ do
     SlashCmdList.WHATNOW("session 30")
     assert(hud() == "Turn in quest")
     SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("detailmore")
     assert(visibleText("This quest can earn a Legacy Point for " .. handedIn.title))
     SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("content pve")
