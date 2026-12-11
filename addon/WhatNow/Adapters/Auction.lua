@@ -204,7 +204,8 @@ function Auction.capture(snapshot, state, context, refresh)
         if not (receipt and receipt.client) then recipe = app.Professions.stockRecipe(wanted, context.nativeRecipe) end
     end
     local focus = goal == "professions" and app.Professions.choices[state.prefs.professionFocus]
-    local comparisonItem = focus and focus.primary and state.prefs.content ~= "pvp" and app.Professions.recipes[focus.recipe].output or nil
+    local comparisonItem = focus and focus.primary and not focus.minimumUseRank and state.prefs.content ~= "pvp"
+        and app.Professions.recipes[focus.recipe].output or nil
     if market.comparisonItem ~= comparisonItem then market.itemListing = nil end
     market.gold, market.recipe = goal == "gold", recipe
     market.comparisonItem = comparisonItem

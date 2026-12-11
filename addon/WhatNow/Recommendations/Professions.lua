@@ -188,6 +188,10 @@ local function retainedProfession(skill, established, wanted)
     return text
 end
 
+local function deploymentRequirement(choice, recipe)
+    return recipe.name .. " requires " .. choice.name .. " " .. choice.minimumUseRank .. " to deploy."
+end
+
 local function replacementDetail(state, snapshot, choice, recipe)
     local slots = snapshot.professionSlots
     local retained = snapshot.professionReplacement and snapshot.professionReplacement.retained or {}
@@ -215,6 +219,10 @@ local function replacementDetail(state, snapshot, choice, recipe)
         text = text .. "\nYour carried materials cover one craft after the recipe is learned."
     end
 
+    if choice.minimumUseRank then
+        return text .. "\n\n" .. deploymentRequirement(choice, recipe)
+            .. " Ask a qualified engineer in your group to deploy one while you keep both professions."
+    end
     local available = E.value(snapshot, Professions.resource(recipe.output))
     local market = snapshot.professionMarket
     if available and available > 0 then
@@ -279,6 +287,9 @@ local function assessment(state, snapshot)
             step.label = "Review training"
             describeTraining(step, state, snapshot, choice, false)
         end
+    end
+    if choice.minimumUseRank and step.label ~= "Keep professions" then
+        step.reason = step.reason .. "\n" .. deploymentRequirement(choice, recipe)
     end
     return step
 end
@@ -824,7 +835,8 @@ function Professions.candidate(state, snapshot)
     if #deficit == 0 or fit or (missingStation and possible > 0) then
         if recipe.station and (not observed or observed.requirements ~= true) then
             goal.label, goal.destination = "Check requirements", recipe.station
-            goal.reason = "The current recipe requires access to " .. recipe.station .. "."
+            local equipment = recipe.tools and (" with " .. table.concat(recipe.tools, " and ")) or ""
+            goal.reason = "The current recipe requires access to " .. recipe.station .. equipment .. "."
             if recipe.station == "Tanning Rack" then
                 goal.reason = goal.reason .. " Use an accessible Tanning Rack and check the requirement in your recipe."
             else

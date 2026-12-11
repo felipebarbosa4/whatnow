@@ -193,7 +193,7 @@ function Settings.create(parent, dispatch, makeButton)
     end, nil, 2)
     choices(goals, "Profession", "profession",
         { { "Any", "auto" }, { "Tailoring", "tailoring" }, { "First Aid", "firstaid" },
-            { "Alchemy", "alchemy" }, { "Cooking", "cooking" } },
+            { "Alchemy", "alchemy" }, { "Cooking", "cooking" }, { "Engineering", "engineering" } },
         function(state)
             if state.prefs.goal == "professions" then return state.prefs.professionFocus or "auto" end
         end)

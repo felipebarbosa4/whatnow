@@ -1376,6 +1376,7 @@ def compile_pack(interface):
     recipe_names = set()
     for recipe in pack["recipes"]:
         station = recipe.get("station")
+        tools = recipe.get("tools")
         equipment_slot = recipe.get("equipmentSlot")
         name = recipe.get("name")
         if (any(type(recipe[key]) is not int or recipe[key] <= 0 for key in ("id", "output"))
@@ -1394,6 +1395,10 @@ def compile_pack(interface):
                     or not 0 < recipe["castSeconds"] <= 300
                     or any(recipe.get(key) not in urls for key in ("castSource", "spellSource"))))
                 or ("station" in recipe and (not isinstance(station, str) or not re.fullmatch(r"[A-Za-z ]+", station)))
+                or ("tools" in recipe and (not station or recipe.get("toolSource") not in urls
+                    or not isinstance(tools, list) or not 1 <= len(tools) <= 4
+                    or any(not isinstance(tool, str) or not re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+)*", tool)
+                           for tool in tools) or len(set(tools)) != len(tools)))
                 or ("equipmentSlot" in recipe and (not isinstance(equipment_slot, str)
                     or not re.fullmatch(r"INVTYPE_[A-Z]+", equipment_slot)
                     or any(recipe.get(key) not in urls for key in ("outputSource", "itemSource"))))
@@ -1444,6 +1449,7 @@ def compile_pack(interface):
                    or type(offer["quantity"]) is not int or offer["quantity"] < 1 or offer["source"] not in urls
                    for offer in exchanges)):
         raise ValueError("The fishing tournament needs distinct NPC and quest identities with exact positive requirements.")
+    recipes_by_id = {recipe["id"]: recipe for recipe in pack["recipes"]}
     for key, choice in pack["professionChoices"].items():
         if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls
                 or type(choice["primary"]) is not bool or choice["recipe"] not in recipe_ids
@@ -1451,6 +1457,9 @@ def compile_pack(interface):
                 or (not choice["primary"] and choice.get("rosterSlot") not in (3, 4, 5))
                 or (("pattern" in choice or "patternSkill" in choice)
                     and (not choice["primary"] or not valid_item_ids([choice.get("pattern"), choice.get("patternSkill")])))
+                or ("minimumUseRank" in choice and (not choice["primary"] or not valid_item_ids([choice["minimumUseRank"]])
+                    or recipes_by_id[choice["recipe"]].get("itemSource") not in urls
+                    or recipes_by_id[choice["recipe"]].get("profession") != choice["skill"]))
                 or not 1 <= len(choice["name"].split()) <= 2
                 or not re.fullmatch(r"[A-Za-z ]+", choice["name"])):
             raise ValueError(f"Invalid profession choice {key}.")
