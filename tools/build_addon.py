@@ -74,6 +74,11 @@ def valid_route_point(point, fields):
             and all(type(point[key]) in (int, float) and 0 < point[key] < 1 for key in ("x", "y")))
 
 
+def valid_npc_route(point, fields, urls):
+    return (valid_route_point(point, fields | {"npc", "npcSource"})
+            and valid_item_ids([point["npc"]]) and point["npcSource"] in urls)
+
+
 def valid_transport_point(point):
     return (isinstance(point, dict) and set(point) == {"x", "y", "assignment"}
             and valid_item_ids([point["assignment"]])
@@ -1648,8 +1653,8 @@ def compile_pack(interface):
             or set(pole) != {"item", "class", "subclass", "source"} or pole["source"] not in urls
             or not all(valid_item_ids([pole[key]]) for key in ("item", "class", "subclass"))
             or set(cast) != {"seconds", "source"} or not valid_item_ids([cast["seconds"]]) or cast["source"] not in urls
-            or set(trainers) != factions or any(not valid_route_point(route, route_fields) for route in trainers.values())
-            or not valid_route_point(expert, route_fields | {"item", "bookName", "required", "source"})
+            or set(trainers) != factions or any(not valid_npc_route(route, route_fields, urls) for route in trainers.values())
+            or not valid_npc_route(expert, route_fields | {"item", "bookName", "required", "source"}, urls)
             or not valid_item_ids([expert["item"], expert["required"]]) or expert["source"] not in urls
             or not expert["bookName"].strip() or expert["required"] > 150
             or set(artisan) != {"Both"}
@@ -1680,13 +1685,14 @@ def compile_pack(interface):
             raise ValueError(f"Invalid primary skill target {key}.")
         for cap, sides in profile["trainers"].items():
             underground = key == "enchanting" and cap == "225"
-            fields = route_fields | ({"instance"} if underground else set())
-            if ((set(sides) != {"Both"} if underground else set(sides) not in (factions, {"Both"}))
-                    or any(not valid_route_point(trainer, fields | ({"npc", "npcSource"} if "npc" in trainer else set()))
-                           or ("npc" in trainer and (underground or not valid_item_ids([trainer["npc"]])
-                               or trainer["npcSource"] not in urls))
-                           or (underground and not valid_item_ids([trainer["instance"]]))
-                           for trainer in sides.values())):
+            if underground:
+                valid = set(sides) == {"Both"} and all(
+                    valid_route_point(entrance, route_fields | {"instance"}) and valid_item_ids([entrance["instance"]])
+                    for entrance in sides.values())
+            else:
+                valid = set(sides) in (factions, {"Both"}) and all(
+                    valid_npc_route(trainer, route_fields, urls) for trainer in sides.values())
+            if not valid:
                 raise ValueError(f"Invalid faction or rank trainer route for {key} at cap {cap}.")
     recipes_by_id = {recipe["id"]: recipe for recipe in pack["recipes"]}
     for key, choice in pack["professionChoices"].items():

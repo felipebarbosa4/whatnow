@@ -28699,7 +28699,8 @@ end
 
 do
     local keys = { "GetProfessions", "GetProfessionInfo", "GetInventorySlotInfo", "GetInventoryItemID",
-        "GetServerTime", "UnitFactionGroup", "C_Map", "C_Item", "C_QuestLog", "C_Calendar", "C_DateAndTime" }
+        "GetServerTime", "UnitFactionGroup", "C_Map", "C_Item", "C_QuestLog", "C_Calendar", "C_DateAndTime",
+        "C_NamePlate", "UnitGUID" }
     local saved = {}
     for _, key in ipairs(keys) do saved[key] = _G[key] end
     local previous, previousQuests = WhatNowCharacter, quests
@@ -28766,9 +28767,38 @@ do
     SlashCmdList.WHATNOW("skill fishing")
     local target = assert(WhatNowCharacter.skillTarget)
     expect("Find fishing trainer", "Arnold Leland")
+    local plate, creature = frame("Frame"), 3332
+    function plate:GetUnit() return "nameplate4" end
+    function plate:IsVisible() return self:IsShown() end
+    function plate:IsForbidden() return false end
+    C_NamePlate = {
+        GetNamePlates = function() return {plate} end,
+        GetNamePlateForUnit = function(unit) if unit == "nameplate4" then return plate end end,
+    }
+    UnitGUID = function(unit)
+        if unit == "nameplate4" then return "Creature-0-1-2-3-" .. creature .. "-0" end
+        if saved.UnitGUID then return saved.UnitGUID(unit) end
+    end
+    local arrow, marker = namedFrame("WhatNowDirectionArrow"), namedFrame("WhatNowNpcMarker")
+    local function arriveAt(stop, npc, action)
+        x, y = stop.x - 0.0004, stop.y
+        update("PLAYER_STOPPED_MOVING")
+        assert(arrow:IsShown(), "Keep the profession arrow at two yards from the selected NPC")
+        assert(not marker:IsShown(), "A different NPC's plate cannot replace the current profession NPC")
+        creature = npc
+        update("NAME_PLATE_UNIT_ADDED", "nameplate4")
+        assert(marker:IsShown() and marker.points.BOTTOM[1] == plate)
+        x = stop.x
+        update("PLAYER_STOPPED_MOVING")
+        expect(action, stop.name)
+        assert(not arrow:IsShown() and marker:IsShown() and not WhatNowCharacter.progress[target.key])
+    end
+    local fishing = app.Pack.fishingSkill
+    arriveAt(fishing.trainers.Alliance, 5493, "Check fishing trainer")
     faction, map, x, y = "Horde", 1454, 0.600, 0.296
     update("ZONE_CHANGED_NEW_AREA")
     expect("Find fishing trainer", "Lumak")
+    arriveAt(fishing.trainers.Horde, 3332, "Check fishing trainer")
     learned, x, y = true, 0.698, 0.292
     update("SKILL_LINES_CHANGED")
     expect("Equip fishing pole")
@@ -28791,6 +28821,7 @@ do
     rank, cap, map, x, y = 150, 150, 1434, 0.325, 0.700
     update("SKILL_LINES_CHANGED")
     expect("Find book seller", "Old Man Heming")
+    arriveAt(fishing.expert, 2626, "Check book stock")
     stock[16083] = 1
     update("BAG_UPDATE_DELAYED")
     expect("Read fishing book", "Expert Fishing - The Bass and You")
@@ -29021,6 +29052,12 @@ do
             local dungeon = trainer.instance
             expect(dungeon and "Reach Uldaman entrance" or "Find rank trainer", side == "Alliance" and profile[5] or profile[6])
             assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+            if not dungeon then
+                x = trainer.x - 0.0004
+                update("PLAYER_STOPPED_MOVING")
+                expect("Find rank trainer", trainer.name)
+                assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not WhatNowCharacter.progress[goal.key])
+            end
         end
         if profile[1] == "enchanting" then
             SlashCmdList.WHATNOW("session 30")
