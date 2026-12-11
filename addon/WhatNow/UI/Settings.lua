@@ -200,7 +200,8 @@ function Settings.create(parent, dispatch, makeButton)
             if state.prefs.goal == "professions" then return state.prefs.professionFocus or "auto" end
         end)
     choices(goals, "Skill goal", "skill",
-        { { "Cooking to 300", "cooking" }, { "First Aid to 300", "firstaid" }, { "Off", "clear" } },
+        { { "Cooking to 300", "cooking" }, { "First Aid to 300", "firstaid" }, { "Fishing to 300", "fishing" },
+            { "Off", "clear" } },
         function(state)
             local _, target = app.Professions.skillChoice(state)
             return target and target.profession or "clear"

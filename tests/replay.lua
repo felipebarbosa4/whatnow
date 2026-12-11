@@ -27292,3 +27292,179 @@ do
     WhatNowCharacter, quests, cash = oldState, oldQuests, oldCash
     print("PASS Cooking and First Aid rank targets, Artisan routes, exact craft batches, retained stock and rollback")
 end
+
+do
+    local keys = { "GetProfessions", "GetProfessionInfo", "GetInventorySlotInfo", "GetInventoryItemID",
+        "GetServerTime", "UnitFactionGroup", "C_Map", "C_Item", "C_QuestLog", "C_Calendar", "C_DateAndTime" }
+    local saved = {}
+    for _, key in ipairs(keys) do saved[key] = _G[key] end
+    local previous, previousQuests = WhatNowCharacter, quests
+    local restoreBags = mockFreeOutputSlots()
+    local faction, rank, cap, skillLine, bonus, learned, equipped = "Alliance", 1, 75, 2943, 0, false
+    local map, x, y, clock = 1453, 0.450, 0.696, 1900000000
+    local stock, completed, disabled, contest, unknownItem = {}, false, false, false, nil
+    local fish = {
+        { id = 16967, map = 1444, x = 0.635, y = 0.536, name = "Verdantis River" },
+        { id = 16968, map = 1443, x = 0.240, y = 0.770, name = "Sar'theris Strand" },
+        { id = 16969, map = 1434, x = 0.330, y = 0.320, name = "The Savage Coast" },
+        { id = 16970, map = 1435, x = 0.950, y = 0.400, name = "Misty Reed Strand" },
+    }
+    GetProfessions = function() return nil, nil, nil, learned and 4 or nil, nil end
+    GetProfessionInfo = function(index)
+        if index == 4 then return "Fishing", 1, rank, cap, 0, 0, skillLine, bonus end
+    end
+    GetInventorySlotInfo = function(name) return name == "MainHandSlot" and 16 or nil end
+    GetInventoryItemID = function(unit, slot) if unit == "player" and slot == 16 then return equipped end end
+    GetServerTime = function() return clock end
+    UnitFactionGroup = function() return faction end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 5000, 5000 end,
+    }, { __index = saved.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(id) if id ~= unknownItem then return stock[id] or 0 end end,
+        GetItemInfoInstant = function(id)
+            if id == 6256 or id == 1000 then return id, nil, nil, nil, 1, 2, id == 6256 and 20 or 7 end
+        end,
+    }, { __index = saved.C_Item or {} })
+    local quest = 6607
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestDisabledForSession = function(id) return id == quest and disabled end,
+        IsQuestFlaggedCompleted = function(id) return id == quest and completed end,
+    }, { __index = saved.C_QuestLog })
+    local function time(hour, minute)
+        return { year = 2026, month = 12, monthDay = 13, hour = hour, minute = minute }
+    end
+    C_DateAndTime = { GetCurrentCalendarTime = function() return time(14, 5) end }
+    C_Calendar = {
+        GetMonthInfo = function() return { month = 12, year = 2026 } end,
+        GetNumDayEvents = function() return contest and 1 or 0 end,
+        GetDayEvent = function()
+            return { calendarType = "HOLIDAY", iconTexture = 235458, startTime = time(14, 0), endTime = time(16, 0) }
+        end,
+    }
+    local function expect(label, place)
+        local actual, destination = hud()
+        assert(actual == label, "Expected " .. label .. ", got " .. actual .. " at " .. tostring(destination))
+        if place then
+            assert(destination and destination:sub(-#place) == place,
+                "Expected destination " .. place .. ", got " .. tostring(destination))
+        end
+    end
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    SlashCmdList.WHATNOW("goal gold")
+    local existing = { id = 3275, target = 40, output = 1251, key = "stock:fishing-fixture" }
+    WhatNowCharacter.craft = existing
+    SlashCmdList.WHATNOW("skill fishing")
+    local target = assert(WhatNowCharacter.skillTarget)
+    expect("Find fishing trainer", "Arnold Leland")
+    faction, map, x, y = "Horde", 1454, 0.600, 0.296
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Find fishing trainer", "Lumak")
+    learned, x, y = true, 0.698, 0.292
+    update("SKILL_LINES_CHANGED")
+    expect("Equip fishing pole")
+    equipped = 1000
+    update("PLAYER_EQUIPMENT_CHANGED", 16)
+    expect("Equip fishing pole")
+    equipped = secret
+    update("PLAYER_EQUIPMENT_CHANGED", 16)
+    expect("Check fishing pole")
+    equipped = 6256
+    update("PLAYER_EQUIPMENT_CHANGED", 16)
+    expect("Fish for skill", "Valley of Honor pond")
+    assert(not detailsShown(), "Fishing keeps the one-cue HUD until the player opens Details")
+    SlashCmdList.WHATNOW("session 1")
+    clock = clock + 29
+    update("BAG_UPDATE_DELAYED")
+    expect("Check play time")
+    assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
+    SlashCmdList.WHATNOW("session auto")
+    rank, cap, map, x, y = 150, 150, 1434, 0.325, 0.700
+    update("SKILL_LINES_CHANGED")
+    expect("Find book seller", "Old Man Heming")
+    stock[16083] = 1
+    update("BAG_UPDATE_DELAYED")
+    expect("Read fishing book", "Expert Fishing - The Bass and You")
+    assert(WhatNowCharacter.skillTarget.key == target.key)
+    SlashCmdList.WHATNOW("skill fishing 225")
+    local shortTarget = WhatNowCharacter.skillTarget
+    rank, cap, bonus, map, x, y = 224, 225, 20, 1445, 0.586, 0.601
+    update("SKILL_LINES_CHANGED")
+    expect("Fish for skill", "Tidefury Cove")
+    assert(not (WhatNowCharacter.progress[shortTarget.key] or {}).client, "Bonus rank does not fulfill the base target")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("bonus +20", 1, true))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("skill fishing")
+    target = WhatNowCharacter.skillTarget
+    rank, bonus, x = 225, 0, 0.510
+    disabled = true
+    update("SKILL_LINES_CHANGED")
+    expect("Check Artisan rank")
+    disabled = false
+    update("QUEST_LOG_UPDATE")
+    expect("Find Nat Pagle", "Nat Pagle")
+    x = 0.586
+    update("ZONE_CHANGED")
+    expect("Check quest offer", "Nat Pagle")
+    quests = {{ id = quest, title = "Nat Pagle, Angler Extreme", map = 1445, ready = false }}
+    update("QUEST_ACCEPTED", quest)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.skillTarget.key == target.key and WhatNowCharacter.craft.key == existing.key)
+        update = boot()
+    end
+    for index, catch in ipairs(fish) do
+        map, x, y = catch.map, catch.x - 0.03, catch.y
+        update("ZONE_CHANGED_NEW_AREA")
+        expect("Find fishing spot", catch.name)
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+        x = catch.x
+        update("ZONE_CHANGED")
+        expect("Catch quest fish", catch.name)
+        assert(namedFrame("WhatNowObjectiveIcon").target.item == catch.id)
+        if index == 3 then
+            contest, stock[19807], x, y = true, 40, 0.340, 0.760
+            update("BAG_UPDATE_DELAYED")
+            expect("Find Riggle", "Riggle Bassbait")
+            assert(WhatNowCharacter.skillTarget.key == target.key)
+            contest = false
+        end
+        stock[catch.id] = 1
+        update("BAG_UPDATE_DELAYED")
+    end
+    map, x, y = 1445, 0.586, 0.601
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Check quest turn-in", "Nat Pagle")
+    quests[1].ready, unknownItem = true, fish[1].id
+    update("QUEST_LOG_UPDATE")
+    expect("Check quest fish")
+    unknownItem = nil
+    update("BAG_UPDATE_DELAYED")
+    expect("Turn in quest", "Nat Pagle")
+    assert(not (WhatNowCharacter.progress[target.key] or {}).client)
+    completed, quests = true, {}
+    update("QUEST_TURNED_IN", quest)
+    expect("Check Artisan rank")
+    cap = 300
+    update("SKILL_LINES_CHANGED")
+    expect("Fish for skill", "Tidefury Cove")
+    assert(WhatNowCharacter.prefs.goal == "skill")
+    rank = 300
+    update("SKILL_LINES_CHANGED")
+    assert(WhatNowCharacter.progress[target.key].client and WhatNowCharacter.prefs.goal == "gold"
+        and WhatNowCharacter.craft.key == existing.key)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[target.key].client and WhatNowCharacter.prefs.goal == "gold")
+    end
+    restoreBags()
+    for _, key in ipairs(keys) do _G[key] = saved[key] end
+    WhatNowCharacter, quests = previous, previousQuests
+    print("PASS Fishing ranks, exact pole, trainer and book routes, short sessions, four quest catches, tournament and rollback")
+end

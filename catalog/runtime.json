@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.130",
-  "predecessor": "forever-71346.129",
+  "revision": "forever-71346.131",
+  "predecessor": "forever-71346.130",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2786,6 +2786,38 @@
     "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
     "rulesSource": "https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-8-2026/2403040/1"
   },
+  "fishingSkill": {
+    "name": "Fishing", "skill": 356, "skillLine": 2943, "rosterSlot": 4,
+    "pole": {"item": 6256, "class": 2, "subclass": 20, "source": "https://wago.tools/db2/Item/csv?build=1.60.1.71346"},
+    "cast": {"seconds": 30, "source": "https://www.wowhead.com/forever/spell=7620/fishing"},
+    "trainerSource": "https://www.icy-veins.com/wow-forever/fishing-leveling-guide",
+    "trainers": {
+      "Alliance": {"map": 1453, "x": 0.550, "y": 0.696, "name": "Arnold Leland"},
+      "Horde": {"map": 1454, "x": 0.698, "y": 0.296, "name": "Lumak"}
+    },
+    "expert": {"map": 1434, "x": 0.274, "y": 0.770, "name": "Old Man Heming",
+      "item": 16083, "bookName": "Expert Fishing - The Bass and You", "required": 125,
+      "source": "https://www.wowhead.com/forever/item=16083/expert-fishing-the-bass-and-you"},
+    "artisan": {
+      "Both": {"map": 1445, "x": 0.586, "y": 0.601, "name": "Nat Pagle", "npc": 12919, "quest": 6607,
+        "questName": "Nat Pagle, Angler Extreme", "source": "https://zephras.com/forever/enUS/quest/6607/"}
+    },
+    "waterSource": "https://www.classic-wow.com/professions/fishing?lang=en",
+    "catches": [
+      {"map": 1444, "x": 0.635, "y": 0.536, "name": "Verdantis River", "item": 16967, "fishName": "Feralas Ahi"},
+      {"map": 1443, "x": 0.240, "y": 0.770, "name": "Sar'theris Strand", "item": 16968, "fishName": "Sar'theris Striker"},
+      {"map": 1434, "x": 0.330, "y": 0.320, "name": "The Savage Coast", "item": 16969, "fishName": "Savage Coast Blue Sailfin"},
+      {"map": 1435, "x": 0.950, "y": 0.400, "name": "Misty Reed Strand", "item": 16970, "fishName": "Misty Reed Mahi Mahi"}
+    ],
+    "spots": [
+      {"map": 1445, "x": 0.586, "y": 0.601, "name": "Tidefury Cove", "faction": "Both", "required": 150},
+      {"map": 1434, "x": 0.274, "y": 0.772, "name": "Booty Bay harbor", "faction": "Both", "required": 150},
+      {"map": 1453, "x": 0.550, "y": 0.680, "name": "Trade District canal", "faction": "Alliance", "required": 1},
+      {"map": 1454, "x": 0.698, "y": 0.292, "name": "Valley of Honor pond", "faction": "Horde", "required": 1},
+      {"map": 1455, "x": 0.467, "y": 0.140, "name": "Forlorn Cavern lake", "faction": "Alliance", "required": 1},
+      {"map": 1456, "x": 0.410, "y": 0.585, "name": "Lower Rise pond", "faction": "Horde", "required": 1}
+    ]
+  },
   "professionChoices": {
     "tailoring": {"name": "Tailoring", "primary": true, "skill": 197, "recipe": 3755,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
@@ -3175,6 +3207,7 @@
   "coverage": [
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
     "deliberate Cooking and First Aid skill targets with native cap and recipe checks, Artisan quests, batch and market alternatives",
+    "deliberate Fishing skill targets with separate base rank and bonuses, capital trainers, Expert book and four Artisan catch approaches",
     "three Hyjal Summit reputation quests with confirmed raid scope, current objective progress, same-floor native waypoints and distinct character turn-ins",
     "Artisan Tier second-piece unlock with current Guardians of Hyjal standing, reviewed local quest opportunities, exact Seed Pod offer and distinct character unlock evidence",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
@@ -3293,6 +3326,21 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url":"https://www.icy-veins.com/wow-forever/fishing-leveling-guide","reviewed":"2026-12-11",
+      "scope":"Forever Fishing trainers, Expert book seller and Artisan quest water for both factions.",
+      "reuse":"Trainer identity, city points and reported fishing areas. No guide text or map art reproduced."},
+    {"url":"https://www.wowhead.com/forever/item=16083/expert-fishing-the-bass-and-you","reviewed":"2026-12-11",
+      "scope":"Forever Expert Fishing book 16083, base skill requirement and neutral seller in Booty Bay, cross-checked in build ItemSparse.",
+      "reuse":"Item and vendor identity and rank requirement. Current price and stock stay with the merchant."},
+    {"url":"https://zephras.com/forever/enUS/quest/6607/","reviewed":"2026-12-11",
+      "scope":"Forever Nat Pagle quest 6607, giver and turn-in location, exact catch identities and named water.",
+      "reuse":"Quest identity, requirements and reported local point. No quest text reproduced."},
+    {"url":"https://www.classic-wow.com/professions/fishing?lang=en","reviewed":"2026-12-11",
+      "scope":"Forever local fishing approaches, capital water and catch areas for the Nat Pagle quest. Named water corroborated by the Forever quest and guide.",
+      "reuse":"Rounded fishing approaches. No map art, catch probabilities or guaranteed yield reproduced."},
+    {"url":"https://www.wowhead.com/forever/spell=7620/fishing","reviewed":"2026-12-11",
+      "scope":"Forever basic Fishing channel length and fishing pole requirement.",
+      "reuse":"Upper planning allowance for a single cast. No estimate for a catch or a skill-up."},
     {"url":"https://www.foreverdb.app/en/forever/items/18046/recipe-tender-wolf-steak","reviewed":"2026-12-11",
       "scope":"Tender Wolf Steak pattern from Dirge Quikcleave in Forever. Base copper price cross-checked in build 71346 ItemSparse.",
       "reuse":"Pattern and vendor identity only. The in-game merchant supplies stock and actual price."},

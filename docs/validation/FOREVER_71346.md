@@ -2807,6 +2807,32 @@ profession window and trainer verification remains in #11.
 · [Tender Wolf Steak pattern](https://www.foreverdb.app/en/forever/items/18046/recipe-tender-wolf-steak)
 · [Issue #410](https://github.com/felipebarbosa4/whatnow/issues/410)
 
+### Fishing skill and Artisan
+
+Alpha.207 uses the Camelot Fishing roster slot and base rank. The
+native modifier appears separately. The exact equipped item class
+and subclass identify a fishing pole. The scope includes the capital
+trainer approach for each faction, the Expert Fishing book in Booty
+Bay, Nat Pagle in Dustwallow Marsh and four distinct quest catches.
+The book seller and the trainer confirm their current price and
+availability. The water coordinates are reported approaches.
+
+A short play window requires a verified nearby approach and enough
+time for one Fishing channel. Catch time, skill gains, water
+conditions and unmeasured travel stay unknown. Observed quest
+readiness, required coin and carried fish control the Artisan
+hand-in cue. The requested base rank controls completion. Live
+tournament activity can take priority during the Fishing goal.
+The synthetic replay covers both factions, travel and tool checks,
+bonus versus base rank, all four quest catches, the open tournament,
+prior stock and rollback. Signed-in Fishing and waypoint checks
+remain in #11.
+
+[Camelot profession book](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBook.lua)
+· [Forever fishing routes and training](https://www.icy-veins.com/wow-forever/fishing-leveling-guide)
+· [Artisan quest 6607](https://zephras.com/forever/enUS/quest/6607/)
+· [Issue #412](https://github.com/felipebarbosa4/whatnow/issues/412)
+
 ### Talent points and Tier 1 review
 
 Alpha.201 observes the committed point split for each of the nine

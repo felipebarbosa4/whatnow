@@ -2239,7 +2239,8 @@ function Forever.capture(revision, prefs, context, home)
     snapshot.observedAt = E.finite(clock) and clock or nil
     if context.taxi or context.flightTiming or context.flightHistory or context.hearthTiming or context.hearthHistory
         or context.battlegroundHistory or context.dungeonHistory or context.dungeonVisit
-        or context.finishTiming or context.farm or context.hyjalTrip or prefs.sessionSeconds or prefs.goal == "raids" or prefs.goal == "gold" then
+        or context.finishTiming or context.farm or context.hyjalTrip or prefs.sessionSeconds
+        or prefs.goal == "raids" or prefs.goal == "gold" or prefs.goal == "skill" then
         local serverTime = read(GetServerTime)
         if E.integer(serverTime) and serverTime > 0 then snapshot.serverTime = serverTime end
     end

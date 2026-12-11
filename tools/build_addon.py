@@ -1632,6 +1632,33 @@ def compile_pack(interface):
                    or type(offer["quantity"]) is not int or offer["quantity"] < 1 or offer["source"] not in urls
                    for offer in exchanges)):
         raise ValueError("The fishing tournament needs distinct NPC and quest identities with exact positive requirements.")
+    fishing_skill = pack["fishingSkill"]
+    pole, cast, expert = (fishing_skill[key] for key in ("pole", "cast", "expert"))
+    catches, spots = fishing_skill["catches"], fishing_skill["spots"]
+    trainers, artisan = fishing_skill["trainers"], fishing_skill["artisan"]
+    route_fields = {"map", "x", "y", "name"}
+    factions = {"Alliance", "Horde"}
+    if (fishing_skill["skill"] != fishing["skill"] or fishing_skill["rosterSlot"] != 4
+            or not valid_item_ids([fishing_skill[key] for key in ("skill", "skillLine")])
+            or not all(fishing_skill[key] in urls for key in ("trainerSource", "waterSource"))
+            or set(pole) != {"item", "class", "subclass", "source"} or pole["source"] not in urls
+            or not all(valid_item_ids([pole[key]]) for key in ("item", "class", "subclass"))
+            or set(cast) != {"seconds", "source"} or not valid_item_ids([cast["seconds"]]) or cast["source"] not in urls
+            or set(trainers) != factions or any(not valid_route_point(route, route_fields) for route in trainers.values())
+            or not valid_route_point(expert, route_fields | {"item", "bookName", "required", "source"})
+            or not valid_item_ids([expert["item"], expert["required"]]) or expert["source"] not in urls
+            or not expert["bookName"].strip() or expert["required"] > 150
+            or set(artisan) != {"Both"}
+            or any(not valid_route_point(route, route_fields | {"quest", "questName", "npc", "source"})
+                   or not valid_item_ids([route["quest"], route["npc"]])
+                   or route["source"] not in urls or not route["questName"].strip() for route in artisan.values())
+            or len(catches) != 4 or not valid_item_ids([stop["item"] for stop in catches])
+            or any(not valid_route_point(stop, route_fields | {"item", "fishName"})
+                   or not stop["fishName"].strip() for stop in catches)
+            or {stop["faction"] for stop in spots} != factions | {"Both"}
+            or any(not valid_route_point(stop, route_fields | {"faction", "required"})
+                   or not valid_item_ids([stop["required"]]) or stop["required"] > 225 for stop in spots)):
+        raise ValueError("Fishing skill needs sourced rank routes, separated tool identity and four distinct catch approaches.")
     recipes_by_id = {recipe["id"]: recipe for recipe in pack["recipes"]}
     for key, choice in pack["professionChoices"].items():
         if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls

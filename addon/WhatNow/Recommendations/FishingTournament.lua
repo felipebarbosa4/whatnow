@@ -51,7 +51,7 @@ end
 function Contest.capture(snapshot, prefs, context, gossip, rows, detail, inProgress)
     local goal = prefs.goal
     if snapshot.playerMap ~= pack.map or prefs.content == "pvp"
-        or (goal and goal ~= "quests" and goal ~= "professions" and goal ~= "gold") then
+        or (goal and goal ~= "quests" and goal ~= "professions" and goal ~= "gold" and not context.fishingSkill) then
         context.fishingClosed = nil
         return
     end
@@ -95,7 +95,7 @@ end
 
 local function prepared(count)
     for _, skill in pairs(app.Character.professionSlots() or {}) do
-        if skill and skill.id == pack.skill and skill.rank > 0 then
+        if skill and (skill.id == pack.skill or skill.id == app.Pack.fishingSkill.skillLine) and skill.rank > 0 then
             local free, stacks = app.Character.reagentBagRoom({ [pack.fish] = true }, { [pack.fish] = count })
             return free or next(stacks) ~= nil
         end
