@@ -150,6 +150,29 @@ local function slotName(slot)
     return slot.title or (slot.empty and "empty") or (slot.link and "equipped item") or "unreadable"
 end
 
+local function permanentEnchant(link)
+    local reference = Gear.itemReference(app.Forever.plain(link))
+    -- Require the separator after the enchant field. A shorthand item reference may omit it.
+    local field = reference and reference:match("^item:%d+:(%d*):")
+    if field == "" then return 0 end
+    local id = field and tonumber(field)
+    if E.integer(id) then return id end
+end
+
+local function enchantChange(link, worn, displacedOffHand)
+    local before = permanentEnchant(worn.link)
+    if not before or before == 0 then return end
+    local after = displacedOffHand and 0 or permanentEnchant(link)
+    if after == before then return end
+    local target = slotName(worn)
+    if after == 0 then
+        return "Replacing " .. target .. " removes its permanent enchant from your equipped gear."
+    elseif after == nil then
+        return "Check whether the replacement preserves the permanent enchant on " .. target .. "."
+    end
+    return "The permanent enchant differs from the one on " .. target .. ". Compare both item tooltips."
+end
+
 local function keepReason(slot, snapshot, prefs)
     local reserved, saved = prefs.materialReserve or {}, snapshot.savedSetItems or {}
     local _, id = Gear.itemReference(slot.link)
@@ -195,7 +218,7 @@ function Gear.reviewPvPAccessory(attributes, worn, snapshot, prefs, slot)
                 return "Your " .. slot.label .. " slot is empty. " .. baseStats(attributes, {}, "on this item")
             end
         end
-    elseif worn.link and worn.kind == slot.kind
+    elseif worn.link and worn.kind == slot.kind and not enchantChange(nil, worn)
         and canReviewStatGain({ stats = attributes, setID = false }, worn, snapshot, prefs) then
         for _, stat in ipairs(stats) do
             local before, after = statValue(worn.stats, stat[1]), statValue(attributes, stat[1])
@@ -268,7 +291,9 @@ local function rewardGains(comparisons, snapshot, prefs)
             if gains then
                 local replaced = item.replaceBoth and item.worn or { slot }
                 local sets, reviewLoss = setChanges(item, replaced, snapshot)
-                if not reviewLoss then
+                local enchant = enchantChange(item.link, replaced[1])
+                    or (item.replaceBoth and enchantChange(item.link, replaced[2], true))
+                if not reviewLoss and not enchant then
                     if first and first.link ~= item.link then return description, first, true end
                     if not first then
                         first = item
@@ -324,6 +349,9 @@ function Gear.equipmentDetails(item, snapshot, prefs, subject)
             reason = reason .. "\nSome worn totals are incomplete. " .. table.concat(partial, ", ") .. "."
         end
         reason = reason .. setChanges(item, item.worn, snapshot)
+        local mainEnchant, offEnchant = enchantChange(item.link, main), enchantChange(item.link, off, true)
+        if mainEnchant then reason = reason .. "\n" .. mainEnchant end
+        if offEnchant then reason = reason .. "\n" .. offEnchant end
     else
         local lines = {}
         for _, current in ipairs(item.worn) do
@@ -340,6 +368,8 @@ function Gear.equipmentDetails(item, snapshot, prefs, subject)
             elseif not current.limitConflict then
                 summary = summary .. setChanges(item, { current }, snapshot)
             end
+            local enchant = enchantChange(item.link, current)
+            if enchant then summary = summary .. "\n" .. enchant end
             lines[#lines + 1] = current.label and (current.label .. "\n" .. summary) or summary
         end
         reason = table.concat(lines, "\n\n")
@@ -401,7 +431,8 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
             local worn = item.worn[1]
             local gains = (worn.empty or worn.link) and gainsInSlot(item, worn, true)
             local sets, reviewLoss, setGain = setChanges(item, { worn }, snapshot)
-            local review = reviewLoss or not gains
+            local enchant = enchantChange(item.link, worn)
+            local review = enchant or reviewLoss or not gains
             if (gains or setGain) and (not review or state.prefs.goal == "gear") then
                 if worn.empty then filled[item.inventorySlot] = true end
                 if not review then carriedSlots[item.inventorySlot] = true end
@@ -411,7 +442,9 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
                     or "Compare with " .. slotName(worn) .. ". "
                 local priority = state.prefs.goal == "gear" and (worn.empty and 4 or 2) or 1
                 local label = "Review carried gear"
-                if review then
+                if enchant then
+                    label, priority = "Review enchant change", 1
+                elseif review then
                     label, priority = "Review set bonus", 1
                 elseif autoGain then
                     label, priority = "Review stat gain", 0
@@ -425,6 +458,7 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
                     fillsEmptySlot = worn.empty and not review, carriedStatGain = autoGain,
                     fallback = true, evidence = "Current carried variant and equipped slot",
                     reason = detail .. (gains and (gains .. ".") or "Compare the item stats.") .. sets
+                        .. (enchant and ("\n" .. enchant) or "")
                         .. "\n" .. caveat .. retentionNotes(item.worn, snapshot, state.prefs),
                 }
             end
@@ -489,7 +523,7 @@ function Gear.merchantStatGain(item, snapshot, prefs, allowNewSet)
         end
     end
     for _, worn in ipairs(item.worn) do
-        if worn.link and canReviewStatGain(item, worn, snapshot, prefs, allowNewSet) then
+        if worn.link and not enchantChange(item.link, worn) and canReviewStatGain(item, worn, snapshot, prefs, allowNewSet) then
             local gains = gainsInSlot(item, worn, true)
             if gains then return "Compared with " .. slotName(worn) .. ", " .. gains .. ".", false end
         end
@@ -533,18 +567,20 @@ end
 
 local function carriedWeapon(state, snapshot)
     if not canReviewCarriedUpgrade(state) then return end
-    local best, bestKey, bestPriority
+    local best, bestKey, bestPriority, bestEnchant
     for _, item in ipairs(snapshot.carriedWeapons or {}) do
         local key = "carried-weapon:" .. item.reference .. ":" .. item.inventorySlot
         local saved = state.progress[key]
         local worn, dps = item.worn[1], item.weaponDPS
+        local enchant = enchantChange(item.link, worn)
         if not state.later[key] and not (saved and (saved.manual or saved.client))
+            and (not enchant or state.prefs.goal == "gear")
             and (worn.empty or (canReviewStatGain(item, worn, snapshot, state.prefs)
                 and ((dps and dps.after > dps.before) or gainsInSlot(item, worn, true)))) then
-            local priority = worn.empty and (item.inventorySlot == "MainHandSlot" and 6 or 5) or 2.5
+            local priority = worn.empty and (item.inventorySlot == "MainHandSlot" and 6 or 5) or (enchant and 1 or 2.5)
             if key == state.pinned then priority = 7 end
             if not best or priority > bestPriority or (priority == bestPriority and key < bestKey) then
-                best, bestKey, bestPriority = item, key, priority
+                best, bestKey, bestPriority, bestEnchant = item, key, priority, enchant
             end
         end
     end
@@ -554,8 +590,8 @@ local function carriedWeapon(state, snapshot)
     if dps then reason = reason .. "\n" .. string.format("Listed weapon DPS %.1f to %.1f.", dps.before, dps.after) end
     return {
         key = bestKey, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
-        label = best.weaponSkill and "Review carried weapon" or "Review off-hand", priority = bestPriority,
-        carriedWeapon = true, fillsEmptySlot = worn.empty, fallback = true, phase = "verify",
+        label = bestEnchant and "Review enchant change" or (best.weaponSkill and "Review carried weapon" or "Review off-hand"),
+        priority = bestPriority, carriedWeapon = not bestEnchant, fillsEmptySlot = worn.empty, fallback = true, phase = "verify",
         reason = reason .. "\nReview weapon speed and effects before changing gear.",
         evidence = "Exact carried variant, current weapon layout and reported item data",
     }
@@ -568,13 +604,18 @@ local function accessorySlotPriority(item, worn, retained, snapshot, prefs)
     if worn.empty then
         if gains or item.slot == "INVTYPE_TRINKET" then return 4.5 end
     elseif gains and canReviewStatGain(item, worn, snapshot, prefs) then
+        local enchant = enchantChange(item.link, worn)
+        if enchant then
+            if prefs.goal == "gear" then return 1, enchant end
+            return
+        end
         return 2.25
     end
 end
 
 local function carriedAccessory(state, snapshot)
     if not snapshot.carriedAccessories or not canReviewCarriedUpgrade(state) then return end
-    local best, bestSlot, bestRetained, bestKey, bestPriority
+    local best, bestSlot, bestRetained, bestKey, bestPriority, bestEnchant
     local kept, questItems = state.prefs.materialReserve or {}, snapshot.questHandInItems or {}
     for _, item in ipairs(snapshot.carriedAccessories) do
         if not (questItems[item.id] or (kept[item.id] or 0) > 0) then
@@ -582,23 +623,23 @@ local function carriedAccessory(state, snapshot)
                 local key = "carried-accessory:" .. item.reference .. ":" .. index
                 local saved, retained = state.progress[key], item.worn[3 - index]
                 if not state.later[key] and not (saved and (saved.manual or saved.client)) then
-                    local priority = accessorySlotPriority(item, worn, retained, snapshot, state.prefs)
+                    local priority, enchant = accessorySlotPriority(item, worn, retained, snapshot, state.prefs)
                     if priority and key == state.pinned then priority = 7 end
                     if priority and (not best or priority > bestPriority or (priority == bestPriority and key < bestKey)) then
-                        best, bestSlot, bestRetained, bestKey, bestPriority = item, worn, retained, key, priority
+                        best, bestSlot, bestRetained, bestKey, bestPriority, bestEnchant = item, worn, retained, key, priority, enchant
                     end
                 end
             end
         end
     end
     if not best then return end
-    local comparison = { worn = { bestSlot }, retained = bestRetained, stats = best.stats, setID = best.setID }
+    local comparison = { worn = { bestSlot }, retained = bestRetained, link = best.link, stats = best.stats, setID = best.setID }
     local reason = Gear.equipmentDetails(comparison, snapshot, state.prefs, "on the carried item")
     if not bestSlot.empty then reason = "Compare with " .. slotName(bestSlot) .. ".\n" .. reason end
     return {
         key = bestKey, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
-        label = best.slot == "INVTYPE_TRINKET" and "Review carried trinket" or "Review carried ring",
-        priority = bestPriority, carriedAccessory = true, fillsEmptySlot = bestSlot.empty, fallback = true, phase = "verify",
+        label = bestEnchant and "Review enchant change" or (best.slot == "INVTYPE_TRINKET" and "Review carried trinket" or "Review carried ring"),
+        priority = bestPriority, carriedAccessory = not bestEnchant, fillsEmptySlot = bestSlot.empty, fallback = true, phase = "verify",
         reason = reason .. "\nReview item effects and role fit before changing gear.",
         evidence = "Exact carried variant and both current equipment slots",
     }
@@ -606,8 +647,9 @@ end
 
 function Gear.pvpWeaponGain(item, snapshot, prefs)
     if snapshot.savedSetsReadable ~= true then return end
-    for _, worn in ipairs(item.worn) do
-        if not (worn.empty or (worn.link and worn.setID ~= nil and not keepReason(worn, snapshot, prefs))) then return end
+    for index, worn in ipairs(item.worn) do
+        if not (worn.empty or (worn.link and worn.setID ~= nil and not keepReason(worn, snapshot, prefs)))
+            or enchantChange(item.link, worn, item.replaceBoth and index == 2) then return end
     end
     local worn, other = item.worn[1], item.worn[2]
     if worn.empty and (not other or other.empty) then return 3, "This fits your empty " .. worn.label:lower() .. "." end

@@ -25585,3 +25585,136 @@ do
     WhatNowCharacter, quests, cash = oldState, oldQuests, oldCash
     print("PASS Leatherworking milestone prices, missing stock, native skill colors, pattern routes and rollback")
 end
+
+do
+    local names = { "C_Container", "C_Item", "ItemLocation", "Enum", "GetInventorySlotInfo", "GetInventoryItemLink", "C_EquipmentSet" }
+    local saved = {}
+    for _, name in ipairs(names) do saved[name] = _G[name] end
+    local savedCharacter, savedQuests = WhatNowCharacter, quests
+    local wornID, offeredID = 982300, 982301
+    local function link(id, enchant, suffix)
+        return "|Hitem:" .. id .. ":" .. enchant .. ":::::" .. (suffix or 0) .. ":0:60|h[Fixture item]|h"
+    end
+    local oldCape, newCape = "Worn fixture cloak", "Carried fixture cloak"
+    local worn = link(wornID, "", -127)
+    local carried = link(offeredID, "", -128)
+    local function itemID(ref) return ref and tonumber(ref:match("item:(%d+)")) end
+    Enum = setmetatable({ BagIndex = { Backpack = 0 } }, { __index = Enum or {} })
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return { index = slot } end }
+    GetInventorySlotInfo = function(slot) if slot == "BackSlot" then return 15 end end
+    GetInventoryItemLink = function(_, slot) if slot == 15 then return worn end end
+    C_EquipmentSet = { CanUseEquipmentSets = function() return true end, GetEquipmentSetIDs = function() return {} end }
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+        GetContainerNumFreeSlots = function() return 5, 0 end,
+        GetContainerItemInfo = function() return { itemID = offeredID, hyperlink = carried, stackCount = 1, isLocked = false } end,
+        GetContainerItemLink = function() return carried end,
+        GetContainerItemID = function() return offeredID end,
+    }
+    C_Item = {
+        GetItemCount = function(id) return id == offeredID and 1 or 0 end,
+        GetItemInfoInstant = function(ref) return itemID(ref), nil, nil, "INVTYPE_CLOAK" end,
+        GetItemInfo = function(ref)
+            local id = itemID(ref)
+            if id == wornID or id == offeredID then
+                return id == wornID and oldCape or newCape, ref, 2, 50, 40, nil, nil, nil, "INVTYPE_CLOAK",
+                    nil, nil, nil, nil, nil, nil, 0, false
+            end
+        end,
+        GetItemStats = function(ref)
+            local id = itemID(ref)
+            if id == wornID or id == offeredID then return { ITEM_MOD_STAMINA_SHORT = id == wornID and 4 or 9 } end
+        end,
+        IsEquippableItem = function() return true end,
+        IsUsableItem = function() return true end,
+        DoesItemExist = function(location) return location.index == 15 and worn ~= nil end,
+    }
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    assert(hud() == "Review stat gain", "A random suffix does not occupy the permanent enchant field")
+    worn = link(wornID, 1889, -127)
+    update("PLAYER_EQUIPMENT_CHANGED", 15)
+    assert(hud() == "No verified task",
+        "A gain in base stats must leave an occupied-slot Auto recommendation when the worn enchant would be lost. Got " .. hud())
+    SlashCmdList.WHATNOW("goal gear")
+    assert(hud() == "Review enchant change" and not detailsShown())
+    assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == carried)
+    SlashCmdList.WHATNOW("details")
+    local summary = namedFrame("WhatNowDetailsSummary")
+    assert(summary.text:find("Stamina +5", 1, true) and summary.text:find("removes its permanent enchant", 1, true))
+    SlashCmdList.WHATNOW("details")
+    carried = link(offeredID, 1891, -128)
+    update("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("details")
+    assert(summary.text:find("The permanent enchant differs", 1, true) and summary.text:find(oldCape, 1, true))
+    SlashCmdList.WHATNOW("details")
+    carried = "|Hitem:" .. offeredID .. ":1889|h[Truncated item]|h"
+    update("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("details")
+    assert(summary.text:find("Check whether the replacement preserves the permanent enchant", 1, true))
+    SlashCmdList.WHATNOW("details")
+
+    local gear, state = app.Gear, WhatNowCharacter
+    local function slot(ref, label)
+        return { link = ref, label = label, title = label .. " fixture", setID = false,
+            stats = { ITEM_MOD_STAMINA_SHORT = 4 }, empty = not ref }
+    end
+    local cloak = { id = offeredID, title = newCape, reference = "fixture", inventorySlot = "BackSlot", slot = "INVTYPE_CLOAK",
+        link = link(offeredID, 0), worn = { slot(worn, "Cloak") }, setID = false, stats = { ITEM_MOD_STAMINA_SHORT = 9 } }
+    local snapshot = { facts = {}, revision = 1, savedSetsReadable = true, bankedEquipment = { cloak }, bankGearRoom = true }
+    local candidates = {}
+    gear.candidates(state, snapshot, candidates)
+    assert(not gear.merchantStatGain(cloak, snapshot, state.prefs) and #candidates == 0,
+        "A purchase or bank step needs a base-stat gain without displacing the confirmed worn enchant")
+    local step = { goal = "quests", label = "Do quest objectives", priority = 1, reason = "Current quest." }
+    gear.decorateQuest(step, { id = 982302, fixedGear = { cloak } }, snapshot, state.prefs)
+    assert(step.goal == "quests" and step.questRewards.fixed[1] == cloak,
+        "Keep the exact reward available in Rewards without promoting the quest as a gear gain")
+    assert(gear.equipmentDetails(cloak, snapshot, state.prefs):find("removes its permanent enchant", 1, true))
+
+    local other = slot(link(982303, ""), "Second ring")
+    local rings = { slot(worn, "First ring"), other }
+    local ring = { id = offeredID, title = "Carried ring", reference = "ring", slot = "INVTYPE_FINGER",
+        link = cloak.link, worn = rings, setID = false, stats = cloak.stats }
+    snapshot.bankedEquipment, snapshot.carriedAccessories = nil, { ring }
+    gear.candidates(state, snapshot, candidates)
+    assert(#candidates == 1 and candidates[1].key == "carried-accessory:ring:2"
+        and candidates[1].label == "Review carried ring", "Replace the safe counterpart, preserving the retained enchant")
+    assert(not candidates[1].reason:find("removes its permanent enchant", 1, true))
+
+    local weapon = { id = offeredID, title = "Carried blade", reference = "weapon", slot = "INVTYPE_WEAPON",
+        inventorySlot = "MainHandSlot", link = cloak.link, worn = { slot(worn, "Main hand") },
+        setID = false, stats = cloak.stats, weaponSkill = { rank = 300 }, weaponDPS = { before = 20, after = 30 } }
+    snapshot.carriedAccessories, snapshot.carriedWeapons, candidates = nil, { weapon }, {}
+    state.prefs.goal = nil
+    gear.candidates(state, snapshot, candidates)
+    assert(#candidates == 0, "Even a listed DPS gain cannot suppress the permanent weapon enchant trade-off")
+    state.prefs.goal = "gear"
+    gear.candidates(state, snapshot, candidates)
+    assert(#candidates == 1 and candidates[1].label == "Review enchant change")
+
+    local twoHand = { id = offeredID, title = "Carried staff", slot = "INVTYPE_2HWEAPON", replaceBoth = true,
+        link = link(offeredID, 1889), worn = { slot(worn, "Main hand"), slot(link(982304, 1889), "Off hand") },
+        setID = false, stats = cloak.stats }
+    local handDetails = gear.equipmentDetails(twoHand, snapshot, state.prefs)
+    assert(handDetails:find("Replacing Off hand fixture removes its permanent enchant", 1, true)
+        and not handDetails:find("Replacing Main hand fixture", 1, true),
+        "An identical main-hand enchant does not also preserve the displaced off-hand enchant")
+    assert(not gear.pvpWeaponGain(twoHand, snapshot, state.prefs))
+
+    carried = link(offeredID, 1889, -128)
+    SlashCmdList.WHATNOW("goal auto")
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review stat gain", "An identical permanent enchant preserves the regular comparison")
+    worn, carried = nil, link(offeredID, 0)
+    update("PLAYER_EQUIPMENT_CHANGED", 15)
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review carried gear", "An empty slot has no worn enchant to displace")
+    if arg[2] then
+        boot(arg[2])
+        assert(hud() == "Review carried gear" and not WhatNowCharacter.prefs.goal)
+    end
+    for _, name in ipairs(names) do _G[name] = saved[name] end
+    WhatNowCharacter, quests = savedCharacter, savedQuests
+    print("PASS permanent enchant guards for occupied gear, exact reward details, paired slots and both hands")
+end

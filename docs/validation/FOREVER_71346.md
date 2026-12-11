@@ -2624,6 +2624,31 @@ claiming market liquidity or a signed-in result.
 · [Profession milestone #383](https://github.com/felipebarbosa4/whatnow/issues/383)
 · [Price comparison #384](https://github.com/felipebarbosa4/whatnow/issues/384)
 
+### Permanent enchant changes
+
+Alpha.193 checks the dedicated permanent enchant field of the exact item
+hyperlinks when comparing equipped gear. A different, absent or unreadable
+replacement enchant sends the trade-off to deliberate review when the
+currently worn enchant is known. The check applies to occupied-slot
+carried guidance, qualifying bank or merchant comparisons and quest reward
+promotion. Gear and Rewards details identify the worn item affected. When a
+two-handed replacement displaces both hands, its permanent enchant can
+match the main hand and the off-hand change remains visible.
+
+The item stat comparison remains a base-stat comparison. Exact links
+distinguish permanent enchants from random suffixes and temporary weapon
+buffs. The update leaves valuation of permanent proc effects and protection
+for other modifications outside its evidence. The packaged replay
+exercises differing, matching, absent and unreadable enchant fields,
+independent paired slots, both hands and the existing receipt policy.
+Authenticated tooltip and comparison behavior remains in QA.
+
+[Native item stat call](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
+· [Item hyperlink fields](https://warcraft.wiki.gg/wiki/ItemLink)
+· [Base item stats](https://warcraft.wiki.gg/wiki/GetItemStats)
+· [Forever enchant read corroboration](https://www.curseforge.com/wow/addons/dalorrians-stat-tracker/files/9764687/additional-files)
+· [Issue #386](https://github.com/felipebarbosa4/whatnow/issues/386)
+
 These entries identify the parts exercised by each check. A case with an
 additional live-client, performance or wider content requirement remains open.
 The candidate does not advertise a verified realm-wide routine, combat stat
