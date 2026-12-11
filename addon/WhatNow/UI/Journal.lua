@@ -252,7 +252,8 @@ function JournalView.create(openDetails, dispatch)
                 if #model.rows == 0 then title = title .. "\nNo verified opportunities for this focus. Try another focus or check your gear." end
                 for _, button in pairs(gearControls) do button:Show() end
                 enable(gearControls.follow, not model.active)
-                enable(gearControls.pin, selectedRow ~= nil and (selectedRow.pinned or not selectedRow.owned))
+                enable(gearControls.pin, selectedRow ~= nil
+                    and (selectedRow.pinned or (not selectedRow.owned and selectedRow.pinnable ~= false)))
                 gearControls.pin:SetText(selectedRow and selectedRow.pinned and "Unpin" or "Pin")
                 enable(gearControls.later, selectedRow ~= nil and not selectedRow.pinned)
                 enable(gearControls.ignore, selectedRow ~= nil and not selectedRow.pinned)

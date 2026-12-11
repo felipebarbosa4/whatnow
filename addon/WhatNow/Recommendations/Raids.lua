@@ -74,7 +74,7 @@ local function questProgress(stage)
     return table.concat(text, "\n"), done
 end
 
-local function defeatedInSave(save, target)
+function Raids.defeatedInSave(save, target)
     if not (save and save.unique and target) then return end
     for _, encounter in ipairs(save.encounters or {}) do
         if encounter.name == target then return encounter.killed end
@@ -125,7 +125,7 @@ function Raids.hyjalQuest(state, snapshot)
                 step.label, step.reason = "Check quest cost", "Confirm the current hand-in cost in the game's quest pane."
             elseif quest.complete == true or allDone then
                 step.label, step.reason = "Check turn-in", "The objectives are complete. Check readiness with your raid."
-            elseif defeatedInSave(snapshot.raidSave, stage.encounter) then
+            elseif Raids.defeatedInSave(snapshot.raidSave, stage.encounter) then
                 step.label, step.reason = "Check raid credit",
                     "Your personal save lists this boss as defeated. Check quest credit and the current group lockout."
             elseif quest.ready == false and quest.complete == false then
@@ -161,13 +161,14 @@ function Raids.hyjalQuest(state, snapshot)
     end
 end
 
-function Raids.candidate(state, snapshot)
+function Raids.candidate(state, snapshot, requested)
     local chosen = Raids.target(state)
-    local raid = chosen or release.raids[snapshot.raidKey]
+    local target = requested or (chosen and state.prefs.raid) or snapshot.raidKey
+    local raid = release.raids[target]
     if not raid then return end
     local step = {
-        key = "raid:" .. (chosen and state.prefs.raid or snapshot.raidKey), goal = "raids", content = "pve",
-        priority = 1, label = "Prepare for raid", title = raid.name, autoRaid = not chosen,
+        key = "raid:" .. target, goal = "raids", content = "pve",
+        priority = 1, label = "Prepare for raid", title = raid.name, autoRaid = not (chosen or requested),
         destination = raid.name, reason = raid.name .. " is a level " .. release.minimumLevel
             .. " raid for up to " .. raid.size .. " players in " .. raid.area .. ".",
         evidence = "Announced raid requirements and current character data",
@@ -200,13 +201,14 @@ function Raids.candidate(state, snapshot)
         local chain = app.Quests.attunementFor(raid.accessItem, snapshot)
         step.item, step.itemName, step.attunement = raid.accessItem, chain and chain.rewardName, chain and chain.id
         local carried = snapshot.chainItems and snapshot.chainItems[raid.accessItem]
+        if carried == nil and requested then carried = app.Forever.itemCount(raid.accessItem) end
         if not E.integer(carried) or carried == 0 then
             step.label, step.priority = "Check amulet", -1
             explain("Carry the Drakefire Amulet to enter. Follow your faction's existing preparation if you still need it.")
             return step
         end
     end
-    local level, now = E.value(snapshot, "level"), snapshot.serverTime
+    local level, now = E.value(snapshot, "level"), snapshot.raidServerTime or snapshot.serverTime
     if not E.integer(level) or level < release.minimumLevel then
         explain("Check your level and prepare before planning entry.")
     elseif not E.integer(now) or now == 0 then

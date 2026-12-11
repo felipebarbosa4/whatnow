@@ -7,6 +7,7 @@ local catalog = app.Pack.tierOne
 local giver, artisan = catalog.giver, catalog.artisan
 local seed = artisan.limit
 local seedKey = "artisan:seed-pod"
+local raidRoles = { Tank = "tank", Healer = "healer", Melee = "damage", Ranged = "damage", Caster = "damage" }
 local seedQuests = {}
 for _, id in ipairs(seed.reputationQuests) do seedQuests[id] = true end
 local byItem, byCraft, venues = {}, {}, {}
@@ -64,12 +65,16 @@ local function inspect(target, accepted)
     local quest = accepted[target.slot]
     local counts = quest and quest.failed == false and quest.task == false
         and app.Forever.exchangeObjectives(quest.id, target.slot.exchange.items, target.token)
-    return { target = target, status = status, owned = owned, tokens = app.Forever.itemCount(target.token.item),
+    local tokens = app.Forever.itemCount(target.token.item)
+    return { target = target, status = status, owned = owned, tokens = tokens,
+        tokenTotal = tokens == 0 and app.Forever.itemCount(target.token.item, true) or nil,
         quest = quest, counts = counts }
 end
 
 local function canFollow(row)
-    return row.owned == false and (row.counts or (E.integer(row.tokens) and row.tokens > 0))
+    return row.owned == false and (row.counts
+        or (E.integer(row.tokens) and (row.tokens > 0
+            or (row.quest == nil and (row.target.slot.drop ~= nil or (row.tokenTotal or 0) > 0)))))
 end
 
 local function usesItem(stepKey, item)
@@ -100,8 +105,22 @@ function TierSets.select(state, snapshot, option)
     return true
 end
 
-function TierSets.observeQuest(state, id, rewarded)
-    if state.prefs.goal == "tier" and state.prefs.tierQuest == id then state.prefs.tierRewardPending = rewarded or nil end
+local function activeTarget(state, snapshot)
+    if state.prefs.content == "pvp" then return end
+    if state.prefs.goal == "tier" then return byItem[state.prefs.tierItem] end
+    local id, saved = app.GearPlan.tierPin(state, snapshot)
+    return byItem[id], saved
+end
+
+function TierSets.observeQuest(state, snapshot, id, rewarded)
+    local target, saved = activeTarget(state, snapshot)
+    if not target then return end
+    if saved then
+        local exchange = saved.tierExchange
+        if type(exchange) == "table" and exchange.quest == id then exchange.rewarded = rewarded or nil end
+    elseif state.prefs.tierQuest == id then
+        state.prefs.tierRewardPending = rewarded or nil
+    end
 end
 
 function TierSets.matchesCraft(recipe)
@@ -323,7 +342,7 @@ local function suggestedVariant(entry, profile, role, talents)
     return nil, "Talent points unavailable. Browse variants."
 end
 
-function TierSets.capture(state, snapshot, context, reviewing)
+function TierSets.capture(state, snapshot, context, reviewing, gearReview)
     if (reviewing or state.prefs.goal == "seedpod") and snapshot.compatible and E.value(snapshot, "unsafe") == false then
         captureSeed(state, snapshot, context)
     end
@@ -338,31 +357,58 @@ function TierSets.capture(state, snapshot, context, reviewing)
     if activeCraft then reconcileCraft(state, snapshot, class, wanted) end
     if not (reviewing or state.prefs.goal == "tier") then return end
     local accepted = acceptedExchanges(snapshot)
-    local active = byItem[state.prefs.tierItem]
+    local active, saved = activeTarget(state, snapshot)
     local tracked
-    if state.prefs.goal == "tier" and state.prefs.content ~= "pvp" and active and active.class == class then
+    if active and active.class == class then
         tracked = inspect(active, accepted)
         if tracked.owned then
             local item = active.piece
             app.State.record(state, receiptKey(item.item), "client",
                 app.Journal.entry({ title = item.name, item = item.item, label = "Tier piece acquired" },
                     snapshot.serverTime, snapshot.dailyWindow))
-            TierSets.clear(state)
+            if saved then
+                saved.pin, saved.tierExchange = nil, nil
+            else
+                TierSets.clear(state)
+            end
         else
             snapshot.tierPursuit = tracked
+            tracked.profile = saved ~= nil
             if tracked.counts then
-                if state.prefs.tierQuest ~= tracked.quest.id then state.prefs.tierRewardPending = nil end
-                state.prefs.tierQuest = tracked.quest.id
+                local id = tracked.quest.id
+                if saved then
+                    local exchange = saved.tierExchange
+                    if type(exchange) ~= "table" or exchange.quest ~= id then saved.tierExchange = { quest = id } end
+                else
+                    if state.prefs.tierQuest ~= id then state.prefs.tierRewardPending = nil end
+                    state.prefs.tierQuest = id
+                end
+            end
+            if saved then
+                tracked.rewardPending = type(saved.tierExchange) == "table" and saved.tierExchange.rewarded == true
+            else
+                tracked.rewardPending = state.prefs.tierRewardPending
+            end
+            local drop = active.slot.drop
+            if drop and tracked.owned == false and tracked.tokens == 0 and tracked.tokenTotal == 0 and not tracked.rewardPending
+                and (tracked.quest == nil or (tracked.counts and tracked.counts[active.token.item] == false)) then
+                tracked.raidKey = drop.raid
             end
         end
     end
     if not reviewing then return end
 
-    local reviewed = context.tierVariant or (tracked and active.variant)
+    local reviewed = (not gearReview and context.tierVariant) or (tracked and active.variant)
     local suggestion, basis
     if not reviewed then
-        suggestion, basis = suggestedVariant(entry, app.Pack.classTalents.classes[class], snapshot.groupRole,
-            E.value(snapshot, "talentPoints"))
+        local role = gearReview and app.GearPlan.role(state, snapshot)
+        if role == "Hybrid" and #entry.variants > 1 then
+            basis = "Chosen hybrid role. Browse variants for your build."
+        else
+            local roleChoice = gearReview and raidRoles[role] or (not gearReview and snapshot.groupRole)
+            suggestion, basis = suggestedVariant(entry, app.Pack.classTalents.classes[class], roleChoice,
+                E.value(snapshot, "talentPoints"))
+        end
     end
     local index = reviewed or suggestion or 1
     local profile = entry.variants[index]
@@ -505,6 +551,56 @@ local function guideObjective(snapshot, step, part, inside)
     step.destination, step.point, step.travelLabel = approachName or part.dungeon, point, "Reach dungeon gate"
 end
 
+local function guideToken(state, snapshot, step, row)
+    local token, drop = row.target.token, row.target.slot.drop
+    step.item, step.itemName, step.itemTexture = token.item, token.name, token.icon
+    step.label = "Check tier token"
+    if not row.raidKey then
+        local reason
+        if row.tokens == 0 and row.tokenTotal and row.tokenTotal > 0 then
+            step.label = "Retrieve tier token"
+            reason = "The game counts " .. token.name .. " in storage. Move it to your bags to continue."
+        elseif row.tokens == 0 and row.tokenTotal == nil then
+            step.label = "Check token storage"
+            reason = "Your bag count is zero. The game could not confirm storage for " .. token.name .. "."
+        elseif drop then
+            reason = "Check the quest and bag counts for " .. token.name .. "."
+        else
+            reason = "The raid drop source for " .. token.name .. " is unconfirmed."
+        end
+        step.reason = step.reason and (reason .. "\n\n" .. step.reason) or reason
+        return
+    end
+    local raid = app.Pack.raidRelease.raids[row.raidKey]
+    local route = app.Raids.candidate(state, snapshot, row.raidKey)
+    local reason = drop.boss .. " in " .. raid.name .. " is a documented source for " .. token.name
+        .. ". Check loot with your raid. Continue the exchange once the token is in your bags."
+    step.key = step.key .. ":token"
+    step.destination = route.destination
+    step.raidRecheckAt = route.raidRecheckAt
+    step.evidence = "Reviewed Forever drop source and current raid evidence"
+    if snapshot.inOtherRaid then
+        step.label = "Review raid target"
+        reason = "You are in a different raid. Review this target after your current run.\n\n" .. reason
+    elseif snapshot.raidTracking == raid.map and app.Raids.defeatedInSave(snapshot.raidSave, drop.boss) then
+        step.label = snapshot.raidInstance == raid.map and "Check token loot" or "Review raid lockout"
+        reason = "Your personal save lists this boss as defeated. The matching token is still missing.\n\n" .. reason
+    elseif snapshot.raidInstance == raid.map then
+        local size = E.value(snapshot, "groupSize")
+        if snapshot.inRaid == true and E.integer(size) and size > 1 and size <= raid.size then
+            step.label, step.destination = "Seek raid token", drop.boss
+            step.inDungeon = true
+        else
+            step.label = "Check raid group"
+        end
+        reason = reason .. " Follow your raid inside. No boss waypoint is confirmed."
+    else
+        step.label, step.point, step.travelLabel = route.label, route.point, "Reach raid entrance"
+        step.attunement, step.sessionWork = route.attunement, route.sessionWork
+    end
+    step.reason = reason .. "\n\n" .. route.reason .. (step.reason and ("\n\n" .. step.reason) or "")
+end
+
 function TierSets.candidate(state, snapshot)
     local row = snapshot.tierPursuit
     if not row then return end
@@ -515,9 +611,15 @@ function TierSets.candidate(state, snapshot)
         goal = "tier", content = "pve", priority = 50, label = "Check tier token", evidence = "Current equipment and item counts",
         flightIntent = receiptKey(piece.item), groupConfirmation = false,
     }
+    local drop = target.slot.drop
+    step.gearActivity = drop and app.Pack.raidRelease.raids[drop.raid].name
+    if row.profile then
+        step.progressionGoal, step.gearProfileTarget, step.gearAcquisition = "gear", true, step.key
+        step.gearTarget = { item = piece.item, itemName = piece.name }
+    end
     if row.owned == nil then
         step.label, step.reason = "Check tier piece", "The game could not confirm whether you already have " .. piece.name .. "."
-    elseif state.prefs.tierRewardPending then
+    elseif row.rewardPending then
         step.label = "Check tier reward"
         step.reason = "The exchange was turned in. Check for " .. piece.name .. " in your equipment or inventory."
     elseif row.quest ~= nil then
@@ -533,7 +635,7 @@ function TierSets.candidate(state, snapshot)
                 if part then
                     guideObjective(snapshot, step, part, inside)
                 elseif row.counts[token.item] == false then
-                    step.label, step.item, step.itemName, step.itemTexture = "Check tier token", token.item, token.name, token.icon
+                    guideToken(state, snapshot, step, row)
                 end
             end
         else
@@ -542,7 +644,7 @@ function TierSets.candidate(state, snapshot)
     elseif row.tokens == nil then
         step.reason = "The game could not read your carried " .. token.name .. " count."
     elseif row.tokens == 0 then
-        step.reason = "There is no " .. token.name .. " in your bags. Check your current offer with Loren."
+        guideToken(state, snapshot, step, row)
     else
         visitGiver(step, "Check tier exchange", "Visit Loren")
         step.evidence = "Matching carried token and reviewed Forever giver location"
@@ -557,7 +659,7 @@ function TierSets.gearCandidates(state, snapshot, candidates)
     local set = snapshot.tierSet
     if not set or state.prefs.goal == "tier" then return end
     for _, row in ipairs(set.rows) do
-        if row.owned == false then
+        if row.owned == false and row ~= snapshot.tierPursuit then
             local target = row.target
             local source, detail = TierSets.describe(row)
             local drop = target.slot.drop
@@ -565,10 +667,14 @@ function TierSets.gearCandidates(state, snapshot, candidates)
             local step = {
                 key = key(target.piece.item), goal = "tier", progressionGoal = "gear", content = "pve",
                 item = target.piece.item, itemName = target.piece.name, itemTexture = target.piece.icon,
-                title = target.piece.name, label = "Review tier token", priority = row.tokens and row.tokens > 0 and 2 or 0,
+                title = target.piece.name, label = "Review tier token",
+                priority = row.tokens and row.tokens > 0 and 2 or (row.selectable and 0 or -1),
                 gearActivity = activity,
+                gearPinnable = row.selectable,
+                gearPlanReviewOnly = state.prefs.goal ~= "gear" or snapshot.tierPursuit ~= nil,
                 phase = "verify", fallback = true,
-                reason = detail .. "\nOpen Journal > Tier 1 to follow this exchange and confirm your variant.",
+                reason = detail .. (row.selectable and "\nPin this piece in your Raid gear plan to follow it."
+                    or "\nFollow this exchange once the matching token or quest is available."),
                 evidence = "Reviewed Forever tier exchange and current item counts",
             }
             if row.tokens and row.tokens > 0 then

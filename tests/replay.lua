@@ -21844,7 +21844,9 @@ end
 do
     local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
     local globals = { "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map", "GetServerTime",
-        "GameTooltip", "C_Container", "Enum", "GetPlayerFacing" }
+        "GameTooltip", "C_Container", "Enum", "GetPlayerFacing", "C_EncounterJournal", "GetNumSavedInstances",
+        "GetSavedInstanceInfo", "GetSavedInstanceEncounterInfo", "IsInRaid", "IsInInstance", "GetInstanceInfo",
+        "GetNumGroupMembers", "RequestRaidInfo", "C_SpecializationInfo", "C_Traits" }
     local old = {}
     for _, name in ipairs(globals) do old[name] = _G[name] end
     local helm, shoulders, chest, gloves, legs, boots = 280898, 280897, 280896, 280893, 280895, 280894
@@ -21899,7 +21901,7 @@ do
         local nextVariant = assert(namedFrame("WhatNowJournalTierVariant"))
         for index, id in ipairs(items) do
             local icon = assert(journalIcon(id), "Show only the chosen variant's exact reward")
-            assert(icon.target.itemTexture > 0 and not icon.parent.select, "An icon works without a carried token")
+            assert(icon.target.itemTexture > 0 and icon.parent.select, "A documented source can be followed without a token")
             if index < #items then
                 assert(nextVariant:IsShown())
                 nextVariant.scripts.OnClick(nextVariant)
@@ -22054,11 +22056,12 @@ do
     assert(GameTooltip.item == helm and GameTooltip.line:find("Corrupted Helm of the Warden", 1, true))
     icon.scripts.OnLeave(icon)
     SlashCmdList.WHATNOW("followtier " .. helm)
-    assert(not WhatNowCharacter.prefs.tierItem, "A token for a different class group cannot start the exchange")
+    assert(WhatNowCharacter.prefs.tierItem == helm and hud() ~= "Visit Loren",
+        "An unrelated token cannot skip the raid phase")
     bank[warden] = 1
     event("BANKFRAME_CLOSED")
-    SlashCmdList.WHATNOW("followtier " .. helm)
-    assert(not WhatNowCharacter.prefs.tierItem, "A banked token cannot start the exchange")
+    assert(hud() == "Retrieve tier token", "A banked token should take precedence over seeking the raid drop")
+    SlashCmdList.WHATNOW("followtier clear")
     bags[warden] = 1
     event("BAG_UPDATE_DELAYED")
     SlashCmdList.WHATNOW("followtier 280455")
@@ -22095,7 +22098,7 @@ do
     assert(hud() == "Check tier exchange" and not WhatNowCharacter.progress[credit])
     bags[warden] = 0
     event("BAG_UPDATE_DELAYED")
-    assert(hud() == "Check tier token" and not WhatNowCharacter.progress[credit])
+    assert(hud() == "Retrieve tier token" and not WhatNowCharacter.progress[credit])
     bags[helm] = secret
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check tier piece" and not WhatNowCharacter.progress[credit])
@@ -22103,6 +22106,107 @@ do
     event("BAG_UPDATE_DELAYED")
     assert(WhatNowCharacter.progress[credit].client and not WhatNowCharacter.prefs.tierItem and not WhatNowCharacter.prefs.goal)
     print("PASS Tier 1 Journal variants, native item tooltip, matched carried tokens, Loren and exact ownership receipts")
+
+    worn, bags, bank = {}, {}, {}
+    local outdoors, instance, group, size, killed, saveMap, requests = 1445, nil, 1, 1, false, nil, 0
+    C_Map.GetBestMapForUnit = function() return outdoors end
+    C_Map.GetMapWorldSize = function() return 1000, 1000 end
+    C_EncounterJournal = {
+        GetInstanceForGameMap = function(map) return map + 1 end,
+        GetDungeonEntrancesForMap = function(map)
+            local journal = map == 1445 and 250 or 2982
+            return {{ journalInstanceID = journal, areaPoiID = 900911,
+                position = { GetXY = function() return 0.65, 0.5 end } }}
+        end,
+    }
+    IsInRaid = function() return size > 1 end
+    IsInInstance = function() return instance ~= nil, instance and "raid" or "none" end
+    GetInstanceInfo = function() return "Synthetic raid", "raid", 1, "", size, nil, nil, instance end
+    GetNumGroupMembers = function() return size end
+    GetNumSavedInstances = function() return saveMap and 1 or 0 end
+    GetSavedInstanceInfo = function()
+        return "Synthetic save", 1, 600, 1, true, false, 0, true, size, "", 1, killed and 1 or 0, false, saveMap
+    end
+    GetSavedInstanceEncounterInfo = function() return "Onyxia", nil, killed end
+    RequestRaidInfo = function() requests = requests + 1 end
+    C_SpecializationInfo = { GetActiveSpecGroup = function() return group end,
+        GetCombatConfigIDForSpecGroup = function(value) return 200 + value end }
+    C_Traits = { GetConfigInfo = function(value) return { ID = value } end }
+    WhatNowCharacter = nil
+    event = boot()
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("followtier " .. legs)
+    assert(not WhatNowCharacter.prefs.goal, "A missing token with an unconfirmed drop cannot start a route")
+    SlashCmdList.WHATNOW("gearplan")
+    local gearFocus = assert(namedFrame("WhatNowGearPlanFocus"))
+    for _ = 1, 3 do gearFocus.scripts.OnClick() end
+    local function chooseGear(id)
+        local icon = assert(journalIcon(id))
+        icon.scripts.OnClick(icon)
+        local pin = assert(namedFrame("WhatNowGearPlanpin"))
+        assert(pin.enabled)
+        pin.scripts.OnClick()
+    end
+    chooseGear(helm)
+    assert(not WhatNowCharacter.prefs.goal, "Browsing and pinning keep the planner unchanged until Follow")
+    namedFrame("WhatNowGearPlanfollow").scripts.OnClick()
+    local loadout = assert(WhatNowCharacter.gearProfiles["1:201"].Unassigned)
+    assert(loadout.pin == "tier:" .. helm and not WhatNowCharacter.prefs.tierItem)
+    assert(hud() == "Check amulet" and requests == 1 and journalIcon(helm).target.item == helm)
+    size, bags[16309] = 20, 1
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "Check raid access" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "Unknown raid save cannot open an entry route")
+    saveMap, killed = 2981, true
+    event("UPDATE_INSTANCE_INFO")
+    assert(hud() == "Reach raid entrance" and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "The other raid's save leaves the confirmed Onyxia entrance available, got " .. hud())
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check raid time" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "An unmeasured raid does not fit a declared time window, got " .. hud())
+    SlashCmdList.WHATNOW("session auto")
+    group = 2
+    event("ACTIVE_TALENT_GROUP_CHANGED")
+    assert(hud() ~= "Reach raid entrance" and loadout.pin == "tier:" .. helm)
+    group = 1
+    event("ACTIVE_TALENT_GROUP_CHANGED")
+    assert(hud() == "Reach raid entrance")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.gearProfiles["1:201"].Unassigned.pin == "tier:" .. helm)
+    end
+    instance, saveMap, killed = 3052, nil, false
+    event = boot()
+    loadout = WhatNowCharacter.gearProfiles["1:201"].Unassigned
+    assert(hud() == "Review raid target" and not namedFrame("WhatNowJournal"))
+    instance = 249
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Seek raid token" and select(2, hud()) == "Onyxia" and not detailsShown())
+    event("ENCOUNTER_END", 900911, "Onyxia", 1, size, 1)
+    assert(hud() == "Seek raid token" and not WhatNowCharacter.progress[credit])
+    saveMap, killed = 249, true
+    event("UPDATE_INSTANCE_INFO")
+    assert(hud() == "Check token loot" and not WhatNowCharacter.progress[credit])
+    bags[sentinel] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check token loot" and not WhatNowCharacter.progress[credit])
+    instance, outdoors, x, bags[warden] = nil, 2482, 0.53, 1
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Visit Loren" and not WhatNowCharacter.progress[credit])
+    bags[helm] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[credit].client and not loadout.pin and WhatNowCharacter.prefs.goal == "gear")
+    local targets = {{ shoulders, "Kathris the Haunted" }, { chest, "The Wild King" }, { boots, "Tracker Stillwind" }}
+    instance = 2981
+    event("ZONE_CHANGED_NEW_AREA")
+    for _, target in ipairs(targets) do
+        SlashCmdList.WHATNOW("followtier " .. target[1])
+        assert(hud() == "Seek raid token" and select(2, hud()) == target[2])
+    end
+    for _, name in ipairs({ "IsInRaid", "IsInInstance", "GetInstanceInfo", "GetNumGroupMembers", "C_EncounterJournal",
+        "GetNumSavedInstances", "GetSavedInstanceInfo", "GetSavedInstanceEncounterInfo", "RequestRaidInfo",
+        "C_SpecializationInfo", "C_Traits" }) do _G[name] = old[name] end
+    print("PASS pre-token Tier 1 raid sources, exact save and reward, scoped Gear pin, time window and rollback")
 
     local spare = 79901
     local itemType = { [helm] = "INVTYPE_HEAD", [shoulders] = "INVTYPE_SHOULDER", [chest] = "INVTYPE_CHEST",
@@ -22214,7 +22318,9 @@ do
     observeQuest(98970, "The Eyes of the Spire", objective(left, 0), objective(right, 0))
     local event = boot()
     SlashCmdList.WHATNOW("followtier " .. helm)
-    assert(not WhatNowCharacter.prefs.tierItem, "A Druid quest cannot start a Hunter exchange")
+    assert(WhatNowCharacter.prefs.tierItem == helm and not WhatNowCharacter.prefs.tierQuest,
+        "An unrelated Druid quest cannot advance a Hunter exchange")
+    SlashCmdList.WHATNOW("followtier clear")
     observeQuest(helmQuest, "The Eyes of the Spire", objective(left, 0), objective(right, 0), objective(279032, 1))
     event("QUEST_LOG_UPDATE")
     SlashCmdList.WHATNOW("followtier " .. helm)

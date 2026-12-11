@@ -58,6 +58,15 @@ multiple fits remain browsable. An existing pursuit or a deliberately
 selected variant takes priority. Viewing a suggestion leaves the
 pursuit unset until the player selects a piece.
 
+Follow a missing Tier 1 piece with a documented token source from
+**Tier 1**, or pin it under **Journal → Gear → Raids** and choose
+**Follow**. A Gear pin belongs to the selected talent loadout and role.
+The current cue uses a verified raid entrance when available. A matching
+carried token advances the path to Loren and the live exchange. A
+documented boss kill leaves the target open until equipment or inventory
+confirms the selected reward. A raid with unconfirmed duration stays
+out of a limited play window.
+
 Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
 and unlock a second equipped Artisan Tier piece. Details shows the
 current standing requirement, a supported route or the exact open

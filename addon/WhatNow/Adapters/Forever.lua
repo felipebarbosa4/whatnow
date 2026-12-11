@@ -1913,6 +1913,15 @@ local function chainSnapshot(snapshot)
     end
 end
 
+function Forever.captureSetParty(snapshot, tier)
+    local map, listing = currentPartyMap(true)
+    if map then
+        snapshot.setParty = { map = map, listing = listing, creature = tier and creatureID("target") or nil }
+    end
+    snapshot.setOutside = read(IsInInstance) == false
+    snapshot.setRaid = read(IsInRaid)
+end
+
 function Forever.compatibility()
     local version, build, _, interface = read(GetBuildInfo)
     local project, forever = plain(WOW_PROJECT_ID), plain(WOW_PROJECT_CAMELOT)
@@ -2289,13 +2298,7 @@ function Forever.capture(revision, prefs, context, home)
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if app.DungeonWrist.selected(prefs) or prefs.goal == "tier" then
-        local map, listing = currentPartyMap(true)
-        if map then
-            snapshot.setParty = { map = map, listing = listing,
-                creature = prefs.goal == "tier" and creatureID("target") or nil }
-        end
-        snapshot.setOutside = read(IsInInstance) == false
-        snapshot.setRaid = read(IsInRaid)
+        Forever.captureSetParty(snapshot, prefs.goal == "tier")
     end
     if E.integer(groups) and groups > 1 then
         if not context.confirmedGroupSize or groups == context.confirmedGroupSize then
