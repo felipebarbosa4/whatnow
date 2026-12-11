@@ -28852,9 +28852,10 @@ do
     end
     local later = assert(namedFrame("WhatNowGearPlanlater"))
     assert(later.enabled)
+    now, clock = now + 60, clock + 60
     later.scripts.OnClick()
     assert(#snapshot.gearPlan.rows == 0, "The current role can defer the trinket even without a play window")
-    assert(wake and wake.at == clock + 3600, "A Gear Journal deferral must arm an idle recheck")
+    assert(wake and wake.at == clock + 3600, "A Gear Journal deferral must arm an idle recheck from the click")
     local firstWake = wake
     SlashCmdList.WHATNOW("session 30")
     assert(wake.at == clock + 1800, "An earlier play-window deadline takes precedence")

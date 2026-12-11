@@ -385,7 +385,6 @@ function GearPlan.prepare(state, snapshot, candidates, review)
     local focus, content = GearPlan.focus(state, snapshot), state.prefs.content
     local now = snapshot.serverTime or app.Forever.read(GetServerTime)
     now = E.integer(now) and now > 0 and now or nil
-    snapshot.gearPlanTime = now
     local hidden = type(saved.hidden) == "table" and saved.hidden
     local nextExpiry
     local function suppressed(key, trackExpiry)
@@ -564,10 +563,14 @@ function GearPlan.change(state, snapshot, action, key)
                     end
                 elseif action == "ignore" or action == "later" then
                     if row.pinned then return end
-                    local expiry = snapshot.gearPlanTime and snapshot.gearPlanTime + 3600
-                    if action == "later" and not expiry then return end
+                    local mark = true
+                    if action == "later" then
+                        local now = app.Forever.read(GetServerTime)
+                        if not E.integer(now) or now == 0 then return end
+                        mark = now + 3600
+                    end
                     if type(saved.hidden) ~= "table" then saved.hidden = {} end
-                    saved.hidden[key] = action == "ignore" or expiry
+                    saved.hidden[key] = mark
                 end
                 break
             end
