@@ -58,6 +58,12 @@ multiple fits remain browsable. An existing pursuit or a deliberately
 selected variant takes priority. Viewing a suggestion leaves the
 pursuit unset until the player selects a piece.
 
+Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
+and unlock a second equipped Artisan Tier piece. Details shows the
+current standing requirement, a supported route or the exact open
+merchant offer as it becomes available. The player buys and uses the
+item in the game. Character confirmation restores the previous goal.
+
 Hold **Shift** and drag the Details title bar to move the shared window.
 The character keeps its position across mode changes and reloads. The
 panel stays within the current screen as its size changes.
