@@ -1609,6 +1609,16 @@ Signed-in coin, storage, price and stock still require the current client.
 [Issue #438](https://github.com/felipebarbosa4/whatnow/issues/438) ·
 [Build-pinned item APIs](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
 
+Alpha.221 keeps the battleground of an unfinished Field of Honor objective
+on its reviewed Battlemaster route. If current gear advice needs marks from
+that same battleground, Details explains how the quest and item fit together.
+The route does not establish queue eligibility, match duration or earned marks.
+Replay covers the Darkspear Islands necklace approach on both factions, the
+wrong battleground, a ready hand-in, unreadable marks and a short play window.
+The package still needs signed-in verification for the live queue and mark receipt.
+[Week 6 objective](https://www.wowhead.com/forever/quest=96917/field-of-honor-week-6) ·
+[Issue #440](https://github.com/felipebarbosa4/whatnow/issues/440)
+
 ## Rank 3 PvP cloak and Cape
 
 Pack `forever-71346.60` covers both faction versions of the balanced

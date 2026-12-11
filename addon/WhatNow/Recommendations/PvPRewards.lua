@@ -427,7 +427,7 @@ function PvPRewards.describeProgress(candidates, target)
     if not target then return end
     local profile, advancing = target.profile, false
     for _, step in ipairs(candidates) do
-        local match = byMap[step.battlegroundMap] or byQueue[step.battleground]
+        local match = byMap[step.battlegroundMap] or byQueue[step.battleground or step.questBattleground]
         if not step.pvpMilestone and contributes(step, target, match) then
             advancing = true
             if not step.item then step.item, step.itemName = profile.item, profile.name end

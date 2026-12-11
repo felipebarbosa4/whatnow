@@ -18206,6 +18206,65 @@ do
     map, faction, ownedCloak = 1453, "Horde", 272578
     update("ZONE_CHANGED_NEW_AREA")
     assert(not arrow:IsShown(), "A reviewed Alliance stand does not guide a Horde character")
+
+    do
+        local weekly = { id = 96917, title = "Field of Honor: Week 6", ready = false }
+        local nativeLog = C_QuestLog
+        C_QuestLog = setmetatable({ GetQuestObjectives = function(id)
+            if id == weekly.id then
+                return {{ text = id == 96917 and "Complete 3 Darkspear Islands Battlegrounds" or "Kill players in Arathi Basin",
+                    finished = weekly.ready, numFulfilled = weekly.ready and 3 or 0, numRequired = 3 }}
+            end
+        end }, { __index = nativeLog })
+        quests, map, faction, x, y, rank, ownedCloak = {weekly}, 1453, "Alliance", 0.50, 0.56, 4, 272698
+        update("QUEST_ACCEPTED", weekly.id)
+        local key = assert(WhatNowCharacter.accepted[weekly.id]).key
+        local step = plan.current
+        assert(step and step.key == key and step.item == necklace and hud() == "Find Battlemaster"
+            and select(2, hud()) == "James Battlewing" and step.battleground == nil and step.matchBudget == nil,
+            "The accepted Darkspear route keeps the necklace mark goal before a native queue opens")
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("detailmore")
+        assert(detailContains("This battleground awards the Darkspear Islands marks this necklace requires.")
+            and detailContains("Darkspear Islands marks available 4 / 10"))
+        SlashCmdList.WHATNOW("details")
+        local armorMark = app.Pack.pvpNecklaces.mark
+        local armorTarget = { item = { id = 990044, title = "Synthetic armor" }, mark = armorMark,
+            markShort = 2, honorShort = 0, note = "Synthetic armor needs Darkspear marks" }
+        local armorStep = {}
+        for name, value in pairs(step) do armorStep[name] = value end
+        armorStep.item, armorStep.pvpMilestone = nil, nil
+        app.PvPArmor.describeProgress({armorStep}, armorTarget)
+        assert(armorStep.item == 990044 and armorStep.pvpMilestone == armorTarget.note)
+
+        x, y = 0.812, 0.387
+        update("PLAYER_STOPPED_MOVING")
+        SlashCmdList.WHATNOW("session 30")
+        update("BATTLEFIELDS_SHOW", false, 1157)
+        assert(hud() == "Check match time" and not WhatNowCharacter.progress[key],
+            "The match goal provides neither a known duration nor a quest receipt")
+        SlashCmdList.WHATNOW("session auto")
+        map, faction, x, y, ownedCloak = 1454, "Horde", 0.58, 0.30, 272578
+        update("ZONE_CHANGED_NEW_AREA")
+        assert(plan.current.key == key and plan.current.item == otherNecklace and select(2, hud()) == "Gruga Bloodblade")
+        darkMarks = secret
+        update("BAG_UPDATE_DELAYED")
+        assert(plan.current.key == key and not plan.current.item, "Unknown marks cannot establish a shortage")
+
+        darkMarks, weekly.ready = 4, true
+        update("QUEST_LOG_UPDATE")
+        assert(plan.current.key == key and not plan.current.item and not WhatNowCharacter.progress[key],
+            "A finished objective should keep the hand-in independent from the mark activity")
+        weekly.id, weekly.title, weekly.ready = 96916, "Field of Honor: Week 5", false
+        update("QUEST_ACCEPTED", weekly.id)
+        assert(plan.current.quest == weekly.id and not plan.current.item,
+            "An Arathi objective cannot advance the Darkspear marks for a necklace")
+        quests, rank = {}, 3
+        C_QuestLog = nativeLog
+        update("QUEST_LOG_UPDATE")
+        print("PASS matching Field of Honor quest travel and gear marks, both factions, play window, hand-in and unknowns")
+    end
+
     map, faction, ownedCloak, x, y = 1455, "Alliance", 272698, 0.703, 0.888
     update("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Review battleground" and select(2, hud()) == "Darkspear Islands")
