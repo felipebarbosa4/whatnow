@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.107",
-  "predecessor": "forever-71346.106",
+  "revision": "forever-71346.108",
+  "predecessor": "forever-71346.107",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2602,6 +2602,58 @@
         "source": "https://outof.games/realms/forever/object/566779-heavy-thorium-vein/"}
     ]
   },
+  "silithusTwilight": {
+    "map": 1451,
+    "faction": 609,
+    "disabledQuest": 8319,
+    "sources": [
+      "https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-9-2026/2403040",
+      "https://www.ratchetreserve.com/quests/silithus-twilight-texts",
+      "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346"
+    ],
+    "givers": {
+      "larksbane": {"id": 15183, "name": "Geologist Larksbane", "map": 1451, "x": 0.497, "y": 0.373,
+        "source": "https://db.icy-veins.com/wow-forever/quests/8284"},
+      "ortell": {"id": 15194, "name": "Hermit Ortell", "map": 1451, "x": 0.672, "y": 0.698,
+        "source": "https://pullcall.com/forever/db/npc/15194-hermit-ortell"},
+      "bor": {"id": 15306, "name": "Bor Wildmane", "map": 1451, "x": 0.486, "y": 0.378,
+        "source": "https://pullcall.com/forever/db/npc/15306-bor-wildmane"}
+    },
+    "items": {
+      "fragment": {"item": 20378, "name": "Twilight Tablet Fragment", "quantity": 8, "label": "Collect tablet fragments",
+        "point": {"name": "Ravaged Twilight Camp", "map": 1451, "x": 0.275, "y": 0.181},
+        "source": "https://metabot.gg/en/wow-forever/quests/the-twilight-mystery-8284"},
+      "tablet": {"item": 20401, "name": "Restored Twilight Tablet", "quantity": 1,
+        "source": "https://db.icy-veins.com/wow-forever/items/20401"},
+      "chapter1": {"item": 20394, "name": "Twilight Lexicon - Chapter 1", "quantity": 1, "label": "Collect Lexicon chapter",
+        "point": {"name": "Twilight Keeper Mayna", "map": 1451, "x": 0.264, "y": 0.366},
+        "source": "https://pullcall.com/forever/db/quest/8279-the-twilight-lexicon"},
+      "chapter2": {"item": 20395, "name": "Twilight Lexicon - Chapter 2", "quantity": 1, "label": "Collect Lexicon chapter",
+        "point": {"name": "Twilight Keeper Exeter", "map": 1451, "x": 0.161, "y": 0.864},
+        "source": "https://pullcall.com/forever/db/quest/8279-the-twilight-lexicon"},
+      "chapter3": {"item": 20396, "name": "Twilight Lexicon - Chapter 3", "quantity": 1, "label": "Collect Lexicon chapter",
+        "point": {"name": "Twilight Keeper Havunth", "map": 1451, "x": 0.409, "y": 0.422},
+        "source": "https://pullcall.com/forever/db/quest/8279-the-twilight-lexicon"},
+      "text": {"item": 20404, "name": "Encrypted Twilight Text", "quantity": 10, "label": "Collect Twilight texts",
+        "point": {"name": "Silithus Twilight camp", "map": 1451, "x": 0.409, "y": 0.422},
+        "source": "https://db.icy-veins.com/wow-forever/items/20404"}
+    },
+    "quests": [
+      {"id": 8284, "title": "The Twilight Mystery", "giver": "larksbane", "handIn": "larksbane", "items": ["fragment"], "reputation": true,
+        "source": "https://db.icy-veins.com/wow-forever/quests/8284"},
+      {"id": 8285, "title": "The Deserter", "giver": "larksbane", "handIn": "ortell", "items": ["tablet"], "previous": 8284, "reputation": true,
+        "source": "https://db.icy-veins.com/wow-forever/quests/8285"},
+      {"id": 8279, "title": "The Twilight Lexicon", "giver": "ortell", "handIn": "ortell", "items": ["chapter1", "chapter2", "chapter3"],
+        "previous": 8285, "reputation": true, "source": "https://pullcall.com/forever/db/quest/8279-the-twilight-lexicon"},
+      {"id": 8323, "title": "True Believers", "giver": "ortell", "handIn": "ortell", "items": ["text"], "previous": 8279,
+        "source": "https://pullcall.com/forever/db/quest/8323-true-believers"},
+      {"id": 8324, "title": "Still Believing", "giver": "ortell", "handIn": "ortell", "items": ["text"], "previous": 8323, "repeatable": true,
+        "source": "https://wowfwiki.com/wiki/Still_Believing"},
+      {"id": 8318, "title": "Secret Communication", "giver": "bor", "handIn": "bor", "items": ["text"], "reputation": true,
+        "source": "https://pullcall.com/forever/db/quest/8318-secret-communication"}
+    ]
+  },
   "blastedBuffs": {
     "zone": "Blasted Lands",
     "givers": {
@@ -2715,6 +2767,7 @@
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
     "on-demand current routine and per-character completion history with refresh at a readable native daily reset",
+    "Silithus Twilight quests, exact fragments and texts, Cenarion Circle progress and guarded Ortell recipe exchanges",
     "distinct map waypoint and navigation preference cues, with deliberate handoff in Details",
     "current approaches for eleven cross-map boat, zeppelin and skycutter services and the Darnassus portal, with verified dock transfers and unknown service timing",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
@@ -4984,6 +5037,71 @@
       "url": "https://www.warcrafttavern.com/forever/guides/dungeon-set-2-quests/", "reviewed": "2026-12-10",
       "scope": "Forever Alcaz Island approach from Dustwallow Marsh and the Bloodkelp stage",
       "reuse": "One approximate representative point and a documented item requirement."
+    },
+    {
+      "url": "https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-9-2026/2403040", "reviewed": "2026-12-10",
+      "scope": "Blizzard's November 25 Forever fix for quest text drops, disabled Bor repeat, and chance of recipes from Still Believing by mail",
+      "reuse": "Quest availability and reward type only. Timing and recipe odds are unknown."
+    },
+    {
+      "url": "https://www.ratchetreserve.com/quests/silithus-twilight-texts", "reviewed": "2026-12-10",
+      "scope": "Forever Twilight investigation sequence, exact starting and ending NPCs and Ortell hand-ins",
+      "reuse": "Quest order, identities and location corroboration only."
+    },
+    {
+      "url": "https://pullcall.com/forever/db/npc/15194-hermit-ortell", "reviewed": "2026-12-10",
+      "scope": "Neutral Hermit Ortell, Silithus approach and exact quest hand-ins",
+      "reuse": "Individual NPC, quest and point facts only."
+    },
+    {
+      "url": "https://pullcall.com/forever/db/npc/15306-bor-wildmane", "reviewed": "2026-12-10",
+      "scope": "Neutral Bor Wildmane at Cenarion Hold and the one-time Secret Communication relationship",
+      "reuse": "NPC identity and map point only. Blizzard's live availability supersedes legacy quest links."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8284", "reviewed": "2026-12-10",
+      "scope": "The Twilight Mystery in Forever, Larksbane start and return, and eight tablet fragments",
+      "reuse": "Quest objective, item and giver facts only."
+    },
+    {
+      "url": "https://metabot.gg/en/wow-forever/quests/the-twilight-mystery-8284", "reviewed": "2026-12-10",
+      "scope": "Map approach to a reported source of Twilight Tablet Fragments northwest of Cenarion Hold",
+      "reuse": "Approximate collection approach only. Navigation requires matching current quest objectives."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/8285", "reviewed": "2026-12-10",
+      "scope": "The Deserter in Forever, the supplied tablet and the Larksbane to Ortell delivery",
+      "reuse": "Individual quest and objective facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/20401", "reviewed": "2026-12-10",
+      "scope": "Restored Twilight Tablet item ID and quest identity",
+      "reuse": "Item and objective identity only."
+    },
+    {
+      "url": "https://pullcall.com/forever/db/quest/8279-the-twilight-lexicon", "reviewed": "2026-12-10",
+      "scope": "Exact chapter relationships and keeper approach points for the Silithus Lexicon quest",
+      "reuse": "Individual item, NPC and point facts only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/20404", "reviewed": "2026-12-10",
+      "scope": "Forever Encrypted Twilight Text identity, ten-text requirements and Twilight enemies in Silithus",
+      "reuse": "Item and source relationships only. Drop chance is unverified."
+    },
+    {
+      "url": "https://pullcall.com/forever/db/quest/8323-true-believers", "reviewed": "2026-12-10",
+      "scope": "True Believers, the ten-text hand-in and Ortell's map approach",
+      "reuse": "Quest requirement and giver relationship only."
+    },
+    {
+      "url": "https://wowfwiki.com/wiki/Still_Believing", "reviewed": "2026-12-10",
+      "scope": "Still Believing's exact quest ID, ten-text hand-in and Ortell relationship",
+      "reuse": "Individual quest and item facts only. Blizzard confirms the possible mail reward."
+    },
+    {
+      "url": "https://pullcall.com/forever/db/quest/8318-secret-communication", "reviewed": "2026-12-10",
+      "scope": "Bor's one-time ten-text quest and one nearby Twilight source area",
+      "reuse": "Quest and location facts only. Blizzard's notes exclude the legacy repeat."
     },
     {
       "url": "https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-november-25-2026", "reviewed": "2026-12-10",

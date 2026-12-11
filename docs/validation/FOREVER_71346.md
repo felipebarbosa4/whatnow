@@ -1660,6 +1660,31 @@ eligibility, revealed entrances and credit remain open in #11.
 [Build-pinned encounters](https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346) ·
 [Blizzard's Forever dungeon overview](https://news.blizzard.com/en-us/article/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever)
 
+## Silithus Twilight investigation
+
+Pack `forever-71346.108` guides the level-60 path from The Twilight
+Mystery through Larksbane's delivery, the three Twilight Lexicon chapters,
+True Believers and Still Believing. Bor Wildmane's Secret Communication is
+a separate, one-time Cenarion Circle quest. Blizzard restored text drops
+for the three active text quests and explicitly disabled Bor's Classic
+repeatable reputation exchange. Still Believing gives a chance at a
+recipe in later mail. The hand-in receipt does not establish delivery or
+a recipe drop.
+
+The current character offer, matching objective rows and carried
+requirements are checked separately. A short play window with unknown
+collection time retains the time check. Nearby verified pickups take
+priority in PvE Auto over history-based checks with no route. The exact
+current hand-in reserves the needed items from accessible stock above the
+player's protection. Repeat credit requires a new active occurrence or
+a fresh matching turn-in pane. Completion and journal entries use the
+individual quest receipt.
+
+[Issue #344](https://github.com/felipebarbosa4/whatnow/issues/344) ·
+[Blizzard's November 25 fix](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-9-2026/2403040) ·
+[Forever quest sequence](https://www.ratchetreserve.com/quests/silithus-twilight-texts) ·
+[Lexicon chapter approaches](https://pullcall.com/forever/db/quest/8279-the-twilight-lexicon)
+
 ## Local Timbermaw reputation
 
 The pack covers Timbermaw Ally, Deadwood of the North and Winterfall
@@ -2146,6 +2171,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02–G08, WN-P05–P07, WN-T01–T03 and WN-S03 | Two nearby Runecloth approaches, PvP scope, a First Aid material shortage, a timed target, observed wallet movement and reserved cloth, and repeated exact-site comparisons. The open market and current merchant use their own quote and sale evidence. Runecloth observations survive reload and rollback. |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-G05, WN-S03 | The Silithus investigation exercises both factions, a current offer and mismatched giver, wrong objective quantities, three distinct chapter approaches, a finite session, protected text stock, separate repeated receipt, reload and rollback. The disabled Classic exchange is excluded. |
 | Packaged Lua 5.1 replay | WN-T01–T03, WN-T11, WN-T15, WN-S01 | Six exact cross-map boat and zeppelin checks, same-zone bearings while moving, named stops within range or after losing position, faction and current scope, unknown timing, actual arrival, and independent quest receipts |
 | Packaged Lua 5.1 replay | WN-T01, WN-T03, WN-T05–T09, WN-T11, WN-T15–T16 | Current normal flights into four ferry departures use exact terminal and faction matches, observed landing frames, current fare and the same goal allowance. A ready solo bind return can reach a covered crossing. Changed offers, a conflicting landing, group or return constraints and an explicit time cap recheck the choice. Port and quest arrival, the onward service check and the quest reward remain distinct. |
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |

@@ -521,6 +521,7 @@ refresh = function()
         or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)
         or (snapshot.barkskin and snapshot.barkskin.panel) or (snapshot.hyjalAccess and snapshot.hyjalAccess.panel)
+        or (snapshot.twilight and snapshot.twilight.panel)
         or (snapshot.blastedBuff and snapshot.blastedBuff.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
@@ -560,6 +561,7 @@ refresh = function()
         app.Legacy.observe(snapshot, context, reviewingLegacy)
         app.LegacyDungeons.recordCredit(state, snapshot)
         app.Reputation.observeArgentHandIn(state, snapshot, context)
+        app.Twilight.observe(state, snapshot, context)
         app.Barkskin.observe(state, snapshot, context)
         app.Hyjal.observe(state, snapshot, context)
         app.Blasted.observe(state, snapshot, context)
@@ -1088,7 +1090,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 local occurrence = state.accepted[id]
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
                 app.Writs.record(state, id, occurrence)
-                if (app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id] or app.DungeonUpgrades.quests[id])
+                if (app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id] or app.DungeonUpgrades.quests[id]
+                    or app.Twilight.owns(id))
                     and state.pinned == occurrence.key then
                     state.pinned = nil
                 end

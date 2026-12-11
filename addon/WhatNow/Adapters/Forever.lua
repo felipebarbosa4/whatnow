@@ -603,7 +603,7 @@ local function ordinaryPickup(id)
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
         and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
         and not app.Writs.byQuest[id] and not app.TierSets.quests[id] and id ~= app.Watchers.owlQuest
-        and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id]
+        and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id] and not app.Twilight.owns(id)
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -641,7 +641,7 @@ local function questContent(id)
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
     if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
         or app.DungeonUpgrades.quests[id] or app.Writs.byQuest[id] or id == app.Watchers.owlQuest or app.Barkskin.quests[id]
-        or app.Hyjal.quests[id] or app.Blasted.quests[id]
+        or app.Hyjal.quests[id] or app.Blasted.quests[id] or app.Twilight.quests[id]
         or (observed and (info == nil or info == false)) or dungeonTag(tag)
         or (tag and tags and (tag == plain(tags.Raid) or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
 end
@@ -704,7 +704,7 @@ local function collectionRequirements(snapshot, pane)
     local id = Forever.eventQuestID(read(GetQuestID))
     if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id]
         or app.Quests.pvpMarkQuests[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
-        or app.DungeonUpgrades.quests[id] or app.TierSets.quests[id] then return end
+        or app.DungeonUpgrades.quests[id] or app.TierSets.quests[id] or app.Twilight.owns(id) then return end
     local quest = activeCollectionQuest(snapshot, id, true)
     if not quest or quest.tradeFollowUp then return end
 
@@ -788,18 +788,18 @@ function Forever.collectionRoute(snapshot, quest)
     return location, item
 end
 
-local function countedQuestItems(api, id, targets, token)
+local function countedQuestItems(api, id, targets, token, quantities)
     local rows = read(api.GetQuestObjectives, id)
     if type(rows) ~= "table" then return end
     local includesToken = token and #rows == #targets + 1
     if #rows ~= #targets and not includesToken then return end
-    local locale = token and read(GetLocale)
+    local locale = (token or quantities) and read(GetLocale)
     local english = locale == "enUS" or locale == "enGB"
     local names = {}
     local function addName(target)
         local itemName = read(C_Item and C_Item.GetItemNameByID, target.item) or (english and target.name)
         if type(itemName) ~= "string" or not name(itemName) or names[itemName] then return end
-        names[itemName] = target.item
+        names[itemName] = target
         return true
     end
     for _, target in ipairs(targets) do if not addName(target) then return end end
@@ -808,13 +808,15 @@ local function countedQuestItems(api, id, targets, token)
     for index = 1, #rows do
         local row = plain(rows[index])
         local itemName, textCount, textRequired = itemObjectiveLabel(field(row, "text", "string"))
-        local item = itemName and names[itemName]
+        local target = itemName and names[itemName]
+        local item = target and target.item
+        local required = quantities and target and target.quantity or 1
         local count = field(row, "numFulfilled", "number")
         if not item or completion[item] ~= nil or field(row, "type", "string") ~= "item"
-            or field(row, "numRequired", "number") ~= 1 or (count ~= 0 and count ~= 1)
-            or (token and textCount and (textCount ~= count or textRequired ~= 1))
-            or field(row, "finished", "boolean") ~= (count == 1) then return end
-        completion[item] = count == 1
+            or field(row, "numRequired", "number") ~= required or not E.integer(count) or count > required
+            or ((token or quantities) and textCount and (textCount ~= count or textRequired ~= required))
+            or field(row, "finished", "boolean") ~= (count == required) then return end
+        completion[item] = count == required
     end
     return completion
 end
@@ -926,10 +928,14 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 local isStart = field(poi, "isQuestStart", "boolean")
                 if inProgress == true and isStart == false then
                     mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
-                elseif inProgress == false and isStart == true and app.Quests.chainByID[id] then
+                elseif inProgress == false and isStart == true and (app.Quests.chainByID[id] or app.Twilight.quests[id]) then
                     local label = mapLabel(playerMap)
                     local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
-                    if label and point then questStarts[id] = { name = label, point = point } end
+                    if app.Twilight.quests[id] and questStarts[id] ~= nil then
+                        questStarts[id] = false
+                    elseif label and point then
+                        questStarts[id] = { name = label, point = point }
+                    end
                 elseif (pickupOrigin or app.Reputation.introductions[id]) and id > 0 and inProgress == false and isStart == true
                     and not (app.Quests.weeklyDungeon[id] or app.Quests.pvpMarkQuests[id])
                     and (app.Quests.pvpJourney[id] or field(poi, "isDaily", "boolean") == false)
@@ -1364,6 +1370,57 @@ local function exactQuestMaterials(pane, materials)
         if not found then return false end
     end
     return true
+end
+
+local function twilightSnapshot(snapshot, prefs, progress, gossip, rows, detail)
+    local data, twilight = app.Pack.silithusTwilight, app.Twilight
+    local focus, faction = prefs.goal, E.value(snapshot, "faction")
+    if prefs.content == "pvp" or (focus and focus ~= "quests" and focus ~= "reputation" and focus ~= "gold"
+        and (focus ~= "professions" or prefs.professionFocus))
+        or E.value(snapshot, "level") ~= app.Pack.levelCap or (faction ~= "Alliance" and faction ~= "Horde")
+        or read(IsInInstance) ~= false then return end
+    local active = {}
+    for _, quest in ipairs(snapshot.quests) do
+        if twilight.quests[quest.id] then
+            local eligible = quest.task == false and quest.failed == false and quest.elite ~= true
+                and (not quest.groupSize or quest.groupSize <= 1)
+            active[quest.id] = active[quest.id] == nil and eligible and quest or false
+        end
+    end
+    local localZone = snapshot.playerMap == data.map
+    if not localZone and not next(active) then return end
+    local npc = localZone and snapshot.questDialogue and creatureID("npc")
+    local progressID = npc and progress and Forever.eventQuestID(read(GetQuestID))
+    local api, observed = C_QuestLog, {}
+    observed.rank, observed.remaining = Forever.reputationStanding(data.faction)
+    for _, profile in ipairs(data.quests) do
+        local id = profile.id
+        if (localZone or active[id]) and active[id] ~= false
+            and read(api.IsAccountQuest, id) == false and read(api.IsRepeatableQuest, id) == (profile.repeatable == true)
+            and read(api.IsQuestDisabledForSession, id) == false and read(api.IsQuestTask, id) == false then
+            local seen = { active = read(api.IsOnQuest, id) }
+            if not profile.repeatable then seen.complete = Forever.characterQuestCompletion(id, false) end
+            if seen.active == true then seen.quest = active[id] end
+            if seen.active == false and seen.complete ~= true and npc == data.givers[profile.giver].id then
+                seen.offer = currentOffer(gossip, rows, detail, id) and (not detail or read(GetQuestID) == id)
+                seen.acceptReady = seen.offer and detail and acceptReady()
+                if seen.offer then observed.panel = true end
+            end
+            local materials = twilight.materials[id]
+            if seen.quest then
+                seen.objectives = countedQuestItems(api, id, materials, nil, true)
+            end
+            if progressID == id and npc == data.givers[profile.handIn].id then
+                local pane = setQuestProgress(id, #materials)
+                local cost = pane and pane.cost
+                seen.ready = (cost == nil or cost == 0) and exactQuestMaterials(pane, materials)
+                if profile.repeatable and seen.ready and seen.active == false then observed.direct = id end
+                observed.panel = true
+            end
+            observed[id] = seen
+        end
+    end
+    return observed
 end
 
 local function blastedSnapshot(snapshot, prefs, choice, progress, gossip, rows, detail)
@@ -2170,6 +2227,7 @@ function Forever.capture(revision, prefs, context, home)
         snapshot.setDialogue = setDialogue(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.timbermaw = timbermawSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.argentDawn = argentSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
+        snapshot.twilight = twilightSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.barkskin = barkskinSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         if context.hyjalTrip then
             snapshot.hyjalAccess = hyjalSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)

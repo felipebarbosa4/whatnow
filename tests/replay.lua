@@ -22133,3 +22133,216 @@ do
     WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
     print("PASS five Blasted Lands buff routes, short-session Auto, exact parts, real receipts and rollback")
 end
+
+do
+    local saved, oldQuests = WhatNowCharacter, quests
+    local globals = { "C_Map", "C_Item", "C_QuestLog", "C_QuestOffer", "C_Reputation", "C_Timer", "Constants", "Enum",
+        "UnitGUID", "UnitFactionGroup", "GetPlayerFacing", "GetServerTime", "GetLocale",
+        "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestFrameProgressPanel", "QuestFrameCompleteButton",
+        "QuestGetAutoAccept", "GetQuestID", "GetTitleText", "GetNumQuestItems", "GetNumQuestCurrencies",
+        "GetQuestMoneyToGet", "GetQuestItemInfo", "GetQuestItemLink", "IsQuestCompletable", "IsQuestItemHidden" }
+    local old = {}
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local mystery, deserter, lexicon, believers, repeatID, bor, disabled = 8284, 8285, 8279, 8323, 8324, 8318, 8319
+    local fragment, tablet, chapter1, chapter2, chapter3, text = 20378, 20401, 20394, 20395, 20396, 20404
+    local names = { [fragment] = "Twilight Tablet Fragment", [tablet] = "Restored Twilight Tablet",
+        [chapter1] = "Twilight Lexicon - Chapter 1", [chapter2] = "Twilight Lexicon - Chapter 2",
+        [chapter3] = "Twilight Lexicon - Chapter 3", [text] = "Encrypted Twilight Text" }
+    local titles = { [mystery] = "The Twilight Mystery", [deserter] = "The Deserter", [lexicon] = "The Twilight Lexicon",
+        [believers] = "True Believers", [repeatID] = "Still Believing", [bor] = "Secret Communication", [disabled] = "Encrypted Twilight Texts" }
+    local requirements = { [mystery] = {{fragment, 8}}, [deserter] = {{tablet, 1}},
+        [lexicon] = {{chapter1, 1}, {chapter2, 1}, {chapter3, 1}},
+        [believers] = {{text, 10}}, [repeatID] = {{text, 10}}, [bor] = {{text, 10}}, [disabled] = {{text, 10}} }
+    local stock, completed = {}, {}
+    local map, x, y, npc, faction = 1451, 0.42, 0.37, 15183, "Alliance"
+    local pane, offer, marker, badCount = nil, mystery, true, false
+    local function showing(name) return function() return pane == name end end
+    C_Timer = nil
+    GetLocale = function() return "enUS" end
+    GetServerTime = function() return 1900000000 end
+    GetPlayerFacing = function() return 0 end
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = old.Enum })
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    UnitFactionGroup = function() return faction end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetMapWorldSize = function() return 2000, 2000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = old.C_Map })
+    C_Item = setmetatable({ GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemNameByID = function(id) return names[id] end,
+    }, { __index = old.C_Item })
+    C_Reputation = { GetFactionDataByID = function(id)
+        if id == 609 then return { factionID = id, isAccountWide = false, reaction = 4, currentStanding = 900,
+            currentReactionThreshold = 0, nextReactionThreshold = 3000 } end
+    end }
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = old.C_QuestLog.GetInfo(index)
+            info.frequency = Enum.QuestFrequency.Default
+            return info
+        end,
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function(id) return id == repeatID or id == disabled end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestTask = function() return false end,
+        IsQuestFlaggedCompleted = function(id) return completed[id] == true end,
+        GetQuestObjectives = function(id)
+            local rows = {}
+            for _, row in ipairs(requirements[id] or {}) do
+                local item, wanted = row[1], row[2]
+                local needed = badCount and wanted + 1 or wanted
+                local count = math.min(stock[item] or 0, needed)
+                rows[#rows + 1] = { text = names[item] .. ": " .. count .. "/" .. needed,
+                    type = "item", numRequired = needed, numFulfilled = count, finished = count == needed }
+            end
+            return rows
+        end,
+        GetQuestsOnMap = function()
+            if marker then
+                return {{ questID = mystery, mapID = map, isQuestStart = true, inProgress = false, x = 0.497, y = 0.373 }}
+            end
+        end,
+        GetTitleForQuestID = function(id) return titles[id] end,
+        GetNextWaypoint = function() end,
+    }, { __index = old.C_QuestLog })
+    C_QuestOffer = { GetHideRequiredItems = function() return false end }
+    QuestFrameDetailPanel, QuestFrameProgressPanel = { IsVisible = showing("detail") }, { IsVisible = showing("progress") }
+    QuestFrameAcceptButton = { IsVisible = showing("detail"), IsEnabled = function() return true end }
+    QuestFrameCompleteButton = { IsVisible = showing("progress"), IsEnabled = function() return true end }
+    QuestGetAutoAccept = function() return false end
+    GetQuestID = function() return offer end
+    GetTitleText = function() return titles[offer] end
+    GetNumQuestItems = function() return #requirements[offer] end
+    GetNumQuestCurrencies = function() return 0 end
+    GetQuestMoneyToGet = function() return 0 end
+    GetQuestItemInfo = function(_, index)
+        local row = requirements[offer][index]
+        return names[row[1]], 134332, row[2]
+    end
+    GetQuestItemLink = function(_, index)
+        local item = requirements[offer][index][1]
+        return "|Hitem:" .. item .. "|h[" .. names[item] .. "]|h"
+    end
+    IsQuestCompletable = showing("progress")
+    IsQuestItemHidden = function() return 0 end
+
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    local function expect(action, stop)
+        local label, destination = hud()
+        assert(label == action and (not stop or destination == stop),
+            "Silithus expected " .. action .. " at " .. tostring(stop) .. ", got " .. label .. " at " .. tostring(destination))
+    end
+    local function accept(id)
+        pane, quests = nil, { { id = id, title = titles[id], ready = false } }
+        event("QUEST_ACCEPTED", id)
+        return assert(WhatNowCharacter.accepted[id]).key
+    end
+    local function receive(id)
+        pane, quests, completed[id] = nil, {}, true
+        event("QUEST_TURNED_IN", id)
+    end
+
+    SlashCmdList.WHATNOW("content pve")
+    expect("Find quest giver", "Geologist Larksbane")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
+    pane, marker, npc = "detail", false, 15306
+    event("QUEST_DETAIL")
+    assert(hud() ~= "Accept quest", "A different giver cannot authorize the current authored offer")
+    npc = 15183
+    event("QUEST_DETAIL")
+    expect("Accept quest", "Geologist Larksbane")
+    local firstKey = accept(mystery)
+    expect("Collect tablet fragments", "Ravaged Twilight Camp")
+    assert(namedFrame("WhatNowObjectiveIcon").target.item == fragment)
+    badCount = true
+    event("QUEST_LOG_UPDATE")
+    expect("Check quest items")
+    badCount = false
+    SlashCmdList.WHATNOW("session 30")
+    expect("Check quest time")
+    SlashCmdList.WHATNOW("session auto")
+    expect("Collect tablet fragments")
+    stock[fragment], quests[1].ready = 8, true
+    event("QUEST_LOG_UPDATE")
+    expect("Return to giver", "Geologist Larksbane")
+    assert(not WhatNowCharacter.progress[firstKey], "Ready objectives and a bearing cannot confirm a hand-in")
+    receive(mystery)
+    assert(WhatNowCharacter.progress[firstKey].client)
+    expect("Find quest giver", "Geologist Larksbane")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("The Twilight Lexicon", 1, true))
+    SlashCmdList.WHATNOW("details")
+
+    local deliveryKey = accept(deserter)
+    stock[tablet], quests[1].ready = 1, true
+    event("BAG_UPDATE_DELAYED")
+    expect("Deliver restored tablet", "Hermit Ortell")
+    assert(not WhatNowCharacter.progress[deliveryKey])
+    x, y, faction = 0.672, 0.698, "Horde"
+    receive(deserter)
+    expect("Check quest giver", "Hermit Ortell")
+    local lexiconKey = accept(lexicon)
+    expect("Collect Lexicon chapter", "Twilight Keeper Havunth")
+    stock[chapter3] = 1
+    event("QUEST_LOG_UPDATE")
+    expect("Collect Lexicon chapter", "Twilight Keeper Mayna")
+    stock[chapter1], stock[chapter2], quests[1].ready = 1, 1, true
+    event("QUEST_LOG_UPDATE")
+    expect("Turn in quest", "Hermit Ortell")
+    receive(lexicon)
+    assert(WhatNowCharacter.progress[lexiconKey].client)
+    expect("Check quest giver", "Hermit Ortell")
+    local firstTexts = accept(believers)
+    expect("Collect Twilight texts", "Silithus Twilight camp")
+    stock[text], quests[1].ready = 10, true
+    event("QUEST_LOG_UPDATE")
+    expect("Turn in quest", "Hermit Ortell")
+    receive(believers)
+    assert(WhatNowCharacter.progress[firstTexts].client)
+    assert(not WhatNowCharacter.accepted[repeatID])
+
+    pane, npc, offer = "progress", 15194, repeatID
+    event("QUEST_PROGRESS")
+    expect("Turn in texts", "Hermit Ortell")
+    local exchange = WhatNowCharacter.accepted[repeatID].key
+    SlashCmdList.WHATNOW("keep " .. text .. " 1")
+    assert(hud() ~= "Turn in texts" and not WhatNowCharacter.progress[exchange])
+    stock[text] = 11
+    event("BAG_UPDATE_DELAYED")
+    expect("Turn in texts", "Hermit Ortell")
+    event("QUEST_TURNED_IN", repeatID)
+    event("QUEST_TURNED_IN", repeatID)
+    assert(WhatNowCharacter.progress[exchange].client and WhatNowCharacter.accepted[repeatID].key == exchange)
+    pane = nil
+    event("QUEST_FINISHED")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[firstKey].client and WhatNowCharacter.progress[exchange].client)
+    end
+    event = boot()
+    assert(WhatNowCharacter.progress[exchange].client)
+    pane = "progress"
+    event("QUEST_PROGRESS")
+    expect("Turn in texts", "Hermit Ortell")
+    assert(WhatNowCharacter.accepted[repeatID].key ~= exchange)
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("chance at a recipe", 1, true))
+    SlashCmdList.WHATNOW("details")
+
+    x, y, npc, pane, offer = 0.486, 0.378, 15306, "detail", disabled
+    event("QUEST_DETAIL")
+    assert(hud() ~= "Accept quest", "The Classic reputation repeat stays excluded even if a stale offer appears")
+    quests = { { id = disabled, title = titles[disabled], ready = true } }
+    event("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Turn in quest" and hud() ~= "Turn in texts")
+    quests, offer = {}, bor
+    event("QUEST_DETAIL")
+    expect("Accept quest", "Bor Wildmane")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Accept quest")
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests = saved, oldQuests
+    print("PASS both-faction Silithus Twilight route, exact chapters and texts, timed work, protected exchanges and rollback")
+end
