@@ -751,13 +751,15 @@ def compile_pack(interface):
                 or not chain.get("title") or not chain.get("rewardName") or len(stages[-1]["quests"]) != 1):
             raise ValueError(f"Invalid reward boundary for chain {chain['id']}.")
         if "reputation" in chain:
-            camp = chain.get("camp")
             if (type(chain["reputation"]) is not int or chain["reputation"] <= 0
-                    or "rewardItem" in chain or not chain.get("title") or len(chain["factions"]) != 1
-                    or not valid_route_point(camp, {"name", "map", "x", "y", "giverID", "source", "mapSource"})
+                    or "rewardItem" in chain or not chain.get("title") or len(chain["factions"]) != 1 or "camp" not in chain):
+                raise ValueError(f"Invalid faction or camp scope for chain {chain['id']}.")
+        if "camp" in chain:
+            camp = chain["camp"]
+            if (not valid_route_point(camp, {"name", "map", "x", "y", "giverID", "source", "mapSource"})
                     or type(camp["giverID"]) is not int or camp["giverID"] <= 0
                     or any(camp[key] not in urls for key in ("source", "mapSource"))):
-                raise ValueError(f"Invalid faction or camp scope for chain {chain['id']}.")
+                raise ValueError(f"Invalid camp location for chain {chain['id']}.")
         if "followUp" in chain:
             follow_up = chain["followUp"]
             strings = ("title", "pickup", "handIn")
@@ -807,6 +809,24 @@ def compile_pack(interface):
                             or not isinstance(supplies["name"], str) or not supplies["name"].strip()):
                         raise ValueError(f"Invalid objective supply container for quest {quest_id}.")
                 seen.add(quest_id)
+    watchers = pack["watchers"]
+    barrow_chain = next((chain for chain in pack["questChains"] if chain["id"] == watchers["chain"]), None)
+    shards, owl, filigree = watchers["shards"], watchers["owl"], watchers["filigree"]
+    if (not barrow_chain or not barrow_chain.get("rewardItem") or not barrow_chain.get("camp")
+            or set(barrow_chain["factions"]) != {"Alliance", "Horde"} or barrow_chain["minimumLevel"] != pack["levelCap"]
+            or barrow_chain.get("reputation") is not None or len(barrow_chain["stages"]) != 2
+            or not isinstance(watchers["prison"], str) or not watchers["prison"].strip()
+            or not valid_quest_items([{"id": row["id"], "name": row["name"], "quantity": 1} for row in shards])
+            or len(shards) != 5 or owl["quest"] in seen
+            or not valid_item_ids([watchers["reputation"], watchers["combineSpell"], owl["quest"], owl["item"],
+                                  filigree["id"], filigree["vendorID"], *[row["id"] for row in shards]])
+            or type(owl["reward"]) is not int or owl["reward"] <= 0 or not owl["name"].strip()
+            or type(filigree["standing"]) is not int or not 1 <= filigree["standing"] <= 8
+            or not filigree["standingName"].strip() or not filigree["vendor"].strip()
+            or any(watchers[field] not in urls for field in ("broochSource", "previewSource", "itemSource", "linkSource", "effectSource"))
+            or any(url not in urls for url in (owl["source"], filigree["source"], filigree["vendorSource"]))):
+        raise ValueError("The Watchers guide needs a distinct quest chain, sourced shards, reputation and items.")
+    seen.add(owl["quest"])
     writs = pack["writs"]
     starters = writs["entries"]
     writ_quests = [row["quest"] for row in starters]

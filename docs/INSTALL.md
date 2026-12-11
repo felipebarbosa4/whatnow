@@ -347,6 +347,19 @@ Confirm the passage and entry with your group. For Onyxia, follow your
 faction's attunement if you need the Drakefire Amulet. The Horde introduction
 starts with Blood and Thunder in Kargath. Use `/whatnow raid auto` to clear raid focus.
 
+With Barrow Deeps selected, open Attunements to follow the Brooch of the
+Wardens for Vord'anaar Prison. The guide checks the five corrupted shards,
+then follows the two Secret of the Barrow Deeps quests with Thera
+Duskwhisper in Winterspring. The second stage needs two Arcanite Bars,
+one Greater Eternal Essence and one Intricate Filigree. If you need the
+Filigree, check Nelanna Keeneye's current offer at Honored Watchers standing.
+The guide recognizes prison access preparation when you carry the Brooch.
+
+Auto can also surface a carried Unsullied Owl Statuette near the Watchers
+camp. Reputation or Barrow Deeps focus can follow the delivery from farther
+away when current travel evidence supports it. The quest awards 1,500 base
+Watchers reputation.
+
 After You're Hired!, Horde characters can check Special Deliveries with
 Dokimi at the Crossroads trade camp. The addon matches the current quest
 conversation on an English client and follows the game's writ counter after

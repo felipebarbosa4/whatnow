@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.97",
-  "predecessor": "forever-71346.96",
+  "revision": "forever-71346.98",
+  "predecessor": "forever-71346.97",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -708,6 +708,29 @@
         "approaches": [{"name": "Dustwallow Marsh", "uiMap": 1445}]}
     }
   },
+  "watchers": {
+    "chain": "brooch-of-the-wardens",
+    "prison": "Vord'anaar Prison",
+    "reputation": 2819,
+    "combineSpell": 1301752,
+    "broochSource": "https://db.icy-veins.com/wow-forever/items/277136",
+    "previewSource": "https://www.youtube.com/watch?v=SiSLScfbQmQ",
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "linkSource": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346",
+    "effectSource": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346",
+    "shards": [
+      {"id": 277172, "name": "Corrupted Chillhowl Shard"},
+      {"id": 277174, "name": "Corrupted Dreadspinner Shard"},
+      {"id": 277175, "name": "Corrupted Tangleclaw Shard"},
+      {"id": 277178, "name": "Corrupted Sorrowful Shard"},
+      {"id": 277179, "name": "Corrupted Amethrax Shard"}
+    ],
+    "owl": {"quest": 97267, "item": 275985, "name": "Unsullied Owl Statuette", "reward": 1500,
+      "source": "https://db.icy-veins.com/wow-forever/quests/97267"},
+    "filigree": {"id": 277153, "standing": 5, "standingName": "Honored", "vendor": "Nelanna Keeneye", "vendorID": 266861,
+      "source": "https://www.wowhead.com/forever/item=277153/intricate-filigree",
+      "vendorSource": "https://db.icy-veins.com/wow-forever/npcs/266861"}
+  },
   "astralRecall": {
     "spell": 556,
     "class": "SHAMAN",
@@ -1156,6 +1179,30 @@
         {"quests": [{"id": 93269}]}
       ],
       "source": "https://www.method.gg/wow-forever/get-a-free-18-slot-bag-and-running-speed-trinket-in-wow-forever-hyjal-quest-chain"
+    },
+    {
+      "id": "brooch-of-the-wardens",
+      "title": "Barrow Deeps prison",
+      "rewardItem": 277136,
+      "rewardName": "Brooch of the Wardens",
+      "minimumLevel": 60,
+      "factions": ["Alliance", "Horde"],
+      "requiresPickupEvidence": true,
+      "source": "https://db.icy-veins.com/wow-forever/quests/96265",
+      "camp": {"name": "Thera Duskwhisper", "map": 1452, "x": 0.529, "y": 0.404, "giverID": 268606,
+        "source": "https://db.icy-veins.com/wow-forever/npcs/268606",
+        "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346"},
+      "stages": [
+        {"quests": [{"id": 96265, "title": "Secret of the Barrow Deeps",
+          "startItem": 277154, "startName": "Corrupted Gemstone", "handIn": "Thera Duskwhisper",
+          "handInItems": [{"id": 277154, "quantity": 1, "name": "Corrupted Gemstone"}],
+          "source": "https://db.icy-veins.com/wow-forever/quests/96265"}]},
+        {"quests": [{"id": 96266, "title": "Secret of the Barrow Deeps", "pickup": "Thera Duskwhisper",
+          "handIn": "Thera Duskwhisper", "handInItems": [{"id": 12360, "quantity": 2, "name": "Arcanite Bar"},
+            {"id": 16203, "quantity": 1, "name": "Greater Eternal Essence"},
+            {"id": 277153, "quantity": 1, "name": "Intricate Filigree"}],
+          "source": "https://db.icy-veins.com/wow-forever/quests/96266"}]}
+      ]
     },
     {
       "id": "trade-alliance",
@@ -2232,7 +2279,8 @@
     "current Felcloth and Runecloth commodity listing review, unreserved carried-stock vendor value and confirmed merchant transactions in Gold focus",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective",
-    "150 Forever Craftsman's Writ starter and quest identities with carried-writ guidance and character-scoped Journal history"
+    "150 Forever Craftsman's Writ starter and quest identities with carried-writ guidance and character-scoped Journal history",
+    "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
     {
@@ -3892,21 +3940,69 @@
       "reuse": "Individual game identity only."
     },
     {
+      "url": "https://www.youtube.com/watch?v=SiSLScfbQmQ",
+      "reviewed": "2026-12-10",
+      "scope": "Blizzard's Forever raid preview introduces the Barrow Deeps prison and the Watchers' shard and reputation requirement",
+      "reuse": "Access context only. No video, text or artwork redistributed."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/items/277136",
+      "reviewed": "2026-12-10",
+      "scope": "Brooch of the Wardens 277136 opens access to Vord'anaar Prison inside Barrow Deeps",
+      "reuse": "Item identity and access relationship only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/96265",
+      "reviewed": "2026-12-10",
+      "scope": "The first Secret of the Barrow Deeps begins with Corrupted Gemstone and takes it to Thera Duskwhisper",
+      "reuse": "Quest identity, required item and recipient only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/96266",
+      "reviewed": "2026-12-10",
+      "scope": "The second Secret of the Barrow Deeps follows quest 96265 and takes two Arcanite Bars, Greater Eternal Essence and Intricate Filigree to Thera",
+      "reuse": "Quest identity and prerequisite and item relationships only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/268606",
+      "reviewed": "2026-12-10",
+      "scope": "Thera Duskwhisper at the Watchers camp in Winterspring, 52.9, 40.4",
+      "reuse": "NPC identity and approximate approach only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/quests/97267",
+      "reviewed": "2026-12-10",
+      "scope": "Unsullied Owl Statuette item 275985 starts quest 97267. Thera Duskwhisper receives it for 1500 base Watchers reputation.",
+      "reuse": "Quest, starter, recipient and base reputation identity. Current character reward and acceptance remain client observations."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/item=277153/intricate-filigree",
+      "reviewed": "2026-12-10",
+      "scope": "Intricate Filigree 277153 requires Honored with The Watchers and is sold in Winterspring",
+      "reuse": "Item identity and standing requirement only."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/266861",
+      "reviewed": "2026-12-10",
+      "scope": "Nelanna Keeneye 266861 sells Intricate Filigree at the Winterspring camp, 52.9, 40.4",
+      "reuse": "Vendor name and scope only. No price inferred."
+    },
+    {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 cloth, rugged materials, equipment and profession requirements, the two Skinning knives and the 150 Forever Craftsman's Writ item names and StartQuestID links",
+      "scope": "Build 71346 reviewed item identities and requirements, Forever Craftsman's Writ and Watchers quest starters, Barrow Deeps shards and Filigree Watchers rank 5",
       "reuse": "Item identities, names and factual item relationships. No source table or quest text redistributed."
     },
     {
       "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever item 15846 links to effect 100917 in build 71346",
+      "scope": "Build 71346 links Salt Shaker to effect 100917 and Barrow Deeps shard items to effects 235289 through 235293",
       "reuse": "Item and effect relationship only. Source table is not redistributed."
     },
     {
       "url": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever use effect 100917 casts spell 19566 and starts a 255600000 ms category cooldown",
+      "scope": "Forever Salt Shaker use and cooldown, and Barrow Deeps shard use spell 1301752 in build 71346",
       "reuse": "Use-spell and cooldown facts only. Source table is not redistributed."
     },
     {

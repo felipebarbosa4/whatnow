@@ -482,7 +482,8 @@ refresh = function()
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
-    if state and (snapshot.ordinaryOffers or snapshot.writOffer or snapshot.collectionRequirements or snapshot.wristDialogue or snapshot.setDialogue
+    if state and (snapshot.ordinaryOffers or snapshot.writOffer or snapshot.watchersQuestPane or snapshot.collectionRequirements
+        or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
