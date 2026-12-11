@@ -7,7 +7,7 @@ Routes.flightMasterRange = 250
 Routes.serviceRange = 250
 
 function Routes.arrivalRadius(point)
-    return point and point.npc and 4 or Routes.arrivalRange
+    return point and point.npc and 1 or Routes.arrivalRange
 end
 
 local function positive(number)
