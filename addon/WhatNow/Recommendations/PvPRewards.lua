@@ -321,7 +321,9 @@ function PvPRewards.observe(state, snapshot, context)
             or (honor == nil and "Check Honor") or shortCoin and "Needs coin"
             or (offer and not blocker and "Ready") or "Check offer"
         if shortCoin then row.blocker = "You need " .. (offer.cash - cash) .. " more copper before reserve." end
-        row.label = target.needsHonor and "Earn more Honor" or needsRank and "Earn Rank Points"
+        row.label = target.needsHonor and "Earn more Honor" or target.capped and "Wait for reset"
+            or needsRank and "Earn Rank Points" or (rank == nil and "Check PvP rank")
+            or (honor == nil and "Check Honor balance")
             or row.status == "Ready" and "Buy PvP trinket" or "Check trinket price"
     end
     return target
@@ -360,8 +362,8 @@ function PvPRewards.candidates(state, snapshot, target, candidates)
         candidates[#candidates + 1] = vendorStep(target, state, snapshot)
         return
     end
-    PvPRewards.describeProgress(candidates, target)
-    if target.explicit and not busy then
+    local advancing = PvPRewards.describeProgress(candidates, target)
+    if target.explicit and not busy and not advancing then
         local row = snapshot.insigniaAcquisition
         candidates[#candidates + 1] = {
             key = row.key, goal = "gear", content = "pvp", title = row.title,
@@ -373,10 +375,11 @@ end
 
 function PvPRewards.describeProgress(candidates, target)
     if not target then return end
-    local profile = target.profile
+    local profile, advancing = target.profile, false
     for _, step in ipairs(candidates) do
         local match = byMap[step.battlegroundMap] or byQueue[step.battleground]
         if not step.pvpMilestone and contributes(step, target, match) then
+            advancing = true
             if not step.item then step.item, step.itemName = profile.item, profile.name end
             step.pvpMilestone = target.note
             if target.explicit then
@@ -397,4 +400,5 @@ function PvPRewards.describeProgress(candidates, target)
             step.pvpMilestone = target.note
         end
     end
+    return advancing
 end

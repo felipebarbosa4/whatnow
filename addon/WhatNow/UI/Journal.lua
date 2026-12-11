@@ -150,7 +150,9 @@ function JournalView.create(openDetails, dispatch)
     end
     local gearRole = control("WhatNowGearPlanRole", "", 148, function() dispatch("gearplanoption", "role") end)
     gearRole:SetPoint("TOPLEFT", 16, -78)
-    local gearFocus = control("WhatNowGearPlanFocus", "", 187, function() dispatch("gearplanoption", "focus") end)
+    local gearFocus = control("WhatNowGearPlanFocus", "", 187, function()
+        if currentSnapshot.gearPlan.fixedFocus then dispatch("settings") else dispatch("gearplanoption", "focus") end
+    end)
     gearFocus:SetPoint("LEFT", gearRole, "RIGHT", 6, 0)
 
     local function gearDetails(row)
@@ -212,7 +214,7 @@ function JournalView.create(openDetails, dispatch)
             local model = currentSnapshot.gearPlan
             if model then
                 gearRole:SetText("Role: " .. model.role)
-                gearFocus:SetText("Focus: " .. model.focus)
+                gearFocus:SetText("Focus: " .. model.focus .. (model.fixedFocus and " (Settings)" or ""))
                 gearRole:Show()
                 gearFocus:Show()
                 local selectedRow

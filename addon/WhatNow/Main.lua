@@ -624,6 +624,8 @@ refresh = function()
         app.Character.capture(snapshot, state, context)
         local reviewingGear = view.gearPlanVisible()
         local raidGear = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "raid"
+        local pvpGear = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp"
+        if pvpGear then app.Forever.captureGearPvP(snapshot, state.prefs, context, home) end
         if view.settingsVisible() or view.tierVisible() or reviewingGear or raidGear then
             app.Character.captureTalentProfile(snapshot)
         end
@@ -773,11 +775,14 @@ refresh = function()
                 preferred = snapshot.battlegroundOffers[panel] or nil
             end
         end
-        local battleground = not awaitingQueue and app.Planner.battleground(snapshot, state.prefs.content, preferred, checkBattlemaster)
+        local battleground = not awaitingQueue and app.Planner.battleground(snapshot,
+            pvpGear and "pvp" or state.prefs.content, preferred, checkBattlemaster)
         if battleground then
             local observed = snapshot.battleground
             if state.prefs.goal == "legacy" and observed and observed.status ~= "available" then
                 battleground.progressionGoal = "legacy"
+            elseif pvpGear and observed and observed.status ~= "available" then
+                battleground.progressionGoal = "gear"
             end
             app.Legacy.describeBattleground(snapshot, legacyPvP, battleground)
             app.Timing.describeBattleground(state, snapshot, context, battleground)

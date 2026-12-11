@@ -27667,12 +27667,12 @@ end
 
 do
     local keys = { "C_GameRules", "C_MajorFactions", "C_CurrencyInfo", "C_Item", "C_SpecializationInfo", "C_Traits",
-        "GetInventorySlotInfo", "GetInventoryItemLink" }
+        "GetInventorySlotInfo", "GetInventoryItemLink", "C_Map", "GetNumGroupMembers", "GetServerTime" }
     local old = {}
     for _, key in ipairs(keys) do old[key] = _G[key] end
     local previous, previousQuests, previousClass = WhatNowCharacter, quests, class
     local honor, held, equipped, equivalent, group = 2293, 0, false, false, 1
-    local rank = 2
+    local rank, now = 2, 1800020000
     C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
     C_MajorFactions = {
         GetMajorFactionProgressionInfo = function(track)
@@ -27693,6 +27693,9 @@ do
     C_SpecializationInfo = { GetActiveSpecGroup = function() return group end,
         GetCombatConfigIDForSpecGroup = function(value) return 100 + value end }
     C_Traits = { GetConfigInfo = function(value) return { ID = value } end }
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 1457 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.83, 0.36 end } end }, { __index = old.C_Map })
+    GetNumGroupMembers, GetServerTime = function() return 0 end, function() return now end
     GetInventorySlotInfo = function(key) if key == "Trinket0Slot" then return 13 end end
     GetInventoryItemLink = function(_, slot) if equivalent and slot == 13 then return "item:900044" end end
     WhatNowCharacter, quests, class = nil, {}, "HUNTER"
@@ -27716,6 +27719,7 @@ do
         and row.reason:find("Rank requirement met", 1, true)
         and row.destination:find("Master Sergeant Biggins", 1, true) and row.point.map == 1453)
     assert(app.Evidence.value(snapshot, "undermineReals") == 18 and not detailsShown())
+    assert(hud() == "Find Battlemaster", "A verified PvP route takes precedence over a generic Honor cue")
     SlashCmdList.WHATNOW("gearplan")
     assert(namedFrame("WhatNowJournal"):IsShown() and namedFrame("WhatNowGearPlanRole"):GetText() == "Role: Unassigned")
     local gearState = WhatNowCharacter
@@ -27727,6 +27731,12 @@ do
     assert(snapshot.gearPlan.rows[1].pinned, "Ignore cannot discard a pin")
     namedFrame("WhatNowGearPlanRole").scripts.OnClick()
     assert(snapshot.gearPlan.role == "Tank" and not snapshot.gearPlan.pinned)
+    app.GearPlan.change(gearState, snapshot, "later", row.key)
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(#snapshot.gearPlan.rows == 0, "The current role can defer the trinket even without a play window")
+    now = now + 3600
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(snapshot.gearPlan.rows[1].key == row.key, "An elapsed deferral makes the missed opportunity relevant again")
     group, class = 2, "PRIEST"
     update("ACTIVE_TALENT_GROUP_CHANGED")
     assert(snapshot.gearPlan.role == "Unassigned" and not snapshot.gearPlan.pinned)

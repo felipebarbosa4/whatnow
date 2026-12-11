@@ -114,13 +114,15 @@ function GearPlan.prepare(state, snapshot, candidates, review)
     local saved, role = profile(state, snapshot)
     if not (active or review or snapshot.insigniaAcquisition) then return candidates end
     local focus, content = GearPlan.focus(state, snapshot), state.prefs.content
+    local now = snapshot.serverTime or app.Forever.read(GetServerTime)
+    snapshot.gearPlanTime = E.integer(now) and now > 0 and now or nil
     if (review or snapshot.insigniaAcquisition) and E.value(snapshot, "undermineReals") == nil then
         local balance = app.Forever.characterCurrency(app.Pack.undermineGear.currency)
         snapshot.facts.undermineReals = E.observed(balance, "Current character Undermine Real balance", snapshot.revision)
     end
     local rows, seen, result = {}, {}, {}
     local insignia = snapshot.insigniaAcquisition
-    if insignia and matches(insignia, focus, content) and not suppressed(saved, insignia.key, snapshot.serverTime) then
+    if insignia and matches(insignia, focus, content) and not suppressed(saved, insignia.key, snapshot.gearPlanTime) then
         if review then
             local trinkets = {}
             for _, slot in ipairs({ "Trinket0Slot", "Trinket1Slot" }) do
@@ -136,7 +138,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         local gear = step.item and (step.goal == "gear" or step.progressionGoal == "gear" or step.goal == "sets"
             or step.goal == "tier") and not step.repair and not step.realLoot
         local key = step.gearAcquisition or step.key
-        local allowed = not gear or (matches(step, focus, content) and not suppressed(saved, key, snapshot.serverTime))
+        local allowed = not gear or (matches(step, focus, content) and not suppressed(saved, key, snapshot.gearPlanTime))
         if not step.gearPlanReviewOnly and (allowed or not active or step.key == state.pinned) then
             result[#result + 1] = step
         end
@@ -206,7 +208,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
     local selection = E.value(snapshot, "talentPoints")
     local loadout = loadoutKey(snapshot)
     snapshot.gearPlan = { rows = rows, role = role, focus = labels[focus], unconfirmed = loadout == "unconfirmed",
-        pinned = saved.pin, active = active, talents = selection and selection.groups }
+        pinned = saved.pin, active = active, talents = selection and selection.groups, fixedFocus = content == "pvp" }
     return result
 end
 
@@ -236,7 +238,7 @@ function GearPlan.change(state, snapshot, action, key)
                     if saved.pin == key then saved.pin = nil else saved.pin = key end
                 elseif action == "ignore" or action == "later" then
                     if row.pinned then return end
-                    local expiry = snapshot.serverTime and snapshot.serverTime + 3600
+                    local expiry = snapshot.gearPlanTime and snapshot.gearPlanTime + 3600
                     if action == "later" and not expiry then return end
                     if type(saved.hidden) ~= "table" then saved.hidden = {} end
                     saved.hidden[key] = action == "ignore" or expiry
