@@ -44,7 +44,14 @@ function GearPlan.focus(state, snapshot)
     return labels[selected] and selected or "any"
 end
 
+function GearPlan.realPin(state, snapshot)
+    if state.prefs.goal ~= "gear" or GearPlan.focus(state, snapshot) == "pvp" then return end
+    local saved = profile(state, snapshot)
+    if type(saved.realTarget) == "table" then return saved.realTarget, saved.pin, saved end
+end
+
 local function statusOf(step)
+    if step.gearStatus then return step.gearStatus end
     if step.gearOffer and step.gearOffer.status then return step.gearOffer.status end
     if step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory then return "Carried" end
     if step.readyBankGear then return "In bank" end
@@ -139,11 +146,15 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         local gear = step.item and (step.goal == "gear" or step.progressionGoal == "gear" or step.goal == "sets"
             or step.goal == "tier") and not step.repair and not step.realLoot
         local key = step.gearAcquisition or step.key
-        local allowed = not gear or (matches(step, focus, content) and not suppressed(saved, key, snapshot.gearPlanTime))
+        local funding = active and saved.pin ~= nil and step.gearProfileFunding == saved.pin
+        local pinnedReal = active and step.gearProfileTarget and key == saved.pin
+        local allowed = (not gear and not funding) or pinnedReal
+            or (matches(step, focus, content) and not suppressed(saved, key, snapshot.gearPlanTime))
         if not step.gearPlanReviewOnly and (allowed or not active or step.key == state.pinned) then
             result[#result + 1] = step
         end
-        if gear and allowed then
+        if allowed and funding then step.gearPlanPinned = true end
+        if gear and allowed and not funding then
             local existing = seen[key]
             if existing then
                 if step.point and (key ~= step.key or not existing.point) then existing.action = step end
@@ -153,7 +164,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
                     evidence = step.evidence, costs = step.costs, action = step, status = statusOf(step),
                     progress = step.pvpMilestone, activity = step.gearActivity
                         or (step.dungeonVisit and step.dungeonVisit.name),
-                    offer = step.gearOffer, slot = step.gearSlot, offerOrder = step.gearOfferOrder or 0,
+                    offer = step.gearOffer, slot = step.gearSlot, offerOrder = step.gearOfferOrder or 0, owned = step.gearOwned,
                     score = step.priority or 0 }
                 if review or (active and (statsByRole[role] or step.setItem or step.goal == "tier")) then
                     local item = row.offer and row.offer.comparison or app.Character.reviewGear(step, snapshot)
@@ -255,8 +266,12 @@ function GearPlan.change(state, snapshot, action, key)
     else
         for _, row in ipairs(model and model.rows or {}) do
             if row.key == key then
-                if action == "pin" and not row.owned then
-                    if saved.pin == key then saved.pin = nil else saved.pin = key end
+                if action == "pin" then
+                    if saved.pin == key then
+                        saved.pin, saved.realTarget = nil, nil
+                    elseif not row.owned then
+                        saved.pin, saved.realTarget = key, row.action and row.action.undermineQuote
+                    end
                 elseif action == "ignore" or action == "later" then
                     if row.pinned then return end
                     local expiry = snapshot.gearPlanTime and snapshot.gearPlanTime + 3600

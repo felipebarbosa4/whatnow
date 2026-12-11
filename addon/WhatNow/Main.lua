@@ -343,14 +343,16 @@ local function dispatch(command, arg, extra)
             context.skillBatches[step.skillBatch.recipe] = nil
         elseif command == "pause" then
             app.State.togglePause(state)
-        elseif command == "later" and step and not (step.finish or step.realLoot) then
+        elseif command == "later" and step and not (step.finish or step.realLoot or step.gearPlanPinned) then
             state.later[step.key] = true
             if state.pinned == step.key then state.pinned, state.undermineTarget, state.pinnedFarm = nil, nil, nil end
         elseif command == "restore" then
             state.later = {}
         elseif command == "pin" and step and not (step.finish or step.repair or step.realLoot) then
             local key = step.realFunding or step.key
-            if state.pinned == key then
+            if step.gearPlanPinned then
+                app.GearPlan.change(state, snapshot, "pin", step.realFunding or step.gearAcquisition or step.key)
+            elseif state.pinned == key then
                 state.pinned, state.undermineTarget, state.pinnedFarm = nil, nil, nil
             else
                 state.pinned, state.undermineTarget = key, step.undermineQuote
@@ -1300,7 +1302,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 local inside, kind = F.read(IsInInstance)
                 dungeonLoot = inside == true and kind == "party"
             end
-            context.realLoot = (state.undermineTarget or dungeonLoot) and { cleared = {}, fromItem = fromItem } or nil
+            local realTarget = snapshot and app.Gear.pinnedReal(state, snapshot)
+            context.realLoot = (realTarget or dungeonLoot) and { cleared = {}, fromItem = fromItem } or nil
             if not (context.realLoot or previousLoot or observed) then return end
         elseif event == "LOOT_SLOT_CHANGED" then
             if not context.realLoot then return end

@@ -9909,7 +9909,7 @@ do
         "MerchantFrame", "ItemLocation", "Enum", "UnitGUID", "GetInventorySlotInfo", "GetInventoryItemLink",
         "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
         "CanAffordMerchantItem", "BuyMerchantItem", "GetNumGroupMembers", "GetServerTime", "C_QuestLog", "GetQuestLogRewardMoney",
-        "IsInInstance", "GetNumLootItems", "GetLootSlotType", "GetLootSlotInfo", "GetPlayerFacing",
+        "IsInInstance", "GetNumLootItems", "GetLootSlotType", "GetLootSlotInfo", "GetPlayerFacing", "C_SpecializationInfo", "C_Traits",
     }
     local old, savedState, savedQuests, savedClass = {}, WhatNowCharacter, quests, class
     for _, name in ipairs(globals) do old[name] = _G[name] end
@@ -10214,6 +10214,7 @@ do
         }
         local candidates = { knownDungeon }
         app.Gear.followPinnedReal(WhatNowCharacter, snapshot, candidates)
+        candidates = app.GearPlan.prepare(WhatNowCharacter, snapshot, candidates, false)
         return app.Planner.plan(WhatNowCharacter, snapshot, candidates).current, knownDungeon
     end
     local currentVisit, knownDungeon = funding(1500)
@@ -10351,6 +10352,103 @@ do
         assert(WhatNowCharacter.progress[receipt].client and not WhatNowCharacter.progress["loot:current-reals"])
     end
     print("PASS daily dungeon Reals, reset and character flags, funding priority, visible loot and rollback")
+
+    local group = 1
+    C_SpecializationInfo = { GetActiveSpecGroup = function() return group end,
+        GetCombatConfigIDForSpecGroup = function(value) return 200 + value end }
+    C_Traits = { GetConfigInfo = function(value) return { ID = value } end }
+    WhatNowCharacter, quests, class = nil, {}, "HUNTER"
+    inside, visible, alternateOffer, owned, slot = false, true, true, nil, "INVTYPE_CLOAK"
+    earnedMax, cap, purse, balance, x, quotedVariant = false, 165, 75, 20, 0.284, 0
+    worn = {}
+    event = boot()
+    SlashCmdList.WHATNOW("content pve")
+    event("MERCHANT_SHOW")
+    SlashCmdList.WHATNOW("gearplan")
+    local function pinFromJournal(title)
+        local content = namedFrame("WhatNowJournalScroll").child
+        for _, row in ipairs(frames) do
+            if row.parent == content and row:IsShown() and row.title and row.title:GetText() == title then
+                row.scripts.OnClick(row)
+                local button = assert(namedFrame("WhatNowGearPlanpin"))
+                assert(button.enabled)
+                button.scripts.OnClick()
+                return
+            end
+        end
+        error("Missing Real offer in Gear Journal: " .. title)
+    end
+    pinFromJournal("Synthetic Real gear")
+    namedFrame("WhatNowGearPlanfollow").scripts.OnClick()
+    visible, x = false, 0.55
+    event("MERCHANT_CLOSED")
+    assert(hud() == "Earn Undermine Reals" and namedFrame("WhatNowObjectiveIcon").target.item == item,
+        "A Gear Journal pin must guide the exact item after the merchant closes")
+    assert(not WhatNowCharacter.pinned and not WhatNowCharacter.undermineTarget, "The loadout pin stays independent of Details")
+    local firstProfile = WhatNowCharacter.gearProfiles["1:201"].Unassigned
+    assert(firstProfile.realTarget.price == 75)
+    flag = false
+    SlashCmdList.WHATNOW("session 30")
+    local viableVisit, fundingStep = funding(1500)
+    assert(viableVisit == fundingStep and fundingStep.gearPlanPinned and fundingStep.realFunding == firstProfile.pin)
+    assert(funding(1800).key == firstProfile.pin, "The loadout's funding run must also fit the play window")
+    SlashCmdList.WHATNOW("session auto")
+    namedFrame("WhatNowGearPlanRole").scripts.OnClick()
+    assert(hud() ~= "Earn Undermine Reals", "Changing role suspends the previous role's pursuit")
+    for _ = 1, 6 do namedFrame("WhatNowGearPlanRole").scripts.OnClick() end
+    assert(hud() == "Earn Undermine Reals")
+
+    group, visible, x = 2, true, 0.284
+    event("ACTIVE_TALENT_GROUP_CHANGED")
+    event("MERCHANT_SHOW")
+    pinFromJournal("Synthetic Real alternative")
+    visible, x = false, 0.55
+    event("MERCHANT_CLOSED")
+    assert(hud() == "Earn Undermine Reals" and namedFrame("WhatNowObjectiveIcon").target.item == alternative)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.gearProfiles["1:201"].Unassigned.realTarget.price == 75)
+        assert(WhatNowCharacter.gearProfiles["2:202"].Unassigned.realTarget.price == 60)
+    end
+    event = boot()
+    assert(hud() == "Earn Undermine Reals" and namedFrame("WhatNowObjectiveIcon").target.item == alternative)
+    group = 1
+    event("ACTIVE_TALENT_GROUP_CHANGED")
+    assert(hud() == "Earn Undermine Reals" and namedFrame("WhatNowObjectiveIcon").target.item == item)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Earn Undermine Reals")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Earn Undermine Reals")
+    balance = 75
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() == "Find Pix Xizzix")
+    visible, x, quotedVariant, alternateOffer = true, 0.284, 8, false
+    event("MERCHANT_SHOW")
+    assert(hud() == "Check Real offer" and WhatNowCharacter.gearProfiles["1:201"].Unassigned.realTarget.price == 75)
+    quotedVariant, purse = 0, 90
+    event("MERCHANT_UPDATE")
+    assert(WhatNowCharacter.gearProfiles["1:201"].Unassigned.realTarget.price == 90
+        and WhatNowCharacter.gearProfiles["2:202"].Unassigned.realTarget.price == 60)
+    visible = false
+    event("MERCHANT_CLOSED")
+    owned = itemLink(item, 8)
+    event("BAG_UPDATE_DELAYED")
+    local profileReceipt = "undermine-real:" .. item .. ":acquired:item:" .. item .. ":0"
+    assert(hud() == "Earn Undermine Reals" and not WhatNowCharacter.progress[profileReceipt])
+    owned = itemLink(item)
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review carried gear" and WhatNowCharacter.progress[profileReceipt].client)
+    worn[15], owned = owned, nil
+    event("PLAYER_EQUIPMENT_CHANGED", 15)
+    assert(not WhatNowCharacter.gearProfiles["1:201"].Unassigned.pin
+        and WhatNowCharacter.gearProfiles["2:202"].Unassigned.realTarget.price == 60 and sales == 0)
+    group, balance = 2, 20
+    event("ACTIVE_TALENT_GROUP_CHANGED")
+    assert(hud() == "Earn Undermine Reals")
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() ~= "Earn Undermine Reals" and not WhatNowCharacter.pinned
+        and not WhatNowCharacter.gearProfiles["2:202"].Unassigned.realTarget)
+    print("PASS Gear Journal Real pins follow scoped roles and loadouts through funding, reload, new quotes, and exact acquisition")
 
     WhatNowCharacter, quests, class = savedState, savedQuests, savedClass
     for _, name in ipairs(globals) do _G[name] = old[name] end
