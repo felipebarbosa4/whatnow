@@ -2833,6 +2833,35 @@ remain in #11.
 · [Artisan quest 6607](https://zephras.com/forever/enUS/quest/6607/)
 · [Issue #412](https://github.com/felipebarbosa4/whatnow/issues/412)
 
+### Independent primary profession targets
+
+Alpha.208 adds rank targets for Alchemy, Blacksmithing, Enchanting,
+Engineering, Leatherworking and Tailoring outside the Legacy challenge.
+The observed base or Forever skill line in either primary roster slot
+identifies the learned profession. A cap change opens the next rank
+range. Only the requested skill value finishes the goal and resumes
+the previous focus. The separate stock target and progress persist.
+
+The shared recipe card compares currently learned fixed-item crafts.
+Missing prices or insufficient cash can leave an option in cost
+review. Exact current requirements and craft receipts govern the
+craft cue and batch count. Equipment-target enchants, variable outputs
+and unresolved schematics remain outside this comparison.
+
+Reviewed approaches cover the three rank transitions for both
+factions. The current trainer confirms the next rank, price and
+availability. Artisan Enchanting points to Uldaman's rear entrance
+in an open-ended session. Inside, Annora's location remains a named
+instruction until an exact floor route is verified. The replay covers
+all six professions, both slot positions, budget and recipe gates,
+current rank service, the two faction routes, the Uldaman time gate,
+and upgrade and rollback. Signed-in verification remains in #11.
+
+[Build 71346 skill lines](https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346)
+· [Forever rank trainers](https://azeroth.wiki/forever/professions/trainers)
+· [Artisan Enchanting approach](https://www.method.gg/wow-forever/enchanting-in-wow-forever-1-300-leveling-guide-and-trainers)
+· [Issue #415](https://github.com/felipebarbosa4/whatnow/issues/415)
+
 ### Talent points and Tier 1 review
 
 Alpha.201 observes the committed point split for each of the nine

@@ -16,7 +16,7 @@ local goalHelp = {
     dungeons = "Prepare supported dungeon objectives and confirm access with your group.",
     reputation = "Advance a supported faction through available introductions and repeatable exchanges.",
     professions = "Review your skills, learned recipes and ways to get the materials you need.",
-    skill = "Raise Cooking or First Aid using current recipes and materials. Your previous goal resumes at the target rank.",
+    skill = "Raise the selected profession. Your previous goal resumes when the game confirms the target rank.",
     gear = "Compare usable equipment and find a supported way to get an upgrade.",
     sets = "Follow the missing pieces of your class's Dungeon Set 1. Open Dungeon Set to see your pieces and sources.",
     tier = "Follow a carried raid token or an accepted exchange. Open Tier 1 in the Journal to review or stop the route.",
@@ -70,6 +70,10 @@ local function selectedGroup(group, state)
     local current
     for _, choice in ipairs(group.buttons) do
         if choice.value == active then current = choice.label end
+    end
+    if current and group.command == "skill" and active ~= "clear" then
+        local _, target = app.Professions.skillChoice(state)
+        current = current .. " to " .. target.rank
     end
     if active == "raids" and group.command == "goal" then current = "Raids" end
     if active == "sets" and group.command == "goal" then current = "Dungeon Set" end
@@ -200,12 +204,13 @@ function Settings.create(parent, dispatch, makeButton)
             if state.prefs.goal == "professions" then return state.prefs.professionFocus or "auto" end
         end)
     choices(goals, "Skill goal", "skill",
-        { { "Cooking to 300", "cooking" }, { "First Aid to 300", "firstaid" }, { "Fishing to 300", "fishing" },
-            { "Off", "clear" } },
+        { { "Alchemy", "alchemy" }, { "Blacksmithing", "blacksmithing" }, { "Enchanting", "enchanting" },
+            { "Engineering", "engineering" }, { "Leatherworking", "leatherworking" }, { "Tailoring", "tailoring" },
+            { "Cooking", "cooking" }, { "First Aid", "firstaid" }, { "Fishing", "fishing" }, { "Off", "clear" } },
         function(state)
             local _, target = app.Professions.skillChoice(state)
             return target and target.profession or "clear"
-        end, function(state) return state.prefs.content ~= "pvp" end)
+        end, function(state, _, snapshot, option) return app.Professions.skillGoalAvailable(state, snapshot, option) end)
     choices(goals, "Raid focus", "raid",
         { { "Barrow Deeps", "barrow" }, { "Hyjal Summit", "hyjal" }, { "Onyxia", "onyxia" }, { "Off", "auto" } },
         function(state) return state.prefs.goal == "raids" and state.prefs.raid or "auto" end)

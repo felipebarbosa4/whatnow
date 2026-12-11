@@ -472,7 +472,7 @@ local function dispatch(command, arg, extra)
             if app.Professions.chooseSkill(state, option or arg, tonumber(rank) or 300) then
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
             else
-                line("In PvE or Both, use /whatnow skill cooking, firstaid or fishing. Use /whatnow skill clear to stop.")
+                line("Choose a Skill goal in PvE or Both. Use /whatnow skill tailoring 225 to set a rank or /whatnow skill clear to stop.")
             end
         elseif command == "profession" and (arg == "auto" or app.Professions.choices[arg]) then
             state.prefs.goal = "professions"
@@ -596,6 +596,7 @@ refresh = function()
     context.hyjalTrip = app.Hyjal.enabled(state)
     context.blastedChoice = state and state.blastedBuff
     context.fishingSkill = app.Professions.skillChoice(state) == app.Pack.fishingSkill
+    context.skillSettings = view.settingsVisible()
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.hyjalRaidOffer or snapshot.hyjalRaidHandIn

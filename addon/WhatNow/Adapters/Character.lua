@@ -2042,7 +2042,9 @@ function Character.capture(snapshot, state, context)
     snapshot.repair = repairSnapshot(snapshot, state, context)
     local craft = state.craft
     local activeCraft = craft and not (state.progress[craft.key] or {}).client
-    if prefs.goal == "professions" or prefs.goal == "skill" then professionContext(snapshot, state, context) end
+    if prefs.goal == "professions" or prefs.goal == "skill" or context.skillSettings then
+        professionContext(snapshot, state, context)
+    end
     captureStudy(snapshot, state, context)
     local openProfession
     if context.trade then
