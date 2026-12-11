@@ -1131,8 +1131,8 @@ local function compareEquipment(link, snapshot, slotCache, useOffHand, allowTrin
     local stats = read(api.GetItemStats, link)
     if type(stats) ~= "table" then
         if not allowTrinketReview or slot ~= "INVTYPE_TRINKET" then return end
-        local spell, spellID = read(api.GetItemSpell, link)
-        if not F.name(spell) or not E.integer(spellID) or spellID == 0 then return end
+        local effects = Character.equipmentEffects(link, snapshot)
+        if not effects or #effects.effects == 0 then return end
     end
     local reference, id = app.Gear.itemReference(link)
     local item = { title = F.name(title), stats = stats, slot = slot, inventorySlot = singleSlots[slot],
@@ -1161,7 +1161,7 @@ local function carriedComparison(id, wanted, snapshot)
     if (bagCount(id) or 0) < 1 then return end
     local link, ambiguous = carriedLink(id, wanted)
     if ambiguous then return { ambiguous = true } end
-    if link then return compareEquipment(link, snapshot) end
+    if link then return compareEquipment(link, snapshot, nil, false, true) end
 end
 
 local function simpleItemLimit(api, link)
@@ -1186,18 +1186,84 @@ end
 
 local weaponDPSToken = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
 
-local function tooltipWeaponDPS(link)
-    local locale = read(GetLocale)
-    if (locale ~= "enUS" and locale ~= "enGB") or F.plain(DPS_TEMPLATE) ~= "(%s damage per second)" then return end
+local function equipmentTooltipLines(link)
+    local reference, id = app.Gear.itemReference(link)
+    if not reference then return end
     local tooltip = read(C_TooltipInfo and C_TooltipInfo.GetHyperlink, link)
     local foundRef, foundID = app.Gear.itemReference(field(tooltip, "hyperlink", "string"))
-    local reference, id = app.Gear.itemReference(link)
     local types = Enum and F.plain(Enum.TooltipDataType)
     local itemType = types and F.plain(types.Item)
     local lines = field(tooltip, "lines", "table")
     if not lines or #lines > 64 or foundRef ~= reference or foundID ~= id
         or field(tooltip, "id", "number") ~= id or not E.integer(itemType)
         or field(tooltip, "type", "number") ~= itemType then return end
+    return lines
+end
+
+local function effectText(text)
+    if type(text) ~= "string" or #text > 400 then return end
+    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("%s+", " ")
+    text = text:match("^%s*(.-)%s*$")
+    if text ~= "" and not text:find("[|%c]") then return text end
+end
+
+function Character.equipmentEffects(link, snapshot)
+    link = F.plain(link)
+    local reference = app.Gear.itemReference(link)
+    if not reference then return end
+    local cache = snapshot.equipmentEffects
+    if not cache then
+        cache = { observed = {}, reads = 0 }
+        snapshot.equipmentEffects = cache
+    end
+    if cache.observed[reference] then return cache.observed[reference] end
+    if cache.reads >= 128 then return end
+    cache.reads = cache.reads + 1
+    local report = { effects = {}, uses = 0 }
+    cache.observed[reference] = report
+    local enums = Enum and F.plain(Enum.TooltipDataLineType)
+    local use = field(enums, "ItemSpellTriggerOnUse", "number")
+    local equip = field(enums, "ItemSpellTriggerOnEquip", "number")
+    local proc = field(enums, "ItemSpellTriggerOnProc", "number")
+    if E.integer(use) and E.integer(equip) and E.integer(proc) then
+        local lines = equipmentTooltipLines(link)
+        report.complete = lines ~= nil and #lines > 0
+        for _, native in ipairs(lines or {}) do
+            local kind = field(F.plain(native), "type", "number")
+            if not E.integer(kind) then report.restricted = true end
+            if kind == use or kind == equip or kind == proc then
+                local text = effectText(field(F.plain(native), "leftText", "string"))
+                if not text or #report.effects >= 6 then
+                    report.restricted = true
+                else
+                    local trigger = kind == use and "use" or kind == equip and "equip" or "proc"
+                    report.effects[#report.effects + 1] = { trigger = trigger, text = text }
+                    if kind == use then report.uses = report.uses + 1 end
+                end
+            end
+        end
+    end
+    local name, spell = read(C_Item and C_Item.GetItemSpell, link)
+    name = effectText(name)
+    if name and E.integer(spell) and spell > 0 then
+        report.spell = spell
+        if report.uses == 0 then
+            if #report.effects < 6 then
+                report.effects[#report.effects + 1] = { trigger = "use", text = "Item spell  " .. name, fallback = true }
+                report.uses = 1
+            else
+                report.restricted = true
+            end
+        end
+    end
+    return report
+end
+
+local function tooltipWeaponDPS(link)
+    local locale = read(GetLocale)
+    if (locale ~= "enUS" and locale ~= "enGB") or F.plain(DPS_TEMPLATE) ~= "(%s damage per second)" then return end
+    local lines = equipmentTooltipLines(link)
+    if not lines then return end
     local dps
     for _, line in ipairs(lines) do
         local left = field(F.plain(line), "leftText", "string")
@@ -2051,7 +2117,7 @@ function Character.reviewGear(item, snapshot)
         link = cached
     end
     local _, id = app.Gear.itemReference(link)
-    if id == item.item and C_Item then return compareEquipment(link, snapshot, {}) end
+    if id == item.item and C_Item then return compareEquipment(link, snapshot, {}, false, true) end
 end
 
 function Character.insigniaEquivalent(item, snapshot, context)

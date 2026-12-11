@@ -28192,6 +28192,190 @@ do
 end
 
 do
+    local keys = { "C_Item", "C_Container", "C_TooltipInfo", "Enum", "GetInventorySlotInfo",
+        "GetInventoryItemLink", "ItemLocation", "C_EquipmentSet" }
+    local saved = {}
+    for _, name in ipairs(keys) do saved[name] = _G[name] end
+    local previous, previousQuests, previousClass = WhatNowCharacter, quests, class
+    local old, new, plainHelm, trinket = 900821, 900822, 900823, 900824
+    local function link(id) return "item:" .. id .. ":0:0" end
+    local function id(ref) return type(ref) == "string" and tonumber(ref:match("^item:(%d+)")) or ref end
+    local worn, carried, mismatch, restricted, reads = { [1] = old }, new, false, false, 0
+    local use, equip, proc = 44, 45, 46
+    local effects = {
+        [old] = {{ type = proc, leftText = "Chance on hit: Cast Synthetic Guard." }},
+        [new] = {{ type = equip, leftText = "|cff00ff00Equip: Synthetic Tempo.|r" }},
+        [trinket] = {{ type = use, leftText = "Use: Synthetic Break." }},
+    }
+    local spells = { [trinket] = 900825 }
+    Enum = setmetatable({ BagIndex = { Backpack = 0 }, TooltipDataType = { Item = 0 },
+        TooltipDataLineType = { ItemSpellTriggerOnUse = use, ItemSpellTriggerOnEquip = equip,
+            ItemSpellTriggerOnProc = proc } }, { __index = saved.Enum })
+    local slots = { HeadSlot = 1, Trinket0Slot = 13, Trinket1Slot = 14 }
+    GetInventorySlotInfo = function(slot) return slots[slot] end
+    GetInventoryItemLink = function(_, slot) return worn[slot] and link(worn[slot]) end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return slot end }
+    C_EquipmentSet = { CanUseEquipmentSets = function() return true end, GetEquipmentSetIDs = function() return {} end }
+    local function kind(item) return item == trinket and "INVTYPE_TRINKET" or "INVTYPE_HEAD" end
+    C_Item = setmetatable({
+        DoesItemExist = function(slot) return worn[slot] ~= nil end,
+        GetItemCount = function(item) return item == carried and 1 or 0 end,
+        GetItemInfo = function(ref)
+            local item = id(ref)
+            if type(item) == "number" and item >= old and item <= trinket then
+                return "Synthetic gear " .. item, link(item), 3, 60, 60, "Armor", "Cloth", 1, kind(item),
+                    1, 0, 4, 1, 1, 0, 0, false
+            end
+        end,
+        GetItemInfoInstant = function(ref)
+            local item = id(ref)
+            return item, "Armor", "Cloth", kind(item), 1, 4, 1
+        end,
+        GetItemStats = function(ref)
+            local item = id(ref)
+            if item ~= trinket then return { ITEM_MOD_AGILITY_SHORT = item == old and 4 or 12 } end
+        end,
+        GetItemSpell = function(ref)
+            local spell = spells[id(ref)]
+            if spell then return "Synthetic Break", spell end
+        end,
+        IsEquippableItem = function() return true end,
+        IsUsableItem = function() return true end,
+        GetItemUniqueness = function() return nil end,
+        GetItemUniquenessByID = function() return false end,
+    }, { __index = saved.C_Item })
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+        GetContainerItemInfo = function(bag, slot)
+            if bag == 0 and slot == 1 and carried then
+                return { itemID = carried, hyperlink = link(carried), stackCount = 1, isLocked = false }
+            end
+        end,
+    }
+    C_TooltipInfo = setmetatable({
+        GetHyperlink = function(ref)
+            reads = reads + 1
+            local item = id(ref)
+            if type(item) ~= "number" then return end
+            local lines = effects[item] or {{ type = 22, leftText = "Synthetic item" }}
+            if restricted and item == old then lines = {{ type = proc, leftText = secret }} end
+            return { id = item, type = 0, hyperlink = mismatch and item == new and ("item:" .. new .. ":5:0") or ref,
+                lines = lines }
+        end,
+    }, { __index = saved.C_TooltipInfo })
+    WhatNowCharacter, quests, class = nil, {}, "HUNTER"
+    local update = boot()
+    assert(hud() ~= "Review stat gain", "Auto must not promote a carried stat gain that loses a native proc")
+    SlashCmdList.WHATNOW("goal gear")
+    assert(hud() == "Review item effects" and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    local details = assert(namedFrame("WhatNowDetailsSummary"))
+    assert(details.text:find("Synthetic Guard", 1, true) and details.text:find("Synthetic Tempo", 1, true))
+    mismatch = true
+    update("ITEM_DATA_LOAD_RESULT")
+    assert(details.text:find("full effect tooltip is unavailable", 1, true)
+        and not details.text:find("Synthetic Tempo", 1, true), "An exact item ID still needs the exact tooltip variant")
+    restricted = true
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(details.text:find("effect details incomplete", 1, true) and not details.text:find("Synthetic Guard", 1, true))
+    mismatch, restricted = false, false
+
+    local function bare(item, title)
+        return { link = link(item), title = title, setID = false, stats = { ITEM_MOD_AGILITY_SHORT = 4 } }
+    end
+    local first, second = bare(plainHelm, "Current main hand"), bare(old, "Current off-hand")
+    local candidate = bare(new, "Synthetic replacement")
+    candidate.stats.ITEM_MOD_AGILITY_SHORT = 12
+    candidate.worn, candidate.replaceBoth = { first, second }, true
+    local snapshot = { revision = 1, facts = {} }
+    local function questStep()
+        return { goal = "quests", label = "Do quest objectives", priority = 2, reason = "Current quest." }
+    end
+    local quest = { fixedGear = { candidate } }
+    local step = questStep()
+    app.Gear.decorateQuest(step, quest, snapshot, {})
+    assert(step.goal == "quests" and step.questRewards.fixed[1] == candidate,
+        "A two-handed reward keeps its existing quest and comparison when the off-hand proc would be displaced")
+    local result = app.Gear.equipmentDetails(candidate, snapshot, {})
+    assert(result:find("Current off-hand", 1, true) and result:find("Synthetic Guard", 1, true))
+    candidate.worn, candidate.replaceBoth = { first }, false
+    step = questStep()
+    app.Gear.decorateQuest(step, quest, snapshot, {})
+    assert(step.goal == "gear", "An independent clean reward still shows the observed stat gain")
+
+    effects[old], spells[old], effects[new], spells[new] =
+        {{ type = use, leftText = "Use: Synthetic Break." }}, 900825,
+        {{ type = use, leftText = "Use: Synthetic Break." }}, 900825
+    candidate.worn = { second }
+    snapshot = { revision = 1, facts = {}, savedSetsReadable = true }
+    assert(app.Gear.merchantStatGain(candidate, snapshot, {}), "The same readable native use ID and text can preserve that effect")
+    effects[new] = nil
+    snapshot = { revision = 1, facts = {}, savedSetsReadable = true }
+    assert(not app.Gear.merchantStatGain(candidate, snapshot, {}), "A reported spell alone cannot confirm unchanged effect terms")
+    effects[new] = {{ type = use, leftText = "Use: Different Synthetic Break." }}
+    snapshot = { revision = 1, facts = {}, savedSetsReadable = true }
+    assert(not app.Gear.merchantStatGain(candidate, snapshot, {}), "A changed tooltip prevents promotion even with the same use ID")
+    candidate.id, candidate.inventorySlot, candidate.slot = new, "HeadSlot", "INVTYPE_HEAD"
+    candidate.worn = { second }
+    snapshot.build = 71346
+    snapshot.facts.unsafe = app.Evidence.observed(false, "synthetic", 1)
+    snapshot.facts.gameMode = app.Evidence.observed(1, "synthetic", 1)
+    snapshot.facts.faction = app.Evidence.observed("Alliance", "synthetic", 1)
+    snapshot.facts.cash = app.Evidence.observed(5000, "synthetic", 1)
+    snapshot.facts.undermineReals = app.Evidence.observed(20, "synthetic", 1)
+    snapshot.gearMerchant = "Synthetic gear merchant"
+    snapshot.vendorEquipment = {{ id = new, item = candidate, price = 10, affordable = true }}
+    snapshot.undermineGear = { offers = { [new] = { item = candidate, price = 8, available = true } },
+        bagSpace = true, open = true }
+    local state = WhatNowCharacter
+    state.prefs.gearBudget = 100
+    local offers = {}
+    app.Gear.candidates(state, snapshot, offers, true)
+    local quotes = {}
+    for _, current in ipairs(offers) do quotes[current.key] = current end
+    local coin, real = quotes["vendor-gear:" .. new], quotes["undermine-real:" .. new]
+    assert(coin and coin.gearPlanReviewOnly and not coin.costs and coin.gearOffer.amount == 10)
+    assert(real and real.gearPlanReviewOnly and not real.costs and real.gearOffer.amount == 8)
+    app.GearPlan.prepare(state, snapshot, offers, true)
+    app.GearPlan.change(state, snapshot, "pin", real.key)
+    local tracked = {}
+    snapshot.pinnedReal = {}
+    app.Gear.candidates(state, snapshot, tracked, false)
+    app.Gear.followPinnedReal(state, snapshot, tracked)
+    local follow
+    for _, current in ipairs(tracked) do if current.key == real.key then follow = current end end
+    assert(follow and follow.gearProfileTarget and not follow.gearPlanReviewOnly
+        and follow.label == "Review item effects" and not follow.costs,
+        "The deliberate exact Real target remains followable without an automatic purchase reservation")
+
+    candidate.worn = { second, { label = "Second trinket slot", empty = true } }
+    local review = {}
+    app.GearPlan.compare(review, candidate, snapshot, {}, "Ranged")
+    assert(not review.effectReview and review.comparison:find("Second trinket slot", 1, true),
+        "An empty paired slot remains independent of a protected worn effect")
+
+    snapshot = {}
+    local beforeReads = reads
+    for item = 901001, 901180 do app.Character.equipmentEffects(link(item), snapshot) end
+    assert(reads - beforeReads == 128)
+    app.Character.equipmentEffects(link(901001), snapshot)
+    assert(reads - beforeReads == 128, "The same exact item reuses the bounded snapshot report")
+    effects[trinket] = nil
+    local fallback = app.Character.equipmentEffects(link(trinket), {})
+    assert(fallback.spell == 900825 and fallback.effects[1].fallback
+        and fallback.effects[1].text:find("Synthetic Break", 1, true))
+    carried, spells[trinket], effects[trinket] = trinket, nil,
+        {{ type = equip, leftText = "Equip: Adds Synthetic Guard." }}
+    WhatNowCharacter = nil
+    boot()
+    assert(hud() == "Review carried trinket", "A known empty slot can offer a trinket with only a typed equipped effect")
+
+    for _, name in ipairs(keys) do _G[name] = saved[name] end
+    WhatNowCharacter, quests, class = previous, previousQuests, previousClass
+    print("PASS exact native item effects, restricted variants, Auto and quest loss protection, merchant quote, slot scope and bounded reads")
+end
+
+do
     local keys = { "GetProfessions", "GetProfessionInfo", "GetInventoryItemID", "GetServerTime", "GetTime",
         "C_Item", "C_Container", "C_EquipmentSet", "C_TradeSkillUI", "C_Spell", "Auctionator", "ProfessionsFrame", "Enum" }
     local saved = {}

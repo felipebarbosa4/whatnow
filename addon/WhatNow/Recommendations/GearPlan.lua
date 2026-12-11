@@ -113,12 +113,25 @@ function GearPlan.compare(row, item, snapshot, prefs, role)
     if not item or not item.worn or item.check then return end
     row.comparison = app.Gear.equipmentDetails(item, snapshot, prefs)
     row.roleWeight, row.roleNote = statEvidence(item, role)
+    if item.replaceBoth or #item.worn == 1 then
+        row.effectReview = app.Gear.effectReview(item, item.worn, snapshot)
+    else
+        local checked, clear
+        for _, slot in ipairs(item.worn) do
+            if not (slot.limitUnknown or slot.limitConflict) then
+                checked = true
+                if not app.Gear.effectReview(item, { slot }, snapshot) then clear = true end
+            end
+        end
+        row.effectReview = checked and not clear
+    end
+    if row.effectReview and (row.roleWeight or 0) > 0 then row.roleWeight = nil end
     local worn = #item.worn == 1 and item.worn[1]
     if not worn or worn.limitUnknown or worn.limitConflict then return end
     if worn.title then row.comparison = "Equipped  " .. worn.title .. "\n" .. row.comparison end
     local impact = app.Gear.setImpact({ item }, item.worn, snapshot)
     row.setReview = impact.reviewLoss or impact.unknown
-    row.setGain = not row.setReview and next(impact.gains) ~= nil
+    row.setGain = not (row.setReview or row.effectReview) and next(impact.gains) ~= nil
     if app.Gear.armorSets[item.setID] and item.inventorySlot and not item.limited
         and not app.TierSets.isCraftedPiece(item.id)
         and (worn.empty or (worn.setID ~= nil and worn.setID ~= item.setID))
@@ -181,7 +194,9 @@ local function comparePairs(rows, state, snapshot)
                     local impact = app.Gear.setImpact({ item, second }, { item.worn[1], second.worn[1] }, snapshot)
                     if (impact.gains[item.setID] or 0) > math.max(row.setThreshold, other.setThreshold) then
                         local ready, cost = pairFunding(row, other, state, snapshot)
-                        local rank = (impact.reviewLoss or impact.unknown) and 0 or (ready and 2 or 1)
+                        local effectReview = row.effectReview or other.effectReview
+                        if effectReview then cost = cost .. " Review the item effects in both comparisons." end
+                        local rank = (impact.reviewLoss or impact.unknown or effectReview) and 0 or (ready and 2 or 1)
                         notePair(row, other, impact, rank, cost)
                         notePair(other, row, impact, rank, cost)
                     end
@@ -239,7 +254,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
             else
                 local target = step.gearTarget or step
                 local row = { key = key, item = target.item, title = target.itemName or step.title, label = step.label,
-                    point = step.worldPin or step.point, destination = step.destination, reason = step.reason,
+                    point = step.worldPin or step.point, destination = step.destination, reason = step.gearReason or step.reason,
                     evidence = step.evidence, costs = step.costs, action = step, status = statusOf(step),
                     progress = step.pvpMilestone, activity = step.gearActivity
                         or (step.dungeonVisit and step.dungeonVisit.name),
@@ -252,9 +267,14 @@ function GearPlan.prepare(state, snapshot, candidates, review)
                     GearPlan.compare(row, item, snapshot, state.prefs, role)
                 end
                 if active and step.phase ~= "buy" and (not step.fallback or step.setItem) then
-                    step.gearRoleWeight = (row.roleWeight or 0) + (row.setGain and 3 or 0) - (row.setReview and 5 or 0)
+                    step.gearRoleWeight = (row.roleWeight or 0) + (row.setGain and 3 or 0)
+                        - (row.setReview and 5 or 0) - (row.effectReview and 3 or 0)
                 end
-                if row.setReview then row.status = "Review set bonus" end
+                if row.setReview then
+                    row.status = "Review set bonus"
+                elseif row.effectReview and not (row.offer and row.offer.status and not row.offer.ready) then
+                    row.status = "Review item effects"
+                end
                 seen[key], rows[#rows + 1] = row, row
             end
             if active and saved.pin == key then step.gearPlanPinned = true end
@@ -264,7 +284,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         row.pinned = saved.pin == row.key
         row.score = row.score + (row.roleWeight or 0) + (row.setGain and 3 or 0)
             + (row.offer and (row.offer.ready and 3 or -2) or 0)
-            - (row.setReview and 5 or 0)
+            - (row.setReview and 5 or 0) - (row.effectReview and 3 or 0)
     end
     if review then comparePairs(rows, state, snapshot) end
     table.sort(rows, function(left, right)
