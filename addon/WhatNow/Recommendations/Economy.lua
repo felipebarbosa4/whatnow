@@ -82,6 +82,11 @@ function Economy.materialArea(snapshot, item, current, excluded)
 end
 
 function Economy.localSource(snapshot)
+    local target = snapshot.farmTarget
+    if target then
+        local area, point = Economy.materialArea(snapshot, target.item, true)
+        if area and area.id == target.site then return area, Economy.byItem[target.item], point end
+    end
     -- Check exact map sources before Linen's legacy zone-name fallback.
     local herbArea, herbProfile, herbPoint
     for index = #Economy.materials, 1, -1 do
@@ -122,6 +127,10 @@ local function atMeasurementSite(snapshot, area, position)
     if area and area.searchArea then return searchPoint(area, position) ~= nil end
     return area and position and position.map == (area.measurementMap or area.map)
         and (area.wholeMap or snapshot.subzone == area.destination)
+end
+
+function Economy.farmSiteReady(snapshot, area)
+    return atMeasurementSite(snapshot, area, E.value(snapshot, "position"))
 end
 
 function Economy.guideSource(step, snapshot, area)
@@ -240,6 +249,7 @@ function Economy.close(state, start, snapshot, finish)
     }
     samples[#samples + 1] = sample
     state[profile.sampleField] = samples
+    app.FarmTravel.measured(state, sample, profile.item, delta)
     return sample
 end
 
@@ -390,6 +400,7 @@ local function compareSources(state, snapshot, step, area, history, profile)
         .. "\nTravel, supplies from stock and future sale proceeds remain outside these measurements."
     if not profile.herb and there.clothLow > math.max(0, here.clothHigh) and there.cashLow >= here.cashHigh
         and not state.prefs.sessionSeconds and state.pinned ~= area.id then
+        step.farmAlternative = area.id
         step.key, step.label, step.destination = "review:" .. area.id, sourceCheckLabel(profile), alternate.destination
         step.priority = -1
     end
@@ -628,6 +639,7 @@ function Economy.candidate(state, snapshot)
             alternate = Economy.materialArea(snapshot, profile.item, false, excluded)
         end
         step.key, step.label, step.destination = "review:" .. area.id, "Review farm", nil
+        if recentRun or (latest and latest.observedAt) then step.farmAlternative = area.id end
         step.priority = -1
         if alternate then
             step.label, step.destination = sourceCheckLabel(profile), alternate.destination

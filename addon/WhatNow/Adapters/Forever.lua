@@ -276,11 +276,13 @@ local function rememberFlightCheck(snapshot, context)
         check = nil
     end
     if map and faction and E.integer(mode) and taxi and taxi.origin then
-        local states = {}
+        local states, fares = {}, {}
         for _, node in ipairs(taxi.nodes) do
             states[node.id] = states[node.id] and "ambiguous" or node.state
+            if states[node.id] == "reachable" then fares[node.id] = node.fare else fares[node.id] = nil end
         end
-        check = { map = map, faction = faction, mode = mode, build = snapshot.build, origin = taxi.origin, states = states }
+        check = { map = map, faction = faction, mode = mode, build = snapshot.build, origin = taxi.origin,
+            states = states, fares = fares }
     end
     context.flightCheck, snapshot.flightCheck = check, check
 end
@@ -354,6 +356,29 @@ function Forever.flightConnection(snapshot, from, to, originID, landingID)
     if landing then return origin, landing end
 end
 
+function Forever.captureDirectFlightOffers(snapshot, map)
+    local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
+    local taxi = snapshot.taxiOpen and snapshot.taxi
+    if taxi and taxi.origin and position and faction and discoveredFlightNode(snapshot, position.map, faction, taxi.origin) then
+        scopeOfferLandings(snapshot, map, faction)
+    end
+end
+
+function Forever.checkFarmFlight(snapshot, point, nodeID, range)
+    local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
+    if not (position and faction) then return end
+    local landing = discoveredFlightNode(snapshot, point.map, faction, nodeID)
+    local walk = landing and app.Routes.distance(landing.point, point)
+    if not walk or walk > range then return end
+    local nodes = observedFlightNodes(snapshot, position.map, faction)
+    local network = app.FlightNetwork
+    local continent = network.continentMap(nodes, faction)
+    if not continent then return end
+    local option = network.approach(snapshot, point, nodes, observedFlightNodes(snapshot, point.map, faction),
+        mapFlightNodes(continent, faction, true), true, nodeID)
+    if option and option.priority == 3 then return option.origin end
+end
+
 function Forever.captureFlightApproach(snapshot, goal, journeyReturn, sessionLimited)
     local position = E.value(snapshot, "position")
     local faction = E.value(snapshot, "faction")
@@ -361,9 +386,7 @@ function Forever.captureFlightApproach(snapshot, goal, journeyReturn, sessionLim
     if snapshot.taxiOpen then
         local taxi = snapshot.taxi
         if not taxi or not taxi.origin then return end
-        if discoveredFlightNode(snapshot, position.map, faction, taxi.origin) then
-            scopeOfferLandings(snapshot, goal.map, faction)
-        end
+        Forever.captureDirectFlightOffers(snapshot, goal.map)
         for _, route in ipairs(app.Routes.transportsTo(goal.map, faction)) do
             local id = route.fromFlightNodes and route.fromFlightNodes[faction]
             if id and position.map ~= route.fromMap then

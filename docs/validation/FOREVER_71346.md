@@ -1586,6 +1586,26 @@ current auction asking prices. A merchant receipt still needs matching
 buyback, stock and purse changes. Signed-in verification remains open.
 [Issue #350](https://github.com/felipebarbosa4/whatnow/issues/350) · [Herbalism requirements](https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling) · [Dreamfoil approaches](https://zephras.com/forever/enUS/object/176584/) · [Icecap approach](https://zephras.com/forever/enUS/object/176588/)
 
+## Travel to Gold sources
+
+Pack `forever-71346.112` can use Everlook for Winterfall Runecloth or Icecap
+and Light's Hope Chapel for the covered Dreamfoil area. The same Gold routine
+can use these trips when the current zone has no usable farm or a comparable
+run on the same material falls short. **Check flight** uses a nearby discovered
+departure and the reviewed directed network. **Take flight** needs the exact
+current faction offer and live affordability. A ready Hearthstone to a
+confirmed nearby bind is another option when it is available to this routine.
+The last leg points to a reviewed local approach. Travel to other farm
+locations requires separate route coverage.
+
+An explicit play window needs matching measured travel to within arrival
+range, with more than a minute left for gathering. The fare uses the existing
+ledger. The allowance persists through arrival, a change of target and reload.
+A comparable positive sample at the intended farm confirms
+the work. Yield, future proceeds and unmeasured travel times stay unknown.
+Signed-in flight, bind and farm arrival remain in QA.
+[Issue #352](https://github.com/felipebarbosa4/whatnow/issues/352) · [Pinned flight nodes](https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346) · [Pinned directed paths](https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy
@@ -2234,6 +2254,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02–G08, WN-P05–P07, WN-T01–T03 and WN-S03 | Two nearby Runecloth approaches, PvP scope, a First Aid material shortage, a timed target, observed wallet movement and reserved cloth, and repeated exact-site comparisons. The open market and current merchant use their own quote and sale evidence. Runecloth observations survive reload and rollback. |
 | Packaged Lua 5.1 replay | WN-G02, WN-G05–G07 and WN-S03 | A timed Runecloth run ends on full bags. Nearby merchant guidance checks local range, faction standing, locked stock, specialty bags and the saved recipe. A verified whole-stack merchant sale frees an ordinary slot, clears a pinned service step and leaves the measured run intact through rollback. |
 | Packaged Lua 5.1 replay | WN-G01–G08, WN-T01 and WN-S03 | Gold finds reviewed Dreamfoil and Icecap approaches, checks rank, outdoor scope and compatible stacks, measures manual and timed runs, invalidates an observed search-area exit and keeps auction asks, protected stock, merchant proceeds and rollback receipts separate. |
+| Packaged Lua 5.1 replay | WN-G03–G08, WN-T01–T06 and WN-S03 | Gold travel checks directed discovery, both Everlook faction offers, a scoped Light's Hope offer, unknown and measured time, last known unaffordable fares, live bag room, a ready or reserved Hearthstone, local arrival and the independent measured result. |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-G05, WN-S03 | The Silithus investigation exercises both factions, a current offer and mismatched giver, wrong objective quantities, three distinct chapter approaches, a finite session, protected text stock, separate repeated receipt, reload and rollback. The disabled Classic exchange is excluded. |

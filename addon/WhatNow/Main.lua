@@ -648,6 +648,11 @@ refresh = function()
         if fishing then candidates[#candidates + 1] = fishing end
         local economy = app.Economy.candidate(state, snapshot)
         if economy then candidates[#candidates + 1] = economy end
+        if not (context.merchant or context.auction or context.mail or context.playerTrade or context.trainer
+            or snapshot.questDialogue or app.Bank.isOpen()) then
+            local farmTravel = app.FarmTravel.candidate(state, snapshot, currentHome, economy)
+            if farmTravel then candidates[#candidates + 1] = farmTravel end
+        end
         marketReview = app.Economy.marketReview(state, snapshot)
         if marketReview then candidates[#candidates + 1] = marketReview end
         app.Gear.candidates(state, snapshot, candidates)
@@ -744,6 +749,9 @@ refresh = function()
         end
     end
     local routeUnconfirmed = app.Routes.guidance(state, plan, snapshot, currentHome)
+    if committed and not routeUnconfirmed and plan.current and plan.current.farmTravel then
+        state.farmTravel = plan.current.farmTravel
+    end
     if routeUnconfirmed or (plan.current and plan.current.questCheck) then
         local localPlan = app.Planner.localQuest(state, snapshot, candidates, plan)
         if localPlan then

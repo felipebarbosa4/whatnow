@@ -522,17 +522,20 @@ end
 local function giverTravelChoice(state, snapshot, step, home, budget, protected)
     local remaining, unknownTime = app.State.sessionRemaining(state, snapshot.serverTime)
     if unknownTime or remaining == 0 or state.finish or (state.flight and state.flight.pending) then return end
+    local farming = step.farmTravel ~= nil
+    local range = farming and app.FarmTravel.approachRange or Routes.serviceRange
+    local workTime = farming and app.FarmTravel.minimumWorkTime or 0
     local function fits(distance, estimate)
-        if not distance or distance > Routes.serviceRange then return end
+        if not distance or distance > range then return end
         if not remaining then return true end
         local seconds = travelSeconds(estimate, distance)
-        if seconds and seconds < remaining then return true, seconds end
+        if seconds and seconds + workTime < remaining then return true, seconds end
     end
     local position = E.value(snapshot, "position")
     if home and (home.origin == "client" or home.origin == "arrival") then
         local _, label, distance, available, estimate = hearthTravel(state, snapshot, step.point, position, home, false)
         local usable, seconds = fits(distance, estimate)
-        if available and usable then return label, nil, seconds, estimate end
+        if available and usable and (not farming or label == "Use Hearthstone") then return label, nil, seconds, estimate end
     end
     local taxi = snapshot.taxiOpen and snapshot.taxi
     if not taxi or not taxi.origin then return end
@@ -550,28 +553,38 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected)
     if usable then return "Take flight", landing, seconds, estimate end
 end
 
-function Routes.canReachGiver(state, snapshot, step, home)
+function Routes.serviceTravelOption(state, snapshot, step, home)
     local budget = app.Budget.preview(state, step.flightIntent, snapshot, 0)
-    return giverTravelChoice(state, snapshot, step, home, budget, 0) ~= nil
+    return giverTravelChoice(state, snapshot, step, home, budget, 0)
+end
+
+function Routes.canReachGiver(state, snapshot, step, home)
+    return Routes.serviceTravelOption(state, snapshot, step, home) ~= nil
 end
 
 local function guideGiverTravel(state, plan, snapshot, home, budget, protected)
     local step = plan.current
     local label, taxi, seconds, estimate = giverTravelChoice(state, snapshot, step, home, budget, protected)
     if not label then
-        step.label = "Check PvP route"
+        step.label = step.farmTravel and "Check farm route" or "Check PvP route"
         step.reason = step.reason .. "\nCheck the current flight or bind before leaving."
         return true
     end
     step.label, step.destination = label, taxi and taxi.name or home.bind
     if taxi then reserveTaxi(budget, taxi) end
-    step.reason = (taxi and "The current Gadgetzan flight fits your fare allowance. "
-        or "Your usable return leads to a confirmed bind near Wizzik. ") .. step.reason
+    if step.farmTravel then
+        step.reason = (taxi and ("The offered fare is " .. taxi.fare .. " copper and fits the current allowance. ")
+            or "Your ready Hearthstone returns to a confirmed nearby bind. ") .. step.reason
+    else
+        step.reason = (taxi and "The current Gadgetzan flight fits your fare allowance. "
+            or "Your usable return leads to a confirmed bind near Wizzik. ") .. step.reason
+    end
     if seconds then
         step.reason = step.reason .. " Your longest recent trip took " .. seconds .. " seconds to a nearby landing."
         local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
         if plan.sessionRecheckAt then
-            local recheck = math.min(remaining - seconds, estimate.expiresAt - snapshot.serverTime)
+            local workTime = step.farmTravel and app.FarmTravel.minimumWorkTime or 0
+            local recheck = math.min(remaining - seconds - workTime, estimate.expiresAt - snapshot.serverTime)
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheck)
         end
     else

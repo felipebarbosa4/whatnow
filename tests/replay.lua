@@ -13495,6 +13495,225 @@ do
 end
 
 do
+    local globals = { "C_Map", "C_TaxiMap", "C_Item", "C_GameRules", "C_Container", "Enum", "GetTaxiMapID",
+        "TaxiNodeCost", "TakeTaxiNode", "hooksecurefunc", "GetTime", "GetServerTime", "GetSubZoneText",
+        "GetBindLocation", "GetLocale", "GetProfessions", "GetProfessionInfo", "UnitFactionGroup",
+        "GetNumGroupMembers", "IsInInstance", "GetPlayerFacing" }
+    local saved, oldCharacter, oldQuests, oldCash, oldTaxi = {}, WhatNowCharacter, quests, cash, onTaxi
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+    local map, x, y, subzone, faction = 1454, 0.55, 0.5, "Orgrimmar", "Horde"
+    local origin, offered, targetMap, price = 23, 53, 1452, 30
+    local landingX, landingY, clock = 0.605, 0.363, 800
+    local room, rank, stock, writes, selectTaxi = 1, 0, 0, 0, nil
+    local learned, duplicate, wrongMap, unavailable = false, false, false, false
+    local hearth, locked = false, false
+    local function vector(px, py) return { GetXY = function() return px, py end } end
+    Enum = setmetatable({
+        BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
+        FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 },
+        FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 },
+        UIMapType = { Zone = 3, Micro = 5 },
+    }, { __index = saved.Enum })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return vector(x, y) end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfoAtPosition = function()
+            if wrongMap then return { mapID = 1446, mapType = 3 } end
+        end,
+    }, { __index = saved.C_Map })
+    local function flightNode(id, name, side, px, py, hidden)
+        return { nodeID = id, name = name, faction = side, isUndiscovered = hidden == true, position = vector(px, py) }
+    end
+    local function offer(slot)
+        return { nodeID = offered, name = targetMap == 1452 and "Everlook" or "Light's Hope Chapel",
+            state = unavailable and 2 or 1, slotIndex = slot, useSpecialIcon = false, isMapLayerTransition = false,
+            position = vector(0.5, 0.5) }
+    end
+    C_TaxiMap = {
+        GetAllTaxiNodes = function()
+            local rows = { { nodeID = origin, name = "Current flight master", state = 0 }, offer(6) }
+            if duplicate then rows[3] = offer(7) end
+            return rows
+        end,
+        GetTaxiNodesForMap = function(id)
+            if id == 1454 then return { flightNode(23, "Orgrimmar", 1, 0.55, 0.43) } end
+            if id == 1457 then return { flightNode(27, "Rut'theran Village", 2, 0.55, 0.43) } end
+            if id == 1455 then return { flightNode(6, "Ironforge", 2, 0.55, 0.43) } end
+            if id == 1452 then return {
+                flightNode(52, "Everlook", 2, landingX, landingY, not learned),
+                flightNode(53, "Everlook", 1, landingX, landingY, not learned),
+            } end
+            if id == 1423 then return {
+                flightNode(67, "Light's Hope Chapel", 2, landingX, landingY, not learned),
+                flightNode(68, "Light's Hope Chapel", 1, landingX, landingY, not learned),
+            } end
+            if id == 1414 and faction == "Alliance" then
+                return { flightNode(26, "Auberdine", 2, 0.5, 0.5), flightNode(49, "Moonglade", 2, 0.5, 0.5) }
+            end
+        end,
+    }
+    GetTaxiMapID = function() return 90026 end
+    TaxiNodeCost = function(slot) if slot == 6 or slot == 7 then return price end end
+    hooksecurefunc = function(name, callback) if name == "TakeTaxiNode" then selectTaxi = callback end end
+    TakeTaxiNode = function(slot) writes = writes + 1 selectTaxi(slot) end
+    C_Item = setmetatable({
+        GetItemCount = function(id)
+            if id == 6948 then return hearth and 1 or 0 end
+            return id == 14047 and stock or 0
+        end,
+        GetItemInfo = function(id) if id == 14047 then return "Runecloth", nil, nil, nil, nil, nil, nil, nil, nil, nil, 400 end end,
+        GetItemFamily = function() return 0 end,
+        IsUsableItem = function() return true end,
+        GetItemCooldown = function() return locked and clock or 0, locked and 300 or 0, true end,
+    }, { __index = saved.C_Item })
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 8 or 0 end,
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and room or 0, 0 end,
+    }
+    C_GameRules = setmetatable({ GetActiveGameMode = function() return 123 end }, { __index = saved.C_GameRules })
+    GetTime = function() return clock end
+    GetServerTime = function() return 1900000000 + clock end
+    GetSubZoneText = function() return subzone end
+    GetBindLocation = function() return "Synthetic farm inn" end
+    GetLocale = function() return "enUS" end
+    GetProfessions = function() return 1 end
+    GetProfessionInfo = function() return "Herbalism", nil, rank, 300, nil, nil, 182 end
+    UnitFactionGroup = function() return faction end
+    GetNumGroupMembers = function() return 0 end
+    IsInInstance = function() return false end
+    GetPlayerFacing = function() return 0 end
+    WhatNowCharacter, quests, cash, onTaxi = nil, {}, 1000, false
+    local event = boot()
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() ~= "Check flight")
+    learned = true
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Check flight" and namedFrame("WhatNowDirectionArrow"):IsShown()
+        and not detailsShown(), "Gold finds a current discovered departure for the farm")
+    local ledger, savedTrip = assert(WhatNowCharacter.flight), assert(WhatNowCharacter.farmTravel)
+    assert(ledger.intent == savedTrip.intent and ledger.allowance == 100 and not ledger.reservation and ledger.spent == 0)
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight" and select(2, hud()) == "Everlook" and ledger.reservation.id == 53)
+    duplicate = true
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() ~= "Take flight" and not ledger.reservation)
+    duplicate, wrongMap = false, true
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() ~= "Take flight", "Keep a conflicting native landing map out of Gold")
+    wrongMap, offered = false, 52
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() ~= "Take flight", "An identical name cannot select the Alliance stop for Horde")
+    offered, price = 53, 101
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() ~= "Take flight" and ledger.allowance == 100)
+    event("TAXIMAP_CLOSED")
+    assert(hud() ~= "Check flight", "Do not repeat a flight check while its last known fare is over budget")
+    event("TAXIMAP_OPENED")
+    price, room = 30, 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Take flight")
+    room, unavailable = 1, true
+    event("TAXI_NODE_STATUS_CHANGED")
+    event("TAXIMAP_CLOSED")
+    assert(hud() ~= "Check flight", "The current unavailable result suppresses the corresponding check")
+    unavailable = false
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight" and ledger.reservation.id == 53 and writes == 0)
+    TakeTaxiNode(6)
+    cash, onTaxi, clock = cash - price, true, clock + 1
+    event("TAXIMAP_CLOSED")
+    event("PLAYER_CONTROL_LOST")
+    assert(hud() == "In transit" and ledger.spent == 30 and not WhatNowCharacter.progress[savedTrip.intent])
+    map, x, y, subzone, onTaxi, clock = 1452, landingX, landingY, "Everlook", false, clock + 180
+    event("PLAYER_CONTROL_GAINED")
+    assert(hud() == "Find Runecloth" and namedFrame("WhatNowDirectionArrow"):IsShown()
+        and ledger.totalSpent == 30 and not WhatNowCharacter.progress[savedTrip.intent])
+    event = boot()
+    assert(hud() == "Find Runecloth" and WhatNowCharacter.farmTravel.intent == savedTrip.intent)
+    x, y, subzone = 0.671, 0.341, "Winterfall Village"
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Gather Runecloth" and not WhatNowCharacter.progress[savedTrip.intent])
+    SlashCmdList.WHATNOW("farm start")
+    stock, clock = 3, clock + 65
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("farm stop")
+    assert(WhatNowCharacter.progress[savedTrip.intent].client and ledger.totalSpent == 30)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.flight.totalSpent == 30 and WhatNowCharacter.progress[savedTrip.intent].client
+            and WhatNowCharacter.runeclothSamples[1].runeclothDelta == 3)
+    end
+    event = boot()
+    map, x, y, subzone = 1454, 0.55, 0.5, "Orgrimmar"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(WhatNowCharacter.farmTravel.intent ~= savedTrip.intent and WhatNowCharacter.flight.spent == 0
+        and WhatNowCharacter.flight.totalSpent == 30 and WhatNowCharacter.flight.allowance == 97,
+        "Only the comparable positive farm result releases the previous allowance")
+
+    map, x, y, subzone, faction = 1457, 0.55, 0.5, "Darnassus", "Alliance"
+    origin, offered, targetMap, landingX, landingY, rank = 27, 52, 1452, 0.623, 0.366, 290
+    WhatNowCharacter = nil
+    event = boot()
+    SlashCmdList.WHATNOW("goal gold")
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.id == 52)
+    event("TAXIMAP_CLOSED")
+
+    map, x, y, subzone = 1455, 0.55, 0.5, "Ironforge"
+    origin, offered, targetMap, landingX, landingY, rank = 6, 67, 1423, 0.624, 0.49, 270
+    WhatNowCharacter = nil
+    event = boot()
+    SlashCmdList.WHATNOW("goal gold")
+    SlashCmdList.WHATNOW("session 30")
+    event("TAXIMAP_OPENED")
+    assert(hud() ~= "Take flight")
+    local function flightRun(seconds)
+        return { origin = 6, landing = 67, faction = "Alliance", mode = 123, build = 71346,
+            observedAt = GetServerTime() - 100, seconds = seconds, fare = 30 }
+    end
+    WhatNowCharacter.flightSamples = { flightRun(180), flightRun(200) }
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() ~= "Take flight", "Flight time alone cannot qualify an unmeasured walk within a play window")
+    landingY = 0.583
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and WhatNowCharacter.farmTravel.item == 13463)
+    clock = clock + 1545
+    event("PLAYER_MONEY")
+    assert(hud() ~= "Take flight", "Keep at least one minute for the farm after the measured leg")
+    event("TAXIMAP_CLOSED")
+    SlashCmdList.WHATNOW("session auto")
+    hearth, map, x, y, subzone = true, 1423, 0.624, 0.583, "Eastern Plaguelands"
+    event("HEARTHSTONE_BOUND")
+    map, x, y, subzone = 1455, 0.55, 0.5, "Ironforge"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Use Hearthstone" and select(2, hud()) == "Synthetic farm inn")
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() ~= "Use Hearthstone")
+    SlashCmdList.WHATNOW("hearth auto")
+    locked = true
+    event("PLAYER_MONEY")
+    assert(hud() ~= "Use Hearthstone" and writes == 1)
+
+    WhatNowCharacter = nil
+    map, x, y, subzone, locked = 1452, 0.623, 0.366, "Everlook", false
+    event = boot()
+    SlashCmdList.WHATNOW("goal gold")
+    event("HEARTHSTONE_BOUND")
+    map, x, y, subzone = 1430, 0.567, 0.650, "The Vice"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Gather Runecloth", "Keep the existing local farm while it is workable")
+    SlashCmdList.WHATNOW("farm start")
+    clock = clock + 65
+    SlashCmdList.WHATNOW("farm stop")
+    assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.item == 14047
+        and WhatNowCharacter.farmTravel.site == "farm:runecloth:winterfall-village")
+    WhatNowCharacter, quests, cash, onTaxi = oldCharacter, oldQuests, oldCash, oldTaxi
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    print("PASS Gold farm travel uses scoped discovery, fares, Hearthstone, arrival, measured yield and rollback")
+end
+
+do
     local originalTrade, originalTimer, originalDate, originalClock = C_TradeSkillUI, C_Timer, C_DateAndTime, GetTime
     local restoreOutputSlots = mockFreeOutputSlots()
     local originalItemCount, originalRequirementType = C_Item.GetItemCount, Enum.RecipeRequirementType
