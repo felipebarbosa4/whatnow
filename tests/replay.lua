@@ -10841,6 +10841,13 @@ do
     WhatNowCharacter.flight = nil
     event("PLAYER_STOPPED_MOVING")
     assert(WhatNowCharacter.flight.intent == receipt, "A fresh allowance is tied to the exact item receipt")
+    x = 0.284 - 2 / C_Map.GetMapWorldSize(1434)
+    event("PLAYER_STOPPED_MOVING")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not WhatNowCharacter.progress[receipt],
+        "The funded Pix gear approach retains the last yards independently of the purchase")
+    x = 0.284
+    event("PLAYER_STOPPED_MOVING")
+    assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not WhatNowCharacter.progress[receipt])
     x, visible, quotedVariant = 0.284, true, 8
     event("MERCHANT_SHOW")
     assert(hud() == "Check Real offer" and not WhatNowCharacter.progress[receipt])
@@ -18864,6 +18871,7 @@ do
     local indoorPositionReads = 0
     local warsongObjective = "Complete 3 Warsong Gulch Battlegrounds"
     local marker, complete, gameReward, objective = false, false, false, "0/3 " .. warsongObjective
+    local markerX, markerY = 0.5, 0.5
     local fulfilled, required = 0, 3
     local writes = 0
     local row = { name = "Warsong Gulch", battlegroundID = 2, isRandom = false, isTrainingGround = false }
@@ -18928,7 +18936,7 @@ do
             end
         end,
         GetQuestsOnMap = function()
-            if marker then return {{ questID = journey.id, mapID = 1446, x = 0.5, y = 0.5, inProgress = false,
+            if marker then return {{ questID = journey.id, mapID = 1446, x = markerX, y = markerY, inProgress = false,
                 isQuestStart = true, isDaily = true, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false }} end
         end,
     }, { __index = oldLog })
@@ -19446,7 +19454,7 @@ do
     week = week + 604800
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check PvP quests", "The native week changing allows a new visit to be useful")
-    open = "gossip"
+    open, noOffer, chosenOffer = "gossip", false, incidentalPvP
     event("GOSSIP_SHOW")
     open = "none"
     event("GOSSIP_CLOSED")
@@ -19454,7 +19462,7 @@ do
     event("ZONE_CHANGED_NEW_AREA")
     map = 1446
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Check PvP quests", "A fresh visit can check for catch-up offers")
+    assert(hud() == "Check match time", "Unrelated Wizzik gossip rows suppress another speculative trip this week")
 
     open, noOffer, chosenOffer, detailID = "gossip", false, duels, duels.id
     event("GOSSIP_SHOW")
@@ -19661,11 +19669,49 @@ do
     SlashCmdList.WHATNOW("details")
     quests, gameReward = {}, true
     event("QUEST_TURNED_IN", journey.id)
-    assert(WhatNowCharacter.progress[lateKey].client and hud() == "Find Wizzik" and select(2, hud()) == "Wizzik Dustfizz",
-        "The reviewed Week 7 marker leads to an offer check after the Week 6 receipt")
+    assert(WhatNowCharacter.progress[lateKey].client and hud() ~= "Find Wizzik" and not arrow:IsShown()
+        and not WhatNowCharacter.accepted[96918], "Week 6 receipt and an unfinished Week 7 do not prove a current Wizzik offer")
+    local oldID, oldTitle = journey.id, journey.title
+    journey.id, journey.title = 96918, "Field of Honor: Week 7"
+    marker, markerX, markerY, x, y = true, 0.519, 0.272, 0.517, 0.272
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check PvP giver" and select(2, hud()) == "Wizzik Dustfizz" and arrow:IsShown(),
+        "A live Week 7 marker keeps the arrow through the last yards to the exact giver")
+    local oldPlates, npcGUID = C_NamePlate, UnitGUID
+    local plate, shownNPC = {}, 8131
+    function plate:GetUnit() return "nameplate8" end
+    function plate:IsForbidden() return false end
+    function plate:IsVisible() return true end
+    C_NamePlate = {
+        GetNamePlates = function() return {plate} end,
+        GetNamePlateForUnit = function(unit) if unit == "nameplate8" then return plate end end,
+    }
+    UnitGUID = function(unit)
+        if unit == "nameplate8" then return "Creature-0-1-2-3-" .. shownNPC .. "-4" end
+        return npcGUID(unit)
+    end
+    local highlight = assert(namedFrame("WhatNowNpcMarker"))
+    event("NAME_PLATE_UNIT_ADDED", "nameplate8")
+    assert(not highlight:IsShown(), "A nearby unrelated creature never receives the Wizzik marker")
+    shownNPC = 267525
+    event("NAME_PLATE_UNIT_ADDED", "nameplate8")
+    assert(highlight:IsShown())
+    x = 0.519
+    event("PLAYER_STOPPED_MOVING")
+    assert(not arrow:IsShown() and highlight:IsShown() and not WhatNowCharacter.accepted[96918])
+    marker, open, chosenOffer, detailID = false, "gossip", journey, journey.id
+    event("GOSSIP_SHOW")
+    assert(hud() == "Review PvP quest" and not highlight:IsShown())
+    open = "detail"
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept PvP quest" and not WhatNowCharacter.accepted[96918])
+    open, x, journey.id, journey.title, chosenOffer = "none", 0.40, oldID, oldTitle, nil
+    C_NamePlate, UnitGUID = oldPlates, npcGUID
+    event("QUEST_FINISHED")
     stages[96916] = false
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Find Wizzik", "The reviewed Week 5 giver relationship is independent of Week 6")
+    print("PASS unpublished Week 7 keeps its preview and waits for a live marker or offer, with exact Wizzik guidance")
     print("PASS current Week 5 and 6 Wizzik relationships, timely accepted quest goals and exact evidence")
 
     do

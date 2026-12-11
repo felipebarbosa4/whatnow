@@ -80,7 +80,7 @@ local function afterIntro(state, seen)
 end
 
 local function place(step, stop, label, travel)
-    step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y)
+    step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id)
     step.worldPin, step.destination = step.point, stop.name
     step.label, step.travelLabel = label, travel
     return step

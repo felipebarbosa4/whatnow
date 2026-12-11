@@ -24,7 +24,7 @@ function Hyjal.select(state, enabled)
 end
 
 local function point(stop)
-    return app.Forever.mapPoint(stop.map, stop.x, stop.y)
+    return app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id)
 end
 
 local function near(position, stop)
