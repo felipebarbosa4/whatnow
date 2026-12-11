@@ -24965,3 +24965,146 @@ do
     WhatNowCharacter, quests = saved, oldQuests
     print("PASS Deeprun Tram city pins, scoped underground exits, competing flight and native quest receipt")
 end
+
+do
+    local globals = { "C_Map", "C_Minimap", "C_CVar", "WorldMapFrame", "MinimapCluster", "MapCanvasDataProviderMixin", "CreateFromMixins",
+        "C_Timer", "C_QuestLog", "UnitFactionGroup", "GetPlayerFacing", "GetServerTime", "GetSubZoneText" }
+    local old, saved, oldQuests = {}, WhatNowCharacter, quests
+    for _, key in ipairs(globals) do old[key] = _G[key] end
+    local x, y, area, faction, marked = 0.48, 0.43, "The Forgotten Coast", "Alliance", false
+    local targetX, targetY = 0.30, 0.48
+    local task = { id = 990453, title = "Synthetic Feralas delivery", map = 1444, ready = true }
+    local areas = { [1108] = "The Forgotten Coast", [1116] = "Feathermoon Stronghold", [1120] = "Sardor Isle", [2323] = "The Veiled Sea" }
+    C_Timer = nil
+    local canvas = frame("Frame", nil, UIParent)
+    canvas:SetSize(800, 500)
+    WorldMapFrame = frame("WorldMapFrame", nil, UIParent)
+    WorldMapFrame.GetMapID = function() return 1444 end
+    WorldMapFrame.GetCanvas = function() return canvas end
+    WorldMapFrame.AddDataProvider = function(self, provider) provider:OnAdded(self) end
+    MapCanvasDataProviderMixin = {
+        OnAdded = function(self, owner) self.map = owner end,
+        GetMap = function(self) return self.map end,
+    }
+    CreateFromMixins = function(mixin) return setmetatable({}, { __index = mixin }) end
+    local minimap = frame("Minimap", nil, UIParent)
+    minimap:SetSize(160, 160)
+    MinimapCluster = { MinimapContainer = { Minimap = minimap } }
+    C_Minimap = { GetViewRadius = function() return 400 end, GetUiMapID = function() return 1444 end }
+    C_CVar = { GetCVarBool = function() return false end }
+    C_Map = {
+        GetBestMapForUnit = function() return 1444 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 6950, 4633 end,
+        GetMapInfo = function() return { name = "Feralas", mapType = 3 } end,
+        GetAreaInfo = function(id) return areas[id] end,
+        HasUserWaypoint = function() return marked end,
+    }
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    GetServerTime = function() return 1900000000 end
+    GetSubZoneText = function() return area end
+    C_QuestLog = setmetatable({
+        GetInfo = function() return { questID = task.id, title = task.title, frequency = 0, level = 60,
+            isHeader = false, isTask = false, isHidden = false, suggestedGroup = 0 } end,
+        GetNextWaypoint = function(id) if id == task.id then return 1444, targetX, targetY end end,
+        IsOnQuest = function(id) return questByID(id) ~= nil end,
+        IsQuestFlaggedCompleted = function() return false end,
+    }, { __index = old.C_QuestLog })
+    WhatNowCharacter, quests = nil, {task}
+    local update = boot()
+    local function expect(label, destination)
+        local action, stop = hud()
+        assert(action == label and (not destination or stop == destination),
+            "Ferry expected " .. label .. ", got " .. tostring(action) .. " / " .. tostring(stop))
+    end
+    expect("Find ferry dock", "Forgotten Coast dock")
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local worldPin = assert(namedFrame("WhatNowWorldWaypoint"))
+    local miniPin = assert(namedFrame("WhatNowMinimapWaypoint"))
+    local key = assert(WhatNowCharacter.current)
+    assert(arrow:IsShown() and worldPin:IsShown() and miniPin:IsShown() and not detailsShown())
+    local pin = worldPin.points.CENTER
+    assert(math.abs(pin[3] - 0.4312656 * 800) < 0.01 and math.abs(pin[4] + 0.4275857 * 500) < 0.01)
+    assert(not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[key])
+    SlashCmdList.WHATNOW("session 30")
+    expect("Check travel time", "Feathermoon Stronghold")
+    assert(not arrow:IsShown() and not worldPin:IsShown())
+    SlashCmdList.WHATNOW("session auto")
+    faction = "Horde"
+    update("UPDATE_FACTION")
+    expect("Go to destination")
+    faction, marked = "Alliance", true
+    update("USER_WAYPOINT_UPDATED")
+    expect("Map marker active")
+    assert(not arrow:IsShown() and not worldPin:IsShown() and not miniPin:IsShown())
+    marked = false
+    update("USER_WAYPOINT_UPDATED")
+
+    local goal = app.Forever.mapPoint(1444, targetX, targetY)
+    local snapshot = app.Forever.capture(88, WhatNowCharacter.prefs, {})
+    local route = { current = { label = "Turn in quest", point = goal, flightIntent = key,
+        reason = "The game reports the quest is ready." }, reservations = {} }
+    local mainland = { id = 31, slot = 1, state = "reachable", name = "Thalanaar", point = app.Forever.mapPoint(1444, 0.8946, 0.4587), fare = 1 }
+    local island = { id = 41, slot = 2, state = "reachable", name = "Feathermoon", point = app.Forever.mapPoint(1444, 0.303, 0.433), fare = 5 }
+    snapshot.taxi = { origin = { id = 31 }, nodes = {mainland, island} }
+    app.Routes.guidance(WhatNowCharacter, route, snapshot)
+    assert(route.current.label == "Take flight" and WhatNowCharacter.flight.reservation.id == island.id,
+        "Expected current island flight, got " .. route.current.label)
+    snapshot.taxi.nodes = {mainland}
+    app.Routes.guidance(WhatNowCharacter, route, snapshot)
+    assert(route.current.label == "Find ferry dock" and not WhatNowCharacter.flight.reservation,
+        "Expected ferry after a same-shore flight offer, got " .. route.current.label)
+    snapshot.taxi = nil
+    snapshot.facts.hearth = app.Evidence.observed({ready = true}, "Fixture: readable Hearthstone", snapshot.revision)
+    local bind = app.Evidence.value(snapshot, "bind")
+    app.Routes.guidance(WhatNowCharacter, route, snapshot, {bind = bind, point = mainland.point})
+    assert(route.current.label == "Find ferry dock", "A mainland bind cannot land on Sardor Isle")
+    app.Routes.guidance(WhatNowCharacter, route, snapshot, {bind = bind, point = island.point})
+    assert(route.current.label == "Use Hearthstone")
+    route.current.phase, route.current.resetIn = "turnIn", 300
+    app.Routes.guidance(WhatNowCharacter, route, snapshot)
+    assert(route.current.label == "Check travel time" and not route.current.worldPin)
+
+    x, y = 0.4312656, 0.4275857
+    update("PLAYER_STOPPED_MOVING")
+    expect("Check ferry", "Forgotten Coast dock")
+    assert(not arrow:IsShown() and worldPin:IsShown())
+    x, y, area = 0.37, 0.41, "The Veiled Sea"
+    update("ZONE_CHANGED")
+    expect("Check ferry landing", "Feathermoon ferry dock")
+    assert(not arrow:IsShown() and worldPin:IsShown() and not miniPin:IsShown())
+    update = boot()
+    expect("Check ferry landing", "Feathermoon ferry dock")
+    assert(WhatNowCharacter.current == key and not WhatNowCharacter.progress[key])
+    x, y, area = 0.31, 0.47, "Feathermoon Stronghold"
+    update("ZONE_CHANGED")
+    expect("Go to destination")
+    assert(not WhatNowCharacter.progress[key])
+    targetX, targetY = 0.30, 0.76
+    update("QUEST_LOG_UPDATE")
+    expect("Go to destination") -- Isle of Dread is outside the verified ferry service.
+    targetX, targetY = 0.53, 0.44
+    update("QUEST_LOG_UPDATE")
+    expect("Find ferry dock", "Feathermoon ferry dock")
+    snapshot = app.Forever.capture(89, WhatNowCharacter.prefs, {})
+    snapshot.taxi = { origin = { id = 41 }, nodes = {mainland} }
+    route.current = { label = "Turn in quest", point = app.Forever.mapPoint(1444, targetX, targetY), flightIntent = key,
+        reason = "The game reports the quest is ready." }
+    app.Routes.guidance(WhatNowCharacter, route, snapshot)
+    assert(route.current.label == "Take flight" and WhatNowCharacter.flight.reservation.id == mainland.id)
+    x, y, area = targetX, targetY, "The Forgotten Coast"
+    update("ZONE_CHANGED")
+    expect("Turn in quest")
+    assert(not WhatNowCharacter.progress[key] and not WhatNowCharacter.flight.reservation)
+    quests = {}
+    update("QUEST_TURNED_IN", task.id)
+    assert(WhatNowCharacter.progress[key].client)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[key].client)
+    end
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests = saved, oldQuests
+    print("PASS Feathermoon ferry between same-map shores, exact pins, time and flight guards, reload and quest receipt")
+end

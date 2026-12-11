@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.120",
-  "predecessor": "forever-71346.119",
+  "revision": "forever-71346.121",
+  "predecessor": "forever-71346.120",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1572,6 +1572,18 @@
         "exit": {"trigger": 2166, "north": 76.02700, "west": 10.50430, "height": -4.29659}}
     ]
   },
+  "feathermoonFerry": {
+    "map": 1444, "path": 303, "seaArea": 2323,
+    "source": "https://classicwowforever.com/zones/feralas/",
+    "shores": [
+      {"name": "Feathermoon Stronghold", "dock": "Feathermoon ferry dock", "stop": 6817,
+        "point": {"x": 0.3100774, "y": 0.3951023, "assignment": 46754}, "areas": [1116, 1120],
+        "land": [[0.275, 0.430, 0.327, 0.550], [0.253, 0.455, 0.275, 0.550]]},
+      {"name": "The Forgotten Coast", "dock": "Forgotten Coast dock", "stop": 6822,
+        "point": {"x": 0.4312656, "y": 0.4275857, "assignment": 46754}, "areas": [1108],
+        "land": [[0.455, 0.390, 0.470, 0.500], [0.470, 0.290, 0.910, 0.730], [0.440, 0.065, 0.540, 0.360]]}
+    ]
+  },
   "transportTransfers": [
     {"map": 1439, "stops": [6529, 170133, 177206], "source": "https://foreverwowmap.com/transport/"},
     {"map": 1437, "stops": [6492, 170116], "source": "https://foreverwowmap.com/transport/"},
@@ -2964,6 +2976,7 @@
     "distinct map waypoint and navigation preference cues, with deliberate handoff in Details",
     "current approaches for eleven cross-map boat, zeppelin and skycutter services and the Darnassus portal, with verified dock transfers and unknown service timing",
     "Alliance Deeprun Tram approaches between Stormwind and Ironforge and native-scoped guidance to the current destination exit, without a guessed fare or service time",
+    "same-map Alliance ferry guidance between the covered Sardor Isle and Feralas mainland shore areas",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "live departure and arrival checks using scoped flight connections in the Eastern Kingdoms and Kalimdor, including approaches for reviewed ferry or zeppelin routes",
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
@@ -3068,6 +3081,7 @@
   ],
   "sources": [
     {"url": "https://foreverwowmap.com/routes/stormwind-to-ironforge/", "reviewed": "2026-12-11", "scope": "Forever's bidirectional capital tram and the Dwarven District and Tinker Town approaches, corroborated by Method's Forever travel guide. The exact addon entrance and interior exit points come from 71346 AreaTrigger rows 2173, 2175, 2171 and 2166 projected with city assignments 46763 and 46765. Map 369 identifies the interior. The guide's suggested walk and travel times are not used.", "reuse": "Route and district facts only. No text, art or maps reused."},
+    {"url": "https://classicwowforever.com/zones/feralas/", "reviewed": "2026-12-11", "scope": "Forever's two Feralas ferry berths and mainland, Sardor Isle and Isle of Dread geography in the published client map. Exact boarding references come from 71346 path 303 stops 6817 and 6822 within assignment 46754. Conservative inland bounds were checked against the map. No harbor availability, travel time or full coastline inference.", "reuse": "Geographic facts and original approximate bounds only. No artwork or source copy reused."},
     {"url": "https://www.wowhead.com/forever/quest=94339/craftsmans-writ-field-repair-bot-74a", "reviewed": "2026-12-11", "scope": "Writ 94339 requests one item 18232 and its writ 264139. The starter-to-quest and product identities match the pinned build. The current journal still supplies objective progress and the current waypoint supplies the delivery approach.", "reuse": "Item and quest identities and counts only. No quest text or player coordinates reused."},
     {"url": "https://www.wowhead.com/forever/quest=94318/craftsmans-writ-greater-fire-protection-potion", "reviewed": "2026-12-11", "scope": "Writ 94318 requests one item 13457 and its writ 264118. The starter and product match the pinned build. Spell 17574 uses cast-time row 14. The December 8 Blizzard hotfix supersedes older recurrence and reward data.", "reuse": "Item and quest identities, counts and cast-time relationship only."},
     {"url": "https://www.wowhead.com/forever/spell=22704/field-repair-bot-74a", "reviewed": "2026-12-11", "scope": "Field Repair Bot 74A spell, named tools, group repair use and Engineering 300 deployment. Matched the name, yield, reagents, cast time, station and skill against build 71346 SpellName, SkillLineAbility, SpellEffect, SpellReagents, SpellMisc, SpellCastTimes, SpellCastingRequirements, SpellFocusObject, SpellTotems and ItemSparse. Live schematic acquisition and readiness are not inferred.", "reuse": "Identities, requirements and repair function only. No code, imagery or tooltip text reused."},

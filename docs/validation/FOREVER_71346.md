@@ -201,9 +201,26 @@ the name for native area 702. This identifies the shore within the shared
 Teldrassil map. The Temple Gardens portal serves an onward Rut'theran
 connection. The exact map and current readable position govern the current
 arrow. The path and trigger records establish approaches and direction.
-Availability, waiting and total travel time require current evidence. The
-same-map Feathermoon ferry remains open under #10.
+Availability, waiting and total travel time require current evidence.
 [Route and transfer issue](https://github.com/felipebarbosa4/whatnow/issues/318) · [Forever stop order](https://www.method.gg/wow-forever/all-travel-routes-in-wow-forever-boats-zeppelins) · [Build-pinned portal triggers](https://wago.tools/db2/AreaTrigger/csv?build=1.60.1.71346)
+
+Pack `forever-71346.121` covers the Alliance ferry between the reviewed
+parts of Sardor Isle and the Feralas mainland. Both docks use UI map 1444
+and assignment 46754. Path 303 supplies stops 6817 and 6822 at normalized
+points `(0.3100774, 0.3951023)` and `(0.4312656, 0.4275857)`. Several
+conservative inland rectangles and the dock areas distinguish the shores.
+The player's localized subzone can corroborate a nearby dock. The Isle of
+Dread and unreviewed shoreline are outside the shore classification.
+
+The arrow and markers point to the departure dock when both shores are
+established and a qualifying direct flight or return is unavailable. A
+current position in the Feralas part of the Veiled Sea near the passenger
+loop can show the landing, without a steering arrow or a boarding claim.
+When the position places the player on the destination shore, the cue
+returns to the original objective. A finite session or reset requires
+measured time before starting the crossing. A quest receipt remains a
+separate event. Native boarding and shore recognition remain in QA #11.
+[Issue #377](https://github.com/felipebarbosa4/whatnow/issues/377) · [Feralas geography](https://classicwowforever.com/zones/feralas/) · [Dock corroboration](https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships) · [Path stops](https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346) · [Map assignment](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346)
 
 Pack `forever-71346.120` covers the Alliance Deeprun Tram between Stormwind
 and Ironforge. For a verified goal in the other capital, the city approach

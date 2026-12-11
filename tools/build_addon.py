@@ -863,6 +863,21 @@ def compile_pack(interface):
                    or any(type(city["exit"][axis]) not in (int, float) or not math.isfinite(city["exit"][axis])
                           for axis in ("north", "west", "height")) for city in cities)):
         raise ValueError("Deeprun Tram needs two distinct city approaches and sourced interior exits.")
+    ferry = pack["feathermoonFerry"]
+    shores = ferry["shores"]
+    if (set(ferry) != {"map", "path", "seaArea", "source", "shores"}
+            or not valid_item_ids([ferry["map"], ferry["path"], ferry["seaArea"]])
+            or ferry["source"] not in urls or len(shores) != 2
+            or not valid_item_ids([shore["stop"] for shore in shores])
+            or not valid_item_ids([ferry["seaArea"]] + [area for shore in shores for area in shore["areas"]])
+            or any(set(shore) != {"name", "dock", "stop", "point", "areas", "land"}
+                   or not valid_transport_point(shore["point"]) or not shore["areas"] or not shore["land"]
+                   or any(not isinstance(shore[key], str) or not shore[key].strip() for key in ("name", "dock"))
+                   or any(len(box) != 4 or not all(type(value) in (int, float) and 0 < value < 1 for value in box)
+                          or not (box[0] < box[2] and box[1] < box[3]) for box in shore["land"])
+                   for shore in shores)
+            or shores[0]["point"]["assignment"] != shores[1]["point"]["assignment"]):
+        raise ValueError("Feathermoon ferry needs two sourced shore approaches in the same map assignment.")
     recall = pack["astralRecall"]
     if (type(recall["spell"]) is not int or recall["spell"] <= 0
             or recall["class"] not in pack["classes"] or recall["source"] not in urls):
