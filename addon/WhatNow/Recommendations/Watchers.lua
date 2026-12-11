@@ -13,7 +13,7 @@ local vendor = { map = camp.map, npcs = { filigree.vendorID } }
 Watchers.owlQuest = owl.quest
 
 function Watchers.campPoint()
-    return app.Forever.mapPoint(camp.map, camp.x, camp.y)
+    return app.Forever.mapPoint(camp.map, camp.x, camp.y, camp.giverID)
 end
 
 function Watchers.offer(id, fromDetail, playerMap)

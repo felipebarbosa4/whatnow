@@ -180,7 +180,7 @@ function Cenarion.candidate(state, snapshot, wanted)
         step.phase, step.fallback, step.costs = "acquire", nil, { cash = quote.price }
         return check("Buy recipe pattern", reason)
     end
-    step.point = F.mapPoint(vendor.map, vendor.x, vendor.y)
+    step.point = F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id)
     step.destination, step.travelLabel = vendor.name, "Find recipe vendor"
     if (app.Routes.distance(E.value(snapshot, "position"), step.point) or math.huge) > app.Routes.arrivalRange then
         step.sessionWork = "travel"

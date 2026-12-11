@@ -169,7 +169,7 @@ local function vendorStep(target, state, snapshot)
     local vendor, viewingVendor = profile.vendor, target.viewingVendor
     local noun = target.slot and target.slot.noun or "trinket"
     local key = (target.slot and ("pvp-" .. noun .. ":") or "pvp-insignia:") .. profile.item
-    local point = not viewingVendor and F.mapPoint(vendor.map, vendor.x, vendor.y) or nil
+    local point = not viewingVendor and F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id) or nil
     local ready, reason, blocker
     if offer then
         blocker = purchaseBlocker(target, state, snapshot)
@@ -317,7 +317,7 @@ function PvPRewards.observe(state, snapshot, context)
     snapshot.insigniaAcquisition = {
         key = "pvp-insignia:" .. trinket.item, item = trinket.item, title = trinket.name, goal = "gear", content = "pvp",
         label = "Review PvP trinket", destination = vendor.name .. " · " .. trinket.city,
-        point = F.mapPoint(vendor.map, vendor.x, vendor.y), rank = rank, requiredRank = insignia.requiredRank,
+        point = F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id), rank = rank, requiredRank = insignia.requiredRank,
         honor = honor, honorCost = insignia.honorTarget, coin = insignia.coinTarget, owned = owned == true,
         evidence = insignia.costSource,
         status = owned and "Owned" or (not target and "Check ownership" or nil),

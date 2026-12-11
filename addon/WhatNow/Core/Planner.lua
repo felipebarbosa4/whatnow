@@ -98,7 +98,7 @@ function Planner.battleground(snapshot, content, preferred, checkBattlemaster)
         stop = checkBattlemaster or snapshot.nearestBattlemaster
     elseif observed and observed.status == "available" then
         stop = (snapshot.battlemasters or {})[observed.id]
-        if stop and stop.distance <= app.Routes.arrivalRange then stop = nil end
+        if stop and stop.distance <= app.Routes.arrivalRadius(stop.point) then stop = nil end
     end
     if stop then
         local reward = stop.rankPoints and "Honor and Rank Points" or "Honor"

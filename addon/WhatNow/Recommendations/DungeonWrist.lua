@@ -73,7 +73,7 @@ function Wrist.capture(state, snapshot, context, base)
 end
 
 function Wrist.approach(state, snapshot, step, place, label, timedLabel)
-    local point = app.Forever.mapPoint(place.map, place.x, place.y)
+    local point = app.Forever.mapPoint(place.map, place.x, place.y, place.npcs)
     local yards = app.Routes.distance(E.value(snapshot, "position"), point)
     if state.prefs.sessionSeconds and (not yards or yards > app.Quests.pickupRange) then
         step.label = timedLabel

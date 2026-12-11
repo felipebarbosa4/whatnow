@@ -139,7 +139,7 @@ function Blasted.candidate(state, snapshot)
     local progress = seen.progress and seen.progress.id == id and seen.progress or nil
     if not explicit and not (accepted or progress or (exchange and exchange.offer)) then return end
     step.quest = id
-    local goalPoint = app.Forever.mapPoint(giver.map, giver.x, giver.y)
+    local goalPoint = app.Forever.mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = app.Routes.distance(position, goalPoint) or math.huge
     local limited = state.prefs.sessionSeconds ~= nil
     if (limited or not explicit) and distance > app.Routes.arrivalRange and not (not limited and accepted) then

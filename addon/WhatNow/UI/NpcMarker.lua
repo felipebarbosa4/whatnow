@@ -1,0 +1,71 @@
+local _, app = ...
+local NpcMarker = {}
+app.NpcMarker = NpcMarker
+
+local F = app.Forever
+local highlightRange = 35
+
+local function matches(ids, id)
+    if not id then return false end
+    if id == ids then return true end
+    if type(ids) == "table" then
+        for _, candidate in ipairs(ids) do
+            if candidate == id then return true end
+        end
+    end
+    return false
+end
+
+local function matchingPlate(ids, excluded)
+    local api = C_NamePlate
+    local plates = F.read(api and api.GetNamePlates)
+    if type(plates) ~= "table" then return end
+    local match
+    for _, frame in ipairs(plates) do
+        local plate = F.plain(frame)
+        if F.read(F.field(plate, "IsForbidden", "function"), plate) == false
+            and F.read(F.field(plate, "IsVisible", "function"), plate) == true then
+            local unit = F.read(F.field(plate, "GetUnit", "function"), plate)
+            if type(unit) == "string" and unit ~= excluded and unit:match("^nameplate%d+$")
+                and matches(ids, F.creatureID(unit)) and F.read(api.GetNamePlateForUnit, unit) == plate then
+                if match then return end
+                match = plate
+            end
+        end
+    end
+    return match
+end
+
+function NpcMarker.create()
+    local marker = CreateFrame("Frame", "WhatNowNpcMarker", UIParent)
+    marker:SetSize(25, 25)
+    marker:SetFrameStrata("HIGH")
+    marker:EnableMouse(false)
+    marker:Hide()
+    local art = marker:CreateTexture(nil, "OVERLAY")
+    art:SetAllPoints()
+    local loaded = art:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Destination.tga")
+    local ids
+
+    local function refresh(excluded)
+        marker:Hide()
+        marker:ClearAllPoints()
+        if not loaded or not ids or F.travelState() ~= false then return end
+        local plate = matchingPlate(ids, excluded)
+        if plate and pcall(marker.SetPoint, marker, "BOTTOM", plate, "TOP", 0, 5) then marker:Show() end
+    end
+
+    return {
+        update = function(point, position)
+            local distance = point and point.npc and app.Routes.distance(position, point)
+            ids = distance and distance <= highlightRange and point.npc or nil
+            refresh()
+        end,
+        changed = function(unit, removed)
+            if not ids then return end
+            refresh(removed and unit or nil)
+            -- Blizzard can populate the unit on a new plate after our event handler runs.
+            if not removed and C_Timer and type(C_Timer.After) == "function" then C_Timer.After(0, refresh) end
+        end,
+    }
+end

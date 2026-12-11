@@ -6,6 +6,10 @@ Routes.arrivalRange = 30
 Routes.flightMasterRange = 250
 Routes.serviceRange = 250
 
+function Routes.arrivalRadius(point)
+    return point and point.npc and 4 or Routes.arrivalRange
+end
+
 local function positive(number)
     return E.finite(number) and number > 0
 end
@@ -20,8 +24,8 @@ function Routes.distance(from, to)
 end
 
 local bearings = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
-local function bearing(distance, east, south, limit)
-    if distance and distance > Routes.arrivalRange and (not limit or distance <= limit) then
+local function bearing(distance, east, south, limit, radius)
+    if distance and distance > (radius or Routes.arrivalRange) and (not limit or distance <= limit) then
         local radians = math.atan2(east, -south)
         return bearings[math.floor(radians * 4 / math.pi + 0.5) % 8 + 1], radians
     end
@@ -36,7 +40,7 @@ local function guideApproach(step, position, point, limit)
     local distance, east, south = Routes.distance(position, point)
     if not distance then return false end
     step.approachPoint, step.approachLimit = point, limit
-    step.direction, step.bearing = bearing(distance, east, south, limit)
+    step.direction, step.bearing = bearing(distance, east, south, limit, Routes.arrivalRadius(point))
     return true
 end
 
@@ -52,7 +56,7 @@ end
 function Routes.updateBearing(step, position)
     local distance, east, south = Routes.distance(position, step.approachPoint)
     if not distance or (step.localRange and distance > step.localRange) then return end
-    local direction, radians = bearing(distance, east, south, step.approachLimit)
+    local direction, radians = bearing(distance, east, south, step.approachLimit, Routes.arrivalRadius(step.approachPoint))
     -- Revalidate a local approach when crossing its arrival range.
     if (step.localRange or not step.approachLimit) and (direction == nil) ~= (step.direction == nil) then return end
     local changed = radians ~= step.bearing

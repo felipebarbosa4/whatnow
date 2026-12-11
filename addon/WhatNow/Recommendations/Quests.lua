@@ -326,7 +326,7 @@ local function journeyObjective(quest, stage, snapshot)
         end
         local eligible = (snapshot.journeyMatches or {})[stage.id]
         local stop = (snapshot.battlemasters or {})[stage.id]
-        if stop and (not eligible or stop.distance > app.Routes.arrivalRange) then
+        if stop and (not eligible or stop.distance > app.Routes.arrivalRadius(stop.point)) then
             return "Check PvP queue", "Speak with " .. stop.name .. " to check the " .. stop.queue .. " queue for this quest.",
                 { name = stop.name, point = stop.point, travelLabel = "Find Battlemaster", reviewed = true }
         end

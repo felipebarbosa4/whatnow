@@ -42,7 +42,7 @@ local function stepFor(key, id, title)
 end
 
 local function tombRoute(step, state, snapshot)
-    local point = F.mapPoint(giver.map, giver.x, giver.y)
+    local point = F.mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = app.Routes.distance(E.value(snapshot, "position"), point)
     if point and (not state.prefs.sessionSeconds or (distance and distance <= app.Routes.serviceRange)) then
         step.point, step.travelLabel = point, "Reach Forgewright's Tomb"

@@ -116,12 +116,12 @@ local function mapLabel(map)
     return name(field(read(C_Map and C_Map.GetMapInfo, map), "name", "string"))
 end
 
-local function mapPoint(map, x, y)
+local function mapPoint(map, x, y, npc)
     local point = E.point(map, x, y)
     if not point then return end
     local width, height = read(C_Map and C_Map.GetMapWorldSize, map)
     if E.finite(width) and E.finite(height) and width > 0 and height > 0 then
-        point.width, point.height = width, height
+        point.width, point.height, point.npc = width, height, npc
         return point
     end
 end
@@ -2107,7 +2107,8 @@ local function battlemasterSnapshot(snapshot, groups, travelGoals, home, openBat
         for _, venue in ipairs(masters and masters.venues or {}) do
             if venue.faction == faction then
                 if venue.map == position.map then
-                    local point = { map = venue.map, x = venue.x, y = venue.y, width = position.width, height = position.height }
+                    local point = { map = venue.map, x = venue.x, y = venue.y,
+                        width = position.width, height = position.height, npc = venue.id }
                     local distance = app.Routes.distance(position, point)
                     if distance then
                         local stop = { id = venue.id, name = venue.name, queue = masters.name, battleground = battleground.id,
@@ -2117,7 +2118,7 @@ local function battlemasterSnapshot(snapshot, groups, travelGoals, home, openBat
                     end
                 elseif travelGoals and travelGoals[battleground.id] and not stops[battleground.id]
                     and not (openBattleground == battleground.id and (snapshot.journeyMatches or {})[battleground.id]) then
-                    local point = mapPoint(venue.map, venue.x, venue.y)
+                    local point = mapPoint(venue.map, venue.x, venue.y, venue.id)
                     if point then
                         local estimate, confirmed, legs = capitalAccess(snapshot, position, point, faction, home)
                         local best = travel[battleground.id]
@@ -2161,7 +2162,7 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
             local location = quest.location
             if quest.ready == true and quest.weeklyWindow and not (location and (location.point
                 or (location.waypointMap and location.waypointMap ~= giver.map))) then
-                returnPoint = mapPoint(giver.map, giver.x, giver.y)
+                returnPoint = mapPoint(giver.map, giver.x, giver.y, giver.id)
                 break
             end
         end
@@ -2173,7 +2174,7 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
     if not position or position.map ~= giver.map or snapshot.questCoverage ~= "visible log"
         or not E.integer(slots) or slots == 0 or E.value(snapshot, "groupSize") ~= 0
         or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "dungeons") then return end
-    local point = mapPoint(giver.map, giver.x, giver.y)
+    local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = app.Routes.distance(position, point)
     if not distance or distance > app.Quests.pickupRange then return end
     local period = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"), snapshot.observedAt)
@@ -2204,7 +2205,7 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
         if app.Quests.pvpJourney[quest.id] then
             accepted = true
             if app.Quests.journeyReturn(quest) then
-                local point = mapPoint(giver.map, giver.x, giver.y)
+                local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
                 return point and { point = point }
             end
         end
@@ -2227,7 +2228,7 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     end
     if snapshot.questDialogue or context.pvpGiverEmpty then return end
 
-    local point = mapPoint(giver.map, giver.x, giver.y)
+    local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = localVisit and app.Routes.distance(position, point) or nil
     if not point or (localVisit and not distance) then return end
     local unfinished, completed = {}, {}
