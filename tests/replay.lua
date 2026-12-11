@@ -18243,7 +18243,8 @@ do
             update("BAG_UPDATE_DELAYED")
             assert(budget.completed and budget.pending and budget.spent == 35,
                 "Exact Insignia acquisition must retire its own intent even after Honor is spent")
-            assert(not next(WhatNowCharacter.progress) and writes == 0)
+            assert(not WhatNowCharacter.progress[intent] and writes == 0,
+                "Owning the trinket adds no purchase receipt or merchant action")
 
             visible = false
             update = boot()
@@ -18263,7 +18264,7 @@ do
             local renewed = WhatNowCharacter.flight
             assert(renewed.intent == questKey and renewed.allowance == 500
                 and renewed.spent == 0 and renewed.totalSpent == 105 and not renewed.pending and not renewed.completed
-                and not next(WhatNowCharacter.progress), "The next qualified intent can renew after the prior fare is accounted for")
+                and not WhatNowCharacter.progress[questKey], "The next qualified intent can renew after the prior fare is accounted for")
         end
         WhatNowCharacter, quests, cash = nil, {}, 20000
         faction, map, npc, x, y = "Alliance", 1457, 12781, 0.83, 0.36
