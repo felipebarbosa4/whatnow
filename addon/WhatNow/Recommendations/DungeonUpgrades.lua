@@ -136,7 +136,7 @@ function Upgrades.capture(state, snapshot, context, model)
         if item.gear then app.Character.captureSavedGear(snapshot) end
         if item.merchant then
             data.vendor = item.merchant == "argent" and Bodley.quartermaster(snapshot) or catalog.vendor
-            if context.merchant then data.quote = app.Character.questMerchantQuote(snapshot, data.vendor, item.id) end
+            if context.merchant then data.quote = app.Character.merchantItemQuote(snapshot, data.vendor, item.id) end
         end
     end
     if entry.device then data.fuel = F.handInStock(snapshot, state.prefs, catalog.fuel.id) end

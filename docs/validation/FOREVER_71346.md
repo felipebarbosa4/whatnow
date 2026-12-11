@@ -1,5 +1,19 @@
 # Forever 1.60.1 (71346) source and runtime evidence
 
+### Profession pattern purchase offers
+
+Alpha.235 reads the visible shop for exact reviewed Leatherworking pattern
+routes and the reviewed vendor options in the recipe comparison. A single
+matching item link establishes a coin quote when stock and terms are readable.
+The comparison refreshes from that quote and the current purchase limits.
+Explicit zero stock has its own cue. An absent or ambiguous listing has an
+unknown price while the shop is open. The same route separates arriving,
+observing a pattern in the bags and confirming learning. The packaged replay
+uses synthetic price and stock changes. Signed-in stock and affordability
+remain part of [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11).
+[Native merchant declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua) ·
+[Issue #463](https://github.com/felipebarbosa4/whatnow/issues/463)
+
 ### NPC approach and nearby highlight
 
 Pack `.145` associates the 65 departure nodes in the scoped ordinary-flight
