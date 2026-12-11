@@ -23876,3 +23876,188 @@ do
     WhatNowCharacter, quests = previous, previousQuests
     print("PASS Shadowforge Key attunement, ghost and group gates, dungeon direction, distinct receipts and rollback")
 end
+
+do
+    local globals = { "BankFrame", "C_Bank", "C_Container", "C_Item", "C_EquipmentSet", "C_Timer", "Enum", "hooksecurefunc",
+        "ItemLocation", "GetInventorySlotInfo", "GetInventoryItemLink", "EquipItemByName" }
+    local old, original, originalQuests = {}, WhatNowCharacter, quests
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local fresh = "|Hitem:23098:7|h[Banked variant]|h"
+    local weaker = "|Hitem:23098:9|h[Carried variant]|h"
+    local worn = "|Hitem:23099:0|h[Worn cape]|h"
+    local function gearLinkID(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
+    local character, account, bag = 0, 2, 6
+    local shown, bankType, available, space, stack, locked = false, character, true, 2, 1, false
+    local relation, carried, equipped, hooks, knownSets, kept = 23098, nil, nil, nil, true, false
+    local counts, physical, equipAllowed, limited, unique, bankSize = 0, true, true, false, false, 4
+    local reads, writes = 0, 0
+    local rowLink, kind = fresh, "INVTYPE_CLOAK"
+    local function noMove() writes = writes + 1 end
+    C_Timer = nil
+    Enum = setmetatable({ BankType = { Character = character, Account = account }, BagIndex = { Backpack = 0 } }, { __index = old.Enum })
+    BankFrame = {
+        IsVisible = function() return shown end,
+        GetActiveBankType = function() return bankType end,
+        SetTab = function(_, id) bankType = id if hooks then hooks() end end,
+    }
+    hooksecurefunc = function(frame, method, fn)
+        if frame == BankFrame and method == "SetTab" then hooks = fn end
+    end
+    C_Bank = {
+        CanUseBank = function(id) assert(id == character) return available end,
+        FetchPurchasedBankTabData = function(id)
+            assert(shown and id == character and bankType == character and available == true)
+            return {{ ID = bag, bankType = character, name = "PvE gear" },
+                { ID = bag, bankType = character }, { ID = 12, bankType = account }}
+        end,
+        AutoDepositItemsIntoBank = noMove,
+    }
+    C_Container = {
+        GetContainerNumSlots = function(tab)
+            if tab == 0 then return 16 end
+            assert(shown and tab == bag and bankType == character)
+            return bankSize
+        end,
+        GetContainerItemInfo = function(tab, slot)
+            if tab == 0 then
+                if slot == 1 and carried then
+                    return { itemID = gearLinkID(carried), hyperlink = carried, stackCount = 1, isLocked = false }
+                end
+                return
+            end
+            assert(shown and bankType == character and tab == bag)
+            reads = reads + 1
+            if slot == 2 and physical then return { itemID = relation, hyperlink = rowLink, stackCount = stack, isLocked = locked } end
+        end,
+        GetContainerNumFreeSlots = function(tab) if tab == 0 then return space, 0 end end,
+        PickupContainerItem = noMove, UseContainerItem = noMove,
+    }
+    GetInventorySlotInfo = function(slot) if slot == "BackSlot" then return 15 end end
+    GetInventoryItemLink = function(_, index) if index == 15 then return equipped end end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    EquipItemByName = noMove
+    C_Item = {
+        GetItemCount = function(id, bank)
+            if id == 23098 then return counts + ((bank and physical) and 1 or 0) end
+            return 0
+        end,
+        GetItemInfoInstant = function(link) return gearLinkID(link), nil, nil, kind end,
+        GetItemInfo = function(link)
+            if not gearLinkID(link) then return end
+            local names = { [fresh] = "Banked variant", [weaker] = "Carried variant", [worn] = "Worn cape" }
+            return names[link], link, 2, 40, 40, nil, nil, nil, "INVTYPE_CLOAK", nil, nil, nil, nil, nil, nil, 0, false
+        end,
+        IsEquippableItem = function(link) return gearLinkID(link) ~= nil end,
+        IsUsableItem = function() return equipAllowed end,
+        GetItemStats = function(link)
+            return { ITEM_MOD_AGILITY_SHORT = link == fresh and 12 or link == weaker and 9 or 3,
+                ITEM_MOD_STAMINA_SHORT = 6 }
+        end,
+        DoesItemExist = function(location) if location.index == 15 then return equipped ~= nil end end,
+        GetItemUniquenessByID = function() return unique, nil, nil, limited and 15 or nil end,
+        GetItemUniqueness = function() if limited then return 15, 1 end end,
+    }
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return knownSets end,
+        GetEquipmentSetIDs = function() return kept and { 1 } or {} end,
+        GetItemIDs = function() return { [15] = 23099 } end,
+    }
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    local function expect(label, link)
+        local phrase, place = hud()
+        assert(phrase == label, "Personal bank expected " .. label .. ", got " .. phrase)
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
+        if label == "Withdraw equipment" or label == "Check bag space" then assert(place == "Personal bank") end
+        if link then assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == link) end
+    end
+    local baseline = hud()
+    assert(reads == 0)
+    shown = true
+    event("BANKFRAME_OPENED")
+    expect("Withdraw equipment", fresh)
+    assert(reads == bankSize and not WhatNowCharacter.flight and not WhatNowCharacter.current,
+        "One current personal-bank scan deduplicates purchased tabs without setting a travel or persistent goal")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("PvE gear, slot 2", 1, true))
+    SlashCmdList.WHATNOW("details")
+    BankFrame:SetTab(account)
+    expect(baseline)
+    BankFrame:SetTab(character)
+    expect("Withdraw equipment", fresh)
+    available = secret
+    event("BANK_TABS_CHANGED", character)
+    expect(baseline)
+    available, locked = true, true
+    event("ITEM_LOCK_CHANGED", bag, 2)
+    expect(baseline)
+    locked = secret
+    event("ITEM_LOCK_CHANGED", bag, 2)
+    expect(baseline)
+    locked, relation = false, 99998
+    event("PLAYERBANKSLOTS_CHANGED", 2)
+    expect(baseline)
+    relation, stack = 23098, secret
+    event("PLAYERBANKSLOTS_CHANGED", 2)
+    expect(baseline)
+    stack, equipAllowed = 1, false
+    event("ITEM_DATA_LOAD_RESULT", 23098, true)
+    expect(baseline)
+    equipAllowed, limited = true, true
+    event("ITEM_DATA_LOAD_RESULT", 23098, true)
+    expect(baseline)
+    limited, kind = false, "INVTYPE_TRINKET"
+    event("ITEM_DATA_LOAD_RESULT", 23098, true)
+    expect(baseline)
+    kind, space = "INVTYPE_CLOAK", 0
+    event("BAG_UPDATE_DELAYED")
+    expect("Check bag space", fresh)
+    space = secret
+    event("BAG_UPDATE_DELAYED")
+    expect("Check bag space", fresh)
+    space, equipped, knownSets = 2, worn, false
+    event("PLAYER_EQUIPMENT_CHANGED", 15)
+    expect(baseline)
+    knownSets, kept = true, true
+    event("EQUIPMENT_SETS_CHANGED")
+    expect(baseline)
+    kept = false
+    event("EQUIPMENT_SETS_CHANGED")
+    expect("Withdraw equipment", fresh)
+    local capeReceipt = "bank-gear:item:23098:7"
+    shown, physical = false, false
+    event("BANKFRAME_CLOSED")
+    expect(baseline)
+    assert(not WhatNowCharacter.progress[capeReceipt] and writes == 0)
+    shown, physical = true, true
+    event("BANKFRAME_OPENED")
+    carried, counts = weaker, 1
+    event("BAG_UPDATE_DELAYED")
+    expect("Review stat gain", weaker)
+    carried, counts, bankSize = nil, 0, 9999
+    local beforeScan = reads
+    event("BAG_UPDATE_DELAYED")
+    expect("Withdraw equipment", fresh)
+    assert(reads - beforeScan == 512, "The personal bank scan has a fixed upper bound")
+    SlashCmdList.WHATNOW("goal gear")
+    expect("Withdraw equipment", fresh)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Withdraw equipment")
+    SlashCmdList.WHATNOW("content both")
+    expect("Withdraw equipment", fresh)
+    unique, counts = true, 1
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Withdraw equipment", "Known unique equipment already owned in bags cannot prompt a second withdrawal")
+    physical, carried, unique = false, fresh, false
+    event("BAG_UPDATE_DELAYED")
+    expect("Review carried gear", fresh)
+    assert(not WhatNowCharacter.progress[capeReceipt] and writes == 0)
+    if arg[2] then
+        event = boot(arg[2])
+        expect("Review carried gear", fresh)
+        assert(WhatNowCharacter.prefs.goal == "gear" and not WhatNowCharacter.progress[capeReceipt])
+    end
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests = original, originalQuests
+    print("PASS personal bank gear scope, current variants and protection, bounded reads and carried handoff")
+end

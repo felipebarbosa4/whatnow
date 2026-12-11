@@ -391,7 +391,7 @@ local function dropBag(bag, observation, smallest)
 end
 
 local function carriedEquipment(state, snapshot, candidates, reservedSlot)
-    local filled = {}
+    local filled, carriedSlots = {}, {}
     local owned = snapshot.ownedVendorGear
     for _, item in ipairs(snapshot.carriedEquipment or {}) do
         local key = "carried-gear:" .. item.reference
@@ -404,6 +404,7 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
             local review = reviewLoss or not gains
             if (gains or setGain) and (not review or state.prefs.goal == "gear") then
                 if worn.empty then filled[item.inventorySlot] = true end
+                if not review then carriedSlots[item.inventorySlot] = true end
                 local autoGain = not state.prefs.goal and not worn.empty and not review
                     and canReviewStatGain(item, worn, snapshot, state.prefs)
                 local detail = worn.empty and "This carried item fits an empty slot. "
@@ -429,7 +430,7 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
             end
         end
     end
-    return filled
+    return filled, carriedSlots
 end
 
 local function vendorEquipment(state, snapshot, reservedSlot, filled)
@@ -493,6 +494,34 @@ function Gear.merchantStatGain(item, snapshot, prefs, allowNewSet)
             if gains then return "Compared with " .. slotName(worn) .. ", " .. gains .. ".", false end
         end
     end
+end
+
+local function bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
+    local best, description, empty, key
+    local owned = snapshot.ownedVendorGear
+    for _, item in ipairs(snapshot.bankedEquipment or {}) do
+        local option = "bank-gear:" .. item.reference
+        local saved = state.progress[option]
+        if item.slot ~= reservedSlot and not carriedSlots[item.inventorySlot]
+            and (not owned or owned.item.inventorySlot ~= item.inventorySlot)
+            and not state.later[option] and not (saved and (saved.manual or saved.client)) then
+            local gains, fillsSlot = Gear.merchantStatGain(item, snapshot, state.prefs)
+            if gains and (not best or (fillsSlot and not empty) or (fillsSlot == empty and option < key)) then
+                best, description, empty, key = item, gains, fillsSlot, option
+            end
+        end
+    end
+    if not best then return end
+    local space = snapshot.bankGearRoom == true
+    local location = best.bankTab and (best.bankTab .. ", slot " .. best.bankSlot .. ".") or "your open personal bank."
+    return {
+        key = key, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
+        label = space and "Withdraw equipment" or "Check bag space", destination = "Personal bank",
+        priority = space and (empty and 3 or 1.5) or 0, bankedGear = true, readyBankGear = space,
+        phase = "verify", fallback = true, evidence = "Current personal bank variant and equipped slot",
+        reason = "The item is in " .. location .. (empty and " It fits an empty slot. " or " ") .. description
+            .. (space and " Review item effects before equipping." or " Make room in a general bag to withdraw it."),
+    }, empty and space and best.inventorySlot
 end
 
 function Gear.pvpWeaponGain(item, snapshot, prefs)
@@ -909,7 +938,10 @@ function Gear.candidates(state, snapshot, candidates)
             local recipe = app.Professions.stockRecipe(wanted)
             reservedSlot = recipe and recipe.equipmentSlot or reservedSlot
         end
-        local filled = carriedEquipment(state, snapshot, candidates, reservedSlot)
+        local filled, carriedSlots = carriedEquipment(state, snapshot, candidates, reservedSlot)
+        local banked, bankSlot = bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
+        if banked then candidates[#candidates + 1] = banked end
+        if bankSlot then filled[bankSlot] = true end
         local equipment = (snapshot.vendorEquipment or snapshot.ownedVendorGear)
             and vendorEquipment(state, snapshot, reservedSlot, filled)
         if equipment then candidates[#candidates + 1] = equipment end

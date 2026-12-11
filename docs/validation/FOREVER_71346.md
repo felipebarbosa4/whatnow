@@ -1085,6 +1085,24 @@ A rolling cooldown and a station requirement retain their own evidence.
 Bank observations expire at reload.
 [Native bank view and tab selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua#L52) · [Camelot bank](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua#L215) · [Build-pinned bank access, tabs and events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/BankDocumentation.lua) · [Build-pinned stack and available bag data](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua)
 
+### Equipment in the open personal bank
+
+Alpha.183 compares exact single-slot equipment variants in a usable personal
+bank for Auto and Gear. It checks native class and level usability, slot and
+uniqueness data, readable stats, saved sets and protection rules. A qualifying
+item already carried takes priority for the same slot. The cue identifies the
+item, while Details names the current bank tab and slot when available.
+
+The guide requires general bag room for the withdrawal cue. The player moves
+the item using the game. A later carried item observation feeds the existing
+carried-gear guidance. A changed row or closed pane withdraws the current bank
+cue. Bank evidence stays in the current snapshot and provides no completion,
+spending or travel credit. The scan covers at most 512 purchased character-bank
+slots per refresh. The packaged replay covers unreadable and locked entries,
+item variants, carried precedence, protected sets, the account-tab switch,
+general bag space, manual transfer and rollback. Signed-in bank behavior remains
+open. [Issue #365](https://github.com/felipebarbosa4/whatnow/issues/365)
+
 A merchant proposal that depends on a carried stack fits whole bundles
 into its observed room, within the current offer, budget and purse. The
 adapter compares the exact offered and carried references and stack limits.
