@@ -9976,7 +9976,7 @@ do
         GetItemInfo = function(link)
             local id = linkID(link)
             if id then
-                local title = id == item and "Synthetic Real gear" or id == alternative and "Synthetic vendor alternative"
+                local title = id == item and "Synthetic Real gear" or id == alternative and "Synthetic Real alternative"
                     or id == questGear and "Synthetic quest gear" or "Synthetic worn gear"
                 return title, link, nil, nil, required,
                     nil, nil, nil, itemSlot(id), nil, nil, nil, nil, nil, nil, nil, false
