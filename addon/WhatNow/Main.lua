@@ -345,16 +345,14 @@ local function dispatch(command, arg, extra)
             app.State.togglePause(state)
         elseif command == "later" and step and not (step.finish or step.realLoot or step.gearPlanPinned) then
             state.later[step.key] = true
-            if state.pinned == step.key then state.pinned, state.undermineTarget, state.pinnedFarm = nil, nil, nil end
+            app.State.releasePin(state, step.key)
         elseif command == "restore" then
             state.later = {}
         elseif command == "pin" and step and not (step.finish or step.repair or step.realLoot) then
             local key = step.realFunding or step.key
             if step.gearPlanPinned then
                 app.GearPlan.change(state, snapshot, "pin", step.realFunding or step.gearAcquisition or step.key)
-            elseif state.pinned == key then
-                state.pinned, state.undermineTarget, state.pinnedFarm = nil, nil, nil
-            else
+            elseif not app.State.releasePin(state, key) then
                 state.pinned, state.undermineTarget = key, step.undermineQuote
                 state.pinnedFarm = step.localFarm and { site = key, item = step.item } or nil
             end
@@ -1254,12 +1252,6 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 local occurrence = state.accepted[id]
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
                 app.Writs.record(state, id, occurrence)
-                if (app.Reputation.argentQuests[id] or app.Reputation.moteQuests[id]
-                    or app.DungeonWrist.quests[id] or app.DungeonUpgrades.quests[id]
-                    or app.Twilight.owns(id) or app.ClassBooks.quests[id])
-                    and state.pinned == occurrence.key then
-                    state.pinned = nil
-                end
             end
             app.FishingTournament.reward(state, snapshot, context, id, cashAward, rewarded)
             app.Darkmoon.reward(state, snapshot, context, id, rewarded)
