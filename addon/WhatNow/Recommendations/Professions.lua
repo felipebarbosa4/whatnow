@@ -750,7 +750,7 @@ function Professions.describeRecipe(step, state, snapshot, shopping)
             local stop = viaVendor and vendor or (not viaVendor and row.auction and auction)
             row.channel = viaVendor and "Vendor" or (row.auction and "AH estimate" or nil)
             if stop and stop.faction == faction then
-                local point = app.Forever.mapPoint(stop.map, stop.x, stop.y)
+                local point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.npc)
                 if app.Routes.distance(position, point) then
                     row.stop = { name = stop.name, point = point, npc = stop.npc, vendor = viaVendor and true or nil }
                 end
@@ -1148,7 +1148,8 @@ local function guideArtisanRank(step, choice, state, snapshot)
             end
         end
     end
-    step.point = F.mapPoint(route.map, route.x, route.y)
+    local npc = step.label ~= "Do Triage" and route.npc or nil
+    step.point = F.mapPoint(route.map, route.x, route.y, npc)
     step.worldPin, step.travelLabel = step.point, "Find Artisan trainer"
     if step.point then step.flightIntent = step.key end
 end
@@ -1179,7 +1180,7 @@ local function guideRankTraining(step, state, snapshot, choice, cap)
         step.reason = step.reason .. " Check the next rank and current price with " .. trainer.name .. "."
     end
 
-    local point = F.mapPoint(trainer.map, trainer.x, trainer.y)
+    local point = F.mapPoint(trainer.map, trainer.x, trainer.y, trainer.npc)
     if state.prefs.sessionSeconds then
         local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
         local distance = app.Routes.distance(E.value(snapshot, "position"), point)

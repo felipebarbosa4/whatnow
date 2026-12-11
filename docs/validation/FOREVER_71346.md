@@ -1,5 +1,19 @@
 # Forever 1.60.1 (71346) source and runtime evidence
 
+### NPC approach and nearby highlight
+
+Alpha.222 uses a four-yard final radius for NPC points carrying exact reviewed
+creature IDs. A current approach within 35 yards can mark a visible matching
+nameplate. The build-pinned UI exposes native plate events and the current unit
+token on each permitted plate. A reused, restricted or ambiguous plate clears
+the marker. The directional cue still uses the verified map point when no plate
+is readable. No raid marker or target changes are involved. Pack `.142` adds
+identities for the six Leatherworking rank trainers, both Triage doctors and
+Dirge Quikcleave. Coordinates and training availability have separate evidence.
+[Client plate list](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/NamePlateDocumentation.lua) ·
+[Native frame and unit lifecycle](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_NamePlates/Blizzard_NamePlateBase.lua) ·
+[QA #11](https://github.com/felipebarbosa4/whatnow/issues/11) · [Issue #442](https://github.com/felipebarbosa4/whatnow/issues/442)
+
 The Battle.net installation metadata identifies product `wowf` and version
 `1.60.1.71346`. The development machine has the `_forever_` client and an AddOns
 directory. This establishes an installation target and build identity.

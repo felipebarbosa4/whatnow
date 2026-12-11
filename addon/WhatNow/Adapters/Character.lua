@@ -2065,7 +2065,7 @@ function Character.nearbyVendor(snapshot, venues, range, refusedVendor)
             if field(data, "factionID", "number") == vendor.reputation and field(data, "atWarWith", "boolean") == false
                 and field(data, "isAccountWide", "boolean") == false and E.integer(rank) and rank >= 4 and rank <= 8 then
                 local point = E.point(vendor.map, vendor.x, vendor.y)
-                point.width, point.height = position.width, position.height
+                point.width, point.height, point.npc = position.width, position.height, vendor.id
                 local distance = app.Routes.distance(position, point)
                 if distance and distance <= range and (not best or distance < bestDistance) then
                     best, bestDistance = { name = vendor.name, point = point, range = range }, distance

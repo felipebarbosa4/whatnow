@@ -177,7 +177,7 @@ local function stepFor(target, guidance, state, snapshot, world, vendor)
         end
     elseif target.inBudget and world.space and not world.viewing then
         local position = E.value(snapshot, "position")
-        local point = F.mapPoint(vendor.map, vendor.x, vendor.y)
+        local point = F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id)
         local range = state.prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
         local yards = app.Routes.distance(position, point)
         if not yards or yards > range then return end

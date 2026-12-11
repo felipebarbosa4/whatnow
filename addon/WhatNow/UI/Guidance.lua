@@ -350,6 +350,8 @@ function Guidance.create(dispatch, prefs)
     local distanceText = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     distanceText:SetPoint("TOP", arrow, "BOTTOM", 0, 2)
     local updatePins = app.MapPins.create()
+    local npcMarker = app.NpcMarker.create()
+    view.nameplateChanged = npcMarker.changed
     local arrowPlaced, draggingArrow, placedX, placedY
     local function placeArrow(x, y)
         if not (app.Evidence.finite(x) and app.Evidence.finite(y)) then x, y = nil, nil end
@@ -617,6 +619,7 @@ function Guidance.create(dispatch, prefs)
         end
         distanceText:SetText(directedStep and app.Evidence.finite(distance) and string.format("%.0f yd", distance) or "")
         updatePins(step, distance)
+        npcMarker.update(step and step.approachPoint, position)
     end
 
     function view.render(plan, state, snapshot)

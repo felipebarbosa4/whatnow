@@ -304,7 +304,7 @@ function TierSets.seedCandidate(state, snapshot, candidates)
         step.label, step.destination = "Check seed stock", seed.vendor.name
         step.reason = "Ask Rhylin about the Seed Pod. The merchant window confirms current stock and price."
         if found.offer == nil and position and position.map == seed.vendor.map then
-            local point = app.Forever.mapPoint(seed.vendor.map, seed.vendor.x, seed.vendor.y)
+            local point = app.Forever.mapPoint(seed.vendor.map, seed.vendor.x, seed.vendor.y, seed.vendor.id)
             local distance = app.Routes.distance(position, point)
             step.worldPin = point
             if state.prefs.sessionSeconds and (not distance or distance > app.Routes.arrivalRange) then

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.141",
-  "predecessor": "forever-71346.140",
+  "revision": "forever-71346.142",
+  "predecessor": "forever-71346.141",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2874,16 +2874,22 @@
       }},
       "leatherworking": {"name": "Leatherworking", "skill": 165, "skillLine": 2945, "primary": true, "trainers": {
         "75": {
-          "Alliance": {"map": 1453, "x": 0.717, "y": 0.630, "name": "Simon Tanner"},
-          "Horde": {"map": 1454, "x": 0.628, "y": 0.441, "name": "Karolek"}
+          "Alliance": {"map": 1453, "x": 0.717, "y": 0.630, "name": "Simon Tanner", "npc": 5564,
+            "npcSource": "https://wow-forever.gg/db/npcs/5564-simon-tanner/"},
+          "Horde": {"map": 1454, "x": 0.628, "y": 0.441, "name": "Karolek", "npc": 3365,
+            "npcSource": "https://www.foreverwiki.net/w/Karolek/"}
         },
         "150": {
-          "Alliance": {"map": 1457, "x": 0.644, "y": 0.215, "name": "Telonis"},
-          "Horde": {"map": 1456, "x": 0.418, "y": 0.428, "name": "Una"}
+          "Alliance": {"map": 1457, "x": 0.644, "y": 0.215, "name": "Telonis", "npc": 4212,
+            "npcSource": "https://foreverdb.net/npc/4212-telonis"},
+          "Horde": {"map": 1456, "x": 0.418, "y": 0.428, "name": "Una", "npc": 3007,
+            "npcSource": "https://outof.games/realms/forever/npc/3007-una/"}
         },
         "225": {
-          "Alliance": {"map": 1425, "x": 0.134, "y": 0.435, "name": "Drakk Stonehand"},
-          "Horde": {"map": 1444, "x": 0.744, "y": 0.431, "name": "Hahrana Ironhide"}
+          "Alliance": {"map": 1425, "x": 0.134, "y": 0.435, "name": "Drakk Stonehand", "npc": 11097,
+            "npcSource": "https://wowforever.gg/en/atlas/knowledge/npcs/drakk-stonehand-n11097/"},
+          "Horde": {"map": 1444, "x": 0.744, "y": 0.431, "name": "Hahrana Ironhide", "npc": 11098,
+            "npcSource": "https://foreverdb.net/npc/11098-hahrana-ironhide"}
         }
       }},
       "tailoring": {"name": "Tailoring", "skill": 197, "skillLine": 2948, "primary": true, "trainers": {
@@ -2908,9 +2914,9 @@
     "firstaid": {"name": "First Aid", "primary": false, "rosterSlot": 3, "recipe": 3275,
       "skill": 129, "skillLine": 2942,
       "artisan": {
-        "Alliance": {"quest": 6624, "name": "Doctor Gustaf VanHowzen", "map": 1445, "x": 0.678, "y": 0.490,
+        "Alliance": {"quest": 6624, "npc": 12939, "name": "Doctor Gustaf VanHowzen", "map": 1445, "x": 0.678, "y": 0.490,
           "questName": "Triage", "source": "https://kovarel.com/wow-forever/npcs/12939-doctor-gustaf-vanhowzen"},
-        "Horde": {"quest": 6622, "name": "Doctor Gregory Victor", "map": 1417, "x": 0.734, "y": 0.369,
+        "Horde": {"quest": 6622, "npc": 12920, "name": "Doctor Gregory Victor", "map": 1417, "x": 0.734, "y": 0.369,
           "questName": "Triage", "source": "https://kovarel.com/wow-forever/npcs/12920-doctor-gregory-victor"}
       },
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
@@ -2925,7 +2931,7 @@
       "artisanPattern": {"item": 18046, "price": 12000,
         "source": "https://www.foreverdb.app/en/forever/items/18046/recipe-tender-wolf-steak"},
       "artisan": {
-        "Both": {"quest": 6610, "name": "Dirge Quikcleave", "map": 1446, "x": 0.526, "y": 0.281,
+        "Both": {"quest": 6610, "npc": 8125, "name": "Dirge Quikcleave", "map": 1446, "x": 0.526, "y": 0.281,
           "questName": "Clamlette Surprise", "source": "https://bindonforever.com/npc/8125"}
       },
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"}
@@ -3420,6 +3426,18 @@
     {"url":"https://azeroth.wiki/forever/professions/trainers","reviewed":"2026-12-11",
       "scope":"Forever trainer identity, taught ranks, faction and rounded zone approaches, cross-checked against Forever guides for Artisan ranks.",
       "reuse":"Selected NPC and geographic facts. No art, full tables, price or current offer claims reproduced."},
+    {"url":"https://wow-forever.gg/db/npcs/5564-simon-tanner/","reviewed":"2026-12-11",
+      "scope":"Simon Tanner's creature ID for the reviewed Stormwind Leatherworking stop.","reuse":"NPC identity only."},
+    {"url":"https://www.foreverwiki.net/w/Karolek/","reviewed":"2026-12-11",
+      "scope":"Karolek's creature ID for the reviewed Orgrimmar Leatherworking stop.","reuse":"NPC identity only."},
+    {"url":"https://foreverdb.net/npc/4212-telonis","reviewed":"2026-12-11",
+      "scope":"Telonis's creature ID for the reviewed Darnassus Leatherworking stop.","reuse":"NPC identity only."},
+    {"url":"https://outof.games/realms/forever/npc/3007-una/","reviewed":"2026-12-11",
+      "scope":"Una's creature ID for the reviewed Thunder Bluff Leatherworking stop.","reuse":"NPC identity only."},
+    {"url":"https://wowforever.gg/en/atlas/knowledge/npcs/drakk-stonehand-n11097/","reviewed":"2026-12-11",
+      "scope":"Drakk Stonehand's creature ID for the reviewed Hinterlands Leatherworking stop.","reuse":"NPC identity only."},
+    {"url":"https://foreverdb.net/npc/11098-hahrana-ironhide","reviewed":"2026-12-11",
+      "scope":"Hahrana Ironhide's creature ID for the reviewed Feralas Leatherworking stop.","reuse":"NPC identity only."},
     {"url":"https://www.method.gg/wow-forever/enchanting-in-wow-forever-1-300-leveling-guide-and-trainers","reviewed":"2026-12-11",
       "scope":"Forever Artisan Enchanting trainer Annora and the Uldaman rear entrance approach in Badlands.",
       "reuse":"Named trainer, dungeon and rounded outdoor approach. No precise dungeon floor, guide text or group access estimate reproduced."},

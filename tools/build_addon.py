@@ -1682,7 +1682,9 @@ def compile_pack(interface):
             underground = key == "enchanting" and cap == "225"
             fields = route_fields | ({"instance"} if underground else set())
             if ((set(sides) != {"Both"} if underground else set(sides) not in (factions, {"Both"}))
-                    or any(not valid_route_point(trainer, fields)
+                    or any(not valid_route_point(trainer, fields | ({"npc", "npcSource"} if "npc" in trainer else set()))
+                           or ("npc" in trainer and (underground or not valid_item_ids([trainer["npc"]])
+                               or trainer["npcSource"] not in urls))
                            or (underground and not valid_item_ids([trainer["instance"]]))
                            for trainer in sides.values())):
                 raise ValueError(f"Invalid faction or rank trainer route for {key} at cap {cap}.")
@@ -1706,7 +1708,8 @@ def compile_pack(interface):
         artisan = choice["artisan"]
         if (choice["primary"] or not valid_item_ids([choice["skill"], choice["skillLine"]]) or set(artisan) != sides
                 or not valid_item_ids([route["quest"] for route in artisan.values()])
-                or any(not valid_route_point(route, {"map", "x", "y", "name", "questName", "quest", "source"})
+                or not valid_item_ids([route["npc"] for route in artisan.values()])
+                or any(not valid_route_point(route, {"map", "x", "y", "name", "questName", "quest", "npc", "source"})
                        or route["source"] not in urls or not route["questName"].strip() for route in artisan.values())):
             raise ValueError(f"Invalid Artisan skill route {key}.")
     cooking = pack["professionChoices"]["cooking"]

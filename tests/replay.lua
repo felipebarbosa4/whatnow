@@ -15946,6 +15946,9 @@ do
     assert(hud() == "Review bag room", "A finite window only allows the vendor already at hand")
     x, y = 0.61, 0.38
     event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find merchant" and arrow:IsShown(), "A verified merchant still has a bearing seven yards away")
+    x = 0.615
+    event("PLAYER_STOPPED_MOVING")
     assert(hud() == "Find merchant" and not arrow:IsShown())
     SlashCmdList.WHATNOW("pin")
     assert(hud() == "Find merchant" and WhatNowCharacter.pinned == plan.current.key)
@@ -17974,6 +17977,56 @@ do
     update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
     local cue, destination = hud()
     assert(cue == "Find PvP vendor" and destination == "Champion's Hall" and arrow:IsShown())
+
+    do
+        local nativePlates, nativeGUID = C_NamePlate, UnitGUID
+        local startX, startY = x, y
+        local plate = frame("Frame")
+        local creature, forbidden = 12345, false
+        function plate:GetUnit() return "nameplate7" end
+        function plate:IsVisible() return self:IsShown() end
+        function plate:IsForbidden() return forbidden end
+        C_NamePlate = {
+            GetNamePlates = function() return {plate} end,
+            GetNamePlateForUnit = function(unit) if unit == "nameplate7" then return plate end end,
+        }
+        UnitGUID = function(unit)
+            if unit == "nameplate7" then return "Creature-0-1-2-3-" .. creature .. "-4" end
+            return nativeGUID(unit)
+        end
+        x, y = 0.724, 0.674
+        update("PLAYER_STOPPED_MOVING")
+        assert(arrow:IsShown() and hud() == "Find PvP vendor", "The vendor arrow persists at 27 yards")
+        local highlight = assert(namedFrame("WhatNowNpcMarker"))
+        assert(not highlight:IsShown(), "A neighboring nameplate cannot stand in for Biggins")
+        creature = 12781
+        update("NAME_PLATE_UNIT_ADDED", "nameplate7")
+        assert(highlight:IsShown() and highlight.points.BOTTOM[1] == plate, "Use the exact vendor's visible native plate")
+        update("NAME_PLATE_UNIT_REMOVED", "nameplate7")
+        assert(not highlight:IsShown(), "Removal clears the marker even before the native frame is recycled")
+        creature = 12345
+        update("NAME_PLATE_UNIT_ADDED", "nameplate7")
+        assert(not highlight:IsShown(), "A recycled plate cannot inherit the old marker")
+        creature, forbidden = 12781, true
+        update("NAME_PLATE_UNIT_ADDED", "nameplate7")
+        assert(not highlight:IsShown() and arrow:IsShown(), "A restricted plate leaves the arrow available")
+
+        forbidden, x = false, 0.745
+        update("PLAYER_STOPPED_MOVING")
+        assert(highlight:IsShown() and arrow:IsShown(), "Keep both the highlighted NPC and arrow six yards from the stop")
+        x = 0.748
+        update("PLAYER_STOPPED_MOVING")
+        assert(highlight:IsShown() and not arrow:IsShown() and hud() == "Check trinket price" and not next(WhatNowCharacter.progress))
+        SlashCmdList.WHATNOW("pause")
+        assert(not arrow:IsShown() and not highlight:IsShown(), "Pausing removes both ways of pointing to the vendor")
+        SlashCmdList.WHATNOW("pause")
+        assert(highlight:IsShown() and not arrow:IsShown())
+        C_NamePlate, UnitGUID, x, y = nativePlates, nativeGUID, startX, startY
+        update("PLAYER_STOPPED_MOVING")
+        assert(not highlight:IsShown())
+        print("PASS exact NPC nameplate, plate reuse, close bearing, pause and independent vendor progress")
+    end
+
     honor = 0
     update("CURRENCY_DISPLAY_UPDATE", 1792)
     assert(hud() == "Find Battlemaster")
@@ -18597,6 +18650,7 @@ do
     event("BATTLEFIELDS_SHOW", false, 3)
     assert(plan.current and plan.current.quest == basinQuest.id and plan.current.matchBudget == 720
         and WhatNowCharacter.pinned == key, "A different measured weekly can fit even while the pinned quest stays pending")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown(), "A confirmed queue can retain the last yards to its Battlemaster")
     assert(card.title:GetText() == other.name and card.progress:GetText() == "2/3"
         and card.art.texture == 131820 and badge.art.texture == 236712)
     SlashCmdList.WHATNOW("details")

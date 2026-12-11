@@ -971,6 +971,7 @@ local function startRuntime()
         "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
         "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
         "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
+        "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
         "UI_ERROR_MESSAGE",
         "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "UNIT_AURA",
         "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
@@ -1166,6 +1167,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         playerMoving = event == "PLAYER_STARTED_MOVING"
         watchMovement()
         if state and not playerMoving then schedule() end
+    elseif event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
+        if view and canGuide() then view.nameplateChanged(app.Forever.plain(value), event == "NAME_PLATE_UNIT_REMOVED") end
     elseif view and state and canGuide() then
         if event == "UNIT_AURA" then
             local position = snapshot.playerMap

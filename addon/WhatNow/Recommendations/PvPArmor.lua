@@ -233,7 +233,7 @@ end
 
 local function returnToVendor(state, snapshot, vendor, pursuit)
     if app.Character.hasGeneralBagSpace() ~= true then return end
-    local point = F.mapPoint(vendor.map, vendor.x, vendor.y)
+    local point = F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id)
     if not point then return end
     local range
     if state.prefs.sessionSeconds then
@@ -364,7 +364,7 @@ local function sealStep(target, state, snapshot, context, vendor, position, hono
         end
     elseif not context.merchant and not target.needsHonor and E.integer(honor)
         and position and position.map == vendor.map and app.Character.hasGeneralBagSpace() == true then
-        local point = F.mapPoint(vendor.map, vendor.x, vendor.y)
+        local point = F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id)
         local range = state.prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
         local distance = point and app.Routes.distance(position, point)
         if not distance or distance > range then return end
@@ -429,7 +429,7 @@ function PvPArmor.candidate(state, snapshot, context)
         return returnToVendor(state, snapshot, vendor, pursuit)
     end
     if not atCap or context.pvpArmorReviewed == vendor.id or not position or position.map ~= vendor.map then return end
-    local point = F.mapPoint(vendor.map, vendor.x, vendor.y)
+    local point = F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id)
     local range = state.prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
     local distance = point and app.Routes.distance(position, point)
     if not distance or distance > range then return end

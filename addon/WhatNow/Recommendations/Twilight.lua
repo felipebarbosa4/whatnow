@@ -103,7 +103,7 @@ local function possiblePickup(profile, seen, at, state, snapshot)
     if seen.offer then return true end
     if snapshot.questDialogue or snapshot.questCoverage ~= "visible log" or seen.active ~= false or seen.complete ~= false then return end
     local giver = data.givers[profile.giver]
-    local point = app.Forever.mapPoint(giver.map, giver.x, giver.y)
+    local point = app.Forever.mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = app.Routes.distance(at, point)
     local range = state.prefs.sessionSeconds and app.Routes.arrivalRange or app.Quests.pickupRange
     if not distance or distance > range then return end
