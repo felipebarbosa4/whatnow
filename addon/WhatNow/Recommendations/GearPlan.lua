@@ -418,7 +418,8 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         local pinnedAcquisition = active and step.gearProfileTarget and key == saved.pin
         local allowed = (not gear and not funding) or pinnedAcquisition
             or (matches(step, focus, content) and not suppressed(saved, key, snapshot.gearPlanTime))
-        if not step.gearPlanReviewOnly and (allowed or not active or step.key == state.pinned) then
+        local auto = not active and not (step.pvpPurchase and suppressed(saved, key, snapshot.gearPlanTime))
+        if not step.gearPlanReviewOnly and (allowed or auto or step.key == state.pinned) then
             result[#result + 1] = step
         end
         if allowed and funding then step.gearPlanPinned = true end
