@@ -1141,6 +1141,7 @@ function Quests.attunements(state, snapshot)
     if not state then return {}, "Saved progress is unavailable." end
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
     local tracks, visible = {}, {}
+    local wardensTrack
     for _, quest in ipairs(snapshot.quests) do visible[quest.id] = quest end
     local active, offers, items = snapshot.activeChainQuests or {}, snapshot.offers or {}, snapshot.chainItems or {}
     local titles = snapshot.chainTitles or {}
@@ -1182,7 +1183,7 @@ function Quests.attunements(state, snapshot)
                 if ready ~= false and done ~= true then ready = done end
                 track.stages[#track.stages + 1] = row
             end
-            tracks[#tracks + 1] = track
+            if chain == Watchers.chain then wardensTrack = track else tracks[#tracks + 1] = track end
         end
     end
     if faction == "Alliance" or faction == "Horde" then
@@ -1190,6 +1191,7 @@ function Quests.attunements(state, snapshot)
             if entrance.acquisition then tracks[#tracks + 1] = keyTrack(entrance, snapshot) end
         end
     end
+    if wardensTrack then tracks[#tracks + 1] = wardensTrack end
     return tracks, "Confirm your character's faction to view its attunements."
 end
 
