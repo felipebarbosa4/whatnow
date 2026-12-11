@@ -20015,6 +20015,9 @@ do
     for _, route in ipairs(app.Routes.transportsTo(1420, "Horde")) do
         assert(route.fromMap ~= 1413, "The neutral boat and Grom'gol towers are separate stops in Stranglethorn")
     end
+    for _, route in ipairs(app.Routes.transportsTo(1453, "Alliance")) do
+        assert(route.fromMap ~= 2548, "A boat out of Powderfuse cannot serve an onward flight from the same port")
+    end
     objective.map = 1412
     move(2521, 0.33, 0.60)
     check("Check skycutter", "Valanaar Horde dock")

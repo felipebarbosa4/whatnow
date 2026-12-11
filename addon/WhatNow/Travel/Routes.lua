@@ -268,6 +268,11 @@ function Routes.transportsTo(map, faction)
         if legCounts[route] or route.fromMap == map or (route.faction ~= "Neutral" and route.faction ~= faction) then return end
         local departure = transferStop(route.fromMap, route.fromPathNode or route.fromTrigger)
         if portLengths[departure] and portLengths[departure] < count then return end
+        local later = onward
+        while later do
+            if transferStop(later.toMap, later.toPathNode or later.toTrigger) == departure then return end
+            later = connections[later]
+        end
         portLengths[departure] = count
         legCounts[route], connections[route] = count, onward
         routes[#routes + 1] = route
