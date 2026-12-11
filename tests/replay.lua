@@ -27664,3 +27664,112 @@ do
     WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
     print("PASS six standalone primary targets, both roster slots, fixed crafts, market and trainer gates, independent stock and rollback")
 end
+
+do
+    local keys = { "C_GameRules", "C_MajorFactions", "C_CurrencyInfo", "C_Item", "C_SpecializationInfo", "C_Traits",
+        "GetInventorySlotInfo", "GetInventoryItemLink" }
+    local old = {}
+    for _, key in ipairs(keys) do old[key] = _G[key] end
+    local previous, previousQuests, previousClass = WhatNowCharacter, quests, class
+    local honor, held, equipped, equivalent, group = 2293, 0, false, false, 1
+    local rank = 2
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
+    C_MajorFactions = {
+        GetMajorFactionProgressionInfo = function(track)
+            if track == 2800 then return { renownLevel = rank, currentWeekProgressiveMaxLevel = 3 } end
+        end,
+    }
+    C_CurrencyInfo = { GetCurrencyInfo = function(id)
+        if id == 1792 then return { quantity = honor } end
+        if id == 3469 then return { currencyID = id, quantity = 18, discovered = true, isAccountWide = false } end
+    end }
+    C_Item = {
+        GetItemCount = function(id) if id == 274445 then return held end end,
+        IsEquippedItem = function(id) if id == 274445 then return equipped end end,
+        GetItemSpell = function(item)
+            if equivalent and (item == 274445 or item == "item:900044") then return "Synthetic identical spell", 900044 end
+        end,
+    }
+    C_SpecializationInfo = { GetActiveSpecGroup = function() return group end,
+        GetCombatConfigIDForSpecGroup = function(value) return 100 + value end }
+    C_Traits = { GetConfigInfo = function(value) return { ID = value } end }
+    GetInventorySlotInfo = function(key) if key == "Trinket0Slot" then return 13 end end
+    GetInventoryItemLink = function(_, slot) if equivalent and slot == 13 then return "item:900044" end end
+    WhatNowCharacter, quests, class = nil, {}, "HUNTER"
+    local update = boot()
+    local snapshot
+    local prepare = app.GearPlan.prepare
+    app.GearPlan.prepare = function(state, observed, ...)
+        snapshot = observed
+        return prepare(state, observed, ...)
+    end
+    SlashCmdList.WHATNOW("goal gear")
+    SlashCmdList.WHATNOW("content pvp")
+    local function insignia()
+        local row = assert(snapshot.insigniaAcquisition, "The current PvP equipment objective needs a trinket row")
+        assert(row.item == 274445)
+        return row
+    end
+    local row = insignia()
+    assert(row.status == "Needs Honor" and row.rank == 2 and row.honor == 2293 and row.honorCost == 5250
+        and row.coin == 15000 and row.reason:find("2957 more Honor", 1, true)
+        and row.reason:find("Rank requirement met", 1, true)
+        and row.destination:find("Master Sergeant Biggins", 1, true) and row.point.map == 1453)
+    assert(app.Evidence.value(snapshot, "undermineReals") == 18 and not detailsShown())
+    SlashCmdList.WHATNOW("gearplan")
+    assert(namedFrame("WhatNowJournal"):IsShown() and namedFrame("WhatNowGearPlanRole"):GetText() == "Role: Unassigned")
+    local gearState = WhatNowCharacter
+    app.GearPlan.change(gearState, snapshot, "pin", row.key)
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(snapshot.gearPlan.rows[1].pinned)
+    app.GearPlan.change(gearState, snapshot, "ignore", row.key)
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(snapshot.gearPlan.rows[1].pinned, "Ignore cannot discard a pin")
+    namedFrame("WhatNowGearPlanRole").scripts.OnClick()
+    assert(snapshot.gearPlan.role == "Tank" and not snapshot.gearPlan.pinned)
+    group, class = 2, "PRIEST"
+    update("ACTIVE_TALENT_GROUP_CHANGED")
+    assert(snapshot.gearPlan.role == "Unassigned" and not snapshot.gearPlan.pinned)
+    namedFrame("WhatNowGearPlanRole").scripts.OnClick()
+    namedFrame("WhatNowGearPlanRole").scripts.OnClick()
+    assert(snapshot.gearPlan.role == "Healer")
+    group, class = 1, "HUNTER"
+    update("ACTIVE_TALENT_GROUP_CHANGED")
+    assert(snapshot.gearPlan.role == "Tank")
+    honor = 5250
+    update("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(insignia().status == "Check offer" and hud() ~= "Buy PvP trinket")
+    held = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(insignia().owned and insignia().status == "Owned" and hud() ~= "Buy PvP trinket")
+    held, equivalent = 0, true
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(insignia().owned and insignia().reason:find("same activation spell", 1, true))
+    equipped, equivalent = secret, false
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(insignia().status == "Check ownership" and hud() ~= "Buy PvP trinket")
+    SlashCmdList.WHATNOW("content pve")
+    assert(not snapshot.insigniaAcquisition)
+
+    local synthetic = {
+        id = 1, stats = { ITEM_MOD_STAMINA_SHORT = 15, ITEM_MOD_SPELL_HEALING_DONE_SHORT = 5,
+            ITEM_MOD_MELEE_ATTACK_POWER_SHORT = 14, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = 8 },
+        worn = { { stats = { ITEM_MOD_STAMINA_SHORT = 10, ITEM_MOD_SPELL_HEALING_DONE_SHORT = 10,
+            ITEM_MOD_MELEE_ATTACK_POWER_SHORT = 7, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = 12 } } },
+    }
+    local expected = { Tank = 3, Healer = -3, Melee = 3, Ranged = -3, Hybrid = false }
+    for role, weight in pairs(expected) do
+        local comparison = {}
+        app.GearPlan.compare(comparison, synthetic, snapshot, gearState.prefs, role)
+        assert((comparison.roleWeight or false) == weight, role)
+    end
+    local set = app.Pack.dungeonSets.sets[1].id
+    synthetic.setID, synthetic.inventorySlot, synthetic.worn[1].setID = set, "HeadSlot", 0
+    snapshot.wornArmorSets = { [set] = 1 }
+    local comparison = {}
+    app.GearPlan.compare(comparison, synthetic, snapshot, gearState.prefs, "Hybrid")
+    assert(comparison.setNote and comparison.setNote:find("two-piece", 1, true))
+    for _, key in ipairs(keys) do _G[key] = old[key] end
+    WhatNowCharacter, quests, class = previous, previousQuests, previousClass
+    print("PASS Gear planner Rank 2 shortfall, ownership, stage change, role comparisons, loadout profiles and set threshold")
+end

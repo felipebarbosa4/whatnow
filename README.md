@@ -29,6 +29,10 @@ The archive targets interface 16001 and build 71346. Use `/whatnow` for details
 and `/whatnow settings` for optional controls. The development replay runs with
 `python3 tests/run_addon.py` and Lua 5.1.
 
+Open Journal > Gear with `/whatnow gearplan` to see covered acquisition opportunities. Select a role and focus for the active
+talent loadout, then use **Follow** to make Gear the current goal. Select a row to inspect costs, compare equipment, or copy
+a TomTom `/way` command for a verified destination.
+
 ## Build the database
 
 Use Python 3 with SQLite JSON support. The builder and validator use the standard library; no package installation or network request is needed.

@@ -233,9 +233,14 @@ local function dispatch(command, arg, extra)
     elseif command == "detailmore" then
         view.toggleMore()
     elseif command == "journal" or command == "history" or command == "sets" or command == "writs"
-        or command == "tier" or command == "reals" then
+        or command == "tier" or command == "reals" or command == "gearplan" then
         view.toggleJournal(command == "journal" and "today" or command)
-        if view.setsVisible() or view.writsVisible() or view.tierVisible() or view.realsVisible() then refresh() return end
+        if view.setsVisible() or view.writsVisible() or view.tierVisible() or view.realsVisible()
+            or view.gearPlanVisible() then refresh() return end
+    elseif command == "gearplanoption" and view.gearPlanVisible() then
+        app.GearPlan.change(state, snapshot, arg, extra)
+        refresh()
+        return
     elseif command == "tiervariant" and view.tierVisible() and snapshot.tierSet then
         local set = snapshot.tierSet
         context.tierVariant = set.variant % set.variants + 1
@@ -617,11 +622,15 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
-        if view.settingsVisible() or view.tierVisible() then app.Character.captureTalentProfile(snapshot) end
+        local reviewingGear = view.gearPlanVisible()
+        local raidGear = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "raid"
+        if view.settingsVisible() or view.tierVisible() or reviewingGear or raidGear then
+            app.Character.captureTalentProfile(snapshot)
+        end
         app.Cenarion.capture(state, snapshot, context)
         app.Writs.capture(snapshot, state, context, view.writsVisible())
-        app.DungeonSets.capture(state, snapshot, context, view.setsVisible())
-        app.TierSets.capture(state, snapshot, context, view.tierVisible())
+        app.DungeonSets.capture(state, snapshot, context, view.setsVisible() or reviewingGear)
+        app.TierSets.capture(state, snapshot, context, view.tierVisible() or raidGear)
         app.Bank.capture(snapshot, state, context, schedule)
         app.RaidInfo.capture(state, snapshot, context)
         app.Quests.reconcileHandIns(state, snapshot)
@@ -719,8 +728,10 @@ refresh = function()
         app.Gear.candidates(state, snapshot, candidates)
         local setStep = app.DungeonSets.candidate(state, snapshot)
         if setStep then candidates[#candidates + 1] = setStep end
+        app.DungeonSets.gearCandidates(state, snapshot, candidates, reviewingGear)
         local tierStep = app.TierSets.candidate(state, snapshot)
         if tierStep then candidates[#candidates + 1] = tierStep end
+        if raidGear then app.TierSets.gearCandidates(state, snapshot, candidates) end
         local legacyDungeon = app.LegacyDungeons.candidate(state, snapshot, context)
         if legacyDungeon then candidates[#candidates + 1] = legacyDungeon end
         if state.prefs.content or state.prefs.sessionSeconds or state.prefs.goal == "seedpod" then
@@ -782,6 +793,9 @@ refresh = function()
         local finish
         finish, pendingFinish = app.Finish.candidate(state, snapshot, currentHome)
         if finish then candidates[#candidates + 1] = finish end
+    end
+    if state and app.Evidence.value(snapshot, "unsafe") == false then
+        candidates = app.GearPlan.prepare(state, snapshot, candidates, view.gearPlanVisible())
     end
     plan = app.Planner.plan(state, snapshot, candidates, plan, pendingFinish, currentHome)
     if app.Finish.arrive(state, snapshot, plan.current) then
@@ -1343,7 +1357,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             and id ~= app.Pack.undermineGear.currency
             and id ~= app.Pack.darkmoonFaire.currency
             and (id ~= app.Pack.pvpInsignia.honorCurrency or (state.prefs.goal and state.prefs.goal ~= "gear")
-                or state.prefs.content == "pve" or (state.prefs.content ~= "pvp" and not context.merchant)) then
+                or state.prefs.content == "pve" or (app.GearPlan.focus(state, snapshot) ~= "pvp" and not context.merchant)) then
             return
         elseif event == "TRADE_SKILL_SHOW" then
             context.trade = true
