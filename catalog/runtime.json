@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.100",
-  "predecessor": "forever-71346.99",
+  "revision": "forever-71346.101",
+  "predecessor": "forever-71346.100",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -709,6 +709,38 @@
     }
   },
   "tierOne": {
+    "artisan": {
+      "vendor": "Aisarra Nightmeadow",
+      "zone": "Mount Hyjal",
+      "skill": 300,
+      "castSeconds": 3,
+      "professions": {"164": "Blacksmithing", "165": "Leatherworking", "197": "Tailoring"},
+      "materials": {
+        "12360": "Arcanite Bar",
+        "14048": "Bolt of Runecloth",
+        "14341": "Rune Thread",
+        "14342": "Mooncloth",
+        "15407": "Cured Rugged Hide",
+        "18567": "Elemental Flux",
+        "248825": "Fel Leather",
+        "251291": "Heavy Thorium Bar",
+        "274030": "Malleable Essence of Nature"
+      },
+      "limit": {"base": 1, "unlocked": 2, "item": 274379, "icon": 656440, "name": "Rousing Seed Pod", "faction": "Guardians of Hyjal", "standing": "Revered"},
+      "sources": {
+        "pattern": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+        "vendor": "https://www.method.gg/wow-forever/all-wow-forever-tier-one-raid-sets-sources-and-quests",
+        "itemEffects": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346",
+        "spells": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346",
+        "outputs": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+        "reagents": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+        "skills": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+        "spellMisc": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346",
+        "casts": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
+        "cap": "https://kovarel.com/wow-forever/guides/phase-1-raids",
+        "seed": "https://foreverdiff.com/items/rousing-seed-pod-274379/"
+      }
+    },
     "membershipSource": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
     "thresholdSource": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
     "slotSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
@@ -792,180 +824,252 @@
         {"id": 2114, "name": "Grovekeeper Eclipse", "thresholds": [2, 3, 4, 5], "role": "Balance",
           "pieces": [
             {"item": 280998, "name": "Grovekeeper Cowl", "icon": 7699561},
-            {"item": 280999, "name": "Grovekeeper Shoulderpads", "icon": 7699585},
+            {"item": 280999, "name": "Grovekeeper Shoulderpads", "icon": 7699585,
+              "crafted": {"item": 273886, "icon": 7699585, "pattern": 273954, "patternName": "Pattern: Grovekeeper Shoulderpads", "spell": 1292923, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 281000, "name": "Grovekeeper Vest", "icon": 7699563},
-            {"item": 281003, "name": "Grovekeeper Grips", "icon": 7699545},
-            {"item": 281001, "name": "Grovekeeper Trousers", "icon": 7699562},
-            {"item": 281002, "name": "Grovekeeper Stompers", "icon": 7699542}
+            {"item": 281003, "name": "Grovekeeper Grips", "icon": 7699545,
+              "crafted": {"item": 273885, "icon": 7699545, "pattern": 273953, "patternName": "Pattern: Grovekeeper Grips", "spell": 1292921, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 281001, "name": "Grovekeeper Trousers", "icon": 7699562,
+              "crafted": {"item": 273884, "icon": 7699562, "pattern": 273952, "patternName": "Pattern: Grovekeeper Trousers", "spell": 1292920, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 281002, "name": "Grovekeeper Stompers", "icon": 7699542,
+              "crafted": {"item": 273887, "icon": 7699542, "pattern": 273955, "patternName": "Pattern: Grovekeeper Stompers", "spell": 1292924, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]},
         {"id": 2115, "name": "Grovekeeper Ferocity", "thresholds": [2, 3, 4, 5], "role": "Feral damage",
           "pieces": [
             {"item": 280992, "name": "Grovekeeper Antlers", "icon": 7699561},
-            {"item": 280993, "name": "Grovekeeper Mantle", "icon": 7699585},
+            {"item": 280993, "name": "Grovekeeper Mantle", "icon": 7699585,
+              "crafted": {"item": 273890, "icon": 7699585, "pattern": 273958, "patternName": "Pattern: Grovekeeper Mantle", "spell": 1292927, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 280994, "name": "Grovekeeper Leathers", "icon": 7699563},
-            {"item": 280997, "name": "Grovekeeper Mitts", "icon": 7699545},
-            {"item": 280995, "name": "Grovekeeper Kilt", "icon": 7699562},
-            {"item": 280996, "name": "Grovekeeper Sandals", "icon": 7699542}
+            {"item": 280997, "name": "Grovekeeper Mitts", "icon": 7699545,
+              "crafted": {"item": 273889, "icon": 7699545, "pattern": 273957, "patternName": "Pattern: Grovekeeper Mitts", "spell": 1292926, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 280995, "name": "Grovekeeper Kilt", "icon": 7699562,
+              "crafted": {"item": 273888, "icon": 7699562, "pattern": 273956, "patternName": "Pattern: Grovekeeper Kilt", "spell": 1292925, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 280996, "name": "Grovekeeper Sandals", "icon": 7699542,
+              "crafted": {"item": 273891, "icon": 7699542, "pattern": 273959, "patternName": "Pattern: Grovekeeper Sandals", "spell": 1292928, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]},
         {"id": 2113, "name": "Grovekeeper Rage", "thresholds": [2, 3, 4, 5], "role": "Feral tank",
           "pieces": [
             {"item": 280986, "name": "Grovekeeper Headdress", "icon": 7699561},
-            {"item": 280987, "name": "Grovekeeper Spaulders", "icon": 7699585},
+            {"item": 280987, "name": "Grovekeeper Spaulders", "icon": 7699585,
+              "crafted": {"item": 273898, "icon": 7699585, "pattern": 273966, "patternName": "Pattern: Grovekeeper Spaulders", "spell": 1292935, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 280988, "name": "Grovekeeper Armor", "icon": 7699563},
-            {"item": 280991, "name": "Grovekeeper Gauntlets", "icon": 7699545},
-            {"item": 280989, "name": "Grovekeeper Leggings", "icon": 7699562},
-            {"item": 280990, "name": "Grovekeeper Treads", "icon": 7699542}
+            {"item": 280991, "name": "Grovekeeper Gauntlets", "icon": 7699545,
+              "crafted": {"item": 273897, "icon": 7699545, "pattern": 273965, "patternName": "Pattern: Grovekeeper Gauntlets", "spell": 1292934, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 280989, "name": "Grovekeeper Leggings", "icon": 7699562,
+              "crafted": {"item": 273896, "icon": 7699562, "pattern": 273964, "patternName": "Pattern: Grovekeeper Leggings", "spell": 1292933, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 280990, "name": "Grovekeeper Treads", "icon": 7699542,
+              "crafted": {"item": 273899, "icon": 7699542, "pattern": 273967, "patternName": "Pattern: Grovekeeper Treads", "spell": 1292936, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]},
         {"id": 2112, "name": "Grovekeeper Raiment", "thresholds": [2, 3, 4, 5], "role": "Restoration",
           "pieces": [
             {"item": 280977, "name": "Grovekeeper Cover", "icon": 7699561},
-            {"item": 280976, "name": "Grovekeeper Pauldrons", "icon": 7699585},
+            {"item": 280976, "name": "Grovekeeper Pauldrons", "icon": 7699585,
+              "crafted": {"item": 273894, "icon": 7699585, "pattern": 273962, "patternName": "Pattern: Grovekeeper Pauldrons", "spell": 1292931, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 280974, "name": "Grovekeeper Chestguard", "icon": 7699563},
-            {"item": 280965, "name": "Grovekeeper Handguards", "icon": 7699545},
-            {"item": 280971, "name": "Grovekeeper Legguards", "icon": 7699562},
-            {"item": 280967, "name": "Grovekeeper Boots", "icon": 7699542}
+            {"item": 280965, "name": "Grovekeeper Handguards", "icon": 7699545,
+              "crafted": {"item": 273893, "icon": 7699545, "pattern": 273961, "patternName": "Pattern: Grovekeeper Handguards", "spell": 1292930, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 280971, "name": "Grovekeeper Legguards", "icon": 7699562,
+              "crafted": {"item": 273892, "icon": 7699562, "pattern": 273960, "patternName": "Pattern: Grovekeeper Legguards", "spell": 1292929, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 280967, "name": "Grovekeeper Boots", "icon": 7699542,
+              "crafted": {"item": 273895, "icon": 7699542, "pattern": 273963, "patternName": "Pattern: Grovekeeper Boots", "spell": 1292932, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]}
       ]},
       "HUNTER": {"group": "Warden", "variants": [
         {"id": 2101, "name": "Wildstalker Armor", "thresholds": [2, 3, 4, 5],
           "pieces": [
             {"item": 280898, "name": "Wildstalker's Helm", "icon": 7699438},
-            {"item": 280897, "name": "Wildstalker's Spaulders", "icon": 7699440},
+            {"item": 280897, "name": "Wildstalker's Spaulders", "icon": 7699440,
+              "crafted": {"item": 273902, "icon": 7699440, "pattern": 273970, "patternName": "Pattern: Wildstalker's Spaulders", "spell": 1292939, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 280896, "name": "Wildstalker's Breastplate", "icon": 7699436},
-            {"item": 280893, "name": "Wildstalker's Gauntlets", "icon": 7699437},
-            {"item": 280895, "name": "Wildstalker's Legguards", "icon": 7699439},
-            {"item": 280894, "name": "Wildstalker's Greaves", "icon": 7699433}
+            {"item": 280893, "name": "Wildstalker's Gauntlets", "icon": 7699437,
+              "crafted": {"item": 273901, "icon": 7699437, "pattern": 273969, "patternName": "Pattern: Wildstalker's Gauntlets", "spell": 1292938, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 280895, "name": "Wildstalker's Legguards", "icon": 7699439,
+              "crafted": {"item": 273900, "icon": 7699439, "pattern": 273968, "patternName": "Pattern: Wildstalker's Legguards", "spell": 1292937, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 280894, "name": "Wildstalker's Greaves", "icon": 7699433,
+              "crafted": {"item": 273903, "icon": 7699433, "pattern": 273971, "patternName": "Pattern: Wildstalker's Greaves", "spell": 1292940, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]}
       ]},
       "MAGE": {"group": "Warden", "variants": [
         {"id": 2098, "name": "Manaflare Regalia", "thresholds": [2, 3, 4, 5],
           "pieces": [
             {"item": 280455, "name": "Manaflare Crown", "icon": 7672597},
-            {"item": 280454, "name": "Manaflare Mantle", "icon": 7672599},
+            {"item": 280454, "name": "Manaflare Mantle", "icon": 7672599,
+              "crafted": {"item": 273906, "icon": 7672599, "pattern": 273974, "patternName": "Pattern: Manaflare Mantle", "spell": 1292943, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}},
             {"item": 280450, "name": "Manaflare Robes", "icon": 7672595},
-            {"item": 280451, "name": "Manaflare Gloves", "icon": 7672596},
-            {"item": 280453, "name": "Manaflare Pants", "icon": 7672598},
-            {"item": 280452, "name": "Manaflare Boots", "icon": 7672592}
+            {"item": 280451, "name": "Manaflare Gloves", "icon": 7672596,
+              "crafted": {"item": 273905, "icon": 7672596, "pattern": 273973, "patternName": "Pattern: Manaflare Gloves", "spell": 1292942, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}},
+            {"item": 280453, "name": "Manaflare Pants", "icon": 7672598,
+              "crafted": {"item": 273904, "icon": 7672598, "pattern": 273972, "patternName": "Pattern: Manaflare Pants", "spell": 1292941, "profession": 197, "inputs": {"14048": 22, "14341": 8, "14342": 3, "274030": 5}}},
+            {"item": 280452, "name": "Manaflare Boots", "icon": 7672592,
+              "crafted": {"item": 273907, "icon": 7672592, "pattern": 273975, "patternName": "Pattern: Manaflare Boots", "spell": 1292944, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}}
           ]}
       ]},
       "PALADIN": {"group": "Sentinel", "variants": [
         {"id": 2107, "name": "Justice Armor", "thresholds": [2, 3, 4, 5], "role": "Holy",
           "pieces": [
             {"item": 280936, "name": "Justice Headpiece", "icon": 7699056},
-            {"item": 280935, "name": "Justice Epaulets", "icon": 7699058},
+            {"item": 280935, "name": "Justice Epaulets", "icon": 7699058,
+              "crafted": {"item": 273914, "icon": 7699058, "pattern": 273982, "patternName": "Plans: Justice Epaulets", "spell": 1292951, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
             {"item": 280934, "name": "Justice Tunic", "icon": 7699054},
-            {"item": 280931, "name": "Justice Gloves", "icon": 7699055},
-            {"item": 280933, "name": "Justice Legplates", "icon": 7699057},
-            {"item": 280932, "name": "Justice Treads", "icon": 7699051}
+            {"item": 280931, "name": "Justice Gloves", "icon": 7699055,
+              "crafted": {"item": 273913, "icon": 7699055, "pattern": 273981, "patternName": "Plans: Justice Gloves", "spell": 1292950, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
+            {"item": 280933, "name": "Justice Legplates", "icon": 7699057,
+              "crafted": {"item": 273912, "icon": 7699057, "pattern": 273980, "patternName": "Plans: Justice Legplates", "spell": 1292949, "profession": 164, "inputs": {"12360": 4, "18567": 1, "251291": 18, "274030": 5}}},
+            {"item": 280932, "name": "Justice Treads", "icon": 7699051,
+              "crafted": {"item": 273915, "icon": 7699051, "pattern": 273983, "patternName": "Plans: Justice Treads", "spell": 1292952, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}}
           ]},
         {"id": 2108, "name": "Justice Battleplate", "thresholds": [2, 3, 4, 5], "role": "Protection",
           "pieces": [
             {"item": 280937, "name": "Justice Greathelm", "icon": 7699056},
-            {"item": 280942, "name": "Justice Pauldrons", "icon": 7699058},
+            {"item": 280942, "name": "Justice Pauldrons", "icon": 7699058,
+              "crafted": {"item": 273918, "icon": 7699058, "pattern": 273986, "patternName": "Plans: Justice Pauldrons", "spell": 1292955, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
             {"item": 280941, "name": "Justice Chestguard", "icon": 7699054},
-            {"item": 280938, "name": "Justice Handguards", "icon": 7699055},
-            {"item": 280940, "name": "Justice Legguards", "icon": 7699057},
-            {"item": 280939, "name": "Justice Sabatons", "icon": 7699051}
+            {"item": 280938, "name": "Justice Handguards", "icon": 7699055,
+              "crafted": {"item": 273917, "icon": 7699055, "pattern": 273985, "patternName": "Plans: Justice Handguards", "spell": 1292954, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
+            {"item": 280940, "name": "Justice Legguards", "icon": 7699057,
+              "crafted": {"item": 273916, "icon": 7699057, "pattern": 273984, "patternName": "Plans: Justice Legguards", "spell": 1292953, "profession": 164, "inputs": {"12360": 4, "18567": 1, "251291": 18, "274030": 5}}},
+            {"item": 280939, "name": "Justice Sabatons", "icon": 7699051,
+              "crafted": {"item": 273919, "icon": 7699051, "pattern": 273987, "patternName": "Plans: Justice Sabatons", "spell": 1292956, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}}
           ]},
         {"id": 2106, "name": "Justice Battlegear", "thresholds": [2, 3, 4, 5], "role": "Retribution",
           "pieces": [
             {"item": 280930, "name": "Justice Crown", "icon": 7699056},
-            {"item": 280929, "name": "Justice Spaulders", "icon": 7699058},
+            {"item": 280929, "name": "Justice Spaulders", "icon": 7699058,
+              "crafted": {"item": 273910, "icon": 7699058, "pattern": 273978, "patternName": "Plans: Justice Spaulders", "spell": 1292947, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
             {"item": 280928, "name": "Justice Breastplate", "icon": 7699054},
-            {"item": 280925, "name": "Justice Gauntlets", "icon": 7699055},
-            {"item": 280927, "name": "Justice Leggings", "icon": 7699057},
-            {"item": 280926, "name": "Justice Greaves", "icon": 7699051}
+            {"item": 280925, "name": "Justice Gauntlets", "icon": 7699055,
+              "crafted": {"item": 273909, "icon": 7699055, "pattern": 273977, "patternName": "Plans: Justice Gauntlets", "spell": 1292946, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
+            {"item": 280927, "name": "Justice Leggings", "icon": 7699057,
+              "crafted": {"item": 273908, "icon": 7699057, "pattern": 273976, "patternName": "Plans: Justice Leggings", "spell": 1292945, "profession": 164, "inputs": {"12360": 4, "18567": 1, "251291": 18, "274030": 5}}},
+            {"item": 280926, "name": "Justice Greaves", "icon": 7699051,
+              "crafted": {"item": 273911, "icon": 7699051, "pattern": 273979, "patternName": "Plans: Justice Greaves", "spell": 1292948, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}}
           ]}
       ]},
       "PRIEST": {"group": "Sentinel", "variants": [
         {"id": 2104, "name": "Vestments of Conviction", "thresholds": [2, 3, 4, 5], "role": "Holy or Discipline",
           "pieces": [
             {"item": 280918, "name": "Halo of Conviction", "icon": 7699045},
-            {"item": 280917, "name": "Pauldrons of Conviction", "icon": 7699049},
+            {"item": 280917, "name": "Pauldrons of Conviction", "icon": 7699049,
+              "crafted": {"item": 273926, "icon": 7699049, "pattern": 273994, "patternName": "Pattern: Pauldrons of Conviction", "spell": 1292963, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}},
             {"item": 280912, "name": "Robes of Conviction", "icon": 7699047},
-            {"item": 280913, "name": "Handguards of Conviction", "icon": 7699044},
-            {"item": 280915, "name": "Leggings of Conviction", "icon": 7699046},
-            {"item": 280914, "name": "Boots of Conviction", "icon": 7699041}
+            {"item": 280913, "name": "Handguards of Conviction", "icon": 7699044,
+              "crafted": {"item": 273925, "icon": 7699044, "pattern": 273993, "patternName": "Pattern: Handguards of Conviction", "spell": 1292962, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}},
+            {"item": 280915, "name": "Leggings of Conviction", "icon": 7699046,
+              "crafted": {"item": 273924, "icon": 7699046, "pattern": 273992, "patternName": "Pattern: Leggings of Conviction", "spell": 1292961, "profession": 197, "inputs": {"14048": 22, "14341": 8, "14342": 3, "274030": 5}}},
+            {"item": 280914, "name": "Boots of Conviction", "icon": 7699041,
+              "crafted": {"item": 273927, "icon": 7699041, "pattern": 273995, "patternName": "Pattern: Boots of Conviction", "spell": 1292964, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}}
           ]},
         {"id": 2105, "name": "Raiments of Conviction", "thresholds": [2, 3, 4, 5], "role": "Shadow",
           "pieces": [
             {"item": 280924, "name": "Crown of Conviction", "icon": 7699045},
-            {"item": 280923, "name": "Mantle of Conviction", "icon": 7699049},
+            {"item": 280923, "name": "Mantle of Conviction", "icon": 7699049,
+              "crafted": {"item": 273922, "icon": 7699049, "pattern": 273990, "patternName": "Pattern: Mantle of Conviction", "spell": 1292959, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}},
             {"item": 280919, "name": "Garb of Conviction", "icon": 7699047},
-            {"item": 280920, "name": "Gloves of Conviction", "icon": 7699044},
-            {"item": 280922, "name": "Pants of Conviction", "icon": 7699046},
-            {"item": 280921, "name": "Treads of Conviction", "icon": 7699041}
+            {"item": 280920, "name": "Gloves of Conviction", "icon": 7699044,
+              "crafted": {"item": 273921, "icon": 7699044, "pattern": 273989, "patternName": "Pattern: Gloves of Conviction", "spell": 1292958, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}},
+            {"item": 280922, "name": "Pants of Conviction", "icon": 7699046,
+              "crafted": {"item": 273920, "icon": 7699046, "pattern": 273988, "patternName": "Pattern: Pants of Conviction", "spell": 1292957, "profession": 197, "inputs": {"14048": 22, "14341": 8, "14342": 3, "274030": 5}}},
+            {"item": 280921, "name": "Treads of Conviction", "icon": 7699041,
+              "crafted": {"item": 273923, "icon": 7699041, "pattern": 273991, "patternName": "Pattern: Treads of Conviction", "spell": 1292960, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}}
           ]}
       ]},
       "ROGUE": {"group": "Sentinel", "variants": [
         {"id": 2099, "name": "Grimstitch Armor", "thresholds": [2, 3, 4, 5],
           "pieces": [
             {"item": 280877, "name": "Grimstitch Mask", "icon": 7583591},
-            {"item": 280876, "name": "Grimstitch Spaulders", "icon": 7583594},
+            {"item": 280876, "name": "Grimstitch Spaulders", "icon": 7583594,
+              "crafted": {"item": 273930, "icon": 7583594, "pattern": 273998, "patternName": "Pattern: Grimstitch Spaulders", "spell": 1292967, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 280879, "name": "Grimstitch Chestpiece", "icon": 7583593},
-            {"item": 280875, "name": "Grimstitch Gloves", "icon": 7583590},
-            {"item": 280872, "name": "Grimstitch Pants", "icon": 7583592},
-            {"item": 280878, "name": "Grimstitch Boots", "icon": 7583587}
+            {"item": 280875, "name": "Grimstitch Gloves", "icon": 7583590,
+              "crafted": {"item": 273929, "icon": 7583590, "pattern": 273997, "patternName": "Pattern: Grimstitch Gloves", "spell": 1292966, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 280872, "name": "Grimstitch Pants", "icon": 7583592,
+              "crafted": {"item": 273928, "icon": 7583592, "pattern": 273996, "patternName": "Pattern: Grimstitch Pants", "spell": 1292965, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 280878, "name": "Grimstitch Boots", "icon": 7583587,
+              "crafted": {"item": 273931, "icon": 7583587, "pattern": 273999, "patternName": "Pattern: Grimstitch Boots", "spell": 1292968, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]}
       ]},
       "SHAMAN": {"group": "Harbinger", "variants": [
         {"id": 2111, "name": "The Spiritcaller's Storm", "thresholds": [2, 3, 4, 5], "role": "Elemental",
           "pieces": [
             {"item": 280963, "name": "Spiritcaller Headdress", "icon": 7672672},
-            {"item": 280962, "name": "Spiritcaller Mantle", "icon": 7672674},
+            {"item": 280962, "name": "Spiritcaller Mantle", "icon": 7672674,
+              "crafted": {"item": 276540, "icon": 7672674, "pattern": 276544, "patternName": "Pattern: Spiritcaller Mantle", "spell": 1299916, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 280961, "name": "Spiritcaller Embrace", "icon": 7672670},
-            {"item": 280958, "name": "Spiritcaller Gloves", "icon": 7672671},
-            {"item": 280960, "name": "Spiritcaller Kilt", "icon": 7672673},
-            {"item": 280959, "name": "Spiritcaller Boots", "icon": 7672667}
+            {"item": 280958, "name": "Spiritcaller Gloves", "icon": 7672671,
+              "crafted": {"item": 276539, "icon": 7672671, "pattern": 276543, "patternName": "Pattern: Spiritcaller Gloves", "spell": 1299915, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 280960, "name": "Spiritcaller Kilt", "icon": 7672673,
+              "crafted": {"item": 276538, "icon": 7672673, "pattern": 276542, "patternName": "Pattern: Spiritcaller Kilt", "spell": 1299914, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 280959, "name": "Spiritcaller Boots", "icon": 7672667,
+              "crafted": {"item": 276541, "icon": 7672667, "pattern": 276545, "patternName": "Pattern: Spiritcaller Boots", "spell": 1299917, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]},
         {"id": 2110, "name": "The Spiritcaller's Rage", "thresholds": [2, 3, 4, 5], "role": "Enhancement",
           "pieces": [
             {"item": 280957, "name": "Spiritcaller Crown", "icon": 7672672},
-            {"item": 280956, "name": "Spiritcaller Spaulders", "icon": 7672674},
+            {"item": 280956, "name": "Spiritcaller Spaulders", "icon": 7672674,
+              "crafted": {"item": 273934, "icon": 7672674, "pattern": 274002, "patternName": "Pattern: Spiritcaller Spaulders", "spell": 1292971, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 280955, "name": "Spiritcaller Armor", "icon": 7672670},
-            {"item": 280952, "name": "Spiritcaller Grips", "icon": 7672671},
-            {"item": 280954, "name": "Spiritcaller Leggings", "icon": 7672673},
-            {"item": 280953, "name": "Spiritcaller Treads", "icon": 7672667}
+            {"item": 280952, "name": "Spiritcaller Grips", "icon": 7672671,
+              "crafted": {"item": 273933, "icon": 7672671, "pattern": 274001, "patternName": "Pattern: Spiritcaller Grips", "spell": 1292970, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 280954, "name": "Spiritcaller Leggings", "icon": 7672673,
+              "crafted": {"item": 273932, "icon": 7672673, "pattern": 274000, "patternName": "Pattern: Spiritcaller Leggings", "spell": 1292969, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 280953, "name": "Spiritcaller Treads", "icon": 7672667,
+              "crafted": {"item": 273935, "icon": 7672667, "pattern": 274003, "patternName": "Pattern: Spiritcaller Treads", "spell": 1292972, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]},
         {"id": 2109, "name": "The Spiritcaller", "thresholds": [2, 3, 4, 5], "role": "Restoration",
           "pieces": [
             {"item": 280951, "name": "Spiritcaller Helmet", "icon": 7672672},
-            {"item": 280944, "name": "Spiritcaller Epaulets", "icon": 7672674},
+            {"item": 280944, "name": "Spiritcaller Epaulets", "icon": 7672674,
+              "crafted": {"item": 273938, "icon": 7672674, "pattern": 274006, "patternName": "Pattern: Spiritcaller Epaulets", "spell": 1292975, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
             {"item": 280950, "name": "Spiritcaller Breastplate", "icon": 7672670},
-            {"item": 280949, "name": "Spiritcaller Gauntlets", "icon": 7672671},
-            {"item": 280947, "name": "Spiritcaller Pants", "icon": 7672673},
-            {"item": 280945, "name": "Spiritcaller Greaves", "icon": 7672667}
+            {"item": 280949, "name": "Spiritcaller Gauntlets", "icon": 7672671,
+              "crafted": {"item": 273937, "icon": 7672671, "pattern": 274005, "patternName": "Pattern: Spiritcaller Gauntlets", "spell": 1292974, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}},
+            {"item": 280947, "name": "Spiritcaller Pants", "icon": 7672673,
+              "crafted": {"item": 273936, "icon": 7672673, "pattern": 274004, "patternName": "Pattern: Spiritcaller Pants", "spell": 1292973, "profession": 165, "inputs": {"14341": 8, "15407": 4, "248825": 24, "274030": 5}}},
+            {"item": 280945, "name": "Spiritcaller Greaves", "icon": 7672667,
+              "crafted": {"item": 273939, "icon": 7672667, "pattern": 274007, "patternName": "Pattern: Spiritcaller Greaves", "spell": 1292976, "profession": 165, "inputs": {"14341": 8, "15407": 2, "248825": 18, "274030": 3}}}
           ]}
       ]},
       "WARLOCK": {"group": "Harbinger", "variants": [
         {"id": 2100, "name": "Demonheart Raiment", "thresholds": [2, 3, 4, 5],
           "pieces": [
             {"item": 280887, "name": "Demonheart Skullcap", "icon": 7583601},
-            {"item": 280882, "name": "Demonheart Spaulders", "icon": 7583603},
+            {"item": 280882, "name": "Demonheart Spaulders", "icon": 7583603,
+              "crafted": {"item": 273942, "icon": 7583603, "pattern": 274010, "patternName": "Pattern: Demonheart Spaulders", "spell": 1292979, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}},
             {"item": 280883, "name": "Demonheart Robes", "icon": 7583599},
-            {"item": 280888, "name": "Demonheart Gloves", "icon": 7583600},
-            {"item": 280886, "name": "Demonheart Leggings", "icon": 7583602},
-            {"item": 280889, "name": "Demonheart Boots", "icon": 7583596}
+            {"item": 280888, "name": "Demonheart Gloves", "icon": 7583600,
+              "crafted": {"item": 273941, "icon": 7583600, "pattern": 274009, "patternName": "Pattern: Demonheart Gloves", "spell": 1292978, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}},
+            {"item": 280886, "name": "Demonheart Leggings", "icon": 7583602,
+              "crafted": {"item": 273940, "icon": 7583602, "pattern": 274008, "patternName": "Pattern: Demonheart Leggings", "spell": 1292977, "profession": 197, "inputs": {"14048": 22, "14341": 8, "14342": 3, "274030": 5}}},
+            {"item": 280889, "name": "Demonheart Boots", "icon": 7583596,
+              "crafted": {"item": 273943, "icon": 7583596, "pattern": 274011, "patternName": "Pattern: Demonheart Boots", "spell": 1292980, "profession": 197, "inputs": {"14048": 16, "14341": 8, "14342": 2, "274030": 3}}}
           ]}
       ]},
       "WARRIOR": {"group": "Harbinger", "variants": [
         {"id": 2102, "name": "Battlegear of Glory", "thresholds": [2, 3, 4, 5], "role": "Arms or Fury",
           "pieces": [
             {"item": 280904, "name": "Helm of Glory", "icon": 7699250},
-            {"item": 280903, "name": "Shoulders of Glory", "icon": 7699252},
+            {"item": 280903, "name": "Shoulders of Glory", "icon": 7699252,
+              "crafted": {"item": 273946, "icon": 7699252, "pattern": 274014, "patternName": "Plans: Shoulders of Glory", "spell": 1292983, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
             {"item": 280902, "name": "Breastplate of Glory", "icon": 7699248},
-            {"item": 280899, "name": "Gauntlets of Glory", "icon": 7699249},
-            {"item": 280901, "name": "Legplates of Glory", "icon": 7699251},
-            {"item": 280900, "name": "Greaves of Glory", "icon": 7699245}
+            {"item": 280899, "name": "Gauntlets of Glory", "icon": 7699249,
+              "crafted": {"item": 273945, "icon": 7699249, "pattern": 274013, "patternName": "Plans: Gauntlets of Glory", "spell": 1292982, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
+            {"item": 280901, "name": "Legplates of Glory", "icon": 7699251,
+              "crafted": {"item": 273944, "icon": 7699251, "pattern": 274012, "patternName": "Plans: Legplates of Glory", "spell": 1292981, "profession": 164, "inputs": {"12360": 4, "18567": 1, "251291": 18, "274030": 5}}},
+            {"item": 280900, "name": "Greaves of Glory", "icon": 7699245,
+              "crafted": {"item": 273947, "icon": 7699245, "pattern": 274015, "patternName": "Plans: Greaves of Glory", "spell": 1292984, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}}
           ]},
         {"id": 2103, "name": "Battleplate of Glory", "thresholds": [2, 3, 4, 5], "role": "Protection",
           "pieces": [
             {"item": 280910, "name": "Greathelm of Glory", "icon": 7699250},
-            {"item": 280909, "name": "Pauldrons of Glory", "icon": 7699252},
+            {"item": 280909, "name": "Pauldrons of Glory", "icon": 7699252,
+              "crafted": {"item": 273950, "icon": 7699252, "pattern": 274018, "patternName": "Plans: Pauldrons of Glory", "spell": 1292987, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
             {"item": 280908, "name": "Chestguard of Glory", "icon": 7699248},
-            {"item": 280905, "name": "Handguards of Glory", "icon": 7699249},
-            {"item": 280907, "name": "Legguards of Glory", "icon": 7699251},
-            {"item": 280906, "name": "Sabatons of Glory", "icon": 7699245}
+            {"item": 280905, "name": "Handguards of Glory", "icon": 7699249,
+              "crafted": {"item": 273949, "icon": 7699249, "pattern": 274017, "patternName": "Plans: Handguards of Glory", "spell": 1292986, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}},
+            {"item": 280907, "name": "Legguards of Glory", "icon": 7699251,
+              "crafted": {"item": 273948, "icon": 7699251, "pattern": 274016, "patternName": "Plans: Legguards of Glory", "spell": 1292985, "profession": 164, "inputs": {"12360": 4, "18567": 1, "251291": 18, "274030": 5}}},
+            {"item": 280906, "name": "Sabatons of Glory", "icon": 7699245,
+              "crafted": {"item": 273951, "icon": 7699245, "pattern": 274019, "patternName": "Plans: Sabatons of Glory", "spell": 1292988, "profession": 164, "inputs": {"12360": 2, "18567": 1, "251291": 12, "274030": 3}}}
           ]}
       ]}
     }
@@ -2524,6 +2628,7 @@
     "worn piece thresholds for the verified build 71346 Dungeon Set 1 and 2 records across the nine classes",
     "Tier 1 raid reward ownership for 108 items in 18 variants across all nine classes, native set thresholds, four documented token sources and carried-token guidance to Loren",
     "54 documented Tier 1 quest identities across six raid slots, with matched current quest items, scoped dungeon entry and ready return to Loren",
+    "72 exact crafted Tier 1 alternatives across all nine classes with native recipe and stock guidance for the selected piece",
     "locally measured round trips through a verified dungeon gate for supported boss objectives",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
@@ -2547,6 +2652,8 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://kovarel.com/wow-forever/guides/phase-1-raids", "reviewed": "2026-12-10", "scope": "Forever Phase 1 Artisan's Tier equip category and its default one-item limit for 72 craftable pieces", "reuse": "Referenced facts only. No third-party text, artwork or recipe tables are redistributed."},
+    {"url": "https://foreverdiff.com/items/rousing-seed-pod-274379/", "reviewed": "2026-12-10", "scope": "Forever 1.60.1.71346 Rousing Seed Pod use effect, level and Guardians of Hyjal standing", "reuse": "Referenced facts only. No third-party text, artwork or recipe tables are redistributed."},
     {
       "url": "https://www.icy-veins.com/wow-forever/argent-dawn-reputation-guide",
       "reviewed": "2026-12-10",
@@ -3078,13 +3185,13 @@
     {
       "url": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Cast-time rows 35 and 37 supply the 12500 and 25000 ms base durations",
+      "scope": "Cast-time rows 14, 35 and 37 supply the 3000, 12500 and 25000 ms base durations",
       "reuse": "Cast duration only. Source table is not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Both supported transmutes and Salt Shaker spell 19566 use cast-time row 37. Cured Rugged Hide spell 19047 uses row 35.",
+      "scope": "Both supported transmutes and Salt Shaker spell 19566 use cast-time row 37. Cured Rugged Hide spell 19047 uses row 35. All 72 Artisan Tier 1 crafting spells use row 14.",
       "reuse": "Cast-time identity relationship only. Source table is not redistributed."
     },
     {

@@ -81,8 +81,9 @@ function JournalView.create(openDetails, dispatch)
     local rows, tabs = {}, {}
     local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Sets", "sets" }, { "Tier 1", "tier" }, { "Writs", "writs" } }
     local mode, page = "today", 1
-    local selected
+    local selected, craftedView
     local currentPlan, character, currentSnapshot, width
+    local previous, following, render
 
     local function control(name, label, size, click)
         local button = CreateFrame("Button", name, panel, "UIPanelButtonTemplate")
@@ -96,7 +97,11 @@ function JournalView.create(openDetails, dispatch)
     pagination:SetPoint("BOTTOM", 0, 17)
     local follow = control("WhatNowJournalFollowSet", "Follow set", 105, function()
         if mode == "tier" then
-            dispatch("followtier", selected and tostring(selected) or "clear")
+            if craftedView then
+                if selected then dispatch("followartisan", tostring(selected)) else dispatch("craft", "clear") end
+            else
+                dispatch("followtier", selected and tostring(selected) or "clear")
+            end
         else
             dispatch("followset", selected and tostring(selected) or "all")
         end
@@ -110,7 +115,12 @@ function JournalView.create(openDetails, dispatch)
         dispatch("tiervariant")
     end)
     variant:SetPoint("BOTTOMLEFT", 16, 11)
-    local previous, following, render
+    local switchTier = control("WhatNowJournalTierCraft", "Crafted", 88, function()
+        craftedView, selected = not craftedView, nil
+        scroll:SetVerticalScroll(0)
+        render()
+    end)
+    switchTier:SetPoint("TOPRIGHT", -42, -11)
     render = function()
         local data, title = {}, ""
         local today = currentSnapshot.dailyWindow
@@ -119,6 +129,7 @@ function JournalView.create(openDetails, dispatch)
         follow:Enable()
         upgrade:Hide()
         variant:Hide()
+        switchTier:Hide()
         if mode == "today" then
             if currentPlan.current then
                 data[#data + 1] = stepRow(currentPlan.current, true)
@@ -184,39 +195,63 @@ function JournalView.create(openDetails, dispatch)
             previous:Hide()
             following:Hide()
             local set = currentSnapshot.tierSet
-            local active = character and character.prefs.goal == "tier" and character.prefs.tierItem
+            local active
+            if craftedView then
+                local craft = character.craft
+                if craft and craft.artisan and character.prefs.goal == "professions" and character.prefs.content ~= "pvp"
+                    and not (character.progress[craft.key] or {}).client then active = craft.output end
+            else
+                active = character.prefs.goal == "tier" and character.prefs.tierItem
+            end
             local hasTarget, selectionAvailable, selectedExchange
             if set then
+                switchTier:SetText(craftedView and "Raid" or "Crafted")
+                switchTier:Show()
                 local profile = set.profile
-                title = profile.name .. "  ·  " .. set.count .. "/" .. #set.rows .. " raid pieces found"
+                local entries = craftedView and set.crafted or set.rows
+                local count = craftedView and set.craftedCount or set.count
+                title = profile.name .. "  ·  " .. count .. "/" .. #entries .. (craftedView and " crafted pieces found" or " raid pieces found")
                 if profile.role then title = title .. "\n" .. profile.role end
                 if set.variants > 1 then variant:Show() end
-                for _, entry in ipairs(set.rows) do
-                    local piece = entry.target.piece
-                    local drop, tooltip = app.TierSets.describe(entry)
+                for _, entry in ipairs(entries) do
+                    local reward = entry.target.piece
+                    local piece = craftedView and reward.crafted or reward
+                    local describe = craftedView and app.TierSets.describeCraft or app.TierSets.describe
+                    local detail, tooltip = describe(entry)
                     local selectable = entry.selectable and active ~= piece.item
                     hasTarget = hasTarget or selectable
                     if selectable and selected == piece.item then
                         selectionAvailable, selectedExchange = true, entry.counts
                     end
                     data[#data + 1] = {
-                        title = piece.name, detail = drop, status = active == piece.item and "Following" or entry.status,
+                        title = reward.name, detail = detail, status = active == piece.item and "Following" or entry.status,
                         item = selectable and piece.item or nil, setPiece = true, current = active == piece.item,
-                        icon = { item = piece.item, itemName = piece.name, itemTexture = piece.icon,
-                            title = piece.name, description = tooltip },
+                        icon = { item = piece.item, itemName = reward.name, itemTexture = piece.icon,
+                            title = reward.name, description = tooltip },
                     }
+                end
+                if craftedView then
+                    local limit = app.Pack.tierOne.artisan.limit
+                    local description = "Artisan's Tier allows " .. limit.base .. " crafted piece by default. "
+                        .. "Using " .. limit.name .. " raises the limit to " .. limit.unlocked .. ".\n"
+                        .. "Requires " .. limit.standing .. " with " .. limit.faction .. "."
+                    data[#data + 1] = { title = limit.name, detail = "Equip a second crafted piece", setPiece = true,
+                        icon = { item = limit.item, itemName = limit.name, itemTexture = limit.icon, description = description } }
+                    if not hasTarget and not active and character.prefs.content ~= "pvp" then
+                        title = title .. "\nSelect a learned recipe to follow its craft."
+                    end
                 end
             else
                 title = "Tier 1 information is unavailable while the character is being checked."
             end
             if not selectionAvailable then selected = nil end
             if selected or active or hasTarget then
-                follow:SetText(selected and (selectedExchange and "Follow exchange" or "Follow token")
+                follow:SetText(selected and (craftedView and "Follow craft" or selectedExchange and "Follow exchange" or "Follow token")
                     or active and "Stop following" or "Select a piece")
                 if not (selected or active) then follow:Disable() end
                 follow:Show()
             end
-            pagination:SetText(set and character.prefs.content == "pvp" and "Choose PvE or Both to follow a token." or "")
+            pagination:SetText(set and character.prefs.content == "pvp" and "Choose PvE or Both to follow a piece." or "")
         else
             local writs = mode == "writs" and currentSnapshot.writs
             local items = mode == "writs" and (writs and writs.journal or {}) or Journal.records(character)
