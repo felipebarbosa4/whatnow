@@ -1038,6 +1038,15 @@ local function ordinaryEquipment(link, snapshot, slots)
     return item, unique
 end
 
+function Character.compareBankEquipment(id, link, snapshot, slots)
+    local api = C_Item
+    local itemID, _, _, kind = read(api and api.GetItemInfoInstant, link)
+    if itemID ~= id or not singleSlots[kind] then return end
+    local item, unique = ordinaryEquipment(link, snapshot, slots)
+    if item and item.slot == kind and item.inventorySlot and item.setID ~= nil
+        and (not unique or bagCount(id) == 0) then return item end
+end
+
 function Character.isPvPArmorSlot(kind)
     return armorSlots[singleSlots[kind]] == true
 end

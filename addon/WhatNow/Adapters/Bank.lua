@@ -19,6 +19,13 @@ local function stockGoal(state)
     end
 end
 
+local function gearGoal(state)
+    local prefs = state.prefs
+    return (not prefs.goal or prefs.goal == "gear") and prefs.content ~= "pvp" and not prefs.compareItem
+        and not state.undermineTarget and not app.Gear.lootGoal(state) and not app.State.isPaused(state)
+        and not state.finish and not (state.flight and state.flight.pending)
+end
+
 local function visibleFrame()
     local frame = F.plain(BankFrame)
     if read(field(frame, "IsVisible", "function"), frame) == true then return frame end
@@ -41,7 +48,7 @@ function Bank.opened(event, value)
 end
 
 function Bank.relevantEvent(state, event, value)
-    if not stockGoal(state) then return false end
+    if not (stockGoal(state) or gearGoal(state)) then return false end
     if event == "ITEM_LOCK_CHANGED" then return Bank.isOpen() end
     if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
         return bankerInteraction(value)
@@ -57,6 +64,18 @@ local function observeTabs(frame, refresh)
     return frame == observedFrame
 end
 
+local function characterTabs(refresh)
+    local frame = visibleFrame()
+    if not frame or not observeTabs(frame, refresh) then return end
+    local api, container = C_Bank, C_Container
+    local bankType = Enum and Enum.BankType and F.plain(Enum.BankType.Character)
+    if not api or not container or not E.integer(bankType)
+        or read(field(frame, "GetActiveBankType", "function"), frame) ~= bankType
+        or read(api.CanUseBank, bankType) ~= true then return end
+    local tabs = read(api.FetchPurchasedBankTabData, bankType)
+    if type(tabs) == "table" then return container, tabs, bankType end
+end
+
 local function transferQuantity(item, id, count, emptySlot, partial)
     if emptySlot then return count end
     if field(item, "isBound", "boolean") ~= false then return end
@@ -65,8 +84,8 @@ local function transferQuantity(item, id, count, emptySlot, partial)
     if stack and count <= stack.limit then return math.min(count, stack.room) end
 end
 
-local function bankStacks(container, tabs, bankType, materials, emptySlot, partial)
-    local stacks, seen = {}, {}
+local function visitBankSlots(container, tabs, bankType, visit)
+    local seen = {}
     -- A bounded scan only supplies positive evidence for the stacks it reads.
     local readsLeft = 512
     for _, tab in ipairs(tabs) do
@@ -81,12 +100,8 @@ local function bankStacks(container, tabs, bankType, materials, emptySlot, parti
                 for slot = 1, count do
                     local item = read(container.GetContainerItemInfo, bag, slot)
                     local id, amount = field(item, "itemID", "number"), field(item, "stackCount", "number")
-                    if E.integer(id) and materials[id] and E.integer(amount) and amount > 0
-                        and field(item, "isLocked", "boolean") == false then
-                        local stack = stacks[id] or {}
-                        local quantity = transferQuantity(item, id, amount, emptySlot, partial)
-                        if quantity and (not stack.quantity or quantity > stack.quantity) then stack.quantity = quantity end
-                        stacks[id] = stack
+                    if E.integer(id) and E.integer(amount) and amount > 0 and field(item, "isLocked", "boolean") == false then
+                        visit(item, id, amount, tab, slot)
                     end
                 end
                 readsLeft = readsLeft - count
@@ -94,32 +109,54 @@ local function bankStacks(container, tabs, bankType, materials, emptySlot, parti
             end
         end
     end
-    return stacks
 end
 
 function Bank.capture(snapshot, state, context, refresh)
     local craft = stockGoal(state)
+    local equipment = gearGoal(state) and snapshot.compatible and E.value(snapshot, "unsafe") == false
     local recipes = context.materialRecipes
     local recipe = craft and recipes and recipes[craft.id] and app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
     local amount = recipe and snapshot.carried and snapshot.carried[recipe.output]
-    if not E.integer(amount) or amount >= craft.target then return end
-    local frame = visibleFrame()
-    if not frame or not observeTabs(frame, refresh) then return end
+    if not equipment and (not E.integer(amount) or amount >= craft.target) then return end
+    local container, tabs, bankType = characterTabs(refresh)
+    if not container then return end
 
-    local api, container = C_Bank, C_Container
-    local bankType = Enum and Enum.BankType and F.plain(Enum.BankType.Character)
-    if not api or not container or not E.integer(bankType)
-        or read(field(frame, "GetActiveBankType", "function"), frame) ~= bankType
-        or read(api.CanUseBank, bankType) ~= true then return end
-    local tabs = read(api.FetchPurchasedBankTabData, bankType)
-    if type(tabs) ~= "table" then return end
+    if equipment then
+        local items, seen, slots = {}, {}, {}
+        visitBankSlots(container, tabs, bankType, function(row, id, quantity, tab, slot)
+            if quantity ~= 1 then return end
+            local link = field(row, "hyperlink", "string")
+            local reference, linkedID = app.Gear.itemReference(link)
+            if linkedID ~= id or seen[reference] then return end
+            seen[reference] = true
+            local item = app.Character.compareBankEquipment(id, link, snapshot, slots)
+            if item then
+                item.reference, item.bankSlot = reference, slot
+                item.bankTab = F.name(field(tab, "name", "string"))
+                items[#items + 1] = item
+            end
+        end)
+        if #items > 0 then
+            snapshot.bankedEquipment = items
+            snapshot.bankGearRoom = app.Character.hasGeneralBagSpace()
+            app.Character.captureSavedGear(snapshot)
+        end
+        return
+    end
     snapshot.materialRecipes = recipes
     local materials = {}
     for id in pairs(snapshot.carried) do
         if app.Professions.usesMaterial(recipe, id) then materials[id] = true end
     end
     local emptySlot, partial = app.Character.reagentBagRoom(materials, snapshot.carried)
-    local stacks = bankStacks(container, tabs, bankType, materials, emptySlot, partial)
+    local stacks = {}
+    visitBankSlots(container, tabs, bankType, function(item, id, amount)
+        if not materials[id] then return end
+        local stack = stacks[id] or {}
+        local quantity = transferQuantity(item, id, amount, emptySlot, partial)
+        if quantity and (not stack.quantity or quantity > stack.quantity) then stack.quantity = quantity end
+        stacks[id] = stack
+    end)
     if next(stacks) then
         snapshot.materialBank = { stacks = stacks, emptySlot = emptySlot }
     end
