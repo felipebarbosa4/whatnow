@@ -639,6 +639,7 @@ refresh = function()
         local tierVisible = view.tierVisible()
         app.TierSets.capture(state, snapshot, context, tierVisible or raidGear, raidGear and not tierVisible)
         app.Bank.capture(snapshot, state, context, schedule)
+        app.PvPRewards.observeFlightAcquisition(state, snapshot)
         local tier = snapshot.tierPursuit
         if tier and tier.profile and tier.counts then app.Forever.captureSetParty(snapshot, true) end
         app.RaidInfo.capture(state, snapshot, context, tier and tier.raidKey)
