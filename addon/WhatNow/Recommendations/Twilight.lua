@@ -23,7 +23,7 @@ end
 
 local function place(step, stop, travel)
     step.destination, step.travelLabel = stop.name, travel
-    step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y)
+    step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id)
 end
 
 local function check(step, label, reason)

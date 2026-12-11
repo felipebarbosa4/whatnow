@@ -88,7 +88,7 @@ end
 
 local function nearby(snapshot, stop, limit)
     local position = E.value(snapshot, "position")
-    local point = F.mapPoint(stop.map, stop.x, stop.y)
+    local point = F.mapPoint(stop.map, stop.x, stop.y, stop.npc)
     local distance = app.Routes.distance(position, point)
     if distance and (not limit or distance <= limit) then return point end
 end
