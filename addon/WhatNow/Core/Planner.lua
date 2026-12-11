@@ -422,7 +422,7 @@ function Planner.commit(state, plan, currentRevision)
     if not state or plan.revision ~= currentRevision then return false end
     local current = plan.current
     local temporary = current and (current.study or current.transmuteReview or current.saltReview or current.argentReward or current.carriedStatGain
-        or current.fishingTournament or current.blasted
+        or current.fishingTournament or current.blasted or current.realLoot
         or (current.merchantGearReview and not state.prefs.goal))
     if current and not current.repair and (not temporary or state.pinned == current.key) then
         state.current = current.key

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.112",
-  "predecessor": "forever-71346.111",
+  "revision": "forever-71346.113",
+  "predecessor": "forever-71346.112",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -175,10 +175,53 @@
     "source": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346",
     "earningSource": "https://www.method.gg/wow-forever/tarnished-undermine-reals-in-wow-forever-how-to-farm-them-and-all-items",
     "lootSource": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.lua",
-    "encounters": [
-      267, 268, 269, 270, 273, 275, 346, 361, 368, 472, 474, 475, 477, 478, 479, 480, 481, 483, 484,
-      2790, 2801, 2802, 2804, 2805, 2810, 2811, 3062, 3068, 3069, 3334, 3502, 3584
-    ]
+    "daily": {
+      "flagSource": "https://github.com/ATTWoWAddon/AllTheThings/blob/c12d641/.contrib/.db/forever/expansion%20features/undermine%20trader.lua",
+      "questSource": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346",
+      "effectSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "instances": {
+        "2974": "Blackmaw Hold",
+        "230": "Blackrock Depths",
+        "229": "Blackrock Spire",
+        "429": "Dire Maul",
+        "289": "Scholomance",
+        "3001": "Shaper's Terrace",
+        "329": "Stratholme",
+        "109": "Sunken Temple"
+      },
+      "encounters": [
+        {"encounter": 3334, "flag": 96197},
+        {"encounter": 2790, "flag": 83937, "effect": 1166121},
+        {"encounter": 267, "flag": 83947, "effect": 1166125},
+        {"encounter": 268, "flag": 83948, "effect": 1166131},
+        {"encounter": 269, "flag": 83949, "effect": 1166134},
+        {"encounter": 270, "flag": 83950, "effect": 1166126},
+        {"encounter": 273, "flag": 83952, "effect": 1166123},
+        {"encounter": 275, "flag": 83954, "effect": 1166128},
+        {"encounter": 3062, "flag": 83955, "effect": 1166129},
+        {"encounter": 3063, "flag": 83956, "effect": 1166135},
+        {"encounter": 3068, "flag": 83957, "effect": 1166132},
+        {"encounter": 3069, "flag": 83958, "effect": 1166122},
+        {"encounter": 346, "flag": 83963, "effect": 1166136},
+        {"encounter": 368, "flag": 83964, "effect": 1166140},
+        {"encounter": 2804, "flag": 83972, "effect": 1166158},
+        {"encounter": 2811, "flag": 83973, "effect": 1166193},
+        {"encounter": 2802, "flag": 83978, "effect": 1166155},
+        {"encounter": 2801, "flag": 83983, "effect": 1166154},
+        {"encounter": 3502, "flag": 96203},
+        {"encounter": 472, "flag": 83985, "effect": 1166213},
+        {"encounter": 474, "flag": 83987, "effect": 1166214},
+        {"encounter": 475, "flag": 83990, "effect": 1166205},
+        {"encounter": 477, "flag": 83991, "effect": 1166200},
+        {"encounter": 478, "flag": 83992, "effect": 1166201},
+        {"encounter": 480, "flag": 83994, "effect": 1166210},
+        {"encounter": 481, "flag": 83995, "effect": 1166208},
+        {"encounter": 479, "flag": 83996, "effect": 1166203},
+        {"encounter": 483, "flag": 83997, "effect": 1166212},
+        {"encounter": 484, "flag": 83998, "effect": 1166202},
+        {"encounter": 3584, "flag": 96189}
+      ]
+    }
   },
   "legacy": {
     "currency": 4225,
@@ -2832,6 +2875,7 @@
     "live departure and arrival checks using scoped flight connections in the Eastern Kingdoms and Kalimdor, including approaches for reviewed ferry or zeppelin routes",
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
+    "daily Undermine Real flag review for 30 dungeon encounters, current dungeon loot cues and scoped Pix equipment funding",
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
     "learned Dedicated Study as a short PvE profession action based on current skills, readiness and rolling cooldown",
     "five role-selectable Blasted Lands consumables with current local first and repeat exchanges, protected parts, item access and outdoor gathering guidance",
@@ -2924,6 +2968,8 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://github.com/ATTWoWAddon/AllTheThings/blob/c12d641/.contrib/.db/forever/expansion%20features/undermine%20trader.lua", "reviewed": "2026-12-11", "scope": "Forever daily hidden flag associations, matched to reviewed DungeonEncounter identities and build 71346 QuestV2 records. Available quest completion effects were checked separately.", "reuse": "Individual factual encounter and flag associations only. No tracker code or reward quantities reused."},
+    {"url": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346", "reviewed": "2026-12-11", "scope": "Build 71346 quest records and flag identities for the thirty covered dungeon Real triggers", "reuse": "Quest and flag identity facts only."},
     {"url": "https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling", "reviewed": "2026-12-11", "scope": "Forever Dreamfoil and Icecap gathering skill thresholds, cross-checked against the existing source observations", "reuse": "Gathering requirements only. No live nodes, routes, prices or yield estimates copied."},
     {"url": "https://azeroth.wiki/forever/map/winterspring/wixxrak", "reviewed": "2026-12-11", "scope": "Wixxrak's Forever Everlook approach, cross-checked with the Out of Games merchant listing and the Wowhead Everlook faction assignment", "reuse": "Merchant identity, service and approximate point facts only."},
     {"url": "https://kovarel.com/wow-forever/npcs/16256-jessica-chambers", "reviewed": "2026-12-11", "scope": "Jessica Chambers's NPC identity, vendor role, Argent Dawn faction and approach at Light's Hope Chapel, cross-checked with the Azeroth map", "reuse": "Merchant identity, service and approximate point facts only."},

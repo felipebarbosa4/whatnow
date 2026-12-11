@@ -531,9 +531,6 @@ function Gear.pvpWeaponGain(item, snapshot, prefs)
     end
 end
 
-local realEncounters = {}
-for _, id in ipairs(app.Pack.undermineGear.encounters) do realEncounters[id] = true end
-
 function Gear.pinnedReal(state, snapshot)
     local target, prefs = state.undermineTarget, state.prefs
     if type(target) ~= "table" or prefs.content == "pvp" or prefs.compareItem
@@ -680,12 +677,11 @@ function Gear.followPinnedReal(state, snapshot, candidates)
         step.reason = "You have " .. balance .. " Reals and the last quote was " .. target.price
             .. ". An eligible dungeon boss or an Undermine Satchel can provide Reals."
         for _, work in ipairs(candidates) do
-            local visit = work.dungeonVisit
             local weeklyReward = work.quest and app.Quests.weeklyDungeon[work.quest] and work.phase == "turnIn" and work.point
-            if not (work.conflict or work.fallback) and (weeklyReward or (visit and realEncounters[visit.encounter])) then
+            if not (work.conflict or work.fallback) and (weeklyReward or app.DailyReals.fundsVisit(snapshot, work)) then
                 work.realFunding, work.progressionGoal = step.key, "gear"
                 local source = weeklyReward and "The Undermine Satchel can contain Reals."
-                    or "This encounter can award Reals. Check the current loot during the visit."
+                    or "Today's Real opportunity for this boss is still open. Check its loot during the visit."
                 work.reason = work.reason .. "\n\n" .. source .. " Your last quote was " .. target.price
                     .. " Reals for " .. target.name .. "."
             end

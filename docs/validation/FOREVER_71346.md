@@ -458,6 +458,29 @@ The exact carried or equipped variant establishes item acquisition.
 [Forever Real sources](https://www.method.gg/wow-forever/tarnished-undermine-reals-in-wow-forever-how-to-farm-them-and-all-items) ·
 [Native loot pane](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.lua)
 
+Pack `forever-71346.113` adds 30 reviewed daily Real flags across Blackrock
+Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme, Sunken Temple,
+Blackmaw Hold and The Shaper's Terrace. Each match uses the build-pinned
+encounter and quest records. Spell-effect rows corroborate 27 matches. The
+other three have matching quest records and documented Forever observations.
+[Forever flag associations](https://github.com/ATTWoWAddon/AllTheThings/blob/c12d641/.contrib/.db/forever/expansion%20features/undermine%20trader.lua) ·
+[Pinned quests](https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346) ·
+[Pinned effects](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346)
+
+**Journal → Reals** shows confirmed personal flag status for the native daily
+window. For funding a pinned item, a suitable boss visit can take priority
+while its flag reads clear and any measured visit fits the current reset.
+The existing session and access checks still apply. Some flags change on a
+kill while loot is still unclaimed. A currently unlocked Real slot in the
+native non-item loot window can show **Loot Reals** independently. The wallet,
+weekly reward receipt and exact equipment acquisition keep their own evidence.
+The packaged replay covers changes of daily window, unknown and account flags,
+funding limits, actual loot-slot state, PvP isolation and rollback. Signed-in
+coverage for this slice remains in #11.
+[Flag timing](https://github.com/ATTWoWAddon/AllTheThings/releases/tag/5.5.2) ·
+[Native loot events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/LootDocumentation.lua) ·
+[Issue #354](https://github.com/felipebarbosa4/whatnow/issues/354)
+
 ### Weekly entrances and in-progress objectives
 
 The In Demand weekly has a reviewed approach to Pix Xizzix in Booty Bay.
