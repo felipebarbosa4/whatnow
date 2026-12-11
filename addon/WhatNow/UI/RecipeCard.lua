@@ -69,9 +69,23 @@ function RecipeCard.create(parent, button, dispatch)
     alternative:Hide()
     local nextBatch = button(frame, "Plan next batch", 119, function() dispatch("nextskillbatch") end)
     nextBatch:Hide()
+    local target = CreateFrame("Frame", "WhatNowEnchantTarget", frame)
+    target:SetHeight(38)
+    Theme.fill(target, Theme.base)
+    target.icon = Icon.create(target, "WhatNowEnchantTargetIcon", 28)
+    target.icon:SetPoint("LEFT", 5, 0)
+    target.itemName = text(target, "WhatNowEnchantTargetName", 12, Theme.cream)
+    target.itemName:SetPoint("TOPLEFT", 40, -5)
+    target.itemName:SetPoint("TOPRIGHT", -6, -5)
+    target.location = text(target, nil, 11, Theme.muted)
+    target.location:SetPoint("BOTTOMLEFT", 40, 5)
+    target.replace = button(target, "Confirm replacement", 142, function() dispatch("approveenchant") end)
+    target.replace:SetPoint("BOTTOMRIGHT", -5, 1)
+    target:Hide()
     frame:Hide()
     return { frame = frame, icon = icon, title = title, caption = caption, badge = badge, totals = totals,
-        nextBatch = nextBatch, alternative = alternative, alternativeName = alternativeName, alternativeCash = alternativeCash,
+        nextBatch = nextBatch, target = target,
+        alternative = alternative, alternativeName = alternativeName, alternativeCash = alternativeCash,
         rows = {}, button = button, dispatch = dispatch }
 end
 
@@ -100,6 +114,8 @@ end
 function RecipeCard.render(card, recipe)
     if not recipe then
         Icon.render(card.icon)
+        Icon.render(card.target.icon)
+        card.target:Hide()
         card.badge:Hide()
         card.alternative:Hide()
         for _, row in ipairs(card.rows) do Icon.render(row.icon) row.frame:Hide() end
@@ -112,7 +128,8 @@ function RecipeCard.render(card, recipe)
         Icon.render(row.icon)
         row.frame:Hide()
     end
-    Icon.render(card.icon, { item = recipe.item, itemName = recipe.name })
+    Icon.render(card.icon, { item = recipe.item, itemName = recipe.name, spell = recipe.spell, texture = recipe.texture,
+        title = recipe.name })
     card.title:SetText(recipe.name)
     local batchText = recipe.batch == 0 and "Batch complete"
         or (recipe.batch .. (recipe.batch == 1 and " craft" or " crafts") .. (recipe.skillBatch and " left" or ""))
@@ -126,9 +143,23 @@ function RecipeCard.render(card, recipe)
         card.badge:Hide()
     end
     local alternativeHeight = recipe.alternative and 37 or 0
+    local target = recipe.enchantTarget
+    local targetHeight = target and 43 or 0
+    if target then
+        card.target:SetPoint("TOPLEFT", 8, -55 - alternativeHeight)
+        card.target:SetPoint("TOPRIGHT", -8, -55 - alternativeHeight)
+        Icon.render(card.target.icon, { item = target.item, itemLink = target.itemLink, itemName = target.name })
+        card.target.itemName:SetText(target.name)
+        card.target.location:SetText(target.equipped and "Equipped" or "In your bags")
+        if recipe.enchantReplace then card.target.replace:Show() else card.target.replace:Hide() end
+        card.target:Show()
+    else
+        Icon.render(card.target.icon)
+        card.target:Hide()
+    end
     for index, reagent in ipairs(recipe.reagents) do
         local row = card.rows[index] or reagentRow(card, index)
-        local y = -55 - alternativeHeight - (index - 1) * 47
+        local y = -55 - alternativeHeight - targetHeight - (index - 1) * 47
         row.frame:SetPoint("TOPLEFT", 8, y)
         row.frame:SetPoint("TOPRIGHT", -8, y)
         row.frame.item = reagent.item
@@ -153,7 +184,7 @@ function RecipeCard.render(card, recipe)
         end
         row.frame:Show()
     end
-    local height = 58 + alternativeHeight + count * 47
+    local height = 58 + alternativeHeight + targetHeight + count * 47
     local amounts = {}
     if recipe.outlay then amounts[#amounts + 1] = "Est. outlay " .. recipe.outlay end
     if recipe.cost then amounts[#amounts + 1] = "Materials " .. recipe.cost end

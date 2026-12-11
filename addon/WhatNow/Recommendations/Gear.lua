@@ -150,7 +150,7 @@ local function slotName(slot)
     return slot.title or (slot.empty and "empty") or (slot.link and "equipped item") or "unreadable"
 end
 
-local function permanentEnchant(link)
+function Gear.permanentEnchant(link)
     local reference = Gear.itemReference(app.Forever.plain(link))
     -- Require the separator after the enchant field. A shorthand item reference may omit it.
     local field = reference and reference:match("^item:%d+:(%d*):")
@@ -160,9 +160,9 @@ local function permanentEnchant(link)
 end
 
 local function enchantChange(link, worn, displacedOffHand)
-    local before = permanentEnchant(worn.link)
+    local before = Gear.permanentEnchant(worn.link)
     if not before or before == 0 then return end
-    local after = displacedOffHand and 0 or permanentEnchant(link)
+    local after = displacedOffHand and 0 or Gear.permanentEnchant(link)
     if after == before then return end
     local target = slotName(worn)
     if after == 0 then

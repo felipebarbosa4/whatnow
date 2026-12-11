@@ -524,10 +524,12 @@ local function selectedRecipeID()
     local transaction = read(field(form, "GetTransaction", "function"), form)
     if read(field(transaction, "IsRecraft", "function"), transaction) ~= false then return end
     local id = field(read(field(form, "GetRecipeInfo", "function"), form), "recipeID", "number")
-    if E.integer(id) and id > 0 then return id end
+    if E.integer(id) and id > 0 then return id, transaction, form end
 end
 
-local function selectedRecipe(api, profession, id, info, skillLine, unlearned, allowBase, showBlocked)
+Character.selectedRecipe = selectedRecipeID
+
+local function selectedRecipe(api, profession, id, info, skillLine, unlearned, allowBase, showBlocked, allowEnchant)
     if read(api.IsRecipeInSkillLine, id, skillLine or profession) ~= true
         and not (allowBase and read(api.IsRecipeInSkillLine, id, profession) == true) then return end
     info = info or read(api.GetRecipeInfo, id)
@@ -537,12 +539,16 @@ local function selectedRecipe(api, profession, id, info, skillLine, unlearned, a
         or disabled == nil or (disabled and not showBlocked) or field(info, "supportsQualities", "boolean") ~= false
         or field(info, "supportsCraftingStats", "boolean") ~= false or type(info.unlockedRecipeLevel) ~= "nil" then return end
     local scheme = read(api.GetRecipeSchematic, id, false)
-    local item = field(Enum and F.plain(Enum.TradeskillRecipeType), "Item", "number")
+    local types = Enum and F.plain(Enum.TradeskillRecipeType)
+    local item, enchant = field(types, "Item", "number"), field(types, "Enchant", "number")
     local output = field(scheme, "outputItemID", "number")
     local perCraft = field(scheme, "quantityMin", "number")
-    if not item or field(scheme, "recipeID", "number") ~= id or field(scheme, "recipeType", "number") ~= item
-        or field(scheme, "isRecraft", "boolean") ~= false or not E.integer(output) or output == 0
-        or not E.integer(perCraft) or perCraft == 0 or perCraft ~= field(scheme, "quantityMax", "number") then return end
+    local kind = field(scheme, "recipeType", "number")
+    if not kind or field(scheme, "recipeID", "number") ~= id or field(scheme, "isRecraft", "boolean") ~= false then return end
+    local equipmentEnchant = allowEnchant and kind == enchant
+        and field(info, "isEnchantingRecipe", "boolean") == true and type(scheme.outputItemID) == "nil"
+    if not equipmentEnchant and (kind ~= item or not E.integer(output) or output == 0
+        or not E.integer(perCraft) or perCraft == 0 or perCraft ~= field(scheme, "quantityMax", "number")) then return end
     local inputs = recipeInputs(scheme, true)
     if not inputs or inputs[tostring(output)] then return end
 
@@ -560,7 +566,7 @@ local function selectedRecipe(api, profession, id, info, skillLine, unlearned, a
     end
     result.ready = field(info, "craftable", "boolean") == true and result.requirements == true and result.cooldown == 0
     return { id = id, name = name, output = output, outputPerCraft = perCraft,
-        profession = profession, inputs = inputs, native = true }, result
+        profession = profession, inputs = inputs, native = true, equipmentEnchant = equipmentEnchant or nil }, result
 end
 
 local function ownTradeSkillAPI()
@@ -591,6 +597,7 @@ function Character.skillRecipes(snapshot, context, milestone, route)
     if not api or (open ~= profession and not (milestone.standalone and open == challenge.skill)) then return end
     local ids = read(api.GetAllRecipeIDs)
     local result, seen, knowledge = {}, {}, {}
+    local allowEnchant = milestone.standalone and profession == app.Enchanting.skill
 
     local function observe(id, reviewed)
         if not E.integer(id) or id == 0 or seen[id] then return end
@@ -608,7 +615,7 @@ function Character.skillRecipes(snapshot, context, milestone, route)
             if observed and recipeRequirements(api, id) ~= true then observed = nil end
         else
             recipe, observed = selectedRecipe(api, profession, id, info, challenge.skill, false,
-                route ~= nil or milestone.standalone, milestone.standalone)
+                route ~= nil or milestone.standalone, milestone.standalone, allowEnchant)
             if observed and (observed.cooldown ~= 0 or observed.craftLimit
                 or (observed.requirements ~= true and not (milestone.standalone and observed.requirements == false))) then
                 observed = nil
@@ -620,6 +627,7 @@ function Character.skillRecipes(snapshot, context, milestone, route)
         local seconds = E.finite(ms) and ms > 0 and ms / 1000 or recipe.castSeconds
         local skillUps = field(info, "numSkillUps", "number")
         result[#result + 1] = { recipe = recipe, ready = observed.ready, color = color, seconds = seconds,
+            texture = field(spell, "iconID", "number"),
             blocked = observed.requirements == false, requirement = observed.missing,
             skillUps = E.integer(skillUps) and skillUps > 0 and skillUps or nil }
     end
@@ -804,6 +812,15 @@ local handModes = {
     INVTYPE_RANGED = "ranged", INVTYPE_RANGEDRIGHT = "ranged", INVTYPE_THROWN = "ranged",
 }
 local carriedBags = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
+
+function Character.isCarriedBag(bag)
+    local indexes = Enum and F.plain(Enum.BagIndex)
+    if E.integer(bag) and indexes then
+        for _, key in ipairs(carriedBags) do
+            if field(indexes, key, "number") == bag then return true end
+        end
+    end
+end
 
 function Character.carriedMatches(index)
     local api, indexes = C_Container, Enum and Enum.BagIndex

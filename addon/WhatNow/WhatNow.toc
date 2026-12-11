@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: WhatNow
 ## Notes: A small endgame guide for your next useful step in WoW: Forever.
-## Version: 0.1.0-alpha.209
+## Version: 0.1.0-alpha.210
 ## OptionalDeps: Auctionator
 ## SavedVariablesPerCharacter: WhatNowCharacter
 ## X-WhatNow-Asset: Media/Waypoint.tga
@@ -45,6 +45,7 @@ Travel/Farm.lua
 State/Journal.lua
 Adapters/RaidInfo.lua
 Adapters/Character.lua
+Recommendations/Enchanting.lua
 Recommendations/Cenarion.lua
 Recommendations/Darkmoon.lua
 Recommendations/FishingSkill.lua

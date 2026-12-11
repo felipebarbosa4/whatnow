@@ -87,8 +87,14 @@ evidence. Use **Next option** to compare another recipe. Trainer or
 Artisan quest steps appear when the current cap blocks the target.
 The previous goal resumes when the game confirms the requested rank.
 
-The six primary crafting goals use learned recipes that produce a
-verifiable item. A cap can lead to a reviewed faction trainer or an
+The six primary crafting goals use learned recipes with verifiable
+results. For a direct enchant, select the recipe and your item in the
+game's Enchanting window. Details shows the exact item, its tooltip and
+the materials for one attempt. Existing permanent enchants require
+**Confirm replacement** before an action cue appears. Saved equipment
+sets and reserved item types stay protected. The game handles the enchant.
+
+A cap can lead to a reviewed faction trainer or an
 open rank offer. The Enchanting Artisan route shows the Uldaman rear
 entrance during open-ended play. Timed sessions need verified time
 before taking on that dungeon trip.
