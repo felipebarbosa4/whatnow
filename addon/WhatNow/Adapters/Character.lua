@@ -6,7 +6,7 @@ local F = app.Forever
 local read, field, bagCount = F.read, F.field, F.itemCount
 local study = app.Pack.legacy.study
 local shaker = app.Pack.saltShaker
-local skinning, mining = app.Pack.skinning, app.Pack.mining
+local skinning, mining, herbalism = app.Pack.skinning, app.Pack.mining, app.Pack.herbalism
 local gatheringProfiles = {
     { catalog = skinning, items = { skinning.leather, skinning.hide } },
     { catalog = mining, items = { mining.ore, mining.crystal, mining.heavyOre } },
@@ -152,12 +152,13 @@ function Character.professionSlots()
     if type(GetProfessions) == "function" then return professionSlots(pcall(GetProfessions)) end
 end
 
-local function gatheringRankWithTool(slots, catalog)
+local function gatheringRank(slots, catalog)
     local rank
     for _, skill in pairs(slots) do
         if skill and skill.id == catalog.skill then rank = skill.rank break end
     end
     if not rank then return end
+    if not catalog.tools then return rank end
     for _, tool in ipairs(catalog.tools) do
         local count = bagCount(tool)
         if E.integer(count) and count > 0 then return rank end
@@ -1135,16 +1136,32 @@ function Character.questMerchantQuote(snapshot, vendor, item)
     if F.creatureID("npc") == npc and read(field(frame, "IsVisible", "function"), frame) == true then return quote end
 end
 
-local function farmBagsFull(item, stock)
+local function farmBagsFull(item, stock, itemFamily)
     local api, indexes = C_Container, Enum and Enum.BagIndex
     if not api or not indexes or not E.integer(stock) then return end
     local full = {}
     for _, key in ipairs(carriedBags) do
         local bag = F.plain(indexes[key])
-        local free = E.integer(bag) and read(api.GetContainerNumFreeSlots, bag)
-        if free ~= 0 then return end
-        full[#full + 1] = bag
+        if not E.integer(bag) then return end
+        local free, family = read(api.GetContainerNumFreeSlots, bag)
+        if itemFamily == nil then
+            if free ~= 0 then return end
+            full[#full + 1] = bag
+        else
+            local slots = read(api.GetContainerNumSlots, bag)
+            if not E.integer(slots) or slots > 100 then return end
+            if slots > 0 then
+                if not E.integer(free) or free > slots or not E.integer(family) then return end
+                local compatible = family == 0 or (itemFamily > 0 and read(bit and bit.band, family, itemFamily))
+                if compatible == nil then return end
+                if compatible == true or (type(compatible) == "number" and compatible ~= 0) then
+                    if free > 0 then return end
+                    full[#full + 1] = bag
+                end
+            end
+        end
     end
+    if #full == 0 then return end
     if stock == 0 then return true end
     local maximum = read(C_Item and C_Item.GetItemMaxStackSizeByID, item)
     if not E.integer(maximum) or maximum == 0 then return end
@@ -1864,7 +1881,18 @@ function Character.capture(snapshot, state, context)
             end
             if relevant and (catalog ~= mining or read(IsInInstance) == false) then
                 slots = slots or snapshot.professionSlots or Character.professionSlots() or {}
-                snapshot.gatheringRanks[catalog.skill] = gatheringRankWithTool(slots, catalog)
+                snapshot.gatheringRanks[catalog.skill] = gatheringRank(slots, catalog)
+            end
+        end
+        if prefs.goal == "gold" and E.value(snapshot, "groupSize") == 0 and read(IsInInstance) == false then
+            for _, herb in ipairs(herbalism.herbs) do
+                for _, site in ipairs(herb.sites) do
+                    if site.map == position.map then
+                        slots = slots or snapshot.professionSlots or Character.professionSlots() or {}
+                        snapshot.gatheringRanks[herbalism.skill] = gatheringRank(slots, herbalism)
+                        break
+                    end
+                end
             end
         end
         local needsMining = recipe and (app.Professions.usesMaterial(recipe, mining.ore)
@@ -1881,11 +1909,26 @@ function Character.capture(snapshot, state, context)
             end
         end
     end
+    if (snapshot.gatheringRanks or {})[herbalism.skill] then
+        snapshot.herbRoom = {}
+        for _, herb in ipairs(herbalism.herbs) do
+            local id = herb.item
+            if app.Economy.materialArea(snapshot, id, true) then
+                local profile, count = app.Economy.byItem[id], bagCount(id)
+                snapshot[profile.stockField] = count
+                if E.integer(count) then
+                    local family = read(C_Item and C_Item.GetItemFamily, id)
+                    local empty, stacks = Character.reagentBagRoom({ [id] = true }, { [id] = count }, family)
+                    snapshot.herbRoom[id] = empty == true or next(stacks) ~= nil
+                end
+            end
+        end
+    end
     local area, localMaterial
     if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
     local sampleItem = farm and farm.item or context.farmRequest
     if sampleItem then area = app.Economy.materialArea(snapshot, sampleItem, true) or area end
-    if area and not area.wholeMap and position and position.map == (area.measurementMap or area.map) then
+    if area and not (area.wholeMap or area.searchArea) and position and position.map == (area.measurementMap or area.map) then
         local subzone = F.name(read(GetSubZoneText))
         if area.areaID then
             local name = F.name(read(C_Map and C_Map.GetAreaInfo, area.areaID))
@@ -1903,7 +1946,7 @@ function Character.capture(snapshot, state, context)
         local localMine = profile.mining and (farming or snapshot.miningForRecipe)
             and app.Economy.materialArea(snapshot, item, true)
         if (farming and (profile == localMaterial or localGathering)) or goldStock or sampleItem == item or localMine then
-            snapshot[profile.stockField] = snapshot.carried and snapshot.carried[item] or bagCount(item)
+            snapshot[profile.stockField] = snapshot[profile.stockField] or (snapshot.carried and snapshot.carried[item]) or bagCount(item)
             local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, item)
             snapshot[profile.vendorField] = E.integer(vendor) and vendor or nil
         end
@@ -1917,6 +1960,9 @@ function Character.capture(snapshot, state, context)
     end
     local measured = farm and farm.target and app.Economy.byItem[farm.item]
     if measured then
-        snapshot.farmBagsFull = farmBagsFull(measured.item, snapshot[measured.stockField])
+        local family = measured.herb and read(C_Item and C_Item.GetItemFamily, measured.item)
+        if not measured.herb or E.integer(family) then
+            snapshot.farmBagsFull = farmBagsFull(measured.item, snapshot[measured.stockField], measured.herb and family or nil)
+        end
     end
 end

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.110",
-  "predecessor": "forever-71346.109",
+  "revision": "forever-71346.111",
+  "predecessor": "forever-71346.110",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2308,21 +2308,22 @@
   "herbalism": {
     "skill": 182,
     "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+    "ruleSource": "https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling",
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "itemSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
     "herbs": [
       {
-        "item": 13463, "name": "Dreamfoil", "minimumSkill": 270,
+        "key": "dreamfoil", "item": 13463, "name": "Dreamfoil", "minimumSkill": 270,
         "source": "https://zephras.com/forever/enUS/object/176584/",
         "sites": [
-          {"map": 1447, "x": 0.526, "y": 0.302, "name": "Northern Azshara"},
-          {"map": 1423, "x": 0.624, "y": 0.583, "name": "Central Eastern Plaguelands"}
+          {"id": "farm:dreamfoil:azshara", "map": 1447, "x": 0.526, "y": 0.302, "name": "Northern Azshara", "zone": "Azshara"},
+          {"id": "farm:dreamfoil:eastern-plaguelands", "map": 1423, "x": 0.624, "y": 0.583, "name": "Central Eastern Plaguelands", "zone": "Eastern Plaguelands"}
         ]
       },
       {
-        "item": 13467, "name": "Icecap", "minimumSkill": 290,
+        "key": "icecap", "item": 13467, "name": "Icecap", "minimumSkill": 290,
         "source": "https://zephras.com/forever/enUS/object/176588/",
-        "sites": [{"map": 1452, "x": 0.624, "y": 0.317, "name": "North of Everlook"}]
+        "sites": [{"id": "farm:icecap:everlook", "map": 1452, "x": 0.624, "y": 0.317, "name": "North of Everlook", "zone": "Winterspring"}]
       }
     ]
   },
@@ -2835,6 +2836,7 @@
     "Stranglethorn Fishing Extravaganza coastal approach, native calendar timing, carried fish, current hand-ins and prize review",
     "three Spelunker Legacy challenges with exact current dungeon credit, faction and wing matching, native entrances and comparable visit timing",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
+    "Gold focus Dreamfoil and Icecap approaches, bounded solo farm samples, available bag room and separate native market or merchant evidence",
     "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
     "level-cap activation and a one-time character welcome with saved focus and content scope",
     "accepted Super Sticky objective, reviewed road approaches and hand-in",
@@ -2917,6 +2919,7 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling", "reviewed": "2026-12-11", "scope": "Forever Dreamfoil and Icecap gathering skill thresholds, cross-checked against the existing source observations", "reuse": "Gathering requirements only. No live nodes, routes, prices or yield estimates copied."},
     {"url": "https://azeroth.wiki/forever/map/winterspring/wixxrak", "reviewed": "2026-12-11", "scope": "Wixxrak's Forever Everlook approach, cross-checked with the Out of Games merchant listing and the Wowhead Everlook faction assignment", "reuse": "Merchant identity, service and approximate point facts only."},
     {"url": "https://kovarel.com/wow-forever/npcs/16256-jessica-chambers", "reviewed": "2026-12-11", "scope": "Jessica Chambers's NPC identity, vendor role, Argent Dawn faction and approach at Light's Hope Chapel, cross-checked with the Azeroth map", "reuse": "Merchant identity, service and approximate point facts only."},
     {"url": "https://azeroth.wiki/forever/creatures/mishta", "reviewed": "2026-12-11", "scope": "Mishta at Cenarion Hold and her six Forever Venomspew and Swarmtender patterns", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},

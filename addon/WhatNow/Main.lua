@@ -111,7 +111,8 @@ end
 
 local function watchMovement()
     local step = plan and plan.current
-    if not (canGuide() and playerMoving and step and step.approachPoint) then
+    local search = context.farm and context.farm.searchPoint
+    if not (canGuide() and playerMoving and ((step and step.approachPoint) or search)) then
         if movementTicker then
             movementTicker:Cancel()
             movementTicker = nil
@@ -125,8 +126,22 @@ local function watchMovement()
         local current = plan.current
         local F = app.Forever
         local changed, position
-        if F.travelState() == false and not F.otherWaypoint(state.prefs) then
+        local farm = context.farm
+        local boundary = farm and farm.searchPoint
+        if F.travelState() == false and (boundary or not F.otherWaypoint(state.prefs)) then
             position = F.playerPosition(F.playerMap())
+        end
+        if boundary then
+            local distance = app.Routes.distance(position, boundary)
+            if not distance or distance > app.Routes.serviceRange then
+                farm.interrupted = true
+                schedule()
+                return
+            end
+            if not (current and current.approachPoint) then return end
+            if F.otherWaypoint(state.prefs) then position = nil end
+        end
+        if position and current and current.approachPoint then
             changed = app.Routes.updateBearing(current, position)
         end
         if changed == nil then
@@ -175,6 +190,16 @@ local function startFarm(target, minutes, item)
     if not sample then
         line(reason or "Current data is unreadable.")
         return
+    end
+    if sample.searchPoint then
+        if state.prefs.sessionSeconds and (app.State.sessionRemaining(state, snapshot.serverTime) or 0) == 0 then
+            line("Start a play window before measuring this herb source.")
+            return
+        end
+        if not (snapshot.herbRoom or {})[sample.item] then
+            line("Confirm room in a compatible bag or herb stack before measuring.")
+            return
+        end
     end
     if target and (not sample.subzone or sample.groupSize ~= 0 or not app.Evidence.integer(sample.level)) then
         line("Start a timed target solo at a covered source with readable stock and location.")
@@ -584,9 +609,16 @@ refresh = function()
         if raid then candidates[#candidates + 1] = raid end
         local farm = context.farm
         if farm then
+            local searchDistance = farm.searchPoint and app.Routes.distance(position, farm.searchPoint)
             local leftSite = position and (position.map ~= farm.map or (farm.subzone and
-                ((not farm.wholeMap and snapshot.subzone ~= farm.subzone) or E.value(snapshot, "gameMode") ~= farm.mode
+                ((not (farm.wholeMap or farm.searchPoint) and snapshot.subzone ~= farm.subzone)
+                    or E.value(snapshot, "gameMode") ~= farm.mode
                     or E.value(snapshot, "faction") ~= farm.faction)))
+            if farm.searchPoint then
+                local area = app.Economy.materialArea(snapshot, farm.item, true)
+                leftSite = leftSite or not searchDistance or searchDistance > app.Routes.serviceRange
+                    or not area or area.id ~= farm.site
+            end
             if leftSite or E.value(snapshot, "flying") == true then farm.interrupted = true end
             if farm.target then
                 if state.prefs.goal ~= "gold" or state.prefs.content == "pvp" then
@@ -601,7 +633,8 @@ refresh = function()
         end
         app.Merchant.capture(snapshot, state, context)
         local farmReview = context.farmReview
-        if farmReview and farmReview.bagLimited and snapshot.goldBagRoom == true then context.farmReview = nil end
+        if farmReview and farmReview.bagLimited and (snapshot.goldBagRoom == true
+            or (snapshot.herbRoom or {})[farmReview.item]) then context.farmReview = nil end
         if state.prefs.goal == "gold" then snapshot.farmReview = context.farmReview end
         local profession = app.Professions.candidate(state, snapshot)
         if profession then candidates[#candidates + 1] = profession end
@@ -1260,7 +1293,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
             and not (state.prefs.goal == "gold" and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"))
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
-                or (snapshot and (snapshot.herbGathering or snapshot.merchantValues or snapshot.goldBagRoom == false))
+                or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
             return
         elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then
