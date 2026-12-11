@@ -32,6 +32,15 @@ The copyable TomTom waypoint uses the explicit map ID and coordinates. The comma
 checked against the local Forever version's slash parser on 2026-12-11. The player can
 paste it into the game. [TomTom command documentation](https://wowinterface.com/downloads/info7032-tomtom.html)
 
+Alpha.211 lists live coin and Tarnished Undermine Real alternatives in Journal > Gear.
+Each row keeps its quoted currency and current purchase gate. The queue reserves only
+one alternative for the same slot, including mixed currencies. A currently carried
+usable upgrade can keep purchases for that slot in review. Gear focus can also review
+ordinary coin replacements for occupied single slots when readable stat comparisons
+show a gain and the item limit, set and enchant checks allow it. The tooltip remains
+the place to compare effects outside the reported stats. Merchant data was checked
+against the pinned interface on 2026-12-11. [Native merchant declarations](https://raw.githubusercontent.com/Gethe/wow-ui-source/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MerchantFrameDocumentation.lua)
+
 | Input | Source and implementation | Availability boundary |
 | --- | --- | --- |
 | Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. Role, specialization and character preferences are independent. |

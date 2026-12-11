@@ -45,6 +45,7 @@ function GearPlan.focus(state, snapshot)
 end
 
 local function statusOf(step)
+    if step.gearOffer and step.gearOffer.status then return step.gearOffer.status end
     if step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory then return "Carried" end
     if step.readyBankGear then return "In bank" end
     if step.setAccess or step.attunement then return "Prerequisite" end
@@ -152,9 +153,11 @@ function GearPlan.prepare(state, snapshot, candidates, review)
                     evidence = step.evidence, costs = step.costs, action = step, status = statusOf(step),
                     progress = step.pvpMilestone, activity = step.gearActivity
                         or (step.dungeonVisit and step.dungeonVisit.name),
+                    offer = step.gearOffer, slot = step.gearSlot, offerOrder = step.gearOfferOrder or 0,
                     score = step.priority or 0 }
                 if review or (active and (statsByRole[role] or step.setItem or step.goal == "tier")) then
-                    GearPlan.compare(row, app.Character.reviewGear(step, snapshot), snapshot, state.prefs, role)
+                    local item = row.offer and row.offer.comparison or app.Character.reviewGear(step, snapshot)
+                    GearPlan.compare(row, item, snapshot, state.prefs, role)
                 end
                 if active and step.phase ~= "buy" and (not step.fallback or step.setItem) then
                     step.gearRoleWeight = (row.roleWeight or 0) + (row.setNote and 3 or 0)
@@ -169,15 +172,19 @@ function GearPlan.prepare(state, snapshot, candidates, review)
     for _, row in ipairs(rows) do
         row.pinned = saved.pin == row.key
         row.score = row.score + (row.roleWeight or 0) + (row.setNote and 3 or 0)
+            + (row.offer and (row.offer.ready and 3 or -2) or 0)
             - (row.preservesSet == false and 5 or 0)
     end
     table.sort(rows, function(left, right)
         if left.pinned ~= right.pinned then return left.pinned end
         if left.score ~= right.score then return left.score > right.score end
+        local first, second = left.offerOrder or 0, right.offerOrder or 0
+        if first ~= second then return first < second end
         return left.key < right.key
     end)
     local pairsBySet = {}
     local byActivity = {}
+    local bySlot = {}
     for _, row in ipairs(rows) do
         if row.setID and row.setSlot and not row.setNote then
             local partner = pairsBySet[row.setID]
@@ -191,6 +198,20 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         if row.activity then
             local same = byActivity[row.activity] or {}
             same[#same + 1], byActivity[row.activity] = row, same
+        end
+        if row.offer and row.slot then
+            local same = bySlot[row.slot] or {}
+            same[#same + 1], bySlot[row.slot] = row, same
+        end
+    end
+    for _, same in pairs(bySlot) do
+        for _, row in ipairs(same) do
+            for _, other in ipairs(same) do
+                if other ~= row and other.item ~= row.item then
+                    row.alternative = { key = other.key, title = other.title, status = other.status, offer = other.offer }
+                    break
+                end
+            end
         end
     end
     for _, same in pairs(byActivity) do
