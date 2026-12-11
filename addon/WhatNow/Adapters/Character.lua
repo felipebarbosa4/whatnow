@@ -1967,9 +1967,10 @@ function Character.capture(snapshot, state, context)
     end
     local measured = farm and farm.target and app.Economy.byItem[farm.item]
     if measured then
-        local family = measured.herb and read(C_Item and C_Item.GetItemFamily, measured.item)
-        if not measured.herb or E.integer(family) then
-            snapshot.farmBagsFull = farmBagsFull(measured.item, snapshot[measured.stockField], measured.herb and family or nil)
+        local usesFamily = measured.herb or measured.mining
+        local family = usesFamily and read(C_Item and C_Item.GetItemFamily, measured.item)
+        if not usesFamily or E.integer(family) then
+            snapshot.farmBagsFull = farmBagsFull(measured.item, snapshot[measured.stockField], usesFamily and family or nil)
         end
     end
 end

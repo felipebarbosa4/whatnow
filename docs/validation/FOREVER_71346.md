@@ -1629,6 +1629,18 @@ the work. Yield, future proceeds and unmeasured travel times stay unknown.
 Signed-in flight, bind and farm arrival remain in QA.
 [Issue #352](https://github.com/felipebarbosa4/whatnow/issues/352) · [Pinned flight nodes](https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346) · [Pinned directed paths](https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71346)
 
+Pack `forever-71346.114` also uses these landings for Rich Thorium Veins.
+Gold verifies Mining 275, a carried pick and room for the material. The
+Eastern Plaguelands approach uses a rounded Forever report near 67,49 and
+bounds the measurement to the surrounding search area. Winterspring retains
+its existing measurement scope. Thorium Ore and Arcane Crystal samples remain
+separate. An uninterrupted matching sample confirms the actual carried gain
+independently of arrival, fare and future sale proceeds. Mount Hyjal gathering
+retains its existing local checks. Signed-in mining travel remains in QA.
+[Issue #356](https://github.com/felipebarbosa4/whatnow/issues/356) ·
+[Forever approach report](https://guide.wow4ever.se/en/objects/175404) ·
+[Mining requirements](https://www.wowhead.com/forever/guide/professions/mining/overview-leveling)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy

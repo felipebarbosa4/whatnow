@@ -8,7 +8,7 @@ FarmTravel.minimumWorkTime = 60
 
 local sites = {}
 for _, profile in ipairs(Economy.materials) do
-    if profile.herb or profile.key == "runecloth" then
+    if profile.herb or profile.mining or profile.key == "runecloth" then
         for _, area in ipairs(profile.areas) do
             local flights = app.Pack.goldFlightNodes[tostring(area.map)]
             if flights then sites[#sites + 1] = { area = area, profile = profile, flights = flights } end
@@ -45,8 +45,16 @@ local function intent(state, snapshot, area, profile)
         faction = faction, site = area.id, item = profile.item }
 end
 
-local function materialReady(area, profile, rank)
-    if profile.gathering and (not E.integer(rank) or rank < area.minimumSkill) then return false end
+local function materialReady(area, profile, slots, ranks)
+    local gathering = profile.gathering
+    if gathering then
+        local rank = ranks[gathering.skill]
+        if rank == nil then
+            rank = app.Character.gatheringRank(slots, gathering) or false
+            ranks[gathering.skill] = rank
+        end
+        if not E.integer(rank) or rank < area.minimumSkill then return false end
+    end
     local item = profile.item
     local count = F.itemCount(item)
     if not E.integer(count) then return false end
@@ -57,11 +65,16 @@ end
 
 local function prefer(choice, best, active)
     if not best then return true end
-    local a, b = choice.farmTravel.site, best.farmTravel.site
-    if active and (a == active.site) ~= (b == active.site) then return a == active.site end
+    if active then
+        local a, b = choice.farmTravel, best.farmTravel
+        local current = a.site == active.site and a.item == active.item
+        local other = b.site == active.site and b.item == active.item
+        if current ~= other then return current end
+    end
     if choice.travelCost ~= best.travelCost then return choice.travelCost < best.travelCost end
     if choice.travelDistance ~= best.travelDistance then return choice.travelDistance < best.travelDistance end
-    return choice.key < best.key
+    if choice.key ~= best.key then return choice.key < best.key end
+    return choice.item < best.item
 end
 
 local function departureCheck(state, snapshot, step, point)
@@ -91,7 +104,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
     local alternative = localFarm and localFarm.farmAlternative
     if localFarm and not (active or alternative) then return end
     local slots = snapshot.professionSlots or app.Character.professionSlots() or {}
-    local rank = app.Character.gatheringRank(slots, app.Pack.herbalism)
+    local ranks = {}
     local best, checkedMaps = nil, {}
     for _, site in ipairs(sites) do
         local area, profile = site.area, site.profile
@@ -99,7 +112,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
         local key = "farm-route:" .. area.id
         local allowed = not state.later[key] and (not state.pinned or state.pinned == key)
             and (continuing or (not localFarm or (alternative and localFarm.item == profile.item and alternative ~= area.id)))
-        if allowed and (continuing or position.map ~= area.map) and materialReady(area, profile, rank) then
+        if allowed and (continuing or position.map ~= area.map) and materialReady(area, profile, slots, ranks) then
             local point = F.mapPoint(area.map, area.point.x, area.point.y)
             local travel = intent(state, snapshot, area, profile)
             local step = {
@@ -112,6 +125,9 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
             }
             if alternative and alternative ~= area.id then
                 step.reason = "Your local measurement supports checking another source. " .. step.reason
+            end
+            if profile.mining then
+                step.reason = step.reason .. " Search around the reported vein approach. Current deposits are unknown."
             end
             if point then
                 local distance = Routes.distance(position, point)
