@@ -91,6 +91,7 @@ local function travel(ledger)
     if ledger == nil then return true end
     if type(ledger) ~= "table" or type(ledger.intent) ~= "string" or not E.integer(ledger.spent)
         or not E.integer(ledger.totalSpent) or not count(ledger.allowance) or not count(ledger.automaticAllowance) then return false end
+    if ledger.completed ~= nil and type(ledger.completed) ~= "boolean" then return false end
     local trip = ledger.pending
     return trip == nil or (type(trip) == "table" and E.integer(trip.fare) and E.integer(trip.cashBefore)
         and type(trip.point) == "table" and E.point(trip.point.map, trip.point.x, trip.point.y) ~= nil)

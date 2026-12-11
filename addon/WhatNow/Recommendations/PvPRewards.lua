@@ -12,6 +12,23 @@ for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     byQueue[battleground.id], byMap[battleground.map] = battleground, battleground
 end
 
+local function insigniaKey(item)
+    return "pvp-insignia:" .. item
+end
+
+function PvPRewards.observeFlightAcquisition(state, snapshot)
+    local budget = state.flight
+    if not budget or budget.completed or not snapshot.compatible or E.value(snapshot, "unsafe") ~= false then return end
+    local trinket = insignia.factions[E.value(snapshot, "faction")]
+    if not trinket or budget.intent ~= insigniaKey(trinket.item) then return end
+    local count = F.itemCount(trinket.item)
+    if (count and count > 0) or read(C_Item and C_Item.IsEquippedItem, trinket.item) == true
+        or snapshot.bankedInsignia == trinket.item then
+        -- A later acquisition can still be useful, so record completion on this ledger.
+        budget.completed = true
+    end
+end
+
 function PvPRewards.gearScope(state, snapshot)
     local prefs = state.prefs
     local queue = snapshot.battleground or (prefs.goal == "gear" and F.battlefieldQueue())
@@ -168,7 +185,7 @@ local function vendorStep(target, state, snapshot)
     local profile, offer = target.profile, target.offer
     local vendor, viewingVendor = profile.vendor, target.viewingVendor
     local noun = target.slot and target.slot.noun or "trinket"
-    local key = (target.slot and ("pvp-" .. noun .. ":") or "pvp-insignia:") .. profile.item
+    local key = target.slot and ("pvp-" .. noun .. ":" .. profile.item) or insigniaKey(profile.item)
     local point = not viewingVendor and F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id) or nil
     local ready, reason, blocker
     if offer then
@@ -324,7 +341,7 @@ function PvPRewards.observe(state, snapshot, context)
         target = { gear = insignia, profile = trinket, explicit = explicit, checkStorage = not E.integer(total) }
     end
     snapshot.insigniaAcquisition = {
-        key = "pvp-insignia:" .. trinket.item, item = trinket.item, title = trinket.name, goal = "gear", content = "pvp",
+        key = insigniaKey(trinket.item), item = trinket.item, title = trinket.name, goal = "gear", content = "pvp",
         label = "Review PvP trinket", destination = vendor.name .. " · " .. trinket.city,
         point = F.mapPoint(vendor.map, vendor.x, vendor.y, vendor.id), rank = rank, requiredRank = insignia.requiredRank,
         honor = honor, honorCost = insignia.honorTarget, coin = insignia.coinTarget, owned = owned == true,
@@ -448,7 +465,7 @@ function PvPRewards.describeProgress(candidates, target)
             if not step.item then step.item, step.itemName = profile.item, profile.name end
             step.pvpMilestone = target.note
             if target.explicit then
-                step.progressionGoal, step.gearAcquisition = "gear", "pvp-insignia:" .. profile.item
+                step.progressionGoal, step.gearAcquisition = "gear", insigniaKey(profile.item)
             end
             if match and match.rankPoints and target.rankOpen then
                 step.reason = step.reason .. " This battleground can earn Rank Points toward the "

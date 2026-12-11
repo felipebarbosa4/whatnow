@@ -18213,6 +18213,66 @@ do
         print("PASS default mixed Auto finds the faction trinket with independent prerequisites, commitments, timing and live terms")
     end
 
+    do
+        local first = { faction = "Alliance", map = 1453, npc = 12781, x = 0.751, y = 0.674 }
+        local second = { faction = "Horde", map = 1454, npc = 12793, x = 0.366, y = 0.659 }
+        for _, vendor in ipairs({first, second}) do
+            WhatNowCharacter, quests, cash = nil, {}, 20000
+            rank, cap, honor, quotedHonor, count, equipped = 2, 3, 5443, 5250, 0, false
+            faction, map, npc, x, y = vendor.faction, vendor.map, vendor.npc, vendor.x - 0.1, vendor.y
+            update = boot()
+            local budget = assert(WhatNowCharacter.flight)
+            local intent = "pvp-insignia:" .. factionItem()
+            assert(budget.intent == intent and budget.allowance == 2000 and not budget.completed)
+            budget.spent, budget.totalSpent = 35, 85
+            x, visible = vendor.x, true
+            SlashCmdList.WHATNOW("gearbudget 15000")
+            update("MERCHANT_SHOW")
+            assert(hud() == "Buy PvP trinket" and not budget.completed)
+
+            honor, cash, count = 193, 5000, secret
+            update("BAG_UPDATE_DELAYED")
+            assert(not budget.completed and budget.intent == intent, "A withdrawn offer or an unreadable count cannot complete acquisition")
+            faction, count = faction == "Alliance" and "Horde" or "Alliance", 1
+            update("BAG_UPDATE_DELAYED")
+            assert(not budget.completed, "Another faction's item cannot retire this intent")
+
+            faction, count = vendor.faction, 0
+            budget.pending = { fare = 20, cashBefore = 5020, point = {map = map, x = x, y = y} }
+            if faction == "Alliance" then count = 1 else equipped = true end
+            update("BAG_UPDATE_DELAYED")
+            assert(budget.completed and budget.pending and budget.spent == 35,
+                "Exact Insignia acquisition must retire its own intent even after Honor is spent")
+            assert(not next(WhatNowCharacter.progress) and writes == 0)
+
+            visible = false
+            update = boot()
+            assert(WhatNowCharacter.flight.completed and WhatNowCharacter.flight.pending)
+            local quest = { id = 900495, title = "Synthetic independent quest", ready = true, map = map }
+            quests = {quest}
+            SlashCmdList.WHATNOW("goal quests")
+            update("QUEST_ACCEPTED", quest.id)
+            assert(WhatNowCharacter.flight.intent == intent and WhatNowCharacter.flight.spent == 35)
+            app.Budget.reconcile(WhatNowCharacter, true)
+            local questKey = WhatNowCharacter.accepted[quest.id].key
+            local previewSnapshot = { revision = 1, facts = { cash = app.Evidence.observed(cash, "Fixture balance", 1) } }
+            local preview = app.Budget.preview(WhatNowCharacter, questKey, previewSnapshot, 0)
+            assert(preview.intent == questKey and preview.allowance == 500 and preview.totalSpent == 105
+                and WhatNowCharacter.flight.intent == intent, "Route comparison uses the new allowance without committing it")
+            update("PLAYER_MONEY")
+            local renewed = WhatNowCharacter.flight
+            assert(renewed.intent == questKey and renewed.allowance == 500
+                and renewed.spent == 0 and renewed.totalSpent == 105 and not renewed.pending and not renewed.completed
+                and not next(WhatNowCharacter.progress), "The next qualified intent can renew after the prior fare is accounted for")
+        end
+        WhatNowCharacter, quests, cash = nil, {}, 20000
+        faction, map, npc, x, y = "Alliance", 1457, 12781, 0.83, 0.36
+        rank, cap, honor, count, equipped, quotedHonor = 0, 1, 200, 0, false, 5400
+        update = boot()
+        icon, arrow = assert(namedFrame("WhatNowObjectiveIcon")), assert(namedFrame("WhatNowDirectionArrow"))
+        print("PASS each exact faction Insignia retires its own flight intent and preserves pending and lifetime fare through reload")
+    end
+
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() == "Find Battlemaster" and icon.target and icon.target.item == 274445 and arrow:IsShown(),
         "The current Alliance PvP step should show the missing Insignia as an attainable gear milestone")
@@ -19505,7 +19565,8 @@ do
         assert(selected().key == key and rowForItem().owned and rowForItem().reason:find("stored copy", 1, true))
         bankCount, bags = 0, 1
         event("BAG_UPDATE_DELAYED")
-        assert(selected().key == key and rowForItem().owned)
+        assert(selected().key == key and rowForItem().owned and not WhatNowCharacter.flight.completed,
+            "Acquiring the trinket cannot complete a flight allowance that belongs to the active quest")
         bags, equipped = 0, true
         event("PLAYER_EQUIPMENT_CHANGED")
         assert(selected().key == key and rowForItem().owned and not WhatNowCharacter.progress[key])

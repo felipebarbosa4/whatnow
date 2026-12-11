@@ -32,7 +32,7 @@ function Budget.open(state, intent, snapshot, protected)
         budget.intent = app.Quests.scopedFlightIntent(budget.intent) or budget.intent
         if budget.intent == intent then return budget end
         local history = state.progress[budget.intent]
-        if not (history and history.client) then
+        if budget.completed ~= true and not (history and history.client) then
             -- Older passive cues have no completion receipt. Adopt the new identity with the existing funds.
             if passiveLegacyIntent(budget.intent) then budget.intent = intent end
             return budget
@@ -52,7 +52,7 @@ function Budget.preview(state, intent, snapshot, protected)
     -- Guidance revalidates an unbooked offer. Keep confirmed spending and pending trips in the preview.
     local flight = current and {
         intent = current.intent, allowance = current.allowance, automaticAllowance = current.automaticAllowance, spent = current.spent,
-        totalSpent = current.totalSpent, pending = current.pending,
+        totalSpent = current.totalSpent, pending = current.pending, completed = current.completed,
     }
     return Budget.open({ flight = flight, prefs = state.prefs, progress = state.progress }, intent, snapshot, protected or 0)
 end
