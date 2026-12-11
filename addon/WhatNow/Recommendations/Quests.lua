@@ -1378,6 +1378,7 @@ function Quests.recoverHandIn(state, key, id)
     if pendingOrdinaryQuest(state, key, id) and app.Forever.characterQuestCompletion(id, false) == true
         and app.State.rewardQuest(state, id) then
         state.progress[key].questFlag = true
+        if app.ClassBooks.quests[id] and state.pinned == key then state.pinned = nil end
         return true
     end
 end
@@ -1447,6 +1448,8 @@ function Quests.candidates(state, snapshot, home)
                     evidence = "Reviewed Forever battleground quest",
                 }
             end
+        elseif app.ClassBooks.quests[quest.id] then
+            step = app.ClassBooks.handIn(state, snapshot, quest, occurrence)
         elseif quest.id == Watchers.owlQuest then
             step = Watchers.owlTurnIn(candidate(quest, occurrence, snapshot, state), quest, state, snapshot)
         elseif app.Writs.byQuest[quest.id] then
@@ -1484,6 +1487,8 @@ function Quests.candidates(state, snapshot, home)
     weeklyOffers(candidates, snapshot, state)
     weeklyGiverCheck(candidates, snapshot, state)
     ordinaryPickups(candidates, snapshot, state)
+    local classBook = app.ClassBooks.pickup(state, snapshot)
+    if classBook then candidates[#candidates + 1] = classBook end
     local writ = app.Writs.pickup(snapshot)
     if writ then candidates[#candidates + 1] = writ end
     local owl = Watchers.owlPickup(state, snapshot)
