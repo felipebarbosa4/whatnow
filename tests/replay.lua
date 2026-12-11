@@ -21215,3 +21215,169 @@ do
     WhatNowCharacter, quests, class = storedState, storedQuests, storedClass
     print("PASS crafted Tier 1 Journal, exact learned recipe, stock protections, acquisition, reload and rollback")
 end
+
+do
+    local storedState, storedQuests, storedCash = WhatNowCharacter, quests, cash
+    local globals = { "GetProfessions", "GetProfessionInfo", "GetTime", "GetServerTime", "GetPlayerFacing", "GetSubZoneText", "GetLocale",
+        "GetNumGroupMembers", "IsInInstance", "C_Timer", "C_Map", "C_Item", "C_Container", "C_TradeSkillUI", "Enum" }
+    local saved = {}
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+    local ore, crystal, heavy, bar, pick = 10620, 12363, 248815, 251291, 2901
+    local map, x, y, rank, room, now = 2482, 0.5, 0.55, 300, 2, 120
+    local subzone = "Synthetic subzone"
+    local instance, linked, foundry, writes = false, false, false, 0
+    local stock = { [pick] = 1, [12359] = 1 }
+    local recipes = {
+        [1306126] = { profession = 186, output = bar, inputs = { heavy } },
+        [17187] = { profession = 171, output = 12360, inputs = { 12359, crystal } },
+    }
+    local profession = 186
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
+        RecipeRequirementType = { SpellFocus = 0, Totem = 1 } }, { __index = saved.Enum })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemFamily = function() return 0 end,
+        GetItemMaxStackSizeByID = function() return 20 end,
+        GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, 20, nil, nil, 50 end,
+    }, { __index = saved.C_Item or {} })
+    C_Container = {
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and room or 0, 0 end,
+        GetContainerNumSlots = function() return 0 end,
+    }
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) return { name = id == 2482 and "Mount Hyjal" or "Winterspring", mapType = 3 } end,
+    }, { __index = saved.C_Map })
+    IsInInstance = function() return instance end
+    GetNumGroupMembers = function() return 0 end
+    GetPlayerFacing = function() return 0 end
+    GetSubZoneText = function() return subzone end
+    GetLocale = function() return "enUS" end
+    GetTime = function() return now end
+    GetServerTime = function() return 1900000000 + now end
+    C_Timer = nil
+    GetProfessions = function() return 1, 2 end
+    GetProfessionInfo = function(index)
+        if index == 1 then return "Mining", 1, rank, 300, 0, 0, 186 end
+        if index == 2 then return "Alchemy", 1, 300, 300, 0, 0, 171 end
+    end
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = profession } end,
+        IsRecipeInSkillLine = function(id, skill) return recipes[id] and recipes[id].profession == skill end,
+        GetRecipeInfo = function(id)
+            if recipes[id] then return { learned = true, disabled = false, craftable = true } end
+        end,
+        GetRecipeSchematic = function(id)
+            local recipe = recipes[id]
+            local slots = {}
+            for _, input in ipairs(recipe.inputs) do
+                slots[#slots + 1] = { required = true, quantityRequired = 1, reagents = {{ itemID = input }} }
+            end
+            return { outputItemID = recipe.output, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = slots }
+        end,
+        GetRecipeRequirements = function(id) return {{ type = id == 17187 and 1 or 0, met = id == 17187 or foundry }} end,
+        GetRecipeCooldown = function() return nil, false end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local update = boot()
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "Find heavy thorium" and select(2, hud()) == "Mount Hyjal"
+        and namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown(), "Show the recorded heavy vein approach")
+    rank = 299
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Find thorium ore", "Mining below 300 should use the reviewed rich vein instead")
+    rank = 274
+    update("SKILL_LINES_CHANGED")
+    assert(hud() ~= "Find thorium ore")
+    rank, stock[pick] = 300, secret
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Find heavy thorium")
+    stock[pick], instance = 1, true
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Find heavy thorium")
+    instance = false
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Find heavy thorium")
+    SlashCmdList.WHATNOW("content pve")
+    room = 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    room = 2
+    update("BAG_UPDATE_DELAYED")
+
+    SlashCmdList.WHATNOW("keep " .. heavy .. " 1")
+    for _, sample in ipairs({
+        { heavy, "heavyThoriumOreSamples", "heavyThoriumOreDelta", 50 },
+        { ore, "thoriumOreSamples", "thoriumOreDelta", 100 },
+        { crystal, "arcaneCrystalSamples", "arcaneCrystalDelta", 100 },
+    }) do
+        local item, history, delta, vendor = unpack(sample)
+        SlashCmdList.WHATNOW("farm start 2 5 " .. item)
+        stock[item], x, now = 2, x + 0.01, now + 20
+        update("BAG_UPDATE_DELAYED")
+        local report = assert(WhatNowCharacter[history][1])
+        assert(hud() == "Review farm" and report[delta] == 2 and report.purseDelta == 0
+            and report.unsoldVendorValue == vendor and report.subzone == "Mount Hyjal")
+    end
+    SlashCmdList.WHATNOW("farm clear")
+    map, x, y = 1452, 0.5, 0.3
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find thorium ore" and select(2, hud()) == "Winterspring")
+    SlashCmdList.WHATNOW("farm start 2 5 " .. heavy)
+    assert(hud() == "Find thorium ore")
+    subzone = "Winterfall Village"
+    SlashCmdList.WHATNOW("farm start 2 5 14047")
+    stock[14047], now = 2, now + 20
+    update("BAG_UPDATE_DELAYED")
+    local clothReport = assert(WhatNowCharacter.runeclothSamples[1])
+    assert(clothReport.runeclothDelta == 2 and clothReport.subzone == subzone, "Mining leaves a selected cloth run available")
+
+    stock[crystal], profession = 0, 171
+    SlashCmdList.WHATNOW("craft 17187 1")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Find Arcane Crystal" and select(2, hud()) == "Winterspring")
+    local arcaniteKey = WhatNowCharacter.craft.key
+    update("TRADE_SKILL_CLOSE")
+    assert(hud() == "Find Arcane Crystal", "A recently verified learned stock recipe can still use outdoor gathering")
+    assert(not WhatNowCharacter.progress[arcaniteKey])
+
+    map, x, y, profession, stock[heavy] = 2482, 0.50, 0.55, 186, 1
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("craft Smelt Heavy Thorium 1")
+    local wanted = assert(WhatNowCharacter.craft)
+    linked = true
+    update("TRADE_SKILL_SHOW")
+    assert(hud() ~= "Find heavy thorium" and hud() ~= "Smelt heavy thorium")
+    linked = false
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() == "Find heavy thorium" and not WhatNowCharacter.progress[wanted.key])
+    stock[heavy] = 2
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check requirements" and select(2, hud()) == "Molten Foundry")
+    foundry = true
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Smelt heavy thorium" and not WhatNowCharacter.progress[wanted.key])
+    update = boot()
+    assert(WhatNowCharacter.craft.key == wanted.key and hud() ~= "Smelt heavy thorium")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Smelt heavy thorium")
+    stock[bar], stock[heavy] = 1, 1
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[wanted.key].client and writes == 0)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[wanted.key].client and WhatNowCharacter.prefs.materialReserve[heavy] == 1
+            and WhatNowCharacter.heavyThoriumOreSamples[1].heavyThoriumOreDelta == 2)
+    end
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    WhatNowCharacter, quests, cash = storedState, storedQuests, storedCash
+    print("PASS endgame Mining approaches, three independent samples, stock shortages, Foundry and rollback")
+end

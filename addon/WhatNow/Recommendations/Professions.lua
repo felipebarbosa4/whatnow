@@ -529,7 +529,7 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     if offer and offer.ready then return describeMerchantMaterials(step, state, snapshot, offer) end
     if bankBlocked then return checkBankRoom(step, snapshot, bankBlocked) end
     local market = snapshot.commodityMarket
-    local source, localNeed, auctionNeed, noRoom
+    local source, localNeed, auctionNeed, noRoom, miningRoom
     local herbs = snapshot.herbGathering or {}
     for _, missing in ipairs(options) do
         if market and market.item == missing.id and state.prefs.goal == "professions" then
@@ -539,6 +539,14 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
         if herb and not herb.space and not noRoom then noRoom = missing end
         if not source then
             source = (herb and herb.space and herb) or app.Economy.materialArea(snapshot, missing.id, true)
+            local profile = app.Economy.byItem[missing.id]
+            if source and profile and profile.mining then
+                if not snapshot.miningForRecipe then
+                    source = nil
+                elseif not (snapshot.miningRoom or {})[missing.id] then
+                    miningRoom, source = miningRoom or missing, nil
+                end
+            end
             if source then localNeed = missing end
         end
     end
@@ -550,6 +558,11 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     if not auctionNeed then
         if localNeed and source.herb then return gatherHerb(step, localNeed, source) end
         if not localNeed and noRoom then return gatherHerb(step, noRoom, herbs[noRoom.id]) end
+        if not localNeed and miningRoom then
+            step.label, step.item = "Check bag space", miningRoom.id
+            step.reason = "Confirm space for " .. app.Economy.byItem[miningRoom.id].name .. " before mining."
+            return step
+        end
     end
     first = nextNeed or first
     step.item, step.itemName = first.id, (snapshot.itemNames or {})[first.id]
@@ -560,7 +573,11 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
         step.label, step.destination = "Gather " .. material, source.destination
         step.reason = "Collect " .. first.count .. " more " .. material .. ". " .. source.targets .. " in " .. source.zone
             .. " can drop it. The next step uses your updated bag count."
-        if profile.skinning then
+        if profile.mining then
+            step.content = "pve"
+            step.reason = "Look for " .. source.targets .. " in " .. source.zone .. " for " .. first.count .. " more "
+                .. profile.name .. ". The pin marks a recorded search area. Progress comes from your updated bags."
+        elseif profile.gathering then
             step.content = "pve"
             step.reason = "Skin " .. source.targets .. " at " .. source.destination .. " for " .. first.count .. " more "
                 .. profile.name .. " for your stock target. The next step uses your updated bag count."
@@ -733,7 +750,9 @@ function Professions.candidate(state, snapshot)
     end
     local live = snapshot.recipes or {}
     local known = snapshot.materialRecipes or {}
-    if not E.integer(amount) or not (live[recipe.id] or known[recipe.id] or snapshot.herbGathering) then return goal end
+    if not E.integer(amount) or not (live[recipe.id] or known[recipe.id] or snapshot.herbGathering or snapshot.miningForRecipe) then
+        return goal
+    end
     local observed = live[recipe.id]
     local quantity = Professions.craftCount(recipe, wanted.target - amount)
     local transmute = Professions.transmutes[recipe.id]
@@ -759,7 +778,17 @@ function Professions.candidate(state, snapshot)
         retrieve, bankBlocked = describeBank(goal, snapshot, deficit)
         if retrieve then return goal end
     end
-    if recipe.rollingCooldown or (recipe.native and observed) then
+    local miningDeficit
+    if recipe.rollingCooldown and not fit and snapshot.miningForRecipe then
+        for _, missing in ipairs(deficit or {}) do
+            local profile = app.Economy.byItem[missing.id]
+            if profile and profile.mining and app.Economy.materialArea(snapshot, missing.id, true) then
+                miningDeficit = true
+                break
+            end
+        end
+    end
+    if (recipe.rollingCooldown and not miningDeficit) or (recipe.native and observed) then
         if bankBlocked then return checkBankRoom(goal, snapshot, bankBlocked) end
         if not observed then return goal end
         local seconds = observed.cooldown
@@ -828,7 +857,7 @@ function Professions.candidate(state, snapshot)
         elseif observed then
             goal.reason = saltTarget and "The materials are present. Your carried Salt Shaker is currently unavailable."
                 or "The materials are present. The current profession view still reports the recipe unavailable."
-        elseif snapshot.herbGathering then
+        elseif snapshot.herbGathering or snapshot.miningForRecipe then
             goal.label, goal.reason = "Open profession", "The carried materials are ready. Open your own recipe to check crafting."
         end
         return goal

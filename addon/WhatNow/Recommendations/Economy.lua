@@ -5,16 +5,31 @@ local E = app.Evidence
 local linen = { key = "linen", name = "Linen Cloth", term = "linen", sampleField = "samples" }
 local felcloth = { key = "felcloth", name = "Felcloth", term = "Felcloth", sampleField = "felclothSamples" }
 local runecloth = { key = "runecloth", name = "Runecloth", term = "Runecloth", sampleField = "runeclothSamples" }
-local skinning = app.Pack.skinning
+local skinning, mining = app.Pack.skinning, app.Pack.mining
 local hide = { key = "ruggedHide", name = "Rugged Hide", term = "rugged hide", sampleField = "ruggedHideSamples",
-    skinning = true, item = skinning.hide }
+    gathering = skinning, item = skinning.hide }
 local leather = { key = "ruggedLeather", name = "Rugged Leather", term = "rugged leather", sampleField = "ruggedLeatherSamples",
-    skinning = true, item = skinning.leather }
-Economy.materials = { linen, felcloth, runecloth, hide, leather }
+    gathering = skinning, item = skinning.leather }
+local crystal = { key = "arcaneCrystal", name = "Arcane Crystal", term = "Arcane Crystal", sampleField = "arcaneCrystalSamples",
+    gathering = mining, item = mining.crystal }
+local ore = { key = "thoriumOre", name = "Thorium Ore", term = "thorium ore", sampleField = "thoriumOreSamples",
+    gathering = mining, item = mining.ore }
+local heavyOre = { key = "heavyThoriumOre", name = "Heavy Thorium Ore", term = "heavy thorium", sampleField = "heavyThoriumOreSamples",
+    gathering = mining, item = mining.heavyOre }
+Economy.materials = { linen, felcloth, runecloth, hide, leather, crystal, ore, heavyOre }
 Economy.byItem = {}
 for _, profile in ipairs(Economy.materials) do
-    local catalog = profile.skinning and skinning or app.Pack[profile.key]
+    local catalog = profile.gathering or app.Pack[profile.key]
     profile.item, profile.areas = profile.item or catalog.item, catalog.areas
+    if catalog == mining then
+        profile.areas = {}
+        for _, area in ipairs(catalog.areas) do
+            for _, item in ipairs(area.items) do
+                if item == profile.item then profile.areas[#profile.areas + 1] = area end
+            end
+        end
+        profile.mining = true
+    end
     profile.stockField = profile.key .. "Stock"
     profile.vendorField = profile.key .. "Vendor"
     profile.deltaField = profile.key .. "Delta"
@@ -28,10 +43,11 @@ function Economy.materialArea(snapshot, item, current, excluded)
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
     if not profile or not E.integer(level) or (faction ~= "Alliance" and faction ~= "Horde") then return end
     local position = E.value(snapshot, "position")
+    local rank = profile.gathering and (snapshot.gatheringRanks or {})[profile.gathering.skill]
     for _, area in ipairs(profile.areas) do
         local localArea = (position and position.map == (area.map or area.measurementMap))
             or (not area.map and snapshot.zone == area.zone)
-        local canGather = not profile.skinning or (E.integer(snapshot.skinningRank) and snapshot.skinningRank >= area.minimumSkill)
+        local canGather = not profile.gathering or (E.integer(rank) and rank >= area.minimumSkill)
         if (not excluded or not excluded[area.id]) and (area.faction == faction or area.faction == "Neutral")
             and level >= area.minimumLevel and canGather and (not current or localArea) then return area end
     end
@@ -71,19 +87,21 @@ end
 
 local function atMeasurementSite(snapshot, area, position)
     return area and position and position.map == (area.measurementMap or area.map)
-        and snapshot.subzone == area.destination
+        and (area.wholeMap or snapshot.subzone == area.destination)
 end
 
 function Economy.guideSource(step, snapshot, area)
     local landmark = area.point
     local position = landmark and E.value(snapshot, "position")
-    if not position or position.map ~= landmark.map or atMeasurementSite(snapshot, area, position) then return end
+    if not position or position.map ~= landmark.map
+        or (not area.wholeMap and atMeasurementSite(snapshot, area, position)) then return end
     local point = app.Forever.mapPoint(landmark.map, landmark.x, landmark.y)
     local distance = app.Routes.distance(position, point)
     local profile = Economy.byItem[step.item]
-    if distance and (profile.skinning or distance <= app.Routes.serviceRange) then
+    if distance and (profile.gathering or distance <= app.Routes.serviceRange) then
+        if profile.mining and distance <= 40 then return end
         step.point = point
-        if profile.skinning then
+        if profile.gathering then
             step.worldPin = point
         else
             step.localRange = app.Routes.serviceRange
@@ -104,8 +122,9 @@ function Economy.readSample(snapshot, item)
         area = Economy.materialArea(snapshot, item, true)
     end
     if not profile then return end
-    if profile.skinning and not E.integer(snapshot.skinningRank) then
-        return nil, "Confirm your Skinning skill and a carried knife before measuring."
+    if profile.gathering and not E.integer((snapshot.gatheringRanks or {})[profile.gathering.skill]) then
+        return nil, profile.mining and "Confirm your Mining skill and a carried Mining Pick before measuring."
+            or "Confirm your Skinning skill and a carried knife before measuring."
     end
     local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
     local scoped = E.integer(mode) and atMeasurementSite(snapshot, area, position)
@@ -116,7 +135,8 @@ function Economy.readSample(snapshot, item)
     if not position or not E.integer(cash) or not E.integer(stock) or not E.finite(snapshot.observedAt) then return end
     return {
         item = profile.item, stock = stock, map = position.map, cash = cash, monotonic = snapshot.observedAt,
-        site = area and area.id, subzone = scoped and snapshot.subzone or nil,
+        site = area and area.id, subzone = scoped and (area.wholeMap and area.zone or snapshot.subzone) or nil,
+        wholeMap = scoped and area.wholeMap,
         mode = mode, faction = faction, build = snapshot.build, lastCash = cash, cashIn = 0, cashOut = 0,
         groupSize = E.value(snapshot, "groupSize"), level = E.value(snapshot, "level"), serverTime = snapshot.serverTime,
     }
@@ -223,7 +243,7 @@ function Economy.checkFarm(state, snapshot, start)
     if not reason then return nil, gain end
     local record = finish and Economy.close(state, start, snapshot, finish)
     local profile = Economy.byItem[start.item]
-    local units = profile.skinning and profile.term or "cloth"
+    local units = profile.gathering and profile.term or "cloth"
     local detail = farmEnd[reason]
     if record then
         detail = detail .. " The run observed " .. gain .. " of " .. start.target .. " additional " .. units .. " over "
@@ -313,7 +333,8 @@ local function describeRange(area, range, material)
 end
 
 local function sourceCheckLabel(profile)
-    return profile.skinning and "Check Skinning source" or ("Check " .. profile.term .. " source")
+    if profile.mining then return "Check mining source" end
+    return profile.gathering and "Check Skinning source" or ("Check " .. profile.term .. " source")
 end
 
 local function compareSources(state, snapshot, step, area, history, profile)
@@ -359,7 +380,7 @@ function Economy.marketReview(state, snapshot)
     end
     return {
         key = "market:" .. profile.key, goal = "gold", destination = "Auction House",
-        label = profile.skinning and "Review market prices" or ("Review " .. material .. " prices"),
+        label = profile.gathering and "Review market prices" or ("Review " .. material .. " prices"),
         priority = -2, item = item, itemName = name,
         reason = reason, evidence = "Current auction window and carried stock", fallback = true,
     }
@@ -426,7 +447,8 @@ function Economy.candidate(state, snapshot)
     end
     local farmReview = goal == "gold" and snapshot.farmReview
     local area, profile = Economy.localSource(snapshot)
-    local tracked = run and run.item or (farmReview and area and farmReview.site == area.id and farmReview.item)
+    local reviewArea = farmReview and Economy.materialArea(snapshot, farmReview.item, true)
+    local tracked = run and run.item or (reviewArea and farmReview.site == reviewArea.id and farmReview.item)
     if tracked and profile and tracked ~= profile.item then
         local trackedArea = Economy.materialArea(snapshot, tracked, true)
         if trackedArea then area, profile = trackedArea, Economy.byItem[tracked] end
@@ -442,7 +464,7 @@ function Economy.candidate(state, snapshot)
     end
     if not area then return end
     local material, deltaKey = profile.term, profile.deltaField
-    local units = profile.skinning and material or "cloth"
+    local units = profile.gathering and material or "cloth"
     local stock = snapshot[profile.stockField]
     local position = E.value(snapshot, "position")
     local history = sampleHistory(state, profile)
@@ -469,7 +491,10 @@ function Economy.candidate(state, snapshot)
         end
     end
     local source = area.targets .. " in " .. area.zone .. " can drop " .. material .. "."
-    if profile.skinning then
+    if profile.mining then
+        source = area.targets .. " in " .. area.zone .. " can yield " .. profile.name
+            .. ". The pin marks a recorded search area."
+    elseif profile.gathering then
         source = "Skin " .. area.targets .. " in " .. area.zone .. " for " .. material .. "."
     end
     local step = {
@@ -479,6 +504,10 @@ function Economy.candidate(state, snapshot)
         reason = source .. " Measure what you collect before comparing sources.",
         evidence = "Forever drop observations and current character",
     }
+    if profile.mining and not (snapshot.miningRoom or {})[profile.item] then
+        step.label, step.reason = "Check bag space", "Confirm space for " .. profile.name .. " before mining."
+        return step
+    end
     if run and run.site == area.id then
         step.priority = 7
         step.reason = step.reason .. " You have " .. snapshot.farmGain .. " of " .. run.target .. " additional " .. units .. "."

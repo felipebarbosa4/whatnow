@@ -6,7 +6,11 @@ local F = app.Forever
 local read, field, bagCount = F.read, F.field, F.itemCount
 local study = app.Pack.legacy.study
 local shaker = app.Pack.saltShaker
-local skinning = app.Pack.skinning
+local skinning, mining = app.Pack.skinning, app.Pack.mining
+local gatheringProfiles = {
+    { catalog = skinning, items = { skinning.leather, skinning.hide } },
+    { catalog = mining, items = { mining.ore, mining.crystal, mining.heavyOre } },
+}
 local refinedSalt = app.Professions.recipes[shaker.recipe]
 local rawSalt = tonumber((next(refinedSalt.inputs)))
 local supportedClasses = {}
@@ -148,13 +152,13 @@ function Character.professionSlots()
     if type(GetProfessions) == "function" then return professionSlots(pcall(GetProfessions)) end
 end
 
-local function skinningRankWithKnife(snapshot)
+local function gatheringRankWithTool(slots, catalog)
     local rank
-    for _, skill in pairs(snapshot.professionSlots or Character.professionSlots() or {}) do
-        if skill and skill.id == skinning.skill then rank = skill.rank break end
+    for _, skill in pairs(slots) do
+        if skill and skill.id == catalog.skill then rank = skill.rank break end
     end
     if not rank then return end
-    for _, tool in ipairs(skinning.tools) do
+    for _, tool in ipairs(catalog.tools) do
         local count = bagCount(tool)
         if E.integer(count) and count > 0 then return rank end
     end
@@ -1816,19 +1820,44 @@ function Character.capture(snapshot, state, context)
     snapshot.farmActive = farm ~= nil
     local farming = not prefs.goal or prefs.goal == "gold" or snapshot.farmActive
     local position = E.value(snapshot, "position")
+    local recipe = activeCraft and app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
     if prefs.content ~= "pvp" and position and (farming or activeCraft) then
-        local recipe = activeCraft and app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
-        local needsSkins = recipe and (app.Professions.usesMaterial(recipe, skinning.leather)
-            or app.Professions.usesMaterial(recipe, skinning.hide))
-        local localSite = false
-        for _, site in ipairs(skinning.areas) do
-            if site.map == position.map then localSite = true break end
+        snapshot.gatheringRanks = {}
+        local slots
+        for _, profile in ipairs(gatheringProfiles) do
+            local catalog, relevant = profile.catalog, false
+            for _, site in ipairs(catalog.areas) do
+                if site.map == position.map then relevant = true break end
+            end
+            if not relevant and recipe then
+                for _, item in ipairs(profile.items) do
+                    if app.Professions.usesMaterial(recipe, item) then relevant = true break end
+                end
+            end
+            if relevant and (catalog ~= mining or read(IsInInstance) == false) then
+                slots = slots or snapshot.professionSlots or Character.professionSlots() or {}
+                snapshot.gatheringRanks[catalog.skill] = gatheringRankWithTool(slots, catalog)
+            end
         end
-        if localSite or needsSkins then snapshot.skinningRank = skinningRankWithKnife(snapshot) end
+        local needsMining = recipe and (app.Professions.usesMaterial(recipe, mining.ore)
+            or app.Professions.usesMaterial(recipe, mining.crystal) or app.Professions.usesMaterial(recipe, mining.heavyOre))
+        if snapshot.gatheringRanks[mining.skill] and needsMining and (prefs.goal == "professions" or prefs.goal == "gear")
+            and not prefs.professionFocus and not state.later[craft.key] and not app.State.isPaused(state)
+            and (not prefs.sessionSeconds or (app.State.sessionRemaining(state, snapshot.serverTime) or 0) > 0)
+            and gatheringRecipeKnown(snapshot, context, recipe) then
+            for _, skill in pairs(slots) do
+                if skill and skill.id == recipe.profession and skill.rank > 0 then
+                    snapshot.miningForRecipe = true
+                    break
+                end
+            end
+        end
     end
     local area, localMaterial
     if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
-    if area and position and position.map == (area.measurementMap or area.map) then
+    local sampleItem = farm and farm.item or context.farmRequest
+    if sampleItem then area = app.Economy.materialArea(snapshot, sampleItem, true) or area end
+    if area and not area.wholeMap and position and position.map == (area.measurementMap or area.map) then
         local subzone = F.name(read(GetSubZoneText))
         if area.areaID then
             local name = F.name(read(C_Map and C_Map.GetAreaInfo, area.areaID))
@@ -1842,11 +1871,20 @@ function Character.capture(snapshot, state, context)
     for _, profile in ipairs(app.Economy.materials) do
         local item = profile.item
         local goldStock = prefs.goal == "gold" and (profile.key == "linen" or (market and market.item == item))
-        local localSkin = profile.skinning and localMaterial and localMaterial.skinning
-        if (farming and (profile == localMaterial or localSkin)) or goldStock or (farm and farm.item == item) then
+        local localGathering = profile.gathering and localMaterial and profile.gathering == localMaterial.gathering
+        local localMine = profile.mining and (farming or snapshot.miningForRecipe)
+            and app.Economy.materialArea(snapshot, item, true)
+        if (farming and (profile == localMaterial or localGathering)) or goldStock or sampleItem == item or localMine then
             snapshot[profile.stockField] = snapshot.carried and snapshot.carried[item] or bagCount(item)
             local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, item)
             snapshot[profile.vendorField] = E.integer(vendor) and vendor or nil
+        end
+        local count = snapshot[profile.stockField]
+        if localMine and E.integer(count) then
+            local family = read(C_Item and C_Item.GetItemFamily, item)
+            local empty, stacks = Character.reagentBagRoom({ [item] = true }, { [item] = count }, family)
+            snapshot.miningRoom = snapshot.miningRoom or {}
+            snapshot.miningRoom[item] = empty == true or next(stacks) ~= nil
         end
     end
     local measured = farm and farm.target and app.Economy.byItem[farm.item]
