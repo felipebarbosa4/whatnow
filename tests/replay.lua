@@ -28521,8 +28521,8 @@ do
         "GetInventorySlotInfo", "GetInventoryItemLink", "C_Map", "GetNumGroupMembers", "GetServerTime" }
     local old = {}
     for _, key in ipairs(keys) do old[key] = _G[key] end
-    local previous, previousQuests, previousClass = WhatNowCharacter, quests, class
-    local honor, held, equipped, equivalent, group = 2293, 0, false, false, 1
+    local previous, previousQuests, previousClass, previousCash = WhatNowCharacter, quests, class, cash
+    local honor, held, equipped, trinketSpell, group = 2293, 0, false, nil, 1
     local rank, now = 2, 1800020000
     C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
     C_MajorFactions = {
@@ -28538,7 +28538,8 @@ do
         GetItemCount = function(id) if id == 274445 then return held end end,
         IsEquippedItem = function(id) if id == 274445 then return equipped end end,
         GetItemSpell = function(item)
-            if equivalent and (item == 274445 or item == "item:900044") then return "Synthetic identical spell", 900044 end
+            if item == 274445 then return "Synthetic Insignia effect", 900044 end
+            if item == "item:900044" then return "Synthetic Insignia effect", trinketSpell end
         end,
     }
     C_SpecializationInfo = { GetActiveSpecGroup = function() return group end,
@@ -28548,8 +28549,8 @@ do
         GetPlayerMapPosition = function() return { GetXY = function() return 0.83, 0.36 end } end }, { __index = old.C_Map })
     GetNumGroupMembers, GetServerTime = function() return 0 end, function() return now end
     GetInventorySlotInfo = function(key) if key == "Trinket0Slot" then return 13 end end
-    GetInventoryItemLink = function(_, slot) if equivalent and slot == 13 then return "item:900044" end end
-    WhatNowCharacter, quests, class = nil, {}, "HUNTER"
+    GetInventoryItemLink = function(_, slot) if trinketSpell and slot == 13 then return "item:900044" end end
+    WhatNowCharacter, quests, class, cash = nil, {}, "HUNTER", 10000
     local update = boot()
     local snapshot
     local prepare = app.GearPlan.prepare
@@ -28599,16 +28600,25 @@ do
     assert(snapshot.gearPlan.role == "Tank")
     honor = 5250
     update("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(insignia().status == "Needs coin" and insignia().blocker:find("5000 more copper", 1, true))
+    cash = 20000
+    update("PLAYER_MONEY")
     assert(insignia().status == "Check offer" and hud() ~= "Buy PvP trinket")
     held = 1
     update("BAG_UPDATE_DELAYED")
     assert(insignia().owned and insignia().status == "Owned" and hud() ~= "Buy PvP trinket")
-    held, equivalent = 0, true
+    held, trinketSpell = 0, 900045
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(not insignia().owned, "A different activation with the same name is not equivalent")
+    trinketSpell = 900044
     update("PLAYER_EQUIPMENT_CHANGED")
     assert(insignia().owned and insignia().reason:find("same activation spell", 1, true))
-    equipped, equivalent = secret, false
+    equipped, trinketSpell = secret, nil
     update("PLAYER_EQUIPMENT_CHANGED")
     assert(insignia().status == "Check ownership" and hud() ~= "Buy PvP trinket")
+    rank, equipped = secret, false
+    update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    assert(insignia().status == "Check rank" and hud() ~= "Buy PvP trinket")
     SlashCmdList.WHATNOW("content pve")
     assert(not snapshot.insigniaAcquisition)
 
@@ -28631,7 +28641,7 @@ do
     app.GearPlan.compare(comparison, synthetic, snapshot, gearState.prefs, "Hybrid")
     assert(comparison.comparison:find("Reaches the 2-piece", 1, true))
     for _, key in ipairs(keys) do _G[key] = old[key] end
-    WhatNowCharacter, quests, class = previous, previousQuests, previousClass
+    WhatNowCharacter, quests, class, cash = previous, previousQuests, previousClass, previousCash
     print("PASS Gear planner Rank 2 shortfall, ownership, stage change, role comparisons, loadout profiles and set threshold")
 end
 
