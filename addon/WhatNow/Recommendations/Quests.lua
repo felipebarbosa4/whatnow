@@ -815,7 +815,11 @@ local function ordinaryPickups(candidates, snapshot, state)
                 reason = "The current quest details show an available acceptance and your log has space."
             elseif offer.daily then
                 label = "Review daily quest"
-                if not knownDay then reason = "The current daily reset window is unavailable." end
+                if not knownDay then
+                    reason = "The current daily reset window is unavailable."
+                elseif not hasTime then
+                    reason = "Check your remaining play time before starting this quest."
+                end
             end
             if offer.daily and knownDay and hasSpace then
                 reason = reason .. " The game confirms the current daily window. Time to finish the quest is unknown."
@@ -861,7 +865,7 @@ local function ordinaryPickups(candidates, snapshot, state)
             destination = best.name, point = best.point, localRange = Quests.pickupRange,
             priority = journey and 4 or ordinaryPickupPriority, phase = "verify", fallback = true, ordinaryPickup = true,
             reason = reason, evidence = "Current matching quest start marker", journeyStage = journeyStages[quest],
-            questRecheckAt = best.daily and recheck or nil,
+            dailyPickup = best.daily, questRecheckAt = best.daily and recheck or nil,
         }
     end
 end
