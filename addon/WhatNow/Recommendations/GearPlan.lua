@@ -4,6 +4,7 @@ app.GearPlan = GearPlan
 
 local E = app.Evidence
 local Gear = app.Gear
+local weaponDPSToken = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
 local roles = { "Unassigned", "Tank", "Healer", "Melee", "Ranged", "Caster", "Hybrid" }
 local labels = { any = "Any activity", pvp = "PvP", solo = "Solo PvE", dungeon = "Group dungeons", raid = "Raids" }
 local focuses = { "any", "pvp", "solo", "dungeon", "raid" }
@@ -105,7 +106,8 @@ end
 local function statEvidence(item, role, snapshot)
     local stats = statsByRole[role]
     local worn = item.worn
-    if not stats or not worn or #worn ~= 1 or item.check or worn[1].limitUnknown or worn[1].limitConflict then return end
+    local comparableLayout = worn and (#worn == 1 or (item.replaceBoth and #worn == 2 and worn[2].empty))
+    if not stats or not comparableLayout or item.check or worn[1].limitUnknown or worn[1].limitConflict then return end
     local tankDruid = role == "Tank" and snapshot.facts and E.value(snapshot, "class") == "DRUID"
     local gains, losses, missing, fields, deltas = {}, {}, {}, {}, {}
     for _, token in ipairs(stats) do
@@ -126,6 +128,17 @@ local function statEvidence(item, role, snapshot)
             end
         end
     end
+    if not worn[1].empty and Gear.weaponAttack(item, snapshot, role) then
+        local dps, name = item.weaponDPS, Gear.statNames[weaponDPSToken]
+        if dps then
+            local delta = dps.after - dps.before
+            fields[#fields + 1], deltas[weaponDPSToken] = weaponDPSToken, delta
+            if delta > 0 then gains[#gains + 1] = name
+            elseif delta < 0 then losses[#losses + 1] = name end
+        else
+            missing[#missing + 1] = name
+        end
+    end
     local lines = {}
     if #gains > 0 then lines[#lines + 1] = role .. " gains  " .. table.concat(gains, ", ") .. "." end
     if #losses > 0 then lines[#lines + 1] = role .. " losses  " .. table.concat(losses, ", ") .. "." end
@@ -137,6 +150,7 @@ local function statEvidence(item, role, snapshot)
     local reference = worn[1].empty and "empty" or Gear.itemReference(worn[1].link)
     local comparable
     if #missing == 0 and #losses == 0 and #fields > 0 and reference and item.inventorySlot then
+        if item.replaceBoth then reference = reference .. "&empty-offhand" end
         comparable = { deltas = deltas, fields = fields, slot = item.inventorySlot, worn = reference }
     end
     return weight, table.concat(lines, "\n"), comparable

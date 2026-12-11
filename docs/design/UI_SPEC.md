@@ -89,6 +89,12 @@ preserves the other comparable role stats takes priority in the same
 slot. Hybrid keeps the individual stat comparisons. The planner uses
 raw values and leaves stat caps and combat output unmodeled.
 
+Comparable weapon details show listed DPS for the exact item and hand.
+The planner uses this value for relevant melee attacks, Hunter ranged
+weapons, and the current Cat, Bear or Dire Bear form when it fits the
+selected role. Caster, Healer and Hybrid keep their attribute comparisons.
+Weapon speed and effects remain available for the player to review.
+
 Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
 and unlock a second equipped Artisan Tier piece. Details shows the
 current standing requirement, a supported route or the exact open

@@ -833,6 +833,9 @@ def compile_pack(interface):
             or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", family) or type(skill) is not int or skill <= 0
                    for family, skill in weapons["skills"].items())):
         raise ValueError("Weapon skills need sourced subclass names and positive skill-line identifiers.")
+    if (weapons.get("formSource") not in urls or weapons.get("formMechanicsSource") not in urls
+            or weapons.get("feralForms") != {"1": "Cat Form", "5": "Bear Form", "8": "Dire Bear Form"}):
+        raise ValueError("Feral weapon comparisons need sourced Forever form identities and attack mechanics.")
     validate_flight_network(pack["flightNetwork"], urls)
     flight_factions = {node["id"]: node["faction"] for node in pack["flightNetwork"]["nodes"]}
     farm_maps = {str(area["map"]) for area in pack["runecloth"]["areas"]}

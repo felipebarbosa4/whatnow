@@ -24503,8 +24503,8 @@ end
 do
     local globals = { "C_Item", "C_Container", "C_EquipmentSet", "C_SkillInfo", "C_PaperDollInfo", "C_TooltipInfo",
         "C_Timer", "Enum", "ItemLocation", "GetInventorySlotInfo", "GetInventoryItemLink", "GetLocale", "DPS_TEMPLATE",
-        "CanDualWield", "EquipItemByName" }
-    local old, original, oldQuests = {}, WhatNowCharacter, quests
+        "CanDualWield", "EquipItemByName", "GetShapeshiftFormID" }
+    local old, original, oldQuests, oldClass = {}, WhatNowCharacter, quests, class
     for _, name in ipairs(globals) do old[name] = _G[name] end
     local originalSword = "|Hitem:88001:0|h[Worn blade]|h"
     local sword = "|Hitem:88002:7|h[Carried blade]|h"
@@ -24513,6 +24513,10 @@ do
     local shield = "|Hitem:88005:0|h[Shield]|h"
     local bow = "|Hitem:88006:0|h[Bow]|h"
     local oldShield = "|Hitem:88007:0|h[Worn shield]|h"
+    local swiftStaff = "|Hitem:88008:0|h[Swift staff]|h"
+    local spellStaff = "|Hitem:88009:0|h[Spell staff]|h"
+    local powerfulStaff = "|Hitem:88010:0|h[Powerful staff]|h"
+    local swiftBow = "|Hitem:88011:0|h[Swift bow]|h"
     local models = {
         [originalSword] = {88001, "Worn blade", "INVTYPE_WEAPON", 7, 20, 4},
         [sword] = {88002, "Carried blade", "INVTYPE_WEAPON", 7, 32, 6},
@@ -24521,10 +24525,19 @@ do
         [shield] = {88005, "Shield", "INVTYPE_SHIELD", 6, nil, 8},
         [bow] = {88006, "Bow", "INVTYPE_RANGED", 2, 24, 6},
         [oldShield] = {88007, "Worn shield", "INVTYPE_SHIELD", 6, nil, 3},
+        [swiftStaff] = {88008, "Swift staff", "INVTYPE_2HWEAPON", 10, 53, 7},
+        [spellStaff] = {88009, "Spell staff", "INVTYPE_2HWEAPON", 10, 45, 7, 14},
+        [powerfulStaff] = {88010, "Powerful staff", "INVTYPE_2HWEAPON", 10, 56, 7},
+        [swiftBow] = {88011, "Swift bow", "INVTYPE_RANGED", 2, 29, 6},
     }
     local skill, usable, locked, dual, ranged, readable, limit = 275, true, false, false, false, true, false
     local knownSets, keepSet, nativeStats, tooltipMode, locale = true, false, true, "exact", "enUS"
     local carried, equipped = sword, { [16] = originalSword, [17] = shield }
+    local extra, form
+    local function carriedAt(slot)
+        if slot == 1 then return carried end
+        if slot == 2 then return extra end
+    end
     local reads, writes = 0, 0
     C_Timer = nil
     Enum = setmetatable({ BagIndex = { Backpack = 0 }, ItemClass = { Weapon = 2 }, TooltipDataType = { Item = 0 },
@@ -24535,6 +24548,7 @@ do
     GetLocale = function() return locale end
     DPS_TEMPLATE = "(%s damage per second)"
     CanDualWield = function() return dual end
+    GetShapeshiftFormID = function() return form end
     EquipItemByName = function() writes = writes + 1 end
     C_PaperDollInfo = { IsRangedSlotShown = function() return ranged end }
     C_Container = {
@@ -24543,16 +24557,20 @@ do
         GetContainerItemInfo = function(id, slot)
             if id == 0 then
                 reads = reads + 1
-                if slot == 1 and carried then
-                    return { itemID = models[carried][1], hyperlink = carried, stackCount = 1, isLocked = locked }
-                end
+                local link = carriedAt(slot)
+                if link then return { itemID = models[link][1], hyperlink = link, stackCount = 1, isLocked = locked } end
             end
         end,
-        GetContainerItemID = function(id, slot) if id == 0 and slot == 1 and carried then return models[carried][1] end end,
-        GetContainerItemLink = function(id, slot) if id == 0 and slot == 1 then return carried end end,
+        GetContainerItemID = function(id, slot)
+            local link = id == 0 and carriedAt(slot)
+            if link then return models[link][1] end
+        end,
+        GetContainerItemLink = function(id, slot) if id == 0 then return carriedAt(slot) end end,
     }
     C_Item = {
-        GetItemCount = function(id) return carried and id == models[carried][1] and 1 or 0 end,
+        GetItemCount = function(id)
+            return ((carried and id == models[carried][1]) or (extra and id == models[extra][1])) and 1 or 0
+        end,
         GetItemInfoInstant = function(link)
             local row = models[link]
             if row then return row[1], nil, nil, row[3], nil, row[3] == "INVTYPE_SHIELD" and 4 or 2, row[4] end
@@ -24565,7 +24583,8 @@ do
         IsUsableItem = function() return usable end,
         GetItemStats = function(link)
             local row = models[link]
-            if row then return { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = nativeStats and row[5] or nil, ITEM_MOD_AGILITY_SHORT = row[6] } end
+            if row then return { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = nativeStats and row[5] or nil,
+                ITEM_MOD_AGILITY_SHORT = row[6], ITEM_MOD_INTELLECT_SHORT = row[7] } end
         end,
         DoesItemExist = function(location)
             if not readable and location.index == 16 then return secret end
@@ -24590,7 +24609,7 @@ do
         if tooltipMode == "duplicate" then lines[3] = lines[2] end
         return { type = 0, id = models[link][1], hyperlink = tooltipMode == "wrong" and staff or link, lines = lines }
     end }
-    WhatNowCharacter, quests = nil, {}
+    WhatNowCharacter, quests, class = nil, {}, "WARRIOR"
     local event = boot()
     local function expect(label, link)
         assert(hud() == label, "Carried weapon expected " .. label .. ", got " .. hud())
@@ -24699,9 +24718,90 @@ do
         expect("Compare weapons", bow)
         assert(not next(WhatNowCharacter.progress) and writes == 0)
     end
-    for _, name in ipairs(globals) do _G[name] = old[name] end
-    WhatNowCharacter, quests = original, oldQuests
     print("PASS carried weapons with current layouts, proficiency, exact DPS, protection and rollback")
+
+    class, WhatNowCharacter = "PRIEST", nil
+    carried, equipped[16] = swiftStaff, staff
+    models[staff][7], models[swiftStaff][7], models[powerfulStaff][7] = 10, 10, 10
+    event = boot()
+    expect("No verified task")
+    SlashCmdList.WHATNOW("goal gear")
+    SlashCmdList.WHATNOW("gearplan")
+    local roleButton = assert(namedFrame("WhatNowGearPlanRole"))
+    roleButton.scripts.OnClick()
+    roleButton.scripts.OnClick()
+    assert(roleButton:GetText() == "Role: Healer")
+    local snapshot, plan
+    local function inspectPlan()
+        local prepare, planRoutine = app.GearPlan.prepare, app.Planner.plan
+        app.GearPlan.prepare = function(state, observed, ...)
+            snapshot = observed
+            return prepare(state, observed, ...)
+        end
+        app.Planner.plan = function(...)
+            plan = planRoutine(...)
+            return plan
+        end
+    end
+    inspectPlan()
+    extra = spellStaff
+    event("BAG_UPDATE_DELAYED")
+    expect("Review carried weapon", spellStaff)
+    local function gearRow(item)
+        for _, row in ipairs(snapshot.gearPlan.rows) do if row.item == item then return row end end
+        error("Missing Gear Journal comparison for " .. item)
+    end
+    local spell = gearRow(88009)
+    assert(spell.roleNote:find("Healer gains  Intellect", 1, true)
+        and spell.comparison:find("Listed weapon DPS 49.0 to 45.0", 1, true))
+    assert(gearRow(88008).action.gearPlanReviewOnly)
+    SlashCmdList.WHATNOW("keep 88009 1")
+    assert(hud() ~= "Review carried weapon", "A reserved weapon must stay available for its protected use")
+
+    class, WhatNowCharacter, extra, form = "DRUID", nil, powerfulStaff, nil
+    event = boot()
+    inspectPlan()
+    expect("No verified task")
+    form = 1
+    event("UPDATE_SHAPESHIFT_FORM")
+    expect("Review carried weapon")
+    SlashCmdList.WHATNOW("goal gear")
+    SlashCmdList.WHATNOW("gearplan")
+    roleButton = assert(namedFrame("WhatNowGearPlanRole"))
+    for _ = 1, 3 do roleButton.scripts.OnClick() end
+    expect("Review carried weapon", powerfulStaff)
+    assert(gearRow(88008).roleDominated and gearRow(88010).pinnable
+        and (not plan.next or plan.next.gearSlot ~= "MainHandSlot"), "One priority for the same occupied hand")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("Attack context  Cat Form", 1, true))
+    SlashCmdList.WHATNOW("details")
+    form = 5
+    event("UPDATE_SHAPESHIFT_FORM")
+    assert(hud() ~= "Review carried weapon", "The selected Cat role does not use Bear Form to prioritize a weapon")
+    SlashCmdList.WHATNOW("gearplan")
+    for _ = 1, 5 do roleButton.scripts.OnClick() end
+    assert(roleButton:GetText() == "Role: Tank")
+    expect("Review carried weapon", powerfulStaff)
+    form = 8
+    event("UPDATE_SHAPESHIFT_FORM")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("Attack context  Dire Bear Form", 1, true))
+    SlashCmdList.WHATNOW("details")
+
+    class, WhatNowCharacter, extra, equipped[18] = "HUNTER", nil, swiftBow, bow
+    event = boot()
+    expect("Review carried weapon", swiftBow)
+    SlashCmdList.WHATNOW("gearplan")
+    roleButton = assert(namedFrame("WhatNowGearPlanRole"))
+    for _ = 1, 4 do roleButton.scripts.OnClick() end
+    expect("Review carried weapon", swiftBow)
+    for _ = 1, 2 do roleButton.scripts.OnClick() end
+    assert(roleButton:GetText() == "Role: Hybrid")
+    assert(hud() ~= "Review carried weapon")
+    assert(writes == 0)
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests, class = original, oldQuests, oldClass
+    print("PASS scoped weapon DPS for healer stats, Hunter ranged attacks, Cat and Bear roles, and hybrid review")
 end
 
 do

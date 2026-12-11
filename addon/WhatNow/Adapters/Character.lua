@@ -1060,7 +1060,7 @@ local function learnedWeaponSkill(api, link, kind)
             local info = read(C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID, id)
             local rank = field(info, "rank", "number")
             if field(info, "skillID", "number") == id and E.integer(rank) and rank > 0 then
-                return { rank = rank, name = F.name(field(info, "name", "string")), family = subclass }
+                return { rank = rank, name = F.name(field(info, "name", "string")), family = subclass, subclass = family }
             end
             return
         end
@@ -1279,6 +1279,29 @@ local function tooltipWeaponDPS(link)
     return dps
 end
 
+local function observeWeaponDPS(item, slot)
+    local worn, second = item.worn[1], item.worn[2]
+    item.inventorySlot = slot.key
+    if not item.weaponSkill or not worn.link or (second and not second.empty) then return end
+
+    local wantedMode, wornMode = handModes[item.slot], handModes[worn.kind]
+    local equivalent = wornMode == wantedMode or (slot == handSlots.off and (wornMode == "main" or wornMode == "off"))
+    local wornID, _, _, wornKind, _, class, family = read(C_Item.GetItemInfoInstant, worn.link)
+    local _, expectedID = app.Gear.itemReference(worn.link)
+    local classes = Enum and F.plain(Enum.ItemClass)
+    if not equivalent or wornID ~= expectedID or wornKind ~= worn.kind or not classes
+        or class ~= F.plain(classes.Weapon) or family ~= item.weaponSkill.family then return end
+    item.comparableWeapon = true
+    local before = field(worn.stats, weaponDPSToken, "number")
+    local after = field(item.stats, weaponDPSToken, "number")
+    if not before or not after then
+        before, after = tooltipWeaponDPS(worn.link), tooltipWeaponDPS(item.link)
+    end
+    if E.finite(before) and E.finite(after) and before > 0 and after > 0 then
+        item.weaponDPS = { before = before, after = after }
+    end
+end
+
 local function carriedWeaponComparison(item, kind, slot, unique)
     if not item or item.slot ~= kind or item.check or item.limited or not item.title
         or item.setID == nil or not item.worn then return end
@@ -1288,26 +1311,8 @@ local function carriedWeaponComparison(item, kind, slot, unique)
         local _, keptID = app.Gear.itemReference(item.retained.link)
         if keptID == item.id then return end
     end
-    item.inventorySlot = slot.key
-    if worn.empty then return item end
-    if not worn.link then return end
-    if not item.weaponSkill then return worn.kind == item.slot and item or nil end
-
-    local wantedMode, wornMode = handModes[item.slot], handModes[worn.kind]
-    local equivalent = wornMode == wantedMode or (slot == handSlots.off and (wornMode == "main" or wornMode == "off"))
-    local wornID, _, _, wornKind, _, class, family = read(C_Item.GetItemInfoInstant, worn.link)
-    local _, expectedID = app.Gear.itemReference(worn.link)
-    local classes = Enum and F.plain(Enum.ItemClass)
-    if not equivalent or wornID ~= expectedID or wornKind ~= worn.kind or not classes
-        or class ~= F.plain(classes.Weapon) or family ~= item.weaponSkill.family then return end
-    local before = field(worn.stats, weaponDPSToken, "number")
-    local after = field(item.stats, weaponDPSToken, "number")
-    if not before or not after then
-        before, after = tooltipWeaponDPS(worn.link), tooltipWeaponDPS(item.link)
-    end
-    if not E.finite(before) or not E.finite(after) or before <= 0 or after < before then return end
-    item.weaponDPS = { before = before, after = after }
-    return item
+    observeWeaponDPS(item, slot)
+    if worn.empty or item.comparableWeapon or (not item.weaponSkill and worn.kind == item.slot) then return item end
 end
 
 local function discoverCarriedEquipment(container, indexes)
@@ -1444,7 +1449,11 @@ function Character.pvpWeapon(link, snapshot, slots, offHand)
     local profile = app.Pack.pvpWeapons
     if item and handModes[item.slot] and item.title and item.link and item.worn and not item.check and not item.limited
         and item.quality == 4 and item.requiredLevel == app.Pack.levelCap
-        and read(C_Item.GetDetailedItemLevelInfo, link) == profile.itemLevel then return item end
+        and read(C_Item.GetDetailedItemLevelInfo, link) == profile.itemLevel then
+        local mode = offHand and "off" or handModes[item.slot]
+        observeWeaponDPS(item, handSlots[mode == "both" and "main" or mode])
+        return item
+    end
 end
 
 function Character.carriedPvPWeapon(id)
@@ -2156,6 +2165,10 @@ function Character.capture(snapshot, state, context)
     local class = E.value(snapshot, "class")
     local loadout = supportedClasses[class] and activeLoadout() or nil
     snapshot.facts.loadout = E.observed(loadout, "Camelot active talent group and combat configuration", snapshot.revision)
+    if class == "DRUID" then
+        local form = read(GetShapeshiftFormID)
+        if E.integer(form) then snapshot.feralWeaponForm = app.Pack.weaponProficiencies.feralForms[tostring(form)] end
+    end
     if snapshot.groupQuest then
         local confirmed, current = context.groupLoadout or {}, loadout or {}
         if confirmed.group ~= current.group or confirmed.config ~= current.config then

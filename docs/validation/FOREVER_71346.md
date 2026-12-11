@@ -28,6 +28,15 @@ Set thresholds use readable worn pieces and cached item data. Specialization-spe
 procs, arbitrary custom sets, account-wide storage and a comprehensive gear catalog
 remain outside this coverage. The game-client acceptance stays open under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+The weapon comparison uses the exact worn and candidate variant, compatible
+hand layout and learned weapon family. The packaged replay covers Priest in a
+Healer profile, Warrior melee, Hunter ranged and Hybrid, and Druid form changes
+in Melee and Tank profiles. Blizzard documents equipped weapon DPS scaling for
+Cat and Bear forms in Forever. Cat, Bear and Dire Bear form IDs come from the
+pinned Forever DB2 definitions. Same-hand comparisons show the two listed
+values. Per-build stat caps, attack cadence, effect strength and simulated output
+remain unmodeled. [Blizzard class mechanics](https://worldofwarcraft.blizzard.com/en-gb/news/24301515) · [Pinned Forever form identifiers](https://pkg.go.dev/github.com/wowsims/forever@v1.0.26/sim/core/dbcenums)
+
 The copyable TomTom waypoint uses the explicit map ID and coordinates. The command was
 checked against the local Forever version's slash parser on 2026-12-11. The player can
 paste it into the game. [TomTom command documentation](https://wowinterface.com/downloads/info7032-tomtom.html)

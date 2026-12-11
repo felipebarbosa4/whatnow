@@ -66,14 +66,14 @@ local function knownLink(id, context)
     end
 end
 
-local function comparison(link, snapshot, prefs, slots)
+local function comparison(link, snapshot, prefs, slots, role)
     local item = app.Character.pvpWeapon(link, snapshot, slots)
     if not item then return end
-    local grade, reason = app.Gear.pvpWeaponGain(item, snapshot, prefs)
+    local grade, reason = app.Gear.pvpWeaponGain(item, snapshot, prefs, role)
     if item.slot == "INVTYPE_WEAPON" and grade ~= 3 then
         local alternate = app.Character.pvpWeapon(link, snapshot, slots, true)
         if alternate then
-            local offGrade, offReason = app.Gear.pvpWeaponGain(alternate, snapshot, prefs)
+            local offGrade, offReason = app.Gear.pvpWeaponGain(alternate, snapshot, prefs, role)
             if offGrade and (not grade or offGrade > grade) then return alternate, offGrade, offReason end
         end
     end
@@ -92,8 +92,8 @@ local function choice(id, terms, quote, state, snapshot, context, world, slots)
         link = quote and quote.link or (world.auto and not world.viewing and knownLink(id, context))
     end
     if not link then return end
-    local item, grade, explanation = comparison(link, snapshot, state.prefs, slots)
-    if not item or item.id ~= id then return end
+    local item, grade, explanation = comparison(link, snapshot, state.prefs, slots, world.role)
+    if not item or item.id ~= id or (grade == 1 and not owned and not world.viewing) then return end
     local prior = not quote and world.terms[id]
     local observed = quote or prior
     local mark = marks[terms.mark]
@@ -152,6 +152,7 @@ local function stepFor(target, guidance, state, snapshot, world, vendor)
     local step = {
         key = "pvp-weapon:" .. item.id, goal = "gear", content = "pvp", title = item.title,
         item = item.id, itemName = item.title, itemLink = item.link, pvpMilestone = guidance.note,
+        gearSlot = item.inventorySlot, gearComparison = item,
         priority = 1, phase = "verify", fallback = true,
     }
     local reason
@@ -205,7 +206,8 @@ function PvPWeapons.candidate(state, snapshot, context, allowAuto)
     if not rank then return end
     local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, honorCurrency)
     local world = { rank = rank, points = points, cap = cap, honor = field(wallet, "quantity", "number"),
-        auto = auto, viewing = viewing, marks = {}, space = app.Character.hasGeneralBagSpace() == true }
+        auto = auto, viewing = viewing, marks = {}, space = app.Character.hasGeneralBagSpace() == true,
+        role = app.GearPlan.role(state, snapshot) }
     if not E.integer(world.honor) then world.honor = nil end
     for _, terms in pairs(pack.offers) do
         local held, reserve = F.itemCount(terms.mark), (state.prefs.materialReserve or {})[terms.mark] or 0
