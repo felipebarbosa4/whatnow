@@ -26148,10 +26148,9 @@ do
     C_QuestLog = { GetNumQuestLogEntries = function() return 0, 0 end }
     local oldMap = C_Map
     C_Map = setmetatable({
-        GetBestMapForUnit = function() return city or oldMap.GetBestMapForUnit("player") end,
+        GetBestMapForUnit = function() return city end,
         GetPlayerMapPosition = function(...)
             if city then return { GetXY = function() return x, y end } end
-            return oldMap.GetPlayerMapPosition(...)
         end,
         GetMapWorldSize = function() return 1000, 1000 end,
     }, { __index = oldMap })
