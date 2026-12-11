@@ -532,12 +532,23 @@ def compile_pack(interface):
             or any(journey[key] not in urls for key in ("lineSource", "membershipSource", "battlegroundSource", "mapSource"))):
         raise ValueError("PvP journey guidance needs sourced quest line and map identities.")
     stages = journey["stages"]
-    if (journey["stageSource"] not in urls or not stages
-            or [stage["quest"] for stage in stages] != journey["quests"][:len(stages)]
-            or any(not stage["title"].strip() or not stage["objective"].strip()
-                   or any(type(stage[key]) is not int or stage[key] <= 0 for key in ("honor", "rankPoints"))
-                   for stage in stages)):
-        raise ValueError("Stage previews need the reviewed early quest sequence, objectives and rewards.")
+    if (journey["stageSource"] not in urls or journey["legacySource"] not in urls or not stages
+            or not valid_item_ids([journey["rankCurrency"], pack["pvpInsignia"]["honorCurrency"]])
+            or [stage["quest"] for stage in stages] != journey["quests"]):
+        raise ValueError("Stage previews need the sourced quest sequence, currency identities and Legacy information.")
+    for stage in stages:
+        if not stage["title"].strip() or ("legacy" in stage and not valid_item_ids([stage["legacy"]])):
+            raise ValueError("Stage previews need a title and a positive published Legacy amount where applicable.")
+        if "source" in stage:
+            if stage["source"] not in urls or any(key in stage for key in ("objective", "honor", "rankPoints")):
+                raise ValueError("Identity-only stages need a specific source and no unconfirmed objectives or rewards.")
+        elif not stage["objective"].strip() or not valid_item_ids([stage["honor"]]) or not valid_item_ids([stage["rankPoints"]]):
+            raise ValueError("Published stages need a reviewed objective and positive published reward amounts.")
+    outdoor = journey["outdoor"]
+    if (not valid_route_point(outdoor, {"quest", "name", "map", "x", "y", "source"})
+            or outdoor["source"] not in urls or outdoor["quest"] not in journey["quests"]
+            or any(outdoor["quest"] in match["quests"] or outdoor["map"] == match["map"] for match in journey["battlegrounds"])):
+        raise ValueError("The outdoor PvP approach needs a reviewed map and a distinct journey stage.")
     giver = journey["giver"]
     if (any(giver[key] not in urls for key in ("source", "questSource", "flightNodeSource"))
             or not valid_route_point(giver, {"id", "name", "site", "map", "x", "y", "quests", "source", "questSource",

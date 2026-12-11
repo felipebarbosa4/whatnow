@@ -39,8 +39,23 @@ local function button(parent, label, width, action)
     return control
 end
 
-local function journeyStageDetails(stage)
-    return stage.objective .. "\nPublished rewards  ·  " .. stage.honor .. " Honor · " .. stage.rankPoints .. " Rank Points"
+local function journeyStageDetails(stage, currentRewards, objectiveShown)
+    local details, rewards = {}, {}
+    if not objectiveShown then
+        local activity = app.Quests.pvpJourney[stage.quest]
+        local area = activity.battlemasters or activity.outdoor
+        details[#details + 1] = stage.objective or (area and area.name)
+    end
+    local amounts = currentRewards or (not objectiveShown and stage)
+    if amounts and amounts.honor then rewards[#rewards + 1] = amounts.honor .. " Honor" end
+    if amounts and amounts.rankPoints then rewards[#rewards + 1] = amounts.rankPoints .. " Rank Points" end
+    if #rewards > 0 then
+        local heading = currentRewards and "Current rewards" or "Published rewards"
+        details[#details + 1] = heading .. "  ·  " .. table.concat(rewards, " · ")
+    end
+    if stage.legacy then details[#details + 1] = "Legacy challenge  ·  " .. stage.legacy .. " Legacy Point" end
+    if #details > 0 then return "\n" .. table.concat(details, "\n") end
+    return ""
 end
 
 local function detailText(step, plan)
@@ -48,7 +63,7 @@ local function detailText(step, plan)
     if step.lootPath then action = action .. "\n" .. step.lootPath end
     if step.handInPlace then action = action .. "\nHand in to " .. step.handInPlace end
     if step.exchangeRequirements then action = action .. "\n" .. step.exchangeRequirements end
-    if step.journeyStage then action = action .. "\n" .. journeyStageDetails(step.journeyStage) end
+    if step.journeyStage then action = action .. journeyStageDetails(step.journeyStage, step.journeyRewards, step.pvpObjective ~= nil) end
     local rationale = step.reason or ""
     local reason, rest
     if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
@@ -62,7 +77,7 @@ local function detailText(step, plan)
     local text = "|cfff2b85eCurrent|r\n" .. action .. "\n\n|cfff2b85eWhy|r\n" .. reason
     local nextStage = step.nextStage
     if nextStage then
-        text = text .. "\n\n|cfff2b85eNext in Field of Honor|r\n" .. nextStage.title .. "\n"
+        text = text .. "\n\n|cfff2b85eNext in Field of Honor|r\n" .. nextStage.title
             .. journeyStageDetails(nextStage) .. "\nCheck the offer with Wizzik."
     elseif step.chainNext then
         text = text .. "\n\n|cfff2b85eNext in the chain|r\n" .. step.chainNext
