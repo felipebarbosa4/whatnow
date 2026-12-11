@@ -15946,6 +15946,9 @@ do
     assert(hud() == "Review bag room", "A finite window only allows the vendor already at hand")
     x, y = 0.61, 0.38
     event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find merchant" and arrow:IsShown(), "A verified merchant still has a bearing seven yards away")
+    x = 0.615
+    event("PLAYER_STOPPED_MOVING")
     assert(hud() == "Find merchant" and not arrow:IsShown())
     SlashCmdList.WHATNOW("pin")
     assert(hud() == "Find merchant" and WhatNowCharacter.pinned == plan.current.key)
