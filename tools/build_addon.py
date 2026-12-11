@@ -1180,6 +1180,25 @@ def compile_pack(interface):
         area_ids.add(area["id"])
     if observed_products != set(products):
         raise ValueError("Each tracked mining material needs a reviewed source.")
+    hyjal = pack["hyjalAccess"]
+    giver, arrival, potion = (hyjal[key] for key in ("giver", "arrival", "potion"))
+    materials = hyjal["materials"]
+    point_fields = {"name", "map", "x", "y"}
+    landmarks = [hyjal["road"], hyjal["mouth"], *hyjal["passage"], *(material["point"] for material in materials)]
+    if (not valid_item_ids([hyjal["firstQuest"], hyjal["repeatQuest"]]) or not hyjal["questName"].strip()
+            or not valid_item_ids([potion["item"], *(material["item"] for material in materials)])
+            or not valid_item_ids([potion["icon"], *(material["icon"] for material in materials)])
+            or not valid_item_ids([potion["aura"], giver["id"]]) or not potion["name"].strip()
+            or not valid_route_point(giver, point_fields | {"id"}) or giver["map"] != 1452
+            or not valid_route_point(arrival, point_fields | {"id"}) or arrival["map"] != 2482
+            or set(hyjal["everlook"]) != {"Alliance", "Horde"}
+            or not valid_item_ids([arrival["id"], *hyjal["everlook"].values()])
+            or not hyjal["passage"] or any(not valid_route_point(stop, point_fields) or stop["map"] != 1452 for stop in landmarks)
+            or len({(stop["x"], stop["y"]) for stop in landmarks}) != len(landmarks)
+            or len(materials) != 2 or any(material["quantity"] != 5 or material["source"] not in urls
+                or not material["name"].strip() or not 1 <= len(material["action"].split()) <= 3 for material in materials)
+            or not hyjal["sources"] or any(source not in urls for source in hyjal["sources"])):
+        raise ValueError("Mount Hyjal access needs sourced quest, potion, flight and distinct outdoor checkpoint data.")
     barkskin = pack["barkskin"]
     intro, follow_up, exchange = (barkskin[key] for key in ("intro", "followUp", "exchange"))
     giver, beads, bag = (barkskin[key] for key in ("giver", "beads", "bag"))

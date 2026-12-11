@@ -311,10 +311,13 @@ local function dispatch(command, arg, extra)
             state.prefs.content = arg ~= "both" and arg or nil
         elseif command == "raid" then
             if app.Raids.select(state, arg) then
+                if arg == "hyjal" and state.hyjalAccess == false then state.hyjalAccess = nil end
                 if app.Finish.completed(state) then state.finish = nil end
             else
                 line("Use /whatnow raid barrow, hyjal, onyxia or auto.")
             end
+        elseif command == "hyjal" and (arg == "" or arg == "clear") then
+            app.Hyjal.select(state, arg ~= "clear")
         elseif command == "key" then
             if app.Quests.selectKey(state, arg) then
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
@@ -504,12 +507,13 @@ refresh = function()
     context.battlegroundHistory = state and type(state.battlegroundSamples) == "table" and #state.battlegroundSamples > 0
     context.dungeonHistory = state and type(state.dungeonSamples) == "table" and #state.dungeonSamples > 0
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
+    context.hyjalTrip = app.Hyjal.enabled(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.writOffer or snapshot.watchersQuestPane or snapshot.collectionRequirements
         or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)
-        or (snapshot.barkskin and snapshot.barkskin.panel)) then
+        or (snapshot.barkskin and snapshot.barkskin.panel) or (snapshot.hyjalAccess and snapshot.hyjalAccess.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
     local candidates = {}
@@ -549,9 +553,12 @@ refresh = function()
         app.LegacyDungeons.recordCredit(state, snapshot)
         app.Reputation.observeArgentHandIn(state, snapshot, context)
         app.Barkskin.observe(state, snapshot, context)
+        app.Hyjal.observe(state, snapshot, context)
         candidates = app.Quests.candidates(state, snapshot, currentHome)
         local barkskin = app.Barkskin.candidate(state, snapshot, context)
         if barkskin then candidates[#candidates + 1] = barkskin end
+        local hyjal = app.Hyjal.candidate(state, snapshot, currentHome)
+        if hyjal then candidates[#candidates + 1] = hyjal end
         app.Quests.observeCollection(state, snapshot, context)
         app.Quests.reserveHandIns(candidates, state, snapshot, context.questCollections)
         local raid = app.Raids.candidate(state, snapshot)
@@ -700,6 +707,8 @@ refresh = function()
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
+    local travelRecheck = current and current.travelRecheckAt
+    if travelRecheck and (not recheck or travelRecheck < recheck) then recheck = travelRecheck end
     local endOfSession = plan.sessionRecheckAt
     if endOfSession and (not recheck or endOfSession < recheck) then recheck = endOfSession end
     local endOfFarm = snapshot.timedFarm and snapshot.timedFarm.endsAt
@@ -791,7 +800,7 @@ local function startRuntime()
         "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
         "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
         "UI_ERROR_MESSAGE",
-        "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN",
+        "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "UNIT_AURA",
         "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
         "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
         "UPDATE_BATTLEFIELD_STATUS", "PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE", "PLAYER_JOINED_PVP_MATCH", "PVP_MATCH_STATE_CHANGED",
@@ -985,7 +994,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         watchMovement()
         if state and not playerMoving then schedule() end
     elseif view and state and canGuide() then
-        if event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
+        if event == "UNIT_AURA" then
+            if app.Forever.plain(value) ~= "player" or not (context.hyjalTrip and snapshot.playerMap == app.Pack.hyjalAccess.giver.map) then return end
+        elseif event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
             observeBattlefieldQueue()
         elseif event == "BATTLEFIELDS_SHOW" then
             app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))

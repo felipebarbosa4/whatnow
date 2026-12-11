@@ -386,6 +386,19 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
     end
     local canCheckFeeder = position and position.map ~= step.point.map and canUseUnmeasuredTravel
     if canCheckFeeder then
+        local feeder = step.hyjalTravel and snapshot.taxi and app.Pack.hyjalAccess.everlook[faction]
+        if feeder then
+            for _, offer in ipairs(snapshot.taxi.nodes) do
+                if offer.id == feeder and offer.point and offer.point.map == app.Pack.hyjalAccess.giver.map
+                    and app.Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) == offer
+                    and app.Budget.canReserve(state.flight, prefs, offer.fare, E.value(snapshot, "cash"), protected) then
+                    reserveTaxi(state.flight, offer)
+                    step.label, step.destination = "Take flight", offer.name
+                    step.reason = "Take the offered flight to Everlook. From Winterspring, prepare to cross Darkwhisper Gorge. Travel time is unknown."
+                    return true
+                end
+            end
+        end
         local taxi, route = taxiToCrossing(snapshot, routes, faction, state.flight, prefs, protected, canShorten)
         if taxi then
             reserveTaxi(state.flight, taxi)
@@ -493,6 +506,17 @@ local function hearthTravel(state, snapshot, point, position, home, reserved)
     local estimate = available and not reserved and label == "Use Hearthstone"
         and app.Timing.hearthEstimate(state, snapshot, home)
     return hearth, label, distance, available, estimate
+end
+
+function Routes.canReachHyjal(state, snapshot, step, home)
+    local limit, unknown = app.State.sessionRemaining(state, snapshot.serverTime)
+    if unknown or limit == 0 or not step.point then return false end
+    local budget = app.Budget.preview(state, step.flightIntent, snapshot, 0)
+    local taxi, _, flightSeconds = flightTravel(state, snapshot, step.point, budget, 0, limit)
+    if taxi and (not limit or (flightSeconds and flightSeconds < limit)) then return true end
+    local _, _, distance, available, estimate = hearthTravel(state, snapshot, step.point, E.value(snapshot, "position"), home)
+    local seconds = travelSeconds(estimate, distance)
+    return available and (not limit or (seconds and seconds < limit))
 end
 
 local function giverTravelChoice(state, snapshot, step, home, budget, protected)

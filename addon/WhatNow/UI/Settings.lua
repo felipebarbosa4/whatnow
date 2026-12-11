@@ -246,6 +246,7 @@ function Settings.create(parent, dispatch, makeButton)
         nil, availableForGroup)
     choices(travel, "Session finish", "finish",
         { { "Use bind", "bind" }, { "Finish here", "here" }, { "Clear finish", "auto" } })
+    choices(travel, "Mount Hyjal", "hyjal", { { "Guide trip", "" }, { "Clear trip", "clear" } })
     numberField(travel, "Play time (minutes)", "session", "sessionSeconds", "Auto", 1, 600, 60)
     local sessionDescription = line(travel, "", 35, "GameFontHighlightSmall")
     line(travel, "Start counts down through reloads. Enter Auto for open-ended planning. Choose a finish to include the trip back.",

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.103",
-  "predecessor": "forever-71346.102",
+  "revision": "forever-71346.104",
+  "predecessor": "forever-71346.103",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2592,6 +2592,45 @@
         "source": "https://outof.games/realms/forever/object/566779-heavy-thorium-vein/"}
     ]
   },
+  "hyjalAccess": {
+    "giver": {"id": 11188, "name": "Evie Whirlbrew", "map": 1452, "x": 0.608, "y": 0.378},
+    "firstQuest": 92859,
+    "repeatQuest": 98462,
+    "questName": "Shroud of the Winter Wilds",
+    "potion": {"item": 281234, "aura": 1310655, "icon": 134776, "name": "Potion of Winterspring Shrouding"},
+    "materials": [
+      {"item": 281241, "quantity": 5, "icon": 237418, "name": "Chillwind Chimaera Fur", "action": "Gather chimaera fur",
+       "point": {"name": "Chillwind Chimaeras", "map": 1452, "x": 0.658, "y": 0.317},
+       "source": "https://wowfah.com/npc/chillwind-chimaera-7448"},
+      {"item": 281242, "quantity": 5, "icon": 132916, "name": "Winterspring Owl Feather", "action": "Gather owl feathers",
+       "point": {"name": "Winterspring Owls", "map": 1452, "x": 0.570, "y": 0.380},
+       "source": "https://forever-xp.com/quests/92859/"}
+    ],
+    "arrival": {"id": 3242, "name": "Tainted Foothills", "map": 2482, "x": 0.551, "y": 0.825},
+    "everlook": {"Alliance": 52, "Horde": 53},
+    "road": {"name": "Frostmaul road", "map": 1452, "x": 0.620, "y": 0.690},
+    "mouth": {"name": "Darkwhisper Gorge", "map": 1452, "x": 0.599, "y": 0.738},
+    "passage": [
+      {"name": "Purple Brazier Cave", "map": 1452, "x": 0.610, "y": 0.794},
+      {"name": "Southwest Tunnel", "map": 1452, "x": 0.591, "y": 0.842},
+      {"name": "Fel Pool Passage", "map": 1452, "x": 0.570, "y": 0.881},
+      {"name": "Upper Passage", "map": 1452, "x": 0.546, "y": 0.844},
+      {"name": "Pillared Courtyard", "map": 1452, "x": 0.527, "y": 0.852},
+      {"name": "Hyjal Tunnel", "map": 1452, "x": 0.510, "y": 0.839},
+      {"name": "Mount Hyjal Exit", "map": 1452, "x": 0.502, "y": 0.831}
+    ],
+    "sources": [
+      "https://db.icy-veins.com/wow-forever/quests/92859",
+      "https://db.icy-veins.com/wow-forever/quests/98462",
+      "https://www.wowhead.com/forever/item=281234/potion-of-winterspring-shrouding",
+      "https://conquestcapped.com/guides/wow-forever/how-to-get-to-mount-hyjal/",
+      "https://raiddex.com/en/wow-forever/guides/mount-hyjal-guide",
+      "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346"
+    ]
+  },
   "barkskin": {
     "faction": 2747, "name": "Barkskin Burrow",
     "factionSource": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346",
@@ -2679,6 +2718,7 @@
     "Rugged Leather and Rugged Hide supply and local measurements at Fungal Rock and Eastwall Tower with live Skinning, tool and bag checks",
     "Thorium Ore and Arcane Crystal in Mount Hyjal and Winterspring, Heavy Thorium Ore in Mount Hyjal, separate measured runs and confirmed Molten Foundry smelting",
     "Mount Hyjal Barkskin introduction, short follow-up and repeatable bead exchange with a protected reserve for the current Barkskin Satchel offer",
+    "Mount Hyjal access through current flight and bind evidence or the Winterspring shrouding quests and reviewed Darkwhisper Gorge checkpoints",
     "Woolen Cape acquisition for a confirmed empty back slot from a current learned tailoring recipe and accessible materials",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
@@ -2711,6 +2751,20 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://db.icy-veins.com/wow-forever/quests/92859", "reviewed": "2026-12-10",
+      "scope": "Forever first Winterspring shrouding quest, Evie Whirlbrew, the two materials and the potion reward", "reuse": "Quest facts only."},
+    {"url": "https://db.icy-veins.com/wow-forever/quests/98462", "reviewed": "2026-12-10",
+      "scope": "Forever repeatable Winterspring shrouding quest, matching giver, materials and potion reward", "reuse": "Quest facts only."},
+    {"url": "https://www.wowhead.com/forever/item=281234/potion-of-winterspring-shrouding", "reviewed": "2026-12-10",
+      "scope": "Forever carried potion identity and reduced detection in Winterspring", "reuse": "Item facts only."},
+    {"url": "https://conquestcapped.com/guides/wow-forever/how-to-get-to-mount-hyjal/", "reviewed": "2026-12-10",
+      "scope": "Darkwhisper Gorge entrance, cave and tunnel checkpoints on map 1452, independently confirmed as the Hyjal ground approach", "reuse": "Route points only."},
+    {"url": "https://raiddex.com/en/wow-forever/guides/mount-hyjal-guide", "reviewed": "2026-12-10",
+      "scope": "Forever Frostmaul approach and Tainted Foothills coordinates in outdoor Hyjal", "reuse": "Route points only."},
+    {"url": "https://wowfah.com/npc/chillwind-chimaera-7448", "reviewed": "2026-12-10",
+      "scope": "One reviewed Chillwind Chimaera area with Chillwind Chimaera Fur for this quest", "reuse": "Creature, drop and location facts only. WoW FAH attributes its observations to Efficient Games (CC BY 4.0)."},
+    {"url": "https://forever-xp.com/quests/92859/", "reviewed": "2026-12-10",
+      "scope": "Reviewed Winterspring Owl area for the feather and Evie Whirlbrew's Everlook position", "reuse": "Quest and location facts only. Forever XP cites Questie (GPLv3) for quest and spawn data."},
     {"url": "https://kovarel.com/wow-forever/quests/93952-balance-through-strength", "reviewed": "2026-12-10",
       "scope": "Barkskin introduction 93952, Brerufa and the Deadwood Den Guardian objective in Mount Hyjal",
       "reuse": "Quest identity and points only."},
