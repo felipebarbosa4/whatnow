@@ -94,11 +94,14 @@ corresponding source. An eligible pattern already in the bags can take
 the place of the shopping stop. The game handles purchases and learning.
 
 Show **Next option** where a verified alternative is available. For
-learned crafts, offer the lower immediate spending choice first and
-remember each active batch while the player compares. For new recipes,
-include the pattern and missing materials in estimated outlay. Browse
-the options starting with the lowest outlay. Map a source when the
-player picks its route button.
+learned crafts, show the button above the reagents, offer the lower
+immediate spending choice first, and remember each active batch while the
+player compares. For new recipes, include the pattern and missing materials
+in estimated outlay. Browse options starting with the lowest outlay, and
+hover over **Next option** to preview the price and total. A known up-front
+estimate can still be compared when the sale estimate is unavailable, the
+batch shows no profit before fees, or the purchase exceeds spending limits.
+Those entries explain the restriction and stay in **Compare only**.
 
 ## Progress, login and interruptions
 

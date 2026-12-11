@@ -522,8 +522,40 @@ end
 
 local function cheaperOffer(a, b)
     if a.outlay ~= b.outlay then return a.outlay < b.outlay end
-    if a.spread ~= b.spread then return a.spread > b.spread end
+    if a.spread ~= b.spread then return (a.spread or -math.huge) > (b.spread or -math.huge) end
     return a.pattern < b.pattern
+end
+
+local function addLearningOffer(rows, opportunity, channel, cost, shop, estimates, attempts, spendable)
+    if cost == nil then return end
+    local point = shop and app.Forever.mapPoint(shop.map, shop.x, shop.y)
+    if shop and not point then return end
+    local batch = attempts
+    while batch > 1 do
+        local estimate = estimates[batch]
+        if estimate.outlay and estimate.outlay + cost <= spendable and estimate.spread
+            and estimate.spread > cost then break end
+        batch = batch - 1
+    end
+    local estimate = estimates[batch]
+    if not estimate.outlay then return end
+    local outlay, net = estimate.outlay + cost, estimate.spread and estimate.spread - cost
+    local reason
+    if outlay > spendable then
+        reason = "Check spending limits"
+    elseif not net then
+        reason = "Sale estimate incomplete"
+    elseif net <= 0 then
+        reason = "No estimated profit"
+    end
+    local craft, pattern = opportunity.craft, opportunity.pattern
+    rows[#rows + 1] = {
+        channel = channel, pattern = pattern.pattern, patternName = itemName(pattern.pattern),
+        name = craft.recipe.name, color = craft.color, batch = batch, price = coins(cost),
+        materials = estimate.cost and coins(estimate.cost), sale = estimate.sale and coins(estimate.sale),
+        spread = net, net = net and ((net > 0 and "+" or "") .. coins(net)),
+        source = shop and shop.name, point = point, review = reason, outlay = outlay, upfront = coins(outlay),
+    }
 end
 
 local function learningOffers(step, opportunities, context, snapshot, state, rank, target, remaining, cash, cap, prices)
@@ -546,36 +578,25 @@ local function learningOffers(step, opportunities, context, snapshot, state, ran
         end
         if attempts > 0 then
             local carried = app.Forever.handInStock(snapshot, state.prefs, pattern.pattern)
-            local owned = carried and carried > 0
-            local stage = patternVendors[pattern.pattern]
-            local seller = stage and faction and (stage.vendors[faction] or stage.vendors.Both)
-            local auctionPrice = pattern.tradable and ah and app.Auction.cachedPrice(pattern.pattern)
-            for batch = attempts, 1, -1 do
-                local estimate = milestoneCost(craft.recipe, state, snapshot, prices, batch)
-                if not estimate.spread or estimate.spread <= 0 then break end
-                local function add(channel, cost, shop)
-                    if not cost or not estimate.outlay or estimate.outlay + cost > spendable or estimate.spread <= cost then return end
-                    local point = shop and app.Forever.mapPoint(shop.map, shop.x, shop.y)
-                    if shop and not point then return end
-                    local row = {
-                        channel = channel, pattern = pattern.pattern, patternName = itemName(pattern.pattern),
-                        name = craft.recipe.name, color = craft.color, batch = batch, price = coins(cost),
-                        materials = coins(estimate.cost), sale = coins(estimate.sale), spread = estimate.spread - cost,
-                        net = "+" .. coins(estimate.spread - cost), source = shop and shop.name, point = point,
-                        outlay = estimate.outlay + cost, upfront = coins(estimate.outlay + cost),
-                    }
-                    options[channel][#options[channel] + 1] = row
-                    return true
+            if carried ~= nil then
+                local estimates = {}
+                for batch = 1, attempts do
+                    estimates[batch] = milestoneCost(craft.recipe, state, snapshot, prices, batch)
                 end
-                local found
-                if owned then
-                    found = add("bags", 0)
-                elseif carried == 0 then
-                    local auction = add("auction", auctionPrice, ah)
-                    local vendor = seller and add("vendor", stage.basePrice, seller)
-                    found = auction or vendor
+                if carried > 0 then
+                    addLearningOffer(options.bags, opportunity, "bags", 0, nil, estimates, attempts, spendable)
+                else
+                    local stage = patternVendors[pattern.pattern]
+                    local seller = stage and faction and (stage.vendors[faction] or stage.vendors.Both)
+                    if pattern.tradable and ah then
+                        addLearningOffer(options.auction, opportunity, "auction", app.Auction.cachedPrice(pattern.pattern),
+                            ah, estimates, attempts, spendable)
+                    end
+                    if seller then
+                        addLearningOffer(options.vendor, opportunity, "vendor", stage.basePrice, seller,
+                            estimates, attempts, spendable)
+                    end
                 end
-                if found then break end
             end
         end
     end
@@ -593,7 +614,7 @@ local function learningOffers(step, opportunities, context, snapshot, state, ran
                 if offer.pattern == wanted then index = candidate break end
             end
             local offer = rows[index]
-            if #rows > 1 then offer.nextPattern = rows[index % #rows + 1].pattern end
+            if #rows > 1 then offer.nextPattern = rows[index % #rows + 1] end
             offers[#offers + 1] = offer
         end
     end
@@ -605,7 +626,7 @@ function Professions.nextLearningOption(step, context, channel, pattern)
         if offer.channel == channel and offer.pattern == pattern and offer.nextPattern then
             local browsed = context.learningOptions
             if not browsed or browsed.key ~= step.key then browsed = { key = step.key } end
-            browsed[channel] = offer.nextPattern
+            browsed[channel] = offer.nextPattern.pattern
             context.learningOptions = browsed
             if context.recipeLearning and context.recipeLearning.pattern == pattern then context.recipeLearning = nil end
             return
@@ -616,7 +637,7 @@ end
 function Professions.selectRecipeLearning(step, context, channel, pattern)
     if not step then return end
     for _, offer in ipairs(step.recipeLearning or {}) do
-        if offer.channel == channel and offer.pattern == pattern then
+        if offer.channel == channel and offer.pattern == pattern and not offer.review then
             local previous = context.recipeLearning
             if previous and previous.key == step.key and previous.pattern == pattern
                 and (previous.channel == channel or channel == "bags") then
@@ -635,7 +656,8 @@ function Professions.guideRecipeLearning(step, context)
     if not chosen then return end
     if step and step.key == chosen.key then
         for _, offer in ipairs(step.recipeLearning or {}) do
-            if offer.pattern == chosen.pattern and (offer.channel == chosen.channel or offer.channel == "bags") then
+            if offer.pattern == chosen.pattern and not offer.review
+                and (offer.channel == chosen.channel or offer.channel == "bags") then
                 offer.selected = true
                 step.item, step.itemName = offer.pattern, offer.patternName
                 step.point, step.worldPin = offer.point, offer.point

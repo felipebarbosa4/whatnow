@@ -26545,8 +26545,9 @@ do
     opened, current.id, current.rank, current.target = current, 62026, 248, 300
     age, stock, x, y = 0, { [8170] = 100, [14341] = 20 }, 0.41, 0.4
     local known, regularInfo, regularScheme = {}, C_TradeSkillUI.GetRecipeInfo, C_TradeSkillUI.GetRecipeSchematic
-    local outputBySpell = { [19049] = 15083, [19051] = 15076, [19052] = 15084 }
-    local nameBySpell = { [19049] = "Wicked Leather Gauntlets", [19051] = "Heavy Scorpid Vest", [19052] = "Wicked Leather Bracers" }
+    local outputBySpell = { [19049] = 15083, [19051] = 15076, [19052] = 15084, [19091] = 15095, [19098] = 15085 }
+    local nameBySpell = { [19049] = "Wicked Leather Gauntlets", [19051] = "Heavy Scorpid Vest",
+        [19052] = "Wicked Leather Bracers", [19091] = "Runic Leather Pants", [19098] = "Wicked Leather Armor" }
     local itemBySpell = { [19049] = 15725, [19052] = 15728 }
     local noSkill = false
     C_TradeSkillUI.GetRecipeInfo = function(id)
@@ -26562,7 +26563,10 @@ do
         if outputBySpell[id] then
             recipe.outputItemID, recipe.quantityMin, recipe.quantityMax = outputBySpell[id], 1, 1
             recipe.reagentSlotSchematics = {}
-            for _, pair in ipairs({{8170, 8}, {2325, 1}, {14341, 1}}) do
+            local inputs = id == 19098 and {{8170, 20}, {15407, 2}, {14256, 6}, {2325, 4}, {14341, 2}}
+                or (id == 19091 and {{8170, 18}, {14047, 12}, {12810, 2}, {14341, 1}})
+                or {{8170, 8}, {2325, 1}, {14341, 1}}
+            for _, pair in ipairs(inputs) do
                 recipe.reagentSlotSchematics[#recipe.reagentSlotSchematics + 1] = {
                     required = true, quantityRequired = pair[2], hiddenInCraftingForm = false,
                     reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = pair[1] }},
@@ -26618,15 +26622,46 @@ do
     local bracersQuote = quotes[15084]
     quotes[15084], quotes[15076] = nil, nil
     update("TRADE_SKILL_LIST_UPDATE")
-    assert(not panel:IsShown(), "Missing output price cannot imply a profitable purchase")
+    assert(panel:IsShown() and namedFrame("WhatNowLearningValue1").text:find("Sale est. unknown", 1, true)
+        and not learningButton(1, "Auction House"), "A known outlay stays comparable without a sale price or a purchase route")
     quotes[15084], age = bracersQuote, 2
     update("TRADE_SKILL_LIST_UPDATE")
     assert(not panel:IsShown(), "Stale prices cannot support a pattern purchase")
     age, noSkill = 0, true
     update("TRADE_SKILL_LIST_UPDATE")
     assert(not panel:IsShown(), "A trivial recipe cannot be offered for skill gains")
+    noSkill, current.rank, listed = false, 292, {good}
+    quotes[15773], quotes[15765], quotes[15095] = 450000, 10000, 7500
+    quotes[15407], quotes[14256], quotes[14047], quotes[12810] = 10000, 25000, 20, 120
+    update("SKILL_LINES_CHANGED")
+    assert(namedFrame("WhatNowLearningName1").text == "Runic Leather Pants" and learningButton(1, "Auction House"),
+        "At 292 Leatherworking the lower-upfront pattern appears first when native data confirms eligibility")
+    local preview = assert(learningButton(1, "Next option"))
+    preview.scripts.OnEnter(preview)
+    assert(tooltipText == "Wicked Leather Armor")
+    preview.scripts.OnLeave(preview)
+    preview.scripts.OnClick()
+    local armorCost = namedFrame("WhatNowLearningValue1").text
+    assert(armorCost:find("Pattern 45g 00s 00c", 1, true) and armorCost:find("Est. outlay 62g 04s 00c", 1, true)
+        and armorCost:find("Sale est. unknown", 1, true))
+    local compareOnly = assert(learningButton(1, "Compare only"))
+    assert(compareOnly.enabled == false)
+    compareOnly.scripts.OnClick()
+    assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
+    quotes[15085] = 5000
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(namedFrame("WhatNowLearningSpread1").text:find("Est. -61g", 1, true)
+        and learningButton(1, "Compare only"), "An estimated loss remains a visible comparison")
+    SlashCmdList.WHATNOW("materialbudget 20000")
+    assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Armor" and learningButton(1, "Compare only"))
+    preview.scripts.OnClick()
+    assert(namedFrame("WhatNowLearningName1").text == "Runic Leather Pants" and learningButton(1, "Auction House"))
+    quotes[15773] = nil
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(not learningButton(1, "Next option"), "A missing pattern quote cannot stand in for a zero price")
     assert(mutations == 0, "Learning routes leave all purchases, learning and crafting to the player")
     print("PASS lower-upfront learned and unlearned alternatives, explicit sourcing and preserved batch progress")
+    print("PASS 45g patterns stay comparable with unknown or negative sale spread and stale quotes never authorize a route")
     print("PASS verified learnable recipes with distinct market and vendor routes, costs, receipts and stale prices")
     restoreBags()
     for _, key in ipairs(names) do _G[key] = saved[key] end

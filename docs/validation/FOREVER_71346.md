@@ -2765,6 +2765,14 @@ its remaining batch. The Auctionator estimate keeps the cash needed
 today distinct from the full material value and projected sale spread.
 [Issue #401](https://github.com/felipebarbosa4/whatnow/issues/401)
 
+Alpha.202 puts the learned **Next option** above the reagents. The
+recipe-learning comparison still shows an eligible, priced pattern
+when the sale estimate is unavailable or too low. Budget restrictions
+and uncertain or nonpositive sale margins leave the row in **Compare only**.
+The replay uses a synthetic 45g Wicked Leather Armor pattern at skill 292
+and a cheaper Runic Leather Pants option. Stale or absent pattern prices
+remain unknown. The signed-in Auctionator check stays open in #11.
+
 ### Talent points and Tier 1 review
 
 Alpha.201 observes the committed point split for each of the nine

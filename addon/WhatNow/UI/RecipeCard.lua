@@ -46,7 +46,11 @@ function RecipeCard.create(parent, button, dispatch)
     badge:SetScript("OnLeave", Icon.dismiss)
     badge:SetScript("OnHide", Icon.dismiss)
     local totals = text(frame, "WhatNowRecipeTotals", 12, Theme.muted)
+    local alternativeName = text(frame, nil, 12, Theme.cream)
+    alternativeName:SetPoint("TOPLEFT", 10, -61)
+    alternativeName:SetPoint("TOPRIGHT", -105, -61)
     local alternative = button(frame, "Next option", 88, function() dispatch("nextskilloption") end)
+    alternative:SetPoint("TOPRIGHT", -9, -56)
     alternative:SetScript("OnEnter", function(self)
         local tip = GameTooltip
         local option = self.option
@@ -64,14 +68,13 @@ function RecipeCard.create(parent, button, dispatch)
     nextBatch:Hide()
     frame:Hide()
     return { frame = frame, icon = icon, title = title, caption = caption, badge = badge, totals = totals,
-        nextBatch = nextBatch, alternative = alternative, rows = {}, button = button, dispatch = dispatch }
+        nextBatch = nextBatch, alternative = alternative, alternativeName = alternativeName,
+        rows = {}, button = button, dispatch = dispatch }
 end
 
 local function reagentRow(card, index)
     local row = CreateFrame("Frame", nil, card.frame)
     row:SetHeight(43)
-    row:SetPoint("TOPLEFT", 8, -55 - (index - 1) * 47)
-    row:SetPoint("TOPRIGHT", -8, -55 - (index - 1) * 47)
     Theme.fill(row, Theme.base)
     local icon = Icon.create(row, "WhatNowReagentIcon" .. index, 32)
     icon:SetPoint("LEFT", 4, 0)
@@ -119,8 +122,12 @@ function RecipeCard.render(card, recipe)
     else
         card.badge:Hide()
     end
+    local alternativeHeight = recipe.alternative and 30 or 0
     for index, reagent in ipairs(recipe.reagents) do
         local row = card.rows[index] or reagentRow(card, index)
+        local y = -55 - alternativeHeight - (index - 1) * 47
+        row.frame:SetPoint("TOPLEFT", 8, y)
+        row.frame:SetPoint("TOPRIGHT", -8, y)
         row.frame.item = reagent.item
         Icon.render(row.icon, { item = reagent.item, itemName = reagent.name,
             description = reagent.each .. " per craft" .. (recipe.batch > 1 and (" · " .. reagent.required .. " for this batch") or "")
@@ -143,7 +150,7 @@ function RecipeCard.render(card, recipe)
         end
         row.frame:Show()
     end
-    local height = 58 + count * 47
+    local height = 58 + alternativeHeight + count * 47
     local amounts = {}
     if recipe.outlay then amounts[#amounts + 1] = "Est. outlay " .. recipe.outlay end
     if recipe.cost then amounts[#amounts + 1] = "Materials " .. recipe.cost end
@@ -151,19 +158,20 @@ function RecipeCard.render(card, recipe)
     card.totals:SetPoint("TOPLEFT", 10, -height)
     card.alternative.option = recipe.alternative
     if recipe.alternative then
-        card.alternative:SetPoint("TOPRIGHT", -10, -height)
+        card.alternativeName:SetText(recipe.alternative.name)
+        card.alternativeName:Show()
         card.alternative:Show()
     else
+        card.alternativeName:Hide()
         card.alternative:Hide()
     end
     if #amounts > 0 then
         card.totals:SetMaxLines(3)
-        card.totals:SetPoint("TOPRIGHT", recipe.alternative and -103 or -10, -height)
+        card.totals:SetPoint("TOPRIGHT", -10, -height)
         card.totals:SetText(table.concat(amounts, "\n"))
         height = height + math.max(12, card.totals:GetStringHeight()) + 8
     else
         card.totals:SetText("")
-        if recipe.alternative then height = height + 29 end
     end
     if recipe.batch == 0 then
         card.nextBatch:SetPoint("TOPLEFT", 10, -height)
@@ -203,13 +211,26 @@ function RecipeCard.createLearning(parent, button, dispatch)
         source:SetPoint("BOTTOMLEFT", 8, 10)
         source:SetPoint("BOTTOMRIGHT", -121, 10)
         local option = button(row, "Map", 112, function()
-            if row.offer then dispatch("recipelearning", row.offer.channel, row.offer.pattern) end
+            if row.offer and not row.offer.review then dispatch("recipelearning", row.offer.channel, row.offer.pattern) end
         end)
         option:SetPoint("BOTTOMRIGHT", -5, 4)
         local nextOption = button(row, "Next option", 88, function()
             if row.offer then dispatch("nextlearningoption", row.offer.channel, row.offer.pattern) end
         end)
         nextOption:SetPoint("RIGHT", option, "LEFT", -4, 0)
+        nextOption:SetScript("OnEnter", function(self)
+            local tip = GameTooltip
+            local nextOffer = row.offer and row.offer.nextPattern
+            if not (tip and nextOffer) then return end
+            tip:SetOwner(self, "ANCHOR_RIGHT")
+            tip:ClearLines()
+            tip:SetText(nextOffer.name)
+            tip:AddLine("Pattern " .. nextOffer.price, unpack(Theme.cream))
+            tip:AddLine("Est. outlay " .. nextOffer.upfront, unpack(Theme.cream))
+            tip:Show()
+        end)
+        nextOption:SetScript("OnLeave", Icon.dismiss)
+        nextOption:SetScript("OnHide", Icon.dismiss)
         rows[index] = { frame = row, icon = icon, title = title, summary = summary, spread = spread, source = source,
             option = option, nextOption = nextOption }
     end
@@ -226,19 +247,31 @@ function RecipeCard.renderLearning(card, offers, offset)
         if offer then
             row.frame:SetPoint("TOPLEFT", 0, -height)
             row.frame:SetPoint("TOPRIGHT", 0, -height)
-            row.frame:SetHeight(112)
-            height = height + 118
+            local rowHeight = offer.review and 130 or 112
+            row.frame:SetHeight(rowHeight)
+            height = height + rowHeight + 6
             Icon.render(row.icon, { item = offer.pattern, itemName = offer.patternName,
                 description = offer.color .. " skill-up for " .. offer.name .. "." })
             row.title:SetTextColor(unpack(skillColors[offer.color]))
             row.title:SetText(offer.name)
             row.summary:SetText(offer.batch .. (offer.batch == 1 and " craft" or " crafts") .. "   Pattern " .. offer.price
-                .. "\nEst. outlay " .. offer.upfront .. "\nMaterials " .. offer.materials .. "   Sale est. " .. offer.sale)
-            row.spread:SetText("Est. " .. offer.net .. " after pattern, before fees")
-            row.source:SetText(offer.source or "In your bags")
-            row.source:SetPoint("BOTTOMRIGHT", offer.nextPattern and -211 or -121, 10)
+                .. "\nEst. outlay " .. offer.upfront .. "\nMaterials " .. (offer.materials or "unknown")
+                .. "   Sale est. " .. (offer.sale or "unknown"))
+            row.spread:SetText(offer.net and ("Est. " .. offer.net .. " after pattern, before fees") or "")
+            if offer.review then
+                row.source:SetText(offer.review)
+                row.option:SetText("Compare only")
+                row.option:Disable()
+            else
+                row.source:SetText(offer.source or "In your bags")
+                row.option:SetText(offer.selected and "Clear route" or card.labels[offer.channel])
+                row.option:Enable()
+            end
+            local sourceY = offer.review and 29 or 10
+            local sourceRight = offer.review and -8 or (offer.nextPattern and -211 or -121)
+            row.source:SetPoint("BOTTOMLEFT", 8, sourceY)
+            row.source:SetPoint("BOTTOMRIGHT", sourceRight, sourceY)
             if offer.nextPattern then row.nextOption:Show() else row.nextOption:Hide() end
-            row.option:SetText(offer.selected and "Clear route" or card.labels[offer.channel])
             row.frame:Show()
         else
             Icon.render(row.icon)
