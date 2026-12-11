@@ -624,7 +624,8 @@ end
 local function ordinaryPickup(id)
     local api = C_QuestLog
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
-        and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
+        and not app.Reputation.argentQuests[id] and not app.Reputation.moteQuests[id]
+        and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
         and not app.Writs.byQuest[id] and not app.TierSets.quests[id] and id ~= app.Watchers.owlQuest
         and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id] and not app.Twilight.owns(id)
         and not app.ClassBooks.quests[id] and not app.Darkmoon.quests[id] and not app.Shadowforge.quests[id]
@@ -663,7 +664,8 @@ local function questContent(id)
     local info, observed = questFlag(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
-    if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
+    if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id] or app.Reputation.moteQuests[id]
+        or app.DungeonWrist.quests[id]
         or app.DungeonUpgrades.quests[id] or app.Writs.byQuest[id] or id == app.Watchers.owlQuest or app.Barkskin.quests[id]
         or app.Hyjal.quests[id] or app.Blasted.quests[id] or app.Twilight.quests[id]
         or (observed and (info == nil or info == false)) or dungeonTag(tag)
@@ -727,7 +729,7 @@ end
 local function collectionRequirements(snapshot, pane)
     local id = Forever.eventQuestID(read(GetQuestID))
     if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id]
-        or app.Quests.pvpMarkQuests[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
+        or app.Quests.pvpMarkQuests[id] or app.Reputation.argentQuests[id] or app.Reputation.moteQuests[id] or app.DungeonWrist.quests[id]
         or app.DungeonUpgrades.quests[id] or app.TierSets.quests[id] or app.Twilight.owns(id)
         or app.Shadowforge.quests[id] then return end
     local quest = activeCollectionQuest(snapshot, id, true)
@@ -1407,6 +1409,60 @@ local function observedAura(spell, clock)
     if field(value, "spellId", "number") == spell and E.finite(ends) then
         return ends > clock and ends or nil, true
     end
+end
+
+function Forever.moteAuraChanged(snapshot)
+    local seen = snapshot.unstableMagic
+    if not (seen and seen.toolCount and seen.toolCount > 0) then return false end
+    local ends, readable = observedAura(app.Pack.unstableMagic.aura, read(GetTime))
+    return ends ~= seen.auraEnd or readable ~= seen.auraReadable
+end
+
+local function motesSnapshot(snapshot, prefs, progress, gossip, rows, detail)
+    local focus = prefs.goal
+    if prefs.content == "pvp" or (focus and focus ~= "reputation" and focus ~= "quests") then return end
+    local faction = E.value(snapshot, "faction")
+    if faction ~= "Alliance" and faction ~= "Horde" then return end
+    local data = app.Pack.unstableMagic
+    local side = data[faction]
+    local api = C_QuestLog
+    local starter = read(api.IsOnQuest, side.intro)
+    local repeating = read(api.IsOnQuest, side.exchange)
+    local tools = Forever.itemCount(side.tool)
+    local localGiver = snapshot.playerMap == side.map and read(IsInInstance) == false
+    if not (localGiver or starter == true or repeating == true or (E.integer(tools) and tools > 0)) then return end
+    local stock, resource = Forever.handInStock(snapshot, prefs, data.item)
+    local rank, remaining = Forever.reputationStanding(side.faction)
+    local seen = {
+        side = side, stock = stock, resource = resource, rank = rank, remaining = remaining,
+        introComplete = Forever.characterQuestCompletion(side.intro, false),
+        toolCount = tools,
+    }
+    local dialogue = { map = snapshot.playerMap, npc = localGiver and snapshot.questDialogue and creatureID("npc"),
+        progressID = progress and Forever.eventQuestID(read(GetQuestID)), gossip = gossip, rows = rows, detail = detail }
+    seen.panel = localGiver and dialogue.npc == side.giverID and snapshot.questDialogue
+    seen.intro = reputationExchange(side, side.intro, false, dialogue, {item = data.item, quantity = data.introQuantity})
+    seen.exchange = reputationExchange(side, side.exchange, true, dialogue, {item = data.item, quantity = data.repeatQuantity})
+    local function objective(exchange, id, quantity)
+        if exchange and exchange.active == true then
+            local counts = countedQuestItems(api, id, {{item = data.item, name = data.itemName, quantity = quantity}}, nil, true)
+            exchange.objectiveComplete = counts and counts[data.item]
+        end
+    end
+    objective(seen.intro, side.intro, data.introQuantity)
+    objective(seen.exchange, side.exchange, data.repeatQuantity)
+    seen.acceptID = seen.panel and detail and acceptReady() and detail.id or nil
+    if tools and tools > 0 then
+        seen.auraEnd, seen.auraReadable = observedAura(data.aura, snapshot.observedAt)
+        if not seen.auraEnd then
+            local itemAPI = C_Item
+            local start, duration, enabled = read(itemAPI and itemAPI.GetItemCooldown, side.tool)
+            seen.toolReady = enabled == true and start == 0 and duration == 0
+                and read(itemAPI and itemAPI.IsUsableItem, side.tool) == true
+        end
+    end
+    seen.inFarm = Forever.partyMap() == data.farm.instance
+    return seen
 end
 
 local function exactQuestMaterials(pane, materials)
@@ -2267,6 +2323,10 @@ function Forever.capture(revision, prefs, context, home)
         snapshot.tradeFollowUp = tradeFollowUp(snapshot, playerMap, gossipVisible, gossipRows, detail)
         local progress = plain(QuestFrameProgressPanel)
         local progressVisible = read(field(progress, "IsVisible", "function"), progress) == true
+        if context.moteHandIn and progressVisible then
+            local id = Forever.eventQuestID(read(GetQuestID))
+            snapshot.moteProgressVisible = not id or id == context.moteHandIn
+        end
         snapshot.questDialogue = gossipVisible or detail ~= nil or progressVisible
         local wardens = detail and app.Quests.chainByID[detail.id]
         if wardens and wardens.chain == app.Watchers.chain and snapshot.offers[detail.id] then
@@ -2300,6 +2360,7 @@ function Forever.capture(revision, prefs, context, home)
         snapshot.setDialogue = setDialogue(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.timbermaw = timbermawSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.argentDawn = argentSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
+        snapshot.unstableMagic = motesSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.twilight = twilightSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         snapshot.barkskin = barkskinSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         if context.hyjalTrip then

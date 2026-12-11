@@ -25108,3 +25108,189 @@ do
     WhatNowCharacter, quests = saved, oldQuests
     print("PASS Feathermoon ferry between same-map shores, exact pins, time and flight guards, reload and quest receipt")
 end
+
+do
+    local names = { "C_Map", "C_Item", "C_QuestLog", "C_Reputation", "C_UnitAuras", "Enum", "Constants", "UnitFactionGroup",
+        "GetPlayerFacing", "GetServerTime", "UnitGUID", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "GetLocale",
+        "QuestFrameProgressPanel", "QuestFrameCompleteButton", "GetQuestID", "GetTitleText", "QuestGetAutoAccept",
+        "IsQuestCompletable", "GetNumQuestItems", "GetNumQuestCurrencies", "GetQuestMoneyToGet", "GetQuestItemInfo",
+        "GetQuestItemLink", "IsInInstance", "GetInstanceInfo" }
+    local old, saved, journal = {}, WhatNowCharacter, quests
+    for _, name in ipairs(names) do old[name] = _G[name] end
+    local mote, aura = 274964, 1297774
+    local function itemLink(id) return "|cffffffff|Hitem:" .. id .. ":::::::::|h[Item]|h|r" end
+    for _, side in ipairs({
+        { name = "Alliance", giver = "Archmage Celindra", npc = 252085, map = 1416, x = 0.142, y = 0.60,
+            faction = 2740, intro = 96603, exchange = 96602, tool = 275730, use = "Use Arcane Censer" },
+        { name = "Horde", giver = "Nuara Tremorhoof", npc = 272633, map = 1412, x = 0.335, y = 0.227,
+            faction = 2787, intro = 98477, exchange = 98476, tool = 281371, use = "Use Elemental Attractor" },
+    }) do
+        local map, x, y = side.map, side.x - 0.06, side.y
+        local faction, npc, rank, stock, toolCount = side.name, side.npc, 5, 0, 0
+        local pane, selected, completed, ends, instance = nil, side.intro, false, nil, nil
+        local required, material, usable, cooldown, objectiveSize = 10, mote, true, 0, 10
+        local intro = {id = side.intro, title = "Unstable Magic", ready = false, map = side.map}
+        local exchange = {id = side.exchange, title = "More Unstable Magic", ready = false, map = side.map}
+        local function shown(name) return function() return pane == name end end
+        C_Map = setmetatable({
+            GetBestMapForUnit = function() return map end,
+            GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+            GetMapWorldSize = function() return 3000, 3000 end,
+            GetMapInfo = function(id) return { name = id == 1427 and "Searing Gorge" or "Quest zone", mapType = 3 } end,
+        }, {__index = old.C_Map})
+        Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, {__index = old.Enum})
+        Constants = {QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 }}
+        C_QuestLog = setmetatable({
+            GetInfo = function(index)
+                local quest = quests[index]
+                return { questID = quest.id, title = quest.title, level = 60, frequency = 0,
+                    isHeader = false, isHidden = false, isTask = false, suggestedGroup = 0 }
+            end,
+            IsAccountQuest = function() return false end,
+            IsRepeatableQuest = function(id) return id == side.exchange end,
+            IsQuestDisabledForSession = function() return false end,
+            IsQuestFlaggedCompleted = function(id) return id == side.intro and completed end,
+            GetQuestObjectives = function(id)
+                local need = id == side.intro and objectiveSize or 5
+                local count = math.min(stock, need)
+                return {{type = "item", text = "Mote of Unstable Magic: " .. count .. "/" .. need,
+                    numRequired = need, numFulfilled = count, finished = count == need}}
+            end,
+        }, {__index = old.C_QuestLog})
+        C_Item = setmetatable({
+            GetItemCount = function(id) if id == mote then return stock end return id == side.tool and toolCount or 0 end,
+            GetItemCooldown = function() return cooldown, cooldown == 0 and 0 or 60, true end,
+            IsUsableItem = function(id) return id == side.tool and usable end,
+            GetItemNameByID = function(id) if id == mote then return "Mote of Unstable Magic" end end,
+        }, {__index = old.C_Item or {}})
+        C_UnitAuras = {GetPlayerAuraBySpellID = function(id)
+            if id == aura and ends then return {spellId = id, expirationTime = ends} end
+        end}
+        C_Reputation = {GetFactionDataByID = function(id)
+            if id == side.faction then return {factionID = id, reaction = rank, isAccountWide = false,
+                currentStanding = 4500, currentReactionThreshold = 3000, nextReactionThreshold = 9000} end
+        end}
+        UnitFactionGroup = function() return faction end
+        UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+        GetPlayerFacing = function() return 0 end
+        GetServerTime = function() return 1900000000 end
+        GetLocale = function() return "enUS" end
+        QuestFrameDetailPanel = {IsVisible = shown("detail")}
+        QuestFrameAcceptButton = {IsVisible = shown("detail"), IsEnabled = function() return true end}
+        QuestFrameProgressPanel = {IsVisible = shown("progress")}
+        QuestFrameCompleteButton = {IsVisible = shown("progress"), IsEnabled = function() return true end}
+        GetQuestID = function() return selected end
+        GetTitleText = function() return selected == side.intro and intro.title or exchange.title end
+        QuestGetAutoAccept = function() return false end
+        IsQuestCompletable = shown("progress")
+        GetNumQuestItems = function() return 1 end
+        GetNumQuestCurrencies = function() return 0 end
+        GetQuestMoneyToGet = function() return 0 end
+        GetQuestItemInfo = function() return "Mote of Unstable Magic", 1, required end
+        GetQuestItemLink = function() return itemLink(material) end
+        IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+        GetInstanceInfo = function() return nil, "party", nil, nil, nil, nil, nil, instance end
+
+        WhatNowCharacter, quests = nil, {}
+        local event = boot()
+        local function expect(action, destination)
+            local label, place = hud()
+            assert(label == action and (not destination or destination == place),
+                "Motes expected " .. action .. ", got " .. tostring(label) .. " / " .. tostring(place) .. " for " .. side.name)
+        end
+        expect("Find quest giver", side.giver)
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
+        x, pane, npc = side.x, "detail", 12345
+        event("QUEST_DETAIL")
+        assert(hud() ~= "Accept quest")
+        npc = side.npc
+        event("QUEST_DETAIL")
+        expect("Accept quest", side.giver)
+        assert(not WhatNowCharacter.accepted[intro.id])
+        pane, quests, toolCount = nil, {intro}, 1
+        event("QUEST_ACCEPTED", intro.id)
+        expect(side.use)
+        local introKey = assert(WhatNowCharacter.accepted[intro.id].key)
+        local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+        assert(icon.target.item == side.tool and not WhatNowCharacter.progress[introKey])
+        usable = false
+        event("BAG_UPDATE_DELAYED")
+        expect("Check gathering tool")
+        usable, cooldown = true, 245
+        event("BAG_UPDATE_COOLDOWN")
+        expect("Check gathering tool")
+        cooldown = 0
+        usable, objectiveSize = true, 11
+        event("QUEST_LOG_UPDATE")
+        expect("Check mote objective")
+        objectiveSize, ends = 10, 3600
+        event("UNIT_AURA", "player")
+        SlashCmdList.WHATNOW("goal reputation")
+        map, x, y = 1427, 0.23, 0.827
+        event("ZONE_CHANGED_NEW_AREA")
+        expect("Find mote area", "Southwest Searing Gorge")
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() ~= "Find mote area" and hud() ~= "Gather unstable motes", "A finite session must withhold the new farm")
+        instance = 2974
+        event("PLAYER_ENTERING_WORLD")
+        expect("Gather unstable motes", "Blackmaw Hold")
+        instance, map, x, y = nil, side.map, side.x, side.y
+        SlashCmdList.WHATNOW("session auto")
+        stock, intro.ready = 10, true
+        WhatNowCharacter.prefs.materialReserve = {[mote] = 1}
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() ~= "Turn in motes")
+        WhatNowCharacter.prefs.materialReserve[mote] = 0
+        event("BAG_UPDATE_DELAYED")
+        expect("Turn in motes", side.giver)
+        pane, material = "progress", 88888
+        event("QUEST_PROGRESS")
+        expect("Review mote turn-in", side.giver)
+        material = mote
+        event("QUEST_PROGRESS")
+        expect("Turn in motes", side.giver)
+        assert(not WhatNowCharacter.progress[introKey])
+        completed, pane, quests, stock = true, nil, {}, 15
+        event("QUEST_TURNED_IN", side.intro, 0, 123)
+        assert(WhatNowCharacter.progress[introKey].cashAward == 123)
+        expect("Check mote exchange", side.giver)
+
+        pane, selected, required, rank = "progress", side.exchange, 5, 6
+        event("QUEST_PROGRESS")
+        assert(hud() ~= "Turn in motes" and not WhatNowCharacter.accepted[side.exchange])
+        rank, required = 5, 10
+        event("QUEST_PROGRESS")
+        expect("Review mote turn-in", side.giver)
+        assert(not WhatNowCharacter.accepted[side.exchange])
+        required = 5
+        event("QUEST_PROGRESS")
+        expect("Turn in motes", side.giver)
+        local first = assert(WhatNowCharacter.accepted[side.exchange].key)
+        event("QUEST_TURNED_IN", side.exchange, 0, 500)
+        SlashCmdList.WHATNOW("content pvp")
+        SlashCmdList.WHATNOW("content pve")
+        event("QUEST_TURNED_IN", side.exchange, 0, 600)
+        assert(WhatNowCharacter.accepted[side.exchange].key == first and WhatNowCharacter.progress[first].cashAward == 500)
+        assert(WhatNowCharacter.progress[first].clientJournal.title == "More Unstable Magic")
+        pane, stock = nil, 10
+        event("QUEST_FINISHED")
+        event = boot()
+        expect("Check mote exchange", side.giver)
+        pane = "progress"
+        event("QUEST_PROGRESS")
+        local second = assert(WhatNowCharacter.accepted[side.exchange].key)
+        assert(second ~= first and not WhatNowCharacter.progress[second])
+        event("QUEST_TURNED_IN", side.exchange, 0, 6500)
+        assert(WhatNowCharacter.progress[first].cashAward == 500 and WhatNowCharacter.progress[second].cashAward == 6500)
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() ~= "Turn in motes")
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.progress[introKey].client and WhatNowCharacter.progress[first].client
+                and WhatNowCharacter.progress[second].client)
+        end
+    end
+    for _, name in ipairs(names) do _G[name] = old[name] end
+    WhatNowCharacter, quests = saved, journal
+    print("PASS both Unstable Magic factions, exact tool and objective evidence, protected batches and repeat receipts")
+end
