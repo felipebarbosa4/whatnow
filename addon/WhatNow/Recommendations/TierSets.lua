@@ -147,6 +147,32 @@ local function reconcileCraft(state, snapshot, class, wanted)
     end
 end
 
+local function suggestedVariant(entry, profile, role, talents)
+    if #entry.variants == 1 then return end
+    local branches = talents and talents.dominant
+    local roleSets = role and profile.roles[role]
+    if role and not roleSets then return nil, "Browse variants for your chosen " .. role .. " role." end
+
+    local allowed, choices = {}, {}
+    for _, id in ipairs(roleSets or {}) do allowed[id] = true end
+    for _, id in ipairs(branches and branches.sets or {}) do
+        if not role or allowed[id] then choices[#choices + 1] = id end
+    end
+
+    local target = #choices == 1 and choices[1] or (roleSets and #roleSets == 1 and roleSets[1])
+    if target then
+        local reason = role and ("Chosen " .. role .. " role") or (branches.points .. " " .. branches.name .. " points")
+        if role and branches and #choices == 0 then reason = reason .. " · active " .. branches.name .. " talents" end
+        for index, variant in ipairs(entry.variants) do
+            if variant.id == target then return index, reason end
+        end
+    end
+    if branches and role then return nil, "Active " .. branches.name .. " talents. Browse " .. role .. " variants." end
+    if branches then return nil, branches.name .. " has multiple set options. Browse variants." end
+    if talents then return nil, "Mixed talents. Browse variants for your build." end
+    return nil, "Talent points unavailable. Browse variants."
+end
+
 function TierSets.capture(state, snapshot, context, reviewing)
     local wanted = state.craft
     local activeCraft = wanted and wanted.artisan and state.prefs.goal == "professions" and state.prefs.content ~= "pvp"
@@ -179,10 +205,17 @@ function TierSets.capture(state, snapshot, context, reviewing)
     end
     if not reviewing then return end
 
-    local index = context.tierVariant or (tracked and active.variant) or 1
+    local reviewed = context.tierVariant or (tracked and active.variant)
+    local suggestion, basis
+    if not reviewed then
+        suggestion, basis = suggestedVariant(entry, app.Pack.classTalents.classes[class], snapshot.groupRole,
+            E.value(snapshot, "talentPoints"))
+    end
+    local index = reviewed or suggestion or 1
     local profile = entry.variants[index]
     if not profile then index, profile = 1, entry.variants[1] end
-    local set = { profile = profile, count = 0, variant = index, variants = #entry.variants, rows = {}, crafted = {}, craftedCount = 0 }
+    local set = { profile = profile, count = 0, variant = index, variants = #entry.variants, rows = {}, crafted = {},
+        craftedCount = 0, suggested = suggestion ~= nil, basis = basis }
     for _, piece in ipairs(profile.pieces) do
         local target = byItem[piece.item]
         local row = tracked and target == active and tracked or inspect(target, accepted)

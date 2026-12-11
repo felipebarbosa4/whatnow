@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.126",
-  "predecessor": "forever-71346.125",
+  "revision": "forever-71346.127",
+  "predecessor": "forever-71346.126",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -11,6 +11,25 @@
     "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST",
     "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"
   ],
+  "classTalents": {
+    "source": "https://wago.tools/db2/TraitNodeGroupDisplayInfo/csv?build=1.60.1.71346",
+    "classes": {
+      "DRUID": {"tree":1089,"groups":[{"id":11328,"skill":574,"sets":[2114]},{"id":11347,"skill":134,"sets":[2115,2113]},{"id":11340,"skill":573,"sets":[2112]}],
+        "roles":{"tank":[2113],"healer":[2112],"damage":[2114,2115]}},
+      "HUNTER": {"tree":1091,"groups":[{"id":11372,"skill":50},{"id":11371,"skill":163},{"id":11370,"skill":51}]},
+      "MAGE": {"tree":1112,"groups":[{"id":11582,"skill":237},{"id":11594,"skill":8},{"id":11601,"skill":6}]},
+      "PALADIN": {"tree":1100,"groups":[{"id":11486,"skill":594,"sets":[2107]},{"id":11541,"skill":267,"sets":[2108]},{"id":11559,"skill":184,"sets":[2106]}],
+        "roles":{"tank":[2108],"healer":[2107],"damage":[2106]}},
+      "PRIEST": {"tree":1114,"groups":[{"id":11608,"skill":613,"sets":[2104]},{"id":11615,"skill":56,"sets":[2104]},{"id":11622,"skill":78,"sets":[2105]}],
+        "roles":{"healer":[2104],"damage":[2105]}},
+      "ROGUE": {"tree":1111,"groups":[{"id":11580,"skill":253},{"id":11573,"skill":38},{"id":11572,"skill":39}]},
+      "SHAMAN": {"tree":1082,"groups":[{"id":11326,"skill":375,"sets":[2111]},{"id":11363,"skill":373,"sets":[2110]},{"id":11362,"skill":374,"sets":[2109]}],
+        "roles":{"healer":[2109],"damage":[2111,2110]}},
+      "WARLOCK": {"tree":1116,"groups":[{"id":11629,"skill":355},{"id":11636,"skill":354},{"id":11637,"skill":593}]},
+      "WARRIOR": {"tree":1117,"groups":[{"id":11650,"skill":26,"sets":[2102]},{"id":11657,"skill":256,"sets":[2102]},{"id":11670,"skill":257,"sets":[2103]}],
+        "roles":{"tank":[2103],"damage":[2102]}}
+    }
+  },
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
   "shadowforge": {
@@ -3183,7 +3202,8 @@
     "reviewed Gadgetzan returns through mainland crossings, with the current boarding point or onward flight-master approach",
     "elapsed time from confirmed local taxi observations and recent flight estimates for the same directed connection",
     "confirmed cross-map Hearthstone travel measurements and a scoped comparison with current offered flights",
-    "active talent loadout and optional role", "learned Shaman Astral Recall as a same-bind travel option",
+    "active combat talent group and intended role with committed point splits for nine classes and scoped Tier 1 hints",
+    "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid, tailoring, Alchemy and Cooking material goals, profession choices and current English trainer steps",
     "learned Runecloth and Heavy Runecloth Bandage stock goals from the current own profession window",
     "broken equipped weapons and armor, scoped repair approaches near merchants in Tanaris, Stormwind City and Orgrimmar, and current native Repair All price checks",
@@ -3232,6 +3252,12 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url":"https://wago.tools/db2/TraitNodeGroupDisplayInfo/csv?build=1.60.1.71346","reviewed":"2026-12-11",
+      "scope":"Forever build 71346 combat tree, trait group, display order and skill-line identities for all nine classes",
+      "reuse":"Use numeric identities and relationships only. Current allocation comes from the client."},
+    {"url":"https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua","reviewed":"2026-12-11",
+      "scope":"Pinned Camelot native class talent headers and committed combat configuration observation",
+      "reuse":"API signatures and observed field semantics only. No native UI code or art reused."},
     {"url": "https://www.wowhead.com/forever/item=15725/pattern-wicked-leather-gauntlets", "reviewed": "2026-12-11",
       "scope": "Forever Gauntlets pattern identity, Leatherworking 235 and faction vendors", "reuse": "Factual identities and relationships only."},
     {"url": "https://www.wowhead.com/forever/item=15728/pattern-wicked-leather-bracers", "reviewed": "2026-12-11",

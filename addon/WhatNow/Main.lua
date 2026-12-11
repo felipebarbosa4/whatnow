@@ -245,6 +245,7 @@ local function dispatch(command, arg, extra)
         if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
+        if view.settingsVisible() then refresh() return end
         if step and (step.craftRecipe or step.legacyPoint) and view.detailsVisible() then refresh() return end
     elseif command == "legacy" then
         view.toggle("legacy")
@@ -596,6 +597,7 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
+        if view.settingsVisible() or view.tierVisible() then app.Character.captureTalentProfile(snapshot) end
         app.Cenarion.capture(state, snapshot, context)
         app.Writs.capture(snapshot, state, context, view.writsVisible())
         app.DungeonSets.capture(state, snapshot, context, view.setsVisible())

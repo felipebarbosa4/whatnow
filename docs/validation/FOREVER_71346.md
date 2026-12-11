@@ -15,6 +15,7 @@ generic profiles. The pack distributes interface and applicability facts.
 | --- | --- | --- |
 | Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. Role, specialization and character preferences are independent. |
 | Active talent loadout | Camelot's talent frame reads `C_SpecializationInfo.GetActiveSpecGroup` and `GetCombatConfigIDForSpecGroup`. `C_Traits.GetConfigInfo` confirms the config identity. | A readable group can have an unavailable config. The player's intended role is a separate preference. Active config edits and swaps recheck current group confirmation. |
+| Committed talent points | The Camelot class talent headers pair `C_Traits.GetGroupDisplayInfoByTreeID` with `GetGroupCurrencyInfo`. WhatNow checks the reviewed tree, group, skill line and native order. | Deliberate views only. A staged edit, incomplete group, mismatched identity or unreadable currency leaves the split unavailable. The chosen group role remains independent. |
 | Quest presence and status | `C_QuestLog.GetNumQuestLogEntries`, `GetInfo`, `IsOnQuest`, `IsFailed`, `IsEliteQuest`, `ReadyForTurnIn` in `QuestLogDocumentation.lua` | Partial or collapsed logs do not prove absence. Unreadable hard gates withhold execution. |
 | Level-cap activation | `UnitLevel("player")`, `PLAYER_LEVEL_UP` and `UNIT_LEVEL` in the [pinned build declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua), and the [Forever level cap](https://news.blizzard.com/en-us/article/24315821/wow-foreverwhats-new-and-what-feels-familiar) | A readable player level at the pack's cap permits setup. The welcome waits for a safe state and saves an additive per-character completion flag before guidance starts. The event is a trigger to read the current player level. |
 | Shared quest destination | `GetNextWaypoint`, `GetQuestObjectives` and `GetRequiredMoney` | Two comparable solo quests can share Next when their current native waypoint and phase match, the objectives are monster counts, and the client reports zero required money. |
@@ -2763,6 +2764,30 @@ selection and verifies that returning to a learned recipe restores
 its remaining batch. The Auctionator estimate keeps the cash needed
 today distinct from the full material value and projected sale spread.
 [Issue #401](https://github.com/felipebarbosa4/whatnow/issues/401)
+
+### Talent points and Tier 1 review
+
+Alpha.201 observes the committed point split for each of the nine
+supported classes in Settings and the Tier 1 Journal. It uses the
+matching client build and native combat configuration. The Journal
+can open a variant when a chosen role maps to one set or one eligible
+set matches a clear talent majority. The display identifies the basis.
+Twenty-six points and more than half of the spent total constitute a
+clear majority for this suggestion. The rule prioritizes the review
+without determining the player's specialization or assigning gear.
+Multiple matches, mixed builds and unavailable data keep manual
+variant browsing available. A manually selected variant or active
+piece keeps priority.
+
+The packaged replay checks all 27 group identities, the optional
+Settings view, group and role changes, Feral ambiguity, staged edits,
+unknown data and an existing pursuit. The exact client UI remains in
+signed-in QA.
+
+[Native Camelot talent headers](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua#L82)
+· [Build-pinned combat talent group records](https://wago.tools/db2/TraitNodeGroupDisplayInfo/csv?build=1.60.1.71346)
+· [Generated trait API and currency fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L281)
+· [Issue #403](https://github.com/felipebarbosa4/whatnow/issues/403)
 
 ### Permanent enchant changes
 
