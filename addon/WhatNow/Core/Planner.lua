@@ -166,7 +166,6 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local handInLimits, measured, immediateRewards = {}, {}, {}
     local preference = state.prefs.goal
     local shadowforge = app.Shadowforge.selected(state.prefs)
-    local pveAuto = not preference and state.prefs.content == "pve"
     local pvpAuto = state.prefs.content == "pvp"
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
     local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
@@ -217,15 +216,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and (not shadowforge or step.attunement == app.Pack.shadowforge.id or step.inBattleground or step.matchInvite
                 or step.key == state.pinned)
         local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
+        local hasPaidRoute = state.flight and step.flightIntent == state.flight.intent and (state.flight.spent or 0) > 0
+        local retainedQuest = step.key == state.current and (state.currentQuestDestination == step.key or hasPaidRoute)
         local nearbySetHandIn = preference == "sets" and limited and step.resetIn and step.phase == "turnIn"
             and not (step.fallback or step.conflict or (step.costs and step.costs.cash))
             and (app.Routes.distance(position, step.point) or math.huge) <= app.Routes.arrivalRange
         local journalCheck = step.ordinaryCheck and step.label == "Check quest log"
-        local pickupCheck = step.phase == "pickup" and step.fallback and not step.point
+        local pickupCheck = step.phase == "pickup" and step.fallback and not (step.point or step.ordinaryPickup)
         local unpreparedGroup = step.quest and step.goal == "quests" and step.phase == "prepare" and not step.resetKind
-        local unqualified = pveAuto and (journalCheck or pickupCheck or unpreparedGroup)
+        local unqualified = not preference and (journalCheck or pickupCheck or unpreparedGroup)
             and step.key ~= state.pinned
-            and not (itemGoal or finishing or currentFlight or step.progressionGoal or step.legacyPoint)
+            and not (itemGoal or finishing or currentFlight or retainedQuest or step.progressionGoal or step.legacyPoint)
         if (finishing or nearbySetHandIn or (matchesTarget and servesGoal(step, preference)))
             and (step.explicitHyjal or Planner.servesContent(step, state.prefs.content))
             and not unqualified and step.key ~= waitingHandIn and not state.later[step.key]
@@ -428,6 +429,10 @@ function Planner.commit(state, plan, currentRevision)
         or current.fishingTournament or current.blasted or current.realLoot
         or (current.merchantGearReview and not state.prefs.goal))
     if current and not current.repair and (not temporary or state.pinned == current.key) then
+        if current.key ~= state.current then state.currentQuestDestination = nil end
+        if current.quest and current.point and current.flightIntent == current.key then
+            state.currentQuestDestination = current.key
+        end
         state.current = current.key
     end
     return true
