@@ -451,10 +451,11 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
     local remaining = timed and app.State.sessionRemaining(state, snapshot.serverTime)
     if timed and (not remaining or remaining <= 0) then return end
     local position = Evidence.value(snapshot, "position")
-    if not position or (not current.questCheck and (not current.point or position.map == current.point.map)) then return end
+    local ferryOrigin = waiting.ferryOrigin
+    if not position or (not current.questCheck and (not current.point or (position.map == current.point.map and not ferryOrigin))) then return end
     local nearby, offers = {}, {}
     for _, step in ipairs(candidates) do
-        if step.key ~= current.key then
+        if step.key ~= current.key and (not ferryOrigin or app.Routes.ferryShore(step.point) == ferryOrigin) then
             local yards = app.Routes.distance(position, step.point)
             local withinReach = yards and (not timed or yards <= app.Routes.arrivalRange)
             local shortAction = not timed or step.phase == "turnIn" or (step.resetIn and step.resetIn > 0)

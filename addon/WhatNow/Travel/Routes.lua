@@ -365,6 +365,70 @@ end
 
 local crossingLabels = { boat = "Check boat", zeppelin = "Check zeppelin", skycutter = "Check skycutter", portal = "Use portal" }
 
+local ferry = app.Pack.feathermoonFerry
+
+function Routes.ferryShore(point, area)
+    if not point or point.map ~= ferry.map or point.frame or not E.point(point.map, point.x, point.y) then return end
+    local F = app.Forever
+    for _, shore in ipairs(ferry.shores) do
+        local dock = shore.point
+        local anchor = { map = ferry.map, x = dock.x, y = dock.y, width = point.width, height = point.height }
+        local distance = Routes.distance(point, anchor) or math.huge
+        if distance <= Routes.arrivalRange then return shore end
+        if area and distance <= Routes.flightMasterRange then
+            for _, id in ipairs(shore.areas) do
+                local name = F.name(F.read(C_Map and C_Map.GetAreaInfo, id))
+                if name == area then return shore end
+            end
+        end
+        for _, land in ipairs(shore.land) do
+            if point.x >= land[1] and point.x <= land[3] and point.y >= land[2] and point.y <= land[4] then
+                return shore
+            end
+        end
+    end
+end
+
+local function ferryCrossing(position, point, faction)
+    if faction ~= "Alliance" or not Routes.distance(position, point) or position.map ~= ferry.map then return end
+    local target = Routes.ferryShore(point)
+    if not target then return end
+    local F = app.Forever
+    local area = F.name(F.read(GetSubZoneText))
+    local sea = F.name(F.read(C_Map and C_Map.GetAreaInfo, ferry.seaArea))
+    if area and area == sea then
+        if position.x >= 0.21 and position.x <= 0.44 and position.y >= 0.38 and position.y <= 0.61 then
+            return target
+        end
+        return
+    end
+    local origin = Routes.ferryShore(position, area)
+    if origin and origin ~= target then return target, origin end
+end
+
+local function guideFerry(step, position, target, origin, limited, now)
+    local dock = (origin or target).point
+    local anchor = app.Forever.mapPoint(ferry.map, dock.x, dock.y)
+    if limited and origin then
+        step.label, step.destination = "Check travel time", target.name
+        step.reason = "The crossing to " .. target.name .. " has no confirmed travel time for this deadline.\n\n" .. step.reason
+        step.worldPin = nil
+        return false
+    end
+    step.worldPin = anchor
+    if origin then
+        guideApproach(step, position, anchor)
+        step.label, step.destination = step.direction and "Find ferry dock" or "Check ferry", origin.dock
+        step.reason = "Check the ferry to " .. target.name .. ". Departure and travel time are unknown.\n\n" .. step.reason
+    else
+        step.label, step.destination = "Check ferry landing", target.dock
+        step.reason = "The Feralas landing for this objective is " .. target.name .. ". Check the crossing and disembark at the correct dock.\n\n"
+            .. step.reason
+    end
+    if not step.direction and E.finite(now) then step.travelRecheckAt = now + 2 end
+    return true
+end
+
 local tramCities = {}
 for _, city in ipairs(app.Pack.deeprunTram.cities) do tramCities[city.map] = city end
 
@@ -513,14 +577,14 @@ local function travelSeconds(estimate, distance)
     if estimate and estimate.count >= 2 and distance and distance <= Routes.arrivalRange then return estimate.maximum end
 end
 
-local function flightTravel(state, snapshot, point, budget, protected, limit)
+local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding)
     local offers = snapshot.taxi
     if not offers or not offers.origin then return end
     local cash = E.value(snapshot, "cash")
     if limit and limit > 0 then
         local timing, seconds
         local function fits(node, distance)
-            if distance > Routes.arrivalRange then return false end
+            if distance > Routes.arrivalRange or (acceptLanding and not acceptLanding(node)) then return false end
             local estimate = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id)
             local duration = travelSeconds(estimate, distance)
             if duration and duration <= limit then
@@ -531,7 +595,7 @@ local function flightTravel(state, snapshot, point, budget, protected, limit)
         local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected, fits)
         if taxi then return taxi, timing, seconds end
     end
-    local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected)
+    local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected, acceptLanding)
     local estimate = taxi and app.Timing.flightEstimate(state, snapshot, offers.origin, taxi.id)
     return taxi, estimate, travelSeconds(estimate, taxi and Routes.distance(taxi.point, point))
 end
@@ -700,7 +764,8 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
     local position = E.value(snapshot, "position")
-    if Routes.localGuidance(step, position) then
+    local ferryTarget, ferryOrigin = ferryCrossing(position, step.point, E.value(snapshot, "faction"))
+    if not ferryTarget and Routes.localGuidance(step, position) then
         if step.journeyReturn then step.worldPin = step.point end
         return
     end
@@ -723,7 +788,13 @@ function Routes.guidance(state, plan, snapshot, home)
     local handInLimit = earlier(plan.handInTravelLimit, resetLimit)
     local secondLimit = plan.itinerary and plan.itinerary.secondResetLimit
     local cap = earlier(outboundLimit, handInLimit)
-    local taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap)
+    local acceptLanding
+    if ferryTarget then
+        plan.ferryOrigin = ferryOrigin
+        acceptLanding = function(node) return Routes.ferryShore(node.point) == ferryTarget end
+        if home and Routes.ferryShore(home.point) ~= ferryTarget then home = nil end
+    end
+    local taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding)
     local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
         hearthTravel(state, snapshot, step.point, position, home, plan.reserveHearth and not plan.itinerary)
     local chosen
@@ -808,7 +879,13 @@ function Routes.guidance(state, plan, snapshot, home)
     else
         local timedHandIn = handInLimit ~= nil or secondLimit ~= nil
         local returnReason = step.journeyReturn and step.travelLabel == "Return to Wizzik" and step.reason
-        local checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
+        local checkAvailable
+        if ferryTarget then
+            checkAvailable = guideFerry(step, position, ferryTarget, ferryOrigin, prefs.sessionSeconds ~= nil or timedHandIn,
+                snapshot.observedAt)
+        else
+            checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
+        end
         if returnReason and step.label == "Check route" then
             step.label = step.travelLabel
             step.reason = returnReason .. "\n\n" .. step.reason
