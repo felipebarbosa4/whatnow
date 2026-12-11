@@ -704,12 +704,14 @@ function Quests.reserveHandIns(candidates, state, snapshot, remembered)
 end
 
 function Quests.decorateCollection(step, snapshot, remembered)
-    if not step or step.phase ~= "objectives" or step.conflict or step.item or step.attunement
+    local writGoods = step and step.label == "Review writ goods" and app.Writs.byQuest[step.quest]
+    if not step or (step.phase ~= "objectives" and not writGoods) or step.conflict or (step.item and not writGoods) or step.attunement
         or step.goal == "gear" or not step.quest or byID[step.quest] then return end
     local observed = remembered and remembered[step.quest]
     local item = step.collectionItem
         or app.Forever.collectionItem(snapshot, step.quest, observed and observed.key == step.key and observed)
     if not item then return end
+    if writGoods and item.id == writGoods.item then return end
     step.item, step.itemName, step.itemLink, step.itemTexture = item.id, item.name, item.link, item.texture
     if item.link then step.evidence = "Client quest log and quest giver" end
     if step.label == "Do quest objectives" then step.label = "Collect quest items" end
@@ -1468,7 +1470,7 @@ function Quests.candidates(state, snapshot, home)
             step = Watchers.owlTurnIn(candidate(quest, occurrence, snapshot, state), quest, state, snapshot)
         elseif app.Writs.byQuest[quest.id] then
             if snapshot.writs and snapshot.writs.accepted[quest.id] then
-                step = app.Writs.decorate(candidate(quest, occurrence, snapshot, state), quest, snapshot, state.prefs)
+                step = app.Writs.decorate(candidate(quest, occurrence, snapshot, state), quest, snapshot, state)
             end
         elseif not equipmentExchange and not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
             and not app.QuestCalendar.matches(occurrence, observed) then

@@ -119,23 +119,44 @@ function Writs.pickup(snapshot)
     }
 end
 
-function Writs.decorate(step, quest, snapshot, prefs)
+local function missingGoods(step, state, snapshot, entry, recipe)
+    if app.Forever.itemCount(recipe.output) ~= 0 then return end
+    local progress = app.Forever.exchangeObjectives(entry.quest, {{ item = recipe.output, name = recipe.name }},
+        { item = entry.item, name = itemName(entry) })
+    if not progress or progress[recipe.output] ~= false or progress[entry.item] == false then return end
+    step.item, step.itemName = recipe.output, recipe.name
+    step.label, step.reason = "Get writ goods", "Collect one " .. recipe.name .. " for this delivery."
+    step.evidence = "Active writ objective and current bag stock"
+    app.Professions.writCraft(step, state, snapshot, recipe)
+end
+
+function Writs.decorate(step, quest, snapshot, state)
     local data = snapshot.writs
     if not (step and data and data.accepted[quest.id]) then return end
+    local prefs = state.prefs
     local entry = Writs.byQuest[quest.id]
+    local recipe = app.Professions.recipes[entry.recipe]
     local title = itemName(entry)
     step.goal, step.content, step.manual = "reputation", "pve", false
     step.item, step.itemName, step.itemLink, step.itemTexture = entry.item, title, nil, nil
     local stock, resource = app.Forever.handInStock(snapshot, prefs, entry.item)
-    if step.phase == "turnIn" and step.point and step.questWaypoint and not step.fallback and stock and stock > 0 then
+    local turnIn = step.phase == "turnIn" and step.point and step.questWaypoint and not step.fallback
+    local goods, goodsResource
+    if recipe and turnIn then goods, goodsResource = app.Forever.handInStock(snapshot, prefs, recipe.output) end
+    local checkGoods = recipe and turnIn and (not goods or goods < 1)
+    if turnIn and stock and stock > 0 and not checkGoods then
         step.label, step.travelLabel, step.priority = "Turn in writ", "Deliver writ", 6
         step.costs = step.costs or {}
         step.costs[resource] = 1
+        if recipe then step.costs[goodsResource] = 1 end
         step.writForDelivery = data.remaining ~= nil
     elseif not step.conflict then
         local reviewGoods = quest.ready ~= true and stock and stock > 0
         if not stock or stock == 0 then
             step.label, step.reason = "Check writ item", "Confirm the writ is in your unprotected carried stock."
+        elseif checkGoods then
+            step.label, step.reason = "Check writ goods", "Confirm one " .. recipe.name .. " in your unprotected carried stock."
+            step.item, step.itemName = recipe.output, recipe.name
         elseif reviewGoods then
             step.label, step.reason = "Review writ goods", "Review the goods requested by this accepted writ in the quest log."
             step.writForDelivery = data.remaining ~= nil
@@ -145,6 +166,9 @@ function Writs.decorate(step, quest, snapshot, prefs)
         step.phase, step.fallback, step.priority = "verify", not reviewGoods, reviewGoods and 5 or 0
         step.point, step.road, step.flightIntent, step.destination = nil, nil, nil, nil
         step.costs, step.shareable, step.questWaypoint, step.soloQuest = nil, nil, nil, nil
+        if reviewGoods and recipe and quest.ready == false and quest.complete == false then
+            missingGoods(step, state, snapshot, entry, recipe)
+        end
     end
     step.reason = step.reason .. benefit(data.remaining)
     return step
