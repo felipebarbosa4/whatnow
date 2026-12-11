@@ -2757,6 +2757,13 @@ progress and dragging remain in #11.
 · [Panel movement #398](https://github.com/felipebarbosa4/whatnow/issues/398)
 · [Batch progression #399](https://github.com/felipebarbosa4/whatnow/issues/399)
 
+Alpha.200 adds lower-outlay recipe alternatives. The replay compares
+a 45g pattern with a cheaper option, checks the separate source
+selection and verifies that returning to a learned recipe restores
+its remaining batch. The Auctionator estimate keeps the cash needed
+today distinct from the full material value and projected sale spread.
+[Issue #401](https://github.com/felipebarbosa4/whatnow/issues/401)
+
 ### Permanent enchant changes
 
 Alpha.193 checks the dedicated permanent enchant field of the exact item
