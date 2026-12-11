@@ -19443,18 +19443,27 @@ do
         WhatNowCharacter, quests, class, cash = nil, {journey}, "HUNTER", 20000
         faction, map, x, y, zone, inside = "Alliance", 1446, 0.40, 0.5, "Tanaris", false
         event = boot()
-        local lastPlan, lastSnapshot, makePlan = nil, nil, app.Planner.plan
-        app.Planner.plan = function(state, snapshot, ...)
-            lastSnapshot = snapshot
-            lastPlan = makePlan(state, snapshot, ...)
-            return lastPlan
+        local lastPlan, lastSnapshot, makePlan
+        local function capturePlans()
+            makePlan = app.Planner.plan
+            app.Planner.plan = function(state, snapshot, ...)
+                lastSnapshot = snapshot
+                lastPlan = makePlan(state, snapshot, ...)
+                return lastPlan
+            end
         end
+        capturePlans()
         SlashCmdList.WHATNOW("content pvp")
         SlashCmdList.WHATNOW("details")
         local key = assert(WhatNowCharacter.accepted[journey.id]).key
         local function selected() return lastPlan.current end
         local function rowForItem() return assert(lastSnapshot.insigniaAcquisition) end
         assert(selected().key == key and selected().title == journey.title and hud() == "Check boat")
+        local checkpoint = WhatNowCharacter.currentQuestDestination
+        assert(WhatNowCharacter.current == key and checkpoint == key)
+        local budget = assert(WhatNowCharacter.flight)
+        budget.spent, budget.totalSpent = 35, 85
+        local intent, allowance = budget.intent, budget.allowance
         assert(rowForItem().status == "Needs rank" and rowForItem().reason:find("Rank 1 / 2", 1, true))
         rank = 3
         event("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
@@ -19463,17 +19472,28 @@ do
         event("CURRENCY_DISPLAY_UPDATE", 1792)
         assert(selected().item == vendorID and selected().title == "Greater Insignia of the Alliance" and hud() == "Check boat",
             "At Rank 3 and 5443 Honor, the reachable exact Insignia replaces the ordinary quest ferry without a reload")
-        local details = assert(namedFrame("WhatNowPvPPurchaseSummary"))
-        local get = function(phrase) return details:GetText():find(phrase, 1, true) end
+        assert(WhatNowCharacter.current == key and WhatNowCharacter.currentQuestDestination == checkpoint,
+            "The temporary Insignia opportunity must preserve the saved quest checkpoint")
+        local function get(phrase)
+            return assert(namedFrame("WhatNowPvPPurchaseSummary")):GetText():find(phrase, 1, true)
+        end
         assert(detailsShown() and get("Master Sergeant Biggins") and get("Stormwind") and get("5250 Honor + 1g 50s")
             and get("193 left") and get("Ready at base price") and not next(lastPlan.reservations)
             and not WhatNowCharacter.progress[key] and not WhatNowCharacter.progress[selected().key])
         local badge = assert(namedFrame("WhatNowFieldHonorActionIcon"))
         assert(badge.target.item == vendorID and badge.target.description:find("crowd control", 1, true))
 
+        event = boot()
+        capturePlans()
+        SlashCmdList.WHATNOW("details")
+        assert(selected().item == vendorID and WhatNowCharacter.current == key
+            and WhatNowCharacter.currentQuestDestination == checkpoint)
+        assert(WhatNowCharacter.flight.intent == intent and WhatNowCharacter.flight.allowance == allowance
+            and WhatNowCharacter.flight.spent == 35 and WhatNowCharacter.flight.totalSpent == 85)
         cash = 14999
         event("PLAYER_MONEY")
-        assert(selected().key == key and rowForItem().status == "Needs coin" and rowForItem().blocker:find("1 more copper", 1, true))
+        assert(selected().key == key and rowForItem().status == "Needs coin" and rowForItem().blocker:find("1 more copper", 1, true)
+            and WhatNowCharacter.currentQuestDestination == checkpoint and not WhatNowCharacter.progress[key])
         cash = secret
         event("PLAYER_MONEY")
         assert(selected().key == key and rowForItem().blocker == "Check available coin.")
@@ -19499,7 +19519,7 @@ do
         app.Planner.plan = makePlan
         C_MajorFactions, C_CurrencyInfo, C_Item, C_Container = nativeRank, nativeCurrency, nativeItems, nativeContainer
         class, cash, Enum, faction = savedClass, savedCash, savedEnum, "Alliance"
-        print("PASS affordable PvP Insignia replaces the weekly ferry, shows purchase purpose and resumes uncredited quest work")
+        print("PASS affordable PvP Insignia guides the vendor and preserves the saved quest and fare through reload and resumption")
     end
 
     WhatNowCharacter, quests, inside, open, marker = nil, {}, false, "none", false
