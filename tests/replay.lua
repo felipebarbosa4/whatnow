@@ -7096,6 +7096,146 @@ do
 end
 
 do
+    local names = {"C_Map", "C_TaxiMap", "C_Item", "C_QuestLog", "C_GameRules", "C_Timer", "Enum", "GetTaxiMapID",
+        "TaxiNodeCost", "UnitFactionGroup", "IsInInstance", "GetPlayerFacing", "GetNumGroupMembers", "GetTime", "GetServerTime"}
+    local globals = {}
+    for _, name in ipairs(names) do globals[name] = _G[name] end
+    local saved, oldQuests, oldCash, oldApp, oldFrames, oldSlash = WhatNowCharacter, quests, cash, app, frames, SlashCmdList.WHATNOW
+    local faction, playerMap, goalMap, playerX = "Alliance", 1419, 1453, 0.2
+    local menuMap, originID, offeredID, offerState, fare = goalMap, 45, 2, 1, 101
+    local zoneNodes, epoch = {}, 1800027000
+    local function vectorAt(x, y) return { GetXY = function() return x, y or 0.5 end } end
+    local function flightNode(id, name, side, x, closed)
+        return { nodeID = id, name = name, faction = side, isUndiscovered = closed, position = vectorAt(x) }
+    end
+    local keep = flightNode(45, "Nethergarde Keep", 2, 0.76, false)
+    local stormwind = flightNode(2, "Stormwind", 2, 0.6, false)
+    zoneNodes[1419], zoneNodes[1453] = {keep}, {stormwind}
+    Enum = setmetatable({ FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 },
+        FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 }, UIMapType = { Zone = 3, Micro = 5 },
+    }, { __index = globals.Enum })
+    C_GameRules = { GetActiveGameMode = function() return 123 end }
+    C_Timer = nil
+    C_Map = {
+        GetBestMapForUnit = function() return playerMap end,
+        GetPlayerMapPosition = function() return vectorAt(playerX) end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) return { name = "Current zone " .. id } end,
+        GetMapInfoAtPosition = function(id) return { mapID = id, mapType = Enum.UIMapType.Zone } end,
+        HasUserWaypoint = function() return false end,
+    }
+    C_TaxiMap = {
+        GetTaxiNodesForMap = function(map) return zoneNodes[map] end,
+        GetAllTaxiNodes = function()
+            return {
+                { nodeID = originID, state = 0, name = "Current flight master" },
+                { nodeID = offeredID, state = offerState, slotIndex = 6, name = "Current landing",
+                    useSpecialIcon = false, isMapLayerTransition = false, position = vectorAt(0.6) },
+            }
+        end,
+    }
+    C_Item = { GetItemCount = function() return 0 end }
+    C_QuestLog = setmetatable({ GetNextWaypoint = function() return goalMap, 0.6, 0.5 end,
+        GetQuestsOnMap = function() return {} end, IsQuestFlaggedCompleted = function() return false end,
+        IsQuestTrivial = function() return false end,
+    }, { __index = globals.C_QuestLog })
+    GetTaxiMapID = function() return menuMap end
+    TaxiNodeCost = function(slot) if slot == 6 then return fare end end
+    UnitFactionGroup = function() return faction end
+    IsInInstance, GetNumGroupMembers, GetPlayerFacing = function() return false end, function() return 0 end, function() return 0 end
+    GetTime, GetServerTime = function() return epoch - 1800026000 end, function() return epoch end
+    local quest = { id = 940157, title = "Current remote delivery", ready = true }
+    quests, cash, WhatNowCharacter = {quest}, 1000, nil
+    local event = boot()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local function checking(master)
+        local label, destination = hud()
+        return label == "Check flight" and destination == master and arrow:IsShown()
+    end
+    assert(checking(keep.name) and not detailsShown(),
+        "A directed mainland link should guide a first-time departure beyond the generic check radius")
+    local ledger = WhatNowCharacter.flight
+    assert(not ledger.reservation and ledger.totalSpent == 0 and not next(WhatNowCharacter.flightSamples or {}))
+    SlashCmdList.WHATNOW("session 15")
+    assert(hud() == "Check route" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("session auto")
+    assert(checking(keep.name))
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Check route" and not ledger.reservation, "The live fare must fit the allowance")
+    fare = 61
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and ledger.reservation.fare == 61 and ledger.totalSpent == 0)
+    event("TAXIMAP_CLOSED")
+    assert(checking(keep.name) and not ledger.reservation)
+
+    faction, playerMap, goalMap, playerX = "Horde", 1454, 1444, 0.2
+    local orgrimmar = flightNode(23, "Orgrimmar", 1, 0.76, false)
+    local camp = flightNode(42, "Camp Mojache", 1, 0.6, false)
+    local crossroads = flightNode(25, "Crossroads", 1, 0.70, false)
+    local taurajo = flightNode(77, "Camp Taurajo", 1, 0.62, false)
+    zoneNodes[1454], zoneNodes[1444] = {orgrimmar}, {camp}
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check route", "An unconfirmed intermediate only qualifies a nearby check")
+    zoneNodes[1414] = {crossroads}
+    event("QUEST_POI_UPDATE")
+    assert(checking(orgrimmar.name), "Current intermediate discovery supports the wider approach")
+    local inactiveOrigin = flightNode(23, "Orgrimmar", 1, 0.76, true)
+    zoneNodes[1414] = {crossroads, inactiveOrigin}
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Check route" and not arrow:IsShown(), "A conflicting discovery cannot qualify a route")
+    zoneNodes[1414], camp.isUndiscovered = {crossroads}, secret
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Check route", "An unreadable landing withholds the destination-specific route")
+    camp.isUndiscovered, camp.faction = false, 2
+    event("QUEST_POI_UPDATE")
+    assert(hud() == "Check route", "A competing faction's landing cannot guide this departure")
+    camp.faction, playerX, orgrimmar.isUndiscovered = 1, 0.60, true
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Learn flight path" and select(2, hud()) == orgrimmar.name and arrow:IsShown())
+    assert(not ledger.reservation and ledger.totalSpent == 0)
+
+    playerMap, playerX, zoneNodes[1413] = 1413, 0.2, {crossroads, taurajo}
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(checking(taurajo.name), "The smaller verified ground approach wins when both departures qualify")
+    menuMap, originID, offeredID, offerState = goalMap, 77, 42, 2
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Check route" and not ledger.reservation)
+    event("TAXIMAP_CLOSED")
+    assert(checking(crossroads.name), "A current unavailable offer withdraws just that departure")
+
+    faction, playerMap, goalMap, playerX = "Alliance", 1453, 1445, 0.2
+    stormwind.position = vectorAt(0.75)
+    local theramore = flightNode(32, "Theramore", 2, 0.6, false)
+    local harbor = flightNode(7, "Menethil Harbor", 2, 0.1, false)
+    zoneNodes[1445], zoneNodes[1437] = {theramore}, {harbor}
+    zoneNodes[1415] = {flightNode(6, "Ironforge", 2, 0.6, false)}
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(checking(stormwind.name), "A supported flight-master check can lead to the reviewed ferry")
+    SlashCmdList.WHATNOW("details")
+    local why = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(why:find("boat to Theramore docks", 1, true) and why:find("Menethil Harbor", 1, true))
+    SlashCmdList.WHATNOW("details")
+    menuMap, originID, offeredID, offerState, fare = 1437, 2, 7, 1, 34
+    event("TAXIMAP_OPENED")
+    assert(hud() == "Take flight" and ledger.reservation.id == 7 and ledger.reservation.fare == 34)
+    event("TAXIMAP_CLOSED")
+    playerMap, playerX = 1437, 0.1
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check boat" and select(2, hud()) == "Menethil Harbor" and arrow:IsShown())
+    local occurrence = assert(WhatNowCharacter.accepted[quest.id].key)
+    assert(not WhatNowCharacter.progress[occurrence] and ledger.totalSpent == 0 and not ledger.reservation)
+    if arg[2] then
+        boot(arg[2])
+        local restored = WhatNowCharacter.flight
+        assert(WhatNowCharacter.accepted[quest.id].key == occurrence and restored.intent == ledger.intent)
+        assert(restored.allowance == ledger.allowance and restored.totalSpent == ledger.totalSpent and not restored.reservation)
+    end
+    WhatNowCharacter, quests, cash, app, frames, SlashCmdList.WHATNOW = saved, oldQuests, oldCash, oldApp, oldFrames, oldSlash
+    for _, name in ipairs(names) do _G[name] = globals[name] end
+    print("PASS flight network departure, live discovery, time and fare limits, alternative master and boarding continuation")
+end
+
+do
     local oldCharacter, oldQuests, oldLog, oldEnum = WhatNowCharacter, quests, C_QuestLog, Enum
     local oldTime, oldServer, oldTimer, oldCalendar, oldDate = GetTime, GetServerTime, C_Timer, C_DateAndTime, date
     local daily = { id = 900562, title = "Synthetic daily delivery", map = 90001, frequency = 1, ready = true }
