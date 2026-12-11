@@ -454,6 +454,12 @@ end
 local leatherworking = app.Pack.leatherworkingSkill
 local legacyCrafts = { [164] = true, [165] = true, [171] = true, [197] = true, [202] = true, [333] = true }
 local colorPriority = { Orange = 1, Yellow = 2, Green = 3 }
+local auctioneers, suppliers = {}, {}
+for _, shop in ipairs(app.Pack.recipeShopping.auctioneers) do auctioneers[shop.map] = shop end
+for _, shop in ipairs(app.Pack.recipeShopping.suppliers) do
+    suppliers[shop.map] = {}
+    for _, item in ipairs(shop.items) do suppliers[shop.map][item] = shop end
+end
 
 local function itemName(id)
     local F = app.Forever
@@ -467,7 +473,7 @@ local function coins(amount)
         math.floor(absolute / 10000), math.floor(absolute / 100) % 100, absolute % 100)
 end
 
-local function milestoneCost(recipe, state, snapshot, prices, attempts)
+local function milestoneCost(recipe, state, snapshot, prices, attempts, reagents, retained)
     attempts = attempts or 1
     local function quote(id)
         if prices[id] == nil then prices[id] = app.Auction.cachedPrice(tonumber(id)) or false end
@@ -480,13 +486,25 @@ local function milestoneCost(recipe, state, snapshot, prices, attempts)
     for _, id in ipairs(ids) do
         local count, name = recipe.inputs[id] * attempts, itemName(tonumber(id))
         materials[#materials + 1] = count .. " " .. name
-        local available, resource = app.Forever.handInStock(snapshot, state.prefs, tonumber(id))
-        stockKnown = stockKnown and available ~= nil
+        local item = tonumber(id)
+        local available, resource = app.Forever.handInStock(snapshot, state.prefs, item)
+        local keep = retained and retained[resource] or 0
+        local need = available and math.max(0, count + keep - available)
+        local reserve = (state.prefs.materialReserve or {})[item]
+        if need and need > 0 and reserve and reserve > 0 then
+            local carried = (snapshot.carried or {})[item] or app.Forever.itemCount(item)
+            need = E.integer(carried) and (need + math.max(0, reserve - carried)) or nil
+        end
+        local usable = available and math.max(0, available - keep)
+        stockKnown = stockKnown and need ~= nil
         costs[resource] = count
-        local need = available and math.max(0, count - available)
         if need and need > 0 then missing[#missing + 1] = need .. " " .. name end
         local auction, vendor = quote(id), leatherworking.vendorBase[id]
         local price = auction and vendor and math.min(auction, vendor) or auction or vendor
+        if reagents then
+            reagents[#reagents + 1] = { item = item, name = name, available = usable,
+                each = recipe.inputs[id], required = count, missing = need, auction = auction, vendor = vendor }
+        end
         cost = cost and price and cost + count * price
         if need ~= 0 then outlay = outlay and need and price and outlay + need * price end
     end
@@ -496,6 +514,89 @@ local function milestoneCost(recipe, state, snapshot, prices, attempts)
         cost = cost, sale = sale, spread = sale and cost and sale - cost or nil, outlay = outlay,
         stockKnown = stockKnown, missing = missing, materials = table.concat(materials, ", "), costs = costs,
     }
+end
+
+function Professions.describeRecipe(step, state, snapshot, shopping)
+    local recipe = step and step.craftRecipe
+    if not recipe then return end
+    local batch = step.craftBatch or 1
+    if shopping and shopping.key == step.key and shopping.recipe == recipe.id then
+        batch = math.min(batch, shopping.batch)
+    end
+    local reagents = {}
+    local estimate = milestoneCost(recipe, state, snapshot, {}, batch, reagents, step.craftRetained)
+    local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
+    local auction = position and auctioneers[position.map]
+    local vendors = position and suppliers[position.map]
+    for _, row in ipairs(reagents) do
+        if row.missing and row.missing > 0 then
+            local vendor = vendors and vendors[row.item]
+            if vendor and vendor.faction ~= faction then vendor = nil end
+            local viaVendor = (vendor or row.vendor) and (not row.auction or not row.vendor or row.vendor <= row.auction)
+            local stop = viaVendor and vendor or (not viaVendor and row.auction and auction)
+            row.channel = viaVendor and "Vendor" or (row.auction and "AH estimate" or nil)
+            if stop and stop.faction == faction then
+                local point = app.Forever.mapPoint(stop.map, stop.x, stop.y)
+                if app.Routes.distance(position, point) then
+                    row.stop = { name = stop.name, point = point, npc = stop.npc, vendor = viaVendor and true or nil }
+                end
+            end
+        end
+    end
+    step.recipeCard = { item = recipe.output, name = recipe.name, reagents = reagents, batch = batch,
+        color = step.craftColor, rank = step.craftRank, cost = estimate.cost and coins(estimate.cost),
+        spread = estimate.spread and ((estimate.spread > 0 and "+" or "") .. coins(estimate.spread)),
+        outlay = estimate.outlay and estimate.outlay > 0 and coins(estimate.outlay) or nil }
+end
+
+function Professions.selectShopping(step, context, item)
+    if not (step and step.recipeCard) then return end
+    for _, row in ipairs(step.recipeCard.reagents) do
+        if row.item == item and row.stop then
+            local previous = context.recipeShopping
+            if previous and previous.item == item then
+                context.recipeShopping = nil
+                context.recipeShoppingDeferred = step.craftRecipe.id
+            else
+                context.recipeShopping = { key = step.key, recipe = step.craftRecipe.id,
+                    item = item, npc = row.stop.npc, batch = step.recipeCard.batch }
+                context.recipeShoppingDeferred = nil
+            end
+            return
+        end
+    end
+end
+
+function Professions.shoppingGuidance(step, context, snapshot, limited)
+    if not (step and step.recipeCard) then return end
+    local recipe, wanted = step.craftRecipe.id, context.recipeShopping
+    if context.recipeShoppingDeferred ~= recipe then context.recipeShoppingDeferred = nil end
+    local chosen
+    if wanted and step.key == wanted.key and recipe == wanted.recipe then
+        for _, row in ipairs(step.recipeCard.reagents) do
+            if row.item == wanted.item and row.stop and row.stop.npc == wanted.npc then chosen = row break end
+        end
+    end
+    if not chosen and not limited and not context.recipeShoppingDeferred and step.label == "Gather craft materials" then
+        local position, closest = E.value(snapshot, "position"), math.huge
+        for _, row in ipairs(step.recipeCard.reagents) do
+            local distance = row.stop and app.Routes.distance(position, row.stop.point)
+            if distance and distance < closest then chosen, closest = row, distance end
+        end
+    end
+    if not chosen then
+        context.recipeShopping = nil
+        return
+    end
+    local stop = chosen.stop
+    context.recipeShopping = { key = step.key, recipe = recipe, item = chosen.item,
+        npc = stop.npc, batch = step.recipeCard.batch }
+    step.point, step.worldPin, step.destination = stop.point, stop.point, stop.name
+    step.label = stop.vendor and "Check vendor stock" or "Check auction listings"
+    step.travelLabel = stop.vendor and "Find reagent vendor" or "Find auction house"
+    step.item, step.itemName = chosen.item, chosen.name
+    step.recipeCard.shoppingItem = chosen.item
+    step.shopping = "Need " .. chosen.missing .. " " .. chosen.name .. ". Check current price and stock."
 end
 
 local function compareSkillRecipes(a, b)
@@ -538,7 +639,7 @@ local function skillShopping(step, choice, state, snapshot, prices, skillBand, c
             local check = estimate.outlay > 0 and spendingCheck(cash, cap, estimate.outlay)
             if check then lines[#lines + 1] = check:sub(2) end
             lines[#lines + 1] = "Cast time only. Recheck the recipe after each craft."
-            return table.concat(lines, "\n")
+            return table.concat(lines, "\n"), attempts
         end
     end
 end
@@ -641,14 +742,25 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
             priority = priority }
     end
     table.sort(choices, compareSkillRecipes)
-    local current = choices[1]
+    local current, previous, learned = nil, context.skillRecipeChoice, context.skillRecipeLearned
+    for _, choice in ipairs(choices) do
+        if choice.color ~= "Green" then
+            current = current or choice
+            if choice.recipe.id == learned then context.skillRecipeLearned = nil end
+            if previous and previous.challenge == milestone.challenge.id and choice.recipe.id == previous.id
+                and (choice.fits or not current.fits) and (not choice.protected or current.protected)
+                and (current.recipe.id ~= learned or choice == current) then
+                current = choice
+            end
+        end
+    end
     step.reason = milestone.name .. " " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point."
     if not current then
-        if stage then
+        if open then context.skillRecipeChoice = nil end
+        if stage and (not open or not knowledge or knowledge[stage.recipe] ~= true) then
             local recipe = recipes[stage.recipe]
-            local estimate = milestoneCost(recipe, state, snapshot, prices)
             step.craftComparison = skillRecipeComparison(choices, reference)
-            step.reason = step.reason .. "\nOne " .. recipe.name .. " uses " .. estimate.materials .. "."
+            step.craftRecipe = recipe
             guideLeatherPattern(step, stage, recipe, state, snapshot, knowledge)
         elseif open then
             step.label = "Check learned recipes"
@@ -659,24 +771,14 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
         return
     end
     local recipe, estimate = current.recipe, current.estimate
-    local shopping = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank, cash, cap)
+    local shopping, batch = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank, cash, cap)
+    if open then context.skillRecipeChoice = { challenge = milestone.challenge.id, id = recipe.id } end
+    step.craftRecipe, step.craftBatch, step.craftColor = recipe, batch, current.color
+    step.craftRank = rank .. "/" .. target
     step.craftComparison = skillRecipeComparison(choices, reference, shopping)
-    step.reason = step.reason .. "\nOne " .. recipe.name .. " uses " .. estimate.materials .. "."
     step.item, step.itemName, step.destination = recipe.output, recipe.name, recipe.name
-    step.reason = step.reason .. "\n" .. current.color
-        .. (current.color == "Orange" and " skill-up. Recheck after crafting." or " skill-up chance. Craft one and recheck.")
     if current.priority == 0 and current.color == "Yellow" then
         step.reason = step.reason .. " The cached sale estimate exceeds the materials cost."
-    end
-    if estimate.cost then step.reason = step.reason .. "\nEstimated materials per craft " .. coins(estimate.cost) .. "." end
-    if estimate.spread then
-        step.reason = step.reason .. "\nEstimated sale " .. coins(estimate.sale)
-            .. ". Estimated spread " .. coins(estimate.spread) .. " before fees."
-    elseif not estimate.cost or not estimate.sale then
-        step.reason = step.reason .. " Some recent Auctionator prices are unavailable."
-    end
-    if #estimate.missing > 0 then
-        step.reason = step.reason .. "\nMissing in your usable bags  " .. table.concat(estimate.missing, ", ") .. "."
     end
     if not current.fits and not stage then
         step.label = "Check play time"
@@ -685,8 +787,7 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
     elseif #estimate.missing > 0 then
         step.label = "Gather craft materials"
         if estimate.outlay then
-            step.reason = step.reason .. " Estimated outlay " .. coins(estimate.outlay) .. "."
-                .. (spendingCheck(materialCash(state, snapshot), state.prefs.materialBudget, estimate.outlay) or "")
+            step.reason = step.reason .. (spendingCheck(cash, cap, estimate.outlay) or "")
         end
     elseif not current.fits then
         step.label = "Check play time"
@@ -698,13 +799,15 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
         step.label = "Check bag space"
     else
         fitCraftWindow(step, state, snapshot, current.seconds, 1)
-        step.label, step.costs, step.priority = "Craft one", estimate.costs, 3
+        step.label, step.costs, step.priority = "Craft recipe", estimate.costs, 3
         step.fallback = false
     end
 end
 
 function Professions.writCraft(step, state, snapshot, recipe)
+    step.craftRecipe = recipe
     local observed = (snapshot.recipes or {})[recipe.id]
+    step.craftColor = observed and observed.skillColor
     local goal = state.craft
     if not observed or not observed.ready or (goal and not (state.progress[goal.key] or {}).client) then return end
     for item in pairs(recipe.inputs) do app.Forever.handInStock(snapshot, state.prefs, tonumber(item)) end
@@ -766,6 +869,7 @@ local function prepareIntermediate(step, state, snapshot, deficit, retained)
                         return true
                     end
                     if fit < batch then costs = Professions.stockCosts(state, snapshot, source, fit, retained) end
+                    step.craftRecipe, step.craftBatch, step.craftRetained, step.craftColor = source, fit, retained, observed.skillColor
                     if source == refinedSalt then
                         guideSalt(step, costs)
                         step.reason = step.reason .. " The salt serves your " .. step.title .. " stock target."
@@ -920,7 +1024,8 @@ function Professions.transmuteCandidate(state, snapshot)
     return {
         key = "review-transmute:" .. choice.id, goal = "professions", content = "pve",
         title = choice.name, destination = (snapshot.itemNames or {})[item] or choice.name,
-        label = "Review transmute", item = item, priority = 3, transmuteReview = true,
+        label = "Review transmute", item = item, priority = 3, transmuteReview = true, craftRecipe = choice,
+        craftColor = snapshot.recipes[choice.id].skillColor,
         reason = transmuteTerms() .. " Use Stock in Settings to choose which bar to make.",
         evidence = "Current Alchemy recipe, tools, cooldown and available stock",
     }
@@ -936,7 +1041,7 @@ function Professions.saltCandidate(state, snapshot)
     local step = {
         key = "review-salt", goal = "professions", progressionGoal = "gold", content = "pve", priority = 3,
         label = "Review salt craft", item = shaker.item, itemName = shaker.name, destination = shaker.name,
-        title = refinedSalt.name, saltReview = true,
+        title = refinedSalt.name, saltReview = true, craftRecipe = refinedSalt, craftColor = observed.skillColor,
         reason = saltTerms() .. " Choose Refined Deeprock Salt in Settings under Stock to plan more.",
         evidence = "Carried Salt Shaker, current skill, cooldown and bag stock",
     }
@@ -1013,6 +1118,7 @@ function Professions.candidate(state, snapshot)
     end
     local goal = {
         key = wanted.key, goal = wanted.gear and "gear" or "professions", title = recipe.name, label = "Check materials",
+        craftRecipe = recipe,
         item = recipe.output, itemName = (snapshot.itemNames or {})[recipe.output],
         flightIntent = wanted.key,
         priority = 6, reason = "Open your own profession window to verify the recipe and accessible materials.",
@@ -1044,6 +1150,7 @@ function Professions.candidate(state, snapshot)
         return goal
     end
     local observed = live[recipe.id]
+    goal.craftColor = observed and observed.skillColor
     local quantity = Professions.craftCount(recipe, wanted.target - amount)
     local transmute = Professions.transmutes[recipe.id]
     if transmute and observed and observed.requirements ~= true then
@@ -1059,6 +1166,7 @@ function Professions.candidate(state, snapshot)
         end
         if observed.craftLimit and observed.craftLimit > 0 then quantity = math.min(quantity, observed.craftLimit) end
     end
+    goal.craftBatch = quantity
     local costs, deficit, possible = Professions.stockCosts(state, snapshot, recipe, quantity)
     local readyBatch = costs and possible > 0 and observed and observed.ready
     local fit = readyBatch and (wanted.gear and 1 or fitCraftBatch(observed, possible, recipe.outputPerCraft))
@@ -1126,6 +1234,7 @@ function Professions.candidate(state, snapshot)
                 return goal
             end
             if fit < quantity then costs = Professions.stockCosts(state, snapshot, recipe, fit) end
+            goal.craftBatch = fit
             if saltTarget then
                 guideSalt(goal, costs)
                 return goal

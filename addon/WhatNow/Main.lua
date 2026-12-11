@@ -229,6 +229,7 @@ local function dispatch(command, arg, extra)
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")
+        if step and step.craftRecipe and view.detailsVisible() then refresh() return end
     elseif command == "detailmore" then
         view.toggleMore()
     elseif command == "journal" or command == "history" or command == "sets" or command == "writs"
@@ -244,6 +245,7 @@ local function dispatch(command, arg, extra)
         if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
+        if step and step.craftRecipe and view.detailsVisible() then refresh() return end
     elseif command == "legacy" then
         view.toggle("legacy")
         if view.legacyVisible() then
@@ -321,7 +323,9 @@ local function dispatch(command, arg, extra)
                     .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or "")
         app.Guidance.diagnose("WhatNow diagnostic\n" .. (report:gsub(" | ", "\n")) .. performanceReport())
     elseif state then
-        if command == "pause" then
+        if command == "ingredient" then
+            app.Professions.selectShopping(step, context, tonumber(arg))
+        elseif command == "pause" then
             app.State.togglePause(state)
         elseif command == "later" and step and not (step.finish or step.realLoot) then
             state.later[step.key] = true
@@ -751,6 +755,13 @@ refresh = function()
     end
     local committed = app.Planner.commit(state, plan, revision)
     if plan.current then
+        local needsShopping = plan.current.label == "Gather craft materials" and state.prefs.sessionSeconds == nil
+        if view.detailsVisible() or context.recipeShopping or needsShopping then
+            app.Professions.describeRecipe(plan.current, state, snapshot, context.recipeShopping)
+            if not pendingFinish and not (state.flight and state.flight.pending) then
+                app.Professions.shoppingGuidance(plan.current, context, snapshot, state.prefs.sessionSeconds ~= nil)
+            end
+        end
         if committed then
             app.Quests.trackCurrentHandIn(state, snapshot, plan.current)
             app.Blasted.track(state, plan.current)
@@ -1313,6 +1324,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if not view.legacyVisible() then return end
         elseif event == "NEW_RECIPE_LEARNED" then
             context.skillRecipeView = nil
+            context.skillRecipeLearned = id
             if state.craft and state.craft.cenarion then app.Cenarion.learned(state.craft, context, id) end
             context.nativeRecipe = nil
             if not context.trade and state.prefs.goal and state.prefs.goal ~= "legacy"

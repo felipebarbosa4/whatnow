@@ -57,6 +57,19 @@ For a recipe with a fixed yield and verified ingredients, the planner checks
 whole batches against material reserves, available bag space and current craft
 requirements. Use **Details** to see the next batch and remaining target.
 
+Recipe Details shows an output icon and the current batch size. Each
+ingredient has its own item tooltip and a count in usable-bags/required
+order. Missing quantities show a source when supported by current evidence.
+If a missing ingredient blocks the skill-up craft, WhatNow can show the nearest
+verified shopping stop in the current city during an open-ended session.
+**Map** selects a specific stop. **Clear** returns to the normal craft cue.
+Shopping stops follow observed bag quantities.
+
+Skill-up guidance keeps a viable orange or yellow recipe selected through
+ordinary gains. A confirmed difficulty change, missing requirements or a
+better newly learned recipe can change the recommendation. The card uses a
+colored marker with a tooltip for the native skill-up indication.
+
 ## Progress, login and interruptions
 
 Restore the character-specific checkpoint, revalidate volatile state and resume the last still-valid step quietly. Preserve completed work, deferrals, resource reservations and manual pause. Reset, logout or a level gain must not fabricate completion or reset unrelated progress.

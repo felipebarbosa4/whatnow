@@ -417,6 +417,17 @@ local function recipeInputs(scheme, ordinary)
     return requirements
 end
 
+local function recipeSkillColor(info, requireSkillUp)
+    local canSkillUp = field(info, "canSkillUp", "boolean")
+    if canSkillUp == false or (requireSkillUp and canSkillUp ~= true) then return end
+    local difficulty = field(info, "relativeDifficulty", "number")
+    if difficulty == nil then return end
+    local colors = F.plain(Enum and Enum.TradeskillRelativeDifficulty)
+    if difficulty == field(colors, "Optimal", "number") then return "Orange" end
+    if difficulty == field(colors, "Medium", "number") then return "Yellow" end
+    if difficulty == field(colors, "Easy", "number") then return "Green" end
+end
+
 local function checkedSchematic(api, recipe, profession)
     if recipe.profession and recipe.profession ~= profession then return end
     if read(api.IsRecipeInSkillLine, recipe.id, profession) ~= true then return end
@@ -434,7 +445,8 @@ local function checkedSchematic(api, recipe, profession)
         requirements[id] = nil
     end
     if next(requirements) then return end
-    local result = { ready = not disabled and field(info, "craftable", "boolean") == true }
+    local result = { ready = not disabled and field(info, "craftable", "boolean") == true,
+        skillColor = not disabled and recipeSkillColor(info, true) or nil }
     if recipe.rollingCooldown then
         local remaining, daily = recipeCooldown(api, recipe.id)
         result.cooldown = not daily and remaining or nil
@@ -475,7 +487,7 @@ local function selectedRecipe(api, profession, id, info, skillLine)
     local inputs = recipeInputs(scheme, true)
     if not inputs or inputs[tostring(output)] then return end
 
-    local result = { requirements = recipeRequirements(api, id) }
+    local result = { requirements = recipeRequirements(api, id), skillColor = recipeSkillColor(info, true) }
     local remaining, daily, charges, maximum = recipeCooldown(api, id)
     if E.integer(maximum) and maximum > 0 and E.integer(charges) and charges <= maximum then
         result.craftLimit = charges
@@ -515,9 +527,6 @@ function Character.skillRecipes(snapshot, context, milestone, route)
     context.skillRecipeView = nil
     local api = ownTradeSkillAPI()
     if not api or field(read(api.GetBaseProfessionInfo), "professionID", "number") ~= profession then return end
-    local colors = F.plain(Enum and Enum.TradeskillRelativeDifficulty)
-    local optimal, medium, easy = field(colors, "Optimal", "number"), field(colors, "Medium", "number"),
-        field(colors, "Easy", "number")
     local ids = read(api.GetAllRecipeIDs)
     local result, seen, knowledge = {}, {}, {}
 
@@ -528,10 +537,8 @@ function Character.skillRecipes(snapshot, context, milestone, route)
         if field(info, "recipeID", "number") ~= id then return end
         local learned = field(info, "learned", "boolean")
         if reviewed then knowledge[id] = learned end
-        local difficulty = field(info, "relativeDifficulty", "number")
-        local canSkillUp = field(info, "canSkillUp", "boolean")
-        if learned ~= true or difficulty == nil or canSkillUp == false or (not route and canSkillUp ~= true) then return end
-        local color = difficulty == optimal and "Orange" or difficulty == medium and "Yellow" or difficulty == easy and "Green"
+        if learned ~= true then return end
+        local color = recipeSkillColor(info, not route)
         if not color then return end
         local recipe, observed
         if reviewed then
