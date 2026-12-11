@@ -59,14 +59,7 @@ local function journeyStageDetails(stage, currentRewards, objectiveShown)
     return ""
 end
 
-local function detailText(step, plan, marketNote)
-    local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")
-    if step.recipeCard and step.destination == step.recipeCard.name then action = step.label end
-    if step.shopping then action = action .. "\n" .. step.shopping end
-    if step.lootPath then action = action .. "\n" .. step.lootPath end
-    if step.handInPlace then action = action .. "\nHand in to " .. step.handInPlace end
-    if step.exchangeRequirements then action = action .. "\n" .. step.exchangeRequirements end
-    if step.journeyStage then action = action .. journeyStageDetails(step.journeyStage, step.journeyRewards, step.pvpObjective ~= nil) end
+local function detailText(step, plan, marketNote, compactJourney)
     local rationale = step.reason or ""
     local reason, rest
     if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
@@ -75,10 +68,20 @@ local function detailText(step, plan, marketNote)
     if step.unlockStock then reason = reason .. "\n" .. step.unlockStock end
     if plan.priorityNote then reason = reason .. "\n" .. plan.priorityNote end
     if plan.sameSetVisit then reason = reason .. "\nThis wing can also drop " .. table.concat(plan.sameSetVisit, " / ") .. "." end
+    if plan.sameSetRealBoss then reason = reason .. "\nCheck " .. plan.sameSetRealBoss .. " for today's Tarnished Undermine Reals." end
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
-    local text = "|cfff2b85eCurrent|r\n" .. action .. "\n\n|cfff2b85eWhy|r\n" .. reason
+    local text = "|cfff2b85eWhy|r\n" .. reason
+    if not compactJourney then
+        local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")
+        if step.recipeCard and step.destination == step.recipeCard.name then action = step.label end
+        if step.shopping then action = action .. "\n" .. step.shopping end
+        if step.lootPath then action = action .. "\n" .. step.lootPath end
+        if step.handInPlace then action = action .. "\nHand in to " .. step.handInPlace end
+        if step.exchangeRequirements then action = action .. "\n" .. step.exchangeRequirements end
+        text = "|cfff2b85eCurrent|r\n" .. action .. "\n\n" .. text
+    end
     local nextStage = step.nextStage
     if nextStage then
         text = text .. "\n\n|cfff2b85eNext in Field of Honor|r\n" .. nextStage.title
@@ -92,6 +95,14 @@ local function detailText(step, plan, marketNote)
     local extra = {}
     local function add(value)
         if value then extra[#extra + 1] = value end
+    end
+    if compactJourney then
+        if step.journeyStage then
+            local stage = journeyStageDetails(step.journeyStage, nil, step.pvpObjective ~= nil)
+            if stage ~= "" then add(stage:sub(2)) end
+        end
+        add(text)
+        text = ""
     end
     add(rest)
     add(step.pvpMilestone)
@@ -474,6 +485,7 @@ function Guidance.create(dispatch, prefs)
     learningButton:Hide()
     bodyScroll:SetScrollChild(bodyContent)
     local pvpCard = PvPObjective.create(bodyContent)
+    local journeyCard = PvPObjective.createJourney(bodyContent)
     local craftCard = RecipeCard.create(bodyContent, button, dispatch)
     local learningCard = RecipeCard.createLearning(bodyContent, button, dispatch)
     local body = Theme.readable(bodyContent:CreateFontString("WhatNowDetailsSummary", "OVERLAY", "GameFontHighlight"))
@@ -491,6 +503,7 @@ function Guidance.create(dispatch, prefs)
         if preferences then preferences.hide() end
         if rewards then rewards.hide() end
         PvPObjective.render(pvpCard)
+        PvPObjective.renderJourney(journeyCard)
         RecipeCard.render(craftCard)
         RecipeCard.renderLearning(learningCard)
         detailKey, moreInfo = nil, false
@@ -631,6 +644,7 @@ function Guidance.create(dispatch, prefs)
         local settings = view.mode == "settings"
         local comparing = view.mode == "rewards"
         local reviewingLegacy = view.mode == "legacy"
+        local compactJourney = not (settings or comparing or reviewingLegacy) and (step.journeyStage or step.pvpPurchase)
         local showRewardsButton = not settings and not reviewingLegacy and step.questRewards ~= nil
         local showLearningButton = view.mode == "details" and step.recipeLearning ~= nil and not showRewardsButton
         local headerInset = showLearningButton and 182 or (showRewardsButton and 160 or 82)
@@ -649,6 +663,7 @@ function Guidance.create(dispatch, prefs)
         for _, row in ipairs(legacyRows) do row:Hide() end
         if settings or comparing or reviewingLegacy then
             PvPObjective.render(pvpCard)
+            PvPObjective.renderJourney(journeyCard)
             RecipeCard.render(craftCard)
             RecipeCard.renderLearning(learningCard)
             extra:Hide()
@@ -684,6 +699,8 @@ function Guidance.create(dispatch, prefs)
                 local cardHeight = PvPObjective.render(pvpCard, step.pvpObjective, bodyWidth, step.phase == "turnIn")
                 cardHeight = math.max(cardHeight, RecipeCard.render(craftCard, step.recipeCard))
                 if cardHeight > 0 then offset = cardHeight + 12 end
+                local journeyHeight = PvPObjective.renderJourney(journeyCard, compactJourney and step or nil, bodyWidth, offset)
+                if journeyHeight > 0 then offset = offset + journeyHeight + 12 end
                 learningOffset = offset
                 local learningHeight = RecipeCard.renderLearning(learningCard, step.recipeLearning, offset)
                 if learningHeight > 0 then offset = offset + learningHeight + 12 end
@@ -698,7 +715,7 @@ function Guidance.create(dispatch, prefs)
             if reviewingLegacy then
                 renderLegacy(snapshot, step)
             else
-                local text, notes = detailText(step, plan, state and app.Economy.cachedMarketNote(state, snapshot, step))
+                local text, notes = detailText(step, plan, state and app.Economy.cachedMarketNote(state, snapshot, step), compactJourney)
                 body:SetText(text)
                 local height = offset + math.max(1, body:GetStringHeight())
                 extra:SetText(notes and ("|cfff2b85eAdditional details|r\n" .. notes) or "")
@@ -713,6 +730,9 @@ function Guidance.create(dispatch, prefs)
                 more:SetText(moreInfo and "Less" or "More")
                 if notes then more:Show() else more:Hide() end
                 bodyContent:SetHeight(height + 6)
+                if compactJourney and not moreInfo then
+                    details:SetHeight(math.min(math.max(245, height + 136), 379, UIParent:GetHeight() - 20))
+                end
             end
         end
         placeDetails(state and state.prefs or prefs)
@@ -756,7 +776,10 @@ function Guidance.create(dispatch, prefs)
     end
 
     function view.toggleMore()
-        if details:IsShown() and view.mode == "details" then moreInfo = not moreInfo end
+        if details:IsShown() and view.mode == "details" then
+            moreInfo = not moreInfo
+            if not moreInfo then bodyScroll:SetVerticalScroll(0) end
+        end
     end
 
     function view.toggle(mode)

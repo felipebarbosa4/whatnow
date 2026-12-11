@@ -576,8 +576,9 @@ local function candidate(quest, occurrence, snapshot, state)
         battlemasterTravel = location and location.battlemasterTravel,
         journeyStage = not conflict and journeyStages[quest.id] or nil,
         journeyRewards = not conflict and quest.journeyRewards or nil,
+        journeyFee = not conflict and journeyReturn and ready and quest.requiredMoney or nil,
         nextStage = nextStage,
-        handInPlace = not conflict and location and location.travelLabel == "Return to Wizzik"
+        handInPlace = not conflict and journeyReturn
             and (journeyGiver.name .. " in " .. journeyGiver.site .. ", Tanaris") or nil,
         battleground = queueReview and journey.id or nil,
         battlegroundMap = followingMatch and not conflict and journey.map or nil,

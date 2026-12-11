@@ -1643,8 +1643,9 @@ do
     local pin = assert(namedFrame("WhatNowWorldWaypoint"))
     assert(pin:IsShown() and pin.points.CENTER[3] == 47)
     SlashCmdList.WHATNOW("details")
-    local detail = namedFrame("WhatNowDetailsSummary"):GetText()
-    assert(detail:find("Theramore docks", 1, true) and detail:find("Hand in to Wizzik Dustfizz in Gadgetzan, Tanaris", 1, true))
+    assert(namedFrame("WhatNowFieldHonorDestination"):GetText() == "Wizzik Dustfizz in Gadgetzan, Tanaris")
+    SlashCmdList.WHATNOW("detailmore")
+    assert(namedFrame("WhatNowDetailsExtra"):GetText():find("Theramore docks", 1, true))
     SlashCmdList.WHATNOW("details")
     x = 0.047
     event("PLAYER_STOPPED_MOVING")
@@ -1736,7 +1737,7 @@ do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local names = { "UnitFactionGroup", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map",
         "GetNumGroupMembers", "IsInRaid", "IsInInstance", "GetInstanceInfo", "UnitGUID", "UnitIsDeadOrGhost", "GetServerTime",
-        "GetNumLootItems", "GetLootSourceInfo" }
+        "GetNumLootItems", "GetLootSourceInfo", "C_CurrencyInfo", "C_DateAndTime", "C_QuestLog" }
     local originals = {}
     for _, name in ipairs(names) do originals[name] = _G[name] end
     local faction, map, size, instanceMap, listing, creature, defeated = "Alliance", 1423, 0
@@ -2041,6 +2042,86 @@ do
         SlashCmdList.WHATNOW("details")
         assert(namedFrame("WhatNowDetailsSummary").text:find("This wing can also drop Beaststalker's Pants", 1, true))
         print("PASS Gear Journal set visit, checked loot, pending pin, delayed receipt, and a shared exact entrance")
+
+        local day, balance, lifetime, accountFlag = 3600, 50, false, false
+        local currency = app.Pack.undermineGear.currency
+        local flags = { [83994] = true, [83998] = false }
+        C_DateAndTime = { GetSecondsUntilDailyReset = function() return day end }
+        C_CurrencyInfo = { GetCurrencyInfo = function(id)
+            if id == currency then
+                return { currencyID = id, quantity = balance, discovered = true, isAccountWide = false,
+                    maxQuantity = 165, useTotalEarnedForMaxQty = lifetime }
+            end
+        end }
+        C_QuestLog = setmetatable({
+            IsAccountQuest = function(id) if flags[id] ~= nil then return accountFlag end end,
+            IsQuestFlaggedCompleted = function(id) return flags[id] end,
+        }, { __index = C_QuestLog })
+        local function setStep(key)
+            for _, row in ipairs(observed.gearPlan.rows) do if row.key == key then return row.action end end
+            error("Missing set route " .. key)
+        end
+        local function moneyChanged() event("CURRENCY_DISPLAY_UPDATE", currency) end
+        moneyChanged()
+        local baron = "Baron Rivendare"
+        assert(gearPlan.current.key == bootKey and gearPlan.sameSetRealBoss == baron
+            and setStep(pantsKey).setRealBoss == baron and not setStep(bootKey).setRealBoss,
+            "A verified available daily opportunity belongs to the correct same-wing target and preserves the pin")
+        assert(namedFrame("WhatNowDetailsSummary").text:find("Check Baron Rivendare for today's Tarnished Undermine Reals.", 1, true))
+        local lateVisit = { setEncounter = setStep(pantsKey).setEncounter, dungeonBudget = day, reason = "Synthetic later visit" }
+        app.DailyReals.describeSetRoutes(observed, { lateVisit })
+        assert(not lateVisit.setRealBoss, "A known visit reaching the reset cannot use today's opportunity")
+        SlashCmdList.WHATNOW("session 1")
+        assert(hud() == "Check dungeon time", "The Real opportunity does not waive the play-window gate")
+        SlashCmdList.WHATNOW("session auto")
+
+        app.GearPlan.change(WhatNowCharacter, observed, "pin", bootKey)
+        moneyChanged()
+        assert(gearPlan.current.key == pantsKey and not gearPlan.next, "The daily opportunity breaks an equal gear tie at the shared gate")
+        flags[83998] = true
+        moneyChanged()
+        assert(gearPlan.current.key == bootKey and not setStep(pantsKey).setRealBoss)
+        flags[83998], balance = false, 165
+        moneyChanged()
+        assert(not setStep(pantsKey).setRealBoss, "The holding cap suppresses the extra opportunity")
+        balance, lifetime = 50, true
+        moneyChanged()
+        assert(not setStep(pantsKey).setRealBoss, "A lifetime cap does not establish wallet room")
+        lifetime, flags[83998] = false, secret
+        moneyChanged()
+        assert(not setStep(pantsKey).setRealBoss)
+        flags[83998], accountFlag = false, true
+        moneyChanged()
+        assert(not setStep(pantsKey).setRealBoss)
+        accountFlag, day = false, nil
+        moneyChanged()
+        assert(not setStep(pantsKey).setRealBoss, "A missing daily boundary withdraws the bonus")
+        day = 3600
+        moneyChanged()
+        assert(setStep(pantsKey).setRealBoss == baron)
+
+        instanceMap, listing, creature = 329, 39, 10437
+        event("ZONE_CHANGED_NEW_AREA")
+        encounter("ENCOUNTER_START", 480, 1)
+        local baronStep = setStep(pantsKey)
+        assert(gearPlan.current.key == pantsKey and baronStep.setRealBoss == baron and not baronStep.dungeonVisit
+            and app.DailyReals.fundsVisit(observed, baronStep), "An already active wing has the exact Real opportunity without an entrance timing object")
+        local evidence, pix = app.Evidence, app.State.open(nil)
+        pix.prefs.goal, pix.prefs.content, pix.pinned = "gear", "pve", "undermine-real:900085"
+        pix.undermineTarget = { id = 900085, reference = "item:900085", link = "item:900085", price = 75,
+            name = "Synthetic chosen cloak", slot = "INVTYPE_CLOAK", build = observed.build,
+            mode = evidence.value(observed, "gameMode"), faction = evidence.value(observed, "faction") }
+        observed.pinnedReal = {}
+        observed.facts.undermineReals = evidence.observed(balance, "Synthetic wallet", observed.revision)
+        local options = { baronStep }
+        app.Gear.followPinnedReal(pix, observed, options)
+        assert(baronStep.realFunding == pix.pinned and options[2].label == "Earn Undermine Reals"
+            and not next(pix.progress), "A current verified set stop can fund a pinned purchase without crediting currency")
+        creature = 10440
+        encounter("ENCOUNTER_END", 484, 1, 1)
+        assert(setStep(pantsKey).label == "Check set loot" and not setStep(pantsKey).setRealBoss
+            and not WhatNowCharacter.progress["loot:current-reals"], "A killed boss moves from future bonus to the separate live loot check")
+        print("PASS shared set routes and current daily Reals, live wallet, confirmed wing, pin, timing and loot")
     end
     for _, name in ipairs(names) do _G[name] = originals[name] end
     WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
@@ -18391,13 +18472,13 @@ do
         and card.badge.art.texture == 236396 and card.objective:GetText() == warsongObjective
         and card.progress:GetText() == "0/3" and detailsContain("Honor and Rank Points"))
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
-    assert(summary.text:find("Current|r\nReview battleground", 1, true) and summary.text:find("Why|r\n", 1, true)
-        and not summary.text:find("Evidence", 1, true) and not extra:IsShown())
-    assert(summary.text:find("Field of Honor: Week 3", 1, true) and summary.text:find("Defeat 25 enemy players", 1, true)
-        and summary.text:find("500 Rank Points", 1, true) and summary.text:find("Check the offer with Wizzik.", 1, true)
+    assert(summary.text == "" and namedFrame("WhatNowFieldHonorAction"):GetText() == "Review battleground"
+        and namedFrame("WhatNowFieldHonorDestination"):GetText() == row.name and not extra:IsShown())
+    assert(extra.text:find("Field of Honor: Week 3", 1, true) and extra.text:find("Defeat 25 enemy players", 1, true)
+        and extra.text:find("500 Rank Points", 1, true) and extra.text:find("Check the offer with Wizzik.", 1, true)
         and not WhatNowCharacter.accepted[nextWeek.id], "Preview the reviewed successor before the native offer")
     SlashCmdList.WHATNOW("detailmore")
-    assert(extra:IsShown() and extra.text:find("Evidence", 1, true) and card:IsShown())
+    assert(extra:IsShown() and extra.text:find("Evidence", 1, true) and extra.text:find("Why|r\n", 1, true) and card:IsShown())
     SlashCmdList.WHATNOW("detailmore")
     assert(not extra:IsShown() and hud() == "Review battleground")
     assert(card.segments[1]:IsShown() and card.segments[3]:IsShown() and not card.segments[4]:IsShown()
@@ -18416,7 +18497,7 @@ do
     fulfilled = 1
     SlashCmdList.WHATNOW("settings")
     event("QUEST_LOG_UPDATE")
-    assert(not card:IsShown(), "Settings should hide the objective card")
+    assert(not card:IsShown() and not namedFrame("WhatNowFieldHonorSummary"):IsShown(), "Settings should hide the objective and action cards")
     SlashCmdList.WHATNOW("details")
     assert(card:IsShown() and card.progress:GetText() == "1/3")
     SlashCmdList.WHATNOW("details")
@@ -18679,9 +18760,10 @@ do
         event("QUEST_LOG_UPDATE")
         checkSuccessor()
         SlashCmdList.WHATNOW("details")
-        assert(summary.text:find("Defeat 25 enemy players in Warsong Gulch", 1, true)
-            and summary.text:find("300 Honor", 1, true) and summary.text:find("500 Rank Points", 1, true)
-            and summary.text:find("check whether Wizzik offers it", 1, true),
+        SlashCmdList.WHATNOW("detailmore")
+        assert(extra:IsShown() and extra.text:find("Defeat 25 enemy players in Warsong Gulch", 1, true)
+            and extra.text:find("300 Honor", 1, true) and extra.text:find("500 Rank Points", 1, true)
+            and extra.text:find("check whether Wizzik offers it", 1, true),
             "The pre-offer check explains the exact expected stage and its rewards")
         SlashCmdList.WHATNOW("details")
 
@@ -18721,8 +18803,9 @@ do
         event("QUEST_DETAIL")
         assert(hud() == "Accept PvP quest" and not arrow:IsShown() and not WhatNowCharacter.accepted[nextWeek.id])
         SlashCmdList.WHATNOW("details")
-        assert(summary.text:find("Defeat 25 enemy players in Warsong Gulch", 1, true)
-            and summary.text:find("500 Rank Points", 1, true) and writes == 0,
+        SlashCmdList.WHATNOW("detailmore")
+        assert(extra:IsShown() and extra.text:find("Defeat 25 enemy players in Warsong Gulch", 1, true)
+            and extra.text:find("500 Rank Points", 1, true) and writes == 0,
             "The live offer shows the known objective and reward before the player accepts")
         SlashCmdList.WHATNOW("details")
         quests, open, gameReward, chosenOffer = {}, "none", true, nil
@@ -18879,6 +18962,86 @@ do
         and not WhatNowCharacter.progress[WhatNowCharacter.accepted[journey.id].key] and writes == 0)
     print("PASS accepted Darkspear Field of Honor stage uses its capital approach and exact match")
 
+    do
+        local nativeRank, nativeCurrency, nativeItems, nativeContainer = C_MajorFactions, C_CurrencyInfo, C_Item, C_Container
+        local savedClass, savedCash, savedEnum = class, cash, Enum
+        local rank, honor, bankCount, bags, equipped = 1, 5249, 0, 0, false
+        local vendorID = 274445
+        C_MajorFactions = { GetMajorFactionProgressionInfo = function()
+            return { renownLevel = rank, currentWeekProgressiveMaxLevel = 6 }
+        end }
+        C_CurrencyInfo = setmetatable({ GetCurrencyInfo = function(id)
+            if id == 1792 then return { quantity = honor } end
+        end }, { __index = nativeCurrency })
+        C_Item = setmetatable({ GetItemCount = function(id, includeBank)
+            if id ~= vendorID then return nativeItems.GetItemCount(id, includeBank) end
+            if includeBank then return bankCount and bags + bankCount end
+            return bags
+        end, IsEquippedItem = function() return equipped end }, { __index = nativeItems })
+        Enum = setmetatable({ BagIndex = { Backpack = 0 } }, { __index = savedEnum })
+        C_Container = setmetatable({ GetContainerNumFreeSlots = function() return 1, 0 end }, { __index = nativeContainer })
+        WhatNowCharacter, quests, class, cash = nil, {journey}, "HUNTER", 20000
+        faction, map, x, y, zone, inside = "Alliance", 1446, 0.40, 0.5, "Tanaris", false
+        event = boot()
+        local lastPlan, lastSnapshot, makePlan = nil, nil, app.Planner.plan
+        app.Planner.plan = function(state, snapshot, ...)
+            lastSnapshot = snapshot
+            lastPlan = makePlan(state, snapshot, ...)
+            return lastPlan
+        end
+        SlashCmdList.WHATNOW("content pvp")
+        SlashCmdList.WHATNOW("details")
+        local key = assert(WhatNowCharacter.accepted[journey.id]).key
+        local function selected() return lastPlan.current end
+        local function rowForItem() return assert(lastSnapshot.insigniaAcquisition) end
+        assert(selected().key == key and selected().title == journey.title and hud() == "Check boat")
+        assert(rowForItem().status == "Needs rank" and rowForItem().reason:find("Rank 1 / 2", 1, true))
+        rank = 3
+        event("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+        assert(rowForItem().status == "Needs Honor" and rowForItem().reason:find("Need 1 more Honor", 1, true))
+        honor = 5443
+        event("CURRENCY_DISPLAY_UPDATE", 1792)
+        assert(selected().item == vendorID and selected().title == "Greater Insignia of the Alliance" and hud() == "Check boat",
+            "At Rank 3 and 5443 Honor, the reachable exact Insignia replaces the ordinary quest ferry without a reload")
+        local details = assert(namedFrame("WhatNowPvPPurchaseSummary"))
+        local get = function(phrase) return details:GetText():find(phrase, 1, true) end
+        assert(detailsShown() and get("Master Sergeant Biggins") and get("Stormwind") and get("5250 Honor + 1g 50s")
+            and get("193 left") and get("Ready at base price") and not next(lastPlan.reservations)
+            and not WhatNowCharacter.progress[key] and not WhatNowCharacter.progress[selected().key])
+        local badge = assert(namedFrame("WhatNowFieldHonorActionIcon"))
+        assert(badge.target.item == vendorID and badge.target.description:find("crowd control", 1, true))
+
+        cash = 14999
+        event("PLAYER_MONEY")
+        assert(selected().key == key and rowForItem().status == "Needs coin" and rowForItem().blocker:find("1 more copper", 1, true))
+        cash = secret
+        event("PLAYER_MONEY")
+        assert(selected().key == key and rowForItem().blocker == "Check available coin.")
+        cash, bankCount = 20000, nil
+        event("BANKFRAME_CLOSED")
+        assert(selected().key == key and rowForItem().status == "Check ownership")
+        bankCount = 1
+        event("PLAYERBANKSLOTS_CHANGED")
+        assert(selected().key == key and rowForItem().owned and rowForItem().reason:find("stored copy", 1, true))
+        bankCount, bags = 0, 1
+        event("BAG_UPDATE_DELAYED")
+        assert(selected().key == key and rowForItem().owned)
+        bags, equipped = 0, true
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(selected().key == key and rowForItem().owned and not WhatNowCharacter.progress[key])
+        equipped = false
+        SlashCmdList.WHATNOW("content both")
+        assert(selected().item == vendorID, "Auto for both retains the PvP benefit when an accepted Field of Honor was current")
+        faction, vendorID, class = "Horde", 274444, "PALADIN"
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(selected().item == vendorID and get("Brave Stonehide") and get("Orgrimmar"))
+        assert(not next(WhatNowCharacter.progress) and writes == 0)
+        app.Planner.plan = makePlan
+        C_MajorFactions, C_CurrencyInfo, C_Item, C_Container = nativeRank, nativeCurrency, nativeItems, nativeContainer
+        class, cash, Enum, faction = savedClass, savedCash, savedEnum, "Alliance"
+        print("PASS affordable PvP Insignia replaces the weekly ferry, shows purchase purpose and resumes uncredited quest work")
+    end
+
     WhatNowCharacter, quests, inside, open, marker = nil, {}, false, "none", false
     map, x, y, zone, eligible = 1446, 0.40, 0.272, "Tanaris", true
     stages, gameReward, duelHistory, otherStagesDone = { [96913] = true, [96916] = true, [96918] = false }, false, true, true
@@ -18887,7 +19050,8 @@ do
     assert(hud() == "Find Wizzik" and select(2, hud()) == "Wizzik Dustfizz",
         "Week 6 can lead to Wizzik after the earlier covered stages are complete")
     SlashCmdList.WHATNOW("details")
-    assert(namedFrame("WhatNowDetailsSummary").text:find("Complete three Darkspear Islands battles", 1, true),
+    SlashCmdList.WHATNOW("detailmore")
+    assert(namedFrame("WhatNowDetailsExtra").text:find("Complete three Darkspear Islands battles", 1, true),
         "Current character history also supports the exact successor without an addon receipt")
     SlashCmdList.WHATNOW("details")
     open, npc, chosenOffer, detailID = "gossip", 267525, journey, journey.id
@@ -18903,7 +19067,8 @@ do
     local lateKey = WhatNowCharacter.accepted[journey.id].key
     assert(not WhatNowCharacter.progress[lateKey])
     SlashCmdList.WHATNOW("details")
-    local laterPreview = namedFrame("WhatNowDetailsSummary").text
+    SlashCmdList.WHATNOW("detailmore")
+    local laterPreview = namedFrame("WhatNowDetailsExtra").text
     assert(laterPreview:find("Field of Honor: Week 7", 1, true) and laterPreview:find("Darkspear Islands", 1, true)
         and laterPreview:find("1 Legacy Point", 1, true), "Preview the verified successor before the native offer")
     SlashCmdList.WHATNOW("details")
@@ -19077,19 +19242,68 @@ do
     print("PASS evidence-scoped travel to begin Field of Honor, live fares, time, binds, quest receipts and rollback")
 
     do
-        local savedCurrency, savedRewards = C_CurrencyInfo, C_QuestLog.GetQuestRewardCurrencies
+        local savedCurrency, savedRewards, savedFee, savedCash = C_CurrencyInfo, C_QuestLog.GetQuestRewardCurrencies,
+            C_QuestLog.GetRequiredMoney, cash
         local rewards = { { currencyID = 1792, totalRewardAmount = 310 },
             { currencyID = 3468, totalRewardAmount = 80400 } }
-        local rankDisplay = 804
+        local rankDisplay, honorIcon, rankIcon = 804, 132485, 236396
         C_QuestLog.GetQuestRewardCurrencies = function(id) if id == journey.id then return rewards end end
         C_CurrencyInfo = setmetatable({
             GetCurrencyContainerInfo = function(id, amount)
                 if id == 3468 and rankDisplay then
                     assert(amount == 80400)
-                    return { displayAmount = rankDisplay }
+                    return { displayAmount = rankDisplay, icon = rankIcon }
                 end
+                if id == 1792 then return { displayAmount = amount, icon = honorIcon } end
             end,
         }, { __index = savedCurrency })
+
+        do
+            local fee = 0
+            C_QuestLog.GetRequiredMoney = function() return fee end
+            WhatNowCharacter, open, noOffer, cash = nil, "none", false, 500
+            journey.id, journey.title, journey.ready = 96916, "Field of Honor: Week 5", true
+            quests, map, x, y, zone = {journey}, 1446, 0.4, 0.272, "Tanaris"
+            complete, objective, fulfilled, required = true, "Kill 25 players in Arathi Basin (25/25)", 25, 25
+            rewards = {{ currencyID = 1792, totalRewardAmount = 300 }}
+            event = boot()
+            SlashCmdList.WHATNOW("content pvp")
+            SlashCmdList.WHATNOW("details")
+            local summary = assert(namedFrame("WhatNowDetailsSummary"))
+            local more = assert(namedFrame("WhatNowDetailsExtra"))
+            local action = assert(namedFrame("WhatNowFieldHonorAction"))
+            local destination = assert(namedFrame("WhatNowFieldHonorDestination"))
+            local honorBadge = assert(namedFrame("WhatNowFieldHonorRewardHonorIcon"))
+            assert(namedFrame("WhatNowPvPObjective").progress:GetText() == "25/25")
+            assert(action:GetText() == "Turn in quest" and destination:GetText() == "Wizzik Dustfizz in Gadgetzan, Tanaris"
+                and namedFrame("WhatNowFieldHonorActionIcon").target.turnIn
+                and namedFrame("WhatNowFieldHonorRewardHonorAmount"):GetText() == "300"
+                and honorBadge.art.texture == honorIcon and not namedFrame("WhatNowFieldHonorRewardRank"):IsShown()
+                and summary:GetText() == "" and not more:IsShown(), "A completed stage shows the action and reward tiles first")
+            SlashCmdList.WHATNOW("detailmore")
+            assert(more:IsShown() and more:GetText():find("Why", 1, true))
+            SlashCmdList.WHATNOW("detailmore")
+            assert(not more:IsShown())
+            honorIcon, fee = nil, 123
+            event("QUEST_LOG_UPDATE")
+            assert(namedFrame("WhatNowFieldHonorFee"):GetText() == "Cost 123 copper"
+                and not honorBadge:IsShown() and namedFrame("WhatNowFieldHonorRewardHonorAmount"):GetText() == "300")
+            fee = nil
+            event("QUEST_LOG_UPDATE")
+            assert(action:GetText() == "Check turn-in" and namedFrame("WhatNowFieldHonorFee"):GetText() == "")
+            local getWidth = UIParent.GetWidth
+            UIParent.GetWidth = function() return 250 end
+            event("QUEST_LOG_UPDATE")
+            assert(namedFrame("WhatNowDetails").width == 230 and namedFrame("WhatNowFieldHonorSummary"):IsShown())
+            UIParent.GetWidth = getWidth
+            SlashCmdList.WHATNOW("settings")
+            assert(not namedFrame("WhatNowFieldHonorSummary"):IsShown() and not honorBadge.target)
+            C_QuestLog.GetRequiredMoney, cash = savedFee, savedCash
+            honorIcon = 132485
+            rewards = {{ currencyID = 1792, totalRewardAmount = 310 }, { currencyID = 3468, totalRewardAmount = 80400 }}
+            print("PASS compact Field of Honor Week 5 action, native reward icon, fee, More and narrow layout")
+        end
+
         WhatNowCharacter, quests, open, noOffer = nil, {}, "detail", false
         journey.id, journey.title, journey.ready = 96918, "Field of Honor: Week 7", false
         chosenOffer, detailID, npc = journey, journey.id, 267525
@@ -19101,23 +19315,28 @@ do
         assert(hud() == "Accept PvP quest" and not detailsShown())
         SlashCmdList.WHATNOW("details")
         local function summaryHas(phrase)
-            return namedFrame("WhatNowDetailsSummary").text:find(phrase, 1, true) ~= nil
+            return namedFrame("WhatNowDetailsExtra").text:find(phrase, 1, true) ~= nil
         end
-        assert(summaryHas("Current rewards") and summaryHas("310 Honor") and summaryHas("804 Rank Points")
-            and not summaryHas("80400"), "Use the current native quest reward display amounts")
+        local honorAmount = assert(namedFrame("WhatNowFieldHonorRewardHonorAmount"))
+        local rankAmount = assert(namedFrame("WhatNowFieldHonorRewardRankAmount"))
+        local rankTile = assert(namedFrame("WhatNowFieldHonorRewardRank"))
+        assert(honorAmount:GetText() == "310" and rankAmount:GetText() == "804" and rankTile:IsShown()
+            and namedFrame("WhatNowFieldHonorRewardRankIcon").art.texture == rankIcon,
+            "Use the current native quest reward display amounts")
         rankDisplay = nil
         event("QUEST_LOG_UPDATE")
-        assert(summaryHas("310 Honor") and not summaryHas("804 Rank Points") and not summaryHas("80400"))
+        assert(honorAmount:GetText() == "310" and not rankTile:IsShown())
         rankDisplay, rewards[3] = 804, rewards[2]
         event("QUEST_LOG_UPDATE")
-        assert(not summaryHas("804 Rank Points"), "Duplicate rank rows leave the display amount unconfirmed")
+        assert(not rankTile:IsShown(), "Duplicate rank rows leave the display amount unconfirmed")
         rewards[3] = nil
         SlashCmdList.WHATNOW("details")
 
         quests, open, objective, fulfilled, required = {journey}, "none", "Synthetic Darkspear objective 1/5", 1, 5
         event("QUEST_ACCEPTED", journey.id)
         SlashCmdList.WHATNOW("details")
-        assert(summaryHas("Field of Honor: Week 8") and summaryHas("Gurubashi Arena") and summaryHas("804 Rank Points"))
+        assert(summaryHas("Field of Honor: Week 8") and summaryHas("Gurubashi Arena") and rankTile:IsShown()
+            and rankAmount:GetText() == "804")
         SlashCmdList.WHATNOW("details")
         complete, journey.ready, staleMatchPoint, x = true, true, true, 0.4
         event("QUEST_LOG_UPDATE")
@@ -19320,6 +19539,7 @@ do
     SlashCmdList.WHATNOW("session 30")
     assert(hud() == "Turn in quest")
     SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("detailmore")
     assert(visibleText("This quest can earn a Legacy Point for " .. handedIn.title))
     SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("content pve")
@@ -28301,8 +28521,8 @@ do
         "GetInventorySlotInfo", "GetInventoryItemLink", "C_Map", "GetNumGroupMembers", "GetServerTime" }
     local old = {}
     for _, key in ipairs(keys) do old[key] = _G[key] end
-    local previous, previousQuests, previousClass = WhatNowCharacter, quests, class
-    local honor, held, equipped, equivalent, group = 2293, 0, false, false, 1
+    local previous, previousQuests, previousClass, previousCash = WhatNowCharacter, quests, class, cash
+    local honor, held, equipped, trinketSpell, group = 2293, 0, false, nil, 1
     local rank, now = 2, 1800020000
     C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
     C_MajorFactions = {
@@ -28318,7 +28538,8 @@ do
         GetItemCount = function(id) if id == 274445 then return held end end,
         IsEquippedItem = function(id) if id == 274445 then return equipped end end,
         GetItemSpell = function(item)
-            if equivalent and (item == 274445 or item == "item:900044") then return "Synthetic identical spell", 900044 end
+            if item == 274445 then return "Synthetic Insignia effect", 900044 end
+            if item == "item:900044" then return "Synthetic Insignia effect", trinketSpell end
         end,
     }
     C_SpecializationInfo = { GetActiveSpecGroup = function() return group end,
@@ -28328,8 +28549,8 @@ do
         GetPlayerMapPosition = function() return { GetXY = function() return 0.83, 0.36 end } end }, { __index = old.C_Map })
     GetNumGroupMembers, GetServerTime = function() return 0 end, function() return now end
     GetInventorySlotInfo = function(key) if key == "Trinket0Slot" then return 13 end end
-    GetInventoryItemLink = function(_, slot) if equivalent and slot == 13 then return "item:900044" end end
-    WhatNowCharacter, quests, class = nil, {}, "HUNTER"
+    GetInventoryItemLink = function(_, slot) if trinketSpell and slot == 13 then return "item:900044" end end
+    WhatNowCharacter, quests, class, cash = nil, {}, "HUNTER", 10000
     local update = boot()
     local snapshot
     local prepare = app.GearPlan.prepare
@@ -28379,16 +28600,25 @@ do
     assert(snapshot.gearPlan.role == "Tank")
     honor = 5250
     update("CURRENCY_DISPLAY_UPDATE", 1792)
+    assert(insignia().status == "Needs coin" and insignia().blocker:find("5000 more copper", 1, true))
+    cash = 20000
+    update("PLAYER_MONEY")
     assert(insignia().status == "Check offer" and hud() ~= "Buy PvP trinket")
     held = 1
     update("BAG_UPDATE_DELAYED")
     assert(insignia().owned and insignia().status == "Owned" and hud() ~= "Buy PvP trinket")
-    held, equivalent = 0, true
+    held, trinketSpell = 0, 900045
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(not insignia().owned, "A different activation with the same name is not equivalent")
+    trinketSpell = 900044
     update("PLAYER_EQUIPMENT_CHANGED")
     assert(insignia().owned and insignia().reason:find("same activation spell", 1, true))
-    equipped, equivalent = secret, false
+    equipped, trinketSpell = secret, nil
     update("PLAYER_EQUIPMENT_CHANGED")
     assert(insignia().status == "Check ownership" and hud() ~= "Buy PvP trinket")
+    rank, equipped = secret, false
+    update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+    assert(insignia().status == "Check rank" and hud() ~= "Buy PvP trinket")
     SlashCmdList.WHATNOW("content pve")
     assert(not snapshot.insigniaAcquisition)
 
@@ -28411,7 +28641,7 @@ do
     app.GearPlan.compare(comparison, synthetic, snapshot, gearState.prefs, "Hybrid")
     assert(comparison.comparison:find("Reaches the 2-piece", 1, true))
     for _, key in ipairs(keys) do _G[key] = old[key] end
-    WhatNowCharacter, quests, class = previous, previousQuests, previousClass
+    WhatNowCharacter, quests, class, cash = previous, previousQuests, previousClass, previousCash
     print("PASS Gear planner Rank 2 shortfall, ownership, stage change, role comparisons, loadout profiles and set threshold")
 end
 

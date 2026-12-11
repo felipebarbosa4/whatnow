@@ -109,6 +109,17 @@ pending until the character's equipment or inventory confirms it. For
 pieces sharing a confirmed entrance, Details shows the other targets for
 the visit and the planner schedules one trip to the gate.
 
+Gear and Details can also show when an eligible set boss can drop today's
+Tarnished Undermine Reals. A readable open daily record and room in the
+character's wallet are required. The extra opportunity breaks an otherwise
+equal tie between targets, with an explicit gear pin taking precedence.
+The loot and inventory observations still determine what the player gained.
+
+Field of Honor shows the current objective progress, one action and its
+destination, and separate tiles for current Honor and Rank Points rewards.
+The tiles use the game's currency artwork when readable. The **More**
+section holds the explanation, evidence and the reviewed next-stage preview.
+
 Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
 and unlock a second equipped Artisan Tier piece. Details shows the
 current standing requirement, a supported route or the exact open

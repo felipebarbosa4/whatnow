@@ -756,6 +756,7 @@ refresh = function()
             end
             if step.dungeonVisit then app.DungeonTiming.describe(state, snapshot, step) end
         end
+        app.DailyReals.describeSetRoutes(snapshot, candidates)
         local realLoot = app.DailyReals.lootCandidate(state, snapshot)
         if realLoot then candidates[#candidates + 1] = realLoot end
         app.Gear.followPinnedReal(state, snapshot, candidates)
@@ -1374,7 +1375,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             and id ~= app.Pack.undermineGear.currency
             and id ~= app.Pack.darkmoonFaire.currency
             and (id ~= app.Pack.pvpInsignia.honorCurrency or (state.prefs.goal and state.prefs.goal ~= "gear")
-                or state.prefs.content == "pve" or (app.GearPlan.focus(state, snapshot) ~= "pvp" and not context.merchant)) then
+                or state.prefs.content == "pve" or (app.GearPlan.focus(state, snapshot) ~= "pvp" and not context.merchant
+                    and not app.PvPRewards.insigniaScope(state, snapshot))) then
             return
         elseif event == "TRADE_SKILL_SHOW" then
             context.trade = true
@@ -1431,7 +1433,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)
-        elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
+        elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, snapshot, event, value)
             and not (state.prefs.goal == "gold" and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"))
             and not (snapshot.tierPursuit and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"
                 or event == "PLAYERBANKSLOTS_CHANGED"))

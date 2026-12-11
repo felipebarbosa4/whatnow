@@ -111,3 +111,122 @@ function PvPObjective.render(card, objective, width, turnIn)
     card:SetHeight(height)
     return height
 end
+
+local rewardTypes = {
+    { key = "honor", name = "Honor", frame = "WhatNowFieldHonorRewardHonor" },
+    { key = "rankPoints", name = "Rank Points", frame = "WhatNowFieldHonorRewardRank" },
+}
+
+local function hideReward(tile)
+    Icon.render(tile.badge)
+    tile.amount:SetText("")
+    tile:Hide()
+end
+
+function PvPObjective.createJourney(parent)
+    local card = CreateFrame("Frame", "WhatNowFieldHonorSummary", parent)
+    Theme.fill(card, Theme.inset)
+    card.badge = Icon.create(card, "WhatNowFieldHonorActionIcon", 30)
+    card.badge:SetPoint("TOPLEFT", 10, -10)
+    card.action = Theme.readable(card:CreateFontString("WhatNowFieldHonorAction", "OVERLAY", "GameFontNormal"), 15)
+    card.action:SetPoint("TOPLEFT", 50, -9)
+    card.action:SetPoint("TOPRIGHT", -10, -9)
+    card.action:SetJustifyH("LEFT")
+    card.destination = card:CreateFontString("WhatNowFieldHonorDestination", "OVERLAY", "GameFontHighlightSmall")
+    card.destination:SetPoint("TOPLEFT", 50, -28)
+    card.destination:SetPoint("TOPRIGHT", -10, -28)
+    card.destination:SetJustifyH("LEFT")
+    card.destination:SetWordWrap(true)
+    card.fee = card:CreateFontString("WhatNowFieldHonorFee", "OVERLAY", "GameFontHighlightSmall")
+    card.fee:SetPoint("TOPLEFT", card.destination, "BOTTOMLEFT", 0, -3)
+    card.purchase = Theme.readable(card:CreateFontString("WhatNowPvPPurchaseSummary", "OVERLAY", "GameFontHighlight"), 13)
+    card.purchase:SetJustifyH("LEFT")
+    card.purchase:SetWordWrap(true)
+    card.rewards = {}
+    for index, kind in ipairs(rewardTypes) do
+        local tile = CreateFrame("Frame", kind.frame, card)
+        Theme.fill(tile, Theme.selected)
+        tile:SetHeight(34)
+        tile.badge = Icon.create(tile, kind.frame .. "Icon", 22)
+        tile.badge:SetPoint("LEFT", 7, 0)
+        tile.amount = Theme.readable(tile:CreateFontString(kind.frame .. "Amount", "OVERLAY", "GameFontHighlight"), 14)
+        tile.caption = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        tile.amount:SetPoint("TOPRIGHT", -6, -3)
+        tile.caption:SetPoint("BOTTOMRIGHT", -6, 4)
+        tile.amount:SetJustifyH("LEFT")
+        tile.caption:SetJustifyH("LEFT")
+        tile.caption:SetText(kind.name)
+        card.rewards[index] = tile
+    end
+    card:Hide()
+    return card
+end
+
+local function coinText(copper)
+    local cash = math.floor(copper / 10000) .. "g " .. math.floor(copper % 10000 / 100) .. "s"
+    if copper % 100 > 0 then cash = cash .. " " .. copper % 100 .. "c" end
+    return cash
+end
+
+function PvPObjective.renderJourney(card, step, width, offset)
+    if not step then
+        Icon.render(card.badge)
+        for _, tile in ipairs(card.rewards) do hideReward(tile) end
+        card:Hide()
+        return 0
+    end
+    card:SetPoint("TOPLEFT", 0, -offset)
+    card:SetPoint("TOPRIGHT", 0, -offset)
+    local action = step.phase == "turnIn" and "Turn in quest" or (step.journeyReturn and "Check turn-in" or step.label)
+    local destination = step.handInPlace or step.destination
+    local giver = app.Pack.pvpJourney.giver
+    if destination == giver.name then destination = giver.name .. " · " .. giver.site end
+    local purchase = step.pvpPurchase
+    Icon.render(card.badge, { title = action, quest = not purchase, turnIn = step.phase == "turnIn" or step.handInPlace ~= nil,
+        item = purchase and step.item, itemLink = purchase and step.itemLink, itemName = purchase and step.itemName,
+        description = purchase and "Breaks movement impairments and crowd control." or destination })
+    card.action:SetText(action)
+    card.destination:SetText(destination or "")
+    local fee = step.journeyFee and step.journeyFee > 0 and ("Cost " .. step.journeyFee .. " copper")
+    card.fee:SetText(fee or "")
+    local height = math.max(50, 37 + card.destination:GetStringHeight() + (fee and 13 or 0))
+    card.purchase:SetText("")
+    if purchase then
+        local amounts = (purchase.quoted and "Current price" or "Base price")
+            .. " · " .. purchase.honorCost .. " Honor + " .. coinText(purchase.coin)
+        if purchase.honor and purchase.honor >= purchase.honorCost then
+            amounts = amounts .. "\n" .. purchase.honor .. " Honor available · " .. (purchase.honor - purchase.honorCost) .. " left"
+        end
+        if purchase.cash then amounts = amounts .. " · " .. coinText(purchase.cash) .. " in bags" end
+        card.purchase:SetPoint("TOPLEFT", 10, -height)
+        card.purchase:SetPoint("TOPRIGHT", -10, -height)
+        card.purchase:SetText(purchase.vendor .. " · " .. purchase.city .. "\n" .. amounts .. "\n" .. purchase.reason)
+        height = height + card.purchase:GetStringHeight() + 9
+    end
+    local columns = width >= 236 and 2 or 1
+    local tileWidth = (width - 20 - (columns - 1) * 6) / columns
+    local shown = 0
+    for index, kind in ipairs(rewardTypes) do
+        local tile = card.rewards[index]
+        local amount = step.journeyRewards and step.journeyRewards[kind.key]
+        if amount then
+            local icon = step.journeyRewards[kind.key .. "Icon"]
+            Icon.render(tile.badge, icon and { texture = icon, title = kind.name,
+                description = amount .. " " .. kind.name })
+            local inset = icon and 36 or 7
+            tile.amount:SetPoint("TOPLEFT", inset, -3)
+            tile.caption:SetPoint("BOTTOMLEFT", inset, 4)
+            tile.amount:SetText(tostring(amount))
+            tile:SetWidth(tileWidth)
+            tile:SetPoint("TOPLEFT", 10 + (shown % columns) * (tileWidth + 6), -height - math.floor(shown / columns) * 40)
+            tile:Show()
+            shown = shown + 1
+        else
+            hideReward(tile)
+        end
+    end
+    if shown > 0 then height = height + math.ceil(shown / columns) * 40 + 4 end
+    card:SetHeight(height)
+    card:Show()
+    return height
+end

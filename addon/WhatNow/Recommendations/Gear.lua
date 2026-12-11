@@ -1090,7 +1090,8 @@ function Gear.followPinnedReal(state, snapshot, candidates)
                 work.realFunding, work.progressionGoal = step.key, "gear"
                 if profile then work.gearProfileFunding = key end
                 local source = weeklyReward and "The Undermine Satchel can contain Reals."
-                    or "Today's Real opportunity for this boss is still open. Check its loot during the visit."
+                    or (work.setRealBoss and "This boss can help fund the selected upgrade."
+                        or "Today's Real opportunity for this boss is still open. Check its loot during the visit.")
                 work.reason = work.reason .. "\n\n" .. source .. " Your last quote was " .. target.price
                     .. " Reals for " .. target.name .. "."
             end

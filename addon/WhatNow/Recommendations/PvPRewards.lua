@@ -70,6 +70,9 @@ local function milestone(target, points, cap)
     local honorText = target.honor and ("Honor " .. target.honor .. " / " .. target.honorCost .. ".")
         or ("Check your Honor balance in the game. This item costs " .. target.honorCost .. " Honor.")
     if target.needsHonor then honorText = honorText .. " Need " .. (target.honorCost - target.honor) .. " more Honor." end
+    if target.gear == insignia and target.honor and target.honor >= target.honorCost then
+        honorText = honorText .. " " .. (target.honor - target.honorCost) .. " Honor left at this price."
+    end
     local description = profile.name .. " removes movement impairments and effects that cause loss of control."
     if target.statReview then
         description = profile.name .. ". " .. target.statReview .. " Review enhancements and effects in the game."
@@ -140,6 +143,7 @@ local function purchaseBlocker(target, state, snapshot)
     local offer, honor = target.offer, target.honor
     if honor == nil then return "Check your available Honor in the game." end
     if honor < offer.honor then return "You need " .. (offer.honor - honor) .. " more Honor." end
+    if target.checkStorage then return "Confirm whether the matching item is in your personal bank." end
     if offer.marks then
         local marks = target.gear.mark.name
         if target.marks == nil then return "Check your carried " .. marks .. "." end
@@ -166,9 +170,9 @@ local function vendorStep(target, state, snapshot)
     local noun = target.slot and target.slot.noun or "trinket"
     local key = (target.slot and ("pvp-" .. noun .. ":") or "pvp-insignia:") .. profile.item
     local point = not viewingVendor and F.mapPoint(vendor.map, vendor.x, vendor.y) or nil
-    local ready, reason
+    local ready, reason, blocker
     if offer then
-        local blocker = purchaseBlocker(target, state, snapshot)
+        blocker = purchaseBlocker(target, state, snapshot)
         ready = blocker == nil
         local price = offer.honor .. " Honor"
         if offer.marks then price = price .. ", " .. offer.marks .. " " .. target.gear.mark.name end
@@ -181,12 +185,21 @@ local function vendorStep(target, state, snapshot)
     end
     local costs = ready and { cash = offer.cash, pvpHonor = offer.honor } or nil
     if costs and offer.marks then costs[target.markResource] = offer.marks end
+    local purchase
+    if target.gear == insignia then
+        purchase = { vendor = vendor.name, city = profile.city, honor = target.honor, honorCost = target.honorCost,
+            coin = offer and offer.cash or target.gear.coinTarget, quoted = offer ~= nil,
+            cash = E.value(snapshot, "cash"),
+            reason = ready and "Breaks crowd control" or (blocker or target.tripBlocker
+                or (target.tripReady and "Ready at base price" or "Confirm price and stock")) }
+    end
     return {
         key = key, goal = "gear", content = "pvp", title = profile.name, item = profile.item,
         itemName = profile.name, itemLink = offer and offer.link,
         label = ready and ("Buy PvP " .. noun) or ("Check " .. noun .. " price"), travelLabel = "Find PvP vendor",
         destination = viewingVendor and vendor.name or vendor.hall, point = point, flightIntent = point and key,
         phase = ready and "buy" or "verify", priority = 6, fallback = not ready, pvpMilestone = target.note,
+        insigniaPriority = target.gear == insignia and (ready or target.tripReady), pvpPurchase = purchase,
         reason = reason, evidence = offer and "Current offer at the faction PvP vendor"
             or "Current PvP rank and reviewed faction vendor",
         costs = costs,
@@ -240,11 +253,38 @@ local function contributes(step, target, battleground)
         or needsMarksFrom(target, battleground.id))
 end
 
-function PvPRewards.observe(state, snapshot, context)
+function PvPRewards.insigniaScope(state, snapshot)
     local prefs = state.prefs
+    if prefs.content == "pve" or prefs.compareItem or app.Gear.lootGoal(state) then return end
     local explicit = prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp"
-        and not prefs.compareItem and not app.Gear.lootGoal(state)
-    if not (explicit or (not prefs.goal and prefs.content == "pvp")) or E.value(snapshot, "unsafe") ~= false
+    if explicit or (not prefs.goal and prefs.content == "pvp") then return true, explicit end
+    if prefs.goal or type(state.current) ~= "string" then return end
+    if state.current == "pvp-insignia:" .. insignia.factions.Alliance.item
+        or state.current == "pvp-insignia:" .. insignia.factions.Horde.item then return true, false end
+    for id, quest in pairs(state.accepted) do
+        if quest.key == state.current and not (quest.rewarded or quest.removed) and app.Quests.pvpJourney[id] then
+            return true, false
+        end
+    end
+end
+
+local function insigniaTripBlocker(target, state, snapshot)
+    if target.checkStorage then return "Confirm personal bank ownership." end
+    local amount, prefs = target.offer and target.offer.cash or insignia.coinTarget, state.prefs
+    local cash = E.value(snapshot, "cash")
+    if amount > 0 then
+        local protected = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+        if not E.integer(cash) then return "Check available coin." end
+        if cash < amount + protected then return "Need " .. (amount + protected - cash) .. " more copper after reserves." end
+        if E.integer(prefs.gearBudget) and prefs.gearBudget < amount then return "Above equipment cap." end
+    end
+    if app.Character.hasGeneralBagSpace() ~= true then return "Check general bag space." end
+end
+
+function PvPRewards.observe(state, snapshot, context)
+    local scope, explicit = PvPRewards.insigniaScope(state, snapshot)
+    local level = E.value(snapshot, "level")
+    if not scope or E.value(snapshot, "unsafe") ~= false or not (E.integer(level) and level >= app.Pack.levelCap)
         or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
     local faction = E.value(snapshot, "faction")
     local trinket = insignia.factions[faction]
@@ -256,7 +296,13 @@ function PvPRewards.observe(state, snapshot, context)
     local total = not (equipped == true or carried or banked) and F.itemCount(trinket.item, true)
     local stored = E.integer(total) and total > 0
     local exact = equipped == true or carried or banked or stored
-    local equivalent = not exact and app.Character.insigniaEquivalent(trinket.item, snapshot, context)
+    local equivalent
+    if not exact then
+        local seen = context.seenBankInsignia
+        local held = seen and seen.factionItem == trinket.item and F.itemCount(seen.id, true)
+        equivalent = snapshot.bankedInsigniaEquivalent or (held and held > 0 and seen.name)
+            or app.Character.insigniaEquivalent(trinket.item, snapshot, context)
+    end
     local owned = exact or equivalent ~= nil
     local rank, points, cap = PvPRewards.rankProgress(insignia.requiredRank)
     local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, insignia.honorCurrency)
@@ -265,7 +311,7 @@ function PvPRewards.observe(state, snapshot, context)
     snapshot.facts.pvpHonor = E.observed(honor, "Honor currency", snapshot.revision)
     local target
     if not owned and count == 0 and equipped == false then
-        target = { gear = insignia, profile = trinket, explicit = explicit }
+        target = { gear = insignia, profile = trinket, explicit = explicit, checkStorage = not E.integer(total) }
     end
     local vendor = trinket.vendor
     snapshot.insigniaAcquisition = {
@@ -309,21 +355,25 @@ function PvPRewards.observe(state, snapshot, context)
     snapshot.pvpMilestone = target.note
     if gear == insignia then
         local row = snapshot.insigniaAcquisition
-        row.reason = target.note .. "\nBank and other trinket effects may need checking."
+        row.reason = target.note .. "\nCheck the effects of any trinkets in unopened storage."
         row.honorCost, row.offer = target.honorCost, offer
         row.coin = offer and offer.cash or row.coin
         local blocker = offer and purchaseBlocker(target, state, snapshot)
-        row.blocker = blocker
+        target.tripBlocker = insigniaTripBlocker(target, state, snapshot)
+        target.tripReady = not target.viewingVendor and not target.tripBlocker
+            and rank ~= nil and rank >= gear.requiredRank and honor ~= nil and honor >= target.honorCost
+        row.blocker = blocker or target.tripBlocker
         local cash = E.value(snapshot, "cash")
-        local shortCoin = offer and E.integer(cash) and cash < offer.cash
+        local shortCoin = E.integer(cash) and cash < row.coin
         row.status = target.capped and "Future rank" or needsRank and "Needs rank"
             or (rank == nil and "Check rank") or target.needsHonor and "Needs Honor"
-            or (honor == nil and "Check Honor") or shortCoin and "Needs coin"
+            or (honor == nil and "Check Honor") or target.checkStorage and "Check ownership" or shortCoin and "Needs coin"
             or (offer and not blocker and "Ready") or "Check offer"
-        if shortCoin then row.blocker = "You need " .. (offer.cash - cash) .. " more copper before reserve." end
+        if shortCoin then row.blocker = "You need " .. (row.coin - cash) .. " more copper before reserve." end
         row.label = target.needsHonor and "Earn more Honor" or target.capped and "Wait for reset"
             or needsRank and "Earn Rank Points" or (rank == nil and "Check PvP rank")
             or (honor == nil and "Check Honor balance")
+            or row.status == "Check ownership" and "Check ownership"
             or row.status == "Ready" and "Buy PvP trinket" or "Check trinket price"
     end
     return target
