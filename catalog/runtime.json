@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.122",
-  "predecessor": "forever-71346.121",
+  "revision": "forever-71346.123",
+  "predecessor": "forever-71346.122",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -769,6 +769,34 @@
       "tool": 281371, "toolName": "Elemental Attractor", "useLabel": "Use Elemental Attractor",
       "source": "https://www.icy-veins.com/wow-forever/earthen-ring-reputation-guide",
       "giverSource": "https://www.wowforeveraddon.com/guides/quests/mulgore/unstable-magic-98477/"}
+  },
+  "moteAccess": {
+    "Alliance": {
+      "faction": "Alliance", "destination": "Dalaran", "area": 279,
+      "arrival": [0.105, 0.500, 0.185, 0.685],
+      "flight": {"node": 14, "map": 1424, "name": "Southshore", "x": 0.4944208, "y": 0.5210063, "assignment": 46734},
+      "first": {"map": 1424, "name": "Dalaran stairs approach", "x": 0.28848, "y": 0.21973,
+        "travelLabel": "Find north stairs", "nearLabel": "Take north stairs", "instruction": "Reach the road north of Hillsbrad Fields and follow the stairs toward Dalaran."},
+      "road": {"map": 1416, "name": "Dalaran south road", "x": 0.2285, "y": 0.8404,
+        "travelLabel": "Find south road", "nearLabel": "Follow south road", "instruction": "Use the south approach road to reach the Violet Gate."},
+      "second": {"map": 1416, "name": "Violet Gate", "x": 0.177, "y": 0.696,
+        "travelLabel": "Find Violet Gate", "nearLabel": "Enter Violet Gate", "instruction": "Follow the south road to the Violet Gate. The landmark is near the mage trainer just inside."},
+      "routeSource": "https://raiddex.com/en/wow-forever/guides/city-of-dalaran",
+      "firstSource": "https://classicwowforever.com/zones/alterac-mountains/",
+      "secondSource": "https://foreverquestlog.com/npcs/246797/"
+    },
+    "Horde": {
+      "faction": "Horde", "destination": "Skywatcher Plateau", "area": 17045,
+      "arrival": [0.280, 0.135, 0.385, 0.267],
+      "flight": {"node": 22, "map": 1456, "name": "Thunder Bluff", "x": 0.4665453, "y": 0.4989845, "assignment": 46766},
+      "first": {"map": 1456, "name": "North lift sign", "x": 0.4961421, "y": 0.3631843,
+        "travelLabel": "Find lift sign", "nearLabel": "Take north lift", "instruction": "Follow the sign toward the northeast lift and descend to the Mulgore plains."},
+      "second": {"map": 1412, "name": "Skywatcher trailhead", "x": 0.403, "y": 0.176,
+        "travelLabel": "Find mountain trail", "nearLabel": "Follow mountain trail", "instruction": "Use the mountain trail and follow its switchbacks west onto Skywatcher Plateau."},
+      "routeSource": "https://www.izoate.com/blog/how-to-get-back-to-zephras-isle-in-wow-forever-find-your-alliance-or-horde-skyboat-route/",
+      "firstSource": "https://outof.games/realms/forever/object/50506-elevator-to-mulgore/",
+      "secondSource": "https://worstguidesever.com/wow-forever-excavation-site-wetlands-guide/"
+    }
   },
   "timbermaw": {
     "faction": 576,
@@ -2998,6 +3026,7 @@
     "Alliance Deeprun Tram approaches between Stormwind and Ironforge and native-scoped guidance to the current destination exit, without a guessed fare or service time",
     "same-map Alliance ferry guidance between the covered Sardor Isle and Feralas mainland shore areas",
     "Kirin Tor and Earthen Ring Unstable Magic first deliveries and repeatable soulbound mote exchanges with native eligibility and receipts",
+    "verified Southshore and Thunder Bluff flights and scoped overland approaches for the two level-cap Unstable Magic givers",
     "current flight offers into four verified ferry departure zones and verified bind returns to a supported crossing",
     "live departure and arrival checks using scoped flight connections in the Eastern Kingdoms and Kalimdor, including approaches for reviewed ferry or zeppelin routes",
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
@@ -3110,6 +3139,12 @@
     {"url": "https://www.wowforeveraddon.com/guides/quests/mulgore/unstable-magic-98477/", "reviewed": "2026-12-11", "scope": "Horde quest 98477 and Nuara Tremorhoof's northern Mulgore approach, corroborated by the repeat quest 98476 map record.", "reuse": "Quest, NPC and approximate location facts only."},
     {"url": "https://conquestcapped.com/guides/wow-forever/wow-forever-earthen-ring-reputation/", "reviewed": "2026-12-11", "scope": "Names the outdoor Anvilrage Overseers and Overmaster Pyron in southwestern Searing Gorge as elite mote sources, corroborated by build-scoped drop records. Frequencies are not used.", "reuse": "Area and eligible creature facts only."},
     {"url": "https://azeroth.wiki/forever/map/searing-gorge", "reviewed": "2026-12-11", "scope": "Searing Gorge map reference for a surveyed Anvilrage Overseer approach, corroborating the southwest cluster. The point represents an area to check.", "reuse": "Approximate location fact only, with no map or text copied."},
+    {"url": "https://raiddex.com/en/wow-forever/guides/city-of-dalaran", "reviewed": "2026-12-11", "scope": "The published level-cap-applicable Alliance overland route from Southshore northwest to the stairs north of Hillsbrad Fields and the open-city gate. The outbound Skyborne portal's repeat eligibility is outside this evidence.", "reuse": "Road and city approach facts only."},
+    {"url": "https://classicwowforever.com/zones/alterac-mountains/", "reviewed": "2026-12-11", "scope": "Client Alterac terrain art shows the south road below Dalaran. The road turn was read from the full 1024 by 683 map, then projected from 71346 assignment 46726 to Hillsbrad assignment 46734. The coordinate is a road approach, with exact stairs and travel time unmeasured.", "reuse": "Original approximate road landmark only, without source artwork."},
+    {"url": "https://foreverquestlog.com/npcs/246797/", "reviewed": "2026-12-11", "scope": "Jessa Weaver at 17.7, 69.6 in the outdoor Alterac frame. Her location at the Violet Gate is corroborated by Forever's early walkthrough and profession maps. The coordinate identifies the gate approach.", "reuse": "NPC identity and geographic landmark only."},
+    {"url": "https://www.izoate.com/blog/how-to-get-back-to-zephras-isle-in-wow-forever-find-your-alliance-or-horde-skyboat-route/", "reviewed": "2026-12-11", "scope": "The mountain trail begins near Mulgore 40.3, 17.6 and reaches the Earthen Ring camp via switchbacks. A straight approach from the lowlands meets cliffs. Published wait and travel times are omitted.", "reuse": "Geographic approach and sequence facts only."},
+    {"url": "https://outof.games/realms/forever/object/50506-elevator-to-mulgore/", "reviewed": "2026-12-11", "scope": "The named north lift sign approach in Thunder Bluff. Build 71346 static world object 50506 projects through assignment 46766. The sign coordinate does not specify the live platform's height or readiness.", "reuse": "World object identity and approach point facts only."},
+    {"url": "https://worstguidesever.com/wow-forever-excavation-site-wetlands-guide/", "reviewed": "2026-12-11", "scope": "Independent reference for the mountain trail point and the Earthen Ring camp on Skywatcher Plateau. Build 71346 AreaTable uses native area 17045 for this plateau.", "reuse": "Geographic approach facts only."},
     {"url": "https://www.wowhead.com/forever/quest=94339/craftsmans-writ-field-repair-bot-74a", "reviewed": "2026-12-11", "scope": "Writ 94339 requests one item 18232 and its writ 264139. The starter-to-quest and product identities match the pinned build. The current journal still supplies objective progress and the current waypoint supplies the delivery approach.", "reuse": "Item and quest identities and counts only. No quest text or player coordinates reused."},
     {"url": "https://www.wowhead.com/forever/quest=94318/craftsmans-writ-greater-fire-protection-potion", "reviewed": "2026-12-11", "scope": "Writ 94318 requests one item 13457 and its writ 264118. The starter and product match the pinned build. Spell 17574 uses cast-time row 14. The December 8 Blizzard hotfix supersedes older recurrence and reward data.", "reuse": "Item and quest identities, counts and cast-time relationship only."},
     {"url": "https://www.wowhead.com/forever/spell=22704/field-repair-bot-74a", "reviewed": "2026-12-11", "scope": "Field Repair Bot 74A spell, named tools, group repair use and Engineering 300 deployment. Matched the name, yield, reagents, cast time, station and skill against build 71346 SpellName, SkillLineAbility, SpellEffect, SpellReagents, SpellMisc, SpellCastTimes, SpellCastingRequirements, SpellFocusObject, SpellTotems and ItemSparse. Live schematic acquisition and readiness are not inferred.", "reuse": "Identities, requirements and repair function only. No code, imagery or tooltip text reused."},

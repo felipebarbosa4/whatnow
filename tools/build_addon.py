@@ -1075,6 +1075,28 @@ def compile_pack(interface):
                    or len(side["useLabel"].split()) > 3 for side in mote_sides)):
         raise ValueError("Unstable Magic requires distinct faction quest IDs, current binding and tool sources, and supported map approaches.")
     seen.update(mote_quests)
+    mote_access = pack["moteAccess"]
+    approach_fields = {"map", "name", "x", "y", "nearLabel", "travelLabel", "instruction"}
+    if set(mote_access) != {"Alliance", "Horde"}:
+        raise ValueError("Mote travel needs a scoped lead-in for each faction.")
+    for faction, access in mote_access.items():
+        flight, bounds = access["flight"], access["arrival"]
+        stages = [access["first"], access["second"]]
+        if "road" in access:
+            stages.append(access["road"])
+        if (access["faction"] != faction or not valid_item_ids([access["area"], flight["assignment"]])
+                or not valid_route_point(flight, {"map", "name", "x", "y", "node", "assignment"})
+                or flight_factions.get(flight["node"]) != faction or flight["map"] != stages[0]["map"]
+                or stages[1]["map"] != motes[faction]["map"] or flight["map"] == stages[1]["map"]
+                or (len(stages) == 3 and stages[2]["map"] != stages[1]["map"])
+                or len(bounds) != 4 or not all(type(v) in (int, float) and 0 < v < 1 for v in bounds)
+                or not (bounds[0] < bounds[2] and bounds[1] < bounds[3])
+                or not {access[key] for key in ("routeSource", "firstSource", "secondSource")} <= urls
+                or any(not valid_route_point(stage, approach_fields)
+                       or not isinstance(stage["instruction"], str) or not stage["instruction"].strip()
+                       or any(not isinstance(stage[key], str) or not 1 <= len(stage[key].split()) <= 3
+                              for key in ("nearLabel", "travelLabel")) for stage in stages)):
+            raise ValueError("Mote travel approaches require compatible maps, exact feeder nodes and sourced landmarks.")
     timbermaw = pack["timbermaw"]
     if (type(timbermaw["faction"]) is not int or timbermaw["faction"] < 1
             or not isinstance(timbermaw["name"], str) or not timbermaw["name"].strip()
