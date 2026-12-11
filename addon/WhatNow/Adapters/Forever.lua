@@ -878,6 +878,31 @@ local function currentPvpObjective(api, id, preferFinished)
     return complete
 end
 
+local function currentJourneyRewards(id)
+    local rows = read(C_QuestLog.GetQuestRewardCurrencies, id)
+    if type(rows) ~= "table" or #rows > 16 then return end
+    local honor = app.Pack.pvpInsignia.honorCurrency
+    local rank = app.Pack.pvpJourney.rankCurrency
+    local rewards, seen = {}, {}
+    for _, row in ipairs(rows) do
+        local currency = field(plain(row), "currencyID", "number")
+        local key = currency == honor and "honor" or currency == rank and "rankPoints"
+        if key then
+            local amount = field(row, "totalRewardAmount", "number")
+            if not seen[key] and E.integer(amount) and amount > 0 then
+                local container = plain(read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyContainerInfo, currency, amount))
+                local display = field(container, "displayAmount", "number")
+                if currency == honor and not container then display = amount end
+                if E.integer(display) and display > 0 then rewards[key] = display end
+            else
+                rewards[key] = nil
+            end
+            seen[key] = true
+        end
+    end
+    if next(rewards) then return rewards end
+end
+
 local function questSnapshot(playerMap, prefs, snapshot, limit, context)
     local api = C_QuestLog
     local result = {}
@@ -1011,6 +1036,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 weeklyKeyCount = weeklyKeyCount,
                 pvpObjective = journey and prefs.content ~= "pve"
                     and currentPvpObjective(api, id, ready == true or complete == true) or nil,
+                journeyRewards = journey and prefs.content ~= "pve" and currentJourneyRewards(id) or nil,
                 location = questLocation(id, api, ready == false and mapPOIs or {},
                     (entry and entry.chain.camp) or (id == app.Watchers.owlQuest and app.Watchers.chain.camp)),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
@@ -1112,7 +1138,10 @@ local function ordinaryOffers(visible, rows, detail)
         if title and (eligible or (not journey and ordinaryPickup(detail.id))) then
             local ready = (journey or (questFlagClear(C_QuestLog.GetQuestTagInfo, detail.id) and questFlagClear(QuestFlagsPVP)))
                 and acceptReady()
-            offers[detail.id] = { title = title, giver = giver, ready = ready }
+            offers[detail.id] = {
+                title = title, giver = giver, ready = ready,
+                journeyRewards = eligible and currentJourneyRewards(detail.id) or nil,
+            }
         end
     elseif visible and type(rows) == "table" then
         local seen = {}

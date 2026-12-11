@@ -1148,6 +1148,29 @@ Conquering Arathi Basin quests are eligible for deliberate mark review.
 The quest pane and native events still govern acceptance and rewards.
 [Issue #289](https://github.com/felipebarbosa4/whatnow/issues/289) · [Season journey objectives and rewards](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
 
+Pack `forever-71346.107` previews the reviewed sequence through Week 10.
+Weeks 7 and 9 use the Darkspear Islands and Alterac Valley associations.
+The Week 8 quest description places its activity in Gurubashi Arena.
+The addon can show the Ratchet boarding leg to Booty Bay and then the
+outdoor bearing after arrival. A finite play window needs known time
+before starting that trip. Week 10's objective destination depends on
+the active quest's location data. The published Week 4, 7 and 10 Legacy
+challenges are shown as opportunities. The game tracks whether the
+account has earned each point.
+
+The mirror's Tanaris start and end markers for Weeks 7–10 match the
+published campaign giver's position. A forecast directs the player to
+check for the offer. The native quest pane, accepted quest progress and
+actual quest reward receipt determine what can advance. Current reward
+rows use the exact quest and currency IDs. Rank Points display requires
+a native display amount, since the source mirror reports raw values.
+
+[Issue #342](https://github.com/felipebarbosa4/whatnow/issues/342) ·
+[Week 7](https://forever-tool.com/de/quests/96918/) · [Week 8](https://forever-tool.com/de/quests/96919/) ·
+[Week 9](https://forever-tool.com/de/quests/96920/) · [Week 10](https://forever-tool.com/de/quests/96921/) ·
+[Gurubashi approach](https://games.gg/world-of-warcraft/guides/wow-forever-stranglethorn-vale-leveling-guide/) ·
+[Official Legacy challenges](https://news.blizzard.com/en-us/article/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system)
+
 In alpha.148, PvP Auto can point to Wizzik for the reviewed successor after
 the preceding stage is confirmed by a reward receipt or character history.
 Details names the stage, gives its objective and lists published rewards.
@@ -2020,7 +2043,7 @@ stats, with role-specific performance left for the player to assess.
 | Domain | Faction, level and geography | Packaged behavior |
 | --- | --- | --- |
 | Quests and routines | Both factions, current accepted quests with readable level and eligibility. Exact daily or weekly scope is needed for recurrent work. | Observed pickup, objectives, readiness and reward stay distinct. Native map points support local bearing. |
-| PvP | Both factions at level 60. Battlemasters for four battlegrounds in six capitals, Wizzik Dustfizz in Gadgetzan for the first six Field of Honor stages, and faction PvP vendors in Stormwind and Orgrimmar. | Current routes, eligible and measured queues, match and quest receipts use separate evidence. Accessory, armor, seal and weapon advice checks the applicable rank, resources and current gear. |
+| PvP | Both factions at level 60. Battlemasters for four battlegrounds in six capitals, Wizzik Dustfizz in Gadgetzan for Field of Honor through Week 10, the Week 8 Gurubashi approach, and faction PvP vendors in Stormwind and Orgrimmar. | Current routes, eligible and measured queues, match and quest receipts use separate evidence. Accessory, armor, seal and weapon advice checks the applicable rank, resources and current gear. |
 | Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, perk balance, learned professions, PvP rank, battleground reputations and all three Spelunker bands. | Readable unfinished challenges and progress on request. Verified quest steps, learned skill milestones, contributing battlegrounds and matched dungeon objectives can advance points. The optional view can suggest an eligible perk rank with its current cost and purpose. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
@@ -2040,7 +2063,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-Q05–Q07, WN-S01 and WN-S03 | An untagged Field of Honor stage stays in PvP. The replay covers a marked giver, open offer, fresh acceptance, exact available queue, wrong or inactive match, finite time, a native hand-in bearing and separate quest receipt. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | A reviewed Gadgetzan check uses current personal history and nearby time scope for both factions. It distinguishes empty gossip at the exact NPC, new visits and observed resets, a current duel objective, missing or stale hand-in routes and a separate native receipt. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-T01–T06, WN-T12 and WN-S03 | Remote Field of Honor initiation uses an exact faction taxi row or usable confirmed bind. The fixture exercises changed and duplicate offers, fare limits, a current invite, sufficient measured time, arrival, empty gossip, the exact quest receipt and retained fare history through rollback. |
-| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | The accepted Field of Honor step can qualify one match with scoped history and its exact open nearby queue. A conflicting, mismatched or closed queue, short session and expired sample stay gated. Week 5 and Week 6 giver coverage uses current offers and receipts. A later unreviewed stage uses its own native evidence. |
+| Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-S01 and WN-S03 | The accepted Field of Honor step can qualify one match with scoped history and its exact open nearby queue. The replay also covers late-stage previews, the current reward display, missing and duplicate Rank Points rows, the Gurubashi crossing and session gate, and a final objective without a location. |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q03, WN-T01–T03 and WN-S03 | Capital Battlemaster cues need compatible faction, scope and position. Replays exercise arrival, native queue refresh, player-controlled invite and the exact active match map with outdoor position suppressed. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P01, WN-P05–P07, WN-G03, WN-G05 and WN-S03 | The Greater Insignia has faction-specific guidance, separate rank and Honor progress, and a current merchant quote. A new queue uses current rank cap, confirmed eligibility and bonus Honor. Stock, protected funds, bag space and possession use separate gates. |
 | Packaged Lua 5.1 replay | WN-C03, WN-P05–P07, WN-G01–G05 and WN-S03 | The Rank 3 cloak path distinguishes both faction items, current worn losses, saved sets, Arathi Basin queue and required marks, changed live terms, reservations and acquired retirement. |

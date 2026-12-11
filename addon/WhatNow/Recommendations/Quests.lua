@@ -19,6 +19,8 @@ for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     for _, id in ipairs(battleground.quests) do pvpJourney[id] = battleground end
 end
 pvpJourney[app.Pack.pvpJourney.duelQuest].duels = true
+local outdoorStage = app.Pack.pvpJourney.outdoor
+pvpJourney[outdoorStage.quest].outdoor = outdoorStage
 Quests.pvpJourney = pvpJourney
 local pvpMarkQuests = {}
 for _, group in ipairs(app.Pack.pvpMarkQuests) do
@@ -302,6 +304,20 @@ local function journeyObjective(quest, stage, snapshot)
     if stage.duels then
         return "Win duels", "Win player duels to advance this Field of Honor stage.", quest.location
     end
+    if stage.outdoor then
+        local arena = stage.outdoor
+        local match = snapshot.battleground
+        if not (match and match.inside) then
+            local point = app.Forever.mapPoint(arena.map, arena.x, arena.y)
+            if point then
+                local location = quest.location
+                if location and location.point and location.waypointMap == arena.map then point = location.point end
+                return "Review arena goal", "Check the current Field of Honor objective at the outdoor Gurubashi Arena.",
+                    { name = arena.name, point = point, travelLabel = "Reach Gurubashi", reviewed = true }
+            end
+        end
+        return "Check PvP objective", "Review the Gurubashi Arena objective in your quest log."
+    end
     if stage.map then
         local match = snapshot.battleground
         if match and match.inside and match.map == stage.map then
@@ -367,7 +383,8 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     local location = quest.location
     if journeyReturn then
-        if not (ready and location and location.point and location.waypointMap ~= journey.map) then location = nil end
+        local objectiveMap = journey.map or (journey.outdoor and journey.outdoor.map)
+        if not (ready and location and location.point and location.waypointMap ~= objectiveMap) then location = nil end
         if not location then
             local point = snapshot.pvpJourneyGiver and snapshot.pvpJourneyGiver.point
             location = { name = journeyGiver.name, point = point, reviewed = point ~= nil, travelLabel = "Return to Wizzik" }
@@ -506,7 +523,8 @@ local function candidate(quest, occurrence, snapshot, state)
         detail = detail .. " " .. journeyBenefit
         local objective = quest.pvpObjective
         pvpObjective = {
-            title = journey.battlemasters and journey.battlemasters.name or (journey.duels and "Duels" or "Quest objective"),
+            title = journey.battlemasters and journey.battlemasters.name or (journey.outdoor and journey.outdoor.name)
+                or (journey.duels and "Duels" or "Quest objective"),
             icon = journey.icon or (journey.duels and app.Pack.pvpJourney.duelIcon) or nil,
             art = journey.art,
             text = objective and objective.text or (journeyStages[quest.id] and journeyStages[quest.id].objective),
@@ -536,6 +554,9 @@ local function candidate(quest, occurrence, snapshot, state)
         evidence = "Client quest log and reviewed Forever route"
     end
     local queueReview = journey and label == "Review battleground" and not conflict
+    local arenaApproach = journey and journey.outdoor and phase == "objectives" and location and location.point
+    local arenaDistance = arenaApproach and app.Routes.distance(E.value(snapshot, "position"), location.point)
+    local arenaTravel = arenaApproach and (not arenaDistance or arenaDistance > app.Routes.arrivalRange)
     local nextStage = journey and not conflict and nextJourney[quest.id]
     if nextStage and app.Forever.characterQuestCompletion(nextStage.quest, false) == true then nextStage = nil end
     local step = {
@@ -553,6 +574,8 @@ local function candidate(quest, occurrence, snapshot, state)
         pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
         journeyReturn = journeyReturn and not conflict,
         battlemasterTravel = location and location.battlemasterTravel,
+        journeyStage = not conflict and journeyStages[quest.id] or nil,
+        journeyRewards = not conflict and quest.journeyRewards or nil,
         nextStage = nextStage,
         handInPlace = not conflict and location and location.travelLabel == "Return to Wizzik"
             and (journeyGiver.name .. " in " .. journeyGiver.site .. ", Tanaris") or nil,
@@ -563,7 +586,8 @@ local function candidate(quest, occurrence, snapshot, state)
         dungeonQuest = weeklyQuest ~= nil or quest.dungeonTag or authored.group == "dungeon",
         dungeonVisit = location and location.dungeonVisit,
         inDungeon = location and location.inDungeon,
-        sessionWork = queueReview and "match" or group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
+        sessionWork = queueReview and "match" or arenaTravel and "arena"
+            or group and not (location and location.inDungeon) and (phase == "prepare" or phase == "objectives")
             and (dungeon and "dungeon" or "group") or nil,
         shareable = quest.shareable and not conflict,
         questWaypoint = location and location.questWaypoint,
@@ -772,6 +796,7 @@ local function ordinaryPickups(candidates, snapshot, state)
             priority = hasSpace and (journey and 4 or ordinaryPickupPriority) or 0,
             phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
             reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace, journeyStage = journeyStages[id],
+            journeyRewards = offer.journeyRewards,
         }
     end
     if not hasSpace or snapshot.questDialogue then return end

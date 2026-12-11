@@ -17069,7 +17069,8 @@ do
         GetTitleForQuestID = function(id) if id == journey.id then return journey.title end end,
         GetNextWaypoint = function(id)
             if id == journey.id and journey.ready then
-                local objectiveMap = journey.id == 96917 and 2524 or 1460
+                local objectiveMap = (journey.id == 96917 or journey.id == 96918) and 2524
+                    or (journey.id == 96919 and 1434 or 1460)
                 return staleMatchPoint and objectiveMap or 1446, 0.4, 0.5
             end
         end,
@@ -17679,10 +17680,15 @@ do
         "A ready Week 6 stage can use its reviewed turn-in when the objective map lingers")
     local lateKey = WhatNowCharacter.accepted[journey.id].key
     assert(not WhatNowCharacter.progress[lateKey])
+    SlashCmdList.WHATNOW("details")
+    local laterPreview = namedFrame("WhatNowDetailsSummary").text
+    assert(laterPreview:find("Field of Honor: Week 7", 1, true) and laterPreview:find("Darkspear Islands", 1, true)
+        and laterPreview:find("1 Legacy Point", 1, true), "Preview the verified successor before the native offer")
+    SlashCmdList.WHATNOW("details")
     quests, gameReward = {}, true
     event("QUEST_TURNED_IN", journey.id)
-    assert(WhatNowCharacter.progress[lateKey].client and select(2, hud()) ~= "Wizzik Dustfizz",
-        "An unfinished stage with an unreviewed giver relationship cannot supply this fallback")
+    assert(WhatNowCharacter.progress[lateKey].client and hud() == "Find Wizzik" and select(2, hud()) == "Wizzik Dustfizz",
+        "The reviewed Week 7 marker leads to an offer check after the Week 6 receipt")
     stages[96916] = false
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Find Wizzik", "The reviewed Week 5 giver relationship is independent of Week 6")
@@ -17847,6 +17853,107 @@ do
         for _, name in ipairs(globals) do _G[name] = old[name] end
     end
     print("PASS evidence-scoped travel to begin Field of Honor, live fares, time, binds, quest receipts and rollback")
+
+    do
+        local savedCurrency, savedRewards = C_CurrencyInfo, C_QuestLog.GetQuestRewardCurrencies
+        local rewards = { { currencyID = 1792, totalRewardAmount = 310 },
+            { currencyID = 3468, totalRewardAmount = 80400 } }
+        local rankDisplay = 804
+        C_QuestLog.GetQuestRewardCurrencies = function(id) if id == journey.id then return rewards end end
+        C_CurrencyInfo = setmetatable({
+            GetCurrencyContainerInfo = function(id, amount)
+                if id == 3468 and rankDisplay then
+                    assert(amount == 80400)
+                    return { displayAmount = rankDisplay }
+                end
+            end,
+        }, { __index = savedCurrency })
+        WhatNowCharacter, quests, open, noOffer = nil, {}, "detail", false
+        journey.id, journey.title, journey.ready = 96918, "Field of Honor: Week 7", false
+        chosenOffer, detailID, npc = journey, journey.id, 267525
+        faction, map, x, y, zone = "Alliance", 1446, 0.519, 0.272, "Tanaris"
+        stages[journey.id], complete, gameReward = false, false, false
+        event = boot()
+        SlashCmdList.WHATNOW("content pvp")
+        event("QUEST_DETAIL")
+        assert(hud() == "Accept PvP quest" and not detailsShown())
+        SlashCmdList.WHATNOW("details")
+        local function summaryHas(phrase)
+            return namedFrame("WhatNowDetailsSummary").text:find(phrase, 1, true) ~= nil
+        end
+        assert(summaryHas("Current rewards") and summaryHas("310 Honor") and summaryHas("804 Rank Points")
+            and not summaryHas("80400"), "Use the current native quest reward display amounts")
+        rankDisplay = nil
+        event("QUEST_LOG_UPDATE")
+        assert(summaryHas("310 Honor") and not summaryHas("804 Rank Points") and not summaryHas("80400"))
+        rankDisplay, rewards[3] = 804, rewards[2]
+        event("QUEST_LOG_UPDATE")
+        assert(not summaryHas("804 Rank Points"), "Duplicate rank rows leave the display amount unconfirmed")
+        rewards[3] = nil
+        SlashCmdList.WHATNOW("details")
+
+        quests, open, objective, fulfilled, required = {journey}, "none", "Synthetic Darkspear objective 1/5", 1, 5
+        event("QUEST_ACCEPTED", journey.id)
+        SlashCmdList.WHATNOW("details")
+        assert(summaryHas("Field of Honor: Week 8") and summaryHas("Gurubashi Arena") and summaryHas("804 Rank Points"))
+        SlashCmdList.WHATNOW("details")
+        complete, journey.ready, staleMatchPoint, x = true, true, true, 0.4
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Return to Wizzik" and namedFrame("WhatNowDirectionArrow"):IsShown())
+        local weekSeven = WhatNowCharacter.accepted[journey.id].key
+        quests = {}
+        event("QUEST_TURNED_IN", journey.id)
+        assert(WhatNowCharacter.progress[weekSeven].client)
+
+        journey.id, journey.title, journey.ready = 96919, "Field of Honor: Week 8", false
+        map, x, y, zone = 1413, 0.58, 0.38, "The Barrens"
+        quests, complete, objective, fulfilled, required = {journey}, false, "Synthetic outdoor objective 1/4", 1, 4
+        event("QUEST_ACCEPTED", journey.id)
+        assert(hud() == "Check boat" and select(2, hud()) == "Ratchet docks" and namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check arena time" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+            "Unknown arena travel and objective time cannot fit a finite play window")
+        SlashCmdList.WHATNOW("session auto")
+        inside, map, zone = true, 2524, "Darkspear Islands"
+        event("PLAYER_JOINED_PVP_MATCH")
+        assert(hud() == "Battleground active" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        inside, map, x, y, zone = false, 1434, 0.257, 0.731, "Stranglethorn Vale"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Reach Gurubashi" and select(2, hud()) == "Gurubashi Arena"
+            and namedFrame("WhatNowDirectionArrow"):IsShown())
+        x, y = 0.305, 0.470
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Review arena goal" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("details")
+        local arenaCard = namedFrame("WhatNowPvPObjective")
+        assert(arenaCard.title:GetText() == "Gurubashi Arena" and arenaCard.progress:GetText() == "1/4"
+            and summaryHas("Field of Honor: Week 9") and summaryHas("Alterac Valley"))
+        SlashCmdList.WHATNOW("details")
+        complete, journey.ready = true, true
+        event("QUEST_LOG_UPDATE")
+        local returnCue, returnStop = hud()
+        assert(returnCue == "Check boat" and returnStop == "Booty Bay docks",
+            "A lingering arena marker cannot send a ready hand-in back to the arena: " .. returnCue .. " at " .. tostring(returnStop))
+        local weekEight = WhatNowCharacter.accepted[journey.id].key
+        assert(not WhatNowCharacter.progress[weekEight])
+        quests = {}
+        event("QUEST_TURNED_IN", journey.id)
+        assert(WhatNowCharacter.progress[weekEight].client)
+
+        journey.id, journey.title, journey.ready = 96921, "Field of Honor: Week 10", false
+        map, x, y, zone = 1446, 0.4, 0.5, "Tanaris"
+        quests, complete, objective, rewards = {journey}, false, "Synthetic final objective 0/1", {}
+        fulfilled, required = 0, 1
+        event("QUEST_ACCEPTED", journey.id)
+        assert(hud() == "Check PvP objective" and not select(2, hud()) and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+            "A giver marker cannot stand in for the unknown final objective destination")
+        SlashCmdList.WHATNOW("details")
+        assert(summaryHas("1 Legacy Point") and not summaryHas("Published rewards") and not summaryHas("Current rewards"))
+        SlashCmdList.WHATNOW("details")
+        assert(writes == 1)
+        C_CurrencyInfo, C_QuestLog.GetQuestRewardCurrencies = savedCurrency, savedRewards
+        print("PASS later Field of Honor previews, native reward amounts, outdoor route, session gate and separate receipts")
+    end
 
     WhatNowCharacter, quests, C_QuestLog, C_Map = saved, oldQuests, oldLog, oldMap
     C_PvP, GetBattlefieldStatus, GetMaxBattlefieldID, GetNumBattlegroundTypes = oldPvP, oldQueue, oldSlots, oldCount

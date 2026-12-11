@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.106",
-  "predecessor": "forever-71346.105",
+  "revision": "forever-71346.107",
+  "predecessor": "forever-71346.106",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -497,17 +497,27 @@
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "quests": [96912, 96913, 96914, 96915, 96916, 96917, 96918, 96919, 96920, 96921],
     "stageSource": "https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards",
+    "legacySource": "https://news.blizzard.com/en-us/article/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system",
+    "rankCurrency": 3468,
     "stages": [
       {"quest": 96912, "title": "Field of Honor: Week 1", "objective": "Win 10 duels.", "honor": 300, "rankPoints": 500},
       {"quest": 96913, "title": "Field of Honor: Week 2", "objective": "Complete three Warsong Gulch battles.", "honor": 300, "rankPoints": 500},
       {"quest": 96914, "title": "Field of Honor: Week 3", "objective": "Defeat 25 enemy players in Warsong Gulch.", "honor": 300, "rankPoints": 500},
-      {"quest": 96915, "title": "Field of Honor: Week 4", "objective": "Complete three Arathi Basin battles.", "honor": 300, "rankPoints": 750},
+      {"quest": 96915, "title": "Field of Honor: Week 4", "objective": "Complete three Arathi Basin battles.", "honor": 300, "rankPoints": 750, "legacy": 1},
       {"quest": 96916, "title": "Field of Honor: Week 5", "objective": "Defeat 25 enemy players in Arathi Basin.", "honor": 300, "rankPoints": 750},
-      {"quest": 96917, "title": "Field of Honor: Week 6", "objective": "Complete three Darkspear Islands battles.", "honor": 300, "rankPoints": 750}
+      {"quest": 96917, "title": "Field of Honor: Week 6", "objective": "Complete three Darkspear Islands battles.", "honor": 300, "rankPoints": 750},
+      {"quest": 96918, "title": "Field of Honor: Week 7", "source": "https://forever-tool.com/de/quests/96918/", "legacy": 1},
+      {"quest": 96919, "title": "Field of Honor: Week 8", "source": "https://forever-tool.com/de/quests/96919/"},
+      {"quest": 96920, "title": "Field of Honor: Week 9", "source": "https://forever-tool.com/de/quests/96920/"},
+      {"quest": 96921, "title": "Field of Honor: Week 10", "source": "https://forever-tool.com/de/quests/96921/", "legacy": 1}
     ],
+    "outdoor": {
+      "quest": 96919, "name": "Gurubashi Arena", "map": 1434, "x": 0.305, "y": 0.470,
+      "source": "https://games.gg/world-of-warcraft/guides/wow-forever-stranglethorn-vale-leveling-guide/"
+    },
     "giver": {
       "id": 267525, "name": "Wizzik Dustfizz", "site": "Gadgetzan", "map": 1446, "x": 0.519, "y": 0.272,
-      "quests": [96912, 96913, 96914, 96915, 96916, 96917],
+      "quests": [96912, 96913, 96914, 96915, 96916, 96917, 96918, 96919, 96920, 96921],
       "flightNodes": {"Alliance": 39, "Horde": 40},
       "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "source": "https://azeroth.wiki/forever/creatures/wizzik-dustfizz",
@@ -2725,7 +2735,7 @@
     "PvE and PvP scope with native quest tags, current solo battleground availability and readable PvP queue state",
     "Field of Honor quest offers, visual objectives, matched battlegrounds, reviewed giver return and native reward receipts",
     "verified current Gadgetzan taxi offers and nearby confirmed bind returns for an unfinished Field of Honor start",
-    "reviewed Gadgetzan Field of Honor giver checks and turn-in bearings for the first six stages",
+    "ordered previews and reviewed Gadgetzan Field of Honor giver checks through Week 10, with current native rewards and an outdoor Gurubashi Arena approach",
     "timed Field of Honor queue review for an exact eligible quest battleground using recent complete personal samples",
     "contextual Rank 3 PvP cloak comparisons, Arathi Basin mark objectives and current multi-resource merchant offers",
     "contextual Rank 4 PvP necklace comparisons, Darkspear Islands mark objectives and exact current faction merchant offers",
@@ -4367,7 +4377,7 @@
     {
       "url": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever build 71346 currency identities for Honor 1792 and Tarnished Undermine Real 3469",
+      "scope": "Forever build 71346 currency identities for Honor 1792, Rank Points 3468 and Tarnished Undermine Real 3469",
       "reuse": "Game identifiers only. Current balances and ranks require native reads."
     },
     {
@@ -4733,6 +4743,37 @@
       "reviewed": "2026-12-10",
       "scope": "Wizzik Dustfizz's current start and end relationships for the first six Field of Honor stages, including quest IDs 96916 and 96917",
       "reuse": "Individual quest and NPC relationships. Current offer, count, receipt and availability come from native observations."
+    },
+    {
+      "url": "https://forever-tool.com/de/quests/96918/", "reviewed": "2026-12-10",
+      "scope": "Forever Field of Honor Week 7 identity and matching start and end markers at Wizzik's position in Tanaris",
+      "reuse": "Quest and map facts only. Current objective, availability and rewards use client evidence."
+    },
+    {
+      "url": "https://forever-tool.com/de/quests/96919/", "reviewed": "2026-12-10",
+      "scope": "Forever Field of Honor Week 8 identity and matching start and end markers at Wizzik's position in Tanaris",
+      "reuse": "Quest and map facts only. The live objective supplies progress and completion."
+    },
+    {
+      "url": "https://forever-tool.com/de/quests/96920/", "reviewed": "2026-12-10",
+      "scope": "Forever Field of Honor Week 9 identity and matching start and end markers at Wizzik's position in Tanaris",
+      "reuse": "Quest and map facts only. Current objective, availability and rewards use client evidence."
+    },
+    {
+      "url": "https://forever-tool.com/de/quests/96921/", "reviewed": "2026-12-10",
+      "scope": "Forever Field of Honor Week 10 identity and matching start and end markers at Wizzik's position in Tanaris",
+      "reuse": "Quest and map facts only. The giver markers do not establish an objective destination."
+    },
+    {
+      "url": "https://games.gg/world-of-warcraft/guides/wow-forever-stranglethorn-vale-leveling-guide/", "reviewed": "2026-12-10",
+      "scope": "The outdoor Gurubashi Arena approach in Forever Stranglethorn Vale",
+      "reuse": "Individual destination coordinate only."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FrameXMLUtil/CurrencyContainer.lua",
+      "reviewed": "2026-12-10",
+      "scope": "Native quest reward UI currency container display amounts",
+      "reuse": "API and field usage only. No inferred scaling of Rank Points."
     },
     {
       "url": "https://wowfah.com/npc/wizzik-dustfizz-267525",
