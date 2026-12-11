@@ -191,13 +191,15 @@ local function startFarm(target, minutes, item)
         line(reason or "Current data is unreadable.")
         return
     end
+    local profile = app.Economy.byItem[sample.item]
     if sample.searchPoint then
         if state.prefs.sessionSeconds and (app.State.sessionRemaining(state, snapshot.serverTime) or 0) == 0 then
-            line("Start a play window before measuring this herb source.")
+            line("Start a play window before measuring this source.")
             return
         end
-        if not (snapshot.herbRoom or {})[sample.item] then
-            line("Confirm room in a compatible bag or herb stack before measuring.")
+        local room = profile.mining and snapshot.miningRoom or snapshot.herbRoom
+        if not (room or {})[sample.item] then
+            line("Confirm room in a compatible bag or stack before measuring.")
             return
         end
     end
@@ -211,8 +213,7 @@ local function startFarm(target, minutes, item)
         sample.comparisonBlocked = true
     end
     context.farm, context.farmReview = sample, nil
-    local material = app.Economy.byItem[sample.item].term
-    line("Started a local " .. material .. " and purse measurement.")
+    line("Started a local " .. profile.term .. " and purse measurement.")
 end
 
 local function dispatch(command, arg, extra)
@@ -635,7 +636,9 @@ refresh = function()
         app.Merchant.capture(snapshot, state, context)
         local farmReview = context.farmReview
         if farmReview and farmReview.bagLimited and (snapshot.goldBagRoom == true
-            or (snapshot.herbRoom or {})[farmReview.item]) then context.farmReview = nil end
+            or (snapshot.herbRoom or {})[farmReview.item] or (snapshot.miningRoom or {})[farmReview.item]) then
+            context.farmReview = nil
+        end
         if state.prefs.goal == "gold" then snapshot.farmReview = context.farmReview end
         local profession = app.Professions.candidate(state, snapshot)
         if profession then candidates[#candidates + 1] = profession end

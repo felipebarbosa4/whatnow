@@ -13580,7 +13580,7 @@ do
     local globals = { "C_Map", "C_TaxiMap", "C_Item", "C_GameRules", "C_Container", "C_Timer", "Enum", "GetTaxiMapID",
         "TaxiNodeCost", "TakeTaxiNode", "hooksecurefunc", "GetTime", "GetServerTime", "GetSubZoneText",
         "GetBindLocation", "GetLocale", "GetProfessions", "GetProfessionInfo", "UnitFactionGroup",
-        "GetNumGroupMembers", "IsInInstance", "GetPlayerFacing" }
+        "GetNumGroupMembers", "IsInInstance", "GetPlayerFacing", "bit" }
     local saved, oldCharacter, oldQuests, oldCash, oldTaxi = {}, WhatNowCharacter, quests, cash, onTaxi
     for _, name in ipairs(globals) do saved[name] = _G[name] end
     local map, x, y, subzone, faction = 1454, 0.55, 0.5, "Orgrimmar", "Horde"
@@ -13589,6 +13589,8 @@ do
     local room, rank, stock, writes, selectTaxi = 1, 0, 0, 0, nil
     local learned, duplicate, wrongMap, unavailable = false, false, false, false
     local hearth, locked = false, false
+    local mining, pick, bagFamily = false, 1, 0
+    local ore, crystal = 10620, 12363
     local mapNames = { [1454] = "Orgrimmar", [1457] = "Darnassus", [1455] = "Ironforge",
         [1452] = "Winterspring", [1423] = "Eastern Plaguelands", [1430] = "Deadwind Pass" }
     local function vector(px, py) return { GetXY = function() return px, py end } end
@@ -13645,17 +13647,26 @@ do
     C_Item = setmetatable({
         GetItemCount = function(id)
             if id == 6948 then return hearth and 1 or 0 end
+            if mining then
+                if id == 2901 then return pick end
+                return id == ore and stock or 0
+            end
             return id == 14047 and stock or 0
         end,
-        GetItemInfo = function(id) if id == 14047 then return "Runecloth", nil, nil, nil, nil, nil, nil, nil, nil, nil, 400 end end,
-        GetItemFamily = function() return 0 end,
+        GetItemInfo = function(id)
+            if id == 14047 or id == ore then
+                return id == ore and "Thorium Ore" or "Runecloth", nil, nil, nil, nil, nil, nil, nil, nil, nil, 400
+            end
+        end,
+        GetItemFamily = function(id) return id == ore and 8 or 0 end,
         IsUsableItem = function() return true end,
         GetItemCooldown = function() return locked and clock or 0, locked and 300 or 0, true end,
     }, { __index = saved.C_Item })
     C_Container = {
         GetContainerNumSlots = function(bag) return bag == 0 and 8 or 0 end,
-        GetContainerNumFreeSlots = function(bag) return bag == 0 and room or 0, 0 end,
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and room or 0, bag == 0 and bagFamily or 0 end,
     }
+    bit = { band = function(a, b) return a == b and a or 0 end }
     C_GameRules = setmetatable({ GetActiveGameMode = function() return 123 end }, { __index = saved.C_GameRules })
     C_Timer = nil
     GetTime = function() return clock end
@@ -13664,7 +13675,9 @@ do
     GetBindLocation = function() return "Synthetic farm inn" end
     GetLocale = function() return "enUS" end
     GetProfessions = function() return 1 end
-    GetProfessionInfo = function() return "Herbalism", nil, rank, 300, nil, nil, 182 end
+    GetProfessionInfo = function()
+        return mining and "Mining" or "Herbalism", nil, rank, 300, nil, nil, mining and 186 or 182
+    end
     UnitFactionGroup = function() return faction end
     GetNumGroupMembers = function() return 0 end
     IsInInstance = function() return false end
@@ -13794,6 +13807,99 @@ do
     SlashCmdList.WHATNOW("farm stop")
     assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.item == 14047
         and WhatNowCharacter.farmTravel.site == "farm:runecloth:winterfall-village")
+
+    do
+        WhatNowCharacter = nil
+        mining, hearth, rank, stock, pick = true, false, 274, 0, 1
+        map, x, y, subzone = 1455, 0.55, 0.5, "Ironforge"
+        origin, offered, targetMap, landingX, landingY = 6, 67, 1423, 0.37, 0.49
+        event = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        event("TAXIMAP_OPENED")
+        assert(hud() ~= "Take flight", "Keep the rich vein below Mining 275 out of Gold travel")
+        rank, pick = 275, secret
+        event("SKILL_LINES_CHANGED")
+        assert(hud() ~= "Take flight", "An unreadable carried pick cannot authorize the trip")
+        pick, bagFamily = 1, 16
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() ~= "Take flight", "A full regular inventory and an unrelated specialty bag cannot authorize the trip")
+        bagFamily = 0
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Take flight" and WhatNowCharacter.farmTravel.item == ore,
+            "Prefer the ore when either Rich Thorium material can fit")
+        bagFamily = 8
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Take flight" and select(2, hud()) == "Light's Hope Chapel"
+            and WhatNowCharacter.farmTravel.item == ore, "Gold should route to the reviewed rich vein with a compatible mining bag")
+        local trip = assert(WhatNowCharacter.farmTravel)
+        assert(WhatNowCharacter.flight.reservation.id == 67 and not WhatNowCharacter.progress[trip.intent])
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() ~= "Take flight", "The unmeasured mining leg must wait during a finite play window")
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Take flight")
+        TakeTaxiNode(6)
+        cash, onTaxi, clock = cash - price, true, clock + 1
+        event("TAXIMAP_CLOSED")
+        event("PLAYER_CONTROL_LOST")
+        map, x, y, subzone, onTaxi, clock = 1423, landingX, landingY, "Eastern Plaguelands", false, clock + 180
+        event("PLAYER_CONTROL_GAINED")
+        assert(hud() == "Find thorium ore" and namedFrame("WhatNowDirectionArrow"):IsShown()
+            and WhatNowCharacter.flight.totalSpent == price and not WhatNowCharacter.progress[trip.intent])
+        SlashCmdList.WHATNOW("farm start 2 5 " .. ore)
+        clock = clock + 70
+        SlashCmdList.WHATNOW("farm stop")
+        assert(not WhatNowCharacter.thoriumOreSamples and not WhatNowCharacter.progress[trip.intent],
+            "The landing outside the reported search area cannot measure the mining trip")
+        x = 0.67
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Gather thorium ore" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("keep " .. ore .. " 1")
+        SlashCmdList.WHATNOW("farm start 2 5")
+        x, stock, clock = 0.39, 2, clock + 70
+        event("PLAYER_STOPPED_MOVING")
+        assert(not WhatNowCharacter.progress[trip.intent], "Leaving the search area invalidates the run")
+        x, stock = 0.67, 0
+        event("PLAYER_STOPPED_MOVING")
+        SlashCmdList.WHATNOW("farm start 2 5")
+        stock, clock = 2, clock + 70
+        event("BAG_UPDATE_DELAYED")
+        local sample = assert(WhatNowCharacter.thoriumOreSamples[1])
+        assert(sample.site == "farm:mining:plaguelands-rich" and sample.thoriumOreDelta == 2
+            and sample.purseDelta == 0 and sample.unsoldVendorValue == 400 and not WhatNowCharacter.arcaneCrystalSamples)
+        assert(WhatNowCharacter.progress[trip.intent].client and WhatNowCharacter.flight.totalSpent == price)
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.thoriumOreSamples[1] == sample and WhatNowCharacter.progress[trip.intent].client
+                and WhatNowCharacter.flight.totalSpent == price and WhatNowCharacter.prefs.materialReserve[ore] == 1)
+        end
+
+        for _, side in ipairs({"Alliance", "Horde"}) do
+            faction = side
+            map, origin, offered = side == "Alliance" and 1457 or 1454, side == "Alliance" and 27 or 23,
+                side == "Alliance" and 52 or 53
+            x, y, subzone, targetMap, landingX, landingY = 0.55, 0.5, "Capital", 1452, 0.623, 0.366
+            WhatNowCharacter = nil
+            event = boot()
+            SlashCmdList.WHATNOW("goal gold")
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight" and WhatNowCharacter.farmTravel.item == ore
+                and WhatNowCharacter.flight.reservation.id == offered)
+            event("TAXIMAP_CLOSED")
+            SlashCmdList.WHATNOW("content pvp")
+            assert(hud() ~= "Check flight")
+        end
+        WhatNowCharacter = nil
+        faction, map, x, y, subzone, hearth = "Alliance", 1423, 0.67, 0.49, "Eastern Plaguelands", true
+        event = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        event("HEARTHSTONE_BOUND")
+        map, x, y, subzone = 1455, 0.55, 0.5, "Ironforge"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.item == ore)
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() ~= "Use Hearthstone")
+        print("PASS Gold mining approaches, skill and tool gates, exact faction travel, local samples and rollback")
+    end
     WhatNowCharacter, quests, cash, onTaxi = oldCharacter, oldQuests, oldCash, oldTaxi
     for _, name in ipairs(globals) do _G[name] = saved[name] end
     print("PASS Gold farm travel uses scoped discovery, fares, Hearthstone, arrival, measured yield and rollback")

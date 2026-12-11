@@ -590,7 +590,7 @@ function Economy.candidate(state, snapshot)
     }
     if (profile.mining and not (snapshot.miningRoom or {})[profile.item])
         or (profile.herb and not run and not (snapshot.herbRoom or {})[profile.item]) then
-        step.label, step.reason = "Check bag space", "Confirm space for " .. profile.name .. " before mining."
+        step.label, step.reason = "Check bag space", "Confirm space for " .. profile.name .. " before gathering."
         return step
     end
     if run and run.site == area.id then

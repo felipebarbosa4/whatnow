@@ -748,6 +748,7 @@ def compile_pack(interface):
     flight_factions = {node["id"]: node["faction"] for node in pack["flightNetwork"]["nodes"]}
     farm_maps = {str(area["map"]) for area in pack["runecloth"]["areas"]}
     farm_maps.update(str(site["map"]) for herb in pack["herbalism"]["herbs"] for site in herb["sites"])
+    farm_maps.update(str(area["map"]) for area in pack["mining"]["areas"])
     gold_nodes = pack["goldFlightNodes"]
     if (not gold_nodes or any(map_id not in farm_maps
             or set(nodes) != {"Alliance", "Horde"}
@@ -1199,10 +1200,12 @@ def compile_pack(interface):
     observed_products = set()
     for area in mining["areas"]:
         point = area["point"]
+        scopes = {"wholeMap", "searchArea"} & area.keys()
         if (not re.fullmatch(r"farm:mining:[a-z-]+", area["id"]) or area["id"] in area_ids
                 or area["source"] not in urls or not valid_item_ids([area["node"]])
                 or area["faction"] != "Neutral" or area["minimumLevel"] != pack["levelCap"]
-                or area["minimumSkill"] not in {275, 300} or area["wholeMap"] is not True
+                or area["minimumSkill"] not in {275, 300}
+                or len(scopes) != 1 or any(area[key] is not True for key in scopes)
                 or not valid_item_ids(area["items"]) or not set(area["items"]) <= set(products)
                 or not all(area[key].strip() for key in ("zone", "destination", "targets"))
                 or not valid_route_point(point, {"map", "x", "y", "name"})
