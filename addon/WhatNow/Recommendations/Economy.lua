@@ -2,6 +2,7 @@ local _, app = ...
 local Economy = {}
 app.Economy = Economy
 local E = app.Evidence
+Economy.bagServiceKey = "gold:bag-service"
 local linen = { key = "linen", name = "Linen Cloth", term = "linen", sampleField = "samples" }
 local felcloth = { key = "felcloth", name = "Felcloth", term = "Felcloth", sampleField = "felclothSamples" }
 local runecloth = { key = "runecloth", name = "Runecloth", term = "Runecloth", sampleField = "runeclothSamples" }
@@ -253,6 +254,7 @@ function Economy.checkFarm(state, snapshot, start)
     end
     return {
         site = start.site, item = start.item, reason = detail,
+        bagLimited = reason == "bags",
         shortfall = reason == "deadline" and record and record.observedAt ~= nil and gain < start.target,
         label = reason == "bags" and "Review bag room" or reason == "reserve" and "Review coin reserve" or "Review farm",
     }
@@ -409,6 +411,37 @@ local function vendorReview(state, snapshot)
     }
 end
 
+local function bagService(state, snapshot)
+    local service = snapshot.bagService
+    if not service then return end
+    local item, count, copper
+    for _, profile in ipairs(Economy.materials) do
+        local stock = service.stock[profile.item]
+        local stack = stock.smallestStack
+        if stack and stock.value and stack <= unreservedStock(state, snapshot, stock.total, profile.item) then
+            local worth = stack * stock.value
+            if E.integer(worth) and worth > 0 and (not copper or worth < copper) then
+                item, count, copper = profile, stack, worth
+            end
+        end
+    end
+    if not item then return end
+    local why = "Your regular bags are full. Selling one whole unreserved stack of " .. count .. " " .. item.name
+        .. " would free a slot. Its current vendor value is " .. copper .. " copper."
+    if service.point then
+        why = why .. " Open the merchant to check the sale before deciding."
+    else
+        why = why .. " Choose whether to sell the stack. Keeping it for later or checking the Auction House is also possible."
+    end
+    return {
+        key = Economy.bagServiceKey, goal = "gold", content = "pve", destination = service.name,
+        label = service.point and "Find merchant" or "Review vendor stack",
+        point = service.point, worldPin = service.point, travelLabel = "Find merchant",
+        priority = 2, fallback = true, item = item.item, itemName = item.name,
+        reason = why, evidence = "Current bag space and native item vendor value",
+    }
+end
+
 function Economy.merchantNote(state, snapshot)
     local receipt = state and state.merchantReceipt
     if type(receipt) ~= "table" or state.prefs.goal ~= "gold" or state.prefs.content == "pvp"
@@ -435,7 +468,7 @@ function Economy.candidate(state, snapshot)
     if goal == "gold" and not snapshot.farmActive and snapshot.saleInvoice then
         return saleStep(snapshot.saleInvoice)
     end
-    local review = goal == "gold" and not snapshot.farmActive and vendorReview(state, snapshot)
+    local review = goal == "gold" and not snapshot.farmActive and (bagService(state, snapshot) or vendorReview(state, snapshot))
     if review then return review end
     local run = snapshot.timedFarm
     if run and not E.finite(snapshot.farmGain) then

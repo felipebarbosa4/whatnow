@@ -677,20 +677,21 @@ def compile_pack(interface):
             master_ids.append(stop["id"])
     if not valid_item_ids(master_ids):
         raise ValueError("Capital Battlemasters need unique NPC identities.")
-    repairs = pack["repairVendors"]
-    if any(repairs[key] not in urls for key in ("mapSource", "reputationSource")) or not repairs["venues"]:
-        raise ValueError("Repair guidance needs sourced maps, reputation and merchants.")
-    repair_ids = set()
-    for vendor in repairs["venues"]:
-        fields = {"id", "name", "map", "x", "y", "reputation", "source"}
-        if "faction" in vendor:
-            fields.add("faction")
-        if (not valid_route_point(vendor, fields)
-                or any(type(vendor[key]) is not int or vendor[key] <= 0 for key in ("id", "reputation"))
-                or vendor["id"] in repair_ids or vendor["source"] not in urls
-                or ("faction" in vendor and vendor["faction"] not in ("Alliance", "Horde"))):
-            raise ValueError("A repair merchant needs a unique ID, sourced map point and scoped access.")
-        repair_ids.add(vendor["id"])
+    local_vendor_ids = set()
+    for section in ("repairVendors", "goldVendors"):
+        profile = pack[section]
+        if any(profile[key] not in urls for key in ("mapSource", "reputationSource")) or not profile["venues"]:
+            raise ValueError("Merchant guidance needs sourced maps, reputation and vendors.")
+        for vendor in profile["venues"]:
+            fields = {"id", "name", "map", "x", "y", "reputation", "source"}
+            if "faction" in vendor:
+                fields.add("faction")
+            if (not valid_route_point(vendor, fields)
+                    or any(type(vendor[key]) is not int or vendor[key] <= 0 for key in ("id", "reputation"))
+                    or vendor["id"] in local_vendor_ids or vendor["source"] not in urls
+                    or ("faction" in vendor and vendor["faction"] not in ("Alliance", "Horde"))):
+                raise ValueError("A local merchant needs a unique ID, sourced map point and scoped access.")
+            local_vendor_ids.add(vendor["id"])
     dungeon_sets = pack["dungeonSets"]
     if not dungeon_sets["sets"] or any(
         dungeon_sets[key] not in urls for key in ("membershipSource", "thresholdSource", "slotSource")

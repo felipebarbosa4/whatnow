@@ -6,6 +6,9 @@ local read, field = F.read, F.field
 local materials = app.Economy.byItem
 local maxBuyback = 12
 local receiptWindow = 2
+local localVendors = {}
+for _, venue in ipairs(app.Pack.repairVendors.venues) do localVendors[#localVendors + 1] = venue end
+for _, venue in ipairs(app.Pack.goldVendors.venues) do localVendors[#localVendors + 1] = venue end
 
 local function buybackRows()
     local count = read(GetNumBuybackItems)
@@ -104,16 +107,33 @@ function Merchant.capture(snapshot, state, context)
     local frame = F.plain(MerchantFrame)
     if state.prefs.goal ~= "gold" or state.prefs.content == "pvp" or app.State.isPaused(state)
         or E.value(snapshot, "unsafe") ~= false or context.farm or context.auction or context.mail
-        or context.playerTrade or context.trainer or snapshot.questDialogue
-        or not context.merchant or read(field(frame, "IsVisible", "function"), frame) ~= true then
+        or context.playerTrade or context.trainer or snapshot.questDialogue then
         context.merchantBaseline = nil
+        return
+    end
+    local room, ordinaryBags = app.Character.saleBagRoom()
+    snapshot.goldBagRoom = room
+    local bagPinned = state.pinned == app.Economy.bagServiceKey
+    if room == true and bagPinned then state.pinned = nil end
+    local visible = read(field(frame, "IsVisible", "function"), frame)
+    if not context.merchant or visible ~= true then
+        context.merchantBaseline = nil
+        if ordinaryBags and not (context.merchant or visible or app.Bank.isOpen() or snapshot.taxiOpen
+            or state.finish or (state.pinned and not bagPinned) or (state.flight and state.flight.pending))
+            and E.value(snapshot, "flying") == false and E.value(snapshot, "groupSize") == 0 then
+            local range = state.prefs.sessionSeconds and app.Routes.arrivalRange or app.Routes.serviceRange
+            local stop = app.Character.nearbyVendor(snapshot, localVendors, range)
+            local stock = stop and app.Character.vendorStock(materials, ordinaryBags)
+            if stock then snapshot.bagService = { stock = stock, name = stop.name, point = stop.point } end
+        end
         return
     end
     local vendor = F.creatureID("npc") and read(UnitGUID, "npc")
     local name = F.name(read(UnitName, "npc"))
-    local stock = vendor and app.Character.vendorStock(materials)
+    local stock = vendor and app.Character.vendorStock(materials, ordinaryBags)
     if not stock then context.merchantBaseline = nil return end
     snapshot.merchantValues = { stock = stock, name = name or "Merchant" }
+    if ordinaryBags then snapshot.bagService = snapshot.merchantValues end
     local rows, cash, mode = buybackRows(), E.value(snapshot, "cash"), E.value(snapshot, "gameMode")
     local now = snapshot.observedAt
     if not (rows and E.integer(cash) and E.integer(mode) and E.finite(now)) then

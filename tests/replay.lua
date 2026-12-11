@@ -14749,6 +14749,147 @@ do
 end
 
 do
+    local globals = { "C_Map", "C_Item", "C_Container", "C_Reputation", "Enum", "C_GameRules", "MerchantFrame",
+        "GetTime", "GetServerTime", "GetLocale", "GetSubZoneText", "GetNumGroupMembers", "UnitFactionGroup",
+        "UnitGUID", "UnitName", "GetNumBuybackItems", "GetBuybackItemLink", "GetBuybackItemInfo" }
+    local old, savedCharacter, savedQuests, savedCash = {}, WhatNowCharacter, quests, cash
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local runecloth, felcloth, other = 14047, 14256, 6948
+    local bags = { [0] = { other, other }, [1] = { felcloth } }
+    local quantities = { [runecloth] = 20, [felcloth] = 20, [other] = 1 }
+    local values = { [runecloth] = 400, [felcloth] = 50 }
+    local map, x, y, zone = 1452, 0.671, 0.341, "Winterfall Village"
+    local faction, now, standing, vendor, visible = "Alliance", 600, 4, 11184, false
+    local unreadable, locked, sold, writes, atWar = false, false, false, 0, false
+    local function link(id) return "|Hitem:" .. id .. ":0|h[Test material]|h" end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function() return { name = map == 1452 and "Winterspring" or "Eastern Plaguelands" } end,
+    }, { __index = old.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(id)
+            local count = 0
+            for _, bag in pairs(bags) do
+                for _, item in pairs(bag) do if item == id then count = count + quantities[id] end end
+            end
+            return count
+        end,
+        GetItemInfo = function(id) return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, values[id] end,
+        GetItemMaxStackSizeByID = function() return 20 end,
+    }, { __index = old.C_Item })
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }, { __index = old.Enum })
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 3 or bag == 1 and 1 or 0 end,
+        GetContainerNumFreeSlots = function(bag)
+            if bag == 0 then return unreadable and secret or 3 - #bags[0], 0 end
+            return 0, bag == 1 and 32 or 0
+        end,
+        GetContainerItemID = function(bag, slot) return bags[bag] and bags[bag][slot] end,
+        GetContainerItemInfo = function(bag, slot)
+            local item = bags[bag] and bags[bag][slot]
+            if item then
+                return { itemID = item, stackCount = quantities[item], hyperlink = link(item),
+                    isLocked = item == runecloth and locked, isBound = false, hasNoValue = not values[item] }
+            end
+        end,
+        UseContainerItem = function() writes = writes + 1 end,
+    }
+    C_Reputation = setmetatable({ GetFactionDataByID = function(id)
+        if id == 577 or id == 529 then
+            return { factionID = id, reaction = standing, atWarWith = atWar, isAccountWide = false }
+        end
+    end }, { __index = old.C_Reputation })
+    C_GameRules = setmetatable({ GetActiveGameMode = function() return 123 end }, { __index = old.C_GameRules })
+    GetTime = function() return now end
+    GetServerTime = function() return 1800000000 + now end
+    GetLocale = function() return "enUS" end
+    GetSubZoneText = function() return zone end
+    GetNumGroupMembers = function() return 0 end
+    UnitFactionGroup = function() return faction end
+    MerchantFrame = { IsVisible = function() return visible end }
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. vendor .. "-4" end end
+    UnitName = function(unit) if unit == "npc" then return "Wixxrak" end end
+    GetNumBuybackItems = function() return sold and 1 or 0 end
+    GetBuybackItemLink = function() return sold and link(runecloth) end
+    GetBuybackItemInfo = function() if sold then return "Runecloth", nil, 8000, 20 end end
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local event = boot()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = makePlan(...)
+        return plan
+    end
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "Gather Runecloth" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("farm start 25 2")
+    bags[0][3], now = runecloth, now + 65
+    event("BAG_UPDATE_DELAYED")
+    local samples = assert(WhatNowCharacter.runeclothSamples)
+    assert(#samples == 1 and samples[1].runeclothDelta == 20)
+    assert(hud() == "Find merchant" and plan.current.destination == "Wixxrak" and arrow:IsShown()
+        and plan.current.worldPin.map == 1452 and plan.current.item == runecloth and not detailsShown(),
+        "A bag-limited farm should approach the verified merchant for a whole ordinary-bag stack")
+    assert(plan.current.reason:find("8000 copper", 1, true) and not WhatNowCharacter.merchantReceipt)
+    SlashCmdList.WHATNOW("keep 14047 1")
+    assert(hud() == "Review bag room", "A partial unreserved stack and specialty bag cannot free a regular slot")
+    SlashCmdList.WHATNOW("keep 14047 0")
+    SlashCmdList.WHATNOW("craft 18629 1")
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "Review bag room", "Changing focus preserves the selected craft's protected inputs")
+    SlashCmdList.WHATNOW("craft clear")
+    SlashCmdList.WHATNOW("goal gold")
+    locked = true
+    event("ITEM_LOCK_CHANGED", 0, 3)
+    assert(hud() == "Review bag room")
+    locked, unreadable = false, true
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review bag room")
+    unreadable, atWar = false, true
+    event("UPDATE_FACTION")
+    assert(hud() == "Review bag room")
+    atWar, standing = false, 3
+    event("UPDATE_FACTION")
+    assert(hud() == "Review bag room")
+    standing = 4
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Review bag room", "A finite window only allows the vendor already at hand")
+    x, y = 0.61, 0.38
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find merchant" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "Find merchant" and WhatNowCharacter.pinned == plan.current.key)
+    visible = true
+    event("MERCHANT_SHOW")
+    assert(hud() == "Review vendor stack" and not arrow:IsShown() and cash == 1000 and writes == 0)
+    bags[0][3], sold, cash = nil, true, 9000
+    event("BAG_UPDATE_DELAYED")
+    local receipt = assert(WhatNowCharacter.merchantReceipt)
+    assert(receipt.copper == 8000 and receipt.quantities[runecloth] == 20 and #samples == 1 and not WhatNowCharacter.pinned)
+    visible, x, y = false, 0.671, 0.341
+    event("MERCHANT_CLOSED")
+    assert(hud() == "Gather Runecloth", "Freeing one slot restores Gold guidance without starting another measurement")
+    SlashCmdList.WHATNOW("session auto")
+    bags[0][3], map, x, y, zone, faction = runecloth, 1423, 0.65, 0.48, "Eastern Plaguelands", "Horde"
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find merchant" and plan.current.destination == "Jessica Chambers" and arrow:IsShown())
+    x = 0.3
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() ~= "Find merchant" and hud() ~= "Review bag room" and not arrow:IsShown(),
+        "An unmeasured remote merchant and the earlier resolved review must stay clear")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.merchantReceipt == receipt and WhatNowCharacter.runeclothSamples == samples)
+    end
+    assert(writes == 0)
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests, cash = savedCharacter, savedQuests, savedCash
+    print("PASS bag-limited Gold finds reviewed merchants, protects whole stacks, observes a sale and resumes")
+end
+
+do
     quests, WhatNowCharacter, cash = {}, nil, 100
     local map, level, bagSlots, family = 1436, 60, 4, 0
     local target, targetLevel, targetDead, tapped = "Foe Reaper 4000", 20, false, false

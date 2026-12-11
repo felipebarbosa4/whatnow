@@ -710,6 +710,18 @@ The player controls the sale and buyback. Signed-in behavior remains in QA.
 [Native carried item fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua#L769) ·
 [Acceptance](https://github.com/felipebarbosa4/whatnow/issues/247)
 
+Pack `forever-71346.110` connects full regular bags to a nearby merchant in
+Gold focus. **Find merchant** uses the reviewed point and readable faction
+standing. The approach is local and a finite play window restricts it to
+arrival range. The current carry must include an unlocked, unbound,
+positively valued whole stack in a regular bag that can be spared after
+material reserves and the saved recipe. **Review vendor stack** shows the
+current stack value at an open merchant. A confirmed free slot clears the
+bag-space step and normal Gold planning resumes. The ended measurement and
+its receipt remain separate. Initial directions cover Everlook, Light's Hope
+Chapel and three previously reviewed capital or Gadgetzan vendors.
+[Issue #348](https://github.com/felipebarbosa4/whatnow/issues/348) · [Wixxrak](https://azeroth.wiki/forever/map/winterspring/wixxrak) · [Jessica Chambers](https://kovarel.com/wow-forever/npcs/16256-jessica-chambers)
+
 An item ID can refer to more than one carried variant. An explicit item link
 can select the wanted variant as long as it stays in an ordinary bag. The
 comparison shows observed changes and readable single-sided values for
@@ -2201,6 +2213,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G08 | Repeated site samples compare matched solo Felcloth and purse ranges. Short, stale, grouped or trade-overlapped runs stay outside the ranking. Overlap, a weaker purse range, a pin or a travel limit keeps the local suggestion. |
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G08, WN-S03 | Both faction pairs compare repeated Linen Cloth runs from exact maps and subzones. The replay exercises purse tradeoffs, smaller samples, legacy scope, stale or wrong-mode records, a group, a trade, a pin, a travel cap and history preservation after reload and rollback. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02–G08, WN-P05–P07, WN-T01–T03 and WN-S03 | Two nearby Runecloth approaches, PvP scope, a First Aid material shortage, a timed target, observed wallet movement and reserved cloth, and repeated exact-site comparisons. The open market and current merchant use their own quote and sale evidence. Runecloth observations survive reload and rollback. |
+| Packaged Lua 5.1 replay | WN-G02, WN-G05–G07 and WN-S03 | A timed Runecloth run ends on full bags. Nearby merchant guidance checks local range, faction standing, locked stock, specialty bags and the saved recipe. A verified whole-stack merchant sale frees an ordinary slot, clears a pinned service step and leaves the measured run intact through rollback. |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-G05, WN-S03 | The Silithus investigation exercises both factions, a current offer and mismatched giver, wrong objective quantities, three distinct chapter approaches, a finite session, protected text stock, separate repeated receipt, reload and rollback. The disabled Classic exchange is excluded. |
