@@ -17975,7 +17975,8 @@ do
         assert(selected() == 274444 and hud() == "Buy PvP trinket", "A cheaper live quote can qualify in mixed Auto")
         count = 1
         update("BAG_UPDATE_DELAYED")
-        assert(not selected() and writes == 0 and not next(WhatNowCharacter.progress))
+        assert(snapshot.insigniaAcquisition.owned and selected() ~= 274444 and writes == 0,
+            "Inventory evidence retires the exact trinket without a scripted purchase")
         visible = false
         update("MERCHANT_CLOSED")
         IsInInstance, C_Item.GetItemCount, GetNumGroupMembers = nativeInstance, nativeCount, nativeGroups
