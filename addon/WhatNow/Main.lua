@@ -719,7 +719,7 @@ refresh = function()
             app.Timing.describeBattleground(state, snapshot, context, battleground)
             candidates[#candidates + 1] = battleground
         end
-        app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy)
+        app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy, context)
         app.PvPArmor.describeProgress(candidates, pursuit)
         app.PvPRewards.candidates(state, snapshot, pvpReward, candidates)
         app.PvPRewards.describeProgress(candidates, weaponProgress or epic)
@@ -1286,7 +1286,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then
             if event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then context.nativeRecipe = nil end
             local goal = state.prefs.goal
-            if not context.trade or (not state.craft and goal and goal ~= "gear"
+            if not context.trade or (not state.craft and goal and goal ~= "gear" and goal ~= "legacy"
                 and not state.prefs.professionFocus and not view.settingsVisible()) then return end
         elseif event == "TRAINER_SHOW" then
             context.trainer = true
@@ -1299,12 +1299,15 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" or event == "TRAIT_NODE_CHANGED" or event == "TRAIT_NODE_CHANGED_PARTIAL" then
             if not view.legacyVisible() then return end
         elseif event == "NEW_RECIPE_LEARNED" then
-            if not state.craft or not state.craft.cenarion then return end
-            app.Cenarion.learned(state.craft, context, id)
+            context.leatherworking = nil
+            if state.craft and state.craft.cenarion then app.Cenarion.learned(state.craft, context, id) end
             context.nativeRecipe = nil
+            if not context.trade and state.prefs.goal and state.prefs.goal ~= "legacy"
+                and not (state.craft and state.craft.cenarion) then return end
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe, context.retainedProfessionRecipes = nil, nil, nil
             context.cenarionKnowledge = nil
+            context.leatherworking = nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
                 and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "gold" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then

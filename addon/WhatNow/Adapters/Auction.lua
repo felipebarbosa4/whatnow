@@ -5,6 +5,14 @@ local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
 local freshnessSeconds, maxRows = 30, 32
 
+function Auction.cachedPrice(item)
+    local api = field(field(F.plain(Auctionator), "API", "table"), "v1", "table")
+    local age = read(field(api, "GetAuctionAgeByItemID", "function"), "WhatNow", item)
+    if not E.integer(age) or age > 1 then return end
+    local price = read(field(api, "GetAuctionPriceByItemID", "function"), "WhatNow", item)
+    if E.integer(price) and price > 0 then return price, age end
+end
+
 local listingEvents = {
     AUCTION_HOUSE_NEW_RESULTS_RECEIVED = true,
     COMMODITY_SEARCH_RESULTS_ADDED = true,

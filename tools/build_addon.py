@@ -1487,6 +1487,41 @@ def compile_pack(interface):
         outputs.add(recipe["output"])
         recipe_ids.add(recipe["id"])
         recipe_names.add(name.lower())
+    leather = pack["leatherworkingSkill"]
+    leather_recipes = {recipe["id"]: recipe for recipe in pack["recipes"] if recipe.get("profession") == leather["skill"]}
+    comparisons = leather["comparisonRecipes"]
+    stages, alternatives = leather["stages"], leather["alternatives"]
+    rows = stages + alternatives
+    skill_recipes = [row["recipe"] for row in rows] + comparisons
+    if (not stages or not alternatives or not comparisons
+            or not all(leather[key] in urls for key in ("vendorSource", "skillSource", "materialSource"))
+            or not valid_item_ids([leather["skill"], leather["start"], leather["target"]])
+            or not leather["start"] < leather["target"]
+            or stages[-1]["stop"] != leather["target"]
+            or sorted({row["stop"] for row in stages}) != [row["stop"] for row in stages]
+            or any(row["rank"] > previous for row, previous in zip(stages, [leather["start"]] + [r["stop"] for r in stages]))
+            or not valid_item_ids([row["pattern"] for row in rows])
+            or not valid_item_ids(skill_recipes)
+            or not set(skill_recipes) <= leather_recipes.keys()
+            or any(not set(recipe["inputs"]) <= leather["materials"].keys() or not recipe.get("castSeconds")
+                   for recipe in (leather_recipes[id] for id in skill_recipes))
+            or not leather["vendorBase"].keys() <= leather["materials"].keys()
+            or not leather["vendorBase"]
+            or any(type(price) is not int or price <= 0 for price in leather["vendorBase"].values())):
+        raise ValueError("Leatherworking progression needs sourced recipes, prices and contiguous reviewed milestones.")
+    for row in rows:
+        vendors = row.get("vendors", {})
+        drop = row.get("drop")
+        if (row["source"] not in urls or any(type(row[key]) is not int or row[key] <= 0
+                                             for key in ("rank", "yellow", "gray", "stop"))
+                or not row["rank"] < row["yellow"] < row["gray"]
+                or not row["rank"] < row["stop"] <= min(row["gray"], leather["target"])
+                or (row in stages and not (vendors or drop))
+                or (vendors and set(vendors) not in ({"Alliance", "Horde"}, {"Both"}))
+                or any(not valid_route_point(vendor, {"name", "map", "x", "y", "zone"}) or not vendor["zone"]
+                       for vendor in vendors.values())
+                or (drop and (set(drop) != {"name", "zone"} or not all(drop.values())))):
+            raise ValueError(f"Invalid Leatherworking pattern route for recipe {row['recipe']}.")
     transmutes = pack["alchemyTransmutes"]
     transmute_sources = {"categorySource", "cooldownSource", "toolSource", "castSource", "spellSource"}
     alchemy = pack["professionChoices"]["alchemy"]["skill"]

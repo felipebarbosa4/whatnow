@@ -2585,6 +2585,45 @@ layouts and gameplay are recorded separately by version and scope.
 | Authoring catalog | WN-C10, WN-P04, WN-S07 | Full Blizzard source review for the writ override, retired earlier rule, 26 schema/evidence regressions including dependency-cycle rejection, and zero runtime rows |
 | Installed client | Build identity and verified AddOns target | Native HUD behavior, class/role matrix, player-controlled travel, current loot and bag acquisition, recipe and auction behavior and performance timings require an authenticated run |
 
+### Artisan Leatherworking and Auctionator
+
+Alpha.192 guides the active Artisan Leatherworker Legacy milestone from
+235 to 300. The normal cue names one recipe or pattern stop. Details
+shows the current rank, ingredients for one attempt, usable bag shortages,
+and the estimated outlay. More shows the reviewed route and up to eight
+learned alternatives from the player's own Leatherworking window. The
+shopping guidance stays available when that window closes at the same
+skill, while the cue to craft requires the open window. Each attempt is
+followed by a fresh skill read. The player controls the craft,
+pattern use and purchases.
+
+The reviewed leads are Wicked Leather Gauntlets through 255, Wicked
+Leather Bracers through 270 and Runic Leather Headband through 300.
+Tooled Leather Bracers is a learned alternative. Forever build 71346
+SkillLineAbility, SpellName, SpellReagents, SpellEffect, SpellMisc,
+SpellCastTimes and ItemSparse establish the reviewed thresholds, outputs,
+ingredient counts and cast times. Current native skill color and recipe
+gates govern the actual selection. The source review covered both faction
+vendors for the first pattern, Jase Farlane for the headband pattern and
+the Azshara source for the bracers pattern.
+
+With Auctionator available, WhatNow calls its read-only v1 price and age
+methods. A complete comparison uses prices aged at most one day, with
+reviewed base vendor prices as an ingredient reference for common thread
+and dye. Material value includes items already in bags. Estimated outlay
+counts only shortages after the player's reserves. The spread compares
+estimated sale and full ingredient value before selling fees. A positive
+spread can favor a yellow recipe over an orange expense. An incomplete
+price skips the spread and leaves the color-based comparison available.
+The checks used the published v359 API and synthetic prices, without
+claiming market liquidity or a signed-in result.
+
+[Pattern vendors](https://www.method.gg/wow-forever/leatherworking-in-wow-forever-leveling-guide-and-trainers)
+· [Wicked Leather Bracers pattern](https://www.wowhead.com/forever/item=15728/pattern-wicked-leather-bracers)
+· [Auctionator 359](https://www.curseforge.com/wow/addons/auctionator/files/10115300/additional-files)
+· [Profession milestone #383](https://github.com/felipebarbosa4/whatnow/issues/383)
+· [Price comparison #384](https://github.com/felipebarbosa4/whatnow/issues/384)
+
 These entries identify the parts exercised by each check. A case with an
 additional live-client, performance or wider content requirement remains open.
 The candidate does not advertise a verified realm-wide routine, combat stat
