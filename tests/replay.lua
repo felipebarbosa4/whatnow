@@ -21548,3 +21548,232 @@ do
     WhatNowCharacter, quests = savedState, savedQuests
     print("PASS Barkskin intro, repeatable bead receipts, held purchase stock, Honored vendor quote and satchel receipt")
 end
+
+do
+    local savedState, savedQuests, savedCash = WhatNowCharacter, quests, cash
+    local names = { "C_Map", "C_Item", "C_QuestLog", "C_UnitAuras", "C_QuestOffer", "C_TaxiMap", "C_Timer", "Enum", "Constants",
+        "IsInInstance", "GetPlayerFacing", "GetTime", "GetServerTime", "UnitGUID", "UnitFactionGroup", "GetBindLocation",
+        "IsInRaid", "GetNumGroupMembers", "GetNumSavedInstances",
+        "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestFrameProgressPanel", "QuestFrameCompleteButton",
+        "GetQuestID", "GetTitleText", "QuestGetAutoAccept", "IsQuestCompletable", "GetNumQuestItems", "GetNumQuestCurrencies",
+        "GetQuestMoneyToGet", "GetQuestItemInfo", "GetQuestItemLink", "IsQuestItemHidden", "GetTaxiMapID", "TaxiNodeCost" }
+    local old = {}
+    for _, name in ipairs(names) do old[name] = _G[name] end
+    local first, repeatQuest, auraID, potion, fur, feather = 92859, 98462, 1310655, 281234, 281241, 281242
+    local questName = "Shroud of the Winter Wilds"
+    local map, x, y, inside, faction = 1452, 0.4, 0.37, false, "Alliance"
+    local npc, pane, questID, complete = 11188, nil, first, false
+    local shownFeather, clock, aura, cooldown = feather, 100, nil, 0
+    local wake
+    local stock = {}
+    local function vector(px, py) return { GetXY = function() return px, py end } end
+    local function inPane(name) return function() return pane == name end end
+    local function expect(label, destination, direction)
+        local actual, site = hud()
+        assert(actual == label and (not destination or site == destination),
+            "Hyjal expected " .. label .. " / " .. tostring(destination) .. " but got " .. actual .. " / " .. tostring(site))
+        if direction ~= nil then assert(namedFrame("WhatNowDirectionArrow"):IsShown() == direction) end
+    end
+
+    C_Map = {
+        GetBestMapForUnit = function() return map end,
+        GetMapWorldSize = function() return 2000, 2000 end,
+        GetPlayerMapPosition = function() return vector(x, y) end,
+        GetMapInfo = function(id) return { name = id == 1452 and "Winterspring" or "Mount Hyjal", mapType = 3 } end,
+        GetMapInfoAtPosition = function(_, px) return { mapID = px == 0.551 and 2482 or 1452, mapType = 3 } end,
+        GetWorldPosFromMapPos = function(_, position) return 1, position end,
+        GetMapPosFromWorldPos = function(_, world, zone) return zone, world end,
+    }
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function(id) return id == repeatQuest end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestTask = function() return false end,
+        IsQuestFlaggedCompleted = function(id) return id == first and complete end,
+    }, { __index = old.C_QuestLog })
+    C_Item = { GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemCooldown = function(id) return id == potion and cooldown > 0 and clock or 0, cooldown, true end,
+        IsUsableItem = function(id) return id == potion or id == 6948 end }
+    C_UnitAuras = { GetPlayerAuraBySpellID = function(id) assert(id == auraID) return aura end }
+    C_QuestOffer = { GetHideRequiredItems = function() return false end }
+    C_Timer = { NewTimer = function(delay, callback)
+        wake = { at = clock + delay, callback = callback, Cancel = function() end }
+        return wake
+    end }
+    Enum = setmetatable({ FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 },
+        UIMapType = { Zone = 3, Micro = 5 } }, { __index = old.Enum })
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    IsInInstance = function() return inside end
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    GetPlayerFacing = function() return 0 end
+    GetTime = function() return clock end
+    GetServerTime = function() return 1900000000 + clock end
+    QuestFrameDetailPanel = { IsVisible = inPane("detail") }
+    QuestFrameAcceptButton = { IsVisible = inPane("detail"), IsEnabled = function() return true end }
+    QuestFrameProgressPanel = { IsVisible = inPane("progress") }
+    QuestFrameCompleteButton = { IsVisible = inPane("progress"), IsEnabled = function() return true end }
+    GetQuestID = function() return questID end
+    GetTitleText = function() return questName end
+    QuestGetAutoAccept = function() return false end
+    IsQuestCompletable = inPane("progress")
+    GetNumQuestItems = function() return 2 end
+    GetNumQuestCurrencies = function() return 0 end
+    GetQuestMoneyToGet = function() return 0 end
+    GetQuestItemInfo = function(_, index) return index == 1 and "Chillwind Chimaera Fur" or "Winterspring Owl Feather", 1, 5 end
+    GetQuestItemLink = function(_, index) return "|Hitem:" .. (index == 1 and fur or shownFeather) .. "|h[Material]|h" end
+    IsQuestItemHidden = function() return 0 end
+
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local event = boot()
+    SlashCmdList.WHATNOW("goal gear")
+    local function walk(px, py, zone)
+        x, y, map = px, py, zone or map
+        event("ZONE_CHANGED_NEW_AREA")
+    end
+    SlashCmdList.WHATNOW("hyjal")
+    expect("Find Evie", "Evie Whirlbrew", true)
+    assert(WhatNowCharacter.prefs.goal == "gear" and not detailsShown())
+    SlashCmdList.WHATNOW("session 30")
+    expect("Check play time", "Darkwhisper Gorge", false)
+    SlashCmdList.WHATNOW("session auto")
+    walk(0.608, 0.378)
+    npc, pane = 555, "detail"
+    event("QUEST_DETAIL")
+    expect("Check potion quest")
+    npc = 11188
+    event("QUEST_DETAIL")
+    expect("Accept potion quest", "Evie Whirlbrew", false)
+    assert(not WhatNowCharacter.accepted[first])
+    pane, quests = nil, { { id = first, title = questName, ready = false } }
+    event("QUEST_ACCEPTED", first)
+    expect("Gather chimaera fur", "Chillwind Chimaeras", true)
+    stock[fur] = 5
+    event("BAG_UPDATE_DELAYED")
+    expect("Gather owl feathers", "Winterspring Owls", true)
+    stock[feather], quests[1].ready = 5, true
+    SlashCmdList.WHATNOW("keep " .. feather .. " 1")
+    pane = "progress"
+    event("QUEST_PROGRESS")
+    expect("Check potion hand-in")
+    stock[feather], shownFeather = 6, 2589
+    event("QUEST_ITEM_UPDATE")
+    expect("Check potion hand-in")
+    shownFeather = feather
+    event("QUEST_ITEM_UPDATE")
+    expect("Turn in materials", "Evie Whirlbrew", false)
+    local firstKey = WhatNowCharacter.accepted[first].key
+    assert(not WhatNowCharacter.progress[firstKey])
+    complete, pane, quests = true, nil, {}
+    event("QUEST_TURNED_IN", first)
+    assert(WhatNowCharacter.progress[firstKey].client and hud() ~= "Follow Frostmaul road")
+
+    pane, questID = "progress", repeatQuest
+    event("QUEST_PROGRESS")
+    expect("Turn in materials")
+    local repeatKey = WhatNowCharacter.accepted[repeatQuest].key
+    assert(not WhatNowCharacter.progress[repeatKey])
+    event("QUEST_TURNED_IN", repeatQuest)
+    assert(WhatNowCharacter.progress[repeatKey].client)
+    pane, stock[potion] = nil, 2
+    event("QUEST_FINISHED")
+    expect("Follow Frostmaul road", "Frostmaul road", true)
+    walk(0.620, 0.690)
+    expect("Reach Darkwhisper Gorge", "Darkwhisper Gorge", true)
+    walk(0.599, 0.738)
+    expect("Use shrouding potion", "Darkwhisper Gorge", false)
+    cooldown = 60
+    event("BAG_UPDATE_COOLDOWN")
+    expect("Check shrouding")
+    cooldown, aura = 0, { spellId = auraID + 1, expirationTime = 220 }
+    event("UNIT_AURA", "player")
+    expect("Check shrouding")
+    aura.spellId, stock[potion] = auraID, 1
+    event("UNIT_AURA", "player")
+    expect("Follow gorge passage", "Purple Brazier Cave", true)
+    walk(0.610, 0.794)
+    expect("Follow gorge passage", "Southwest Tunnel", true)
+    event = boot()
+    expect("Follow gorge passage", "Southwest Tunnel", true)
+    assert(wake and wake.at == 220)
+    clock = 221
+    wake.callback()
+    expect("Use shrouding potion", "Darkwhisper Gorge", false)
+    assert(not WhatNowCharacter.progress["travel:hyjal:arrival"])
+    aura.expirationTime = 600
+    event("UNIT_AURA", "player")
+    for index, stop in ipairs(app.Pack.hyjalAccess.passage) do
+        if index > 1 then walk(stop.x, stop.y) end
+    end
+    expect("Follow Hyjal tunnel", "Tainted Foothills", false)
+    SlashCmdList.WHATNOW("pin")
+    assert(WhatNowCharacter.pinned == "travel:hyjal")
+    assert(not WhatNowCharacter.progress["travel:hyjal:arrival"])
+    inside = true
+    walk(0.847, 0.733, 2482)
+    assert(not WhatNowCharacter.progress["travel:hyjal:arrival"])
+    inside = false
+    event("ZONE_CHANGED_NEW_AREA")
+    local arrival = assert(WhatNowCharacter.progress["travel:hyjal:arrival"])
+    assert(arrival.client and arrival.clientJournal.title == "Mount Hyjal" and not WhatNowCharacter.hyjalAccess
+        and not WhatNowCharacter.hyjalCheckpoint and not WhatNowCharacter.pinned and WhatNowCharacter.prefs.goal == "gear")
+
+    local offered, direct, fare = 52, false, 30
+    GetTaxiMapID = function() return 90026 end
+    TaxiNodeCost = function(slot) if slot == 6 or slot == 7 then return fare end end
+    local function offer(id, name, slot, px, py)
+        return { nodeID = id, name = name, state = Enum.FlightPathState.Reachable, slotIndex = slot,
+            useSpecialIcon = false, isMapLayerTransition = false, position = vector(px, py) }
+    end
+    C_TaxiMap = { GetAllTaxiNodes = function()
+        local rows = { { nodeID = 80, name = "Ratchet", state = Enum.FlightPathState.Current },
+            offer(offered, "Everlook", 6, 0.61, 0.38) }
+        if direct then rows[3] = offer(3242, "Tainted Foothills", 7, 0.551, 0.825) end
+        return rows
+    end }
+    walk(0.63, 0.37, 1413)
+    IsInRaid = function() return true end
+    GetNumGroupMembers = function() return 10 end
+    GetNumSavedInstances = function() return 0 end
+    SlashCmdList.WHATNOW("raid hyjal")
+    event("UPDATE_INSTANCE_INFO")
+    event("TAXIMAP_OPENED")
+    expect("Take flight", "Everlook", false)
+    local ledger = WhatNowCharacter.flight
+    assert(ledger.reservation.id == 52 and ledger.allowance == 100 and ledger.spent == 0)
+    faction = "Horde"
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(not ledger.reservation)
+    offered = 53
+    event("TAXI_NODE_STATUS_CHANGED")
+    expect("Take flight", "Everlook", false)
+    assert(ledger.reservation.id == 53)
+    direct = true
+    event("TAXI_NODE_STATUS_CHANGED")
+    expect("Take flight", "Tainted Foothills", false)
+    assert(ledger.reservation.id == 3242 and ledger.spent == 0)
+    fare = 101
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(not ledger.reservation)
+    SlashCmdList.WHATNOW("hyjal clear")
+    assert(not WhatNowCharacter.hyjalAccess and WhatNowCharacter.prefs.raid == "hyjal")
+    event("TAXIMAP_CLOSED")
+    GetBindLocation = function() return "Confirmed Hyjal inn" end
+    stock[6948] = 1
+    walk(0.59, 0.82, 2482)
+    event("HEARTHSTONE_BOUND")
+    walk(0.63, 0.37, 1413)
+    SlashCmdList.WHATNOW("hyjal")
+    expect("Use Hearthstone", "Confirmed Hyjal inn", false)
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() ~= "Use Hearthstone" and WhatNowCharacter.flight.totalSpent == 0)
+    SlashCmdList.WHATNOW("hyjal clear")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[firstKey].client and WhatNowCharacter.progress[repeatKey].client
+            and WhatNowCharacter.progress["travel:hyjal:arrival"].client and WhatNowCharacter.prefs.raid == "hyjal")
+    end
+    for _, name in ipairs(names) do _G[name] = old[name] end
+    WhatNowCharacter, quests, cash = savedState, savedQuests, savedCash
+    print("PASS Mount Hyjal approach, exact shrouding quests and aura, faction flights, Hearthstone, arrival and rollback")
+end
