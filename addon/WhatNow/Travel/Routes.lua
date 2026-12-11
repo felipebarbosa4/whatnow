@@ -365,6 +365,49 @@ end
 
 local crossingLabels = { boat = "Check boat", zeppelin = "Check zeppelin", skycutter = "Check skycutter", portal = "Use portal" }
 
+local tramCities = {}
+for _, city in ipairs(app.Pack.deeprunTram.cities) do tramCities[city.map] = city end
+
+local function guideTramEntrance(step, position, faction)
+    local origin = position and tramCities[position.map]
+    local target = tramCities[step.point.map]
+    if faction ~= "Alliance" or not origin or not target or origin == target then return end
+    local anchor = origin.entrance
+    local point = app.Forever.mapPoint(origin.map, anchor.x, anchor.y)
+    if not guideApproach(step, position, point) then return end
+    step.label = step.direction and "Find tram entrance" or "Enter tram station"
+    step.destination, step.worldPin = origin.district, point
+    step.reason = "Use the Deeprun Tram to " .. target.name
+        .. ". Board at the platform and use the exit at the other station. Wait and ride times are unknown.\n\n"
+        .. step.reason
+    return true
+end
+
+local function guideTramInterior(step, snapshot)
+    local city, position = tramCities[step.point.map], snapshot.deeprunTram
+    if not city or not position then return end
+    step.worldPin, step.destination = nil, city.name
+    step.label = "Check tram platform"
+    local reason = "Check the station before leaving the tram. Use the exit at the " .. city.name .. " platform."
+    if position.north then
+        local exit = city.exit
+        local east, south = position.west - exit.west, position.north - exit.north
+        local distance = math.sqrt(east * east + south * south)
+        if distance > 80 then
+            step.label = "Ride tram"
+            reason = "The Deeprun Tram leads to " .. city.name .. ". Leave through the portal at that station."
+        elseif math.abs(position.height - exit.height) <= 12 then
+            step.direction, step.bearing = bearing(distance, east, south)
+            step.routeYards = distance
+            step.label = step.direction and "Find exit portal" or "Use exit portal"
+            reason = "This exit leads to " .. city.district .. " in " .. city.name .. "."
+        end
+    end
+    if E.finite(snapshot.observedAt) then step.travelRecheckAt = snapshot.observedAt + 1 end
+    step.reason = reason .. "\n\n" .. step.reason
+    return true
+end
+
 local function transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
     local step, prefs = plan.current, state.prefs
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
@@ -377,6 +420,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             .. step.reason
         return true
     end
+    if canUseUnmeasuredTravel and guideTramEntrance(step, position, faction) then return true end
     local routes, connections, legCounts = Routes.transportsTo(step.point.map, faction)
     local area = app.Forever.name(app.Forever.read(GetSubZoneText))
     local localCrossing = crossingFrom(routes, position and position.map or snapshot.playerMap, position, legCounts, area)
@@ -645,11 +689,12 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
-    step.approachAction = nil
+    step.approachAction, step.routeYards = nil, nil
     local protected = plan.reservations.cash or 0
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
     if not step.point then return end
+    if guideTramInterior(step, snapshot) then return end
     if step.indoor then
         Routes.localGuidance(step, step.indoor.position)
         return

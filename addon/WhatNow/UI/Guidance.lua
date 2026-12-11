@@ -537,7 +537,8 @@ function Guidance.create(dispatch, prefs)
     end
 
     function view.updateDirection(step, position)
-        local distance = step and app.Evidence.finite(step.bearing) and app.Routes.distance(position, step.approachPoint)
+        local distance = step and app.Evidence.finite(step.bearing)
+            and (step.routeYards or app.Routes.distance(position, step.approachPoint))
         if pointerLoaded and step and step.destination and app.Evidence.finite(step.bearing) then
             directedStep = step
             orientArrow()

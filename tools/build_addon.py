@@ -5,6 +5,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 import re
 import tempfile
 from difflib import unified_diff
@@ -847,6 +848,21 @@ def compile_pack(interface):
         if not stops <= transport_stops or stops & assigned_stops:
             raise ValueError("A transfer must group distinct known stops in the same port.")
         assigned_stops.update(stops)
+    tram = pack["deeprunTram"]
+    cities = tram["cities"]
+    if (set(tram) != {"instance", "source", "triggerSource", "mapSource", "cities"}
+            or not valid_item_ids([tram["instance"]])
+            or not all(tram[key] in urls for key in ("source", "triggerSource", "mapSource"))
+            or pack["transportMapSource"] not in urls or len(cities) != 2
+            or not valid_item_ids([city["map"] for city in cities])
+            or not valid_item_ids([city["entranceTrigger"] for city in cities] + [city["exit"]["trigger"] for city in cities])
+            or any(set(city) != {"map", "name", "district", "entranceTrigger", "entrance", "exit"}
+                   or not valid_transport_point(city["entrance"])
+                   or any(not isinstance(city[key], str) or not city[key].strip() for key in ("name", "district"))
+                   or set(city["exit"]) != {"trigger", "north", "west", "height"}
+                   or any(type(city["exit"][axis]) not in (int, float) or not math.isfinite(city["exit"][axis])
+                          for axis in ("north", "west", "height")) for city in cities)):
+        raise ValueError("Deeprun Tram needs two distinct city approaches and sourced interior exits.")
     recall = pack["astralRecall"]
     if (type(recall["spell"]) is not int or recall["spell"] <= 0
             or recall["class"] not in pack["classes"] or recall["source"] not in urls):
