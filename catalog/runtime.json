@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.138",
-  "predecessor": "forever-71346.137",
+  "revision": "forever-71346.139",
+  "predecessor": "forever-71346.138",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],

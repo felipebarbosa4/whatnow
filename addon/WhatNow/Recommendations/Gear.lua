@@ -192,7 +192,54 @@ local function retentionNotes(slots, snapshot, prefs)
     return table.concat(lines)
 end
 
-local function canReviewStatGain(item, worn, snapshot, prefs, allowNewSet)
+local function losesItemEffect(item, worn, snapshot, removed)
+    if worn.empty or not worn.link then return end
+    local reference = Gear.itemReference(worn.link)
+    if reference and not removed and Gear.itemReference(item.link) == reference then return end
+    local before = app.Character.equipmentEffects(worn.link, snapshot)
+    if not before then return end
+    if before.restricted then return true end
+    if #before.effects == 0 then return end
+    if removed or #before.effects ~= 1 or before.uses ~= 1 or not before.spell then return true end
+    local after = app.Character.equipmentEffects(item.link, snapshot)
+    if not after or after.restricted or after.uses ~= 1 or after.spell ~= before.spell then return true end
+    for _, effect in ipairs(after.effects) do
+        if effect.trigger == "use" then
+            local previous = before.effects[1]
+            return previous.fallback or effect.fallback or previous.text ~= effect.text
+        end
+    end
+    return true
+end
+
+function Gear.effectReview(item, slots, snapshot)
+    for index, worn in ipairs(slots) do
+        if losesItemEffect(item, worn, snapshot, item.replaceBoth and index == 2) then return true end
+    end
+end
+
+local function effectLines(prefix, link, snapshot)
+    local report = app.Character.equipmentEffects(link, snapshot)
+    if not report then return "" end
+    local lines = {}
+    for _, effect in ipairs(report.effects) do lines[#lines + 1] = "\n" .. prefix .. "  " .. effect.text end
+    if report.restricted then lines[#lines + 1] = "\n" .. prefix .. " details incomplete." end
+    return table.concat(lines)
+end
+
+local function effectDetails(item, worn, snapshot, removed)
+    local text = effectLines("Equipped effect", worn.link, snapshot)
+    if losesItemEffect(item, worn, snapshot, removed) then
+        text = text .. "\nReview the effects on " .. slotName(worn) .. " before replacing it."
+        local replacement = not removed and app.Character.equipmentEffects(item.link, snapshot)
+        if not removed and not (replacement and replacement.complete and not replacement.restricted) then
+            text = text .. " The replacement's full effect tooltip is unavailable."
+        end
+    end
+    return text
+end
+
+local function canReviewBaseStatGain(item, worn, snapshot, prefs, allowNewSet)
     local keepsSets = worn.setID ~= nil and (worn.setID == item.setID
         or (allowNewSet and worn.setID == false and E.integer(item.setID)))
     if not keepsSets or snapshot.savedSetsReadable ~= true
@@ -207,6 +254,11 @@ local function canReviewStatGain(item, worn, snapshot, prefs, allowNewSet)
         if type(app.Forever.plain(token)) ~= "string" or not E.finite(app.Forever.plain(raw)) then return false end
     end
     return true
+end
+
+local function canReviewStatGain(item, worn, snapshot, prefs, allowNewSet)
+    return canReviewBaseStatGain(item, worn, snapshot, prefs, allowNewSet)
+        and not losesItemEffect(item, worn, snapshot)
 end
 
 function Gear.reviewPvPAccessory(attributes, worn, snapshot, prefs, slot)
@@ -307,7 +359,7 @@ local function rewardGains(comparisons, snapshot, prefs)
                 local sets, reviewLoss = setChanges(item, replaced, snapshot)
                 local enchant = enchantChange(item.link, replaced[1])
                     or (item.replaceBoth and enchantChange(item.link, replaced[2], true))
-                if not reviewLoss and not enchant then
+                if not reviewLoss and not enchant and not Gear.effectReview(item, replaced, snapshot) then
                     if first and first.link ~= item.link then return description, first, true end
                     if not first then
                         first = item
@@ -366,6 +418,7 @@ function Gear.equipmentDetails(item, snapshot, prefs, subject)
         local mainEnchant, offEnchant = enchantChange(item.link, main), enchantChange(item.link, off, true)
         if mainEnchant then reason = reason .. "\n" .. mainEnchant end
         if offEnchant then reason = reason .. "\n" .. offEnchant end
+        reason = reason .. effectDetails(item, main, snapshot) .. effectDetails(item, off, snapshot, true)
     else
         local lines = {}
         for _, current in ipairs(item.worn) do
@@ -384,12 +437,13 @@ function Gear.equipmentDetails(item, snapshot, prefs, subject)
             end
             local enchant = enchantChange(item.link, current)
             if enchant then summary = summary .. "\n" .. enchant end
+            summary = summary .. effectDetails(item, current, snapshot)
             lines[#lines + 1] = current.label and (current.label .. "\n" .. summary) or summary
         end
         reason = table.concat(lines, "\n\n")
         if item.retained then reason = reason .. "\nRetained " .. item.retained.label:lower() .. "  " .. slotName(item.retained) end
     end
-    reason = reason .. retentionNotes(item.worn, snapshot, prefs)
+    reason = reason .. effectLines("Candidate effect", item.link, snapshot) .. retentionNotes(item.worn, snapshot, prefs)
     if item.weaponSkill then
         reason = reason .. "\n" .. (item.weaponSkill.name or "Weapon skill") .. "  " .. item.weaponSkill.rank
     end
@@ -446,7 +500,8 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot, revie
             local gains = (worn.empty or worn.link) and gainsInSlot(item, worn, true)
             local sets, reviewLoss, setGain = setChanges(item, { worn }, snapshot)
             local enchant = enchantChange(item.link, worn)
-            local review = enchant or reviewLoss or not gains
+            local effectReview = (gains or setGain) and losesItemEffect(item, worn, snapshot)
+            local review = enchant or reviewLoss or effectReview or not gains
             local actionable = (gains or setGain) and (not review or state.prefs.goal == "gear")
             local compareSet = reviewing and Gear.armorSets[item.setID] and worn.setID ~= item.setID
             if actionable or compareSet then
@@ -460,6 +515,8 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot, revie
                 local label = "Review carried gear"
                 if enchant then
                     label, priority = "Review enchant change", 1
+                elseif effectReview then
+                    label, priority = "Review item effects", 1
                 elseif review then
                     label, priority = "Review set bonus", 1
                 elseif autoGain then
@@ -467,6 +524,9 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot, revie
                 end
                 local caveat = autoGain and "Review enhancements, effects and role-specific value before changing gear."
                     or "Effects and role-specific value need review."
+                local reason = detail .. (gains and (gains .. ".") or "Compare the item stats.") .. sets
+                    .. (enchant and ("\n" .. enchant) or "")
+                    .. "\n" .. caveat .. retentionNotes(item.worn, snapshot, state.prefs)
                 candidates[#candidates + 1] = {
                     key = key, goal = "gear", title = item.title,
                     label = label, priority = priority,
@@ -476,9 +536,9 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot, revie
                     gearCarried = true, gearComparison = item, gearPlanReviewOnly = not actionable,
                     gearPinnable = actionable == true,
                     fallback = true, evidence = "Current carried variant and equipped slot",
-                    reason = detail .. (gains and (gains .. ".") or "Compare the item stats.") .. sets
-                        .. (enchant and ("\n" .. enchant) or "")
-                        .. "\n" .. caveat .. retentionNotes(item.worn, snapshot, state.prefs),
+                    reason = reason .. (effectReview and effectDetails(item, worn, snapshot)
+                        .. effectLines("Candidate effect", item.link, snapshot) or ""),
+                    gearReason = effectReview and reason or nil,
                 }
             end
         end
@@ -497,7 +557,7 @@ local function appendMerchantChoices(candidates, choices, showAlternatives, acti
     for index, step in ipairs(choices) do
         step.gearOfferOrder = index
         if index == 1 or showAlternatives then
-            step.gearPlanReviewOnly = index > 1 and not active or nil
+            step.gearPlanReviewOnly = step.gearPlanReviewOnly or (index > 1 and not active) or nil
             candidates[#candidates + 1] = step
         end
     end
@@ -516,7 +576,7 @@ local function coinBlocker(offer, snapshot, cap, cash, protected, carried)
     if offer.affordable ~= true then return "Check live offer", "The game has not confirmed the purchase at this merchant." end
 end
 
-local function vendorEquipment(state, snapshot, reservedSlot, covered, candidates, showAlternatives)
+local function vendorEquipment(state, snapshot, reservedSlot, covered, candidates, showAlternatives, reviewing)
     local owned = snapshot.ownedVendorGear
     local gains = owned and gainsInSlot(owned.item, owned.item.worn[1])
     if gains then
@@ -559,19 +619,24 @@ local function vendorEquipment(state, snapshot, reservedSlot, covered, candidate
             elseif active and Gear.permanentEnchant(worn.link) ~= nil then
                 benefit = Gear.merchantStatGain(item, snapshot, prefs)
             end
+            local effectReview = not benefit and reviewing and gainsInSlot(item, worn, true)
+                and losesItemEffect(item, worn, snapshot)
+            if effectReview then benefit = "Review the equipped effect before spending." end
             if benefit and (not alreadyCovered or showAlternatives) then
                 local status, blocker = coinBlocker(offer, snapshot, cap, cash, protected, alreadyCovered)
-                local ready = active and not blocker
+                local ready = active and not blocker and not effectReview
                 local reason = "The open merchant offers this item for " .. offer.price .. " copper. " .. benefit
                     .. (blocker and (" " .. blocker) or (ready and " This fits your gear budget and reserve." or ""))
                 choices[#choices + 1] = {
                     key = key, goal = "gear", title = item.title, gearSlot = item.inventorySlot,
                     destination = snapshot.gearMerchant, item = id, itemLink = item.link, itemName = item.title,
-                    label = ready and (empty and "Buy equipment" or "Review vendor upgrade") or "Compare vendor gear",
+                    label = effectReview and "Review item effects"
+                        or (ready and (empty and "Buy equipment" or "Review vendor upgrade") or "Compare vendor gear"),
                     priority = ready and 3 or 1, phase = ready and "buy" or "verify",
                     gearOffer = { resource = "cash", amount = offer.price, status = ready and "Within budget" or status,
                         ready = ready, fillsSlot = empty, comparison = item },
                     costs = ready and { cash = offer.price } or nil, fallback = not ready,
+                    gearPlanReviewOnly = effectReview, gearPinnable = not effectReview,
                     vendorGearItem = ready and empty and id or nil,
                     reason = reason .. " Review other effects in the game." .. setChanges(item, item.worn, snapshot),
                     evidence = "Current merchant offer, usable item and observed equipment slot",
@@ -664,13 +729,17 @@ local function carriedWeapon(state, snapshot)
     }
 end
 
-local function accessorySlotPriority(item, worn, retained, snapshot, prefs)
+local function accessorySlotPriority(item, worn, retained, snapshot, prefs, reviewing)
     local _, retainedID = Gear.itemReference(retained.link)
     if item.unique and retainedID == item.id then return end
     local gains = gainsInSlot(item, worn, true)
     if worn.empty then
         if gains or item.slot == "INVTYPE_TRINKET" then return 4.5 end
-    elseif gains and canReviewStatGain(item, worn, snapshot, prefs) then
+    elseif gains and canReviewBaseStatGain(item, worn, snapshot, prefs) then
+        if losesItemEffect(item, worn, snapshot) then
+            if reviewing or prefs.goal == "gear" then return 1, nil, true end
+            return
+        end
         local enchant = enchantChange(item.link, worn)
         if enchant then
             if prefs.goal == "gear" then return 1, enchant end
@@ -680,9 +749,9 @@ local function accessorySlotPriority(item, worn, retained, snapshot, prefs)
     end
 end
 
-local function carriedAccessory(state, snapshot)
+local function carriedAccessory(state, snapshot, reviewing)
     if not snapshot.carriedAccessories or not canReviewCarriedUpgrade(state) then return end
-    local best, bestSlot, bestRetained, bestKey, bestPriority, bestEnchant
+    local best, bestSlot, bestRetained, bestKey, bestPriority, bestEnchant, bestEffect
     local kept, questItems = state.prefs.materialReserve or {}, snapshot.questHandInItems or {}
     for _, item in ipairs(snapshot.carriedAccessories) do
         if not (questItems[item.id] or (kept[item.id] or 0) > 0) then
@@ -690,10 +759,11 @@ local function carriedAccessory(state, snapshot)
                 local key = "carried-accessory:" .. item.reference .. ":" .. index
                 local saved, retained = state.progress[key], item.worn[3 - index]
                 if not state.later[key] and not (saved and (saved.manual or saved.client)) then
-                    local priority, enchant = accessorySlotPriority(item, worn, retained, snapshot, state.prefs)
+                    local priority, enchant, effect = accessorySlotPriority(item, worn, retained, snapshot, state.prefs, reviewing)
                     if priority and key == state.pinned then priority = 7 end
                     if priority and (not best or priority > bestPriority or (priority == bestPriority and key < bestKey)) then
-                        best, bestSlot, bestRetained, bestKey, bestPriority, bestEnchant = item, worn, retained, key, priority, enchant
+                        best, bestSlot, bestRetained, bestKey = item, worn, retained, key
+                        bestPriority, bestEnchant, bestEffect = priority, enchant, effect
                     end
                 end
             end
@@ -705,15 +775,19 @@ local function carriedAccessory(state, snapshot)
     if not bestSlot.empty then reason = "Compare with " .. slotName(bestSlot) .. ".\n" .. reason end
     return {
         key = bestKey, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
-        label = bestEnchant and "Review enchant change" or (best.slot == "INVTYPE_TRINKET" and "Review carried trinket" or "Review carried ring"),
-        priority = bestPriority, carriedAccessory = not bestEnchant, fillsEmptySlot = bestSlot.empty, fallback = true, phase = "verify",
+        label = bestEffect and "Review item effects" or bestEnchant and "Review enchant change"
+            or (best.slot == "INVTYPE_TRINKET" and "Review carried trinket" or "Review carried ring"),
+        priority = bestPriority, carriedAccessory = not (bestEnchant or bestEffect), fillsEmptySlot = bestSlot.empty,
+        gearCarried = true, gearComparison = comparison, gearPlanReviewOnly = bestEffect and state.prefs.goal ~= "gear",
+        gearPinnable = not bestEffect or state.prefs.goal == "gear",
+        fallback = true, phase = "verify",
         reason = reason .. "\nReview item effects and role fit before changing gear.",
         evidence = "Exact carried variant and both current equipment slots",
     }
 end
 
 function Gear.pvpWeaponGain(item, snapshot, prefs)
-    if snapshot.savedSetsReadable ~= true then return end
+    if snapshot.savedSetsReadable ~= true or Gear.effectReview(item, item.worn, snapshot) then return end
     for index, worn in ipairs(item.worn) do
         if not (worn.empty or (worn.link and worn.setID ~= nil and not keepReason(worn, snapshot, prefs)))
             or enchantChange(item.link, worn, item.replaceBoth and index == 2) then return end
@@ -779,7 +853,7 @@ local function undermineQuote(item, price, snapshot)
     end
 end
 
-local function undermineEquipment(state, snapshot, covered, candidates, showAlternatives)
+local function undermineEquipment(state, snapshot, covered, candidates, showAlternatives, reviewing)
     local best, bestGain, empty
     local pinned = Gear.pinnedReal(state, snapshot)
     if not pinned then
@@ -828,8 +902,10 @@ local function undermineEquipment(state, snapshot, covered, candidates, showAlte
             local item = offer.item
             local slot = item.inventorySlot or item.slot
             local alreadyCovered = covered[slot]
-            local ready = not alreadyCovered and offer.available and shop.bagSpace == true and balance >= offer.price
-            if gain and (ready or pinned or showAlternatives) then
+            local effectReview = not gain and (reviewing or pinned) and Gear.effectReview(item, item.worn, snapshot)
+            local ready = not (alreadyCovered or effectReview) and offer.available
+                and shop.bagSpace == true and balance >= offer.price
+            if (gain or effectReview) and (ready or pinned or showAlternatives) then
                 local status, blocker
                 if alreadyCovered then
                     status, blocker = "Use carried gear", " A verified carried or banked option already covers this slot."
@@ -837,20 +913,23 @@ local function undermineEquipment(state, snapshot, covered, candidates, showAlte
                     status, blocker = "Needs Reals", " You need " .. (offer.price - balance) .. " more Reals."
                 elseif shop.bagSpace ~= true then
                     status, blocker = "Check bag space", " Check for room in a general bag."
-                elseif not ready then
+                elseif not ready and not effectReview then
                     status, blocker = "Check live offer", " Check current stock and purchase requirements at the merchant."
                 end
                 choices[#choices + 1] = {
                     key = key, goal = "gear", content = "pve", title = item.title, gearSlot = slot,
                     destination = vendor.giver, item = item.id, itemName = item.title, itemLink = item.link,
-                    label = "Compare Real gear", priority = ready and 4 or 1, phase = ready and "buy" or "verify",
+                    label = effectReview and "Review item effects" or "Compare Real gear",
+                    priority = ready and 4 or 1, phase = ready and "buy" or "verify",
                     fallback = not ready, merchantGearReview = ready, undermineGearOffer = ready and item or nil,
                     undermineQuote = undermineQuote(item, offer.price, snapshot),
+                    gearPlanReviewOnly = effectReview and not pinned,
                     gearOffer = { resource = "undermineReals", amount = offer.price, status = ready and "Within balance" or status,
                         ready = ready, fillsSlot = fillsSlot, comparison = item },
                     costs = ready and { undermineReals = offer.price } or nil,
                     reason = vendor.giver .. " offers this for " .. offer.price .. " Tarnished Undermine Reals. You have " .. balance
-                        .. ". " .. (fillsSlot and "This fits an empty slot. " or "") .. gain .. (blocker or "")
+                        .. ". " .. (fillsSlot and "This fits an empty slot. " or "")
+                        .. (gain or "Review the equipped effect before spending.") .. (blocker or "")
                         .. " Review its other effects before buying.",
                     evidence = "Current Pix Xizzix offer, character wallet and equipped slots",
                 }
@@ -1158,7 +1237,7 @@ function Gear.candidates(state, snapshot, candidates, reviewing)
         local filled, carriedSlots = carriedEquipment(state, snapshot, candidates, reservedSlot, reviewing)
         local weapon = carriedWeapon(state, snapshot)
         if weapon then candidates[#candidates + 1] = weapon end
-        local accessory = carriedAccessory(state, snapshot)
+        local accessory = carriedAccessory(state, snapshot, reviewing)
         if accessory then candidates[#candidates + 1] = accessory end
         local banked, bankSlot = bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
         if banked then candidates[#candidates + 1] = banked end
@@ -1166,9 +1245,9 @@ function Gear.candidates(state, snapshot, candidates, reviewing)
         local alternatives = reviewing or state.prefs.goal == "gear"
         for slot in pairs(filled) do carriedSlots[slot] = true end
         if snapshot.vendorEquipment or snapshot.ownedVendorGear then
-            vendorEquipment(state, snapshot, reservedSlot, carriedSlots, candidates, alternatives)
+            vendorEquipment(state, snapshot, reservedSlot, carriedSlots, candidates, alternatives, reviewing)
         end
-        undermineEquipment(state, snapshot, carriedSlots, candidates, alternatives)
+        undermineEquipment(state, snapshot, carriedSlots, candidates, alternatives, reviewing)
         local craftStep = craft and not filled[craft.item.inventorySlot] and craftEquipment(state, snapshot)
         if craftStep then candidates[#candidates + 1] = craftStep end
     end

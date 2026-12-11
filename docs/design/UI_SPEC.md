@@ -75,6 +75,12 @@ prioritize a pair whose items are carried or whose current prices fit
 the same wallet and reserves. The normal cue continues to guide one
 action at a time.
 
+Requested gear comparisons show readable effects from the exact item
+tooltips, including use, equip and chance-on-hit effects. A known
+equipped effect that needs review can change the recommendation to
+**Review item effects**. The same comparison is available for quest
+rewards. Effect strength and hidden proc behavior remain unmodeled.
+
 Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
 and unlock a second equipped Artisan Tier piece. Details shows the
 current standing requirement, a supported route or the exact open
