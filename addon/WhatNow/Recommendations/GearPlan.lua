@@ -317,8 +317,8 @@ local function readyQuestRewards(rows, state, snapshot)
     local rewards, room = {}, {}
     for _, row in ipairs(rows) do
         local step = row.action
-        local needed = step.gearRewardSlots
-        local saved = state.progress[step.key]
+        local needed = step and step.gearRewardSlots
+        local saved = needed and state.progress[step.key]
         if needed and needed > 0 and step.phase == "turnIn" and step.shareable and not (step.conflict or step.fallback)
             and not (step.costs and next(step.costs)) and not state.later[step.key]
             and not (saved and (saved.client or saved.manual)) and remaining ~= 0
@@ -479,7 +479,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
             local same = byActivity[row.activity] or {}
             same[#same + 1], byActivity[row.activity] = row, same
         end
-        if (row.offer or row.action.gearRewardSlots) and row.slot then
+        if row.slot and (row.offer or (row.action and row.action.gearRewardSlots)) then
             local same = bySlot[row.slot] or {}
             same[#same + 1], bySlot[row.slot] = row, same
         end
