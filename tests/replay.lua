@@ -9957,7 +9957,7 @@ do
     Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
         TooltipDataType = { Currency = 4, Item = 0 } }, { __index = old.Enum })
     ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
-    local slots = { BackSlot = 15, Finger0Slot = 11, Finger1Slot = 12, HeadSlot = 1 }
+    local slots = { BackSlot = 15, Finger0Slot = 11, Finger1Slot = 12 }
     local function itemSlot(id)
         if secondSlot and id == alternative then return "INVTYPE_HEAD" end
         return slot
@@ -10214,6 +10214,7 @@ do
         event("QUEST_LOG_UPDATE")
         assert(plan.reservations.undermineReals == purse, "A weaker reward keeps a stronger merchant choice available")
         questPower, alternateOffer, coinAlternative, secondSlot = 9, true, true, true
+        slots.HeadSlot = 1
         event("MERCHANT_UPDATE")
         assert(plan.current.quest == questID and not plan.reservations.undermineReals and plan.reservations.cash == 30,
             "A different slot retains its independently available purchase")
@@ -10222,6 +10223,7 @@ do
         assert(WhatNowCharacter.progress[questKey].client and not plan.current.quest and sales == 0)
 
         owned, worn[15], extendedLink, secondSlot = nil, nil, nil, nil
+        slots.HeadSlot = nil
         space, questPower = 1, nil
         C_QuestLog.GetQuestObjectives, C_QuestLog.GetRequiredMoney = objectives, requiredMoney
         C_QuestLog.ShouldShowQuestRewards = nil
