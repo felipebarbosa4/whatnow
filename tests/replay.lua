@@ -25422,7 +25422,7 @@ do
     local saved, names = {}, { "GetCategoryList", "GetCategoryNumAchievements", "GetCategoryInfo",
         "GetAchievementInfo", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "C_AchievementInfo",
         "C_Traits", "C_TradeSkillUI", "C_Spell", "GetProfessions", "GetProfessionInfo", "Auctionator", "C_Item", "Enum",
-        "C_GameRules", "C_Map", "UnitFactionGroup" }
+        "C_GameRules", "C_Map", "UnitFactionGroup", "GetServerTime" }
     for _, name in ipairs(names) do saved[name] = _G[name] end
     local oldState, oldQuests, oldCash = WhatNowCharacter, quests, cash
     local map, x, y, faction = 1422, 0.362, 0.842, "Alliance"
@@ -25450,6 +25450,7 @@ do
     C_AchievementInfo = { IsValidAchievement = function(id) return id == achievement end }
     C_Traits = { GetTraitCurrencyForAchievement = function() return 1 end }
     C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = C_GameRules })
+    GetServerTime = function() return 1900000000 end
     C_Map = setmetatable({
         GetBestMapForUnit = function() return map end,
         GetPlayerMapPosition = function() return {GetXY = function() return x, y end} end,
@@ -25517,6 +25518,42 @@ do
     SlashCmdList.WHATNOW("detailmore")
     assert(extra:IsShown() and extra.text:find("Turtle Scale Helm", 1, true)
         and extra.text:find("270 to 300", 1, true) and extra.text:find("cached", 1, true))
+    assert(extra.text:find("Materials for 5 attempts", 1, true)
+        and extra.text:find("70 Thick Leather, 140 Turtle Scale, 5 Heavy Silken Thread", 1, true)
+        and extra.text:find("Missing  64 Thick Leather, 140 Turtle Scale, 4 Heavy Silken Thread", 1, true)
+        and extra.text:find("Estimated outlay  5g 40s 00c", 1, true)
+        and extra.text:find("Full material value  5g 90s 00c", 1, true)
+        and extra.text:find("Estimated sale spread before fees  2g 10s 00c", 1, true)
+        and extra.text:find("Recheck the recipe after each craft", 1, true),
+        "The five-attempt estimate must price the total and only buy the missing stock")
+    SlashCmdList.WHATNOW("materialbudget 31000")
+    assert(extra.text:find("Materials for 3 attempts", 1, true))
+    SlashCmdList.WHATNOW("keep 4304 4")
+    assert(extra.text:find("Materials for 2 attempts", 1, true)
+        and extra.text:find("Missing  26 Thick Leather, 56 Turtle Scale, 1 Heavy Silken Thread", 1, true))
+    SlashCmdList.WHATNOW("keep 4304 0")
+    SlashCmdList.WHATNOW("materialbudget auto")
+    cash = 21000
+    update("PLAYER_MONEY")
+    assert(extra.text:find("Materials for 2 attempts", 1, true), "Unreserved cash limits the estimate without a material cap")
+    cash = 200000
+    update("PLAYER_MONEY")
+    SlashCmdList.WHATNOW("session 3")
+    assert(extra.text:find("Materials for 2 attempts", 1, true), "Only two 60-second casts and the buffer fit three minutes")
+    SlashCmdList.WHATNOW("session auto")
+    rank = 254
+    update("SKILL_LINES_CHANGED")
+    assert(not extra.text:find("Materials for ", 1, true), "One point to the next route band calls for one attempt and a recheck")
+    rank = 235
+    update("SKILL_LINES_CHANGED")
+    known[gloves], known[helm], carried[8167], quotes[8167] = false, false, 56, nil
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(extra.text:find("Materials for 2 attempts", 1, true)
+        and extra.text:find("Missing  22 Thick Leather, 1 Heavy Silken Thread", 1, true)
+        and not extra.text:find("Estimated sale spread before fees", 1, true),
+        "Use stock to cover the unpriced reagent and only price known shortages")
+    known[gloves], known[helm], carried[8167], quotes[8167] = true, true, nil, 100
+    update("TRADE_SKILL_LIST_UPDATE")
     SlashCmdList.WHATNOW("details")
     update("TRADE_SKILL_CLOSE")
     assert(hud() == "Gather craft materials" and select(2, hud()) == "Turtle Scale Leggings")
@@ -25546,6 +25583,14 @@ do
     age, known[custom] = 0, true
     update("TRADE_SKILL_LIST_UPDATE")
     assert(select(2, hud()) == "Synthetic wristbands", "A supported learned recipe outside the catalog can win")
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("detailmore")
+    age = 2
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(not extra.text:find("Estimated sale spread before fees", 1, true),
+        "Old Auctionator quotes cannot support a batch sale estimate")
+    age = 0
+    SlashCmdList.WHATNOW("details")
     known[custom], linked = false, true
     update("TRADE_SKILL_DATA_SOURCE_CHANGED")
     assert(hud() == "Open Leatherworking", "A linked view does not supply the player's learned recipes")

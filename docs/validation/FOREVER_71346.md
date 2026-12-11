@@ -2624,6 +2624,20 @@ claiming market liquidity or a signed-in result.
 · [Profession milestone #383](https://github.com/felipebarbosa4/whatnow/issues/383)
 · [Price comparison #384](https://github.com/felipebarbosa4/whatnow/issues/384)
 
+Alpha.195 adds a shopping estimate to **Details → More** for the current
+learned Leatherworking recipe. It forecasts at most five attempts within
+the current route band. The forecast checks known cast time, available
+cash and the configured material cap. It deducts usable bag stock after
+reserves and separates estimated outlay from full material value and sale
+spread before fees. A price gap can leave just the per-craft comparison.
+Craft guidance still requests one attempt and refreshes on observed skill
+and inventory changes. The estimate does not measure auction depth,
+material sourcing time or the number of skill points a batch will earn.
+
+The automated replay uses synthetic quotes with the interface provided by
+the locally installed Auctionator 359. Native price and craft verification
+remains tracked in [#384](https://github.com/felipebarbosa4/whatnow/issues/384).
+
 ### Permanent enchant changes
 
 Alpha.193 checks the dedicated permanent enchant field of the exact item

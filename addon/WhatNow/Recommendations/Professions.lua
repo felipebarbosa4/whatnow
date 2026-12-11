@@ -445,7 +445,8 @@ local function fitCraftWindow(step, state, snapshot, seconds, batch)
     if not remaining or remaining < seconds + 2 then return end
     local fit = math.min(batch, math.floor((remaining - 2) / seconds))
     if E.finite(snapshot.observedAt) then
-        step.recipeRecheckAt = snapshot.observedAt + remaining - math.ceil(seconds * fit + 2) + 1
+        local recheck = snapshot.observedAt + remaining - math.ceil(seconds * fit + 2) + 1
+        step.recipeRecheckAt = math.min(step.recipeRecheckAt or recheck, recheck)
     end
     return fit
 end
@@ -465,7 +466,8 @@ local function coins(amount)
         math.floor(absolute / 10000), math.floor(absolute / 100) % 100, absolute % 100)
 end
 
-local function leatherCost(recipe, state, snapshot, prices)
+local function leatherCost(recipe, state, snapshot, prices, attempts)
+    attempts = attempts or 1
     local function quote(id)
         if prices[id] == nil then prices[id] = app.Auction.cachedPrice(tonumber(id)) or false end
         return prices[id] or nil
@@ -475,7 +477,7 @@ local function leatherCost(recipe, state, snapshot, prices)
     for id in pairs(recipe.inputs) do ids[#ids + 1] = id end
     table.sort(ids, function(a, b) return tonumber(a) < tonumber(b) end)
     for _, id in ipairs(ids) do
-        local count, name = recipe.inputs[id], itemName(tonumber(id))
+        local count, name = recipe.inputs[id] * attempts, itemName(tonumber(id))
         materials[#materials + 1] = count .. " " .. name
         local available, resource = app.Forever.handInStock(snapshot, state.prefs, tonumber(id))
         stockKnown = stockKnown and available ~= nil
@@ -488,7 +490,7 @@ local function leatherCost(recipe, state, snapshot, prices)
         if need ~= 0 then outlay = outlay and need and price and outlay + need * price end
     end
     local sale = quote(tostring(recipe.output))
-    if sale then sale = sale * (recipe.outputPerCraft or 1) end
+    if sale then sale = sale * (recipe.outputPerCraft or 1) * attempts end
     return {
         cost = cost, sale = sale, spread = sale and cost and sale - cost or nil, outlay = outlay,
         stockKnown = stockKnown, missing = missing, materials = table.concat(materials, ", "), costs = costs,
@@ -506,8 +508,39 @@ local function compareLeatherworking(a, b)
     return a.recipe.id < b.recipe.id
 end
 
-local function leatherComparison(choices, route)
-    local rows = { "Route to 300", route }
+local function leatherShopping(step, choice, state, snapshot, prices, skillBand, cash, cap)
+    if not choice.fits then return end
+    local limit = math.min(5, skillBand)
+    if state.prefs.sessionSeconds ~= nil then
+        local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+        limit = math.min(limit, math.floor((remaining - 2) / choice.seconds))
+    end
+    local budget = math.max(0, math.min(cash or math.huge, cap or math.huge))
+    for attempts = limit, 2, -1 do
+        local estimate = leatherCost(choice.recipe, state, snapshot, prices, attempts)
+        if estimate.outlay and estimate.outlay <= budget then
+            fitCraftWindow(step, state, snapshot, choice.seconds, attempts)
+            local lines = {
+                "Materials for " .. attempts .. " attempts",
+                estimate.materials,
+                #estimate.missing > 0 and ("Missing  " .. table.concat(estimate.missing, ", ")) or "All materials in usable bags.",
+                "Estimated outlay  " .. coins(estimate.outlay),
+            }
+            if estimate.cost then lines[#lines + 1] = "Full material value  " .. coins(estimate.cost) end
+            if estimate.spread then lines[#lines + 1] = "Estimated sale spread before fees  " .. coins(estimate.spread) end
+            local check = estimate.outlay > 0 and spendingCheck(cash, cap, estimate.outlay)
+            if check then lines[#lines + 1] = check:sub(2) end
+            lines[#lines + 1] = "Cast time only. Recheck the recipe after each craft."
+            return table.concat(lines, "\n")
+        end
+    end
+end
+
+local function leatherComparison(choices, route, shopping)
+    local rows = {}
+    if shopping then rows = { shopping, "" } end
+    rows[#rows + 1] = "Route to 300"
+    rows[#rows + 1] = route
     if #choices == 0 then return table.concat(rows, "\n") end
     rows[#rows + 1] = ""
     rows[#rows + 1] = "Recipe comparison  -  spread per craft"
@@ -593,7 +626,8 @@ function Professions.guideLeatherworking(step, milestone, state, snapshot, conte
     local recipe = current and current.recipe or recipes[stage.recipe]
     local estimate = current and current.estimate or leatherCost(recipe, state, snapshot, prices)
     step.reason = "Leatherworking " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point."
-    step.craftComparison = leatherComparison(choices, reference)
+    local shopping = current and leatherShopping(step, current, state, snapshot, prices, stage.stop - rank, cash, cap)
+    step.craftComparison = leatherComparison(choices, reference, shopping)
     step.reason = step.reason .. "\nOne " .. recipe.name .. " uses " .. estimate.materials .. "."
     if not current then
         guideLeatherPattern(step, stage, recipe, state, snapshot, knowledge)
