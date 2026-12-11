@@ -119,11 +119,11 @@ function RaidInfo.capture(state, snapshot, context)
         raid = release.raids[snapshot.raidKey]
     end
     if not raid then return end
+    context.raidTracked = raid.map
     if kind == "raid" and instanceMap == raid.map then snapshot.raidInstance = instanceMap end
     snapshot.inRaid = read(IsInRaid)
     if not E.finite(clock)
         or (not snapshot.raidInstance and (not E.integer(now) or now < release.opensAt)) then return end
-    context.raidTracked = raid.map
     if not snapshot.raidInstance then
         snapshot.raidApproach = currentApproach(raid, snapshot, kind == "party" and instanceMap or nil)
     end
