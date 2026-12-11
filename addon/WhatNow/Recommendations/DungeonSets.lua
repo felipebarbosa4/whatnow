@@ -145,7 +145,7 @@ function Sets.observeLoot(state, context, event, fromItem)
 end
 
 function Sets.capture(state, snapshot, context, reviewing)
-    local pursuing = wantsSets(state.prefs)
+    local pursuing = wantsSets(state.prefs) or (state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "dungeon")
     if not pursuing then context.setPending = nil end
     if not (pursuing or reviewing) or E.value(snapshot, "unsafe") ~= false then return end
     local faction = E.value(snapshot, "faction")
@@ -257,12 +257,12 @@ local function routeFor(model, snapshot, piece, id)
     }
 end
 
-local function bestRoute(state, model, snapshot, prerequisite)
+local function bestRoute(state, model, snapshot, prerequisite, exact)
     local selected, best, checked
-    local requested = prerequisite or (state.prefs.goal == "sets" and state.prefs.setItem)
+    local requested = exact or prerequisite or (state.prefs.goal == "sets" and state.prefs.setItem)
     for _, row in ipairs(model.rows) do
         local piece = row.piece
-        if row.owned == false and (not prerequisite or piece.item == prerequisite)
+        if row.owned == false and (not exact or piece.item == exact) and (not prerequisite or piece.item == prerequisite)
             and (not row.exchanged or piece.item == requested) and not state.later[key(piece.item)] then
             for _, id in ipairs(piece.locations) do
                 local route = routeFor(model, snapshot, piece, id)
@@ -280,12 +280,12 @@ local function bestRoute(state, model, snapshot, prerequisite)
     return selected, best, checked
 end
 
-function Sets.candidate(state, snapshot)
+function Sets.candidate(state, snapshot, exact)
     local model = snapshot.dungeonSet
-    if not model or not wantsSets(state.prefs) then return end
-    local following = state.prefs.goal == "sets"
+    if not model or not (exact or wantsSets(state.prefs)) then return end
+    local following = exact or state.prefs.goal == "sets"
     local prerequisite
-    if Wrist.selected(state.prefs) then
+    if not exact and Wrist.selected(state.prefs) then
         local upgrade, needsBase
         if model.upgrade then
             upgrade, prerequisite = Upgrades.candidate(state, snapshot, model)
@@ -297,8 +297,8 @@ function Sets.candidate(state, snapshot)
     end
     local piece, route, checked
     if following or model.instance or model.group then
-        model.approaches = {}
-        piece, route, checked = bestRoute(state, model, snapshot, prerequisite)
+        model.approaches = model.approaches or {}
+        piece, route, checked = bestRoute(state, model, snapshot, prerequisite, exact)
     end
     if following and checked and (checked.item == (prerequisite or state.prefs.setItem) or not route or not route.inside) then
         return {
@@ -318,6 +318,7 @@ function Sets.candidate(state, snapshot)
         }
     end
     if not piece then
+        if exact then return end
         local complete = model.count == #model.rows
         local exchanged = model.exchanged > 0 and model.count + model.exchanged == #model.rows
         return {
@@ -334,7 +335,7 @@ function Sets.candidate(state, snapshot)
     local step = {
         key = key(piece.item), goal = "sets", content = "pve", title = piece.name, item = piece.item,
         itemName = piece.name, itemTexture = piece.icon, setItem = piece.item, setDungeon = route.id,
-        destination = location.name, priority = 2, fallback = true, label = "Prepare dungeon group",
+        destination = location.name, gearActivity = location.name, priority = 2, fallback = true, label = "Prepare dungeon group",
         reason = "Agree on the dungeon and wing with your group. " .. why,
         evidence = "Reviewed Forever drop source and current equipment and inventory",
     }
@@ -379,6 +380,22 @@ function Sets.candidate(state, snapshot)
         step.dungeonSetUpgrade = true
     end
     return step
+end
+
+function Sets.gearCandidates(state, snapshot, candidates, reviewing)
+    local model = snapshot.dungeonSet
+    if not model or state.prefs.goal == "sets" then return end
+    local following = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "dungeon"
+    if not (following or reviewing) then return end
+    for _, row in ipairs(model.rows) do
+        if row.owned == false and not row.exchanged then
+            local step = Sets.candidate(state, snapshot, row.piece.item)
+            if step then
+                step.progressionGoal, step.gearPlanReviewOnly = "gear", not following
+                candidates[#candidates + 1] = step
+            end
+        end
+    end
 end
 
 function Sets.canConfirm(snapshot, step, option)

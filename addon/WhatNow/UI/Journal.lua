@@ -80,9 +80,10 @@ function JournalView.create(openDetails, dispatch)
     subtitle:SetWordWrap(true)
     local rows, tabs = {}, {}
     local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Reals", "reals" },
-        { "Sets", "sets" }, { "Tier 1", "tier" }, { "Writs", "writs" } }
+        { "Sets", "sets" }, { "Tier 1", "tier" }, { "Writs", "writs" }, { "Gear", "gearplan" } }
     local mode, page = "today", 1
     local selected, craftedView
+    local gearSelection
     local seedItem = app.Pack.tierOne.artisan.limit.item
     local currentPlan, character, currentSnapshot, width
     local previous, following, render
@@ -131,6 +132,53 @@ function JournalView.create(openDetails, dispatch)
         render()
     end)
     switchTier:SetPoint("TOPRIGHT", -42, -11)
+    local gearControls = {}
+    for index, option in ipairs({ { "Follow", "follow" }, { "Pin", "pin" }, { "Later", "later" },
+        { "Ignore", "ignore" }, { "Restore", "restore" }, { "/way", "waypoint" } }) do
+        local action = option[2]
+        local button = control("WhatNowGearPlan" .. action, option[1], 59, function()
+            if action == "waypoint" then
+                for _, row in ipairs(currentSnapshot.gearPlan.rows) do
+                    if row.key == gearSelection then app.GearPlan.waypoint(row) break end
+                end
+            else
+                dispatch("gearplanoption", action, gearSelection)
+            end
+        end)
+        button:SetPoint("BOTTOMLEFT", 16 + (index - 1) * 62, 11)
+        gearControls[action] = button
+    end
+    local gearRole = control("WhatNowGearPlanRole", "", 148, function() dispatch("gearplanoption", "role") end)
+    gearRole:SetPoint("TOPLEFT", 16, -78)
+    local gearFocus = control("WhatNowGearPlanFocus", "", 187, function()
+        if currentSnapshot.gearPlan.fixedFocus then dispatch("settings") else dispatch("gearplanoption", "focus") end
+    end)
+    gearFocus:SetPoint("LEFT", gearRole, "RIGHT", 6, 0)
+
+    local function gearDetails(row)
+        local lines = { row.title, row.status .. " · " .. row.label }
+        if row.destination then lines[#lines + 1] = row.destination end
+        for _, line in ipairs({ row.reason or "", row.comparison or "", row.roleNote or "", row.setNote or "",
+            row.progress or "", row.blocker or "", row.sameActivity or "" }) do
+            if line ~= "" then lines[#lines + 1] = line end
+        end
+        if row.costs then
+            local names = { cash = "copper", undermineReals = "Tarnished Undermine Reals", pvpHonor = "Honor" }
+            local cost = {}
+            for resource, quantity in pairs(row.costs) do
+                if names[resource] then cost[#cost + 1] = quantity .. " " .. names[resource] end
+            end
+            table.sort(cost)
+            if #cost > 0 then lines[#lines + 1] = "Reserved for this step · " .. table.concat(cost, " · ") end
+        end
+        if row.evidence then lines[#lines + 1] = "Source · " .. row.evidence end
+        return table.concat(lines, "\n")
+    end
+
+    local function enable(button, allowed)
+        if allowed then button:Enable() else button:Disable() end
+    end
+
     render = function()
         local data, title = {}, ""
         local today = currentSnapshot.dailyWindow
@@ -140,6 +188,10 @@ function JournalView.create(openDetails, dispatch)
         upgrade:Hide()
         variant:Hide()
         switchTier:Hide()
+        gearRole:Hide()
+        gearFocus:Hide()
+        for _, button in pairs(gearControls) do button:Hide() end
+        scroll:SetPoint("TOPLEFT", 16, mode == "gearplan" and -114 or -85)
         if mode == "today" then
             if currentPlan.current then
                 data[#data + 1] = stepRow(currentPlan.current, true)
@@ -155,6 +207,49 @@ function JournalView.create(openDetails, dispatch)
             previous:Hide()
             following:Hide()
             pagination:SetText("")
+        elseif mode == "gearplan" then
+            previous:Hide()
+            following:Hide()
+            pagination:SetText("")
+            local model = currentSnapshot.gearPlan
+            if model then
+                gearRole:SetText("Role: " .. model.role)
+                gearFocus:SetText("Focus: " .. model.focus .. (model.fixedFocus and " (Settings)" or ""))
+                gearRole:Show()
+                gearFocus:Show()
+                local selectedRow
+                for _, row in ipairs(model.rows) do
+                    if row.key == gearSelection then selectedRow = row break end
+                end
+                local reals = app.Evidence.value(currentSnapshot, "undermineReals")
+                local wallet = reals and ("Tarnished Undermine Reals " .. reals) or "Tarnished Undermine Reals unknown"
+                title = model.unconfirmed and ("Talent loadout unavailable · General profile\n" .. wallet) or wallet
+                if model.talents then
+                    local talents = {}
+                    for _, group in ipairs(model.talents) do talents[#talents + 1] = group.name .. " " .. group.points end
+                    title = table.concat(talents, " / ") .. "\n" .. title
+                end
+                if selectedRow then title = title .. "\n\n" .. gearDetails(selectedRow) end
+                for index, row in ipairs(model.rows) do
+                    if index <= 4 or row == selectedRow then
+                        local detail = row.label
+                        if row.activity then detail = detail .. " · " .. row.activity end
+                        data[#data + 1] = { title = row.title, detail = detail,
+                            status = row.pinned and "Pinned" or row.status, gearKey = row.key,
+                            icon = { item = row.item, itemName = row.title, itemLink = row.action and row.action.itemLink } }
+                    end
+                end
+                if #model.rows == 0 then title = title .. "\nNo verified opportunities for this focus. Try another focus or check your gear." end
+                for _, button in pairs(gearControls) do button:Show() end
+                enable(gearControls.follow, not model.active)
+                enable(gearControls.pin, selectedRow ~= nil and not selectedRow.owned)
+                gearControls.pin:SetText(selectedRow and selectedRow.pinned and "Unpin" or "Pin")
+                enable(gearControls.later, selectedRow ~= nil and not selectedRow.pinned)
+                enable(gearControls.ignore, selectedRow ~= nil and not selectedRow.pinned)
+                enable(gearControls.waypoint, selectedRow ~= nil and selectedRow.point ~= nil)
+            else
+                title = "Gear information updates when the game is ready."
+            end
         elseif mode == "reals" then
             local items = app.DailyReals.rows(currentSnapshot)
             local first, last = (page - 1) * pageSize + 1, math.min(page * pageSize, #items)
@@ -313,7 +408,14 @@ function JournalView.create(openDetails, dispatch)
             end
             local item = view.item
             row.current = view.current and not view.setPiece
-            row.select = item and function()
+            local gearKey = view.gearKey
+            row.select = (item or gearKey) and function()
+                if gearKey then
+                    gearSelection = gearSelection ~= gearKey and gearKey or nil
+                    scroll:SetVerticalScroll(0)
+                    render()
+                    return
+                end
                 selected = selected ~= item and item or nil
                 render()
             end or nil
@@ -321,7 +423,7 @@ function JournalView.create(openDetails, dispatch)
             row:SetPoint("TOPRIGHT", 0, -offset)
             local height = view.heading and 28 or (view.setPiece and 57 or 50)
             row:SetHeight(height)
-            local highlight = view.current or (item and selected == item)
+            local highlight = view.current or (item and selected == item) or (gearKey and gearSelection == gearKey)
             row.background:SetColorTexture(unpack(highlight and Theme.selected or Theme.inset))
             local inset = view.icon and 53 or 10
             row.title:SetPoint("TOPLEFT", inset, -8)
@@ -356,7 +458,7 @@ function JournalView.create(openDetails, dispatch)
         button.label:SetAllPoints()
         button.label:SetText(label)
         button:SetScript("OnClick", function()
-            if key == "sets" or key == "writs" or key == "tier" or key == "reals" then
+            if key == "sets" or key == "writs" or key == "tier" or key == "reals" or key == "gearplan" then
                 if mode ~= key then dispatch(key) end
             else
                 selectTab(key)
@@ -393,6 +495,7 @@ function JournalView.create(openDetails, dispatch)
         writsVisible = function() return panel:IsShown() and mode == "writs" end,
         tierVisible = function() return panel:IsShown() and mode == "tier" end,
         realsVisible = function() return panel:IsShown() and mode == "reals" end,
+        gearPlanVisible = function() return panel:IsShown() and mode == "gearplan" end,
         render = function(plan, state, snapshot)
             currentPlan, character, currentSnapshot = plan, state, snapshot
             local panelWidth = math.min(430, UIParent:GetWidth() - 20)

@@ -957,6 +957,10 @@ end
 
 local function guideSkillRecipes(step, milestone, state, snapshot, context)
     local rank, target = milestone.rank, milestone.challenge.required
+    if milestone.profession == app.Enchanting.skill and app.Enchanting.guidePending(step, context) then
+        step.craftRank = rank .. "/" .. (milestone.requestedRank or target)
+        return
+    end
     local stage, reference
     if milestone.profession == leatherworking.skill and target == leatherworking.target and rank >= leatherworking.start then
         stage, reference = leatherRoute(rank)
@@ -1090,6 +1094,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         if step.enchantReady then
             fitCraftWindow(step, state, snapshot, current.seconds, 1)
             step.costs, step.priority = estimate.costs, 3
+            step.fallback = false
         end
     elseif not current.ready then
         step.label = "Review recipe"

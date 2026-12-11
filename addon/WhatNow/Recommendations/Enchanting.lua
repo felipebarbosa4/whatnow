@@ -65,6 +65,25 @@ function Enchanting.approve(step, context)
     end
 end
 
+function Enchanting.guidePending(step, context)
+    local pending = context.enchantCast
+    if not pending or pending.key ~= step.key then return end
+    local now = read(GetTime)
+    if not E.finite(now) or now > pending.expires then
+        context.enchantCast = nil
+        return
+    end
+    local target = pending.target
+    step.label, step.destination = "Enchant underway", pending.recipeData.name
+    step.reason = "Waiting for the cast and the enchant result for " .. target.name .. "."
+    step.item, step.itemName, step.itemLink = target.item, target.name, target.itemLink
+    step.spell, step.spellTexture = pending.recipe, pending.texture
+    step.craftRecipe, step.craftColor, step.craftBatch = pending.recipeData, pending.color, 1
+    step.enchantTarget, step.skillBatch = target, pending.batch
+    step.enchantRecheckAt = pending.expires + 0.1
+    return true
+end
+
 function Enchanting.guide(step, state, snapshot, context, seconds, craftable)
     local recipe = step.craftRecipe.id
     local guid = selectedTarget(recipe)
@@ -77,13 +96,6 @@ function Enchanting.guide(step, state, snapshot, context, seconds, craftable)
     if approved and (not target or approved.key ~= step.key or approved.recipe ~= recipe
         or approved.guid ~= target.guid or approved.reference ~= target.reference) then
         context.enchantApproval, approved = nil, nil
-    end
-    local pending = context.enchantCast
-    local now = pending and read(GetTime)
-    if pending and pending.key == step.key and pending.recipe == recipe and E.finite(now) and now <= pending.expires then
-        step.label = "Enchant underway"
-        step.enchantRecheckAt = pending.expires + 0.1
-        return
     end
     if not target then
         step.label = guid and "Check target item" or "Choose target item"
@@ -123,6 +135,7 @@ function Enchanting.observeCast(step, context, event, castID, spell)
         local target = step.enchantTarget
         if E.finite(now) and selectedTarget(spell) == target.guid then
             context.enchantCast = { key = step.key, recipe = spell, castID = castID, guid = target.guid,
+                target = target, recipeData = step.craftRecipe, color = step.craftColor, texture = step.spellTexture,
                 expires = now + (step.enchantSeconds or 15) + 5, batch = step.skillBatch }
             context.enchantApproval = nil
             return true
@@ -162,6 +175,7 @@ function Enchanting.watchForm(context, enabled, schedule)
     if binding then
         read(field(binding.form, "UnregisterCallback", "function"), binding.form, binding.event, context)
         context.enchantForm = nil
+        context.enchantApproval = nil
     end
     if not enabled then
         context.enchantApproval, context.enchantCast = nil, nil

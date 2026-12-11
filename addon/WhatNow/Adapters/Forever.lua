@@ -2433,6 +2433,15 @@ function Forever.selectedTaxiOffer(snapshot, session, slot)
         and selected.point and E.integer(selected.fare) then return selected end
 end
 
+function Forever.captureGearPvP(snapshot, prefs, context, home)
+    if E.value(snapshot, "unsafe") ~= false or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
+    local groups = E.value(snapshot, "groupSize")
+    snapshot.battleground, snapshot.journeyMatches, snapshot.battlegroundOffers =
+        battlegroundSnapshot(groups, nil, true)
+    snapshot.battlemasters, snapshot.nearestBattlemaster, snapshot.battlemasterTravel =
+        battlemasterSnapshot(snapshot, groups, nil, not prefs.saveHearth and home, context.battlegroundPanel)
+end
+
 local taxiRefusals = {
     ERR_TAXINOSUCHPATH = true,
     ERR_TAXINOTENOUGHMONEY = true,

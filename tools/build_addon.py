@@ -578,14 +578,15 @@ def compile_pack(interface):
     insignia = pack["pvpInsignia"]
     factions = insignia["factions"]
     if (set(factions) != {"Alliance", "Horde"} or not valid_item_ids([row["item"] for row in factions.values()])
-            or not valid_item_ids([insignia[key] for key in ("rankTrack", "honorCurrency", "requiredRank", "honorTarget")])):
+            or insignia["costSource"] not in urls
+            or not valid_item_ids([insignia[key] for key in ("rankTrack", "honorCurrency", "requiredRank", "honorTarget", "coinTarget")])):
         raise ValueError("PvP trinket guidance needs both item identities and its rank and Honor requirements.")
     for profile in factions.values():
         vendor = profile["vendor"]
         if (profile["itemSource"] not in urls or vendor["source"] not in urls
                 or not valid_route_point(vendor, {"id", "name", "hall", "map", "x", "y", "source"})
                 or not valid_item_ids([vendor["id"]])
-                or any(not isinstance(label, str) or not label.strip() for label in (profile["name"], vendor["hall"]))):
+                or any(not isinstance(label, str) or not label.strip() for label in (profile["name"], profile["city"], vendor["hall"]))):
             raise ValueError("A PvP trinket needs a sourced item and a reviewed vendor point.")
     journey = pack["pvpJourney"]
     if (type(journey["line"]) is not int or journey["line"] <= 0 or not valid_item_ids(journey["quests"])

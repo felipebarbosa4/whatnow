@@ -2035,6 +2035,42 @@ function Character.pvpEquipmentSlot(snapshot, key)
     return worn
 end
 
+function Character.reviewGear(item, snapshot)
+    local link = item.itemLink
+    if not link then
+        local _, cached = read(C_Item and C_Item.GetItemInfo, item.item)
+        link = cached
+    end
+    local _, id = app.Gear.itemReference(link)
+    if id == item.item and C_Item then return compareEquipment(link, snapshot, {}) end
+end
+
+function Character.insigniaEquivalent(item, snapshot, context)
+    local api, container, indexes = C_Item, C_Container, Enum and Enum.BagIndex
+    local _, spell = read(api and api.GetItemSpell, item)
+    if not E.integer(spell) or spell == 0 then return end
+    for _, native in ipairs(pairedSlots.INVTYPE_TRINKET) do
+        local slot = equipmentSlot(api, native)
+        if slot.link then
+            local _, equippedSpell = read(api.GetItemSpell, slot.link)
+            if equippedSpell == spell then return slot.title or native.label end
+        end
+    end
+    if not (container and indexes and api.GetItemInfoInstant) then return end
+    if not context.carriedGearLocations then context.carriedGearLocations = discoverCarriedEquipment(container, indexes) end
+    for _, entry in ipairs(context.carriedGearLocations) do
+        if entry.kind == "INVTYPE_TRINKET" then
+            local row = read(container.GetContainerItemInfo, entry.bag, entry.slot)
+            local link = field(row, "hyperlink", "string")
+            local _, carriedSpell = read(api.GetItemSpell, link)
+            if field(row, "itemID", "number") == entry.id and carriedSpell == spell then
+                local observed = compareEquipment(link, snapshot, {})
+                if observed and observed.worn and not observed.check then return observed.title end
+            end
+        end
+    end
+end
+
 function Character.capture(snapshot, state, context)
     if E.value(snapshot, "unsafe") ~= false then return end
     if context.realLoot then

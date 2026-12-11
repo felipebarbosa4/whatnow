@@ -552,3 +552,31 @@ function TierSets.candidate(state, snapshot)
     end
     return step
 end
+
+function TierSets.gearCandidates(state, snapshot, candidates)
+    local set = snapshot.tierSet
+    if not set or state.prefs.goal == "tier" then return end
+    for _, row in ipairs(set.rows) do
+        if row.owned == false then
+            local target = row.target
+            local source, detail = TierSets.describe(row)
+            local drop = target.slot.drop
+            local activity = drop and app.Pack.raidRelease.raids[drop.raid].name
+            local step = {
+                key = key(target.piece.item), goal = "tier", progressionGoal = "gear", content = "pve",
+                item = target.piece.item, itemName = target.piece.name, itemTexture = target.piece.icon,
+                title = target.piece.name, label = "Review tier token", priority = row.tokens and row.tokens > 0 and 2 or 0,
+                gearActivity = activity,
+                phase = "verify", fallback = true,
+                reason = detail .. "\nOpen Journal > Tier 1 to follow this exchange and confirm your variant.",
+                evidence = "Reviewed Forever tier exchange and current item counts",
+            }
+            if row.tokens and row.tokens > 0 then
+                visitGiver(step, "Check tier exchange", "Visit Loren")
+            elseif activity then
+                step.destination = source
+            end
+            candidates[#candidates + 1] = step
+        end
+    end
+end
