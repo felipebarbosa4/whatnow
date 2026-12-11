@@ -580,6 +580,8 @@ local function candidate(quest, occurrence, snapshot, state)
         nextStage = nextStage,
         handInPlace = not conflict and journeyReturn
             and (journeyGiver.name .. " in " .. journeyGiver.site .. ", Tanaris") or nil,
+        questBattleground = journey and journey.map and not conflict and phase == "objectives"
+            and location and location.point and not quest.pvpObjective.complete and journey.id or nil,
         battleground = queueReview and journey.id or nil,
         battlegroundMap = followingMatch and not conflict and journey.map or nil,
         entranceTarget = location and location.entranceTarget,

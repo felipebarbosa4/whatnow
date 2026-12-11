@@ -273,7 +273,7 @@ end
 function PvPArmor.describeProgress(candidates, pursuit)
     if not pursuit or (pursuit.honorShort == 0 and pursuit.markShort == 0) then return end
     for _, step in ipairs(candidates) do
-        local queue = step.battleground or matchMaps[step.battlegroundMap]
+        local queue = matchMaps[step.battlegroundMap] or step.battleground or step.questBattleground
         local markWork = pursuit.markShort > 0 and queue == pursuit.mark.battleground
         local questWork = app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.phase == "objectives" or step.phase == "turnIn")
