@@ -321,17 +321,21 @@ function Routes.reviewedDepartureDistance(position, goalMap, faction)
     local routes, connections, legCounts = Routes.transportsTo(goalMap, faction)
     local area = app.Forever.name(app.Forever.read(GetSubZoneText))
     local crossing, distance = crossingFrom(routes, position.map, position, legCounts, area)
+    local onward, passengerLegs
     if crossing and distance < math.huge then
         local last = crossing
         while connections[last] do last = connections[last] end
-        return distance, Routes.flightCorridor(last.toMap, goalMap, faction)
+        onward = Routes.flightCorridor(last.toMap, goalMap, faction)
+        passengerLegs = legCounts[crossing] + ((onward and onward.onward) and 1 or 0)
     end
     local corridor = Routes.flightCorridor(position.map, goalMap, faction)
-    if corridor and corridor.onward then
+    if corridor and corridor.onward and (not passengerLegs or passengerLegs > 1) then
         local anchor = corridor.fromPoint
         local departure = app.Forever.mapPoint(position.map, anchor.x, anchor.y)
-        return Routes.distance(position, departure), corridor
+        local approach = Routes.distance(position, departure)
+        if approach then return approach, corridor, 1 end
     end
+    if passengerLegs then return distance, onward, passengerLegs end
 end
 
 local function taxiToCrossing(snapshot, routes, faction, budget, prefs, protected, canShorten)
