@@ -72,6 +72,13 @@ function GearPlan.tierPin(state, snapshot)
     if item then return item, saved end
 end
 
+function GearPlan.dungeonPin(state, snapshot)
+    if state.prefs.goal ~= "gear" or GearPlan.focus(state, snapshot) ~= "dungeon" then return end
+    local saved = profile(state, snapshot)
+    local item = type(saved.pin) == "string" and tonumber(saved.pin:match("^set:(%d+)$"))
+    if item then return item, saved end
+end
+
 local function statusOf(step)
     if step.gearStatus then return step.gearStatus end
     if step.gearOffer and step.gearOffer.status then return step.gearOffer.status end

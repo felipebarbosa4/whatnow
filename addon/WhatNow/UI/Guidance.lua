@@ -74,6 +74,7 @@ local function detailText(step, plan, marketNote)
     if step.unlockSummary then reason = step.unlockSummary .. "\n" .. reason end
     if step.unlockStock then reason = reason .. "\n" .. step.unlockStock end
     if plan.priorityNote then reason = reason .. "\n" .. plan.priorityNote end
+    if plan.sameSetVisit then reason = reason .. "\nThis wing can also drop " .. table.concat(plan.sameSetVisit, " / ") .. "." end
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 

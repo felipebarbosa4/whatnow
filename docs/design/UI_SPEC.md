@@ -102,6 +102,13 @@ purchase available for a deliberate pin. The comparison uses current
 quest requirements, bag room and observed equipment. The player selects
 and claims rewards in the game's quest window.
 
+In **Journal → Gear → Group dungeons**, the original class set follows the
+confirmed encounter and loot check in the current visit. A checked drop
+can give way to another eligible boss in that wing. A pinned piece stays
+pending until the character's equipment or inventory confirms it. For
+pieces sharing a confirmed entrance, Details shows the other targets for
+the visit and the planner schedules one trip to the gate.
+
 Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
 and unlock a second equipped Artisan Tier piece. Details shows the
 current standing requirement, a supported route or the exact open

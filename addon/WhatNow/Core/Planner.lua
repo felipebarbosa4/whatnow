@@ -45,6 +45,12 @@ local function sharesQuestStop(first, nextStep)
         and app.Routes.distance(first.point, nextStep.point) == 0
 end
 
+local function sharesSetEntrance(first, other)
+    return first and first.setDungeon and first.setDungeon == other.setDungeon
+        and first.sessionWork == "dungeon" and other.sessionWork == "dungeon"
+        and app.Routes.distance(first.point, other.point) == 0
+end
+
 local function resumeAtQuestStop(previous, state, snapshot, candidates)
     if not previous or not previous.sharedQuestStop or state.current ~= previous.current.key then return end
     local current, companion = previous.current, previous.next
@@ -287,7 +293,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local sameGearSlot = current and (current.gearOffer or step.gearOffer or (current.carriedWeapon and step.carriedWeapon))
             and current.gearSlot
             and current.gearSlot == step.gearSlot
-        if sameUnlock and not (sameMatch or sameVisit or sameGearSlot) and not used[step.key]
+        if sameUnlock and not (sameMatch or sameVisit or sameGearSlot or sharesSetEntrance(current, step)) and not used[step.key]
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
@@ -315,6 +321,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local current = plan.current
+    if current and current.setDungeon and current.item then
+        local pieces, seen = {}, { [current.item] = true }
+        for _, step in ipairs(eligible) do
+            if step.item and not seen[step.item] and step.setDungeon == current.setDungeon
+                and ((current.inDungeon and step.inDungeon) or sharesSetEntrance(current, step)) then
+                pieces[#pieces + 1], seen[step.item] = step.title, true
+                if #pieces == 2 then break end
+            end
+        end
+        if #pieces > 0 then plan.sameSetVisit = pieces end
+    end
     if plan.sessionRecheckAt then
         for _, step in ipairs(plan.queue) do
             if step.matchBudget then

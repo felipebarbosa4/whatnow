@@ -30,6 +30,14 @@ local function wantsSets(prefs)
     return prefs.content ~= "pvp" and (prefs.goal == "sets" or (not prefs.goal and prefs.content == "pve"))
 end
 
+local function gearDungeonFocus(state, snapshot)
+    return snapshot and state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "dungeon"
+end
+
+local function tracksSetVisit(state, snapshot)
+    return wantsSets(state.prefs) or gearDungeonFocus(state, snapshot)
+end
+
 local function key(item)
     return "set:" .. item
 end
@@ -75,8 +83,8 @@ local function observeDefeat(run, source, missing, guid)
     end
 end
 
-function Sets.observeEncounter(state, context, event, id, difficulty, success)
-    if not wantsSets(state.prefs) then return end
+function Sets.observeEncounter(state, snapshot, context, event, id, difficulty, success)
+    if not tracksSetVisit(state, snapshot) then return end
     local instance = observeInstance()
     if not instance or instance.difficulty ~= difficulty then return end
     local dungeon = sources[instance.map]
@@ -122,8 +130,8 @@ local function observeLootSlot(run, instance, missing, ok, ...)
     end
 end
 
-function Sets.observeLoot(state, context, event, fromItem)
-    if not wantsSets(state.prefs) then return end
+function Sets.observeLoot(state, snapshot, context, event, fromItem)
+    if not tracksSetVisit(state, snapshot) then return end
     local F = app.Forever
     local instance = observeInstance()
     local run = currentRun(context, instance, event ~= "LOOT_CLOSED")
@@ -145,8 +153,10 @@ function Sets.observeLoot(state, context, event, fromItem)
 end
 
 function Sets.capture(state, snapshot, context, reviewing)
-    local pursuing = wantsSets(state.prefs) or (state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "dungeon")
-    if not pursuing then context.setPending = nil end
+    local pursuing = tracksSetVisit(state, snapshot)
+    if not pursuing then
+        context.setPending, context.setRun, context.setMissing, context.setGroup = nil, nil, nil, nil
+    end
     if not (pursuing or reviewing) or E.value(snapshot, "unsafe") ~= false then return end
     local faction = E.value(snapshot, "faction")
     local class = catalog.classes[E.value(snapshot, "class")]
@@ -162,6 +172,7 @@ function Sets.capture(state, snapshot, context, reviewing)
         model.run = currentRun(context, instance, false)
     end
     local pending = model.run and model.run.items
+    local pinned, gearProfile = app.GearPlan.dungeonPin(state, snapshot)
     local missing = {}
     local wristRow
     for _, piece in ipairs(class.pieces) do
@@ -173,10 +184,11 @@ function Sets.capture(state, snapshot, context, reviewing)
         if owned then
             model.count = model.count + 1
             if state.prefs.setItem == piece.item then state.prefs.setItem = nil end
-            if context.setPending == piece.item or (pending and pending[piece.item]) then
+            if pinned == piece.item or context.setPending == piece.item or (pending and pending[piece.item]) then
                 local entry = app.Journal.entry({ title = piece.name, item = piece.item, label = "Set piece found" },
                     app.Forever.read(GetServerTime), snapshot.dailyWindow)
                 app.State.record(state, key(piece.item) .. ":found", "client", entry)
+                if pinned == piece.item then gearProfile.pin = nil end
                 if context.setPending == piece.item then context.setPending = nil end
                 if pending then pending[piece.item] = nil end
             end
@@ -385,7 +397,7 @@ end
 function Sets.gearCandidates(state, snapshot, candidates, reviewing)
     local model = snapshot.dungeonSet
     if not model or state.prefs.goal == "sets" then return end
-    local following = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "dungeon"
+    local following = gearDungeonFocus(state, snapshot)
     if not (following or reviewing) then return end
     for _, row in ipairs(model.rows) do
         if row.owned == false and not row.exchanged then
