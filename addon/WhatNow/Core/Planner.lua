@@ -466,7 +466,7 @@ function Planner.commit(state, plan, currentRevision)
     local temporary = current and (current.study or current.transmuteReview or current.saltReview or current.argentReward or current.carriedStatGain
         or current.fishingTournament or current.blasted or current.realLoot or current.bankedGear or current.carriedWeapon
         or current.carriedAccessory or current.autoRaid
-        or (current.merchantGearReview and not state.prefs.goal))
+        or (not state.prefs.goal and (current.merchantGearReview or current.pvpPurchase)))
     if current and not current.repair and (not temporary or state.pinned == current.key) then
         if current.key ~= state.current then state.currentQuestDestination = nil end
         if current.quest and current.point and current.flightIntent == current.key then
