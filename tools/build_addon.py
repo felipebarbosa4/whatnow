@@ -1180,6 +1180,21 @@ def compile_pack(interface):
         area_ids.add(area["id"])
     if observed_products != set(products):
         raise ValueError("Each tracked mining material needs a reviewed source.")
+    barkskin = pack["barkskin"]
+    intro, follow_up, exchange = (barkskin[key] for key in ("intro", "followUp", "exchange"))
+    giver, beads, bag = (barkskin[key] for key in ("giver", "beads", "bag"))
+    vendor = bag["vendor"]
+    if (not valid_item_ids([intro["id"], follow_up["id"], exchange["id"]])
+            or not valid_item_ids([giver["id"], vendor["id"], barkskin["faction"]])
+            or not valid_item_ids([beads["item"], bag["item"]]) or not valid_item_ids([beads["icon"], bag["icon"]])
+            or (beads["quantity"], exchange["baseReputation"], bag["slots"], bag["rank"], bag["price"]) != (8, 150, 18, 6, 15)
+            or any(barkskin[key] not in urls for key in ("factionSource", "itemSource", "iconSource"))
+            or any(part["source"] not in urls for part in (intro, follow_up, exchange, giver, beads, bag, vendor))):
+        raise ValueError("Barkskin progression needs reviewed quest, standing, item, and exchange terms.")
+    for place in (giver, vendor, intro["objective"], follow_up["turnIn"], beads["objective"]):
+        if (not valid_route_point(place, {"name", "map", "x", "y", *({"id", "source"} if "id" in place else set())})
+                or place["map"] != giver["map"]):
+            raise ValueError("Barkskin progression needs reviewed outdoor points in the same map.")
     herbalism = pack["herbalism"]
     herbs = herbalism["herbs"]
     if (not valid_item_ids([herbalism["skill"]]) or not valid_item_ids([herb["item"] for herb in herbs])

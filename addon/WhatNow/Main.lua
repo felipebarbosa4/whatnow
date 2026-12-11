@@ -508,7 +508,8 @@ refresh = function()
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.writOffer or snapshot.watchersQuestPane or snapshot.collectionRequirements
         or snapshot.wristDialogue or snapshot.setDialogue
-        or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)) then
+        or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)
+        or (snapshot.barkskin and snapshot.barkskin.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
     local candidates = {}
@@ -547,7 +548,10 @@ refresh = function()
         app.Legacy.observe(snapshot, context, reviewingLegacy)
         app.LegacyDungeons.recordCredit(state, snapshot)
         app.Reputation.observeArgentHandIn(state, snapshot, context)
+        app.Barkskin.observe(state, snapshot, context)
         candidates = app.Quests.candidates(state, snapshot, currentHome)
+        local barkskin = app.Barkskin.candidate(state, snapshot, context)
+        if barkskin then candidates[#candidates + 1] = barkskin end
         app.Quests.observeCollection(state, snapshot, context)
         app.Quests.reserveHandIns(candidates, state, snapshot, context.questCollections)
         local raid = app.Raids.candidate(state, snapshot)
