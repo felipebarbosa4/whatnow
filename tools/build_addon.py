@@ -321,6 +321,13 @@ def validate_tier_sets(data, classes, set_ids, raids, weekly, urls):
             or (limit["base"], limit["unlocked"]) != (1, 2) or not valid_item_ids([limit["item"], limit["icon"]])
             or not all(limit[key].strip() for key in ("name", "faction", "standing"))):
         raise ValueError("Artisan Tier 1 needs sourced recipes, ranked professions, ingredients and the equip limit.")
+    seed_vendor = limit["vendor"]
+    if (not valid_route_point(seed_vendor, {"id", "name", "map", "x", "y", "source"})
+            or seed_vendor["map"] != giver["map"] or limit["rank"] != 7
+            or not {seed_vendor["source"], limit["reputationSource"], limit["unlockSource"]} <= urls
+            or not valid_item_ids([seed_vendor["id"], limit["factionID"], limit["spell"], limit["flag"],
+                                   *limit["reputationQuests"]]) or not limit["reputationQuests"]):
+        raise ValueError("The Artisan Tier unlock needs a sourced vendor, rank, quest opportunities and character flag.")
     dungeons = {target["dungeon"] for quest in weekly["quests"] for target in quest["targets"]}
     items, sets, quests, spells = [limit["item"]], list(set_ids), [], []
     crafted_slots = {"ShoulderSlot", "HandsSlot", "LegsSlot", "FeetSlot"}

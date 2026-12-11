@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.127",
-  "predecessor": "forever-71346.126",
+  "revision": "forever-71346.128",
+  "predecessor": "forever-71346.127",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -916,7 +916,13 @@
         "251291": "Heavy Thorium Bar",
         "274030": "Malleable Essence of Nature"
       },
-      "limit": {"base": 1, "unlocked": 2, "item": 274379, "icon": 656440, "name": "Rousing Seed Pod", "faction": "Guardians of Hyjal", "standing": "Revered"},
+      "limit": {"base": 1, "unlocked": 2, "item": 274379, "icon": 656440, "name": "Rousing Seed Pod",
+        "faction": "Guardians of Hyjal", "factionID": 2765, "standing": "Revered", "rank": 7, "spell": 1293805, "flag": 96411,
+        "vendor": {"id":255151,"name":"Rhylin Stonethorn","map":2482,"x":0.706,"y":0.513,
+          "source":"https://foreverdb.net/npc/255151-rhylin-stonethorn"},
+        "reputationQuests": [92169, 92833, 93848, 99670, 93521],
+        "reputationSource":"https://zephras.com/forever/enUS/faction/2765/",
+        "unlockSource":"https://www.wowhead.com/forever/spell=1293805/rousing-seed-pod"},
       "sources": {
         "pattern": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
         "vendor": "https://www.method.gg/wow-forever/all-wow-forever-tier-one-raid-sets-sources-and-quests",
@@ -3252,6 +3258,15 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url":"https://foreverdb.net/npc/255151-rhylin-stonethorn","reviewed":"2026-12-11",
+      "scope":"WoW Forever character observations of Rhylin Stonethorn near the Summit of Eternity and Seed Pod vendor stock",
+      "reuse":"NPC, location and item identity facts only. Exact current stock and purchase terms come from the client."},
+    {"url":"https://zephras.com/forever/enUS/faction/2765/","reviewed":"2026-12-11",
+      "scope":"Five Guardians of Hyjal quest identities and their faction reputation association. Quest IDs are present in build 71346 QuestV2",
+      "reuse":"Quest and faction identifiers only. Current route, eligibility, reputation and completion use the running client."},
+    {"url":"https://www.wowhead.com/forever/spell=1293805/rousing-seed-pod","reviewed":"2026-12-11",
+      "scope":"Seed Pod spell effect completes character flag 96411, cross-checked with build 71346 ItemEffect, SpellEffect and QuestV2",
+      "reuse":"Item, spell and completion identities only. No tooltip or artwork reused."},
     {"url":"https://wago.tools/db2/TraitNodeGroupDisplayInfo/csv?build=1.60.1.71346","reviewed":"2026-12-11",
       "scope":"Forever build 71346 combat tree, trait group, display order and skill-line identities for all nine classes",
       "reuse":"Use numeric identities and relationships only. Current allocation comes from the client."},

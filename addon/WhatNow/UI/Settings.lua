@@ -19,6 +19,7 @@ local goalHelp = {
     gear = "Compare usable equipment and find a supported way to get an upgrade.",
     sets = "Follow the missing pieces of your class's Dungeon Set 1. Open Dungeon Set to see your pieces and sources.",
     tier = "Follow a carried raid token or an accepted exchange. Open Tier 1 in the Journal to review or stop the route.",
+    seedpod = "Follow the Rousing Seed Pod to unlock a second Artisan Tier piece. Review the current requirement in Details.",
     gold = "Find verified coin rewards and supported ways to gather or sell materials.",
     legacy = "Earn points through eligible quests, profession milestones and PvP challenges. Review available perk ranks in Legacy Points.",
     raids = "Prepare the selected raid using current access requirements and lockout evidence.",

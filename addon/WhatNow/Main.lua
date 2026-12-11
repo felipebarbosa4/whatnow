@@ -363,6 +363,7 @@ local function dispatch(command, arg, extra)
             if app.Finish.completed(state) then state.finish = nil end
         elseif command == "content" and (arg == "both" or arg == "pve" or arg == "pvp") then
             if arg == "pvp" and state.prefs.goal == "tier" then app.TierSets.clear(state) end
+            if arg == "pvp" and state.prefs.goal == "seedpod" then app.TierSets.selectSeed(state, snapshot, "clear") end
             state.prefs.content = arg ~= "both" and arg or nil
         elseif command == "raid" then
             if app.Raids.select(state, arg) then
@@ -494,6 +495,12 @@ local function dispatch(command, arg, extra)
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
             else
                 line("Open /whatnow tier and choose a missing piece with a matching carried token or accepted exchange. Choose PvE or Both.")
+            end
+        elseif command == "followseed" then
+            if app.TierSets.selectSeed(state, snapshot, arg) then
+                if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Choose PvE or Both and review the Seed Pod in the crafted Tier 1 Journal.")
             end
         elseif command == "followartisan" then
             context.craftRequest = true
@@ -632,6 +639,8 @@ refresh = function()
         app.Hyjal.observe(state, snapshot, context)
         app.Blasted.observe(state, snapshot, context)
         candidates = app.Quests.candidates(state, snapshot, currentHome)
+        local seed = app.TierSets.seedCandidate(state, snapshot, candidates)
+        if seed then candidates[#candidates + 1] = seed end
         local barkskin = app.Barkskin.candidate(state, snapshot, context)
         if barkskin then candidates[#candidates + 1] = barkskin end
         local hyjal = app.Hyjal.candidate(state, snapshot, currentHome)
@@ -1298,12 +1307,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             end
             local saltCast = app.Character.saltCast(snapshot, context, event, castID, spell)
             local tracked = app.Timing.hearthCast(context, snapshot, home, event, castID, spell)
+            local seedCast = event == "UNIT_SPELLCAST_SUCCEEDED" and app.TierSets.observeSeedCast(state, spell)
             local crafted = event == "UNIT_SPELLCAST_SUCCEEDED" and context.trade
                 and app.Professions.observeSkillCraft(plan and plan.current, context, castID, spell)
             local class = app.Evidence.value(snapshot, "class")
             local travelCast = (castEvents[event] and class == app.Pack.mageTeleports.class)
                 or (class == app.Pack.druidTeleport.class and spell == app.Pack.druidTeleport.spell)
-            if not tracked and not travelCast and not studyCast and not saltCast and not crafted then return end
+            if not tracked and not travelCast and not studyCast and not saltCast and not crafted and not seedCast then return end
         elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" then
             local class = snapshot and app.Evidence.value(snapshot, "class")
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.mageTeleports.class

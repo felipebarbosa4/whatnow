@@ -83,6 +83,7 @@ function JournalView.create(openDetails, dispatch)
         { "Sets", "sets" }, { "Tier 1", "tier" }, { "Writs", "writs" } }
     local mode, page = "today", 1
     local selected, craftedView
+    local seedItem = app.Pack.tierOne.artisan.limit.item
     local currentPlan, character, currentSnapshot, width
     local previous, following, render
 
@@ -99,7 +100,15 @@ function JournalView.create(openDetails, dispatch)
     local follow = control("WhatNowJournalFollowSet", "Follow set", 105, function()
         if mode == "tier" then
             if craftedView then
-                if selected then dispatch("followartisan", tostring(selected)) else dispatch("craft", "clear") end
+                if selected == seedItem then
+                    dispatch("followseed")
+                elseif selected then
+                    dispatch("followartisan", tostring(selected))
+                elseif character.prefs.goal == "seedpod" then
+                    dispatch("followseed", "clear")
+                else
+                    dispatch("craft", "clear")
+                end
             else
                 dispatch("followtier", selected and tostring(selected) or "clear")
             end
@@ -212,7 +221,9 @@ function JournalView.create(openDetails, dispatch)
             local active
             if craftedView then
                 local craft = character.craft
-                if craft and craft.artisan and character.prefs.goal == "professions" and character.prefs.content ~= "pvp"
+                if character.prefs.goal == "seedpod" then
+                    active = seedItem
+                elseif craft and craft.artisan and character.prefs.goal == "professions" and character.prefs.content ~= "pvp"
                     and not (character.progress[craft.key] or {}).client then active = craft.output end
             else
                 active = character.prefs.goal == "tier" and character.prefs.tierItem
@@ -247,21 +258,29 @@ function JournalView.create(openDetails, dispatch)
                 end
                 if craftedView then
                     local limit = app.Pack.tierOne.artisan.limit
+                    local seen = currentSnapshot.seedPod or {}
+                    local selectable = not seen.unlocked and active ~= seedItem and character.prefs.content ~= "pvp"
+                    if selectable and selected == seedItem then selectionAvailable = true end
                     local description = "Artisan's Tier allows " .. limit.base .. " crafted piece by default. "
                         .. "Using " .. limit.name .. " raises the limit to " .. limit.unlocked .. ".\n"
                         .. "Requires " .. limit.standing .. " with " .. limit.faction .. "."
-                    data[#data + 1] = { title = limit.name, detail = "Equip a second crafted piece", setPiece = true,
-                        icon = { item = limit.item, itemName = limit.name, itemTexture = limit.icon, description = description } }
                     if not hasTarget and not active and character.prefs.content ~= "pvp" then
                         title = title .. "\nSelect a learned recipe to follow its craft."
                     end
+                    hasTarget = hasTarget or selectable
+                    data[#data + 1] = { title = limit.name, detail = "Equip a second crafted piece", setPiece = true,
+                        item = selectable and seedItem or nil, current = active == seedItem,
+                        status = seen.unlocked and "Unlocked" or (active == seedItem and "Following" or
+                            (seen.carried and seen.carried > 0 and "In bags" or limit.standing)),
+                        icon = { item = limit.item, itemName = limit.name, itemTexture = limit.icon, description = description } }
                 end
             else
                 title = "Tier 1 information is unavailable while the character is being checked."
             end
             if not selectionAvailable then selected = nil end
             if selected or active or hasTarget then
-                follow:SetText(selected and (craftedView and "Follow craft" or selectedExchange and "Follow exchange" or "Follow token")
+                follow:SetText(selected and (selected == seedItem and "Follow unlock"
+                    or craftedView and "Follow craft" or selectedExchange and "Follow exchange" or "Follow token")
                     or active and "Stop following" or "Select a piece")
                 if not (selected or active) then follow:Disable() end
                 follow:Show()

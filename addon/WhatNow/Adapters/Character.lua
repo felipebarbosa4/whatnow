@@ -1299,6 +1299,8 @@ local function coinOffer(row)
     end
 end
 
+Character.coinOffer = coinOffer
+
 local realCurrency = app.Pack.undermineGear.currency
 
 local function ordinaryEquipment(link, snapshot, slots)

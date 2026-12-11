@@ -2,9 +2,14 @@ local _, app = ...
 local TierSets = {}
 app.TierSets = TierSets
 local E = app.Evidence
+local F = app.Forever
 local Quests, Anthion = app.Quests, app.DungeonAnthion
 local catalog = app.Pack.tierOne
 local giver, artisan = catalog.giver, catalog.artisan
+local seed = artisan.limit
+local seedKey = "artisan:seed-pod"
+local seedQuests = {}
+for _, id in ipairs(seed.reputationQuests) do seedQuests[id] = true end
 local byItem, byCraft, venues = {}, {}, {}
 TierSets.quests = {}
 
@@ -147,6 +152,140 @@ local function reconcileCraft(state, snapshot, class, wanted)
     end
 end
 
+local function stopSeed(state)
+    if state.prefs.goal == "seedpod" then state.prefs.goal = state.seedPodReturn end
+    state.seedPodReturn = nil
+    if state.pinned == seedKey then state.pinned = nil end
+end
+
+function TierSets.selectSeed(state, snapshot, option)
+    if option == "clear" then stopSeed(state) return true end
+    if (option and option ~= "") or not snapshot.compatible or E.value(snapshot, "unsafe") ~= false
+        or state.prefs.content == "pvp" then return end
+    if snapshot.seedPod and snapshot.seedPod.unlocked then return end
+    if state.prefs.goal ~= "seedpod" then state.seedPodReturn = state.prefs.goal end
+    state.prefs.goal, state.later[seedKey] = "seedpod", nil
+    return true
+end
+
+local function seedQuote()
+    local read, field = F.read, F.field
+    local merchant = F.plain(MerchantFrame)
+    if F.creatureID("npc") ~= seed.vendor.id or read(field(merchant, "IsVisible", "function"), merchant) ~= true then return end
+    local count, offer = read(GetMerchantNumItems)
+    if not E.integer(count) or count > 120 then return false end
+    for index = 1, count do
+        local link = read(GetMerchantItemLink, index)
+        local _, item = app.Gear.itemReference(link)
+        if item == seed.item then
+            if offer then return false end
+            local row = read(C_MerchantFrame and C_MerchantFrame.GetItemInfo, index)
+            local price, quantity = app.Character.coinOffer(row)
+            if not price or price <= 0 or quantity ~= 1 or read(GetMerchantItemLink, index) ~= link then return false end
+            offer = { price = price, link = link, affordable = read(CanAffordMerchantItem, index) == true }
+        end
+    end
+    return offer or false
+end
+
+local function captureSeed(state, snapshot, context)
+    local unlocked = F.characterQuestCompletion(seed.flag, false)
+    local profile = { unlocked = unlocked }
+    snapshot.seedPod = profile
+    if unlocked == true then
+        if state.prefs.goal == "seedpod" then
+            app.State.record(state, seedKey, "client",
+                app.Journal.entry({ title = seed.name, item = seed.item, label = "Artisan Tier unlocked" },
+                    snapshot.serverTime, snapshot.dailyWindow))
+            stopSeed(state)
+        end
+        state.seedPodAwaiting = nil
+        return
+    end
+    profile.rank, profile.remaining = F.reputationStanding(seed.factionID)
+    profile.carried = F.itemCount(seed.item)
+    if profile.carried == 0 then profile.stored = F.itemCount(seed.item, true) end
+    if state.prefs.goal ~= "seedpod" then return end
+    if profile.carried and profile.carried > 0 then
+        profile.usable = F.read(C_Item and C_Item.IsUsableItem, seed.item) == true
+    end
+    if context.merchant then profile.offer = seedQuote() end
+end
+
+function TierSets.seedTravelReady(state, snapshot)
+    local found = snapshot.seedPod
+    return state.prefs.goal == "seedpod" and state.prefs.content ~= "pvp" and not state.seedPodAwaiting
+        and found and found.unlocked == false and found.carried == 0 and found.stored == 0
+        and found.rank and found.rank >= seed.rank
+end
+
+function TierSets.observeSeedCast(state, spell)
+    if state.prefs.goal ~= "seedpod" or spell ~= seed.spell then return end
+    state.seedPodAwaiting = true
+    return true
+end
+
+function TierSets.seedCandidate(state, snapshot, candidates)
+    local found = snapshot.seedPod
+    if state.prefs.goal ~= "seedpod" or state.prefs.content == "pvp" or not found or found.unlocked then return end
+    local step = { key = seedKey, title = seed.name, item = seed.item, itemName = seed.name, icon = seed.icon,
+        goal = "seedpod", content = "pve", priority = 2, label = "Check tier unlock",
+        reason = "The game must confirm your character's current Artisan Tier unlock.",
+        evidence = "Reviewed unlock and current character state" }
+    if found.unlocked ~= false then return step end
+    if found.carried and found.carried > 0 then
+        step.label = found.usable and "Use seed pod" or "Check seed pod"
+        step.reason = "You carry the Rousing Seed Pod. Use it to unlock a second equipped Artisan Tier piece."
+    elseif state.seedPodAwaiting then
+        step.reason = "The Seed Pod cast finished. Waiting for the game to confirm the unlock."
+    elseif found.carried == nil or found.stored ~= 0 then
+        step.label = found.stored and found.stored > 0 and "Retrieve seed pod" or "Check seed storage"
+        step.reason = "Check your carried or stored Seed Pod before buying one."
+    elseif not found.rank or found.rank < seed.rank then
+        step.label, step.destination = "Check Hyjal standing", seed.faction
+        step.priority = 0
+        step.reason = "Reach Revered with the Guardians of Hyjal to buy the Seed Pod."
+        if found.remaining then step.reason = step.reason .. " Next standing in " .. found.remaining .. " reputation." end
+        for _, quest in ipairs(candidates) do
+            if seedQuests[quest.quest] and quest.content ~= "pvp" and not quest.fallback and not quest.conflict
+                and quest.point and quest.point.map == seed.vendor.map
+                and (quest.phase == "objectives" or quest.phase == "turnIn" or quest.ordinaryPickup) then
+                quest.progressionGoal = "seedpod"
+                quest.reason = quest.reason .. "\nThis quest contributes toward the Seed Pod's Guardians of Hyjal standing."
+            end
+        end
+        return step
+    elseif found.offer then
+        local offer = found.offer
+        local prefs, cash = state.prefs, E.value(snapshot, "cash")
+        local price, reserved = offer.price, (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+        local room = app.Character.hasGeneralBagSpace()
+        step.itemLink = offer.link
+        step.reason = "Rhylin offers one Seed Pod for " .. string.format("%dg %02ds %02dc",
+            math.floor(price / 10000), math.floor(price / 100) % 100, price % 100) .. "."
+        if not E.integer(prefs.gearBudget) or price > prefs.gearBudget or not E.integer(cash)
+            or not offer.affordable or cash < reserved + price then
+            step.label = "Check gear budget"
+            step.reason = step.reason .. " Check your gear limit and available gold after reserves and fares."
+        elseif not room then
+            step.label = "Check bag space"
+        else
+            step.label, step.costs = "Buy seed pod", { cash = price }
+        end
+    else
+        local position = E.value(snapshot, "position")
+        step.label, step.destination = "Check seed stock", seed.vendor.name
+        step.reason = "Ask Rhylin about the Seed Pod. The merchant window confirms current stock and price."
+        if found.offer == nil and position and position.map == seed.vendor.map then
+            step.point = F.mapPoint(seed.vendor.map, seed.vendor.x, seed.vendor.y)
+            step.worldPin, step.travelLabel = step.point, "Find Rhylin"
+        elseif position and position.map ~= seed.vendor.map then
+            step.label, step.destination = "Reach Mount Hyjal", "Mount Hyjal"
+        end
+    end
+    return step
+end
+
 local function suggestedVariant(entry, profile, role, talents)
     if #entry.variants == 1 then return end
     local branches = talents and talents.dominant
@@ -174,6 +313,9 @@ local function suggestedVariant(entry, profile, role, talents)
 end
 
 function TierSets.capture(state, snapshot, context, reviewing)
+    if (reviewing or state.prefs.goal == "seedpod") and snapshot.compatible and E.value(snapshot, "unsafe") == false then
+        captureSeed(state, snapshot, context)
+    end
     local wanted = state.craft
     local activeCraft = wanted and wanted.artisan and state.prefs.goal == "professions" and state.prefs.content ~= "pvp"
         and not (state.progress[wanted.key] or {}).client
