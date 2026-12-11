@@ -1659,6 +1659,29 @@ def compile_pack(interface):
             or any(not valid_route_point(stop, route_fields | {"faction", "required"})
                    or not valid_item_ids([stop["required"]]) or stop["required"] > 225 for stop in spots)):
         raise ValueError("Fishing skill needs sourced rank routes, separated tool identity and four distinct catch approaches.")
+    primary_goals = pack["primarySkillGoals"]
+    goal_sources = {"skillSource", "trainerSource", "uldamanSource"}
+    goal_profiles = primary_goals["profiles"]
+    if (set(primary_goals) != goal_sources | {"profiles"}
+            or any(primary_goals[key] not in urls for key in goal_sources)
+            or set(goal_profiles) != {"alchemy", "blacksmithing", "enchanting", "engineering", "leatherworking", "tailoring"}
+            or not valid_item_ids([profile["skill"] for profile in goal_profiles.values()])
+            or not valid_item_ids([profile["skillLine"] for profile in goal_profiles.values()])):
+        raise ValueError("Primary skill targets need the six distinct sourced profession skill lines.")
+    for key, profile in goal_profiles.items():
+        if (set(profile) != {"name", "skill", "skillLine", "primary", "trainers"}
+                or profile["primary"] is not True or not re.fullmatch(r"[A-Za-z]+", profile["name"])
+                or profile["skill"] not in pack["professionReview"]["primarySkills"]
+                or set(profile["trainers"]) != {"75", "150", "225"}):
+            raise ValueError(f"Invalid primary skill target {key}.")
+        for cap, sides in profile["trainers"].items():
+            underground = key == "enchanting" and cap == "225"
+            fields = route_fields | ({"instance"} if underground else set())
+            if ((set(sides) != {"Both"} if underground else set(sides) not in (factions, {"Both"}))
+                    or any(not valid_route_point(trainer, fields)
+                           or (underground and not valid_item_ids([trainer["instance"]]))
+                           for trainer in sides.values())):
+                raise ValueError(f"Invalid faction or rank trainer route for {key} at cap {cap}.")
     recipes_by_id = {recipe["id"]: recipe for recipe in pack["recipes"]}
     for key, choice in pack["professionChoices"].items():
         if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls

@@ -79,11 +79,19 @@ For a recipe with a fixed yield and verified ingredients, the planner checks
 whole batches against material reserves, available bag space and current craft
 requirements. Use **Details** to see the next batch and remaining target.
 
-Under **Settings → Goals → Skill goal**, choose **Cooking to 300**,
-**First Aid to 300** or **Fishing to 300**. The player's own profession window supplies current
-recipe and skill-up evidence. Use **Next option** to compare another
-recipe. Training and Artisan quest steps appear when the current cap
-blocks the target. The previous goal resumes when the new rank is confirmed.
+Under **Settings → Goals → Skill goal**, choose a learned primary craft,
+**Cooking**, **First Aid** or **Fishing**. New goals target 300.
+Use `/whatnow skill tailoring 225` to request a different rank. The
+player's own profession window supplies current recipe and skill-up
+evidence. Use **Next option** to compare another recipe. Trainer or
+Artisan quest steps appear when the current cap blocks the target.
+The previous goal resumes when the game confirms the requested rank.
+
+The six primary crafting goals use learned recipes that produce a
+verifiable item. A cap can lead to a reviewed faction trainer or an
+open rank offer. The Enchanting Artisan route shows the Uldaman rear
+entrance during open-ended play. Timed sessions need verified time
+before taking on that dungeon trip.
 
 Fishing Details shows the base rank, the current cap and any readable
 bonus. A reviewed water approach appears when the equipped pole and

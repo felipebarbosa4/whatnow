@@ -27468,3 +27468,199 @@ do
     WhatNowCharacter, quests = previous, previousQuests
     print("PASS Fishing ranks, exact pole, trainer and book routes, short sessions, four quest catches, tournament and rollback")
 end
+
+do
+    local keys = { "GetProfessions", "GetProfessionInfo", "GetLocale", "GetServerTime", "UnitFactionGroup",
+        "IsInInstance", "GetInstanceInfo", "C_Map", "C_Item", "C_TradeSkillUI", "C_Spell", "Auctionator",
+        "C_Trainer", "Enum", "GetTrainerServiceStepIndex", "GetNumTrainerServices", "GetTrainerServiceInfo",
+        "GetTrainerServiceSkillLine", "GetTrainerServiceCost" }
+    local saved = {}
+    for _, key in ipairs(keys) do saved[key] = _G[key] end
+    local previous, previousQuests, previousCash = WhatNowCharacter, quests, cash
+    local restoreBags = mockFreeOutputSlots()
+    local profiles = {
+        { "alchemy", "Alchemy", 171, 2937, "Kylanna Windwhisper", "Rogvar" },
+        { "blacksmithing", "Blacksmithing", 164, 2938, "Brikk Keencraft", "Brikk Keencraft" },
+        { "enchanting", "Enchanting", 333, 2940, "Uldaman rear entrance", "Uldaman rear entrance" },
+        { "engineering", "Engineering", 202, 2941, "Buzzek Bracketswing", "Buzzek Bracketswing" },
+        { "leatherworking", "Leatherworking", 165, 2945, "Drakk Stonehand", "Hahrana Ironhide" },
+        { "tailoring", "Tailoring", 197, 2948, "Timothy Worthington", "Daryl Stack" },
+    }
+    local recipe, alternate, material = 991001, 991002, 991003
+    local profile, rank, cap, roster, skillLine, faction, area, x, y
+    local blocked, carried, priceKnown, otherView, instance, offer, service, spend, opensPrimary, mutation
+    GetProfessions = function() return 7, 8 end
+    GetProfessionInfo = function(index)
+        if index == roster then return profile[2], 1, rank, cap, 0, 0, skillLine end
+        return "Skinning", 1, 300, 300, 0, 0, 393
+    end
+    GetLocale = function() return "enUS" end
+    GetServerTime = function() return 1900000000 end
+    UnitFactionGroup = function() return faction end
+    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+    GetInstanceInfo = function()
+        if instance then return "Synthetic dungeon", "party", nil, nil, nil, nil, nil, instance end
+    end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return area end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 5000, 5000 end,
+    }, { __index = saved.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return id == material and carried or 0 end,
+        GetItemNameByID = function(id) return id == material and "Synthetic material" or "Synthetic item" end,
+    }, { __index = saved.C_Item or {} })
+    Enum = setmetatable({ TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2 },
+        TradeskillRecipeType = { Item = 1 }, TradeskillSlotDataType = { Reagent = 1 },
+        CraftingReagentType = { Basic = 1 }, TrainerType = { Pet = 2 } }, { __index = saved.Enum })
+    C_Spell = { GetSpellInfo = function() return { castTime = 5000 } end }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = otherView and 393 or profile[3] } end,
+        GetAllRecipeIDs = function() return { recipe, alternate } end,
+        IsRecipeInSkillLine = function(id, line) return (id == recipe or id == alternate) and line == profile[4] end,
+        GetRecipeInfo = function(id)
+            return { recipeID = id, name = id == recipe and "Synthetic skill craft" or "Synthetic alternate",
+                disabled = blocked == true, learned = true, canSkillUp = true, relativeDifficulty = id == recipe and 0 or 1,
+                numSkillUps = 1, supportsQualities = false, supportsCraftingStats = false, craftable = carried > 0 }
+        end,
+        GetRecipeRequirements = function()
+            return blocked and {{ type = 1, name = "Synthetic station", met = false }} or {}
+        end,
+        GetRecipeCooldown = function() return nil, false end,
+        GetRecipeSchematic = function(id)
+            return { recipeID = id, recipeType = 1, isRecraft = false, outputItemID = id + 10,
+                quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {{ required = true,
+                    quantityRequired = id == recipe and 1 or 2, hiddenInCraftingForm = false,
+                    reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = material }} }} }
+        end,
+        CraftRecipe = function() mutation = true end,
+    }
+    Auctionator = { API = { v1 = {
+        GetAuctionAgeByItemID = function() return 0 end,
+        GetAuctionPriceByItemID = function(_, id) if priceKnown and id == material then return 500 end end,
+    } } }
+    C_Trainer = { GetTrainerType = function() return 1 end }
+    GetTrainerServiceStepIndex = function() return offer and 1 end
+    GetNumTrainerServices = function() return 1 end
+    GetTrainerServiceInfo = function() return "Synthetic next rank", "available" end
+    GetTrainerServiceSkillLine = function() return service end
+    GetTrainerServiceCost = function() return spend, opensPrimary end
+    local function expect(label, destination)
+        local phrase, place = hud()
+        assert(phrase == label, profile[2] .. " expected " .. label .. ", got " .. phrase .. " at " .. tostring(place))
+        if destination then assert(place and place:sub(-#destination) == destination,
+            "Expected destination " .. destination .. ", got " .. tostring(place)) end
+    end
+    for index, current in ipairs(profiles) do
+        profile, rank, cap, roster = current, 214, 225, index % 2 == 1 and 7 or 8
+        skillLine = index % 2 == 1 and profile[4] or profile[3]
+        faction, area, x, y = "Alliance", 1453, 0.450, 0.500
+        blocked, carried, priceKnown, otherView, instance, offer, mutation = false, 20, true, true, nil, false, false
+        WhatNowCharacter, quests, cash = nil, {}, 100000
+        local update = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        local stock = { id = 3275, target = 40, output = 1251, key = "stock:primary-fixture" }
+        WhatNowCharacter.craft = stock
+        if index == 1 then
+            SlashCmdList.WHATNOW("settings")
+            local alchemy, tailoring
+            for _, control in ipairs(frames) do
+                if control.command == "skill" and control.value == "alchemy" then alchemy = control end
+                if control.command == "skill" and control.value == "tailoring" then tailoring = control end
+            end
+            assert(alchemy and alchemy.enabled and tailoring and tailoring.enabled == false)
+            alchemy.scripts.OnClick()
+            assert(WhatNowCharacter.skillTarget.profession == "alchemy" and WhatNowCharacter.skillTarget.rank == 300)
+            SlashCmdList.WHATNOW("settings")
+            SlashCmdList.WHATNOW("skill tailoring")
+            expect("Choose learned skill", "Tailoring")
+            SlashCmdList.WHATNOW("skill clear")
+        end
+        SlashCmdList.WHATNOW("skill " .. profile[1] .. " 226")
+        local goal = assert(WhatNowCharacter.skillTarget)
+        assert(goal.rank == 226)
+        update("TRADE_SKILL_SHOW")
+        expect("Open profession", profile[2])
+        otherView, blocked = false, true
+        update("TRADE_SKILL_LIST_UPDATE")
+        expect("Check craft requirements", "Synthetic skill craft")
+        blocked, carried, priceKnown = false, 0, false
+        update("BAG_UPDATE_DELAYED")
+        expect("Check material cost", "Synthetic skill craft")
+        priceKnown = true
+        SlashCmdList.WHATNOW("materialbudget 499")
+        expect("Check material cost", "Synthetic skill craft")
+        SlashCmdList.WHATNOW("materialbudget 10000")
+        expect("Find auction house", "Stormwind Auction House")
+        carried = 20
+        update("BAG_UPDATE_DELAYED")
+        expect("Craft recipe", "Synthetic skill craft")
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("nextskilloption")
+        expect("Craft recipe", "Synthetic alternate")
+        update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-primary-" .. index, alternate)
+        assert(not (WhatNowCharacter.progress[goal.key] or {}).client)
+        SlashCmdList.WHATNOW("details")
+
+        local trainers = app.Pack.primarySkillGoals.profiles[profile[1]].trainers
+        for _, side in ipairs({ "Alliance", "Horde" }) do
+            local trainer = trainers["225"][side] or trainers["225"].Both
+            faction, area, x, y, rank = side, trainer.map, trainer.x - 0.02, trainer.y, 225
+            update("ZONE_CHANGED_NEW_AREA")
+            local dungeon = trainer.instance
+            expect(dungeon and "Reach Uldaman entrance" or "Find rank trainer", side == "Alliance" and profile[5] or profile[6])
+            assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+        end
+        if profile[1] == "enchanting" then
+            SlashCmdList.WHATNOW("session 30")
+            expect("Check dungeon time")
+            assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
+            instance = 70
+            update("ZONE_CHANGED_NEW_AREA")
+            expect("Find Annora", "Annora")
+            SlashCmdList.WHATNOW("session auto")
+        elseif profile[1] == "alchemy" then
+            faction, rank, cap = "Horde", 150, 150
+            area, x, y = 1458, 0.460, 0.733
+            update("ZONE_CHANGED_NEW_AREA")
+            expect("Find rank trainer", "Doctor Herbert Halsey")
+            rank, cap, area, x, y = 75, 75, 1454, 0.54, 0.333
+            update("ZONE_CHANGED_NEW_AREA")
+            expect("Find rank trainer", "Yelmak")
+            rank, cap = 225, 225
+        end
+        offer, service, spend, opensPrimary = true, profile[2], 1001, false
+        SlashCmdList.WHATNOW("trainingbudget 1000")
+        update("TRAINER_SHOW")
+        expect("Review training")
+        SlashCmdList.WHATNOW("trainingbudget 1001")
+        expect("Train " .. profile[2])
+        opensPrimary = true
+        update("TRAINER_UPDATE")
+        assert(hud() ~= "Train " .. profile[2], "An Apprentice offer cannot satisfy a learned rank target")
+        opensPrimary, service = false, "Synthetic other profession"
+        update("TRAINER_UPDATE")
+        assert(hud() ~= "Train " .. profile[2], "A different native trainer quote is ignored")
+        instance = nil
+        update("TRAINER_CLOSED")
+        if arg[2] and index == 1 then
+            boot(arg[2])
+            assert(WhatNowCharacter.skillTarget.key == goal.key and WhatNowCharacter.craft.key == stock.key)
+            update = boot()
+        end
+        cap = 300
+        update("SKILL_LINES_CHANGED")
+        assert(WhatNowCharacter.skillTarget.key == goal.key and not (WhatNowCharacter.progress[goal.key] or {}).client)
+        rank = 226
+        update("SKILL_LINES_CHANGED")
+        assert(WhatNowCharacter.prefs.goal == "gold" and WhatNowCharacter.progress[goal.key].client
+            and WhatNowCharacter.craft.key == stock.key and not mutation)
+    end
+    restoreBags()
+    for _, key in ipairs(keys) do _G[key] = saved[key] end
+    WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
+    print("PASS six standalone primary targets, both roster slots, fixed crafts, market and trainer gates, independent stock and rollback")
+end

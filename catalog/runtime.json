@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.131",
-  "predecessor": "forever-71346.130",
+  "revision": "forever-71346.132",
+  "predecessor": "forever-71346.131",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2818,6 +2818,88 @@
       {"map": 1456, "x": 0.410, "y": 0.585, "name": "Lower Rise pond", "faction": "Horde", "required": 1}
     ]
   },
+  "primarySkillGoals": {
+    "skillSource": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346",
+    "trainerSource": "https://azeroth.wiki/forever/professions/trainers",
+    "uldamanSource": "https://www.method.gg/wow-forever/enchanting-in-wow-forever-1-300-leveling-guide-and-trainers",
+    "profiles": {
+      "alchemy": {"name": "Alchemy", "skill": 171, "skillLine": 2937, "primary": true, "trainers": {
+        "75": {
+          "Alliance": {"map": 1453, "x": 0.557, "y": 0.861, "name": "Lilyssia Nightbreeze"},
+          "Horde": {"map": 1454, "x": 0.567, "y": 0.333, "name": "Yelmak"}
+        },
+        "150": {
+          "Alliance": {"map": 1457, "x": 0.549, "y": 0.240, "name": "Ainethil"},
+          "Horde": {"map": 1458, "x": 0.478, "y": 0.733, "name": "Doctor Herbert Halsey"}
+        },
+        "225": {
+          "Alliance": {"map": 1444, "x": 0.326, "y": 0.438, "name": "Kylanna Windwhisper"},
+          "Horde": {"map": 1435, "x": 0.485, "y": 0.559, "name": "Rogvar"}
+        }
+      }},
+      "blacksmithing": {"name": "Blacksmithing", "skill": 164, "skillLine": 2938, "primary": true, "trainers": {
+        "75": {
+          "Alliance": {"map": 1453, "x": 0.636, "y": 0.372, "name": "Therum Deepforge"},
+          "Horde": {"map": 1454, "x": 0.796, "y": 0.233, "name": "Snarl"}
+        },
+        "150": {
+          "Alliance": {"map": 1455, "x": 0.522, "y": 0.416, "name": "Bengus Deepforge"},
+          "Horde": {"map": 1454, "x": 0.823, "y": 0.230, "name": "Saru Steelfury"}
+        },
+        "225": {"Both": {"map": 1434, "x": 0.290, "y": 0.756, "name": "Brikk Keencraft"}}
+      }},
+      "enchanting": {"name": "Enchanting", "skill": 333, "skillLine": 2940, "primary": true, "trainers": {
+        "75": {
+          "Alliance": {"map": 1453, "x": 0.529, "y": 0.745, "name": "Lucan Cordell"},
+          "Horde": {"map": 1454, "x": 0.539, "y": 0.387, "name": "Godan"}
+        },
+        "150": {
+          "Alliance": {"map": 1429, "x": 0.649, "y": 0.707, "name": "Kitta Firewind"},
+          "Horde": {"map": 1442, "x": 0.492, "y": 0.572, "name": "Hgarth"}
+        },
+        "225": {"Both": {"map": 1418, "x": 0.653, "y": 0.426, "name": "Annora", "instance": 70}}
+      }},
+      "engineering": {"name": "Engineering", "skill": 202, "skillLine": 2941, "primary": true, "trainers": {
+        "75": {
+          "Alliance": {"map": 1453, "x": 0.621, "y": 0.303, "name": "Lilliam Sparkspindle"},
+          "Horde": {"map": 1454, "x": 0.758, "y": 0.253, "name": "Nogg"}
+        },
+        "150": {
+          "Alliance": {"map": 1455, "x": 0.685, "y": 0.435, "name": "Springspindle Fizzlegear"},
+          "Horde": {"map": 1454, "x": 0.756, "y": 0.250, "name": "Roxxik"}
+        },
+        "225": {"Both": {"map": 1446, "x": 0.523, "y": 0.277, "name": "Buzzek Bracketswing"}}
+      }},
+      "leatherworking": {"name": "Leatherworking", "skill": 165, "skillLine": 2945, "primary": true, "trainers": {
+        "75": {
+          "Alliance": {"map": 1453, "x": 0.717, "y": 0.630, "name": "Simon Tanner"},
+          "Horde": {"map": 1454, "x": 0.628, "y": 0.441, "name": "Karolek"}
+        },
+        "150": {
+          "Alliance": {"map": 1457, "x": 0.644, "y": 0.215, "name": "Telonis"},
+          "Horde": {"map": 1456, "x": 0.418, "y": 0.428, "name": "Una"}
+        },
+        "225": {
+          "Alliance": {"map": 1425, "x": 0.134, "y": 0.435, "name": "Drakk Stonehand"},
+          "Horde": {"map": 1444, "x": 0.744, "y": 0.431, "name": "Hahrana Ironhide"}
+        }
+      }},
+      "tailoring": {"name": "Tailoring", "skill": 197, "skillLine": 2948, "primary": true, "trainers": {
+        "75": {
+          "Alliance": {"map": 1453, "x": 0.522, "y": 0.831, "name": "Sellandus"},
+          "Horde": {"map": 1454, "x": 0.636, "y": 0.499, "name": "Magar"}
+        },
+        "150": {
+          "Alliance": {"map": 1453, "x": 0.531, "y": 0.813, "name": "Georgio Bolero"},
+          "Horde": {"map": 1458, "x": 0.709, "y": 0.302, "name": "Josef Gregorian"}
+        },
+        "225": {
+          "Alliance": {"map": 1445, "x": 0.662, "y": 0.518, "name": "Timothy Worthington"},
+          "Horde": {"map": 1424, "x": 0.634, "y": 0.208, "name": "Daryl Stack"}
+        }
+      }}
+    }
+  },
   "professionChoices": {
     "tailoring": {"name": "Tailoring", "primary": true, "skill": 197, "recipe": 3755,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
@@ -3208,6 +3290,7 @@
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
     "deliberate Cooking and First Aid skill targets with native cap and recipe checks, Artisan quests, batch and market alternatives",
     "deliberate Fishing skill targets with separate base rank and bonuses, capital trainers, Expert book and four Artisan catch approaches",
+    "independent rank targets for six primary crafting professions with fixed-item skill recipes, current training offers and faction-scoped rank trainer approaches",
     "three Hyjal Summit reputation quests with confirmed raid scope, current objective progress, same-floor native waypoints and distinct character turn-ins",
     "Artisan Tier second-piece unlock with current Guardians of Hyjal standing, reviewed local quest opportunities, exact Seed Pod offer and distinct character unlock evidence",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
@@ -3326,6 +3409,12 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url":"https://azeroth.wiki/forever/professions/trainers","reviewed":"2026-12-11",
+      "scope":"Forever trainer identity, taught ranks, faction and rounded zone approaches, cross-checked against Forever guides for Artisan ranks.",
+      "reuse":"Selected NPC and geographic facts. No art, full tables, price or current offer claims reproduced."},
+    {"url":"https://www.method.gg/wow-forever/enchanting-in-wow-forever-1-300-leveling-guide-and-trainers","reviewed":"2026-12-11",
+      "scope":"Forever Artisan Enchanting trainer Annora and the Uldaman rear entrance approach in Badlands.",
+      "reuse":"Named trainer, dungeon and rounded outdoor approach. No precise dungeon floor, guide text or group access estimate reproduced."},
     {"url":"https://www.icy-veins.com/wow-forever/fishing-leveling-guide","reviewed":"2026-12-11",
       "scope":"Forever Fishing trainers, Expert book seller and Artisan quest water for both factions.",
       "reuse":"Trainer identity, city points and reported fishing areas. No guide text or map art reproduced."},

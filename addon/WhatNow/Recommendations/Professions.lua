@@ -14,14 +14,17 @@ local transmutation = app.Pack.alchemyTransmutes
 for _, id in ipairs(transmutation.recipes) do Professions.transmutes[id] = recipes[id] end
 local shaker = app.Pack.saltShaker
 local refinedSalt = recipes[shaker.recipe]
+local primarySkillGoals = app.Pack.primarySkillGoals.profiles
 local choiceNames, primarySkills = {}, {}
 for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name end
 for _, skill in ipairs(app.Pack.professionReview.primarySkills) do primarySkills[skill] = true end
+for _, profile in pairs(primarySkillGoals) do primarySkills[profile.skillLine] = true end
 table.sort(choiceNames)
 
 local function skillProfile(option)
     if option == "fishing" then return app.Pack.fishingSkill end
-    return Professions.choices[option]
+    local choice = Professions.choices[option]
+    return primarySkillGoals[option] or (choice and choice.artisan and choice)
 end
 
 function Professions.skillChoice(state)
@@ -29,7 +32,7 @@ function Professions.skillChoice(state)
     if state and state.prefs.goal == "skill" and type(target) == "table" and type(target.key) == "string"
         and E.integer(target.rank) and target.rank >= 1 and target.rank <= 300 then
         local choice = skillProfile(target.profession)
-        if choice and choice.artisan then return choice, target end
+        if choice then return choice, target end
     end
 end
 
@@ -42,7 +45,7 @@ function Professions.chooseSkill(state, option, rank)
         return true
     end
     local choice = skillProfile(option)
-    if not choice or not choice.artisan or state.prefs.content == "pvp"
+    if not choice or state.prefs.content == "pvp"
         or not E.integer(rank) or rank < 1 or rank > 300 then return end
     if previous and previous.profession == option and previous.rank == rank then
         state.later[previous.key] = nil
@@ -150,13 +153,22 @@ local function skillForChoice(choice, slots, english)
     if not choice.primary then return slots[choice.rosterSlot] end
     for slot = 1, 2 do
         local skill = slots[slot]
-        if skill and (skill.id == choice.skill or (english and skill.name == choice.name)) then return skill end
+        if skill and (skill.id == choice.skill or skill.id == choice.skillLine
+            or (english and skill.name == choice.name)) then return skill end
     end
     for slot = 1, 2 do
         local skill = slots[slot]
         if skill == nil or (skill and not english and not primarySkills[skill.id]) then return end
     end
     return false
+end
+
+function Professions.skillGoalAvailable(state, snapshot, option)
+    if option == "clear" then return true end
+    if state.prefs.content == "pvp" then return false end
+    local profile = primarySkillGoals[option]
+    if not profile or not snapshot.professionSlots then return true end
+    return skillForChoice(profile, snapshot.professionSlots, false) ~= false
 end
 
 function Professions.replacementChoice(prefs, snapshot)
@@ -1058,9 +1070,11 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     elseif not estimate.stockKnown then
         step.label = "Check craft materials"
     elseif #estimate.missing > 0 then
-        step.label = "Gather craft materials"
+        step.label = milestone.standalone and current.protected and "Check material cost" or "Gather craft materials"
         if estimate.outlay then
             step.reason = step.reason .. (spendingCheck(cash, cap, estimate.outlay) or "")
+        elseif milestone.standalone then
+            step.reason = step.reason .. " Some missing ingredients do not have current price estimates."
         end
     elseif not current.fits then
         step.label = "Check play time"
@@ -1123,12 +1137,55 @@ local function guideArtisanRank(step, choice, state, snapshot)
     if step.point then step.flightIntent = step.key end
 end
 
+local function guideRankTraining(step, state, snapshot, choice, cap)
+    step.label = "Review training"
+    step.reason = step.reason .. " Current cap " .. cap .. "."
+    step.evidence = "Current profession rank and next trainer service"
+    local offer = snapshot.training
+    if offer and not offer.unavailable and offer.opensPrimary == false then
+        describeTraining(step, state, snapshot, choice, false)
+        return
+    end
+
+    local trainers = choice.trainers[tostring(cap)]
+    local faction = E.value(snapshot, "faction")
+    if not trainers or (faction ~= "Alliance" and faction ~= "Horde") then return end
+    local trainer = trainers[faction] or trainers.Both
+    local F = app.Forever
+    if trainer.instance then
+        step.reason = step.reason .. " Annora teaches Artisan Enchanting in Uldaman, between the Map Chamber and Temple Hall."
+        if F.partyMap() == trainer.instance then
+            step.label, step.destination = "Find Annora", trainer.name
+            return
+        end
+        step.reason = step.reason .. " The rear entrance is in Dustwing Gulch. Check your group's plan before entering."
+    else
+        step.reason = step.reason .. " Check the next rank and current price with " .. trainer.name .. "."
+    end
+
+    local point = F.mapPoint(trainer.map, trainer.x, trainer.y)
+    if state.prefs.sessionSeconds then
+        local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+        local distance = app.Routes.distance(E.value(snapshot, "position"), point)
+        if trainer.instance or not remaining or remaining <= 2 or not distance or distance > app.Routes.arrivalRange then
+            step.label = trainer.instance and "Check dungeon time" or "Check play time"
+            step.reason = step.reason .. " The trip has no verified duration for your current window."
+            return
+        end
+    end
+    if not point then return end
+    step.point, step.worldPin, step.flightIntent = point, point, step.key
+    step.destination = trainer.instance and "Uldaman rear entrance" or trainer.name
+    step.label = trainer.instance and "Prepare for Uldaman" or "Check rank offer"
+    step.travelLabel = trainer.instance and "Reach Uldaman entrance" or "Find rank trainer"
+end
+
 local function skillCandidate(state, snapshot, context)
     local choice, target = Professions.skillChoice(state)
     if not choice or state.prefs.content == "pvp" then return end
     local step = { key = target.key, goal = "skill", content = "pve", title = choice.name, destination = choice.name,
         label = "Open profession", priority = 2, evidence = "Current profession rank, cap and recipe list" }
-    local skill = snapshot.professionSlots and snapshot.professionSlots[choice.rosterSlot]
+    local skill = snapshot.professionSlots and skillForChoice(choice, snapshot.professionSlots, false)
     local fishing = choice == app.Pack.fishingSkill
     if fishing and skill == false then
         step.reason = "Learn Apprentice Fishing to start advancing this skill."
@@ -1144,6 +1201,10 @@ local function skillCandidate(state, snapshot, context)
     if not skill or (skill.id ~= choice.skill and skill.id ~= choice.skillLine) or skill.rank < 1 then
         step.label = "Check profession skill"
         step.reason = "Open your profession book to confirm your learned " .. choice.name .. " rank."
+        if choice.primary and skill == false then
+            step.label = "Choose learned skill"
+            step.reason = choice.name .. " is absent from your current profession roster. Choose a learned profession in Settings."
+        end
         return step
     end
     if skill.rank >= target.rank then
@@ -1166,7 +1227,9 @@ local function skillCandidate(state, snapshot, context)
         return step
     end
     if skill.rank == skill.cap then
-        if skill.cap == 225 then
+        if choice.primary then
+            guideRankTraining(step, state, snapshot, choice, skill.cap)
+        elseif skill.cap == 225 then
             guideArtisanRank(step, choice, state, snapshot)
         else
             step.label = "Review training"
