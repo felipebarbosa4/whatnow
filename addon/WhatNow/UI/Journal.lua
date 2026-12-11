@@ -162,6 +162,12 @@ function JournalView.create(openDetails, dispatch)
             row.progress or "", row.blocker or "", row.sameActivity or "" }) do
             if line ~= "" then lines[#lines + 1] = line end
         end
+        if row.alternative then
+            local other = row.alternative
+            local resource = other.offer.resource == "cash" and "copper" or "Tarnished Undermine Reals"
+            lines[#lines + 1] = "Same slot · " .. other.title .. " · " .. other.offer.amount .. " " .. resource
+                .. " · " .. other.status
+        end
         if row.costs then
             local names = { cash = "copper", undermineReals = "Tarnished Undermine Reals", pvpHonor = "Honor" }
             local cost = {}
@@ -230,13 +236,17 @@ function JournalView.create(openDetails, dispatch)
                     title = table.concat(talents, " / ") .. "\n" .. title
                 end
                 if selectedRow then title = title .. "\n\n" .. gearDetails(selectedRow) end
+                local selectedAlternative = selectedRow and selectedRow.alternative
+                local visible = 0
                 for index, row in ipairs(model.rows) do
-                    if index <= 4 or row == selectedRow then
+                    if (index <= 4 and (not selectedAlternative or visible < 3))
+                        or row == selectedRow or (selectedAlternative and row.key == selectedAlternative.key) then
                         local detail = row.label
                         if row.activity then detail = detail .. " · " .. row.activity end
                         data[#data + 1] = { title = row.title, detail = detail,
                             status = row.pinned and "Pinned" or row.status, gearKey = row.key,
                             icon = { item = row.item, itemName = row.title, itemLink = row.action and row.action.itemLink } }
+                        visible = visible + 1
                     end
                 end
                 if #model.rows == 0 then title = title .. "\nNo verified opportunities for this focus. Try another focus or check your gear." end

@@ -731,7 +731,7 @@ refresh = function()
         end
         marketReview = app.Economy.marketReview(state, snapshot)
         if marketReview then candidates[#candidates + 1] = marketReview end
-        app.Gear.candidates(state, snapshot, candidates)
+        app.Gear.candidates(state, snapshot, candidates, reviewingGear)
         local setStep = app.DungeonSets.candidate(state, snapshot)
         if setStep then candidates[#candidates + 1] = setStep end
         app.DungeonSets.gearCandidates(state, snapshot, candidates, reviewingGear)

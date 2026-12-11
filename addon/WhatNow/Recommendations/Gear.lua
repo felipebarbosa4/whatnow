@@ -455,6 +455,7 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
                     key = key, goal = "gear", title = item.title,
                     label = label, priority = priority,
                     item = item.id, itemLink = item.link, itemName = item.title,
+                    gearSlot = not review and item.inventorySlot or nil,
                     fillsEmptySlot = worn.empty and not review, carriedStatGain = autoGain,
                     fallback = true, evidence = "Current carried variant and equipped slot",
                     reason = detail .. (gains and (gains .. ".") or "Compare the item stats.") .. sets
@@ -467,52 +468,100 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
     return filled, carriedSlots
 end
 
-local function vendorEquipment(state, snapshot, reservedSlot, filled)
+local function appendMerchantChoices(candidates, choices, showAlternatives, active)
+    table.sort(choices, function(left, right)
+        if left.priority ~= right.priority then return left.priority > right.priority end
+        local leftEmpty, rightEmpty = left.gearOffer.fillsSlot == true, right.gearOffer.fillsSlot == true
+        if leftEmpty ~= rightEmpty then return leftEmpty end
+        if left.gearOffer.amount ~= right.gearOffer.amount then return left.gearOffer.amount < right.gearOffer.amount end
+        return left.key < right.key
+    end)
+    for index, step in ipairs(choices) do
+        step.gearOfferOrder = index
+        if index == 1 or showAlternatives then
+            step.gearPlanReviewOnly = index > 1 and not active or nil
+            candidates[#candidates + 1] = step
+        end
+    end
+end
+
+local function coinBlocker(offer, snapshot, cap, cash, protected, carried)
+    if carried then return "Use carried gear", "A verified carried or banked option already covers this slot." end
+    if not E.integer(cap) then return "Set gear cap", "Set an equipment cap in Settings to consider this purchase." end
+    if offer.price > cap then return "Above gear cap", "This exceeds your equipment cap." end
+    if not E.integer(cash) then return "Check coin balance", "Your current coin balance is unavailable." end
+    local available = math.max(0, cash - protected)
+    if offer.price > available then
+        return "Needs coin", "You need " .. (offer.price - available) .. " more copper after the reserve and committed fare."
+    end
+    if snapshot.gearBagSpace ~= true then return "Check bag space", "Check for room in a general bag." end
+    if offer.affordable ~= true then return "Check live offer", "The game has not confirmed the purchase at this merchant." end
+end
+
+local function vendorEquipment(state, snapshot, reservedSlot, covered, candidates, showAlternatives)
     local owned = snapshot.ownedVendorGear
     local gains = owned and gainsInSlot(owned.item, owned.item.worn[1])
     if gains then
-        return {
+        candidates[#candidates + 1] = {
             key = "carried-vendor-gear:" .. owned.id, goal = "gear", title = owned.item.title,
             item = owned.id, itemLink = owned.item.link, itemName = owned.item.title,
-            label = "Review carried gear", priority = 3,
+            label = "Review carried gear", priority = 3, gearSlot = owned.item.inventorySlot,
             reason = "The item is in your bags and fits an empty slot. " .. gains .. "."
                 .. setChanges(owned.item, owned.item.worn, snapshot),
             evidence = "Current carried variant and confirmed empty slot",
         }
+        covered[owned.item.inventorySlot] = true
+        if not showAlternatives then return end
     end
     local prefs = state.prefs
     local cap, cash = prefs.gearBudget, E.value(snapshot, "cash")
     local protected = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
-    local best, ready, bestGains
+    local active = prefs.goal == "gear"
+    local choices, unique = {}, {}
     for _, offer in ipairs(snapshot.vendorEquipment or {}) do
-        gains = offer.item.slot ~= reservedSlot and not filled[offer.item.inventorySlot]
-            and gainsInSlot(offer.item, offer.item.worn[1])
-        if gains then
-            local canBuy = prefs.goal == "gear" and offer.affordable == true
-                and snapshot.gearBagSpace == true and E.integer(cap) and offer.price <= cap
-                and E.integer(cash) and offer.price + protected <= cash
-            if not best or (canBuy and not ready) or (canBuy == ready and offer.price < best.price) then
-                best, ready, bestGains = offer, canBuy, gains
+        local old = unique[offer.id]
+        if old == nil then
+            unique[offer.id] = offer
+        elseif old and old.item.link == offer.item.link and old.price == offer.price then
+            if offer.affordable == true then unique[offer.id] = offer end
+        else
+            unique[offer.id] = false
+        end
+    end
+    for id, offer in pairs(unique) do
+        local key = "vendor-gear:" .. id
+        if offer and offer.item.slot ~= reservedSlot and not state.later[key] then
+            local item = offer.item
+            local alreadyCovered = covered[item.inventorySlot]
+            local benefit, empty
+            local worn = item.worn[1]
+            if worn.empty then
+                local gain = gainsInSlot(item, worn)
+                benefit, empty = gain and ("It fits a confirmed empty slot. " .. gain .. "."), true
+            elseif active and Gear.permanentEnchant(worn.link) ~= nil then
+                benefit = Gear.merchantStatGain(item, snapshot, prefs)
+            end
+            if benefit and (not alreadyCovered or showAlternatives) then
+                local status, blocker = coinBlocker(offer, snapshot, cap, cash, protected, alreadyCovered)
+                local ready = active and not blocker
+                local reason = "The open merchant offers this item for " .. offer.price .. " copper. " .. benefit
+                    .. (blocker and (" " .. blocker) or (ready and " This fits your gear budget and reserve." or ""))
+                choices[#choices + 1] = {
+                    key = key, goal = "gear", title = item.title, gearSlot = item.inventorySlot,
+                    destination = snapshot.gearMerchant, item = id, itemLink = item.link, itemName = item.title,
+                    label = ready and (empty and "Buy equipment" or "Review vendor upgrade") or "Compare vendor gear",
+                    priority = ready and 3 or 1, phase = ready and "buy" or "verify",
+                    gearOffer = { resource = "cash", amount = offer.price, status = ready and "Within budget" or status,
+                        ready = ready, fillsSlot = empty, comparison = item },
+                    costs = ready and { cash = offer.price } or nil, fallback = not ready,
+                    vendorGearItem = ready and empty and id or nil,
+                    reason = reason .. " Review other effects in the game." .. setChanges(item, item.worn, snapshot),
+                    evidence = "Current merchant offer, usable item and observed equipment slot",
+                }
             end
         end
     end
-    if not best then return end
-    local reason = "The open merchant offers this item for " .. best.price .. " copper."
-        .. " It fits a confirmed empty slot. " .. bestGains .. "."
-    if ready then
-        reason = reason .. " This fits your gear budget and current reserve."
-    elseif prefs.goal == "gear" then
-        reason = reason .. " Check your gear budget, cash and bag space."
-    end
-    return {
-        key = "vendor-gear:" .. best.id, goal = "gear", title = best.item.title,
-        item = best.id, itemLink = best.item.link, itemName = best.item.title,
-        label = ready and "Buy equipment" or "Compare vendor gear", priority = ready and 3 or 1,
-        costs = ready and { cash = best.price } or nil, fallback = not ready,
-        vendorGearItem = ready and best.id or nil, reason = reason .. " Review other effects in the game."
-            .. setChanges(best.item, best.item.worn, snapshot),
-        evidence = "Current merchant offer, usable item and confirmed empty slot",
-    }
+    appendMerchantChoices(candidates, choices, showAlternatives, active)
 end
 
 function Gear.merchantStatGain(item, snapshot, prefs, allowNewSet)
@@ -705,7 +754,7 @@ local function undermineQuote(item, price, snapshot)
     end
 end
 
-local function undermineEquipment(state, snapshot, filled)
+local function undermineEquipment(state, snapshot, covered, candidates, showAlternatives)
     local best, bestGain, empty
     local pinned = Gear.pinnedReal(state, snapshot)
     if not pinned then
@@ -717,13 +766,16 @@ local function undermineEquipment(state, snapshot, filled)
         end
     end
     if best then
-        return {
+        candidates[#candidates + 1] = {
             key = "carried-real-gear:" .. best.id, goal = "gear", content = "pve", title = best.title,
             item = best.id, itemName = best.title, itemLink = best.link, label = "Review carried gear",
+            gearSlot = best.inventorySlot or best.slot,
             priority = 5, merchantGearReview = true,
             reason = "The matching item is in your bags. " .. bestGain .. " Review its other effects before equipping.",
             evidence = "Current carried variant and equipped slots",
         }
+        if not showAlternatives then return end
+        covered[best.inventorySlot or best.slot] = true
     end
 
     local shop = snapshot.undermineGear
@@ -731,7 +783,7 @@ local function undermineEquipment(state, snapshot, filled)
     local vendor = app.Pack.weeklyDungeons
     local balance = E.value(snapshot, "undermineReals")
     if shop.point and not pinned then
-        return {
+        candidates[#candidates + 1] = {
             key = "undermine-real-vendor", goal = "gear", content = "pve", title = "Undermine equipment",
             destination = vendor.giver, point = shop.point, localRange = app.Routes.serviceRange,
             label = "Review Real gear", travelLabel = "Find Pix Xizzix", phase = "verify",
@@ -740,43 +792,47 @@ local function undermineEquipment(state, snapshot, filled)
                 .. "Check Pix Xizzix in Booty Bay for an equipment improvement.",
             evidence = "Current character wallet and reviewed merchant location",
         }
+        return
     end
-    local ready, bestRank
-    for _, offer in pairs(shop.offers or {}) do
-        if offer and not filled[offer.item.inventorySlot] and (not pinned
+    local choices, active = {}, state.prefs.goal == "gear"
+    for id, offer in pairs(shop.offers or {}) do
+        local key = "undermine-real:" .. id
+        if offer and not state.later[key] and (not pinned
             or (offer.item.id == pinned.id and Gear.itemReference(offer.item.link) == pinned.reference)) then
             local gain, fillsSlot = Gear.merchantStatGain(offer.item, snapshot, state.prefs)
-            local canBuy = offer.available and shop.bagSpace == true and balance >= offer.price
-            local rank = (canBuy and 2 or 0) + (fillsSlot and 1 or 0)
-            if gain and (canBuy or pinned or state.prefs.goal == "gear")
-                and (not best or rank > bestRank or (rank == bestRank and (
-                    offer.price < best.price or (offer.price == best.price and offer.item.id < best.item.id)))) then
-                best, bestGain, empty, ready, bestRank = offer, gain, fillsSlot, canBuy, rank
+            local item = offer.item
+            local slot = item.inventorySlot or item.slot
+            local alreadyCovered = covered[slot]
+            local ready = not alreadyCovered and offer.available and shop.bagSpace == true and balance >= offer.price
+            if gain and (ready or pinned or showAlternatives) then
+                local status, blocker
+                if alreadyCovered then
+                    status, blocker = "Use carried gear", " A verified carried or banked option already covers this slot."
+                elseif balance < offer.price then
+                    status, blocker = "Needs Reals", " You need " .. (offer.price - balance) .. " more Reals."
+                elseif shop.bagSpace ~= true then
+                    status, blocker = "Check bag space", " Check for room in a general bag."
+                elseif not ready then
+                    status, blocker = "Check live offer", " Check current stock and purchase requirements at the merchant."
+                end
+                choices[#choices + 1] = {
+                    key = key, goal = "gear", content = "pve", title = item.title, gearSlot = slot,
+                    destination = vendor.giver, item = item.id, itemName = item.title, itemLink = item.link,
+                    label = "Compare Real gear", priority = ready and 4 or 1, phase = ready and "buy" or "verify",
+                    fallback = not ready, merchantGearReview = ready, undermineGearOffer = ready and item or nil,
+                    undermineQuote = undermineQuote(item, offer.price, snapshot),
+                    gearOffer = { resource = "undermineReals", amount = offer.price, status = ready and "Within balance" or status,
+                        ready = ready, fillsSlot = fillsSlot, comparison = item },
+                    costs = ready and { undermineReals = offer.price } or nil,
+                    reason = vendor.giver .. " offers this for " .. offer.price .. " Tarnished Undermine Reals. You have " .. balance
+                        .. ". " .. (fillsSlot and "This fits an empty slot. " or "") .. gain .. (blocker or "")
+                        .. " Review its other effects before buying.",
+                    evidence = "Current Pix Xizzix offer, character wallet and equipped slots",
+                }
             end
         end
     end
-    if not best then return end
-    local blocker = ""
-    if balance < best.price then
-        blocker = " You need " .. (best.price - balance) .. " more."
-    elseif shop.bagSpace ~= true then
-        blocker = " Free a slot in a general bag."
-    elseif not ready then
-        blocker = " Check current stock and purchase requirements in the merchant window."
-    end
-    local item = best.item
-    return {
-        key = "undermine-real:" .. item.id, goal = "gear", content = "pve", title = item.title,
-        destination = vendor.giver, item = item.id, itemName = item.title, itemLink = item.link,
-        label = "Compare Real gear", priority = 4, phase = ready and "buy" or "verify",
-        fallback = not ready, merchantGearReview = ready, undermineGearOffer = ready and item or nil,
-        undermineQuote = undermineQuote(item, best.price, snapshot),
-        costs = ready and { undermineReals = best.price } or nil,
-        reason = vendor.giver .. " offers this for " .. best.price .. " Tarnished Undermine Reals. You have " .. balance
-            .. ". " .. (empty and "This fits an empty slot. " or "") .. bestGain .. blocker
-            .. " Review its other effects before buying.",
-        evidence = "Current Pix Xizzix offer, character wallet and equipped slots",
-    }
+    appendMerchantChoices(candidates, choices, showAlternatives, active)
 end
 
 function Gear.followPinnedReal(state, snapshot, candidates)
@@ -1050,7 +1106,7 @@ local function repairCandidate(state, snapshot)
     return step
 end
 
-function Gear.candidates(state, snapshot, candidates)
+function Gear.candidates(state, snapshot, candidates, reviewing)
     local repair = repairCandidate(state, snapshot)
     if repair then candidates[#candidates + 1] = repair end
     if not state.prefs.compareItem and (not state.prefs.goal or state.prefs.goal == "gear") then
@@ -1069,11 +1125,12 @@ function Gear.candidates(state, snapshot, candidates)
         local banked, bankSlot = bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
         if banked then candidates[#candidates + 1] = banked end
         if bankSlot then filled[bankSlot] = true end
-        local equipment = (snapshot.vendorEquipment or snapshot.ownedVendorGear)
-            and vendorEquipment(state, snapshot, reservedSlot, filled)
-        if equipment then candidates[#candidates + 1] = equipment end
-        local undermine = undermineEquipment(state, snapshot, filled)
-        if undermine then candidates[#candidates + 1] = undermine end
+        local alternatives = reviewing or state.prefs.goal == "gear"
+        for slot in pairs(filled) do carriedSlots[slot] = true end
+        if snapshot.vendorEquipment or snapshot.ownedVendorGear then
+            vendorEquipment(state, snapshot, reservedSlot, carriedSlots, candidates, alternatives)
+        end
+        undermineEquipment(state, snapshot, carriedSlots, candidates, alternatives)
         local craftStep = craft and not filled[craft.item.inventorySlot] and craftEquipment(state, snapshot)
         if craftStep then candidates[#candidates + 1] = craftStep end
     end

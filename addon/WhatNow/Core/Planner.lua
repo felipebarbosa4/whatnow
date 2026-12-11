@@ -211,6 +211,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local firstPriority = col.priority + (col.gearRoleWeight or 0) * 0.1
         local secondPriority = other.priority + (other.gearRoleWeight or 0) * 0.1
         if firstPriority ~= secondPriority then return firstPriority > secondPriority end
+        local firstOffer, secondOffer = col.gearOfferOrder or 0, other.gearOfferOrder or 0
+        if firstOffer ~= secondOffer then return firstOffer < secondOffer end
         return col.key < other.key
     end
     local deferred
@@ -281,7 +283,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local firstVisit, otherVisit = current and current.dungeonVisit, step.dungeonVisit
         local sameVisit = firstVisit and otherVisit and firstVisit.encounter == otherVisit.encounter
             and firstVisit.wing == otherVisit.wing and app.Routes.distance(firstVisit.gate, otherVisit.gate) == 0
-        if sameUnlock and not (sameMatch or sameVisit) and not used[step.key]
+        local sameGearSlot = current and (current.gearOffer or step.gearOffer) and current.gearSlot
+            and current.gearSlot == step.gearSlot
+        if sameUnlock and not (sameMatch or sameVisit or sameGearSlot) and not used[step.key]
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true

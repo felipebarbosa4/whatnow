@@ -9919,7 +9919,8 @@ do
     local duplicate, categorized, owned, trackedSet, tooltipCost, restricted = false, false, nil, false, false, false
     local unique, bankCopy = false, false
     local slot, sales, identity, quotedVariant = "INVTYPE_CLOAK", 0, 3469, 0
-    local item, current, raw = 953501, 953502, 953503
+    local item, current, raw, alternative = 953501, 953502, 953503, 953505
+    local alternateOffer, coinAlternative = false, false
     local weekly = 96075
     local stamina, required, worn = 7, 60, {}
     local function itemLink(id, variant)
@@ -9966,12 +9967,14 @@ do
         GetItemInfo = function(link)
             local id = linkID(link)
             if id then
-                return id == item and "Synthetic Real gear" or "Synthetic worn gear", link, nil, nil, required,
+                local title = id == item and "Synthetic Real gear" or id == alternative and "Synthetic Real alternative"
+                    or "Synthetic worn gear"
+                return title, link, nil, nil, required,
                     nil, nil, nil, slot, nil, nil, nil, nil, nil, nil, nil, false
             end
         end,
         GetItemStats = function(link)
-            return { ITEM_MOD_STAMINA_SHORT = linkID(link) == item and stamina or 5 }
+            return { ITEM_MOD_STAMINA_SHORT = linkID(link) == item and stamina or linkID(link) == alternative and 6 or 5 }
         end,
         IsEquippableItem = function(link) return linkID(link) ~= nil end,
         IsUsableItem = function() return usable end,
@@ -9993,16 +9996,23 @@ do
     UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. vendor .. "-4" end end
     GetNumGroupMembers, GetServerTime = function() return 0 end, function() return 1800020000 end
     MerchantFrame = { IsVisible = function() return visible end }
-    GetMerchantNumItems = function() return duplicate and 2 or 1 end
-    GetMerchantItemLink = function() return itemLink(item, quotedVariant) end
+    GetMerchantNumItems = function() return (duplicate or alternateOffer) and 2 or 1 end
+    GetMerchantItemLink = function(index)
+        return itemLink(alternateOffer and index == 2 and alternative or item, quotedVariant)
+    end
     GetMerchantItemCostInfo = function() return terms end
-    GetMerchantItemCostItem = function()
-        return 133799, purse, not tooltipCost and "|Hcurrency:" .. identity .. "|h[Synthetic currency]|h" or nil
+    GetMerchantItemCostItem = function(index)
+        local amount = alternateOffer and index == 2 and 60 or purse
+        return 133799, amount, not tooltipCost and "|Hcurrency:" .. identity .. "|h[Synthetic currency]|h" or nil
     end
     C_TooltipInfo = { GetMerchantCostItem = function() return { type = 4, id = identity } end }
     CanAffordMerchantItem = function() return canBuy end
     BuyMerchantItem = function() sales = sales + 1 end
-    C_MerchantFrame = { GetItemInfo = function()
+    C_MerchantFrame = { GetItemInfo = function(index)
+        if coinAlternative and index == 2 then
+            return { price = 30, stackCount = 1, numAvailable = -1,
+                isPurchasable = true, isUsable = true, hasExtendedCost = false }
+        end
         return { price = price, stackCount = 1, numAvailable = stock,
             isPurchasable = true, isUsable = usable, hasExtendedCost = true }
     end }
@@ -10033,9 +10043,10 @@ do
     assert(hud() ~= "Review Real gear")
     SlashCmdList.WHATNOW("content pve")
 
-    local plan, makePlan = nil, app.Planner.plan
-    app.Planner.plan = function(...)
-        plan = makePlan(...)
+    local plan, merchantSnapshot, makePlan = nil, nil, app.Planner.plan
+    app.Planner.plan = function(state, snapshot, ...)
+        merchantSnapshot = snapshot
+        plan = makePlan(state, snapshot, ...)
         return plan
     end
     local function compare()
@@ -10062,6 +10073,27 @@ do
     end
     assert(details and detailsShown())
     SlashCmdList.WHATNOW("details")
+    alternateOffer = true
+    SlashCmdList.WHATNOW("goal gear")
+    event("MERCHANT_UPDATE")
+    assert(compare() == 60 and plan.current.item == alternative and not plan.next and not plan.reservations.cash,
+        "Two affordable Real offers for one slot reserve only the cheaper offer")
+    assert(merchantSnapshot.gearPlan.rows[1].alternative.offer.amount == 75)
+    balance = 65
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(compare() == 60 and merchantSnapshot.gearPlan.rows[1].alternative.status == "Needs Reals")
+    coinAlternative = true
+    SlashCmdList.WHATNOW("gearbudget 50")
+    event("MERCHANT_UPDATE")
+    assert(hud() == "Buy equipment" and plan.reservations.cash == 30 and not plan.reservations.undermineReals)
+    balance = 165
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(compare() == 75 and not plan.reservations.cash and not plan.next
+        and merchantSnapshot.gearPlan.rows[1].alternative.offer.resource == "cash",
+        "The same slot cannot reserve both currencies")
+    coinAlternative = false
+    alternateOffer, balance = false, 165
+    SlashCmdList.WHATNOW("goal auto")
     for _, classToken in ipairs(app.Pack.classes) do
         class = classToken
         event("MERCHANT_UPDATE")
@@ -16222,11 +16254,12 @@ do
     }
     WhatNowCharacter, quests, cash = nil, {}, 100
     event = boot()
-    local currentPlan
+    local currentPlan, merchantSnapshot
     local function trackPlan()
         local planner = app.Planner.plan
-        app.Planner.plan = function(...)
-            currentPlan = planner(...)
+        app.Planner.plan = function(state, snapshot, ...)
+            merchantSnapshot = snapshot
+            currentPlan = planner(state, snapshot, ...)
             return currentPlan
         end
     end
@@ -16239,6 +16272,41 @@ do
     assert(hud() == "Compare vendor gear" and currentPlan.current.title == goods[2].title)
     SlashCmdList.WHATNOW("gearbudget 90")
     assert(hud() == "Buy equipment" and currentPlan.reservations.cash == 40 and WhatNowCharacter.vendorGearItem == cheap)
+    local clockBefore = GetServerTime
+    GetServerTime = function() return 1800020000 end
+    cash = 150
+    event("PLAYER_MONEY")
+    assert(currentPlan.current.item == cheap and not currentPlan.next and currentPlan.reservations.cash == 40,
+        "The planner must not reserve both cape alternatives even when the purse covers both")
+    local row = merchantSnapshot.gearPlan.rows[1]
+    assert(row.item == cheap and row.alternative.offer.amount == 85 and row.alternative.status == "Within budget")
+    SlashCmdList.WHATNOW("gearplan")
+    local gearList = namedFrame("WhatNowJournalScroll").child
+    for _, frame in ipairs(frames) do
+        if frame.parent == gearList and frame:IsShown() and frame.title and frame.title:GetText() == goods[2].title then
+            frame.scripts.OnClick(frame)
+            break
+        end
+    end
+    local alternativeText
+    for _, frame in ipairs(frames) do
+        if frame.parent == gearList and frame.kind == "FontString" and frame.text
+            and frame.text:find("Synthetic sturdy cape", 1, true) and frame.text:find("85 copper", 1, true) then
+            alternativeText = true
+        end
+    end
+    assert(alternativeText, "The selected Gear Journal row describes the live alternative")
+    local laterButton = assert(namedFrame("WhatNowGearPlanlater"))
+    assert(laterButton.enabled)
+    laterButton.scripts.OnClick()
+    event("MERCHANT_UPDATE")
+    assert(currentPlan.current.item == costly and currentPlan.reservations.cash == 85, "Later advances to a live alternative")
+    app.GearPlan.change(WhatNowCharacter, merchantSnapshot, "restore")
+    SlashCmdList.WHATNOW("gearbudget 50")
+    assert(currentPlan.current.item == cheap and merchantSnapshot.gearPlan.rows[1].alternative.status == "Above gear cap")
+    SlashCmdList.WHATNOW("gearplan")
+    GetServerTime, cash = clockBefore, 100
+    SlashCmdList.WHATNOW("gearbudget 90")
 
     goods[#goods + 1] = { id = 4496, price = 35, title = "Synthetic small pouch", usable = true }
     event("MERCHANT_UPDATE")
@@ -16306,6 +16374,42 @@ do
     event("PLAYER_EQUIPMENT_CHANGED", 15)
     assert(hud() ~= "Review carried gear")
     print("PASS merchant advice advances after observed carried gear across closing and reload")
+
+    do
+        local getInfo, getLimit, sets = C_Item.GetItemInfo, C_Item.GetItemUniquenessByID, C_EquipmentSet
+        local protect, limited = false, false
+        C_Item.GetItemInfo = function(link)
+            local item = gearInfo(link)
+            if item then
+                return item.title, link, 2, nil, 10, nil, nil, nil, "INVTYPE_CLOAK",
+                    nil, nil, nil, nil, nil, nil, nil, false
+            end
+        end
+        C_Item.GetItemUniquenessByID = function() if not limited then return false end end
+        C_EquipmentSet = { CanUseEquipmentSets = function() return true end,
+            GetEquipmentSetIDs = function() return protect and {1} or {} end,
+            GetItemIDs = function() return { cheap } end }
+        equipped = "item:" .. cheap .. ":0:0:0"
+        trackPlan()
+        event("MERCHANT_SHOW")
+        assert(hud() == "Review vendor upgrade" and currentPlan.current.item == costly
+            and currentPlan.current.reason:find("Stamina +2", 1, true) and currentPlan.reservations.cash == 85)
+        protect = true
+        event("EQUIPMENT_SETS_CHANGED")
+        assert(hud() ~= "Review vendor upgrade" and not currentPlan.reservations.cash)
+        protect, equipped = false, "item:" .. cheap .. ":41:0:0"
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(hud() ~= "Review vendor upgrade" and not currentPlan.reservations.cash)
+        equipped = gearLink(cheap)
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(hud() ~= "Review vendor upgrade" and not currentPlan.reservations.cash)
+        equipped, limited = "item:" .. cheap .. ":0:0:0", true
+        event("MERCHANT_UPDATE")
+        assert(hud() ~= "Review vendor upgrade" and not currentPlan.reservations.cash)
+        event("MERCHANT_CLOSED")
+        C_Item.GetItemInfo, C_Item.GetItemUniquenessByID, C_EquipmentSet = getInfo, getLimit, sets
+        print("PASS coin gear shortlist, single-slot reservations, live alternate, and guarded occupied-slot offers")
+    end
 
     do
         local itemLimit = C_Item.GetItemUniqueness

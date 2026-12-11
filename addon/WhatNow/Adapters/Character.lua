@@ -1332,9 +1332,9 @@ Character.coinOffer = coinOffer
 
 local realCurrency = app.Pack.undermineGear.currency
 
-local function ordinaryEquipment(link, snapshot, slots)
+local function ordinaryEquipment(link, snapshot, slots, observed)
     local api = C_Item
-    local item = compareEquipment(link, snapshot, slots)
+    local item = observed or compareEquipment(link, snapshot, slots)
     if not (item and item.id and item.title and item.link and item.worn
         and (singleSlots[item.slot] or pairedSlots[item.slot])) then return end
     -- A shared limit can include items in other slots. Leave those offers for manual review.
@@ -1731,6 +1731,7 @@ local function captureMerchant(snapshot, prefs, recipe, undermine)
     local bags, equipment, materials = {}, {}, {}
     local realOffers = undermine and undermine.open and count <= 80 and {} or nil
     local gear = not prefs.goal or prefs.goal == "gear"
+    local comparedSlots = {}
     for index = 1, math.min(count, 80) do
         local link = read(GetMerchantItemLink, index)
         local reference, id = app.Gear.itemReference(link)
@@ -1760,8 +1761,13 @@ local function captureMerchant(snapshot, prefs, recipe, undermine)
             if bundle == 1 and bag then
                 bags[id] = { price = price }
             elseif bundle == 1 and piece then
-                local item = compareEquipment(link, snapshot)
-                if item and fillsEmptySlot(item) then
+                local item = compareEquipment(link, snapshot, comparedSlots)
+                local suitable = item and fillsEmptySlot(item)
+                if item and not suitable and prefs.goal == "gear" then
+                    local candidate, unique = ordinaryEquipment(link, snapshot, comparedSlots, item)
+                    suitable = candidate and unique == false and (candidate.setID == false or E.integer(candidate.setID))
+                end
+                if suitable and read(GetMerchantItemLink, index) == link then
                     equipment[#equipment + 1] = {
                         id = id, item = item, price = price, affordable = read(CanAffordMerchantItem, index),
                     }
@@ -1770,6 +1776,9 @@ local function captureMerchant(snapshot, prefs, recipe, undermine)
         end
     end
     snapshot.vendor, snapshot.vendorEquipment = bags, equipment
+    if #equipment > 0 then
+        snapshot.gearMerchant = F.name(read(UnitName, "npc"))
+    end
     local emptySlot
     if next(materials) then
         local partial
@@ -2219,7 +2228,7 @@ function Character.capture(snapshot, state, context)
     end
     local comparison = snapshot.gearComparison
     if snapshot.questGear or snapshot.carriedEquipment or snapshot.carriedWeapons or snapshot.carriedAccessories
-        or snapshot.undermineOwned
+        or snapshot.undermineOwned or (prefs.goal == "gear" and snapshot.vendorEquipment and #snapshot.vendorEquipment > 0)
         or (snapshot.undermineGear and next(snapshot.undermineGear.offers or {}))
         or (comparison and comparison.worn and not comparison.check) then
         snapshot.savedSetItems, snapshot.savedSetsReadable = savedSetItems()
