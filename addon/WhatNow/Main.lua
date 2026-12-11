@@ -898,6 +898,8 @@ refresh = function()
     if fishingRecheck and (not recheck or fishingRecheck < recheck) then recheck = fishingRecheck end
     local darkmoonRecheck = snapshot.darkmoonRecheckAt
     if darkmoonRecheck and (not recheck or darkmoonRecheck < recheck) then recheck = darkmoonRecheck end
+    local gearRecheck = snapshot.gearPlan and snapshot.gearPlan.recheckAt
+    if gearRecheck and (not recheck or gearRecheck < recheck) then recheck = gearRecheck end
     watchRecheck(recheck)
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
