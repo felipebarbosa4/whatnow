@@ -621,7 +621,7 @@ function Forever.characterQuestCompletion(id, active)
     if type(complete) == "boolean" then return complete end
 end
 
-local function ordinaryPickup(id)
+local function genericPickup(id)
     local api = C_QuestLog
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
         and not app.Reputation.argentQuests[id] and not app.Reputation.moteQuests[id]
@@ -630,9 +630,12 @@ local function ordinaryPickup(id)
         and not app.Raids.hyjalQuests[id]
         and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id] and not app.Twilight.owns(id)
         and not app.ClassBooks.quests[id] and not app.Darkmoon.quests[id] and not app.Shadowforge.quests[id]
-        and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
+end
+
+local function ordinaryPickup(id)
+    return genericPickup(id) and Forever.characterQuestCompletion(id, false) == false
 end
 
 local function currentJourneyOffer(id)
@@ -651,6 +654,14 @@ end
 local function questFlagClear(fn, ...)
     local result, observed = questFlag(fn, ...)
     return observed == true and (result == nil or result == false)
+end
+
+local function dailyPickup(id)
+    local api = C_QuestLog
+    if app.Quests.pvpJourney[id] or not genericPickup(id) or read(api.IsOnQuest, id) ~= false
+        or read(api.IsAccountQuest, id) ~= false or not questFlagClear(api.GetQuestTagInfo, id) then return end
+    local group = read(api.GetSuggestedGroupSize, id)
+    return group == 0 or group == 1
 end
 
 local function dungeonTag(tag)
@@ -942,7 +953,7 @@ local function currentJourneyRewards(id)
     if next(rewards) then return rewards end
 end
 
-local function questSnapshot(playerMap, prefs, snapshot, limit, context)
+local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
@@ -955,6 +966,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
     local mapPOIs, questStarts, pickupPoints = {}, {}, {}
     local pickupOrigin = E.integer(limit) and total < limit and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy")
         and not snapshot.questDialogue and E.value(snapshot, "position")
+    local dailyScope = prefs.content ~= "pvp" and prefs.goal ~= "legacy"
+    local dailyStartAllowed = dailyScope and snapshot.dailyWindow.boundary
     local rows = playerMap and read(api.GetQuestsOnMap, playerMap)
     if type(rows) == "table" then
         for index = 1, math.min(#rows, 300) do
@@ -963,6 +976,9 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
             if E.integer(id) and field(poi, "mapID", "number") == playerMap then
                 local inProgress = field(poi, "inProgress", "boolean")
                 local isStart = field(poi, "isQuestStart", "boolean")
+                local journey = app.Quests.pvpJourney[id]
+                local isDaily = not journey and field(poi, "isDaily", "boolean")
+                local detailStart = detail and dailyScope and detail.id == id and isDaily == true
                 if inProgress == true and isStart == false then
                     mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
                 elseif inProgress == false and isStart == true and (app.Quests.chainByID[id] or app.Twilight.quests[id]) then
@@ -973,9 +989,10 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                     elseif label and point then
                         questStarts[id] = { name = label, point = point }
                     end
-                elseif (pickupOrigin or app.Reputation.introductions[id]) and id > 0 and inProgress == false and isStart == true
+                elseif (pickupOrigin or detailStart or app.Reputation.introductions[id]) and id > 0
+                    and inProgress == false and isStart == true
                     and not (app.Quests.weeklyDungeon[id] or app.Quests.pvpMarkQuests[id])
-                    and (app.Quests.pvpJourney[id] or field(poi, "isDaily", "boolean") == false)
+                    and (journey or isDaily == false or (isDaily == true and (dailyStartAllowed or detailStart)))
                     and field(poi, "isCombatAllyQuest", "boolean") == false and field(poi, "isMeta", "boolean") == false
                     and field(poi, "isMapIndicatorQuest", "boolean") == false then
                     local x, y = field(poi, "x", "number"), field(poi, "y", "number")
@@ -988,8 +1005,9 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                     end
                     local previous = pickupPoints[id]
                     if previous == nil then
-                        pickupPoints[id] = point or false
-                    elseif previous and (not point or point.x ~= previous.x or point.y ~= previous.y) then
+                        pickupPoints[id] = point and { point = point, daily = isDaily == true } or false
+                    elseif previous and (previous.daily or isDaily == true or not point
+                        or point.x ~= previous.point.x or point.y ~= previous.point.y) then
                         pickupPoints[id] = false
                     end
                 end
@@ -1105,8 +1123,10 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
     if next(pickupPoints) then
         local label = mapLabel(playerMap)
         snapshot.ordinaryStarts = {}
-        for id, point in pairs(pickupPoints) do
-            if label and point and app.Reputation.introductions[id] then
+        for id, start in pairs(pickupPoints) do
+            local point = start and start.point
+            if detail and detail.id == id and point and start.daily then detail.daily = true end
+            if label and point and not start.daily and app.Reputation.introductions[id] then
                 questStarts[id] = { name = label, point = point }
             end
             local distance = pickupOrigin and coverage == "visible log" and point and app.Routes.distance(pickupOrigin, point)
@@ -1114,12 +1134,14 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
             if label and distance and distance <= app.Quests.pickupRange then
                 local eligible = journey and prefs.content ~= "pve" and currentJourneyOffer(id)
                     and read(api.IsQuestFlaggedCompleted, id) == false
-                local ordinary = not journey and ordinaryPickup(id) and read(api.IsQuestTrivial, id) == false
-                    and questFlagClear(api.GetQuestTagInfo, id)
+                local ordinary = not journey and read(api.IsQuestTrivial, id) == false
+                    and ((start.daily and dailyPickup(id))
+                        or (not start.daily and ordinaryPickup(id) and questFlagClear(api.GetQuestTagInfo, id)))
                 if eligible or ordinary then
                     local title = name(read(api.GetTitleForQuestID, id))
                     if title then
-                        snapshot.ordinaryStarts[id] = { name = label, point = point, distance = distance, title = title }
+                        snapshot.ordinaryStarts[id] = { name = label, point = point, distance = distance, title = title,
+                            daily = start.daily or nil }
                     end
                 end
             end
@@ -1171,18 +1193,23 @@ local function acceptReady()
         and read(field(button, "IsEnabled", "function"), button) == true
 end
 
-local function ordinaryOffers(visible, rows, detail)
+local function ordinaryOffers(visible, rows, detail, allowDaily)
     local offers = {}
     local giver = name(read(UnitName, "npc"))
+    local frequency = allowDaily and dailyFrequency()
     if detail then
         local title = name(detail.title)
         local journey = app.Quests.pvpJourney[detail.id]
         local eligible = journey and currentJourneyOffer(detail.id) and read(GetQuestID) == detail.id
-        if title and (eligible or (not journey and ordinaryPickup(detail.id))) then
+        local isDaily, observed = questFlag(QuestIsDaily)
+        local dailyFlag = isDaily == true or isDaily == 1
+        local daily = allowDaily and (dailyFlag or (not observed and detail.daily))
+            and dailyPickup(detail.id) and read(GetQuestID) == detail.id and questFlagClear(QuestFlagsPVP)
+        if title and (eligible or daily or (not journey and not (dailyFlag or detail.daily) and ordinaryPickup(detail.id))) then
             local ready = (journey or (questFlagClear(C_QuestLog.GetQuestTagInfo, detail.id) and questFlagClear(QuestFlagsPVP)))
                 and acceptReady()
             offers[detail.id] = {
-                title = title, giver = giver, ready = ready,
+                title = title, giver = giver, ready = ready, daily = daily or nil,
                 journeyRewards = eligible and currentJourneyRewards(detail.id) or nil,
             }
         end
@@ -1203,7 +1230,11 @@ local function ordinaryOffers(visible, rows, detail)
                     local ordinary = not journey and field(row, "isTrivial", "boolean") == false
                         and (not issecretvalue or not issecretvalue(repeatable)) and repeatable ~= true and oneTimeFrequency(row)
                         and ordinaryPickup(id)
-                    if ordinary or (journey and currentJourneyOffer(id)) then offers[id] = { title = title, giver = giver } end
+                    local daily = frequency and field(row, "frequency", "number") == frequency
+                        and field(row, "isTrivial", "boolean") == false and dailyPickup(id)
+                    if ordinary or daily or (journey and currentJourneyOffer(id)) then
+                        offers[id] = { title = title, giver = giver, daily = daily or nil }
+                    end
                 end
             end
         end
@@ -2373,14 +2404,15 @@ function Forever.capture(revision, prefs, context, home)
                 snapshot.hyjalRaidHandIn = { id = id, giver = name(read(UnitName, "npc")) }
             end
         end
-        if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
-            snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail)
-        end
         local limit = Constants and Constants.QuestLogConsts
             and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
         local count
         snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
-            questSnapshot(playerMap, prefs, snapshot, limit, context)
+            questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
+        if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
+            local allowDaily = prefs.content ~= "pvp" and prefs.goal ~= "legacy"
+            snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail, allowDaily)
+        end
         if progressVisible then snapshot.collectionRequirements = collectionRequirements(snapshot, progress) end
         snapshot.questStarts = snapshot.questStarts or {}
         local slots

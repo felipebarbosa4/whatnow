@@ -948,6 +948,114 @@ do
     UnitLevel, GetNumGroupMembers = priorLevel, priorParty
     print("PASS live ordinary offers keep Auto useful while its saved quest lacks a route")
 
+    do
+        local oldClock, oldServer, oldCalendar, oldDaily = GetTime, GetServerTime, C_DateAndTime, QuestIsDaily
+        local now, clock, wake = 1800110000, 100, nil
+        local reset, groupSize = now + 60, 1
+        GetTime, GetServerTime = function() return clock end, function() return now end
+        C_DateAndTime = { GetSecondsUntilDailyReset = function() return reset and reset - now end }
+        C_Timer.NewTimer = function(delay, callback)
+            local timer = { at = clock + delay, fire = callback }
+            function timer:Cancel() if wake == self then wake = nil end end
+            wake = timer
+            return timer
+        end
+        local function at(seconds)
+            now, clock = now + seconds, clock + seconds
+            local timer = assert(wake)
+            assert(timer.at == clock)
+            wake = nil
+            timer.fire()
+        end
+        local info = C_QuestLog.GetInfo
+        C_QuestLog.GetInfo = function(index)
+            local row = info(index)
+            if row.questID == marker then row.frequency = Enum.QuestFrequency.Daily end
+            return row
+        end
+        C_QuestLog.GetSuggestedGroupSize = function() return groupSize end
+        local dailyMarker = pin(marker, 0.5)
+        dailyMarker.isDaily = true
+        title, questID, repeatable, completed = "Synthetic solo daily", marker, true, false
+        local dailyOffer = { questID = marker, title = title, frequency = Enum.QuestFrequency.Daily, repeatable = true,
+            isIgnored = false, isTrivial = false, isLegendary = false, isMeta = false }
+        mapRows, gossipRows, quests, WhatNowCharacter = {dailyMarker}, {dailyOffer}, {}, nil
+        x, total, disabled, scope, tag, flagsPVP, autoAccept = 0.4, nil, false, false, nil, nil, false
+        GossipFrame.shown, QuestFrameDetailPanel.shown, button.enabled, QuestIsDaily = false, false, false, nil
+        local update = boot()
+        assert(hud() == "Check daily giver", "A verified solo daily start marker should guide a local visit")
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown() and wake.at == clock + 58 and not WhatNowCharacter.accepted[marker])
+        mapRows = {dailyMarker, dailyMarker}
+        update("QUEST_POI_UPDATE")
+        assert(hud() == "No verified task")
+        mapRows, groupSize = {dailyMarker}, 3
+        update("QUEST_POI_UPDATE")
+        assert(hud() == "No verified task")
+        groupSize = secret
+        update("QUEST_POI_UPDATE")
+        assert(hud() == "No verified task")
+        groupSize = 0
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() ~= "Check daily giver")
+        SlashCmdList.WHATNOW("content pve")
+        assert(hud() == "Check daily giver")
+
+        GossipFrame.shown = true
+        update("GOSSIP_SHOW")
+        assert(hud() == "Review daily quest" and not WhatNowCharacter.accepted[marker])
+        GossipFrame.shown, QuestFrameDetailPanel.shown = false, true
+        update("QUEST_DETAIL")
+        assert(hud() == "Review daily quest", "A nearby marker can identify the exact daily in a blocked detail pane")
+        button.enabled = true
+        update("QUEST_DETAIL")
+        assert(hud() == "Accept daily quest")
+        mapRows, QuestIsDaily = {}, function() return true end
+        update("QUEST_POI_UPDATE")
+        assert(hud() == "Accept daily quest", "A readable native daily detail works independently of the map marker")
+        flagsPVP = true
+        update("QUEST_DETAIL")
+        assert(hud() ~= "Accept daily quest" and hud() ~= "Review daily quest")
+        flagsPVP, total = nil, 25
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest space")
+        total = nil
+        update("QUEST_LOG_UPDATE")
+        at(58)
+        assert(hud() == "Review daily quest" and not WhatNowCharacter.accepted[marker])
+        reset = reset + 86400
+        at(5)
+        assert(hud() == "Accept daily quest" and not detailsShown())
+
+        SlashCmdList.WHATNOW("pin")
+        quests = {{ id = marker, title = title, map = 90001, ready = false }}
+        QuestFrameDetailPanel.shown = false
+        update("QUEST_ACCEPTED", marker)
+        local occurrence = assert(WhatNowCharacter.accepted[marker])
+        assert(hud() == "Do quest objectives" and WhatNowCharacter.pinned == occurrence.key
+            and occurrence.calendar.kind == "daily" and not WhatNowCharacter.progress[occurrence.key])
+        quests[1].ready = true
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest")
+        quests = {}
+        update("QUEST_TURNED_IN", marker, 0, 32)
+        QuestFrameDetailPanel.shown = true
+        update("QUEST_DETAIL")
+        local receipt = assert(WhatNowCharacter.progress[occurrence.key])
+        assert(receipt.client and receipt.cashAward == 32 and hud() ~= "Accept daily quest")
+        update("PLAYER_LEAVING_WORLD")
+        if arg[2] then boot(arg[2]) end
+        update = boot()
+        QuestFrameDetailPanel.shown = true
+        update("QUEST_DETAIL")
+        assert(hud() ~= "Accept daily quest" and WhatNowCharacter.progress[occurrence.key].client)
+        now, reset = reset + 3, reset + 86400
+        update("QUEST_DETAIL")
+        assert(hud() == "Accept daily quest" and WhatNowCharacter.accepted[marker].key == occurrence.key and writes == 0)
+        update("PLAYER_LEAVING_WORLD")
+        GetTime, GetServerTime, C_DateAndTime, QuestIsDaily = oldClock, oldServer, oldCalendar, oldDaily
+        print("PASS native solo daily marker, offer, reset timer, pin handoff, reward and exact rollback")
+    end
+
     C_QuestLog, quests, WhatNowCharacter = oldQuestLog, oldQuests, oldSave
     Enum, Constants = oldEnum, oldConstants
     C_Map.GetPlayerMapPosition, C_Timer, hooksecurefunc = oldPosition, oldTimer, oldHook

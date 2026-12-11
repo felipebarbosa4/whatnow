@@ -31,6 +31,20 @@ Blizzard's [class overview](https://news.blizzard.com/en-us/article/24304075/cre
 was retrieved over HTTPS and lists the same nine class families used by the
 generic profiles. The pack distributes interface and applicability facts.
 
+### Local solo daily offers
+
+The native map and gossip data can identify a current daily start or offer. The
+adapter checks exact quest identity, solo group size, the native quest tag,
+character scope and the current reset before recommending acceptance. The
+visible details also require the current Accept control. The detail can use the
+client's daily flag or the exact current daily start where that flag is unavailable.
+The synthetic pin, reset, acceptance and reward checks are tracked in [#451](https://github.com/felipebarbosa4/whatnow/issues/451).
+Signed-in validation remains in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+[Build-pinned map and gossip evidence](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua) ·
+[Gossip frequency](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua) ·
+[Solo eligibility](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua) ·
+[Daily detail flag](https://warcraft.wiki.gg/wiki/API_QuestIsDaily).
+
 ### Gear acquisition planner
 
 Journal > Gear uses the existing verified candidate sources. The two faction Insignia
