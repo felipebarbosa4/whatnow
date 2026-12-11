@@ -475,6 +475,9 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         if left.pinned ~= right.pinned then return left.pinned end
         if left.score ~= right.score then return left.score > right.score end
         if (left.roleDominated == true) ~= (right.roleDominated == true) then return not left.roleDominated end
+        local leftReals = left.action ~= nil and left.action.setRealBoss ~= nil
+        local rightReals = right.action ~= nil and right.action.setRealBoss ~= nil
+        if leftReals ~= rightReals then return leftReals end
         local first, second = left.offerOrder or 0, right.offerOrder or 0
         if first ~= second then return first < second end
         return left.key < right.key

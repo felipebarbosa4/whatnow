@@ -355,10 +355,14 @@ function Sets.candidate(state, snapshot, exact)
         step.label, step.destination, step.inDungeon, step.fallback = "Check set loot", piece.boss, true, false
         step.reason = "The encounter ended in this visit. Check the loot and any pending rolls. " .. why
     elseif route.inside then
-        local dead = route.targeted and app.Forever.read(UnitIsDeadOrGhost, "target") == true
+        local targetDead = route.targeted and app.Forever.read(UnitIsDeadOrGhost, "target")
+        local dead = targetDead == true
         step.label = dead and "Check set loot" or (piece.boss and "Find set boss" or "Find set drops")
         step.destination = piece.boss or location.name
         step.inDungeon, step.fallback, step.reason = true, false, why
+        if piece.boss and (not route.targeted or targetDead == false) then
+            step.setEncounter = app.DungeonTiming.encounterID(location.map, piece.boss)
+        end
     elseif route.sameMap then
         step.label = "Check dungeon wing"
         step.reason = "Confirm your group and the wing for this piece. " .. why
@@ -372,6 +376,7 @@ function Sets.candidate(state, snapshot, exact)
         step.label = "Enter dungeon"
         step.point = route.point
         step.dungeonVisit = app.DungeonTiming.target(location.map, location.name, location.listing, piece.boss, route.point)
+        step.setEncounter = step.dungeonVisit and step.dungeonVisit.encounter
         if route.approach then
             step.destination = route.approach
             if route.id == "scholo" then

@@ -923,9 +923,18 @@ local function currentJourneyRewards(id)
                 local container = plain(read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyContainerInfo, currency, amount))
                 local display = field(container, "displayAmount", "number")
                 if currency == honor and not container then display = amount end
-                if E.integer(display) and display > 0 then rewards[key] = display end
+                if E.integer(display) and display > 0 then
+                    rewards[key] = display
+                    local icon = field(container, "icon", "number")
+                    if not (E.integer(icon) and icon > 0) then
+                        local info = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, currency)
+                        if field(info, "currencyID", "number") == currency then icon = field(info, "iconFileID", "number") end
+                    end
+                    if E.integer(icon) and icon > 0 then rewards[key .. "Icon"] = icon end
+                end
             else
                 rewards[key] = nil
+                rewards[key .. "Icon"] = nil
             end
             seen[key] = true
         end

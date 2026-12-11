@@ -29,10 +29,32 @@ function Reals.status(snapshot, encounter)
     return status
 end
 
+local function openBeforeReset(snapshot, encounter, budget)
+    return Reals.status(snapshot, encounter) == "clear" and (not budget or budget < snapshot.dailyWindow.resetIn)
+end
+
 function Reals.fundsVisit(snapshot, step)
+    if step.setEncounter then return step.setRealBoss ~= nil end
     local visit = step.dungeonVisit
-    if not visit or Reals.status(snapshot, visit.encounter) ~= "clear" then return false end
-    return not step.dungeonBudget or step.dungeonBudget < snapshot.dailyWindow.resetIn
+    return visit and openBeforeReset(snapshot, visit.encounter, step.dungeonBudget)
+end
+
+function Reals.describeSetRoutes(snapshot, candidates)
+    local room
+    for _, step in ipairs(candidates) do
+        if step.setEncounter and not (step.gearPlanReviewOnly or step.conflict)
+            and openBeforeReset(snapshot, step.setEncounter, step.dungeonBudget) then
+            if room == nil then
+                local balance, info = F.characterCurrency(app.Pack.undermineGear.currency)
+                local cap = F.field(info, "maxQuantity", "number")
+                room = E.integer(balance) and E.integer(cap) and cap > balance
+                    and F.field(info, "useTotalEarnedForMaxQty", "boolean") == false
+            end
+            if not room then return end
+            step.setRealBoss = encounters[step.setEncounter].name
+            step.reason = step.reason .. "\nThis boss can also drop today's Tarnished Undermine Reals."
+        end
+    end
 end
 
 local labels = { clear = "Still open", recorded = "Recorded today", unknown = "Check status" }

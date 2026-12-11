@@ -57,6 +57,13 @@ role's gear pin. Optional details combine confirmed same-wing entrances at
 the same gate. The replay separates shared-map wings and confirms reload,
 deferred loot and independently verified inventory. [Native encounter event payloads](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua)
 
+An eligible class set boss can inform the same visit's Real opportunity
+when its reviewed current character-day flag is clear and a confirmed
+holding cap leaves room. The planner reuses the existing gear and timing
+gates and compares only scoped candidates. Replay separates recorded and
+restricted flags, wallet room, exact loot checks and chosen Pix funding.
+[Native quest flags](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua) · [Native currency fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/CurrencyInfoDocumentation.lua)
+
 Alpha.211 lists live coin and Tarnished Undermine Real alternatives in Journal > Gear.
 Each row keeps its quoted currency and current purchase gate. The queue reserves only
 one alternative for the same slot, including mixed currencies. A currently carried
@@ -1586,6 +1593,21 @@ buys the trinket. A current carried or equipped read withdraws the target.
 Packaged replay covers both factions and all supported classes. The
 rank, Honor, vendor coordinates and native purchase window still need
 signed-in verification. [Issue #225](https://github.com/felipebarbosa4/whatnow/issues/225)
+
+Alpha.220 replays Rank 3 and 5443 Honor during Field of Honor Week 6.
+The quest and the purchase can share the Steamwheedle ferry. A qualifying
+purchase keeps the trinket name, vendor and base cost of 5250 Honor and
+1g50s visible in Details during each leg, with 193 Honor left at that
+price. The current merchant quote governs the purchase at the counter.
+The previous quest occurrence remains pending and the visit earns no receipt.
+Rank, currency, money, bag, equipment and personal-bank changes are
+replayed with the panel open. The item ID identifies exact possession.
+A different trinket can count when the game confirms the same activation
+spell. Missing storage or wallet reads remain visible in the gear plan.
+The player's screenshot establishes their displayed Rank and Honor.
+Signed-in coin, storage, price and stock still require the current client.
+[Issue #438](https://github.com/felipebarbosa4/whatnow/issues/438) ·
+[Build-pinned item APIs](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
 
 ## Rank 3 PvP cloak and Cape
 

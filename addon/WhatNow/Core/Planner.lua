@@ -192,6 +192,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
         if step.gearPlanPinned and not committedTravel then return 6 end
+        if step.insigniaPriority and not committedTravel then return 6 end
         if step.repair then return 6 end
         if measured[step] then return 7 end
         if handInLimits[step] then return 12 end
@@ -218,6 +219,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local secondPriority = other.priority + (other.gearRoleWeight or 0) * 0.1
         if firstPriority ~= secondPriority then return firstPriority > secondPriority end
         if (col.gearRoleDominated == true) ~= (other.gearRoleDominated == true) then return not col.gearRoleDominated end
+        local firstSetPin = col.setDungeon ~= nil and col.gearPlanPinned == true
+        local secondSetPin = other.setDungeon ~= nil and other.gearPlanPinned == true
+        if firstSetPin ~= secondSetPin then return firstSetPin end
+        if (col.setRealBoss ~= nil) ~= (other.setRealBoss ~= nil) then return col.setRealBoss ~= nil end
         local firstOffer, secondOffer = col.gearOfferOrder or 0, other.gearOfferOrder or 0
         if firstOffer ~= secondOffer then return firstOffer < secondOffer end
         return col.key < other.key
@@ -327,6 +332,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             if step.item and not seen[step.item] and step.setDungeon == current.setDungeon
                 and ((current.inDungeon and step.inDungeon) or sharesSetEntrance(current, step)) then
                 pieces[#pieces + 1], seen[step.item] = step.title, true
+                if not plan.sameSetRealBoss and step.setRealBoss ~= current.setRealBoss then
+                    plan.sameSetRealBoss = step.setRealBoss
+                end
                 if #pieces == 2 then break end
             end
         end
