@@ -28765,12 +28765,23 @@ end
 
 do
     local keys = { "C_GameRules", "C_MajorFactions", "C_CurrencyInfo", "C_Item", "C_SpecializationInfo", "C_Traits",
-        "GetInventorySlotInfo", "GetInventoryItemLink", "C_Map", "GetNumGroupMembers", "GetServerTime" }
+        "GetInventorySlotInfo", "GetInventoryItemLink", "C_Map", "GetNumGroupMembers", "GetServerTime", "GetTime", "C_Timer" }
     local old = {}
     for _, key in ipairs(keys) do old[key] = _G[key] end
     local previous, previousQuests, previousClass, previousCash = WhatNowCharacter, quests, class, cash
     local honor, held, equipped, trinketSpell, group = 2293, 0, false, nil, 1
     local rank, now = 2, 1800020000
+    local clock, clockReadable, wake = 12, true, nil
+    C_Timer = { NewTimer = function(delay, callback)
+        local timer = { at = clock + delay, fire = callback }
+        function timer:Cancel()
+            assert(wake == self)
+            wake = nil
+        end
+        wake = timer
+        return timer
+    end }
+    GetTime = function() return clock end
     C_GameRules = setmetatable({ IsHardcoreActive = function() return false end }, { __index = old.C_GameRules })
     C_MajorFactions = {
         GetMajorFactionProgressionInfo = function(track)
@@ -28794,17 +28805,20 @@ do
     C_Traits = { GetConfigInfo = function(value) return { ID = value } end }
     C_Map = setmetatable({ GetBestMapForUnit = function() return 1457 end,
         GetPlayerMapPosition = function() return { GetXY = function() return 0.83, 0.36 end } end }, { __index = old.C_Map })
-    GetNumGroupMembers, GetServerTime = function() return 0 end, function() return now end
+    GetNumGroupMembers, GetServerTime = function() return 0 end, function() return clockReadable and now or secret end
     GetInventorySlotInfo = function(key) if key == "Trinket0Slot" then return 13 end end
     GetInventoryItemLink = function(_, slot) if trinketSpell and slot == 13 then return "item:900044" end end
     WhatNowCharacter, quests, class, cash = nil, {}, "HUNTER", 10000
     local update = boot()
     local snapshot
-    local prepare = app.GearPlan.prepare
-    app.GearPlan.prepare = function(state, observed, ...)
-        snapshot = observed
-        return prepare(state, observed, ...)
+    local function observeGear()
+        local prepare = app.GearPlan.prepare
+        app.GearPlan.prepare = function(state, observed, ...)
+            snapshot = observed
+            return prepare(state, observed, ...)
+        end
     end
+    observeGear()
     SlashCmdList.WHATNOW("goal gear")
     SlashCmdList.WHATNOW("content pvp")
     local function insignia()
@@ -28830,21 +28844,77 @@ do
     assert(snapshot.gearPlan.rows[1].pinned, "Ignore cannot discard a pin")
     namedFrame("WhatNowGearPlanRole").scripts.OnClick()
     assert(snapshot.gearPlan.role == "Tank" and not snapshot.gearPlan.pinned)
-    app.GearPlan.change(gearState, snapshot, "later", row.key)
-    update("PLAYER_EQUIPMENT_CHANGED")
+    for _, widget in ipairs(frames) do
+        if widget.target and widget.target.item == row.item and widget.parent.select then
+            widget.parent.select()
+            break
+        end
+    end
+    local later = assert(namedFrame("WhatNowGearPlanlater"))
+    assert(later.enabled)
+    later.scripts.OnClick()
     assert(#snapshot.gearPlan.rows == 0, "The current role can defer the trinket even without a play window")
-    now = now + 3600
-    update("PLAYER_EQUIPMENT_CHANGED")
-    assert(snapshot.gearPlan.rows[1].key == row.key, "An elapsed deferral makes the missed opportunity relevant again")
+    assert(wake and wake.at == clock + 3600, "A Gear Journal deferral must arm an idle recheck")
+    local firstWake = wake
+    SlashCmdList.WHATNOW("session 30")
+    assert(wake.at == clock + 1800, "An earlier play-window deadline takes precedence")
+    SlashCmdList.WHATNOW("session auto")
+    assert(wake.at == clock + 3600)
+    SlashCmdList.WHATNOW("content pve")
+    assert(not wake, "An incompatible content scope cancels the deferral timer")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(wake.at == clock + 3600 and #snapshot.gearPlan.rows == 0)
     group, class = 2, "PRIEST"
     update("ACTIVE_TALENT_GROUP_CHANGED")
-    assert(snapshot.gearPlan.role == "Unassigned" and not snapshot.gearPlan.pinned)
+    assert(snapshot.gearPlan.role == "Unassigned" and not snapshot.gearPlan.pinned and not wake)
+    assert(snapshot.gearPlan.rows[1].key == row.key, "A different loadout may still offer this item")
+    local observed = snapshot
+    firstWake.fire()
+    assert(snapshot == observed, "A superseded timer cannot refresh another loadout")
     namedFrame("WhatNowGearPlanRole").scripts.OnClick()
     namedFrame("WhatNowGearPlanRole").scripts.OnClick()
     assert(snapshot.gearPlan.role == "Healer")
     group, class = 1, "HUNTER"
     update("ACTIVE_TALENT_GROUP_CHANGED")
-    assert(snapshot.gearPlan.role == "Tank")
+    assert(snapshot.gearPlan.role == "Tank" and #snapshot.gearPlan.rows == 0 and wake.at == clock + 3600)
+    clockReadable = false
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(#snapshot.gearPlan.rows == 0 and not wake, "An unreadable server clock must keep the deferral")
+    clockReadable = true
+    now = now + 600
+    update("PLAYER_LEAVING_WORLD")
+    assert(not wake)
+    if arg[2] then
+        local previousUpdate = boot(arg[2])
+        previousUpdate("PLAYER_LEAVING_WORLD")
+    end
+    clock = 30
+    update = boot()
+    observeGear()
+    gearState = WhatNowCharacter
+    SlashCmdList.WHATNOW("gearplan")
+    assert(wake and wake.at == clock + 3000 and #snapshot.gearPlan.rows == 0, "Reload keeps the saved server deadline")
+    SlashCmdList.WHATNOW("pause")
+    local function fireTimer()
+        local elapsed = assert(wake)
+        wake = nil
+        elapsed.fire()
+    end
+    now, clock = now + 2999, clock + 3000
+    fireTimer()
+    assert(#snapshot.gearPlan.rows == 0 and wake.at == clock + 1, "The server clock must confirm expiry")
+    now, clock = now + 1, clock + 1
+    fireTimer()
+    assert(snapshot.gearPlan.rows[1].key == row.key and not wake and hud() == "Paused" and not next(gearState.progress),
+        "Expiry alone refreshes the Journal without completing the acquisition")
+    SlashCmdList.WHATNOW("pause")
+    app.GearPlan.change(gearState, snapshot, "ignore", row.key)
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(#snapshot.gearPlan.rows == 0 and not wake, "Ignore stays hidden without scheduling an expiry")
+    app.GearPlan.change(gearState, snapshot, "restore")
+    update("PLAYER_EQUIPMENT_CHANGED")
+    assert(snapshot.gearPlan.rows[1].key == row.key)
+    print("PASS Gear Journal deferral wakes on its own, yields to play time, scopes to loadout and role, and survives reload")
     honor = 5250
     update("CURRENCY_DISPLAY_UPDATE", 1792)
     assert(insignia().status == "Needs coin" and insignia().blocker:find("5000 more copper", 1, true))

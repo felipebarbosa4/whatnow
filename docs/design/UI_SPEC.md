@@ -92,6 +92,10 @@ preserves the other comparable role stats takes priority in the same
 slot. Hybrid keeps the individual stat comparisons. The planner uses
 raw values and leaves stat caps and combat output unmodeled.
 
+**Later** hides the item for one hour for the active loadout and role. At
+expiry, WhatNow rechecks the current gear, resources and goal before offering
+the item again. **Ignore** keeps the item hidden until **Restore**. [Recheck accuracy](https://github.com/felipebarbosa4/whatnow/issues/446)
+
 Comparable weapon details show listed DPS for the exact item and hand.
 The planner uses this value for relevant melee attacks, Hunter ranged
 weapons, and the current Cat, Bear or Dire Bear form when it fits the
