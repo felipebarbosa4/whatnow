@@ -15809,7 +15809,7 @@ do
     assert(hud() == "Use Teleport" and not WhatNowCharacter.progress[key])
     map, runes = 1455, 0
     event("PLAYER_ENTERING_WORLD")
-    assert(hud() == "Check route" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Find tram entrance" and not WhatNowCharacter.progress[key])
     map = 1453
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
@@ -24815,4 +24815,153 @@ do
     for _, key in ipairs(globals) do _G[key] = old[key] end
     WhatNowCharacter, quests = state, log
     print("PASS writ goods from verified collection and learned crafts through reserved delivery and exact receipt")
+end
+
+do
+    local globals = { "C_Map", "C_Minimap", "C_CVar", "WorldMapFrame", "MinimapCluster", "MapCanvasDataProviderMixin", "CreateFromMixins",
+        "C_Timer", "C_QuestLog", "IsInInstance", "GetInstanceInfo", "UnitPosition", "UnitFactionGroup", "GetPlayerFacing", "GetServerTime" }
+    local old, saved, oldQuests = {}, WhatNowCharacter, quests
+    for _, key in ipairs(globals) do old[key] = _G[key] end
+    local map, x, y, faction, marked = 1453, 0.45, 0.55, "Alliance", false
+    local instance, interiorMap, north, west, height = 0, 0, nil, nil, nil
+    local task = { id = 990452, title = "Synthetic capital delivery", map = 1455, ready = true }
+    local cities = { [1453] = "Stormwind", [1455] = "Ironforge" }
+    local provider
+    C_Timer = nil
+    local mapFrame = frame("Frame", nil, UIParent)
+    mapFrame:SetSize(800, 500)
+    local world = frame("WorldMapFrame", nil, UIParent)
+    world.GetMapID = function() return map end
+    world.GetCanvas = function() return mapFrame end
+    world.AddDataProvider = function(self, data) provider = data; data:OnAdded(self) end
+    WorldMapFrame = world
+    MapCanvasDataProviderMixin = {
+        OnAdded = function(self, owner) self.map = owner end,
+        GetMap = function(self) return self.map end,
+    }
+    CreateFromMixins = function(mixin) return setmetatable({}, { __index = mixin }) end
+    local minimap = frame("Minimap", nil, UIParent)
+    minimap:SetSize(160, 160)
+    MinimapCluster = { MinimapContainer = { Minimap = minimap } }
+    C_Minimap = { GetViewRadius = function() return 1000 end, GetUiMapID = function() return map end }
+    C_CVar = { GetCVarBool = function() return false end }
+    C_Map = {
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) return { name = cities[id], mapType = 3 } end,
+        HasUserWaypoint = function() return marked end,
+    }
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    GetServerTime = function() return 1900000000 end
+    IsInInstance = function() return instance ~= 0, "none" end
+    GetInstanceInfo = function() return nil, "none", nil, nil, nil, nil, nil, instance end
+    UnitPosition = function(unit) if unit == "player" then return north, west, height, interiorMap end end
+    C_QuestLog = setmetatable({
+        GetInfo = function() return { questID = task.id, title = task.title, frequency = 0, level = 60,
+            isHeader = false, isTask = false, isHidden = false, suggestedGroup = 0 } end,
+        GetNextWaypoint = function(id) if id == task.id then return task.map, 0.4, 0.5 end end,
+        IsOnQuest = function(id) return questByID(id) ~= nil end,
+        IsQuestFlaggedCompleted = function() return false end,
+    }, { __index = old.C_QuestLog })
+    WhatNowCharacter, quests = nil, {task}
+    local update = boot()
+    local function expect(label, destination)
+        local action, stop = hud()
+        assert(action == label and (not destination or stop == destination),
+            "Tram expected " .. label .. ", got " .. tostring(action) .. " / " .. tostring(stop))
+    end
+    expect("Find tram entrance", "Dwarven District")
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local worldPin = assert(namedFrame("WhatNowWorldWaypoint"))
+    local miniPin = assert(namedFrame("WhatNowMinimapWaypoint"))
+    assert(provider and worldPin:IsShown() and miniPin:IsShown() and arrow:IsShown() and not detailsShown())
+    local key = assert(WhatNowCharacter.current)
+    assert(not (WhatNowCharacter.flight or {}).reservation)
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() ~= "Find tram entrance" and not (WhatNowCharacter.flight or {}).reservation,
+        "Unknown total tram time cannot satisfy a constrained trip")
+    SlashCmdList.WHATNOW("session auto")
+    faction = "Horde"
+    update("UPDATE_FACTION")
+    assert(hud() ~= "Find tram entrance" and not worldPin:IsShown())
+    faction, marked = "Alliance", true
+    update("USER_WAYPOINT_UPDATED")
+    expect("Map marker active")
+    assert(not worldPin:IsShown() and not miniPin:IsShown())
+    marked = false
+    update("USER_WAYPOINT_UPDATED")
+    expect("Find tram entrance")
+
+    local snapshot = app.Forever.capture(88, WhatNowCharacter.prefs, {})
+    local route = { current = { label = "Turn in quest", point = app.Forever.mapPoint(1455, 0.4, 0.5), flightIntent = key },
+        reservations = {} }
+    snapshot.taxi = { origin = { id = 2 }, nodes = {
+        { id = 6, slot = 2, state = "reachable", name = "Ironforge flight", point = route.current.point, fare = 5 },
+    } }
+    app.Routes.guidance(WhatNowCharacter, route, snapshot)
+    assert(route.current.label == "Take flight" and WhatNowCharacter.flight.reservation.fare == 5,
+        "An offered flight inside the fare allowance retains priority")
+    x, y = 0.6957619, 0.3027004
+    update("PLAYER_STOPPED_MOVING")
+    expect("Enter tram station", "Dwarven District")
+    assert(not WhatNowCharacter.flight.reservation)
+
+    instance, interiorMap, north, west, height = 369, 369, 80, 2491, -2
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Ride tram", "Ironforge")
+    assert(not worldPin:IsShown() and not miniPin:IsShown() and not arrow:IsShown())
+    north, west, height = 76.027, 70.5043, -4.29659
+    update("ZONE_CHANGED_INDOORS")
+    expect("Find exit portal", "Ironforge")
+    assert(arrow:IsShown() and not worldPin:IsShown() and not miniPin:IsShown())
+    local function yards()
+        for _, object in ipairs(frames) do
+            if object.parent == arrow and object.kind == "FontString" then return object.text end
+        end
+    end
+    assert(yards() == "60 yd")
+    height = 100
+    update("ZONE_CHANGED_INDOORS")
+    expect("Check tram platform", "Ironforge")
+    assert(not arrow:IsShown())
+    height, interiorMap = -4.29659, 0
+    update("PLAYER_ENTERING_WORLD")
+    expect("Check tram platform", "Ironforge")
+    assert(not arrow:IsShown() and yards() == "")
+    interiorMap, west = 369, secret
+    update("ZONE_CHANGED_INDOORS")
+    expect("Check tram platform", "Ironforge")
+    west = 10.5043
+    update = boot()
+    expect("Use exit portal", "Ironforge")
+    assert(WhatNowCharacter.current == key and not WhatNowCharacter.progress[key])
+
+    instance, map, x, y = 0, 1455, 0.4, 0.5
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Turn in quest")
+    assert(not WhatNowCharacter.progress[key])
+    task.map = 1453
+    update("QUEST_LOG_UPDATE")
+    expect("Find tram entrance", "Tinker Town")
+    instance, west = 369, 10.5043
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Ride tram", "Stormwind")
+    north, west, height = 80.1633, 2490.87988, -1.85693
+    update("ZONE_CHANGED_INDOORS")
+    expect("Use exit portal", "Stormwind")
+    instance, map = 0, 1453
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Turn in quest")
+    quests = {}
+    update("QUEST_TURNED_IN", task.id)
+    assert(WhatNowCharacter.progress[key].client and not WhatNowCharacter.flight.reservation)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[key].client)
+    end
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests = saved, oldQuests
+    print("PASS Deeprun Tram city pins, scoped underground exits, competing flight and native quest receipt")
 end

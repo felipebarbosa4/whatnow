@@ -2206,6 +2206,16 @@ function Forever.capture(revision, prefs, context, home)
     if playerMap then
         observe("position", Forever.playerPosition(playerMap), "C_Map.GetPlayerMapPosition")
     end
+    if E.value(snapshot, "faction") == "Alliance" then
+        local _, _, _, _, _, _, _, instance = read(GetInstanceInfo)
+        if instance == app.Pack.deeprunTram.instance then
+            snapshot.deeprunTram = {}
+            local north, west, height, map = read(UnitPosition, "player")
+            if instance == map and E.finite(north) and E.finite(west) and E.finite(height) then
+                snapshot.deeprunTram = { north = north, west = west, height = height }
+            end
+        end
+    end
     observe("bind", name(read(GetBindLocation)), "GetBindLocation, name only")
     observe("hearth", hearthSnapshot(clock), "C_Item possession, usability and current-session cooldown")
     local hearthTrip = context.hearthTiming

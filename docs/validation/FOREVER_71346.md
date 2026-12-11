@@ -202,8 +202,29 @@ Teldrassil map. The Temple Gardens portal serves an onward Rut'theran
 connection. The exact map and current readable position govern the current
 arrow. The path and trigger records establish approaches and direction.
 Availability, waiting and total travel time require current evidence. The
-Deeprun Tram and same-map Feathermoon ferry remain open under #10.
+same-map Feathermoon ferry remains open under #10.
 [Route and transfer issue](https://github.com/felipebarbosa4/whatnow/issues/318) · [Forever stop order](https://www.method.gg/wow-forever/all-travel-routes-in-wow-forever-boats-zeppelins) · [Build-pinned portal triggers](https://wago.tools/db2/AreaTrigger/csv?build=1.60.1.71346)
+
+Pack `forever-71346.120` covers the Alliance Deeprun Tram between Stormwind
+and Ironforge. For a verified goal in the other capital, the city approach
+uses entrance trigger 2173 in the Dwarven District or trigger 2175 in
+Tinker Town. The existing arrow, world map and minimap use that approach
+when the current map frame matches. An available qualified flight or bind
+return keeps its existing priority. The tram uses no fare. Its unmeasured
+wait and ride cannot satisfy a timed outbound journey.
+
+Inside map 369, the current task determines the destination. The exit
+bearing uses trigger 2171 for Stormwind or 2166 for Ironforge. It requires
+a matching native position on the destination platform within 80 yards
+and 12 yards vertically of the exit. The indoor cue uses a floating arrow
+and yards without plotting an outdoor pin. An unreadable interior position
+leaves **Check tram platform**. The guide resumes the original task when
+the player exits in the destination city. Arrival leaves quest completion
+pending. Signed-in platform and map behavior remains in QA.
+[Issue #375](https://github.com/felipebarbosa4/whatnow/issues/375) ·
+[Forever tram route](https://foreverwowmap.com/routes/stormwind-to-ironforge/) ·
+[Build-pinned town and exit triggers](https://wago.tools/db2/AreaTrigger/csv?build=1.60.1.71346) ·
+[Build-pinned city map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346)
 
 The current plan can guide a first flight into a covered ferry departure
 from another map. A reachable normal offer must match the terminal node,
@@ -2366,7 +2387,7 @@ stats, with role-specific performance left for the player to assess.
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking, Engineering and Herbalism capability and covered own recipes. | Current recipes, stations, tools, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. Felcloth in Felwood and Azshara. Runecloth in The Vice and Winterfall Village. Dreamfoil in Azshara and Eastern Plaguelands and Icecap in Winterspring for eligible Herbalists of both factions. | Local samples, unsold stock, the open commodity market, seller invoices and confirmed merchant transactions use separate current evidence. |
-| Navigation | Both factions in readable native map frames, ordinary flight connections in both continents, eleven reviewed cross-map passenger services, the Darnassus portal and available return abilities. | Current positions select the boarding and transfer approaches. The live flight map, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
+| Navigation | Both factions in readable native map frames, ordinary flight connections in both continents, eleven reviewed cross-map passenger services, the Darnassus portal, the Alliance Deeprun Tram and available return abilities. | Current positions select the boarding and transfer approaches. The live flight map, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
 The exact candidate has packaged replay and install verification. Signed-in
 layouts and gameplay are recorded separately by version and scope.
