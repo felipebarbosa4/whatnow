@@ -24588,6 +24588,9 @@ do
     assert(plan.current.unlockSummary == "Cenarion Circle Friendly > Aendel Windspear > Scalegut Clenchers")
     borMarker = true
     event("QUEST_LOG_UPDATE")
+    expect("Find quest giver", "Bor Wildmane")
+    x, y = 0.486, 0.378
+    event("PLAYER_STOPPED_MOVING")
     expect("Check quest giver", "Bor Wildmane")
     assert(plan.current.quest == 8318 and plan.current.unlockSummary:find("Scalegut Clenchers", 1, true))
     standing, borMarker = 5, false
