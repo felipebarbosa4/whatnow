@@ -13495,7 +13495,7 @@ do
 end
 
 do
-    local globals = { "C_Map", "C_TaxiMap", "C_Item", "C_GameRules", "C_Container", "Enum", "GetTaxiMapID",
+    local globals = { "C_Map", "C_TaxiMap", "C_Item", "C_GameRules", "C_Container", "C_Timer", "Enum", "GetTaxiMapID",
         "TaxiNodeCost", "TakeTaxiNode", "hooksecurefunc", "GetTime", "GetServerTime", "GetSubZoneText",
         "GetBindLocation", "GetLocale", "GetProfessions", "GetProfessionInfo", "UnitFactionGroup",
         "GetNumGroupMembers", "IsInInstance", "GetPlayerFacing" }
@@ -13507,6 +13507,8 @@ do
     local room, rank, stock, writes, selectTaxi = 1, 0, 0, 0, nil
     local learned, duplicate, wrongMap, unavailable = false, false, false, false
     local hearth, locked = false, false
+    local mapNames = { [1454] = "Orgrimmar", [1457] = "Darnassus", [1455] = "Ironforge",
+        [1452] = "Winterspring", [1423] = "Eastern Plaguelands", [1430] = "Deadwind Pass" }
     local function vector(px, py) return { GetXY = function() return px, py end } end
     Enum = setmetatable({
         BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
@@ -13518,6 +13520,7 @@ do
         GetBestMapForUnit = function() return map end,
         GetPlayerMapPosition = function() return vector(x, y) end,
         GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) if mapNames[id] then return { name = mapNames[id], mapType = 3 } end end,
         GetMapInfoAtPosition = function()
             if wrongMap then return { mapID = 1446, mapType = 3 } end
         end,
@@ -13572,6 +13575,7 @@ do
         GetContainerNumFreeSlots = function(bag) return bag == 0 and room or 0, 0 end,
     }
     C_GameRules = setmetatable({ GetActiveGameMode = function() return 123 end }, { __index = saved.C_GameRules })
+    C_Timer = nil
     GetTime = function() return clock end
     GetServerTime = function() return 1900000000 + clock end
     GetSubZoneText = function() return subzone end
