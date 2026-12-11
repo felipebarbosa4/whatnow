@@ -24433,3 +24433,154 @@ do
     WhatNowCharacter, quests = original, oldQuests
     print("PASS carried rings and trinkets with paired slots, exact variants, item limits and rollback")
 end
+
+do
+    local globals = { "C_Item", "C_Container", "C_TradeSkillUI", "GetProfessions", "GetProfessionInfo", "GetLocale", "Enum",
+        "C_Trainer", "GetTrainerServiceStepIndex", "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceSkillLine",
+        "GetTrainerServiceCost", "BuyTrainerService", "GetTime", "GetServerTime", "C_Timer" }
+    local old, state, log, oldCash = {}, WhatNowCharacter, quests, cash
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local recipe, output, writ, writItem = 22704, 18232, 94339, 264139
+    local inputs = { [12359] = 12, [8170] = 4, [7191] = 1, [7067] = 2, [7068] = 1 }
+    local bag = { [writItem] = 1 }
+    for id, count in pairs(inputs) do bag[id] = count end
+    local second, trainingLine, now, writes = 2, "Engineering", 100, 0
+    local free, station, tool, toolRows, outputCount = 1, false, true, 2, 1
+    local learned, linked, duplicate = true, false, false
+    Enum = setmetatable({ TrainerType = { Pet = 9 }, RecipeRequirementType = { SpellFocus = 0, Totem = 1 },
+        BagIndex = { Backpack = 0 } }, { __index = old.Enum })
+    GetProfessions = function() return 1, second, nil, nil, nil end
+    GetProfessionInfo = function(index)
+        if index == 1 then return "Mining", nil, 280, 300, nil, nil, 186 end
+        if index == 2 then return "Alchemy", nil, 290, 300, nil, nil, 171 end
+        if index == 3 then return "Engineering", nil, 300, 300, nil, nil, 202 end
+    end
+    GetLocale = function() return "enUS" end
+    C_Trainer = { GetTrainerType = function() return 7 end }
+    GetTrainerServiceStepIndex, GetNumTrainerServices = function() return 1 end, function() return 1 end
+    GetTrainerServiceInfo = function() return "Engineering rank", "available" end
+    GetTrainerServiceSkillLine = function() return trainingLine end
+    GetTrainerServiceCost = function() return 50, true end
+    BuyTrainerService = function() writes = writes + 1 end
+    GetTime = function() return now end
+    GetServerTime = function() return 1900000000 + now end
+    C_Timer = nil
+    C_Container = { GetContainerNumFreeSlots = function(index) if index == 0 then return free, 0 end end }
+    C_Item = setmetatable({
+        GetItemCount = function(id) return bag[id] or 0 end,
+        GetItemInfo = function(id) return id == output and "Field Repair Bot 74A" or ("Synthetic " .. id) end,
+    }, { __index = old.C_Item })
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 202 } end,
+        IsRecipeInSkillLine = function(id, skill) return id == recipe and skill == 202 end,
+        GetRecipeInfo = function(id)
+            if id == recipe then return { recipeID = id, learned = learned, disabled = false, craftable = true } end
+        end,
+        GetRecipeSchematic = function(id)
+            if id ~= recipe then return end
+            local rows = {}
+            for item, count in pairs(inputs) do
+                rows[#rows + 1] = { required = true, quantityRequired = count, reagents = {{ itemID = item }} }
+            end
+            return { outputItemID = output, quantityMin = 1, quantityMax = outputCount, reagentSlotSchematics = rows }
+        end,
+        GetRecipeRequirements = function()
+            local rows = { { name = "Anvil", type = 0, met = station } }
+            if toolRows >= 1 then rows[2] = { name = "Arclight Spanner", type = 1, met = tool } end
+            if toolRows >= 2 then rows[3] = { name = duplicate and "Arclight Spanner" or "Blacksmith Hammer", type = 1, met = true } end
+            return rows
+        end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    WhatNowCharacter, quests, cash = nil, {}, 200
+    local update = boot()
+    local plan, originalPlan = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = originalPlan(...)
+        return plan
+    end
+    SlashCmdList.WHATNOW("profession engineering")
+    assert(hud() == "Keep professions", "Engineering expected Keep professions, got " .. hud())
+    assert(not plan.reservations.cash and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    local summary = assert(namedFrame("WhatNowDetailsSummary"))
+    assert(summary.text:find("Engineering 300 to deploy", 1, true) and summary.text:find("keep both professions", 1, true))
+    SlashCmdList.WHATNOW("details")
+    second = nil
+    update("SKILL_LINES_CHANGED")
+    update("TRAINER_SHOW")
+    assert(hud() == "Check trainer" and not plan.reservations.cash)
+    SlashCmdList.WHATNOW("trainingbudget 50")
+    assert(hud() == "Learn Engineering" and plan.reservations.cash == 50)
+    trainingLine = "Tailoring"
+    update("TRAINER_UPDATE")
+    assert(hud() == "Check trainer" and not plan.reservations.cash)
+    second = 3
+    update("SKILL_LINES_CHANGED")
+    update("TRAINER_CLOSED")
+    assert(hud() == "Review training" and not plan.reservations.cash)
+
+    quests = { { id = writ, title = "Craftsman's Writ: Field Repair Bot 74A", ready = false } }
+    update("QUEST_ACCEPTED", writ)
+    local writKey = assert(WhatNowCharacter.accepted[writ].key)
+    update("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("craft " .. recipe .. " 1")
+    local wanted = assert(WhatNowCharacter.craft)
+    assert(wanted.output == output and hud() == "Check requirements" and select(2, hud()) == "Anvil")
+    assert(not next(plan.reservations) and not detailsShown())
+    station, tool = true, secret
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check requirements" and not next(plan.reservations))
+    tool, toolRows = true, 1
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check requirements" and not next(plan.reservations))
+    toolRows, duplicate = 2, true
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check requirements" and not next(plan.reservations))
+    duplicate, outputCount = false, 2
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check materials" and not next(plan.reservations))
+    outputCount, linked = 1, true
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() == "Check materials" and not next(plan.reservations))
+    linked, learned = false, false
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Check materials" and not next(plan.reservations))
+    learned, free = true, 0
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Check bag space" and not next(plan.reservations))
+    free = 1
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() == "Check play time" and not next(plan.reservations))
+    SlashCmdList.WHATNOW("session 2")
+    assert(hud() == "Craft repair bot" and not detailsShown())
+    assert(namedFrame("WhatNowObjectiveIcon").target.item == output)
+    for id, count in pairs(inputs) do assert(plan.reservations["bag:" .. id] == count) end
+    SlashCmdList.WHATNOW("keep 7191 1")
+    assert(hud() ~= "Craft repair bot" and not plan.reservations["bag:7191"])
+    SlashCmdList.WHATNOW("keep 7191 0")
+    now = now + 59
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check play time" and not next(plan.reservations))
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Craft repair bot")
+    update("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+    assert(not WhatNowCharacter.progress[wanted.key] and not WhatNowCharacter.progress[writKey])
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.craft.key == wanted.key and WhatNowCharacter.craft.output == output
+            and not WhatNowCharacter.progress[wanted.key] and WhatNowCharacter.accepted[writ].key == writKey)
+    end
+    update = boot()
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft repair bot")
+    bag[output] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[wanted.key].client and not WhatNowCharacter.progress[writKey] and writes == 0)
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests, cash = state, log, oldCash
+    print("PASS Engineering retention, native anvil and tools, repair bot stock and separate writ progress")
+end

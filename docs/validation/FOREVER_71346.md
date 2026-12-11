@@ -1161,6 +1161,24 @@ trainer costs and actual changes in carried output remain distinct
 evidence.
 [Recipe reagents](https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346) · [Created items](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346) · [Profession assignment](https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346) · [Iron Oven requirement](https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346) · [Blizzard's profession slots](https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever)
 
+Pack `forever-71346.118` adds Engineering in **Settings → Goals** and the
+learned Field Repair Bot 74A recipe in **Stock**. The Engineering comparison
+checks both primary slots, the open trainer and the player's spending cap.
+If both slots are occupied, Details explains the Engineering 300 deployment
+requirement and the option of having an engineer in the group deploy a bot.
+
+For stock planning, the current schematic must match the one-item yield and
+five ingredients. A current anvil and two distinct, readable and satisfied
+tool requirements are needed before **Craft repair bot** can reserve a batch.
+The craft fits known bag space, materials outside the player's reserves and
+any active play window, using the 60-second base cast plus the planner margin.
+The carried output reaches the stock goal. The matching craftsman's writ
+still advances from its own quest evidence. Native trainer, tool display and
+craft acceptance remain open.
+[Issue #371](https://github.com/felipebarbosa4/whatnow/issues/371) ·
+[Forever spell and named tools](https://www.wowhead.com/forever/spell=22704/field-repair-bot-74a) ·
+[Build-pinned recipe requirements](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L738)
+
 Pack `forever-71346.52` adds Runecloth Bandage (spell 18629, item 14529) and
 Heavy Runecloth Bandage (spell 18630, item 14530). The build's recipe tables
 associate both with First Aid and give one and two Runecloth per craft,
@@ -2328,7 +2346,7 @@ stats, with role-specific performance left for the player to assess.
 | Legacy Points | Build 71346 in non-Hardcore play at level 60. Current account achievements, perk balance, learned professions, PvP rank, battleground reputations and all three Spelunker bands. | Readable unfinished challenges and progress on request. Verified quest steps, learned skill milestones, contributing battlegrounds and matched dungeon objectives can advance points. The optional view can suggest an eligible perk rank with its current cost and purpose. |
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
-| Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
+| Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking, Engineering and Herbalism capability and covered own recipes. | Current recipes, stations, tools, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. Felcloth in Felwood and Azshara. Runecloth in The Vice and Winterfall Village. Dreamfoil in Azshara and Eastern Plaguelands and Icecap in Winterspring for eligible Herbalists of both factions. | Local samples, unsold stock, the open commodity market, seller invoices and confirmed merchant transactions use separate current evidence. |
 | Navigation | Both factions in readable native map frames, ordinary flight connections in both continents, eleven reviewed cross-map passenger services, the Darnassus portal and available return abilities. | Current positions select the boarding and transfer approaches. The live flight map, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 

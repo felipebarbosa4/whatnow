@@ -354,20 +354,29 @@ local function professionContext(snapshot, prefs, context)
     end
 end
 
-local function recipeRequirements(api, id, requiredKind)
+local function recipeRequirements(api, id, requiredKind, toolCount)
     local requirements = read(api.GetRecipeRequirements, id)
-    local expected = requiredKind and field(Enum and F.plain(Enum.RecipeRequirementType), requiredKind, "number")
-    if type(requirements) ~= "table" or #requirements > 10 or (requiredKind and not E.integer(expected)) then return end
+    local kinds = Enum and F.plain(Enum.RecipeRequirementType)
+    local expected = requiredKind and field(kinds, requiredKind, "number")
+    local toolKind = toolCount and field(kinds, "Totem", "number")
+    if type(requirements) ~= "table" or #requirements > 10 or (requiredKind and not E.integer(expected))
+        or (toolCount and not E.integer(toolKind)) then return end
     local found, allMet = requiredKind == nil, true
+    local tools, seen = 0, toolCount and {}
     for _, requirement in ipairs(requirements) do
         requirement = F.plain(requirement)
         local kind = field(requirement, "type", "number")
         local met = field(requirement, "met", "boolean")
         if not E.integer(kind) or met == nil then return end
         if kind == expected then found = true end
+        if toolCount and kind == toolKind then
+            local name = F.name(field(requirement, "name", "string"))
+            if not name or seen[name] then return end
+            seen[name], tools = true, tools + 1
+        end
         allMet = allMet and met
     end
-    if found then return allMet end
+    if found and (not toolCount or tools >= toolCount) then return allMet end
 end
 
 local function recipeCooldown(api, id)
@@ -432,7 +441,8 @@ local function checkedSchematic(api, recipe, profession)
         result.ready = result.ready and result.cooldown == 0
     end
     if recipe.station or app.Professions.transmutes[recipe.id] then
-        result.requirements = recipeRequirements(api, recipe.id, recipe.station and "SpellFocus" or "Totem")
+        result.requirements = recipeRequirements(api, recipe.id, recipe.station and "SpellFocus" or "Totem",
+            recipe.tools and #recipe.tools)
         result.ready = result.ready and result.requirements == true
     end
     return result
