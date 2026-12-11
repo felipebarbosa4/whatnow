@@ -452,6 +452,7 @@ local function fitCraftWindow(step, state, snapshot, seconds, batch)
 end
 
 local leatherworking = app.Pack.leatherworkingSkill
+local legacyCrafts = { [164] = true, [165] = true, [171] = true, [197] = true, [202] = true, [333] = true }
 local colorPriority = { Orange = 1, Yellow = 2, Green = 3 }
 
 local function itemName(id)
@@ -466,7 +467,7 @@ local function coins(amount)
         math.floor(absolute / 10000), math.floor(absolute / 100) % 100, absolute % 100)
 end
 
-local function leatherCost(recipe, state, snapshot, prices, attempts)
+local function milestoneCost(recipe, state, snapshot, prices, attempts)
     attempts = attempts or 1
     local function quote(id)
         if prices[id] == nil then prices[id] = app.Auction.cachedPrice(tonumber(id)) or false end
@@ -497,7 +498,7 @@ local function leatherCost(recipe, state, snapshot, prices, attempts)
     }
 end
 
-local function compareLeatherworking(a, b)
+local function compareSkillRecipes(a, b)
     if a.fits ~= b.fits then return a.fits end
     if a.protected ~= b.protected then return not a.protected end
     if a.priority ~= b.priority then return a.priority < b.priority end
@@ -508,16 +509,16 @@ local function compareLeatherworking(a, b)
     return a.recipe.id < b.recipe.id
 end
 
-local function leatherShopping(step, choice, state, snapshot, prices, skillBand, cash, cap)
+local function skillShopping(step, choice, state, snapshot, prices, skillBand, cash, cap)
     if not choice.fits then return end
-    local limit = math.min(5, skillBand)
+    local limit = math.min(5, math.floor(skillBand / (choice.skillUps or 1)))
     if state.prefs.sessionSeconds ~= nil then
         local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
         limit = math.min(limit, math.floor((remaining - 2) / choice.seconds))
     end
     local budget = math.max(0, math.min(cash or math.huge, cap or math.huge))
     for attempts = limit, 2, -1 do
-        local estimate = leatherCost(choice.recipe, state, snapshot, prices, attempts)
+        local estimate = milestoneCost(choice.recipe, state, snapshot, prices, attempts)
         if estimate.outlay and estimate.outlay <= budget then
             fitCraftWindow(step, state, snapshot, choice.seconds, attempts)
             local lines = {
@@ -536,13 +537,15 @@ local function leatherShopping(step, choice, state, snapshot, prices, skillBand,
     end
 end
 
-local function leatherComparison(choices, route, shopping)
+local function skillRecipeComparison(choices, route, shopping)
     local rows = {}
     if shopping then rows = { shopping, "" } end
-    rows[#rows + 1] = "Route to 300"
-    rows[#rows + 1] = route
+    if route then
+        rows[#rows + 1] = "Route to 300"
+        rows[#rows + 1] = route
+    end
     if #choices == 0 then return table.concat(rows, "\n") end
-    rows[#rows + 1] = ""
+    if route then rows[#rows + 1] = "" end
     rows[#rows + 1] = "Recipe comparison  -  spread per craft"
     for index = 1, math.min(#choices, 8) do
         local choice = choices[index]
@@ -590,12 +593,7 @@ local function guideLeatherPattern(step, stage, recipe, state, snapshot, knowled
     end
 end
 
-function Professions.guideLeatherworking(step, milestone, state, snapshot, context)
-    local rank, target = milestone.rank, milestone.challenge.required
-    if milestone.profession ~= leatherworking.skill or target ~= leatherworking.target
-        or rank < leatherworking.start then return end
-    local stock = state.craft
-    if stock and not (state.progress[stock.key] or {}).client then return end
+local function leatherRoute(rank)
     local stage, route, from = nil, {}, rank
     for _, candidate in ipairs(leatherworking.stages) do
         if rank < candidate.stop then
@@ -604,35 +602,59 @@ function Professions.guideLeatherworking(step, milestone, state, snapshot, conte
             from = candidate.stop
         end
     end
-    if not stage then return end
-    local reference = table.concat(route, "\n")
-    local rows, knowledge, open = app.Character.leatherworkingRecipes(snapshot, context, rank)
+    return stage, table.concat(route, "\n")
+end
+
+function Professions.guideSkillMilestone(step, milestone, state, snapshot, context)
+    if not legacyCrafts[milestone.profession] then return end
+    local stock = state.craft
+    if stock and not (state.progress[stock.key] or {}).client then return end
+    local rank, target = milestone.rank, milestone.challenge.required
+    local stage, reference
+    if milestone.profession == leatherworking.skill and target == leatherworking.target and rank >= leatherworking.start then
+        stage, reference = leatherRoute(rank)
+    end
+    local rows, knowledge, open = app.Character.skillRecipes(snapshot, context, milestone, stage and leatherworking)
     local choices, prices = {}, {}
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
     for _, row in ipairs(rows or {}) do
-        local estimate = leatherCost(row.recipe, state, snapshot, prices)
+        local estimate = milestoneCost(row.recipe, state, snapshot, prices)
         local fits = state.prefs.sessionSeconds == nil or (row.seconds and remaining and remaining >= row.seconds + 2) or false
         local overBudget = estimate.outlay and estimate.outlay > 0
             and ((cash and estimate.outlay > cash) or (cap and estimate.outlay > cap)) or false
         local priority = colorPriority[row.color]
         if priority <= 2 and estimate.spread and estimate.spread > 0 then priority = 0 end
-        choices[#choices + 1] = { recipe = row.recipe, color = row.color, seconds = row.seconds, estimate = estimate,
-            fits = fits, protected = overBudget, ready = row.ready and estimate.stockKnown and #estimate.missing == 0,
+        local uncheckedOutlay = not stage and (not estimate.stockKnown
+            or (#estimate.missing > 0 and (not estimate.outlay or not cash)))
+        choices[#choices + 1] = { recipe = row.recipe, color = row.color, seconds = row.seconds,
+            skillUps = row.skillUps, estimate = estimate,
+            fits = fits, protected = overBudget or uncheckedOutlay,
+            ready = row.ready and estimate.stockKnown and #estimate.missing == 0,
             priority = priority }
     end
-    table.sort(choices, compareLeatherworking)
+    table.sort(choices, compareSkillRecipes)
     local current = choices[1]
-    local recipe = current and current.recipe or recipes[stage.recipe]
-    local estimate = current and current.estimate or leatherCost(recipe, state, snapshot, prices)
-    step.reason = "Leatherworking " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point."
-    local shopping = current and leatherShopping(step, current, state, snapshot, prices, stage.stop - rank, cash, cap)
-    step.craftComparison = leatherComparison(choices, reference, shopping)
-    step.reason = step.reason .. "\nOne " .. recipe.name .. " uses " .. estimate.materials .. "."
+    step.reason = milestone.name .. " " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point."
     if not current then
-        guideLeatherPattern(step, stage, recipe, state, snapshot, knowledge)
+        if stage then
+            local recipe = recipes[stage.recipe]
+            local estimate = milestoneCost(recipe, state, snapshot, prices)
+            step.craftComparison = skillRecipeComparison(choices, reference)
+            step.reason = step.reason .. "\nOne " .. recipe.name .. " uses " .. estimate.materials .. "."
+            guideLeatherPattern(step, stage, recipe, state, snapshot, knowledge)
+        elseif open then
+            step.label = "Check learned recipes"
+            step.reason = step.reason .. " Check the skill-up markers and requirements in your profession window."
+        else
+            step.reason = step.reason .. " Open your own profession window to compare your learned recipes."
+        end
         return
     end
+    local recipe, estimate = current.recipe, current.estimate
+    local shopping = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank, cash, cap)
+    step.craftComparison = skillRecipeComparison(choices, reference, shopping)
+    step.reason = step.reason .. "\nOne " .. recipe.name .. " uses " .. estimate.materials .. "."
     step.item, step.itemName, step.destination = recipe.output, recipe.name, recipe.name
     step.reason = step.reason .. "\n" .. current.color
         .. (current.color == "Orange" and " skill-up. Recheck after crafting." or " skill-up chance. Craft one and recheck.")
@@ -649,7 +671,9 @@ function Professions.guideLeatherworking(step, milestone, state, snapshot, conte
     if #estimate.missing > 0 then
         step.reason = step.reason .. "\nMissing in your usable bags  " .. table.concat(estimate.missing, ", ") .. "."
     end
-    if not estimate.stockKnown then
+    if not current.fits and not stage then
+        step.label = "Check play time"
+    elseif not estimate.stockKnown then
         step.label = "Check craft materials"
     elseif #estimate.missing > 0 then
         step.label = "Gather craft materials"
@@ -660,7 +684,7 @@ function Professions.guideLeatherworking(step, milestone, state, snapshot, conte
     elseif not current.fits then
         step.label = "Check play time"
     elseif not open then
-        step.label = "Open Leatherworking"
+        step.label = stage and "Open Leatherworking" or "Open profession"
     elseif not current.ready then
         step.label = "Review recipe"
     elseif not app.Character.hasGeneralBagSpace() then

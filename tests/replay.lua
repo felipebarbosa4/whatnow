@@ -26080,3 +26080,180 @@ do
     WhatNowCharacter, waypoint = oldState, oldWaypoint
     print("PASS active raid context, verified personal encounter refresh, repeatable reset and rollback")
 end
+
+do
+    local names = { "GetCategoryList", "GetCategoryNumAchievements", "GetCategoryInfo", "GetAchievementInfo",
+        "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "C_AchievementInfo", "C_Traits", "C_GameRules",
+        "GetProfessions", "GetProfessionInfo", "C_TradeSkillUI", "C_Spell", "C_Item", "Auctionator", "Enum",
+        "C_QuestLog", "UnitLevel", "GetServerTime" }
+    local saved = {}
+    for _, key in ipairs(names) do saved[key] = _G[key] end
+    local oldState, oldCash = WhatNowCharacter, cash
+    local restoreBags = mockFreeOutputSlots()
+    local profiles = {
+        { name = "Alchemy", base = 171, skill = 2937, id = 62012, rank = 143, target = 150 },
+        { name = "Blacksmithing", base = 164, skill = 2938, id = 62016, rank = 210, target = 225 },
+        { name = "Enchanting", base = 333, skill = 2940, id = 62020, rank = 275, target = 300 },
+        { name = "Engineering", base = 202, skill = 2941, id = 62023, rank = 295, target = 300 },
+        { name = "Leatherworking", base = 165, skill = 2945, id = 62025, rank = 210, target = 225 },
+        { name = "Tailoring", base = 197, skill = 2948, id = 62030, rank = 290, target = 300 },
+    }
+    local current, other, opened, linked = profiles[1], nil, profiles[1], false
+    local good, orange, invalid = 986001, 986002, 986003
+    local material, sale, loss = 983001, 983002, 983003
+    local age, carried, mutations = 0, 0, 0
+    local listed = { good, orange }
+    local invalidKind, slots = nil, C_Container.GetContainerNumFreeSlots
+    Enum = setmetatable({ TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2, Trivial = 3 },
+        TradeskillRecipeType = { Item = 1, Enchant = 2 }, TradeskillSlotDataType = { Reagent = 1 },
+        CraftingReagentType = { Basic = 1 } }, { __index = Enum })
+    local function milestone(id, attribute)
+        if current[attribute] == id then return current end
+        if other and other[attribute] == id then return other end
+    end
+    GetCategoryList = function() return {15596} end
+    GetCategoryNumAchievements = function() return other and 2 or 1 end
+    GetCategoryInfo = function() return "Legacy" end
+    GetAchievementInfo = function(_, index)
+        local row = index == 1 and current or other
+        return row.id, row.name .. " milestone", 1, row.rank >= row.target
+    end
+    GetAchievementNumCriteria = function() return 1 end
+    GetAchievementCriteriaInfo = function(id)
+        local row = assert(milestone(id, "id"))
+        return row.name, 7, row.rank >= row.target, row.rank, row.target, nil, nil, row.skill, nil, nil, true
+    end
+    C_AchievementInfo = { IsValidAchievement = function(id) return milestone(id, "id") ~= nil end }
+    C_Traits = { GetTraitCurrencyForAchievement = function() return 1 end }
+    C_GameRules = { GetActiveGameMode = function() return 123 end, IsHardcoreActive = function() return false end }
+    C_QuestLog = { GetNumQuestLogEntries = function() return 0, 0 end }
+    UnitLevel = function() return 60 end
+    GetServerTime = function() return 1900000000 end
+    GetProfessions = function() return 7, other and 8 or nil end
+    GetProfessionInfo = function(slot)
+        local row = slot == 7 and current or other
+        if row then return row.name, 1, row.rank, row.target, 0, 0, row.base end
+    end
+    C_Item = { GetItemCount = function(id) return id == material and carried or 0 end,
+        GetItemNameByID = function(id) return id == material and "Synthetic Reagent" or nil end }
+    C_Spell = { GetSpellInfo = function() return { castTime = 20000 } end }
+    C_TradeSkillUI = {
+        GetProfessionInfoBySkillLineID = function(id)
+            local row = milestone(id, "skill")
+            if row then return { professionID = row.skill, parentProfessionID = row.base,
+                skillLevel = row.rank, maxSkillLevel = row.target, isPrimaryProfession = true } end
+        end,
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = opened.base } end,
+        GetAllRecipeIDs = function() return listed end,
+        IsRecipeInSkillLine = function(id, skill)
+            return skill == opened.skill and not (id == invalid and invalidKind == "wrong skill line")
+        end,
+        GetRecipeInfo = function(id)
+            return { recipeID = id, name = id == good and opened.name .. " synthetic recipe" or "Synthetic alternative",
+                learned = id ~= invalid or invalidKind ~= "unlearned", canSkillUp = id ~= invalid or invalidKind ~= "no skill up",
+                relativeDifficulty = id == good and 1 or 0, numSkillUps = 2, disabled = false, craftable = carried >= 2,
+                supportsCraftingStats = false, supportsQualities = id == invalid and invalidKind == "quality" }
+        end,
+        GetRecipeCooldown = function(id)
+            if id == invalid and invalidKind == "cooldown" then return 25, true end
+            if id == invalid and invalidKind == "charges" then return nil, false, 1, 3 end
+            return nil, false
+        end,
+        GetRecipeRequirements = function(id)
+            if id == invalid and invalidKind == "requirement" then return {{ type = 1, met = false }} end
+            return {}
+        end,
+        GetRecipeSchematic = function(id)
+            local effect = id == invalid and invalidKind == "effect"
+            local variable = id == invalid and invalidKind == "variable yield"
+            return { recipeID = id, recipeType = effect and 2 or 1, isRecraft = false,
+                outputItemID = id == orange and loss or sale, quantityMin = 2, quantityMax = variable and 3 or 2,
+                reagentSlotSchematics = {{ required = true, quantityRequired = 2, hiddenInCraftingForm = false,
+                    reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = material }} }} }
+        end,
+        CraftRecipe = function() mutations = mutations + 1 end,
+    }
+    Auctionator = { API = { v1 = {
+        GetAuctionAgeByItemID = function() return age end,
+        GetAuctionPriceByItemID = function(_, id) return ({ [material] = 100, [sale] = 500, [loss] = 40 })[id] end,
+    } } }
+    local update
+    for _, profile in ipairs(profiles) do
+        current, opened, WhatNowCharacter, cash = profile, profile, nil, 10000
+        update = boot()
+        assert(hud() == "Review skill gains" and not detailsShown())
+        update("TRADE_SKILL_SHOW")
+        assert(hud() == "Gather craft materials" and select(2, hud()) == profile.name .. " synthetic recipe",
+            "An open learned crafting milestone should name the profitable yellow " .. profile.name .. " recipe")
+    end
+    SlashCmdList.WHATNOW("goal legacy")
+    assert(readDiagnostic():find("Legacy skill recipes=2 eligible", 1, true))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("detailmore")
+    local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
+    assert(summary.text:find("Tailoring 290/300", 1, true) and summary.text:find("0g 08s 00c before fees", 1, true)
+        and extra.text:find("Materials for 5 attempts", 1, true) and extra.text:find("10 Synthetic Reagent", 1, true))
+    SlashCmdList.WHATNOW("materialbudget 550")
+    assert(extra.text:find("Materials for 2 attempts", 1, true))
+    SlashCmdList.WHATNOW("materialbudget auto")
+    age = 2
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(select(2, hud()) == "Synthetic alternative" and not extra.text:find("Estimated outlay", 1, true))
+    age, carried = 0, 2
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft one")
+    SlashCmdList.WHATNOW("keep 983001 1")
+    assert(hud() == "Gather craft materials")
+    SlashCmdList.WHATNOW("keep 983001 0")
+    C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space")
+    C_Container.GetContainerNumFreeSlots = slots
+    SlashCmdList.WHATNOW("session 1")
+    assert(extra.text:find("Materials for 2 attempts", 1, true))
+    SlashCmdList.WHATNOW("session auto")
+    current.rank = 297
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Craft one" and not extra.text:find("Materials for ", 1, true),
+        "Two reported points per attempt leave one budgeted craft before the next milestone")
+    SlashCmdList.WHATNOW("details")
+    update("TRADE_SKILL_CLOSE")
+    assert(hud() == "Open profession", "A last read can show the recipe while the cue waits for the player's own pane")
+    linked = true
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Review skill gains")
+    update("TRADE_SKILL_CLOSE")
+    assert(hud() == "Review skill gains", "Closing a linked view cannot revive another cached recipe list")
+    linked, listed = false, { invalid }
+    update("TRADE_SKILL_SHOW")
+    for _, cause in ipairs({ "no skill up", "wrong skill line", "unlearned", "effect", "cooldown", "charges",
+        "requirement", "quality", "variable yield" }) do
+        invalidKind = cause
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() == "Check learned recipes", "Unsupported milestone recipe: " .. cause)
+    end
+    other = profiles[1]
+    current.rank, other.rank, listed = 299, 143, { good, orange }
+    update("CRITERIA_UPDATE")
+    assert(select(2, hud()) == "Tailoring synthetic recipe")
+    opened = other
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assert(hud() == "Craft one" and select(2, hud()) == "Alchemy synthetic recipe", "The player's own open profession supplies the immediate work")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Craft one")
+    SlashCmdList.WHATNOW("content pve")
+    other.rank = 150
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Review skill gains" and select(2, hud()) == "Tailoring" and mutations == 0)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.goal == "legacy" and WhatNowCharacter.prefs.content == "pve")
+    end
+    restoreBags()
+    for _, key in ipairs(names) do _G[key] = saved[key] end
+    WhatNowCharacter, cash = oldState, oldCash
+    print("PASS learned recipes and cached prices across six Legacy crafts with rank, budget and rollback")
+end

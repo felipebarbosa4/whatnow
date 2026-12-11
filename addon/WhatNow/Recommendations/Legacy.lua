@@ -293,11 +293,17 @@ function Legacy.candidates(state, snapshot, candidates, reviewing, context)
     local wantsSkill = state.prefs.content ~= "pvp" and (not state.prefs.goal or state.prefs.goal == "legacy" or reviewing)
     local slots = wantsSkill and (snapshot.professionSlots or app.Character.professionSlots()) or nil
     if slots then
+        local opened = app.Character.openProfession(context)
         for _, challenge in ipairs(snapshot.legacy.rows) do
             if challenge.skill then
                 local skill = professionMilestone(challenge, slots)
-                if skill and (not best or skill.need < best.need or (skill.need == best.need and challenge.id < best.challenge.id)) then
-                    best = skill
+                if skill then
+                    local ownView = skill.profession == opened
+                    if not best or (ownView and best.profession ~= opened)
+                        or (ownView == (best.profession == opened)
+                            and (skill.need < best.need or (skill.need == best.need and challenge.id < best.challenge.id))) then
+                        best = skill
+                    end
                 end
             end
         end
@@ -325,7 +331,7 @@ function Legacy.candidates(state, snapshot, candidates, reviewing, context)
                 reason = "Your " .. best.name .. " skill is " .. best.rank .. "/" .. challenge.required
                     .. ". This milestone can earn a Legacy Point. Review your learned recipes for skill gains.",
             }
-            app.Professions.guideLeatherworking(step, best, state, snapshot, context)
+            app.Professions.guideSkillMilestone(step, best, state, snapshot, context)
             candidates[#candidates + 1] = step
         end
     end

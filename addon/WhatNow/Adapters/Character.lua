@@ -458,8 +458,8 @@ local function selectedRecipeID()
     if E.integer(id) and id > 0 then return id end
 end
 
-local function selectedRecipe(api, profession, id, info)
-    if read(api.IsRecipeInSkillLine, id, profession) ~= true then return end
+local function selectedRecipe(api, profession, id, info, skillLine)
+    if read(api.IsRecipeInSkillLine, id, skillLine or profession) ~= true then return end
     info = info or read(api.GetRecipeInfo, id)
     local name = F.name(field(info, "name", "string"))
     if not name or field(info, "recipeID", "number") ~= id or field(info, "learned", "boolean") ~= true
@@ -496,16 +496,25 @@ local function ownTradeSkillAPI()
         and read(api.IsNPCCrafting) == false then return api end
 end
 
+function Character.openProfession(context)
+    local api = context.trade and ownTradeSkillAPI()
+    return api and field(read(api.GetBaseProfessionInfo), "professionID", "number") or nil
+end
+
 -- Read the player's full recipe list without changing the profession UI or its filters.
-function Character.leatherworkingRecipes(snapshot, context, rank)
-    local route = app.Pack.leatherworkingSkill
-    local last = context.leatherworking
+function Character.skillRecipes(snapshot, context, milestone, route)
+    local profession, rank = milestone.profession, milestone.rank
+    local challenge = milestone.challenge
+    local last = context.skillRecipeView
     if not context.trade then
-        if last and last.rank == rank then return last.recipes, last.knowledge end
+        if last and last.profession == profession and last.challenge == challenge.id and last.rank == rank then
+            return last.recipes, last.knowledge
+        end
         return
     end
+    context.skillRecipeView = nil
     local api = ownTradeSkillAPI()
-    if not api or field(read(api.GetBaseProfessionInfo), "professionID", "number") ~= route.skill then return end
+    if not api or field(read(api.GetBaseProfessionInfo), "professionID", "number") ~= profession then return end
     local colors = F.plain(Enum and Enum.TradeskillRelativeDifficulty)
     local optimal, medium, easy = field(colors, "Optimal", "number"), field(colors, "Medium", "number"),
         field(colors, "Easy", "number")
@@ -520,7 +529,8 @@ function Character.leatherworkingRecipes(snapshot, context, rank)
         local learned = field(info, "learned", "boolean")
         if reviewed then knowledge[id] = learned end
         local difficulty = field(info, "relativeDifficulty", "number")
-        if learned ~= true or difficulty == nil then return end
+        local canSkillUp = field(info, "canSkillUp", "boolean")
+        if learned ~= true or difficulty == nil or canSkillUp == false or (not route and canSkillUp ~= true) then return end
         local color = difficulty == optimal and "Orange" or difficulty == medium and "Yellow" or difficulty == easy and "Green"
         if not color then return end
         local recipe, observed
@@ -528,22 +538,30 @@ function Character.leatherworkingRecipes(snapshot, context, rank)
             recipe, observed = reviewed, (snapshot.recipes or {})[id]
             if observed and recipeRequirements(api, id) ~= true then observed = nil end
         else
-            recipe, observed = selectedRecipe(api, route.skill, id, info)
+            local skillLine = not route and challenge.skill or nil
+            recipe, observed = selectedRecipe(api, profession, id, info, skillLine)
             if observed and (observed.requirements ~= true or observed.cooldown ~= 0 or observed.craftLimit) then observed = nil end
         end
         if not observed then return end
         local spell = read(C_Spell and C_Spell.GetSpellInfo, id)
         local ms = field(spell, "castTime", "number")
         local seconds = E.finite(ms) and ms > 0 and ms / 1000 or recipe.castSeconds
-        result[#result + 1] = { recipe = recipe, ready = observed.ready, color = color, seconds = seconds }
+        local skillUps = field(info, "numSkillUps", "number")
+        result[#result + 1] = { recipe = recipe, ready = observed.ready, color = color, seconds = seconds,
+            skillUps = E.integer(skillUps) and skillUps > 0 and skillUps or nil }
     end
-    for _, stage in ipairs(route.stages) do observe(stage.recipe, app.Professions.recipes[stage.recipe]) end
-    for _, stage in ipairs(route.alternatives) do observe(stage.recipe, app.Professions.recipes[stage.recipe]) end
-    for _, id in ipairs(route.comparisonRecipes) do observe(id, app.Professions.recipes[id]) end
+    if route then
+        for _, stage in ipairs(route.stages) do observe(stage.recipe, app.Professions.recipes[stage.recipe]) end
+        for _, stage in ipairs(route.alternatives) do observe(stage.recipe, app.Professions.recipes[stage.recipe]) end
+        for _, id in ipairs(route.comparisonRecipes) do observe(id, app.Professions.recipes[id]) end
+    end
     if type(ids) == "table" and #ids <= 1200 then
         for _, id in ipairs(ids) do observe(F.plain(id)) end
+        snapshot.skillRecipeCoverage = #result .. " eligible"
+    elseif route and #result > 0 then
+        snapshot.skillRecipeCoverage = #result .. " reviewed"
     end
-    context.leatherworking = { rank = rank, recipes = result, knowledge = knowledge }
+    context.skillRecipeView = { profession = profession, challenge = challenge.id, rank = rank, recipes = result, knowledge = knowledge }
     return result, knowledge, true
 end
 
