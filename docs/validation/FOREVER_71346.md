@@ -425,6 +425,29 @@ The gate interaction remains a live-client acceptance case.
 [Scholomance entry](https://wowfwiki.com/index.php?title=Scholomance&oldid=131978) ·
 [Dire Maul wing doors](https://www.warcrafttavern.com/forever/guides/dire-maul)
 
+### Dire Maul class-book trinkets
+
+Pack `forever-71346.115` follows the nine distinct Royal Seal of Eldre'Thalas
+quests. The game supplies the carried starter, available log slot, active
+quest and readiness. A confirmed empty trinket slot can prioritize the book
+in Auto. The exact class trinket in inventory or equipment and personal
+completion evidence prevent duplicate guidance. Each class uses its own item
+icon and named Lorekeeper. The player opens the book and accepts the quest.
+[Pinned starter items](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346) ·
+[All nine Forever rewards and recipients](https://dailyrespawn.com/article/how-to-get-the-royal-seal-of-eldrethalas-in-wow-forever-dire-maul-class-books-fo)
+
+A carried Crescent Key qualifies the reviewed North entrance. A set play
+window permits the nearby outdoor approach. While inside the confirmed
+wing, the game must supply both a matching indoor map position and a quest
+point on that map to draw the bearing. The named Lorekeeper and the North
+library shortcut remain available when indoor map geometry is unavailable.
+The native quest receipt confirms the hand-in. The packaged replay covers all
+nine classes, both factions and the exact predecessor. Signed-in quest and
+navigation checks remain open.
+[Forever library access](https://www.icy-veins.com/wow-forever/news/behind-on-gear-in-wow-forever-dire-maul-has-a-trinket-for-your-class/) ·
+[Pinned map interfaces](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua) ·
+[Issue #358](https://github.com/felipebarbosa4/whatnow/issues/358)
+
 ### Equipment from Pix Xizzix
 
 In PvE or Both, Auto and Gear can point to nearby Pix Xizzix when the

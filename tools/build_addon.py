@@ -485,6 +485,18 @@ def compile_pack(interface):
     chain_ids = set()
     has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
+    books = pack["classBooks"]
+    book_classes, keepers = books["classes"], books["keepers"]
+    if (set(books) != {"itemSource", "routeSource", "questSource", "rewardName", "classes", "keepers"}
+            or any(books[key] not in urls for key in ("itemSource", "routeSource", "questSource"))
+            or not books["rewardName"].strip() or set(book_classes) != set(pack["classes"])
+            or set(keepers) != {row["keeper"] for row in book_classes.values()}
+            or not valid_item_ids([row["id"] for row in keepers.values()])
+            or any(not row["name"].strip() for row in keepers.values())
+            or any(not valid_item_ids([row[key] for row in book_classes.values()]) for key in ("book", "quest", "reward"))
+            or any(set(row) != {"book", "name", "quest", "reward", "keeper"} or not row["name"].strip()
+                   for row in book_classes.values())):
+        raise ValueError("Class books need one sourced starter, quest, recipient and reward for each supported class.")
     if type(pack["levelCap"]) is not int or pack["levelCap"] < 1 or pack["levelCapSource"] not in urls:
         raise ValueError("Endgame activation requires a sourced level cap.")
     legacy = pack["legacy"]

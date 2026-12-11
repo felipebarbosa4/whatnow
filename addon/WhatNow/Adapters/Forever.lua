@@ -627,6 +627,7 @@ local function ordinaryPickup(id)
         and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
         and not app.Writs.byQuest[id] and not app.TierSets.quests[id] and id ~= app.Watchers.owlQuest
         and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id] and not app.Twilight.owns(id)
+        and not app.ClassBooks.quests[id]
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -1558,6 +1559,17 @@ local function currentPartyMap(allowRaid)
         return map, E.integer(listing) and listing > 0 and listing or nil
     end
 end
+Forever.partyMap = currentPartyMap
+
+function Forever.dungeonPosition(instance, listing, uiMap)
+    local map, wing = currentPartyMap()
+    if map ~= instance or wing ~= listing or not C_Map or read(C_Map.GetBestMapForUnit, "player") ~= uiMap then return end
+    local types = Enum and plain(Enum.UIMapType)
+    local kind = field(read(C_Map.GetMapInfo, uiMap), "mapType", "number")
+    if E.integer(kind) and (kind == field(types, "Dungeon", "number") or kind == field(types, "Micro", "number")) then
+        return Forever.playerPosition(uiMap)
+    end
+end
 
 local function timbermawDungeon(route, snapshot, partyMap)
     local target = route.dungeon
@@ -2232,6 +2244,9 @@ function Forever.capture(revision, prefs, context, home)
         end
         if detail and app.Writs.byQuest[detail.id] and name(detail.title) then
             snapshot.writOffer = { id = detail.id, ready = acceptReady() }
+        end
+        if detail and app.ClassBooks.quests[detail.id] and name(detail.title) then
+            snapshot.classBookOffer = { id = detail.id, ready = acceptReady() }
         end
         if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
             snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail)

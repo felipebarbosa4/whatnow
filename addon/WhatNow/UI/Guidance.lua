@@ -561,7 +561,8 @@ function Guidance.create(dispatch, prefs)
         label:SetPoint("BOTTOMLEFT", inset, 8)
         destination:SetPoint("TOPLEFT", inset, -8)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
-        view.updateDirection(plan.current or plan.status, app.Evidence.value(snapshot, "position"))
+        local indoor = plan.current and plan.current.indoor
+        view.updateDirection(plan.current or plan.status, indoor and indoor.position or app.Evidence.value(snapshot, "position"))
         label:SetText(model.label)
         Icon.render(objective, model.icon)
         if timeline and timeline.visible() then

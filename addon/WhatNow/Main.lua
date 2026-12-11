@@ -129,7 +129,12 @@ local function watchMovement()
         local farm = context.farm
         local boundary = farm and farm.searchPoint
         if F.travelState() == false and (boundary or not F.otherWaypoint(state.prefs)) then
-            position = F.playerPosition(F.playerMap())
+            local indoor = current and current.indoor
+            if indoor then
+                position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map)
+            else
+                position = F.playerPosition(F.playerMap())
+            end
         end
         if boundary then
             local distance = app.Routes.distance(position, boundary)
@@ -1148,7 +1153,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
                 app.Writs.record(state, id, occurrence)
                 if (app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id] or app.DungeonUpgrades.quests[id]
-                    or app.Twilight.owns(id))
+                    or app.Twilight.owns(id) or app.ClassBooks.quests[id])
                     and state.pinned == occurrence.key then
                     state.pinned = nil
                 end

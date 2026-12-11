@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.114",
-  "predecessor": "forever-71346.113",
+  "revision": "forever-71346.115",
+  "predecessor": "forever-71346.114",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -13,6 +13,28 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "classBooks": {
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "routeSource": "https://www.icy-veins.com/wow-forever/news/behind-on-gear-in-wow-forever-dire-maul-has-a-trinket-for-your-class/",
+    "questSource": "https://dailyrespawn.com/article/how-to-get-the-royal-seal-of-eldrethalas-in-wow-forever-dire-maul-class-books-fo",
+    "rewardName": "Royal Seal of Eldre'Thalas",
+    "keepers": {
+      "javon": {"id": 14381, "name": "Lorekeeper Javon"},
+      "mykos": {"id": 14382, "name": "Lorekeeper Mykos"},
+      "kildrath": {"id": 14383, "name": "Lorekeeper Kildrath"}
+    },
+    "classes": {
+      "DRUID": {"book": 18364, "name": "The Emerald Dream", "quest": 7506, "reward": 18470, "keeper": "javon"},
+      "HUNTER": {"book": 18361, "name": "The Greatest Race of Hunters", "quest": 7503, "reward": 18473, "keeper": "mykos"},
+      "MAGE": {"book": 18358, "name": "The Arcanist's Cookbook", "quest": 7500, "reward": 18468, "keeper": "kildrath"},
+      "PALADIN": {"book": 18359, "name": "The Light and How to Swing It", "quest": 7501, "reward": 18472, "keeper": "mykos"},
+      "PRIEST": {"book": 18362, "name": "Holy Bologna: What the Light Won't Tell You", "quest": 7504, "reward": 18469, "keeper": "javon"},
+      "ROGUE": {"book": 18356, "name": "Garona: A Study on Stealth and Treachery", "quest": 7498, "reward": 18465, "keeper": "kildrath"},
+      "SHAMAN": {"book": 18363, "name": "Frost Shock and You", "quest": 7505, "reward": 18471, "keeper": "javon"},
+      "WARLOCK": {"book": 18360, "name": "Harnessing Shadows", "quest": 7502, "reward": 18467, "keeper": "mykos"},
+      "WARRIOR": {"book": 18357, "name": "Codex of Defense", "quest": 7499, "reward": 18466, "keeper": "kildrath"}
+    }
+  },
   "writs": {
     "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
     "questSource": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346",
@@ -2881,6 +2903,7 @@
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "daily Undermine Real flag review for 30 dungeon encounters, current dungeon loot cues and scoped Pix equipment funding",
+    "all nine Royal Seal of Eldre'Thalas class-book quests, live starter offers, Crescent Key library approach, and separate native hand-in and ownership evidence",
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
     "learned Dedicated Study as a short PvE profession action based on current skills, readiness and rolling cooldown",
     "five role-selectable Blasted Lands consumables with current local first and repeat exchanges, protected parts, item access and outdoor gathering guidance",
@@ -2974,6 +2997,8 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://www.icy-veins.com/wow-forever/news/behind-on-gear-in-wow-forever-dire-maul-has-a-trinket-for-your-class/", "reviewed": "2026-12-11", "scope": "Forever class-book acquisition and the Crescent Key shortcut west from the first Dire Maul North courtyard", "reuse": "Factual room sequence, access and acquisition facts only. No guide text, map or artwork copied."},
+    {"url": "https://dailyrespawn.com/article/how-to-get-the-royal-seal-of-eldrethalas-in-wow-forever-dire-maul-class-books-fo", "reviewed": "2026-12-11", "scope": "Nine Forever class-specific Royal Seal reward and recipient relationships. Cross-checked with the nine quest records at zephras.com and the build 71346 book starts.", "reuse": "Quest, item, class and recipient identities only. No claimed drop rates, guaranteed safety, prices or travel times."},
     {"url": "https://guide.wow4ever.se/en/objects/175404", "reviewed": "2026-12-11", "scope": "Player-reported Forever Rich Thorium Vein for object 175404 near 67,49 in the Eastern Plaguelands, cross-checked with region coverage and nearby map points. Used as a rounded search approach.", "reuse": "One factual observed location and object identity. No map imagery, tracking data, live spawn or yield estimate reused."},
     {"url": "https://github.com/ATTWoWAddon/AllTheThings/blob/c12d641/.contrib/.db/forever/expansion%20features/undermine%20trader.lua", "reviewed": "2026-12-11", "scope": "Forever daily hidden flag associations, matched to reviewed DungeonEncounter identities and build 71346 QuestV2 records. Available quest completion effects were checked separately.", "reuse": "Individual factual encounter and flag associations only. No tracker code or reward quantities reused."},
     {"url": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346", "reviewed": "2026-12-11", "scope": "Build 71346 quest records and flag identities for the thirty covered dungeon Real triggers", "reuse": "Quest and flag identity facts only."},

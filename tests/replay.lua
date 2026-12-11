@@ -23322,3 +23322,165 @@ do
     WhatNowCharacter, quests, cash = saved, oldQuests, oldCash
     print("PASS Cenarion recipe selector, exact merchant and skill gates, protected materials, learned schematic and output rollback")
 end
+
+do
+    local globals = { "C_Map", "C_Item", "C_QuestLog", "Constants", "Enum", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation",
+        "GetPlayerFacing", "GetServerTime", "GetNumGroupMembers", "UnitFactionGroup", "IsInInstance", "GetInstanceInfo", "UnitGUID",
+        "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestGetAutoAccept", "GetQuestID", "GetTitleText" }
+    local saved, previous, previousQuests, previousClass = {}, WhatNowCharacter, quests, class
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+    local area, x, y, wing, instance, npc = 1444, 0.47, 0.249
+    local faction, offer, offerReady, history, slots, nativePoint = "Alliance", nil, true, false, 25, false
+    local counts, equipped = {}, {}
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return area end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapInfo = function(id) return { name = "Synthetic map", mapType = id == 90014 and 4 or 3 } end,
+    }, { __index = saved.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return counts[id] or 0 end,
+        DoesItemExist = function(location) return equipped[location.index] ~= nil end,
+        GetItemIconByID = function() return 134332 end,
+    }, { __index = saved.C_Item })
+    GetInventorySlotInfo = function(slot) return ({ Trinket0Slot = 13, Trinket1Slot = 14 })[slot] end
+    GetInventoryItemLink = function(_, index) return equipped[index] and ("|Hitem:" .. equipped[index] .. ":0|h[Synthetic]|h") end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local quest = saved.C_QuestLog.GetInfo(index)
+            quest.frequency = 0
+            return quest
+        end,
+        GetQuestTagInfo = function() return { tagID = 81 } end,
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestFlaggedCompleted = function() return history end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestTask = function() return false end,
+        GetNextWaypoint = function()
+            if nativePoint then return 90014, 0.55, 0.249 end
+        end,
+    }, { __index = saved.C_QuestLog })
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = slots } }
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }, UIMapType = { Dungeon = 4, Micro = 5 } },
+        { __index = saved.Enum })
+    GetNumGroupMembers = function() return 0 end
+    GetPlayerFacing = function() return 0 end
+    GetServerTime = function() return 1900010000 end
+    UnitFactionGroup = function() return faction end
+    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+    GetInstanceInfo = function() return "Dire Maul", "party", 1, nil, nil, nil, nil, instance, nil, wing end
+    UnitGUID = function(unit) if unit == "npc" and npc then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    QuestFrameDetailPanel = { IsVisible = function() return offer ~= nil end }
+    QuestFrameAcceptButton = { IsVisible = function() return offer ~= nil end, IsEnabled = function() return offerReady end }
+    QuestGetAutoAccept = function() return false end
+    GetQuestID = function() return offer end
+    GetTitleText = function() return offer and "Synthetic class book quest" end
+
+    local variants = {
+        { "DRUID", 18364, 7506, 18470, 14381, "Lorekeeper Javon" },
+        { "HUNTER", 18361, 7503, 18473, 14382, "Lorekeeper Mykos" },
+        { "MAGE", 18358, 7500, 18468, 14383, "Lorekeeper Kildrath" },
+        { "PALADIN", 18359, 7501, 18472, 14382, "Lorekeeper Mykos" },
+        { "PRIEST", 18362, 7504, 18469, 14381, "Lorekeeper Javon" },
+        { "ROGUE", 18356, 7498, 18465, 14383, "Lorekeeper Kildrath" },
+        { "SHAMAN", 18363, 7505, 18471, 14381, "Lorekeeper Javon" },
+        { "WARLOCK", 18360, 7502, 18467, 14382, "Lorekeeper Mykos" },
+        { "WARRIOR", 18357, 7499, 18466, 14383, "Lorekeeper Kildrath" },
+    }
+    for index, variant in ipairs(variants) do
+        local token, book, id, reward, keeper, name = unpack(variant)
+        local foreign = variants[index % #variants + 1]
+        class, faction = token, index % 2 == 1 and "Alliance" or "Horde"
+        counts, equipped = { [foreign[2]] = 1 }, {}
+        area, x, y, wing, instance, npc = 1444, 0.47, 0.249, nil, nil, nil
+        offer, offerReady, history, nativePoint = nil, true, false, false
+        WhatNowCharacter, quests = nil, {}
+        local event = boot()
+        assert(hud() ~= "Open class book", "A foreign book must stay out of the routine")
+        counts[book] = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Open class book" and not detailsShown(), "A matching class book opens the starter cue")
+        assert(namedFrame("WhatNowObjectiveIcon").target.item == book)
+        SlashCmdList.WHATNOW("pin")
+        if index == 1 then
+            history = secret
+            event("QUEST_LOG_UPDATE")
+            assert(hud() ~= "Open class book")
+            history, equipped[14] = false, reward
+            event("PLAYER_EQUIPMENT_CHANGED", 14)
+            assert(hud() ~= "Open class book")
+            equipped[14] = nil
+            SlashCmdList.WHATNOW("content pvp")
+            assert(hud() ~= "Open class book")
+            SlashCmdList.WHATNOW("content both")
+            assert(hud() == "Open class book")
+            offer = foreign[3]
+            event("QUEST_DETAIL")
+            assert(hud() ~= "Accept book quest" and hud() ~= "Open class book")
+            offer, offerReady = id, false
+            event("QUEST_DETAIL")
+            assert(hud() == "Review book quest")
+            offerReady = true
+            Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 0
+            event("QUEST_DETAIL")
+            assert(hud() == "Check quest space")
+            Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = slots
+        end
+        offer = id
+        event("QUEST_DETAIL")
+        assert(hud() == "Accept book quest" and not WhatNowCharacter.accepted[id])
+        offer, quests = nil, {{ id = id, title = "Synthetic class book quest", ready = true }}
+        event("QUEST_FINISHED")
+        event("QUEST_ACCEPTED", id)
+        local occurrence = assert(WhatNowCharacter.accepted[id])
+        assert(WhatNowCharacter.pinned == occurrence.key and not WhatNowCharacter.progress[occurrence.key])
+        assert(hud() == "Check library access" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        counts[18249] = 1
+        if index == 1 then
+            counts[book] = 0
+            event("BAG_UPDATE_DELAYED")
+            assert(hud() == "Check carried book" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+            counts[book] = 1
+            x = 0.125
+            SlashCmdList.WHATNOW("session 30")
+            assert(hud() == "Check library route" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+            SlashCmdList.WHATNOW("session auto")
+            x = 0.47
+        end
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Reach Dire Maul" and select(2, hud()) == "Dire Maul North entrance"
+            and namedFrame("WhatNowDirectionArrow"):IsShown() and namedFrame("WhatNowObjectiveIcon").target.item == reward)
+        area, instance, wing = 90014, 429, 34
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() ~= "Find Lorekeeper" and not WhatNowCharacter.progress[occurrence.key])
+        wing = 37
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Find Lorekeeper" and select(2, hud()) == name and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        nativePoint = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Find Lorekeeper" and namedFrame("WhatNowDirectionArrow"):IsShown())
+        if index == 1 then
+            area = 90015
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Find Lorekeeper" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+            area = 90014
+        end
+        npc = foreign[5] ~= keeper and foreign[5] or 123456
+        event("QUEST_PROGRESS")
+        assert(hud() ~= "Turn in book")
+        npc = keeper
+        event("QUEST_PROGRESS")
+        assert(hud() == "Turn in book" and not WhatNowCharacter.progress[occurrence.key])
+        quests, counts[book], counts[reward], history = {}, 0, 1, true
+        event("QUEST_TURNED_IN", id, 0, 0)
+        assert(WhatNowCharacter.progress[occurrence.key].client and not WhatNowCharacter.pinned and hud() ~= "Turn in book")
+        if index == #variants and arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.progress[occurrence.key].client and WhatNowCharacter.accepted[id].rewarded)
+        end
+    end
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    WhatNowCharacter, quests, class = previous, previousQuests, previousClass
+    print("PASS all nine Forever class books, native offers, North access, Lorekeepers, receipts and rollback")
+end

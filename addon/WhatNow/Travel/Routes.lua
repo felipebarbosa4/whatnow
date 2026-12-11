@@ -650,6 +650,10 @@ function Routes.guidance(state, plan, snapshot, home)
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
     if not step.point then return end
+    if step.indoor then
+        Routes.localGuidance(step, step.indoor.position)
+        return
+    end
     local position = E.value(snapshot, "position")
     if Routes.localGuidance(step, position) then
         if step.journeyReturn then step.worldPin = step.point end
