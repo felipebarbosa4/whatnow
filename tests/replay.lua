@@ -23488,7 +23488,7 @@ end
 do
     local saved, oldQuests = WhatNowCharacter, quests
     local globals = { "C_Calendar", "C_DateAndTime", "C_Map", "C_Item", "C_Container", "C_CurrencyInfo", "C_MerchantFrame",
-        "C_Timer", "C_QuestOffer", "Enum", "UnitGUID", "GetPlayerFacing", "GetServerTime", "MerchantFrame",
+        "C_Timer", "C_QuestLog", "C_QuestOffer", "Enum", "UnitGUID", "GetPlayerFacing", "GetServerTime", "MerchantFrame",
         "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem", "CanAffordMerchantItem",
         "QuestFrameProgressPanel", "QuestFrameCompleteButton", "QuestFrameDetailPanel", "GetQuestID", "GetNumQuestItems",
         "GetNumQuestCurrencies", "GetQuestItemInfo", "GetQuestItemLink", "IsQuestCompletable", "IsQuestItemHidden" }
@@ -23539,6 +23539,7 @@ do
     QuestFrameProgressPanel, QuestFrameCompleteButton = { IsVisible = showing("progress") },
         { IsVisible = showing("progress"), IsEnabled = function() return true end }
     QuestFrameDetailPanel = { IsVisible = showing("detail") }
+    C_QuestLog = setmetatable({ GetRequiredMoney = function() return 0 end }, { __index = old.C_QuestLog })
     C_QuestOffer = { GetHideRequiredItems = function() return false end }
     GetQuestID = function() return offer end
     GetNumQuestItems = function() return 1 end
