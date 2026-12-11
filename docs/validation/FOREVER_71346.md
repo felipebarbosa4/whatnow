@@ -2,6 +2,25 @@
 
 ### NPC approach and nearby highlight
 
+Pack `.145` associates the 65 departure nodes in the scoped ordinary-flight
+network with flight-master creature IDs and local points. For 61 nodes, the
+single flight-master spawn of the right faction was matched to the native
+taxi node within 12 yards. The build's area assignments put each spawn and
+taxi node in the same world coordinate system. The remaining four use the
+published Riverglades and Hyjal flight-master names, IDs and locations, all
+checked against the pinned taxi nodes. [Forever NPC spawns](https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua) ·
+[Flight master guide](https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships) ·
+[Taxi nodes](https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346) ·
+[Map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346)
+
+The local approach only uses the mapped NPC when the current taxi node ID,
+faction and UI map agree and the two points are within 15 yards. The replay
+checks Alliance, Horde and neutral NPCs, nameplate matching and the fallback
+to the native map point when locations disagree. The flight menu still supplies
+the current connection and price. Exact nameplate placement and the last yard
+need a signed-in check. [NPC approach](https://github.com/felipebarbosa4/whatnow/issues/442) ·
+[Flight network](https://github.com/felipebarbosa4/whatnow/issues/314)
+
 Pack `.144` carries the reviewed creature IDs and map points for Leonard Porter,
 Werg Thickblade and Jase Farlane into both the Leatherworking milestone and the
 chosen pattern purchase route. Choosing the Cooking vendor reuses Dirge

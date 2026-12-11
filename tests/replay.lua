@@ -1820,7 +1820,7 @@ do
     }
     map, x, y = 1455, 0.2, 0.3
     event("ZONE_CHANGED_NEW_AREA")
-    expect("Check flight", "Ironforge", true)
+    expect("Check flight", "Gryth Thurden", true)
     event("TAXIMAP_OPENED")
     expect("Take flight", "Menethil Harbor", false)
     assert(WhatNowCharacter.flight.reservation.id == 7 and WhatNowCharacter.flight.allowance == 100)
@@ -7582,11 +7582,13 @@ end
 
 do
     local names = {"C_Map", "C_TaxiMap", "C_Item", "C_QuestLog", "C_GameRules", "C_Timer", "Enum", "GetTaxiMapID",
-        "TaxiNodeCost", "UnitFactionGroup", "IsInInstance", "GetPlayerFacing", "GetNumGroupMembers", "GetTime", "GetServerTime"}
+        "TaxiNodeCost", "UnitFactionGroup", "IsInInstance", "GetPlayerFacing", "GetNumGroupMembers", "GetTime",
+        "GetServerTime", "C_NamePlate", "UnitGUID"}
     local globals = {}
     for _, name in ipairs(names) do globals[name] = _G[name] end
     local saved, oldQuests, oldCash, oldApp, oldFrames, oldSlash = WhatNowCharacter, quests, cash, app, frames, SlashCmdList.WHATNOW
     local faction, playerMap, goalMap, playerX = "Alliance", 1419, 1453, 0.2
+    local playerY = 0.5
     local menuMap, originID, offeredID, offerState, fare = goalMap, 45, 2, 1, 101
     local zoneNodes, epoch = {}, 1800027000
     local function vectorAt(x, y) return { GetXY = function() return x, y or 0.5 end } end
@@ -7603,7 +7605,7 @@ do
     C_Timer = nil
     C_Map = {
         GetBestMapForUnit = function() return playerMap end,
-        GetPlayerMapPosition = function() return vectorAt(playerX) end,
+        GetPlayerMapPosition = function() return vectorAt(playerX, playerY) end,
         GetMapWorldSize = function() return 1000, 1000 end,
         GetMapInfo = function(id) return { name = "Current zone " .. id } end,
         GetMapInfoAtPosition = function(id) return { mapID = id, mapType = Enum.UIMapType.Zone } end,
@@ -7641,6 +7643,42 @@ do
         "A directed mainland link should guide a first-time departure beyond the generic check radius")
     local ledger = WhatNowCharacter.flight
     assert(not ledger.reservation and ledger.totalSpent == 0 and not next(WhatNowCharacter.flightSamples or {}))
+    local plate, creature = frame("Frame"), 3310
+    function plate:GetUnit() return "nameplate4" end
+    function plate:IsVisible() return self:IsShown() end
+    function plate:IsForbidden() return false end
+    C_NamePlate = {
+        GetNamePlates = function() return {plate} end,
+        GetNamePlateForUnit = function(unit) if unit == "nameplate4" then return plate end end,
+    }
+    UnitGUID = function(unit)
+        if unit == "nameplate4" then return "Creature-0-1-2-3-" .. creature .. "-0" end
+        if globals.UnitGUID then return globals.UnitGUID(unit) end
+    end
+    local marker = namedFrame("WhatNowNpcMarker")
+    local function approach(node, master, npc, x, y)
+        local previousPosition = node.position
+        node.position = vectorAt(x + 0.002, y)
+        playerX, playerY = x - 0.002, y
+        event("PLAYER_STOPPED_MOVING")
+        assert(checking(master), "Keep the flight-master arrow at two yards: " .. master)
+        assert(not marker:IsShown(), "Only the selected flight-master NPC can be marked")
+        creature = npc
+        event("NAME_PLATE_UNIT_ADDED", "nameplate4")
+        assert(marker:IsShown() and marker.points.BOTTOM[1] == plate)
+        playerX = x
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Check flight" and not arrow:IsShown() and marker:IsShown() and not ledger.reservation)
+        node.position = previousPosition
+        playerX, playerY = 0.2, 0.5
+        event("PLAYER_STOPPED_MOVING")
+    end
+    approach(keep, "Alexandra Constantine", 8609, 0.6554, 0.2434)
+    keep.position, playerX, playerY = vectorAt(0.680, 0.2434), 0.6534, 0.2434
+    event("PLAYER_STOPPED_MOVING")
+    assert(select(2, hud()) == keep.name and not marker:IsShown(), "A displaced live node keeps generic map guidance")
+    keep.position, playerX, playerY = vectorAt(0.76), 0.2, 0.5
+    event("PLAYER_STOPPED_MOVING")
     SlashCmdList.WHATNOW("session 15")
     assert(hud() == "Check route" and not arrow:IsShown())
     SlashCmdList.WHATNOW("session auto")
@@ -7664,6 +7702,7 @@ do
     zoneNodes[1414] = {crossroads}
     event("QUEST_POI_UPDATE")
     assert(checking(orgrimmar.name), "Current intermediate discovery supports the wider approach")
+    approach(orgrimmar, "Doras", 3310, 0.4512, 0.6389)
     local inactiveOrigin = flightNode(23, "Orgrimmar", 1, 0.76, true)
     zoneNodes[1414] = {crossroads, inactiveOrigin}
     event("QUEST_POI_UPDATE")
@@ -7687,6 +7726,12 @@ do
     assert(hud() == "Check route" and not ledger.reservation)
     event("TAXIMAP_CLOSED")
     assert(checking(crossroads.name), "A current unavailable offer withdraws just that departure")
+
+    playerMap, goalMap = 1449, 1446
+    local refuge = flightNode(79, "Marshal's Refuge", 0, 0.7, false)
+    zoneNodes[1449], zoneNodes[1446] = {refuge}, {flightNode(40, "Gadgetzan", 1, 0.6, false)}
+    event("ZONE_CHANGED_NEW_AREA")
+    approach(refuge, "Gryfe", 10583, 0.4523, 0.0583)
 
     faction, playerMap, goalMap, playerX = "Alliance", 1453, 1445, 0.2
     stormwind.position = vectorAt(0.75)
@@ -19209,7 +19254,7 @@ do
 
         faction = "Horde"
         move(1446, 0.4, 0.45, "Tanaris")
-        cue("Check flight", "Gadgetzan, Tanaris", true)
+        cue("Check flight", "Bulkrek Ragefist", true)
         event("TAXIMAP_OPENED")
         cue("Take flight", "Orgrimmar, Durotar", false)
         assert(WhatNowCharacter.flight.reservation.id == 23)
