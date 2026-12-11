@@ -524,10 +524,15 @@ local function bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
     }, empty and space and best.inventorySlot
 end
 
-local function carriedWeapon(state, snapshot)
+local function canReviewCarriedUpgrade(state)
     if state.prefs.content == "pvp" or state.undermineTarget or Gear.lootGoal(state) then return end
     local craft = state.craft
     if craft and craft.gear and not state.later[craft.key] and not (state.progress[craft.key] or {}).client then return end
+    return true
+end
+
+local function carriedWeapon(state, snapshot)
+    if not canReviewCarriedUpgrade(state) then return end
     local best, bestKey, bestPriority
     for _, item in ipairs(snapshot.carriedWeapons or {}) do
         local key = "carried-weapon:" .. item.reference .. ":" .. item.inventorySlot
@@ -553,6 +558,49 @@ local function carriedWeapon(state, snapshot)
         carriedWeapon = true, fillsEmptySlot = worn.empty, fallback = true, phase = "verify",
         reason = reason .. "\nReview weapon speed and effects before changing gear.",
         evidence = "Exact carried variant, current weapon layout and reported item data",
+    }
+end
+
+local function accessorySlotPriority(item, worn, retained, snapshot, prefs)
+    local _, retainedID = Gear.itemReference(retained.link)
+    if item.unique and retainedID == item.id then return end
+    local gains = gainsInSlot(item, worn, true)
+    if worn.empty then
+        if gains or item.slot == "INVTYPE_TRINKET" then return 4.5 end
+    elseif gains and canReviewStatGain(item, worn, snapshot, prefs) then
+        return 2.25
+    end
+end
+
+local function carriedAccessory(state, snapshot)
+    if not snapshot.carriedAccessories or not canReviewCarriedUpgrade(state) then return end
+    local best, bestSlot, bestRetained, bestKey, bestPriority
+    local kept, questItems = state.prefs.materialReserve or {}, snapshot.questHandInItems or {}
+    for _, item in ipairs(snapshot.carriedAccessories) do
+        if not (questItems[item.id] or (kept[item.id] or 0) > 0) then
+            for index, worn in ipairs(item.worn) do
+                local key = "carried-accessory:" .. item.reference .. ":" .. index
+                local saved, retained = state.progress[key], item.worn[3 - index]
+                if not state.later[key] and not (saved and (saved.manual or saved.client)) then
+                    local priority = accessorySlotPriority(item, worn, retained, snapshot, state.prefs)
+                    if priority and key == state.pinned then priority = 7 end
+                    if priority and (not best or priority > bestPriority or (priority == bestPriority and key < bestKey)) then
+                        best, bestSlot, bestRetained, bestKey, bestPriority = item, worn, retained, key, priority
+                    end
+                end
+            end
+        end
+    end
+    if not best then return end
+    local comparison = { worn = { bestSlot }, retained = bestRetained, stats = best.stats, setID = best.setID }
+    local reason = Gear.equipmentDetails(comparison, snapshot, state.prefs, "on the carried item")
+    if not bestSlot.empty then reason = "Compare with " .. slotName(bestSlot) .. ".\n" .. reason end
+    return {
+        key = bestKey, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
+        label = best.slot == "INVTYPE_TRINKET" and "Review carried trinket" or "Review carried ring",
+        priority = bestPriority, carriedAccessory = true, fillsEmptySlot = bestSlot.empty, fallback = true, phase = "verify",
+        reason = reason .. "\nReview item effects and role fit before changing gear.",
+        evidence = "Exact carried variant and both current equipment slots",
     }
 end
 
@@ -973,6 +1021,8 @@ function Gear.candidates(state, snapshot, candidates)
         local filled, carriedSlots = carriedEquipment(state, snapshot, candidates, reservedSlot)
         local weapon = carriedWeapon(state, snapshot)
         if weapon then candidates[#candidates + 1] = weapon end
+        local accessory = carriedAccessory(state, snapshot)
+        if accessory then candidates[#candidates + 1] = accessory end
         local banked, bankSlot = bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
         if banked then candidates[#candidates + 1] = banked end
         if bankSlot then filled[bankSlot] = true end

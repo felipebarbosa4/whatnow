@@ -190,7 +190,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if handInLimits[step] then return 12 end
         if step.journeyReturn and canImproveRoutine then return 7 end
         if step.hyjalTravel or step.blastedFocus then return 7 end
-        if preference or (canImproveRoutine and (step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon)) then return 8 end
+        if preference or (canImproveRoutine
+            and (step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory)) then return 8 end
         if immediateRewards[step] or (canImproveRoutine
             and (step.merchantGearReview or step.readyBankGear or step.study or step.transmuteReview or step.saltReview
                 or step.argentReward or step.blastedReady
@@ -428,6 +429,7 @@ function Planner.commit(state, plan, currentRevision)
     local current = plan.current
     local temporary = current and (current.study or current.transmuteReview or current.saltReview or current.argentReward or current.carriedStatGain
         or current.fishingTournament or current.blasted or current.realLoot or current.bankedGear or current.carriedWeapon
+        or current.carriedAccessory
         or (current.merchantGearReview and not state.prefs.goal))
     if current and not current.repair and (not temporary or state.pinned == current.key) then
         if current.key ~= state.current then state.currentQuestDestination = nil end

@@ -855,6 +855,18 @@ review, slot and proficiency acceptance stays open.
 [Tooltip interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua) ·
 [Listed DPS format](https://wago.tools/db2/GlobalStrings/csv?build=1.60.1.71346)
 
+Alpha.185 adds exact carried ring and trinket reviews to Gear and Auto with
+PvE or Both. Both slots must be readable. The review identifies an empty slot
+or an occupied slot with an observed stat gain, no observed loss and no saved
+equipment or explicit keep conflict. An empty trinket slot can use a passive
+effect review when the item has a readable spell and its stats are unavailable.
+Item effects and role fit remain for the player to assess. A shared or unknown
+item limit, a unique copy in the retained slot or a known quest hand-in item
+withholds the suggestion. Bag and equipment changes retire stale reviews.
+Native item and slot acceptance stays open.
+[Issue #369](https://github.com/felipebarbosa4/whatnow/issues/369) ·
+[Build-pinned item spell, stats and limits](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L918)
+
 Gear focus can offer the 10-slot Large Rucksack when it would improve a
 general-purpose bag slot and the player has targeted the living, attackable
 Foe Reaper 4000 in Westfall. The client must report that the target's tap is
