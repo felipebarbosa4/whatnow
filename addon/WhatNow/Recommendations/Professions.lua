@@ -979,7 +979,9 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     end
     if manual and not selected and open then context.manualSkillRecipe = nil end
     current = selected or current
-    step.reason = step.reason or (milestone.name .. " " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point.")
+    if not milestone.standalone then
+        step.reason = milestone.name .. " " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point."
+    end
     if not current then
         if open then context.skillRecipeChoice, context.skillBatch = nil, nil end
         if stage and (not open or not knowledge or knowledge[stage.recipe] ~= true) then
