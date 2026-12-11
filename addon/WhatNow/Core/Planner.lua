@@ -93,12 +93,12 @@ local battlegroundActions = {
 function Planner.battleground(snapshot, content, preferred, checkBattlemaster)
     local observed = preferred or snapshot.battleground
     local holiday = preferred and preferred.holiday == true
-    local stop
+    local stop, nearby
     if checkBattlemaster or (not observed and content == "pvp") then
         stop = checkBattlemaster or snapshot.nearestBattlemaster
     elseif observed and observed.status == "available" then
         stop = (snapshot.battlemasters or {})[observed.id]
-        if stop and stop.distance <= app.Routes.arrivalRadius(stop.point) then stop = nil end
+        if stop and stop.distance <= app.Routes.arrivalRange then nearby, stop = stop, nil end
     end
     if stop then
         local reward = stop.rankPoints and "Honor and Rank Points" or "Honor"
@@ -115,6 +115,7 @@ function Planner.battleground(snapshot, content, preferred, checkBattlemaster)
     return {
         key = "pvp:" .. (observed.id or observed.status), goal = "pvp", content = "pvp",
         title = observed.name or "Battlegrounds", destination = observed.name,
+        npcApproach = nearby and nearby.point,
         label = action[1], reason = action[2], priority = action[3],
         evidence = "Current battleground or queue state", fallback = observed.status ~= "active",
         battleground = observed.id, battlegroundMap = observed.inside and observed.map or nil, holidayHonor = holiday,

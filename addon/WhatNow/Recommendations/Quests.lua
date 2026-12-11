@@ -326,7 +326,7 @@ local function journeyObjective(quest, stage, snapshot)
         end
         local eligible = (snapshot.journeyMatches or {})[stage.id]
         local stop = (snapshot.battlemasters or {})[stage.id]
-        if stop and (not eligible or stop.distance > app.Routes.arrivalRadius(stop.point)) then
+        if stop and (not eligible or stop.distance > app.Routes.arrivalRange) then
             return "Check PvP queue", "Speak with " .. stop.name .. " to check the " .. stop.queue .. " queue for this quest.",
                 { name = stop.name, point = stop.point, travelLabel = "Find Battlemaster", reviewed = true }
         end
@@ -343,7 +343,7 @@ local function journeyObjective(quest, stage, snapshot)
         end
         if eligible then
             return "Review battleground", "The game lists this quest's battleground as available. One match can advance the objective.",
-                { name = eligible }
+                { name = eligible, npcApproach = stop and stop.point }
         end
         return "Check PvP queue", "Speak with a Battlemaster to check this battleground's queue."
     end
@@ -564,6 +564,7 @@ local function candidate(quest, occurrence, snapshot, state)
         title = quest.title, content = wardens and "pve" or nil,
         destination = location and location.name or (label == "Check PvP queue" and pvpObjective and pvpObjective.title) or nil,
         point = location and location.point,
+        npcApproach = not conflict and location and location.npcApproach,
         road = location and location.road, travelLabel = location and location.travelLabel, collectionItem = collectionItem,
         item = location and location.item, itemName = location and location.itemName,
         attunement = location and location.attunement,

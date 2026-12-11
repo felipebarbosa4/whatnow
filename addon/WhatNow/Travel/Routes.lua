@@ -849,6 +849,10 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
     step.approachAction, step.routeYards = nil, nil
+    if step.npcApproach then
+        guideApproach(step, E.value(snapshot, "position"), step.npcApproach)
+        return
+    end
     local protected = plan.reservations.cash or 0
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
