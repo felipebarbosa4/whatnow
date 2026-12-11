@@ -185,6 +185,23 @@ as percentages, all six match the published boarding references. The
 conversion supports a reference for the area around each station.
 [Build-pinned UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [Build-pinned path records](https://wago.tools/db2/TaxiPathNode/csv?build=1.60.1.71346) · [Build-pinned map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346) · [Directed boarding places](https://foreverwowmap.com/transport/)
 
+The passenger routes connect only shared stops and reviewed transfers at the
+same port. Details can trace Stormwind Harbor through Auberdine and
+Rut'theran Village to Darnassus. The loop ship proceeds from Auberdine to
+Menethil Harbor, then Southshore and back to Auberdine. Details show when
+to stay aboard for a later stop. Horde gets the distinct
+Grom'gol and Tirisfal berths, and each faction gets its own Valanaar
+skycutter and mainland dock.
+
+The Rut'theran departures require the current localized subzone to match
+the name for native area 702. This identifies the shore within the shared
+Teldrassil map. The Temple Gardens portal serves an onward Rut'theran
+connection. The exact map and current readable position govern the current
+arrow. The path and trigger records establish approaches and direction.
+Availability, waiting and total travel time require current evidence. The
+Deeprun Tram and same-map Feathermoon ferry remain open under #10.
+[Route and transfer issue](https://github.com/felipebarbosa4/whatnow/issues/318) · [Forever stop order](https://www.method.gg/wow-forever/all-travel-routes-in-wow-forever-boats-zeppelins) · [Build-pinned portal triggers](https://wago.tools/db2/AreaTrigger/csv?build=1.60.1.71346)
+
 The current plan can guide a first flight into a covered ferry departure
 from another map. A reachable normal offer must match the terminal node,
 faction, landing map and fare limits. The terminal's native zone listing
@@ -1955,7 +1972,7 @@ stats, with role-specific performance left for the player to assess.
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. Felcloth in Felwood and Azshara. Runecloth in The Vice and Winterfall Village at level 60 for both factions. | Local samples, unsold stock, the open cloth market, seller invoices and confirmed merchant transactions use separate current evidence. |
-| Navigation | Both factions in readable native map frames, ordinary flight connections in both continents, reviewed mainland links and available return abilities. Faction and exact map matches govern the six authored boarding approaches. | The current destination and verified stop can guide a departure check. The live flight map, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
+| Navigation | Both factions in readable native map frames, ordinary flight connections in both continents, eleven reviewed cross-map passenger services, the Darnassus portal and available return abilities. | Current positions select the boarding and transfer approaches. The live flight map, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
 The exact candidate has packaged replay and install verification. Signed-in
 layouts and gameplay are recorded separately by version and scope.

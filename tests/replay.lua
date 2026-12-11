@@ -2052,9 +2052,13 @@ do
     local checkedStep = app.DungeonWrist.candidate(checkedState, checkedSnapshot, checkedSnapshot.dungeonSet.wrist)
     assert(checkedStep.label == "Check coin reserve", "An outstanding fare keeps its own copper")
     SlashCmdList.WHATNOW("session auto")
-    map, x, y = 1439, 0.40, 0.4088
+    map, x, y = 1439, 0.25, 0.4088
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Check boat" and select(2, hud()) == "Auberdine docks" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    x, y = 0.39, 0.4413
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check boat" and select(2, hud()) == "Auberdine south pier",
+        "The nearer verified boat to Menethil has its own onward Ironforge flight check")
     map, x, y = 1455, 0.36, 0.526
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Find Deliana" and namedFrame("WhatNowDirectionArrow"):IsShown())
@@ -19899,4 +19903,150 @@ do
     GetTime, GetServerTime, C_Timer, IsInInstance = oldTime, oldServer, oldTimer, oldInstance
     restoreBags()
     print("PASS Salt Shaker review, confirmed rolling use, whole hide batches and stock rollback")
+end
+
+do
+    local oldState, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
+    local oldFaction, oldSubzone, oldServer, oldTimer = UnitFactionGroup, GetSubZoneText, GetServerTime, C_Timer
+    local oldFacing = GetPlayerFacing
+    local map, x, y, faction, area, hidden = 1453, 0.33, 0.60, "Alliance", nil, false
+    local objective = { id = 990401, title = "Synthetic overseas quest", map = 1457, ready = true }
+    local position = { GetXY = function() return x, y end }
+    C_Map = {
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() if not hidden then return position end end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) return { name = "Synthetic zone " .. id, mapType = 3 } end,
+        GetAreaInfo = function(id) if id == 702 then return "Povoado de Rut'theran" end end,
+    }
+    UnitFactionGroup = function() return faction end
+    GetSubZoneText = function() return area end
+    GetPlayerFacing = function() return 0 end
+    GetServerTime = function() return 1900000000 end
+    C_Timer = nil
+    quests = {objective}
+    WhatNowCharacter = nil
+    C_QuestLog = setmetatable({
+        GetInfo = function() return { questID = objective.id, title = objective.title, level = 60,
+            isHeader = false, isTask = false, isHidden = false, suggestedGroup = 0 }
+        end,
+        IsQuestTrivial = function() return false end,
+        GetQuestTagInfo = function() return nil end,
+        ReadyForTurnIn = function() return objective.ready end,
+        IsComplete = function() return objective.ready end,
+        IsOnQuest = function(id) return id == objective.id end,
+        IsQuestFlaggedCompleted = function() return false end,
+        GetNextWaypoint = function(id) if id == objective.id then return objective.map, 0.4, 0.5 end end,
+    }, { __index = oldLog })
+    local update, plan = boot()
+    local function inspectPlan()
+        local decide = app.Planner.plan
+        app.Planner.plan = function(...) plan = decide(...) return plan end
+    end
+    inspectPlan()
+    SlashCmdList.WHATNOW("goal quests")
+    local function move(where, east, south, subzone)
+        map, x, y, area = where, east, south, subzone
+        update("ZONE_CHANGED_NEW_AREA")
+    end
+    local function details(part)
+        if not detailsShown() then SlashCmdList.WHATNOW("details") end
+        local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(summary:find(part, 1, true), summary)
+    end
+    local function check(label, stop)
+        local action, destination = hud()
+        assert(action == label and destination == stop, tostring(action) .. " / " .. tostring(destination))
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+        assert(plan.current.worldPin.map == map and plan.current.approachPoint == plan.current.worldPin,
+            "The map marker follows the current approach rather than the eventual objective")
+    end
+    assert(hud() == "Check boat" and select(2, hud()) == "Stormwind Harbor",
+        "A verified transfer through Auberdine and Rut'theran should reach a Darnassus goal")
+    check("Check boat", "Stormwind Harbor")
+    local key = plan.current.key
+    assert(not detailsShown())
+    details("Auberdine north pier")
+    details("Rut'theran portal")
+    details("Boarding availability, wait and travel time are unknown")
+    move(1439, 0.52, 0.34)
+    check("Check boat", "Auberdine north pier")
+    move(1438, 0.58, 0.95, "Dolanaar")
+    assert(hud() ~= "Use portal", "The upper island shares a map with the harbour")
+    move(1438, 0.58, 0.95, "Povoado de Rut'theran")
+    check("Use portal", "Rut'theran portal")
+    hidden = true
+    update("ZONE_CHANGED")
+    assert(not namedFrame("WhatNowDirectionArrow"):IsShown(), "Restricted position cannot create a bearing")
+    hidden = false
+    move(1457, 0.20, 0.19)
+    assert(plan.current.key == key and not (WhatNowCharacter.progress[key] or {}).client,
+        "A portal arrival is not a quest receipt")
+
+    objective.map = 1453
+    move(1457, 0.55, 0.61)
+    check("Use portal", "Temple Gardens portal")
+    details("Rut'theran docks")
+    details("Stormwind Harbor")
+    objective.map = 1438
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Use portal", "A generic Teldrassil objective does not establish a lower-island arrival")
+
+    objective.map = 1424
+    move(1439, 0.50, 0.40)
+    check("Check boat", "Auberdine south pier")
+    details("Stay aboard at Menethil Harbor for Southshore docks")
+    move(1437, 0.30, 0.57)
+    check("Check boat", "Menethil loop pier")
+    objective.map = 1439
+    update("QUEST_LOG_UPDATE")
+    check("Check boat", "Menethil loop pier")
+    details("Stay aboard at Southshore docks for Auberdine docks")
+    move(1424, 0.64, 0.69)
+    check("Check boat", "Southshore docks")
+
+    faction, objective.map = "Horde", 1420
+    move(1434, 0.3117, 0.349)
+    check("Check zeppelin", "Grom'gol zeppelin tower")
+    assert(plan.current.approachPoint.y == 0.29104, "The closer Durotar berth goes somewhere else")
+    objective.map = 1434
+    move(1420, 0.59, 0.64)
+    check("Check zeppelin", "Tirisfal east tower")
+    for _, route in ipairs(app.Routes.transportsTo(1420, "Horde")) do
+        assert(route.fromMap ~= 1413, "The neutral boat and Grom'gol towers are separate stops in Stranglethorn")
+    end
+    objective.map = 1412
+    move(2521, 0.33, 0.60)
+    check("Check skycutter", "Valanaar Horde dock")
+    objective.map = 1416
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Check skycutter", "The Alliance dock is excluded from a Horde route")
+    faction = "Alliance"
+    update("ZONE_CHANGED_NEW_AREA")
+    check("Check skycutter", "Valanaar Alliance dock")
+    objective.map = 2521
+    move(1416, 0.24, 0.60)
+    check("Check skycutter", "Dalaran skycutter dock")
+    faction = "Horde"
+    move(1412, 0.42, 0.32)
+    check("Check skycutter", "Skywatcher Plateau")
+
+    faction, objective.map = "Alliance", 1457
+    move(1453, 0.33, 0.60)
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() ~= "Take flight" and not (WhatNowCharacter.flight or {}).reservation,
+        "An unknown crossing time cannot authorize a timed or paid leg")
+    SlashCmdList.WHATNOW("session auto")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.goal == "quests" and not (WhatNowCharacter.progress[key] or {}).client)
+    end
+    update = boot()
+    inspectPlan()
+    update("QUEST_LOG_UPDATE")
+    check("Check boat", "Stormwind Harbor")
+    WhatNowCharacter, quests, C_QuestLog, C_Map = oldState, oldQuests, oldLog, oldMap
+    UnitFactionGroup, GetSubZoneText, GetServerTime, C_Timer = oldFaction, oldSubzone, oldServer, oldTimer
+    GetPlayerFacing = oldFacing
+    print("PASS passenger transport transfers, directed loop, scoped docks and rollback")
 end

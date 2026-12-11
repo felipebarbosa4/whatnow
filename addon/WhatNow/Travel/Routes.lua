@@ -143,6 +143,30 @@ function Routes.flightCorridor(fromMap, toMap, faction)
     end
 end
 
+local function crossingDetails(route, goal, faction, connections)
+    local details = route.mode == "portal" and ("Walk through the portal to " .. route.toStop .. ".")
+        or ("Check the " .. route.mode .. " to " .. route.toStop .. ".")
+    local leg, onward = route, connections[route]
+    while onward do
+        if leg.path and leg.path == onward.path and leg.toPathNode == onward.fromPathNode then
+            details = details .. " Stay aboard at " .. leg.toStop .. " for " .. onward.toStop .. "."
+        elseif onward.mode == "portal" then
+            details = details .. " From " .. leg.toStop .. ", reach " .. onward.fromStop .. " and walk through to "
+                .. onward.toStop .. "."
+        else
+            details = details .. " After arrival, reach " .. onward.fromStop .. " for the " .. onward.mode
+                .. " to " .. onward.toStop .. "."
+        end
+        leg, onward = onward, connections[onward]
+    end
+    local corridor = Routes.flightCorridor(leg.toMap, goal, faction)
+    if corridor and corridor.onward then
+        details = details .. " After arrival, check a flight to " .. corridor.toNode .. "."
+    end
+    if leg == route and route.mode == "portal" then return details .. " Check the current portal in the game." end
+    return details .. " Boarding availability, wait and travel time are unknown."
+end
+
 local function flightVerification(state, step, position, snapshot)
     if snapshot.taxiOpen then
         step.label = "Check route"
@@ -191,7 +215,10 @@ local function flightVerification(state, step, position, snapshot)
             .. network.landing.name .. ". The flight master confirms the current connection and fare."
         if network.crossing then
             local crossing = network.crossing
-            reason = reason .. " Continue to " .. crossing.fromStop .. " for the " .. crossing.mode .. " to " .. crossing.toStop .. "."
+            local faction = E.value(snapshot, "faction")
+            local _, connections = Routes.transportsTo(step.point.map, faction)
+            reason = reason .. " Continue to " .. crossing.fromStop .. ". "
+                .. crossingDetails(crossing, step.point.map, faction, connections)
         end
         flightMasterCue(step, position, network.origin, label, reason .. "\n\n" .. step.reason, network.limit)
         step.worldPin = network.origin.point
@@ -211,36 +238,88 @@ local function flightVerification(state, step, position, snapshot)
     end
 end
 
-function Routes.transportsTo(map, faction)
-    local routes = {}
-    if faction ~= "Alliance" and faction ~= "Horde" then return routes end
-    for _, route in ipairs(app.Pack.transportRoutes) do
-        if route.faction == "Neutral" or route.faction == faction then
-            local corridor = Routes.flightCorridor(route.toMap, map, faction)
-            if route.toMap == map or (corridor and corridor.onward) then routes[#routes + 1] = route end
-        end
-    end
-    return routes
+local function stopKey(map, stop)
+    return map .. ":" .. stop
 end
 
-local function crossingFrom(routes, map, position)
+local ports, arrivals = {}, {}
+for _, transfer in ipairs(app.Pack.transportTransfers) do
+    for _, stop in ipairs(transfer.stops) do
+        ports[stopKey(transfer.map, stop)] = transfer
+    end
+end
+local function transferStop(map, stop)
+    local key = stopKey(map, stop)
+    return ports[key] or key
+end
+
+for _, route in ipairs(app.Pack.transportRoutes) do
+    local stop = transferStop(route.toMap, route.toPathNode or route.toTrigger)
+    arrivals[stop] = arrivals[stop] or {}
+    local routes = arrivals[stop]
+    routes[#routes + 1] = route
+end
+
+function Routes.transportsTo(map, faction)
+    local routes, connections, legCounts = {}, {}, {}
+    if faction ~= "Alliance" and faction ~= "Horde" then return routes, connections, legCounts end
+    local portLengths = {}
+    local function add(route, count, onward)
+        if legCounts[route] or route.fromMap == map or (route.faction ~= "Neutral" and route.faction ~= faction) then return end
+        local departure = transferStop(route.fromMap, route.fromPathNode or route.fromTrigger)
+        if portLengths[departure] and portLengths[departure] < count then return end
+        portLengths[departure] = count
+        legCounts[route], connections[route] = count, onward
+        routes[#routes + 1] = route
+    end
+    for _, route in ipairs(app.Pack.transportRoutes) do
+        local corridor = Routes.flightCorridor(route.toMap, map, faction)
+        if not route.transferOnly and (route.toMap == map or (corridor and corridor.onward)) then add(route, 1) end
+    end
+    local index = 1
+    while index <= #routes do
+        local onward = routes[index]
+        local count = legCounts[onward]
+        if count < 6 then
+            local stop = transferStop(onward.fromMap, onward.fromPathNode or onward.fromTrigger)
+            for _, route in ipairs(arrivals[stop] or {}) do add(route, count + 1, onward) end
+        end
+        index = index + 1
+    end
+    return routes, connections, legCounts
+end
+
+local function inDepartureArea(route, area)
+    if not route.fromArea then return true end
+    local read, name = app.Forever.read, app.Forever.name
+    local expected = name(read(C_Map and C_Map.GetAreaInfo, route.fromArea))
+    return expected ~= nil and area == expected
+end
+
+local function crossingFrom(routes, map, position, legCounts, area)
     local closest, nearest
     for _, route in ipairs(routes) do
-        if route.fromMap == map then
+        if route.fromMap == map and inDepartureArea(route, area)
+            and (not closest or legCounts[route] <= legCounts[closest]) then
             local anchor = route.fromPoint
             local point = anchor and app.Forever.mapPoint(route.fromMap, anchor.x, anchor.y)
             local distance = Routes.distance(position, point) or math.huge
-            if not closest or distance < nearest then closest, nearest = route, distance end
+            if not closest or legCounts[route] < legCounts[closest] or distance < nearest then
+                closest, nearest = route, distance
+            end
         end
     end
     return closest, nearest
 end
 
 function Routes.reviewedDepartureDistance(position, goalMap, faction)
-    local routes = Routes.transportsTo(goalMap, faction)
-    local crossing, distance = crossingFrom(routes, position.map, position)
+    local routes, connections, legCounts = Routes.transportsTo(goalMap, faction)
+    local area = app.Forever.name(app.Forever.read(GetSubZoneText))
+    local crossing, distance = crossingFrom(routes, position.map, position, legCounts, area)
     if crossing and distance < math.huge then
-        return distance, Routes.flightCorridor(crossing.toMap, goalMap, faction)
+        local last = crossing
+        while connections[last] do last = connections[last] end
+        return distance, Routes.flightCorridor(last.toMap, goalMap, faction)
     end
     local corridor = Routes.flightCorridor(position.map, goalMap, faction)
     if corridor and corridor.onward then
@@ -250,14 +329,14 @@ function Routes.reviewedDepartureDistance(position, goalMap, faction)
     end
 end
 
-local function taxiToCrossing(snapshot, routes, faction, budget, prefs, protected)
+local function taxiToCrossing(snapshot, routes, faction, budget, prefs, protected, canShorten)
     local taxi = snapshot.taxi
     if not taxi or not taxi.origin then return end
     local cash = E.value(snapshot, "cash")
     local picked, connection
     for _, route in ipairs(routes) do
         local id = route.fromFlightNodes and route.fromFlightNodes[faction]
-        if id then
+        if id and canShorten(route) then
             for _, node in ipairs(taxi.nodes) do
                 if node.id == id and node.state == "reachable" and E.integer(node.slot) and node.slot > 0
                     and node.point and node.point.map == route.fromMap and Routes.distance(node.point, node.point) == 0
@@ -275,14 +354,7 @@ local function reserveTaxi(budget, taxi)
     budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
 end
 
-local function crossingDetails(route, goal, faction)
-    local details = "Check the " .. route.mode .. " to " .. route.toStop .. "."
-    local corridor = Routes.flightCorridor(route.toMap, goal, faction)
-    if corridor and corridor.onward then
-        details = details .. " After disembarking, check a flight to " .. corridor.toNode .. "."
-    end
-    return details .. " Boarding availability, wait and travel time are unknown."
-end
+local crossingLabels = { boat = "Check boat", zeppelin = "Check zeppelin", skycutter = "Check skycutter", portal = "Use portal" }
 
 local function transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
     local step, prefs = plan.current, state.prefs
@@ -296,37 +368,56 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             .. step.reason
         return true
     end
-    local routes = Routes.transportsTo(step.point.map, faction)
-    local localCrossing = crossingFrom(routes, snapshot.playerMap or (position and position.map), position)
-    if localCrossing then
-        step.label, step.destination = localCrossing.mode == "boat" and "Check boat" or "Check zeppelin", localCrossing.fromStop
-        step.reason = crossingDetails(localCrossing, step.point.map, faction) .. "\n\n" .. step.reason
-        local anchor = localCrossing.fromPoint
-        local point = anchor and app.Forever.mapPoint(localCrossing.fromMap, anchor.x, anchor.y)
-        if step.journeyReturn or step.battlemasterTravel then step.worldPin = point end
-        if guideApproach(step, position, point) and step.direction then
-            step.reason = step.reason .. "\nThe straight-line bearing points toward the boarding area."
-        end
-        return true
+    local routes, connections, legCounts = Routes.transportsTo(step.point.map, faction)
+    local area = app.Forever.name(app.Forever.read(GetSubZoneText))
+    local localCrossing = crossingFrom(routes, position and position.map or snapshot.playerMap, position, legCounts, area)
+    local localLegs = localCrossing and legCounts[localCrossing]
+    local function canShorten(route)
+        return not localLegs or (legCounts[route] and legCounts[route] + 1 < localLegs)
     end
-    if position and position.map ~= step.point.map and canUseUnmeasuredTravel then
-        local taxi, route = taxiToCrossing(snapshot, routes, faction, state.flight, prefs, protected)
+    local canCheckFeeder = position and position.map ~= step.point.map and canUseUnmeasuredTravel
+    if canCheckFeeder then
+        local taxi, route = taxiToCrossing(snapshot, routes, faction, state.flight, prefs, protected, canShorten)
         if taxi then
             reserveTaxi(state.flight, taxi)
             step.label, step.destination = "Take flight", taxi.name
             step.reason = "This current flight goes to the departure zone and fits the fare allowance. Continue at "
-                .. route.fromStop .. ". " .. crossingDetails(route, step.point.map, faction) .. "\n\n" .. step.reason
+                .. route.fromStop .. ". " .. crossingDetails(route, step.point.map, faction, connections) .. "\n\n" .. step.reason
             return true
         end
+    end
+    local corridor = snapshot.flightCorridor
+    if localLegs and localLegs > 1 and not snapshot.taxiOpen then
+        local direct = corridor and corridor.onward and corridor.origin
+            and not (corridor.landing and corridor.landing.undiscovered == true)
+            and not app.FlightNetwork.unavailable(snapshot, corridor.origin.id, corridor.landingID)
+        local network = snapshot.networkFlight
+        if direct or (network and (not network.crossing or canShorten(network.crossing))) then
+            return flightVerification(state, step, position, snapshot)
+        end
+    end
+    if localCrossing then
+        step.label, step.destination = crossingLabels[localCrossing.mode], localCrossing.fromStop
+        step.reason = crossingDetails(localCrossing, step.point.map, faction, connections) .. "\n\n" .. step.reason
+        local anchor = localCrossing.fromPoint
+        local point = anchor and app.Forever.mapPoint(localCrossing.fromMap, anchor.x, anchor.y)
+        step.worldPin = point
+        if guideApproach(step, position, point) and step.direction then
+            local stop = localCrossing.mode == "portal" and "portal" or "boarding area"
+            step.reason = step.reason .. "\nThe straight-line bearing points toward the " .. stop .. "."
+        end
+        return true
+    end
+    if canCheckFeeder then
         local boundCrossing
         if home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, home.point) == 0
             and not (prefs.saveHearth or plan.reserveHearth) and E.value(snapshot, "groupSize") == 0 then
-            boundCrossing = crossingFrom(routes, home.point.map, home.point)
+            boundCrossing = crossingFrom(routes, home.point.map, home.point, legCounts, home.subzone)
         end
         if boundCrossing and returnLabel then
             step.label, step.destination = returnLabel, home.bind
             step.reason = "Your confirmed bind is in the departure zone. Continue at " .. boundCrossing.fromStop .. ". "
-                .. crossingDetails(boundCrossing, step.point.map, faction) .. "\n\n" .. step.reason
+                .. crossingDetails(boundCrossing, step.point.map, faction, connections) .. "\n\n" .. step.reason
             return true
         end
         local hearth = boundCrossing and E.value(snapshot, "hearth")
