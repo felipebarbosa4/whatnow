@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.116",
-  "predecessor": "forever-71346.115",
+  "revision": "forever-71346.117",
+  "predecessor": "forever-71346.116",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -13,6 +13,19 @@
   ],
   "hearthstoneItem": 6948,
   "tradeCurrency": 3402,
+  "shadowforge": {
+    "id": "shadowforge",
+    "item": 11000,
+    "name": "Shadowforge Key",
+    "introduced": 3801,
+    "quest": 3802,
+    "introSource": "https://foreverdb.net/quest/3801-dark-iron-legacy",
+    "questSource": "https://foreverdb.net/quest/3802-dark-iron-legacy",
+    "dungeonSource": "https://www.icy-veins.com/wow-forever/blackrock-depths-guide",
+    "giver": {"id": 8888, "name": "Franclorn Forgewright", "map": 1428, "x": 0.290, "y": 0.290},
+    "hammer": {"item": 10999, "name": "Ironfel", "creature": 9056, "boss": "Fineous Darkvire", "room": "Hall of Crafting"},
+    "monument": "Monument of Franclorn Forgewright"
+  },
   "darkmoonFaire": {
     "holidaySource": "https://wago.tools/db2/Holidays/csv?build=1.60.1.71346",
     "routeSource": "https://www.wowhead.com/forever/guide/darkmoon-faire-event-overview-guide",
@@ -2922,6 +2935,7 @@
     "accepted native quests", "Hyjal mail chain", "four In Demand weeklies with a reviewed Pix Xizzix approach, current offers, the Undermine Satchel, local entrances and in-place wing checks", "Alliance and Horde Onyxia preparation",
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "daily Undermine Real flag review for 30 dungeon encounters, current dungeon loot cues and scoped Pix equipment funding",
+    "both Dark Iron Legacy stages, reviewed Blackrock Mountain approaches, scoped Blackrock Depths objectives, separate Shadowforge Key ownership",
     "all nine Royal Seal of Eldre'Thalas class-book quests, live starter offers, Crescent Key library approach, and separate native hand-in and ownership evidence",
     "nearby Darkmoon Faire bag upgrade route using live Elwynn or Mulgore calendar, the exact Gelvas ticket offer and current Yebb trophy hand-ins",
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
@@ -3017,6 +3031,9 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://foreverdb.net/quest/3801-dark-iron-legacy", "reviewed": "2026-12-11", "scope": "Forever observed first Dark Iron Legacy, neutral Franclorn and Burning Steppes tomb approach. Quest 3801 checked against build 71346 QuestV2.", "reuse": "Quest identity and factual approach only."},
+    {"url": "https://foreverdb.net/quest/3802-dark-iron-legacy", "reviewed": "2026-12-11", "scope": "Forever observed Dark Iron Legacy follow-up, Ironfel objective and hand-in at the monument inside Blackrock Depths. Exact item and quest IDs checked against build 71346 ItemSparse and QuestV2.", "reuse": "Quest and item identities, objective and recipient facts only. No drop-rate or placement claim reused."},
+    {"url": "https://www.icy-veins.com/wow-forever/blackrock-depths-guide", "reviewed": "2026-12-11", "scope": "Forever ghost interaction, route through the Ring of Law toward Fineous and the shrine, and the purpose of the internal Shadowforge shortcut.", "reuse": "Facts about access and room sequence only. No guide prose, artwork or route coordinates reused."},
     {"url": "https://www.wowhead.com/forever/guide/darkmoon-faire-event-overview-guide", "reviewed": "2026-12-11", "scope": "Forever open Faire approaches, Gelvas ticket redemption, 50-ticket unique bag and Yebb trophy types. Alternate older Mulgore NPC markers differ, so the live-route coordinate is treated as an approach to the fairgrounds.", "reuse": "Factual approach, item and exchange identities only. Live windows, NPC and terms are confirmed separately."},
     {"url": "https://www.wowhead.com/forever/event=263/darkmoon-faire", "reviewed": "2026-12-11", "scope": "Forever event 263 identifies Elwynn Forest", "reuse": "Event and venue identity only."},
     {"url": "https://www.wowhead.com/forever/event=264/darkmoon-faire", "reviewed": "2026-12-11", "scope": "Forever event 264 identifies Mulgore", "reuse": "Event and venue identity only."},

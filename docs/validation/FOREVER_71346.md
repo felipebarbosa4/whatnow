@@ -2029,6 +2029,32 @@ await signed-in checks.
 [Forever fairgrounds and rewards](https://www.wowhead.com/forever/guide/darkmoon-faire-event-overview-guide) ·
 [Gelvas and Yebb currency entries](https://zephras.com/forever/enUS/currency/515/)
 
+## Dark Iron Legacy and Shadowforge Key
+
+Pack `forever-71346.117` adds both Dark Iron Legacy stages to Attunements.
+Choose **Follow key** there or use `/whatnow key shadowforge`. The key opens the
+East Garrison shortcut inside Blackrock Depths. The outdoor guidance identifies
+Forgewright's Tomb and the optional explanation gives Franclorn's ghost condition.
+Normal safety suspension applies while dead. Quest actions still come from the
+game's current offer, conversation and accepted quest state.
+
+Before a new dungeon run, the guide needs a confirmed party for the current quest.
+A finite play window defers the new run when a suitable duration is unavailable.
+In the confirmed Blackrock Depths party instance it distinguishes the route to
+Fineous, his loot, carried Ironfel and the monument hand-in. Indoor bearings use
+a current quest waypoint in the player's exact readable dungeon map. The room
+and statue remain named when that waypoint is unavailable. The final quest receipt
+and carried key are checked separately.
+
+Packaged replay covers both factions, explicit selection, ghost suspension,
+group and timing checks, exact instance and waypoint context, matched hand-in,
+receipt, carried reward, reload and predecessor rollback. Signed-in tomb, party
+and dungeon checks remain open.
+[Issue #362](https://github.com/felipebarbosa4/whatnow/issues/362) ·
+[Forever tomb observations](https://foreverdb.net/quest/3801-dark-iron-legacy) ·
+[Forever dungeon objective](https://foreverdb.net/quest/3802-dark-iron-legacy) ·
+[Forever key and dungeon guide](https://www.icy-veins.com/wow-forever/blackrock-depths-guide)
+
 ## Journal and daily refresh
 
 Pack `forever-71346.77` presents the existing current and next planner steps in

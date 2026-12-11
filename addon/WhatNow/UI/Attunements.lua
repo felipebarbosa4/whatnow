@@ -64,7 +64,7 @@ local function renderMaterials(row, requirements)
     end
 end
 
-function Attunements.create()
+function Attunements.create(dispatch)
     local panel = CreateFrame("Frame", "WhatNowAttunements", UIParent)
     panel:SetPoint("CENTER", UIParent, "CENTER")
     panel:SetFrameStrata("DIALOG")
@@ -80,6 +80,15 @@ function Attunements.create()
     local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -5, -5)
     close:SetScript("OnClick", function() panel:Hide() end)
+    local follow = CreateFrame("Button", "WhatNowFollowAttunement", panel, "UIPanelButtonTemplate")
+    follow:SetPoint("BOTTOMRIGHT", -18, 10)
+    follow:SetSize(106, 24)
+    follow:SetText("Follow key")
+    follow:SetScript("OnClick", function(button)
+        if not button.track then return end
+        panel:Hide()
+        dispatch("key", button.track)
+    end)
 
     local summary = font(panel, "GameFontHighlight")
     summary:SetWordWrap(true)
@@ -143,6 +152,9 @@ function Attunements.create()
         end
         chosen = chosen or tracks[1]
         selected = chosen and chosen.id
+        follow.track = chosen and chosen.followKey
+        if follow.track then follow:Show() else follow:Hide() end
+        scroll:SetPoint("BOTTOMRIGHT", -36, follow.track and 42 or 16)
         if lastRendered ~= selected then scroll:SetVerticalScroll(0) end
         lastRendered = selected
         local columns = math.max(1, math.min(#tracks, math.floor((width - 28) / 128)))

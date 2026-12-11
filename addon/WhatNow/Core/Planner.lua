@@ -165,6 +165,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards = {}, {}, {}
     local preference = state.prefs.goal
+    local shadowforge = app.Shadowforge.selected(state.prefs)
     local pveAuto = not preference and state.prefs.content == "pve"
     local pvpAuto = state.prefs.content == "pvp"
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
@@ -212,7 +213,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
-        local matchesTarget = not lootTarget or step.lootTarget == lootTarget or step.explicitHyjal or step.blastedFocus
+        local matchesTarget = (not lootTarget or step.lootTarget == lootTarget or step.explicitHyjal or step.blastedFocus)
+            and (not shadowforge or step.attunement == app.Pack.shadowforge.id or step.inBattleground or step.matchInvite
+                or step.key == state.pinned)
         local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
         local nearbySetHandIn = preference == "sets" and limited and step.resetIn and step.phase == "turnIn"
             and not (step.fallback or step.conflict or (step.costs and step.costs.cash))

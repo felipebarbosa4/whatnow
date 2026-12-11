@@ -360,7 +360,7 @@ local function dispatch(command, arg, extra)
             if app.Quests.selectKey(state, arg) then
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
             else
-                line("Use /whatnow key crescent or /whatnow key clear.")
+                line("Use /whatnow key crescent, shadowforge or clear.")
             end
         elseif command == "group" and app.DungeonSets.confirm(context, snapshot, step, arg) then
             -- The confirmation applies to this dungeon and current party.
@@ -1315,7 +1315,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local dungeonTargetChanged = event == "PLAYER_TARGET_CHANGED"
                 and (snapshot.weeklyTargetWatch or snapshot.spelunkerTargetWatch or (snapshot.tierPursuit and snapshot.setParty))
             local currentSetRun = snapshot.dungeonSet and snapshot.dungeonSet.instance
-            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) and not (dungeonTargetChanged or currentSetRun) then return end
+            local ironfelRun = plan and plan.current and plan.current.quest == app.Pack.shadowforge.quest and plan.current.inDungeon
+            if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs)
+                and not (dungeonTargetChanged or currentSetRun or ironfelRun) then return end
             if event ~= "PLAYER_TARGET_CHANGED" and app.Forever.plain(value) ~= "target" then return end
             if event == "UNIT_HEALTH" and app.Forever.read(UnitIsDeadOrGhost, "target") == false then return end
         elseif app.Auction.events[event] then

@@ -627,7 +627,7 @@ local function ordinaryPickup(id)
         and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
         and not app.Writs.byQuest[id] and not app.TierSets.quests[id] and id ~= app.Watchers.owlQuest
         and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id] and not app.Twilight.owns(id)
-        and not app.ClassBooks.quests[id] and not app.Darkmoon.quests[id]
+        and not app.ClassBooks.quests[id] and not app.Darkmoon.quests[id] and not app.Shadowforge.quests[id]
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -659,7 +659,7 @@ end
 local function questContent(id)
     if app.Quests.pvpJourney[id] or app.Quests.pvpMarkQuests[id] then return "pvp" end
     local fishing = app.Pack.fishingTournament
-    if id == fishing.winner.quest or id == fishing.spare.quest then return "pve" end
+    if id == fishing.winner.quest or id == fishing.spare.quest or app.Shadowforge.quests[id] then return "pve" end
     local info, observed = questFlag(C_QuestLog and C_QuestLog.GetQuestTagInfo, id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
@@ -728,7 +728,8 @@ local function collectionRequirements(snapshot, pane)
     local id = Forever.eventQuestID(read(GetQuestID))
     if not id or app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Quests.pvpJourney[id]
         or app.Quests.pvpMarkQuests[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
-        or app.DungeonUpgrades.quests[id] or app.TierSets.quests[id] or app.Twilight.owns(id) then return end
+        or app.DungeonUpgrades.quests[id] or app.TierSets.quests[id] or app.Twilight.owns(id)
+        or app.Shadowforge.quests[id] then return end
     local quest = activeCollectionQuest(snapshot, id, true)
     if not quest or quest.tradeFollowUp then return end
 
@@ -2302,6 +2303,8 @@ function Forever.capture(revision, prefs, context, home)
             app.FishingTournament.capture(snapshot, prefs, context, gossipVisible, gossipRows, detail, progressVisible)
         snapshot.darkmoonTrophies =
             app.Darkmoon.captureDialogue(snapshot, prefs, gossipVisible, gossipRows, detail, progressVisible)
+        snapshot.shadowforge = app.Shadowforge.capture(snapshot, gossipVisible, gossipRows, detail,
+            detail and app.Shadowforge.quests[detail.id] and acceptReady(), progressVisible)
     else
         snapshot.questCoverage = "unknown"
     end

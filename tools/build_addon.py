@@ -485,6 +485,13 @@ def compile_pack(interface):
     chain_ids = set()
     has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
+    forge = pack["shadowforge"]
+    forge_giver, hammer = forge["giver"], forge["hammer"]
+    if (forge["id"] != "shadowforge" or any(forge[key] not in urls for key in ("introSource", "questSource", "dungeonSource"))
+            or not valid_item_ids([forge["introduced"], forge["quest"], forge["item"], forge_giver["id"], hammer["item"], hammer["creature"]])
+            or not valid_route_point(forge_giver, {"id", "name", "map", "x", "y"})
+            or any(not name.strip() for name in (forge["name"], forge["monument"], hammer["name"], hammer["boss"], hammer["room"]))):
+        raise ValueError("Shadowforge guidance needs two distinct stages and sourced tomb, dungeon and reward evidence.")
     faire = pack["darkmoonFaire"]
     bag = faire["bag"]
     venues, trophies = faire["venues"], faire["trophies"]

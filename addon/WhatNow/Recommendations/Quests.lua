@@ -80,7 +80,7 @@ function Quests.selectKey(state, key)
         state.prefs.dungeonKey = nil
         return true
     end
-    if dungeonKeys[key] then
+    if dungeonKeys[key] or key == app.Pack.shadowforge.id then
         state.prefs.goal, state.prefs.dungeonKey = "unlocks", key
         return true
     end
@@ -1216,6 +1216,7 @@ function Quests.attunements(state, snapshot)
         for _, entrance in ipairs(weekly.entrances) do
             if entrance.acquisition then tracks[#tracks + 1] = keyTrack(entrance, snapshot) end
         end
+        tracks[#tracks + 1] = app.Shadowforge.track(state, snapshot)
     end
     if wardensTrack then tracks[#tracks + 1] = wardensTrack end
     return tracks, "Confirm your character's faction to view its attunements."
@@ -1451,6 +1452,8 @@ function Quests.candidates(state, snapshot, home)
             end
         elseif app.ClassBooks.quests[quest.id] then
             step = app.ClassBooks.handIn(state, snapshot, quest, occurrence)
+        elseif app.Shadowforge.quests[quest.id] then
+            step = app.Shadowforge.accepted(state, snapshot, quest, occurrence)
         elseif quest.id == Watchers.owlQuest then
             step = Watchers.owlTurnIn(candidate(quest, occurrence, snapshot, state), quest, state, snapshot)
         elseif app.Writs.byQuest[quest.id] then
@@ -1501,6 +1504,8 @@ function Quests.candidates(state, snapshot, home)
     local keyTarget = Quests.keyTarget(state.prefs)
     local key = keyTarget and keyCandidate(keyTarget, snapshot)
     if key then candidates[#candidates + 1] = key end
+    local forge = app.Shadowforge.pickup(state, snapshot)
+    if forge then candidates[#candidates + 1] = forge end
     if snapshot.completedQuests then
         mailOffers(candidates, snapshot)
         for _, chain in ipairs(app.Pack.questChains) do
