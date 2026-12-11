@@ -152,7 +152,7 @@ function Character.professionSlots()
     if type(GetProfessions) == "function" then return professionSlots(pcall(GetProfessions)) end
 end
 
-local function gatheringRank(slots, catalog)
+function Character.gatheringRank(slots, catalog)
     local rank
     for _, skill in pairs(slots) do
         if skill and skill.id == catalog.skill then rank = skill.rank break end
@@ -1881,7 +1881,7 @@ function Character.capture(snapshot, state, context)
             end
             if relevant and (catalog ~= mining or read(IsInInstance) == false) then
                 slots = slots or snapshot.professionSlots or Character.professionSlots() or {}
-                snapshot.gatheringRanks[catalog.skill] = gatheringRank(slots, catalog)
+                snapshot.gatheringRanks[catalog.skill] = Character.gatheringRank(slots, catalog)
             end
         end
         if prefs.goal == "gold" and E.value(snapshot, "groupSize") == 0 and read(IsInInstance) == false then
@@ -1889,7 +1889,7 @@ function Character.capture(snapshot, state, context)
                 for _, site in ipairs(herb.sites) do
                     if site.map == position.map then
                         slots = slots or snapshot.professionSlots or Character.professionSlots() or {}
-                        snapshot.gatheringRanks[herbalism.skill] = gatheringRank(slots, herbalism)
+                        snapshot.gatheringRanks[herbalism.skill] = Character.gatheringRank(slots, herbalism)
                         break
                     end
                 end
@@ -1924,6 +1924,7 @@ function Character.capture(snapshot, state, context)
             end
         end
     end
+    snapshot.farmTarget = app.FarmTravel.active(state, snapshot)
     local area, localMaterial
     if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
     local sampleItem = farm and farm.item or context.farmRequest

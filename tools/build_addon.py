@@ -745,6 +745,15 @@ def compile_pack(interface):
                    for family, skill in weapons["skills"].items())):
         raise ValueError("Weapon skills need sourced subclass names and positive skill-line identifiers.")
     validate_flight_network(pack["flightNetwork"], urls)
+    flight_factions = {node["id"]: node["faction"] for node in pack["flightNetwork"]["nodes"]}
+    farm_maps = {str(area["map"]) for area in pack["runecloth"]["areas"]}
+    farm_maps.update(str(site["map"]) for herb in pack["herbalism"]["herbs"] for site in herb["sites"])
+    gold_nodes = pack["goldFlightNodes"]
+    if (not gold_nodes or any(map_id not in farm_maps
+            or set(nodes) != {"Alliance", "Horde"}
+            or any(type(node) is not int or flight_factions.get(node) != faction for faction, node in nodes.items())
+            for map_id, nodes in gold_nodes.items())):
+        raise ValueError("Gold travel needs reviewed farm maps and known flight nodes for both factions.")
     directions = set()
     for corridor in pack["flightCorridors"]:
         route = corridor["faction"], corridor["fromMap"], corridor["toMap"]

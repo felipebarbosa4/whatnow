@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.111",
-  "predecessor": "forever-71346.110",
+  "revision": "forever-71346.112",
+  "predecessor": "forever-71346.111",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -610,6 +610,10 @@
       {"id": 3319, "name": "Sana", "map": 1454, "x": 0.560, "y": 0.727, "reputation": 76, "faction": "Horde",
         "source": "https://foreverbase.org/en/db/npc/3319/"}
     ]
+  },
+  "goldFlightNodes": {
+    "1423": {"Alliance": 67, "Horde": 68},
+    "1452": {"Alliance": 52, "Horde": 53}
   },
   "goldVendors": {
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
@@ -2913,6 +2917,7 @@
     "open Auction House Linen Cloth listing estimates and exact checkout budgeting for supported recipe shortages",
     "current Felcloth and Runecloth commodity listing review, unreserved carried-stock vendor value and confirmed merchant transactions in Gold focus",
     "nearby bag-space merchant guidance in Gold with reviewed faction access and an unreserved whole stack in an ordinary bag",
+    "Gold travel to reviewed Everlook and Eastern Plaguelands farm approaches with current faction flight offers, timed travel and confirmed Hearthstone alternatives",
     "trade reputation and Merchant's Favor observations, Shipping Label and verified one-time trade follow-ups",
     "reviewed trade camp approaches for both factions and the exact Horde Special Deliveries objective",
     "150 Forever Craftsman's Writ starter and quest identities with carried-writ guidance and character-scoped Journal history",
