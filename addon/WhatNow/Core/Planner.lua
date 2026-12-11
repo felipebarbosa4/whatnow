@@ -211,6 +211,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local firstPriority = col.priority + (col.gearRoleWeight or 0) * 0.1
         local secondPriority = other.priority + (other.gearRoleWeight or 0) * 0.1
         if firstPriority ~= secondPriority then return firstPriority > secondPriority end
+        if (col.gearRoleDominated == true) ~= (other.gearRoleDominated == true) then return not col.gearRoleDominated end
         local firstOffer, secondOffer = col.gearOfferOrder or 0, other.gearOfferOrder or 0
         if firstOffer ~= secondOffer then return firstOffer < secondOffer end
         return col.key < other.key
