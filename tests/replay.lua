@@ -28376,6 +28376,118 @@ do
 end
 
 do
+    local previous, previousQuests, previousClass, previousCash = WhatNowCharacter, quests, class, cash
+    WhatNowCharacter, quests, class, cash = nil, {}, "HUNTER", 5000
+    local update = boot()
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("goal gear")
+    local hit, crit = "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_CRIT_RATING_SHORT"
+    local defense, mana = "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "ITEM_MOD_MANA_REGENERATION_SHORT"
+    local left, right = 900831, 900832
+    local price, ready, leftCrit, rightHit, rightSlot = 50, true, 2, 8, "HandsSlot"
+    local carried = false
+    local function item(id, stats, worn, slot)
+        return { id = id, title = "Synthetic role gear " .. id, link = "item:" .. id .. ":0:0",
+            stats = stats, setID = false, inventorySlot = slot,
+            worn = {{ link = "item:900840:0:0", title = "Current gloves", setID = false, stats = worn }} }
+    end
+    local function offer(item, amount, canBuy, order)
+        if carried then
+            return { key = "synthetic-carried:" .. item.id, item = item.id, itemName = item.title, goal = "gear",
+                label = "Review carried gear", priority = 2, phase = "verify", fallback = true,
+                gearCarried = true, gearComparison = item }
+        end
+        return { key = "synthetic-vendor:" .. item.id, item = item.id, itemName = item.title,
+            goal = "gear", label = "Review vendor upgrade", priority = 3, gearSlot = item.inventorySlot,
+            gearOfferOrder = order, phase = canBuy and "buy" or "verify", fallback = not canBuy,
+            costs = canBuy and { cash = amount } or nil,
+            gearOffer = { ready = canBuy, resource = "cash", amount = amount, comparison = item,
+                status = canBuy and "Within budget" or "Needs gold" } }
+    end
+    app.Gear.candidates = function(_, _, candidates)
+        local worn = { [hit] = 4, [crit] = 2 }
+        candidates[#candidates + 1] = offer(item(left, { [hit] = 6, [crit] = leftCrit }, worn, "HandsSlot"), 50, true, 1)
+        candidates[#candidates + 1] = offer(item(right, { [hit] = rightHit, [crit] = 2 }, worn, rightSlot), price, ready, 2)
+    end
+    local snapshot
+    local prepare = app.GearPlan.prepare
+    app.GearPlan.prepare = function(state, observed, ...)
+        snapshot = observed
+        return prepare(state, observed, ...)
+    end
+    SlashCmdList.WHATNOW("gearplan")
+    local role = assert(namedFrame("WhatNowGearPlanRole"))
+    local function currentItem()
+        local icon = namedFrame("WhatNowObjectiveIcon")
+        return icon.target and icon.target.item
+    end
+    assert(currentItem() == left, "Unassigned keeps the existing offer order")
+    for _ = 1, 4 do role.scripts.OnClick() end
+    assert(snapshot.gearPlan.role == "Ranged" and currentItem() == right,
+        "The active Gear plan should prefer the same-cost item with more observed Hit Rating")
+    local first, second = unpack(snapshot.gearPlan.rows)
+    assert(first.item == right and second.item == left
+        and first.comparison:find("Hit Rating +4", 1, true)
+        and second.roleNote:find(first.title .. " offers more Hit Rating", 1, true)
+        and not detailsShown())
+
+    local state = WhatNowCharacter
+    app.GearPlan.change(state, snapshot, "pin", second.key)
+    update("BAG_UPDATE_DELAYED")
+    assert(currentItem() == left and snapshot.gearPlan.rows[1].pinned)
+    app.GearPlan.change(state, snapshot, "pin", second.key)
+    price = 51
+    update("BAG_UPDATE_DELAYED")
+    assert(currentItem() == left and not snapshot.gearPlan.rows[2].roleDominated,
+        "A different price keeps the amount and availability comparison")
+    price, ready = 50, false
+    update("BAG_UPDATE_DELAYED")
+    assert(currentItem() == left and snapshot.gearPlan.rows[2].status == "Needs gold")
+    ready, rightSlot = true, "HeadSlot"
+    update("BAG_UPDATE_DELAYED")
+    assert(currentItem() == left, "Different slots cannot participate in an equal-offer role comparison")
+    rightSlot, leftCrit = "HandsSlot", 5
+    update("BAG_UPDATE_DELAYED")
+    assert(currentItem() == left and not snapshot.gearPlan.rows[1].roleDominated,
+        "More Hit on one item and more Crit on the other is a trade-off")
+    leftCrit, rightHit = 2, secret
+    update("BAG_UPDATE_DELAYED")
+    assert(currentItem() == left and snapshot.gearPlan.rows[2].roleNote:find("Check both items for Hit Rating", 1, true))
+    rightHit = 8
+    role.scripts.OnClick()
+    assert(snapshot.gearPlan.role == "Caster" and currentItem() == right, "Forever's shared Hit rating applies to the spell role")
+    role.scripts.OnClick()
+    assert(snapshot.gearPlan.role == "Hybrid" and currentItem() == left and not snapshot.gearPlan.rows[1].roleDominated)
+    assert(not state.progress["synthetic-vendor:" .. left] and not state.progress["synthetic-vendor:" .. right])
+    carried = true
+    for _ = 1, 5 do role.scripts.OnClick() end
+    assert(snapshot.gearPlan.role == "Ranged" and currentItem() == right and snapshot.gearPlan.rows[2].roleDominated,
+        "The same evidence picks the better carried item without a purchase")
+
+    local expertise, block = "ITEM_MOD_EXPERTISE_RATING_SHORT", "ITEM_MOD_BLOCK_RATING_SHORT"
+    local a = item(left, { [defense] = 15, [mana] = 6, [expertise] = 8, [hit] = 4, [crit] = 2 },
+        { [defense] = 10, [mana] = 5, [expertise] = 4, [hit] = 4, [crit] = 2 }, "HandsSlot")
+    local expected = { Tank = "Defense", Healer = "Mana Regeneration", Melee = "Expertise Rating" }
+    for chosen, name in pairs(expected) do
+        local row = {}
+        app.GearPlan.compare(row, a, snapshot, {}, chosen)
+        assert(row.roleWeight == 3 and row.roleNote:find(chosen .. " gains  " .. name, 1, true))
+    end
+    local bear = { revision = 1, facts = { class = app.Evidence.observed("DRUID", "synthetic", 1) } }
+    local armor = "RESISTANCE0_NAME"
+    local b = item(right, { [armor] = 100, [block] = 10 }, { [armor] = 105, [block] = 0 }, "HandsSlot")
+    local comparison = {}
+    app.GearPlan.compare(comparison, b, bear, {}, "Tank")
+    assert(comparison.roleWeight == -3 and comparison.roleNote == "Tank losses  Armor.",
+        "A Druid tank cannot offset lost Armor with Block Rating")
+    app.GearPlan.compare(comparison, b, snapshot, {}, "Tank")
+    assert(not comparison.roleWeight and comparison.roleNote:find("Tank gains  Block Rating", 1, true)
+        and comparison.roleNote:find("Tank losses  Armor", 1, true))
+    WhatNowCharacter, quests, class, cash = previous, previousQuests, previousClass, previousCash
+    print("PASS selected role ratings, same-slot active offer ordering, mixed and unknown stats, price, pins and Hybrid")
+end
+
+do
     local keys = { "GetProfessions", "GetProfessionInfo", "GetInventoryItemID", "GetServerTime", "GetTime",
         "C_Item", "C_Container", "C_EquipmentSet", "C_TradeSkillUI", "C_Spell", "Auctionator", "ProfessionsFrame", "Enum" }
     local saved = {}

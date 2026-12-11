@@ -81,6 +81,14 @@ equipped effect that needs review can change the recommendation to
 **Review item effects**. The same comparison is available for quest
 rewards. Effect strength and hidden proc behavior remain unmodeled.
 
+The Gear Journal uses the role selected for the active talent loadout
+when comparing reported stats. It lists gains, losses and incomplete
+comparisons. For two carried pieces or two current offers at the same
+price and currency, a piece that improves a shared role stat and
+preserves the other comparable role stats takes priority in the same
+slot. Hybrid keeps the individual stat comparisons. The planner uses
+raw values and leaves stat caps and combat output unmodeled.
+
 Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
 and unlock a second equipped Artisan Tier piece. Details shows the
 current standing requirement, a supported route or the exact open

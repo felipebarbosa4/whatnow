@@ -3,15 +3,24 @@ local GearPlan = {}
 app.GearPlan = GearPlan
 
 local E = app.Evidence
+local Gear = app.Gear
 local roles = { "Unassigned", "Tank", "Healer", "Melee", "Ranged", "Caster", "Hybrid" }
 local labels = { any = "Any activity", pvp = "PvP", solo = "Solo PvE", dungeon = "Group dungeons", raid = "Raids" }
 local focuses = { "any", "pvp", "solo", "dungeon", "raid" }
 local statsByRole = {
-    Tank = { "ITEM_MOD_STAMINA_SHORT", "RESISTANCE0_NAME", "ITEM_MOD_EXTRA_ARMOR_SHORT", "ITEM_MOD_BLOCK_VALUE_SHORT" },
-    Healer = { "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPIRIT_SHORT", "ITEM_MOD_SPELL_HEALING_DONE_SHORT" },
-    Melee = { "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_MELEE_ATTACK_POWER_SHORT" },
-    Ranged = { "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_RANGED_ATTACK_POWER_SHORT" },
-    Caster = { "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT" },
+    Tank = { "ITEM_MOD_STAMINA_SHORT", "RESISTANCE0_NAME", "ITEM_MOD_EXTRA_ARMOR_SHORT",
+        "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "ITEM_MOD_DODGE_RATING_SHORT", "ITEM_MOD_PARRY_RATING_SHORT",
+        "ITEM_MOD_BLOCK_RATING_SHORT", "ITEM_MOD_BLOCK_VALUE_SHORT" },
+    Healer = { "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPIRIT_SHORT", "ITEM_MOD_SPELL_HEALING_DONE_SHORT",
+        "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_MANA_REGENERATION_SHORT", "ITEM_MOD_CRIT_RATING_SHORT",
+        "ITEM_MOD_HASTE_RATING_SHORT" },
+    Melee = { "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT",
+        "ITEM_MOD_MELEE_ATTACK_POWER_SHORT", "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_CRIT_RATING_SHORT",
+        "ITEM_MOD_HASTE_RATING_SHORT", "ITEM_MOD_EXPERTISE_RATING_SHORT" },
+    Ranged = { "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_RANGED_ATTACK_POWER_SHORT",
+        "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_CRIT_RATING_SHORT", "ITEM_MOD_HASTE_RATING_SHORT" },
+    Caster = { "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT",
+        "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_CRIT_RATING_SHORT", "ITEM_MOD_HASTE_RATING_SHORT" },
 }
 
 local function loadoutKey(snapshot)
@@ -93,26 +102,50 @@ local function suppressed(saved, key, now)
     return mark == true or (E.integer(mark) and (not now or now < mark))
 end
 
-local function statEvidence(item, role)
+local function statEvidence(item, role, snapshot)
     local stats = statsByRole[role]
     local worn = item.worn
     if not stats or not worn or #worn ~= 1 or item.check or worn[1].limitUnknown or worn[1].limitConflict then return end
-    local gain, loss
+    local tankDruid = role == "Tank" and snapshot.facts and E.value(snapshot, "class") == "DRUID"
+    local gains, losses, missing, fields, deltas = {}, {}, {}, {}, {}
     for _, token in ipairs(stats) do
-        local before = worn[1].empty and 0 or app.Forever.field(worn[1].stats, token, "number")
-        local after = app.Forever.field(item.stats, token, "number")
-        if E.finite(before) and E.finite(after) then
-            if after > before then gain = true elseif after < before then loss = true end
+        local requiresParryOrBlock = token == "ITEM_MOD_PARRY_RATING_SHORT" or token == "ITEM_MOD_BLOCK_RATING_SHORT"
+            or token == "ITEM_MOD_BLOCK_VALUE_SHORT"
+        if not (tankDruid and requiresParryOrBlock) then
+            local before, beforeUnknown = Gear.statValue(worn[1].stats, token)
+            if worn[1].empty then before, beforeUnknown = 0, nil end
+            local after, afterUnknown = Gear.statValue(item.stats, token)
+            local name = Gear.statNames[token]
+            if before ~= nil and after ~= nil then
+                local delta = after - before
+                fields[#fields + 1], deltas[token] = token, delta
+                if delta > 0 then gains[#gains + 1] = name
+                elseif delta < 0 then losses[#losses + 1] = name end
+            elseif beforeUnknown or afterUnknown or after ~= nil or (before ~= nil and not worn[1].empty) then
+                missing[#missing + 1] = name
+            end
         end
     end
-    if gain and not loss then return 3, "A reported stat improves for your selected " .. role .. " role."
-    elseif loss and not gain then return -3, "A reported trade-off affects your selected " .. role .. " role." end
+    local lines = {}
+    if #gains > 0 then lines[#lines + 1] = role .. " gains  " .. table.concat(gains, ", ") .. "." end
+    if #losses > 0 then lines[#lines + 1] = role .. " losses  " .. table.concat(losses, ", ") .. "." end
+    if #missing > 0 then lines[#lines + 1] = "Check both items for " .. table.concat(missing, ", ") .. "." end
+    if #lines == 0 and #fields == 0 then return end
+    local weight
+    if #losses > 0 and #gains == 0 then weight = -3
+    elseif #gains > 0 and #losses == 0 and #missing == 0 then weight = 3 end
+    local reference = worn[1].empty and "empty" or Gear.itemReference(worn[1].link)
+    local comparable
+    if #missing == 0 and #losses == 0 and #fields > 0 and reference and item.inventorySlot then
+        comparable = { deltas = deltas, fields = fields, slot = item.inventorySlot, worn = reference }
+    end
+    return weight, table.concat(lines, "\n"), comparable
 end
 
 function GearPlan.compare(row, item, snapshot, prefs, role)
     if not item or not item.worn or item.check then return end
     row.comparison = app.Gear.equipmentDetails(item, snapshot, prefs)
-    row.roleWeight, row.roleNote = statEvidence(item, role)
+    row.roleWeight, row.roleNote, row.roleStats = statEvidence(item, role, snapshot)
     if item.replaceBoth or #item.worn == 1 then
         row.effectReview = app.Gear.effectReview(item, item.worn, snapshot)
     else
@@ -138,6 +171,60 @@ function GearPlan.compare(row, item, snapshot, prefs, role)
         and type(snapshot.wornArmorSets) == "table" then
         row.setSwap = item
         row.setThreshold = impact.gains[item.setID] or 0
+    end
+end
+
+local function roleComparisonGroup(row)
+    local comparison = row.roleStats
+    if not comparison or row.owned or row.setReview or row.effectReview then return end
+    local offer, availability = row.offer
+    if offer and offer.ready and E.integer(offer.amount) and offer.resource then
+        availability = offer.resource .. "@" .. offer.amount
+    elseif row.action.gearCarried then
+        availability = "carried"
+    end
+    if availability then
+        return table.concat({ comparison.slot, comparison.worn, table.concat(comparison.fields, ","),
+            availability, row.status, row.action.priority or 0, row.setGain and "set" or "ordinary" }, "|")
+    end
+end
+
+local function roleAdvantage(better, worse)
+    if better.item == worse.item then return end
+    local strongest
+    for _, field in ipairs(worse.roleStats.fields) do
+        local difference = better.roleStats.deltas[field] - worse.roleStats.deltas[field]
+        if difference < 0 then return end
+        if difference > 0 and not strongest then strongest = field end
+    end
+    return strongest
+end
+
+local function compareRoleOptions(rows, active)
+    local groups = {}
+    for _, row in ipairs(rows) do
+        local key = roleComparisonGroup(row)
+        if key then
+            local options = groups[key] or {}
+            options[#options + 1], groups[key] = row, options
+        end
+    end
+    for _, options in pairs(groups) do
+        for _, row in ipairs(options) do
+            local better, field
+            for _, other in ipairs(options) do
+                if not better or other.key < better.key then
+                    local advantage = roleAdvantage(other, row)
+                    if advantage then better, field = other, advantage end
+                end
+            end
+            if better then
+                row.roleDominated = true
+                local detail = better.title .. " offers more " .. Gear.statNames[field] .. " among these comparable choices."
+                row.roleNote = row.roleNote ~= "" and (row.roleNote .. "\n" .. detail) or detail
+                if active then row.action.gearRoleDominated = true end
+            end
+        end
     end
 end
 
@@ -236,6 +323,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         insignia.score = insignia.owned and -10 or 30
     end
     for _, step in ipairs(candidates) do
+        step.gearRoleDominated = nil
         local gear = step.item and (step.goal == "gear" or step.progressionGoal == "gear" or step.goal == "sets"
             or step.goal == "tier") and not step.repair and not step.realLoot
         local key = step.gearAcquisition or step.key
@@ -266,7 +354,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
                         or app.Character.reviewGear(target, snapshot)
                     GearPlan.compare(row, item, snapshot, state.prefs, role)
                 end
-                if active and step.phase ~= "buy" and (not step.fallback or step.setItem) then
+                if active and step.phase ~= "buy" and (not step.fallback or step.setItem or step.gearCarried) then
                     step.gearRoleWeight = (row.roleWeight or 0) + (row.setGain and 3 or 0)
                         - (row.setReview and 5 or 0) - (row.effectReview and 3 or 0)
                 end
@@ -287,9 +375,11 @@ function GearPlan.prepare(state, snapshot, candidates, review)
             - (row.setReview and 5 or 0) - (row.effectReview and 3 or 0)
     end
     if review then comparePairs(rows, state, snapshot) end
+    if statsByRole[role] then compareRoleOptions(rows, active) end
     table.sort(rows, function(left, right)
         if left.pinned ~= right.pinned then return left.pinned end
         if left.score ~= right.score then return left.score > right.score end
+        if (left.roleDominated == true) ~= (right.roleDominated == true) then return not left.roleDominated end
         local first, second = left.offerOrder or 0, right.offerOrder or 0
         if first ~= second then return first < second end
         return left.key < right.key

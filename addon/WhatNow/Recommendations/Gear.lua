@@ -46,6 +46,11 @@ local stats = {
     { "ITEM_MOD_SPELL_POWER_SHORT", "Spell Power", guarded = true },
     { "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT", "Spell Damage", guarded = true },
     { "ITEM_MOD_SPELL_HEALING_DONE_SHORT", "Spell Healing", guarded = true },
+    { "ITEM_MOD_MANA_REGENERATION_SHORT", "Mana Regeneration", guarded = true },
+    { "ITEM_MOD_HIT_RATING_SHORT", "Hit Rating", guarded = true },
+    { "ITEM_MOD_CRIT_RATING_SHORT", "Critical Strike Rating", guarded = true },
+    { "ITEM_MOD_HASTE_RATING_SHORT", "Haste Rating", guarded = true },
+    { "ITEM_MOD_EXPERTISE_RATING_SHORT", "Expertise Rating", guarded = true },
     { "ITEM_MOD_HOLY_DAMAGE_DONE_SHORT", "Holy Damage", guarded = true },
     { "ITEM_MOD_FIRE_DAMAGE_DONE_SHORT", "Fire Damage", guarded = true },
     { "ITEM_MOD_NATURE_DAMAGE_DONE_SHORT", "Nature Damage", guarded = true },
@@ -54,6 +59,10 @@ local stats = {
     { "ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT", "Arcane Damage", guarded = true },
     { "RESISTANCE0_NAME", "Armor", guarded = true },
     { "ITEM_MOD_EXTRA_ARMOR_SHORT", "Bonus Armor", guarded = true },
+    { "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "Defense", guarded = true },
+    { "ITEM_MOD_DODGE_RATING_SHORT", "Dodge Rating", guarded = true },
+    { "ITEM_MOD_PARRY_RATING_SHORT", "Parry Rating", guarded = true },
+    { "ITEM_MOD_BLOCK_RATING_SHORT", "Block Rating", guarded = true },
     { "ITEM_MOD_BLOCK_VALUE_SHORT", "Block Value", guarded = true },
     { "RESISTANCE1_NAME", "Holy Resistance", guarded = true },
     { "RESISTANCE2_NAME", "Fire Resistance", guarded = true },
@@ -63,6 +72,9 @@ local stats = {
     { "RESISTANCE6_NAME", "Arcane Resistance", guarded = true },
 }
 
+Gear.statNames = {}
+for _, stat in ipairs(stats) do Gear.statNames[stat[1]] = stat[2] end
+
 local function statValue(attributes, key)
     if type(attributes) ~= "table" then return end
     local raw = attributes[key]
@@ -70,6 +82,7 @@ local function statValue(attributes, key)
     if E.finite(number) then return number end
     return nil, type(raw) ~= "nil"
 end
+Gear.statValue = statValue
 
 local function baseStats(candidate, worn, subject)
     local wornUnavailable = type(worn) ~= "table" and "Worn stats are unavailable."
