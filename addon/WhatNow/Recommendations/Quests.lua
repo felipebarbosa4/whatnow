@@ -974,6 +974,7 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
             step.destination = marker and marker.name or quest.pickup
             if marker then step.point, step.priority, step.flightIntent = marker.point, 2, chainIntent(chain) end
         end
+        if not step.point then step.fallback = true end
     end
     if quest.tip then step.reason = step.reason .. " " .. quest.tip end
     if (quest.group == "escort" and offer) or (quest.group == "dungeon" and step.point) then
@@ -1430,7 +1431,7 @@ function Quests.candidates(state, snapshot, home)
         local step
         local marks = pvpMarkQuests[quest.id]
         local equipmentExchange = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
-            or app.TierSets.quests[quest.id]
+            or app.TierSets.quests[quest.id] or app.Twilight.owns(quest.id)
             or (app.Hyjal.quests[quest.id] and snapshot.hyjalAccess)
             or (snapshot.blastedBuff and app.Blasted.quests[quest.id] == snapshot.blastedBuff.profile)
             or (app.Barkskin.quests[quest.id] and (snapshot.barkskin or state.prefs.content == "pvp"
@@ -1490,6 +1491,7 @@ function Quests.candidates(state, snapshot, home)
     journeyGiverCheck(candidates, snapshot, state, home)
     app.Reputation.candidates(state, snapshot, candidates, visible)
     app.Reputation.argentCandidates(state, snapshot, candidates, visible)
+    app.Twilight.candidates(state, snapshot, candidates)
     local keyTarget = Quests.keyTarget(state.prefs)
     local key = keyTarget and keyCandidate(keyTarget, snapshot)
     if key then candidates[#candidates + 1] = key end

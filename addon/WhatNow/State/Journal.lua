@@ -36,6 +36,7 @@ function Journal.questReceipt(id, snapshot)
             break
         end
     end
+    if not step.title and app.Twilight.quests[id] then step.title = app.Twilight.quests[id].title end
     return Journal.entry(step, F.read(GetServerTime), snapshot and snapshot.dailyWindow)
 end
 

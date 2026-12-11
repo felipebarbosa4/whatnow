@@ -1191,6 +1191,33 @@ def compile_pack(interface):
         area_ids.add(area["id"])
     if observed_products != set(products):
         raise ValueError("Each tracked mining material needs a reviewed source.")
+    twilight = pack["silithusTwilight"]
+    twilight_ids = [quest["id"] for quest in twilight["quests"]]
+    if (not valid_item_ids(twilight_ids + [twilight["disabledQuest"]])
+            or not valid_item_ids([twilight["map"], twilight["faction"]])
+            or not twilight["sources"] or any(source not in urls for source in twilight["sources"])
+            or not valid_item_ids([giver["id"] for giver in twilight["givers"].values()])
+            or any(not valid_route_point(giver, {"id", "name", "map", "x", "y", "source"})
+                   or giver["map"] != twilight["map"] or giver["source"] not in urls for giver in twilight["givers"].values())
+            or not valid_item_ids([item["item"] for item in twilight["items"].values()])):
+        raise ValueError("The Silithus Twilight route needs distinct quest identities and sourced locations.")
+    for item in twilight["items"].values():
+        if (item["source"] not in urls or not item["name"].strip() or not valid_item_ids([item["quantity"]])
+                or ("point" in item and (not valid_route_point(item["point"], {"name", "map", "x", "y"})
+                    or item["point"]["map"] != twilight["map"] or not 1 <= len(item["label"].split()) <= 3))):
+            raise ValueError("The Silithus Twilight items need exact quantities and reviewed collection approaches.")
+    predecessors = set()
+    for index, quest in enumerate(twilight["quests"]):
+        previous = quest.get("previous")
+        if (quest["source"] not in urls or not quest["title"].strip()
+                or any(quest[key] not in twilight["givers"] for key in ("giver", "handIn"))
+                or not quest["items"] or len(set(quest["items"])) != len(quest["items"])
+                or any(key not in twilight["items"] for key in quest["items"])
+                or (previous is not None and (previous not in twilight_ids[:index] or previous in predecessors))
+                or (quest.get("repeatable") and (previous is None or len(quest["items"]) != 1 or quest.get("reputation")))):
+            raise ValueError("The Silithus Twilight sequence needs exact requirements and separate reputation and recipe exchanges.")
+        if previous is not None:
+            predecessors.add(previous)
     blasted = pack["blastedBuffs"]
     buffs = blasted["options"]
     point_fields = {"name", "map", "x", "y"}
