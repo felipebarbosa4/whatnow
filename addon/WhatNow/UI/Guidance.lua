@@ -58,7 +58,7 @@ local function journeyStageDetails(stage, currentRewards, objectiveShown)
     return ""
 end
 
-local function detailText(step, plan)
+local function detailText(step, plan, marketNote)
     local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")
     if step.lootPath then action = action .. "\n" .. step.lootPath end
     if step.handInPlace then action = action .. "\nHand in to " .. step.handInPlace end
@@ -94,6 +94,7 @@ local function detailText(step, plan)
     add(step.craftComparison)
     add(plan.sessionNote)
     add(plan.marketComparison)
+    add(marketNote)
     add(plan.farmNote)
     add(plan.merchantNote)
     add(plan.finishNote)
@@ -634,7 +635,7 @@ function Guidance.create(dispatch, prefs)
             if reviewingLegacy then
                 renderLegacy(snapshot, step)
             else
-                local text, notes = detailText(step, plan)
+                local text, notes = detailText(step, plan, state and app.Economy.cachedMarketNote(state, snapshot, step))
                 body:SetText(text)
                 local height = offset + math.max(1, body:GetStringHeight())
                 extra:SetText(notes and ("|cfff2b85eAdditional details|r\n" .. notes) or "")

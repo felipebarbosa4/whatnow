@@ -2045,6 +2045,7 @@ function Character.capture(snapshot, state, context)
     end
     local farm = context.farm
     snapshot.farmActive = farm ~= nil
+    snapshot.farmItem = farm and farm.item
     local farming = not prefs.goal or prefs.goal == "gold" or snapshot.farmActive
     local position = E.value(snapshot, "position")
     local recipe = activeCraft and app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
@@ -2109,16 +2110,32 @@ function Character.capture(snapshot, state, context)
     snapshot.farmTarget = app.FarmTravel.active(state, snapshot)
     local area, localMaterial
     if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
+    local goldAreas = {}
+    if prefs.goal == "gold" and position then
+        for _, profile in ipairs(app.Economy.materials) do
+            goldAreas[profile.item] = app.Economy.materialArea(snapshot, profile.item, true)
+        end
+    end
     local sampleItem = farm and farm.item or context.farmRequest
     if sampleItem then area = app.Economy.materialArea(snapshot, sampleItem, true) or area end
-    if area and not (area.wholeMap or area.searchArea) and position and position.map == (area.measurementMap or area.map) then
+    if position and area and position.map == (area.measurementMap or area.map) then
         local subzone = F.name(read(GetSubZoneText))
         if area.areaID then
             local name = F.name(read(C_Map and C_Map.GetAreaInfo, area.areaID))
-            if name and name == subzone then snapshot.subzone = area.destination end
+            if subzone and name == subzone then snapshot.subzone = area.destination end
         else
             local locale = read(GetLocale)
             if locale == "enUS" or locale == "enGB" then snapshot.subzone = subzone end
+        end
+        if not snapshot.subzone and subzone then
+            for _, source in ipairs(app.Economy.materials) do
+                local nearby = goldAreas[source.item]
+                if nearby and nearby.areaID and nearby ~= area
+                    and F.name(read(C_Map and C_Map.GetAreaInfo, nearby.areaID)) == subzone then
+                    snapshot.subzone = nearby.destination
+                    break
+                end
+            end
         end
     end
     local market = snapshot.commodityMarket
@@ -2128,7 +2145,8 @@ function Character.capture(snapshot, state, context)
         local localGathering = profile.gathering and localMaterial and profile.gathering == localMaterial.gathering
         local localMine = profile.mining and (farming or snapshot.miningForRecipe)
             and app.Economy.materialArea(snapshot, item, true)
-        if (farming and (profile == localMaterial or localGathering)) or goldStock or sampleItem == item or localMine then
+        if (farming and (profile == localMaterial or localGathering)) or goldStock
+            or goldAreas[item] or sampleItem == item or localMine then
             snapshot[profile.stockField] = snapshot[profile.stockField] or (snapshot.carried and snapshot.carried[item]) or bagCount(item)
             local _, _, _, _, _, _, _, _, _, _, vendor = read(C_Item and C_Item.GetItemInfo, item)
             snapshot[profile.vendorField] = E.integer(vendor) and vendor or nil

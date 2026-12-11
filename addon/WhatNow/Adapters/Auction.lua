@@ -205,6 +205,7 @@ end
 function Auction.capture(snapshot, state, context, refresh)
     local market = context.auction
     if not market then return end
+    snapshot.auctionOpen = true
     local goal, recipe = state.prefs.goal, nil
     local wanted = state.craft
     if goal == "professions" and wanted and not state.prefs.professionFocus then

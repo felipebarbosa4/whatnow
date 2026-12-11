@@ -191,6 +191,8 @@ local function startFarm(target, minutes, item)
     context.farmRequest = item
     refresh()
     context.farmRequest = nil
+    local current = plan and plan.current
+    if not item and current and current.localFarm then item = current.item end
     local sample, reason = app.Economy.readSample(snapshot, item)
     if not sample then
         line(reason or "Current data is unreadable.")
@@ -316,15 +318,16 @@ local function dispatch(command, arg, extra)
             app.State.togglePause(state)
         elseif command == "later" and step and not (step.finish or step.realLoot) then
             state.later[step.key] = true
-            if state.pinned == step.key then state.pinned, state.undermineTarget = nil, nil end
+            if state.pinned == step.key then state.pinned, state.undermineTarget, state.pinnedFarm = nil, nil, nil end
         elseif command == "restore" then
             state.later = {}
         elseif command == "pin" and step and not (step.finish or step.repair or step.realLoot) then
             local key = step.realFunding or step.key
             if state.pinned == key then
-                state.pinned, state.undermineTarget = nil, nil
+                state.pinned, state.undermineTarget, state.pinnedFarm = nil, nil, nil
             else
                 state.pinned, state.undermineTarget = key, step.undermineQuote
+                state.pinnedFarm = step.localFarm and { site = key, item = step.item } or nil
             end
         elseif command == "done" and step and step.manual then
             app.State.record(state, step.key, "manual",

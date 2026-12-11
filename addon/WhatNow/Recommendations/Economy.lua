@@ -112,13 +112,15 @@ function Economy.commodityAsk(market, quantity)
     end
 end
 
-local function unreservedStock(state, snapshot, quantity, item)
+local function committedToCraft(state, snapshot, item)
     local craft = state.craft
     local recipe = app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
         or (craft and craft.profession and type(craft.inputs) == "table" and craft)
-    if recipe and not state.progress[craft.key] and app.Professions.usesMaterial(recipe, item) then
-        return 0
-    end
+    return recipe and not state.progress[craft.key] and app.Professions.usesMaterial(recipe, item)
+end
+
+local function unreservedStock(state, snapshot, quantity, item)
+    if committedToCraft(state, snapshot, item) then return 0 end
     local protected = (state.prefs.materialReserve or {})[item] or 0
     return math.max(0, quantity - protected)
 end
@@ -352,6 +354,8 @@ local function farmRange(history, snapshot, area, profile)
     local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
     local deltaKey = profile.deltaField
     local count, clothLow, clothHigh, cashLow, cashHigh = 0, math.huge, -math.huge, math.huge, -math.huge
+    local quoted, vendorLow, vendorHigh = 0, math.huge, -math.huge
+    local subzone = area.wholeMap and area.zone or area.destination
     for _, sample in ipairs(history) do
         if type(sample) == "table" and sample.site == area.id and sample.map == (area.measurementMap or area.map)
             and (profile == felcloth or sample.subzone == area.destination) and sample.build == snapshot.build
@@ -365,14 +369,61 @@ local function farmRange(history, snapshot, area, profile)
             count = count + 1
             clothLow, clothHigh = math.min(clothLow, clothRate), math.max(clothHigh, clothRate)
             cashLow, cashHigh = math.min(cashLow, cashRate), math.max(cashHigh, cashRate)
+            if sample.subzone == subzone and sample[deltaKey] >= 0 then
+                local proceeds = vendorOutcome(sample)
+                if sample[deltaKey] == 0 then proceeds = sample.purseDelta end
+                if proceeds then
+                    local rate = proceeds / sample.seconds * comparisonPeriod
+                    quoted = quoted + 1
+                    vendorLow, vendorHigh = math.min(vendorLow, rate), math.max(vendorHigh, rate)
+                end
+            end
         end
     end
     if count >= 2 then
         return {
             count = count, clothLow = math.floor(clothLow), clothHigh = math.ceil(clothHigh),
             cashLow = math.floor(cashLow), cashHigh = math.ceil(cashHigh),
+            vendorLow = quoted == count and math.floor(vendorLow) or nil,
+            vendorHigh = quoted == count and math.ceil(vendorHigh) or nil,
         }
     end
+end
+
+local function measuredLocalFarm(state, snapshot, area, profile)
+    local remaining, unreadable = app.State.sessionRemaining(state, snapshot.serverTime)
+    if state.prefs.goal ~= "gold" or state.prefs.content == "pvp" or state.pinned or state.finish
+        or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview or snapshot.taxiOpen
+        or (state.flight and state.flight.pending) or unreadable or (remaining and remaining <= app.FarmTravel.minimumWorkTime)
+        or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "flying") ~= false
+        or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "level") ~= app.Pack.levelCap
+        or not E.integer(snapshot.serverTime) or not E.integer(E.value(snapshot, "gameMode")) then return end
+    local position = E.value(snapshot, "position")
+    if not atMeasurementSite(snapshot, area, position) then return end
+    local baseline = farmRange(sampleHistory(state, profile), snapshot, area, profile)
+    if not (baseline and baseline.vendorHigh) then return end
+    local best, bestArea, bestProfile
+    local reserves = state.prefs.materialReserve or {}
+    for _, option in ipairs(Economy.materials) do
+        local id = option.item
+        local room = snapshot.goldBagRoom
+        if option.herb then room = (snapshot.herbRoom or {})[id] end
+        if option.mining then room = (snapshot.miningRoom or {})[id] end
+        if option ~= profile and room == true and E.integer(snapshot[option.stockField])
+            and (reserves[id] or 0) == 0 and not committedToCraft(state, snapshot, id) then
+            local nearby = Economy.materialArea(snapshot, id, true)
+            if nearby and not state.later[nearby.id] and atMeasurementSite(snapshot, nearby, position)
+                and (not nearby.wholeMap or searchPoint(nearby, position)) then
+                local range = farmRange(sampleHistory(state, option), snapshot, nearby, option)
+                if range and range.vendorLow and range.clothLow > 0
+                    and range.vendorLow > math.max(0, baseline.vendorHigh)
+                    and (not best or range.vendorLow > best.vendorLow) then
+                    best, bestArea, bestProfile = range, nearby, option
+                end
+            end
+        end
+    end
+    if best then return bestArea, bestProfile, best, baseline end
 end
 
 local function describeRange(area, range, material)
@@ -433,6 +484,17 @@ function Economy.marketReview(state, snapshot)
         priority = -2, item = item, itemName = name,
         reason = reason, evidence = "Current auction window and carried stock", fallback = true,
     }
+end
+
+function Economy.cachedMarketNote(state, snapshot, step)
+    if state.prefs.goal ~= "gold" or step.goal ~= "gold" or not snapshot or snapshot.auctionOpen then return end
+    local profile = Economy.byItem[step.item]
+    if not profile then return end
+    local price, age = app.Auction.cachedPrice(profile.item)
+    if not price then return end
+    local when = age == 0 and "today" or "yesterday"
+    return "Cached Auctionator price for " .. profile.name .. " is " .. price .. " copper each, saved " .. when
+        .. ". Current listings, selling fees and time to sell need a market check."
 end
 
 local function vendorReview(state, snapshot)
@@ -528,8 +590,13 @@ function Economy.candidate(state, snapshot)
     local farmReview = goal == "gold" and snapshot.farmReview
     local area, profile = Economy.localSource(snapshot)
     local reviewArea = farmReview and Economy.materialArea(snapshot, farmReview.item, true)
-    local tracked = run and run.item or (reviewArea and farmReview.site == reviewArea.id and farmReview.item)
-    if tracked and profile and tracked ~= profile.item then
+    local savedPin = state.pinnedFarm
+    local pinnedItem = goal == "gold" and state.pinned and type(savedPin) == "table"
+        and savedPin.site == state.pinned and savedPin.item
+    local pinnedArea = pinnedItem and Economy.materialArea(snapshot, pinnedItem, true)
+    local tracked = snapshot.farmItem or (run and run.item) or (reviewArea and farmReview.site == reviewArea.id and farmReview.item)
+        or (pinnedArea and pinnedArea.id == state.pinned and pinnedItem)
+    if tracked and (not profile or tracked ~= profile.item) then
         local trackedArea = Economy.materialArea(snapshot, tracked, true)
         if trackedArea then area, profile = trackedArea, Economy.byItem[tracked] end
     end
@@ -543,6 +610,9 @@ function Economy.candidate(state, snapshot)
         }
     end
     if not area then return end
+    local betterArea, betterProfile, betterRange, baseline = measuredLocalFarm(state, snapshot, area, profile)
+    local original = profile
+    if betterArea then area, profile = betterArea, betterProfile end
     local material, deltaKey = profile.term, profile.deltaField
     local units = profile.gathering and material or "cloth"
     local stock = snapshot[profile.stockField]
@@ -588,6 +658,15 @@ function Economy.candidate(state, snapshot)
         reason = source .. " Measure what you collect before comparing sources.",
         evidence = "Forever drop observations and current character",
     }
+    if betterRange then
+        step.reason = source .. "\nRecent solo runs scaled to ten minutes, including wallet change "
+            .. "and the vendor value of unreserved gains."
+            .. string.format("\n%s (%d runs)  %.0f to %.0f copper.\n%s (%d runs)  %.0f to %.0f copper.",
+                profile.name, betterRange.count, betterRange.vendorLow, betterRange.vendorHigh,
+                original.name, baseline.count, baseline.vendorLow, baseline.vendorHigh)
+            .. "\nThese ranges include recorded wallet changes. Travel and supplies consumed from stock may add costs."
+        step.evidence = "Current reachable source and recent comparable solo runs"
+    end
     if (profile.mining and not (snapshot.miningRoom or {})[profile.item])
         or (profile.herb and not run and not (snapshot.herbRoom or {})[profile.item]) then
         step.label, step.reason = "Check bag space", "Confirm space for " .. profile.name .. " before gathering."
@@ -599,7 +678,7 @@ function Economy.candidate(state, snapshot)
         return step
     end
     local sample = latest or legacy
-    if sample then
+    if sample and not betterRange then
         local lead = latest and "The latest local sample" or "An older map sample"
         step.reason = step.reason .. "\n" .. lead .. " recorded " .. sample[deltaKey] .. " net " .. material .. " and "
             .. sample.purseDelta .. " copper purse change over " .. math.floor(sample.seconds) .. " seconds."
@@ -622,7 +701,7 @@ function Economy.candidate(state, snapshot)
             end
         end
     end
-    local compared = compareSources(state, snapshot, step, area, history, profile)
+    local compared = betterRange or compareSources(state, snapshot, step, area, history, profile)
     if (recentRun or (latest and weakSample(latest, deltaKey))) and not snapshot.farmActive and step.key == area.id
         and state.pinned ~= area.id then
         if goal ~= "gold" then return end
@@ -656,6 +735,7 @@ function Economy.candidate(state, snapshot)
         step.reason = "The current " .. material .. " count is unavailable. Check your carried stock."
     elseif step.key == area.id then
         Economy.guideSource(step, snapshot, area)
+        step.localFarm = atMeasurementSite(snapshot, area, position) == true
     end
     if recentRun then
         step.farmReview = true
