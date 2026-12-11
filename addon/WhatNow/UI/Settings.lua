@@ -16,6 +16,7 @@ local goalHelp = {
     dungeons = "Prepare supported dungeon objectives and confirm access with your group.",
     reputation = "Advance a supported faction through available introductions and repeatable exchanges.",
     professions = "Review your skills, learned recipes and ways to get the materials you need.",
+    skill = "Raise Cooking or First Aid using current recipes and materials. Your previous goal resumes at the target rank.",
     gear = "Compare usable equipment and find a supported way to get an upgrade.",
     sets = "Follow the missing pieces of your class's Dungeon Set 1. Open Dungeon Set to see your pieces and sources.",
     tier = "Follow a carried raid token or an accepted exchange. Open Tier 1 in the Journal to review or stop the route.",
@@ -198,6 +199,12 @@ function Settings.create(parent, dispatch, makeButton)
         function(state)
             if state.prefs.goal == "professions" then return state.prefs.professionFocus or "auto" end
         end)
+    choices(goals, "Skill goal", "skill",
+        { { "Cooking to 300", "cooking" }, { "First Aid to 300", "firstaid" }, { "Off", "clear" } },
+        function(state)
+            local _, target = app.Professions.skillChoice(state)
+            return target and target.profession or "clear"
+        end, function(state) return state.prefs.content ~= "pvp" end)
     choices(goals, "Raid focus", "raid",
         { { "Barrow Deeps", "barrow" }, { "Hyjal Summit", "hyjal" }, { "Onyxia", "onyxia" }, { "Off", "auto" } },
         function(state) return state.prefs.goal == "raids" and state.prefs.raid or "auto" end)

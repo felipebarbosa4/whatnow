@@ -475,7 +475,7 @@ def compile_pack(interface):
     pack = json.loads(PACK.read_text(encoding="utf-8"))
     recipe_items = json.loads(PACK.with_name("recipe_items.json").read_text(encoding="utf-8"))
     patterns = set()
-    recipe_professions = {164, 165, 171, 197, 202, 333}
+    recipe_professions = {129, 164, 165, 171, 185, 197, 202, 333}
     if recipe_items["build"] != "1.60.1.71346" or 71346 not in pack["builds"]:
         raise ValueError("Recipe-learning items must use the supported Forever build.")
     if recipe_items["columns"] != ["profession", "recipe", "pattern", "output", "rank", "yellow", "gray", "tradable"]:
@@ -1647,6 +1647,23 @@ def compile_pack(interface):
                 or not re.fullmatch(r"[A-Za-z ]+", choice["name"])):
             raise ValueError(f"Invalid profession choice {key}.")
     review = pack["professionReview"]
+    for key, sides in (("cooking", {"Both"}), ("firstaid", {"Alliance", "Horde"})):
+        choice = pack["professionChoices"][key]
+        artisan = choice["artisan"]
+        if (choice["primary"] or not valid_item_ids([choice["skill"], choice["skillLine"]]) or set(artisan) != sides
+                or not valid_item_ids([route["quest"] for route in artisan.values()])
+                or any(not valid_route_point(route, {"map", "x", "y", "name", "questName", "quest", "source"})
+                       or route["source"] not in urls or not route["questName"].strip() for route in artisan.values())):
+            raise ValueError(f"Invalid Artisan skill route {key}.")
+    cooking = pack["professionChoices"]["cooking"]
+    ingredients = cooking["artisanMaterials"]
+    if (cooking["artisanMaterialsSource"] not in urls or not valid_item_ids([row["id"] for row in ingredients])
+            or not all(valid_item_ids([row["quantity"]]) for row in ingredients)):
+        raise ValueError("Artisan Cooking needs sourced and distinct hand-in ingredients.")
+    pattern = cooking["artisanPattern"]
+    if (pattern["source"] not in urls or not valid_item_ids([pattern["price"]])
+            or not any(row["pattern"] == pattern["item"] for row in by_profession[str(cooking["skill"])])):
+        raise ValueError("Artisan Cooking vendor needs a cataloged recipe pattern and sourced base price.")
     equipped = review["equippedRequirements"]
     if (set(review) != {"itemSource", "skillSource", "primarySkills", "equippedRequirements"}
             or review["itemSource"] not in urls or review["skillSource"] not in urls
