@@ -2,6 +2,7 @@ local _, app = ...
 local Gear = {}
 app.Gear = Gear
 local E = app.Evidence
+local weaponDPSToken = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
 Gear.vendorItem, Gear.questReward = {}, {}
 for _, bag in ipairs(app.Pack.bagOptions) do
     if bag.vendor then Gear.vendorItem[bag.item] = true end
@@ -74,6 +75,7 @@ local stats = {
 
 Gear.statNames = {}
 for _, stat in ipairs(stats) do Gear.statNames[stat[1]] = stat[2] end
+Gear.statNames[weaponDPSToken] = "Listed weapon DPS"
 
 local function statValue(attributes, key)
     if type(attributes) ~= "table" then return end
@@ -259,12 +261,17 @@ local function canReviewBaseStatGain(item, worn, snapshot, prefs, allowNewSet)
         or keepReason(worn, snapshot, prefs) or type(worn.stats) ~= "table" then return false end
     -- Guard the whole reported table, including stats the details panel does not display.
     for token, raw in pairs(worn.stats) do
-        local key, before = app.Forever.plain(token), app.Forever.plain(raw)
-        local after = type(key) == "string" and statValue(item.stats, key) or nil
-        if not (E.finite(before) and after ~= nil and after >= before) then return false end
+        local key = app.Forever.plain(token)
+        if not (item.weaponSkill and key == weaponDPSToken) then
+            local before = app.Forever.plain(raw)
+            local after = type(key) == "string" and statValue(item.stats, key) or nil
+            if not (E.finite(before) and after ~= nil and after >= before) then return false end
+        end
     end
     for token, raw in pairs(item.stats) do
-        if type(app.Forever.plain(token)) ~= "string" or not E.finite(app.Forever.plain(raw)) then return false end
+        local key = app.Forever.plain(token)
+        if not (item.weaponSkill and key == weaponDPSToken)
+            and (type(key) ~= "string" or not E.finite(app.Forever.plain(raw))) then return false end
     end
     return true
 end
@@ -457,6 +464,9 @@ function Gear.equipmentDetails(item, snapshot, prefs, subject)
         if item.retained then reason = reason .. "\nRetained " .. item.retained.label:lower() .. "  " .. slotName(item.retained) end
     end
     reason = reason .. effectLines("Candidate effect", item.link, snapshot) .. retentionNotes(item.worn, snapshot, prefs)
+    if item.weaponDPS then
+        reason = reason .. "\n" .. string.format("Listed weapon DPS %.1f to %.1f.", item.weaponDPS.before, item.weaponDPS.after)
+    end
     if item.weaponSkill then
         reason = reason .. "\n" .. (item.weaponSkill.name or "Weapon skill") .. "  " .. item.weaponSkill.rank
     end
@@ -710,36 +720,70 @@ local function canReviewCarriedUpgrade(state)
     return true
 end
 
-local function carriedWeapon(state, snapshot)
+local hunterRanged = { Bows = true, Guns = true, Crossbow = true }
+local meleeClasses = { WARRIOR = true, ROGUE = true, HUNTER = true, PALADIN = true, SHAMAN = true }
+
+function Gear.weaponAttack(item, snapshot, role)
+    if not item.weaponSkill or not item.inventorySlot or not snapshot.facts then return end
+    local class = E.value(snapshot, "class")
+    local automatic = not role or role == "Unassigned"
+    local group = automatic and snapshot.groupRole
+    if group == "healer" then return end
+    if item.inventorySlot == "RangedSlot" then
+        if class == "HUNTER" and (role == "Ranged" or automatic) and hunterRanged[item.weaponSkill.subclass] then
+            return "Hunter ranged attacks"
+        end
+    elseif class == "DRUID" then
+        local form = snapshot.feralWeaponForm
+        if form == "Cat Form" and (role == "Melee" or (automatic and group ~= "tank")) then return form end
+        if (form == "Bear Form" or form == "Dire Bear Form") and (role == "Tank" or automatic) then return form end
+    elseif (role == "Melee" and meleeClasses[class])
+        or (automatic and group ~= "tank" and (class == "WARRIOR" or class == "ROGUE")) then
+        return "Melee attacks"
+    end
+end
+
+local function carriedWeapons(state, snapshot, candidates, reviewing)
     if not canReviewCarriedUpgrade(state) then return end
-    local best, bestKey, bestPriority, bestEnchant
+    local role = app.GearPlan.role(state, snapshot)
+    local kept, questItems = state.prefs.materialReserve or {}, snapshot.questHandInItems or {}
     for _, item in ipairs(snapshot.carriedWeapons or {}) do
         local key = "carried-weapon:" .. item.reference .. ":" .. item.inventorySlot
         local saved = state.progress[key]
         local worn, dps = item.worn[1], item.weaponDPS
         local enchant = enchantChange(item.link, worn)
         if not state.later[key] and not (saved and (saved.manual or saved.client))
-            and (not enchant or state.prefs.goal == "gear")
-            and (worn.empty or (canReviewStatGain(item, worn, snapshot, state.prefs)
-                and ((dps and dps.after > dps.before) or gainsInSlot(item, worn, true)))) then
-            local priority = worn.empty and (item.inventorySlot == "MainHandSlot" and 6 or 5) or (enchant and 1 or 2.5)
-            if key == state.pinned then priority = 7 end
-            if not best or priority > bestPriority or (priority == bestPriority and key < bestKey) then
-                best, bestKey, bestPriority, bestEnchant = item, key, priority, enchant
+            and not questItems[item.id] and (kept[item.id] or 0) == 0 then
+            local attack = Gear.weaponAttack(item, snapshot, role)
+            local statGain = gainsInSlot(item, worn, true)
+            local useful = not attack and statGain or attack and dps and dps.after >= dps.before
+                and (dps.after > dps.before or statGain)
+            local actionable = (not enchant or state.prefs.goal == "gear")
+                and (worn.empty or (useful and canReviewStatGain(item, worn, snapshot, state.prefs)))
+            if actionable or (reviewing and (statGain or dps)) then
+                local priority = worn.empty and (item.inventorySlot == "MainHandSlot" and 6 or 5) or (enchant and 1 or 2.5)
+                if actionable and key == state.pinned then priority = 7 end
+                local label = "Compare carried weapon"
+                if actionable then
+                    label = enchant and "Review enchant change" or (item.weaponSkill and "Review carried weapon" or "Review off-hand")
+                end
+                local reason = Gear.equipmentDetails(item, snapshot, state.prefs, "on the carried item")
+                if attack and not worn.empty then
+                    reason = reason .. (dps and ("\nAttack context  " .. attack .. ".")
+                        or "\nCheck comparable weapon DPS for this attack.")
+                end
+                candidates[#candidates + 1] = {
+                    key = key, goal = "gear", title = item.title, item = item.id, itemLink = item.link, itemName = item.title,
+                    label = label, priority = actionable and priority or 0, fallback = true, phase = "verify",
+                    carriedWeapon = actionable and not enchant, fillsEmptySlot = actionable and worn.empty,
+                    gearCarried = true, gearSlot = item.inventorySlot, gearComparison = item,
+                    gearPlanReviewOnly = not actionable, gearPinnable = actionable == true,
+                    reason = reason .. "\nReview weapon speed and effects before changing gear.",
+                    evidence = "Exact carried variant, current weapon layout and reported item data",
+                }
             end
         end
     end
-    if not best then return end
-    local worn, dps = best.worn[1], best.weaponDPS
-    local reason = Gear.equipmentDetails(best, snapshot, state.prefs, "on the carried item")
-    if dps then reason = reason .. "\n" .. string.format("Listed weapon DPS %.1f to %.1f.", dps.before, dps.after) end
-    return {
-        key = bestKey, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
-        label = bestEnchant and "Review enchant change" or (best.weaponSkill and "Review carried weapon" or "Review off-hand"),
-        priority = bestPriority, carriedWeapon = not bestEnchant, fillsEmptySlot = worn.empty, fallback = true, phase = "verify",
-        reason = reason .. "\nReview weapon speed and effects before changing gear.",
-        evidence = "Exact carried variant, current weapon layout and reported item data",
-    }
 end
 
 local function accessorySlotPriority(item, worn, retained, snapshot, prefs, reviewing)
@@ -799,7 +843,7 @@ local function carriedAccessory(state, snapshot, reviewing)
     }
 end
 
-function Gear.pvpWeaponGain(item, snapshot, prefs)
+function Gear.pvpWeaponGain(item, snapshot, prefs, role)
     if snapshot.savedSetsReadable ~= true or Gear.effectReview(item, item.worn, snapshot) then return end
     for index, worn in ipairs(item.worn) do
         if not (worn.empty or (worn.link and worn.setID ~= nil and not keepReason(worn, snapshot, prefs)))
@@ -811,28 +855,21 @@ function Gear.pvpWeaponGain(item, snapshot, prefs)
     local actualLevel = app.Forever.read(C_Item and C_Item.GetDetailedItemLevelInfo, worn.link)
     local itemLevel = app.Pack.pvpWeapons.itemLevel
     local delta = E.integer(actualLevel) and itemLevel > actualLevel
-    local damage = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
-    local before, after = statValue(worn.stats, damage), statValue(item.stats, damage)
-    local damageGain = before and after and after > before
+    local attack, dps = Gear.weaponAttack(item, snapshot, role), item.weaponDPS
+    local damageGain = dps and dps.after > dps.before
     local gains = gainsInSlot(item, worn, true)
     if worn.kind == item.slot and (not other or other.empty)
         and canReviewStatGain(item, worn, snapshot, prefs) then
-        local read = app.Forever.read
-        local _, _, _, _, _, _, family = read(C_Item.GetItemInfoInstant, item.link)
-        local _, _, _, _, _, _, wornFamily = read(C_Item.GetItemInfoInstant, worn.link)
-        if item.weaponSkill and E.integer(family) and family == wornFamily
-            and before and after and after >= before and (damageGain or gains) then
-            return 2, "Listed weapon DPS " .. string.format("%.1f to %.1f.", before, after)
-                .. (gains and (" " .. gains .. ".") or "")
-        elseif not item.weaponSkill and gains then
+        if attack and dps and dps.after >= dps.before and (damageGain or gains) then
+            return 2, "Attack context  " .. attack .. "." .. (gains and (" " .. gains .. ".") or "")
+        elseif not attack and (not item.weaponSkill or item.comparableWeapon) and gains then
             return 2, gains .. "."
         end
     end
     if delta or damageGain or gains then
-        local reason = delta and ("Item level " .. actualLevel .. " to " .. itemLevel .. ".")
-            or damageGain and ("Listed weapon DPS " .. string.format("%.1f to %.1f.", before, after))
-            or (gains .. ".")
-        return 1, reason .. " Compare the full equipment setup."
+        local reason = delta and ("Item level " .. actualLevel .. " to " .. itemLevel .. ". ")
+            or gains and (gains .. ". ") or ""
+        return 1, reason .. "Compare the full equipment setup."
     end
 end
 
@@ -1248,8 +1285,7 @@ function Gear.candidates(state, snapshot, candidates, reviewing)
             reservedSlot = recipe and recipe.equipmentSlot or reservedSlot
         end
         local filled, carriedSlots = carriedEquipment(state, snapshot, candidates, reservedSlot, reviewing)
-        local weapon = carriedWeapon(state, snapshot)
-        if weapon then candidates[#candidates + 1] = weapon end
+        carriedWeapons(state, snapshot, candidates, reviewing)
         local accessory = carriedAccessory(state, snapshot, reviewing)
         if accessory then candidates[#candidates + 1] = accessory end
         local banked, bankSlot = bankedEquipment(state, snapshot, reservedSlot, carriedSlots)

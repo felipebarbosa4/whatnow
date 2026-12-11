@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.140",
-  "predecessor": "forever-71346.139",
+  "revision": "forever-71346.141",
+  "predecessor": "forever-71346.140",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2955,7 +2955,10 @@
     "skills": {"Sword1H": 43, "Axe1H": 44, "Bows": 45, "Guns": 46, "Mace1H": 54, "Sword2H": 55,
       "Staff": 136, "Mace2H": 160, "Unarmed": 162, "Axe2H": 172, "Dagger": 173, "Thrown": 176,
       "Crossbow": 226, "Wand": 228, "Polearm": 229},
-    "source": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua"
+    "source": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua",
+    "feralForms": {"1": "Cat Form", "5": "Bear Form", "8": "Dire Bear Form"},
+    "formSource": "https://pkg.go.dev/github.com/wowsims/forever@v1.0.26/sim/core/dbcenums",
+    "formMechanicsSource": "https://worldofwarcraft.blizzard.com/en-gb/news/24301515"
   },
   "dungeonGear": {
     "item": 17713, "name": "Blackstone Ring", "minimumLevel": 49,
@@ -4682,6 +4685,18 @@
       "reviewed": "2026-12-09",
       "scope": "Forever 71346 native confirmation item, quantity, displayed total, enabled action and quote lifetime",
       "reuse": "Interface facts only. No game UI code redistributed or prices bundled."
+    },
+    {
+      "url": "https://pkg.go.dev/github.com/wowsims/forever@v1.0.26/sim/core/dbcenums",
+      "reviewed": "2026-12-11",
+      "scope": "Forever SpellShapeshiftForm identifiers for Cat, Bear and Dire Bear",
+      "reuse": "Three form identities only. No simulator or weights redistributed."
+    },
+    {
+      "url": "https://worldofwarcraft.blizzard.com/en-gb/news/24301515",
+      "reviewed": "2026-12-11",
+      "scope": "Blizzard Forever Hunter and Druid attack changes, including Feral's equipped weapon DPS",
+      "reuse": "Attack applicability only. No fixed character output, attack simulation or combat rotations."
     },
     {
       "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua",
