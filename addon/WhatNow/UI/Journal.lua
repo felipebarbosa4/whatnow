@@ -185,7 +185,7 @@ function JournalView.create(openDetails, dispatch)
             following:Hide()
             local set = currentSnapshot.tierSet
             local active = character and character.prefs.goal == "tier" and character.prefs.tierItem
-            local hasTarget, selectionAvailable
+            local hasTarget, selectionAvailable, selectedExchange
             if set then
                 local profile = set.profile
                 title = profile.name .. "  ·  " .. set.count .. "/" .. #set.rows .. " raid pieces found"
@@ -196,7 +196,9 @@ function JournalView.create(openDetails, dispatch)
                     local drop, tooltip = app.TierSets.describe(entry)
                     local selectable = entry.selectable and active ~= piece.item
                     hasTarget = hasTarget or selectable
-                    if selectable and selected == piece.item then selectionAvailable = true end
+                    if selectable and selected == piece.item then
+                        selectionAvailable, selectedExchange = true, entry.counts
+                    end
                     data[#data + 1] = {
                         title = piece.name, detail = drop, status = active == piece.item and "Following" or entry.status,
                         item = selectable and piece.item or nil, setPiece = true, current = active == piece.item,
@@ -209,7 +211,8 @@ function JournalView.create(openDetails, dispatch)
             end
             if not selectionAvailable then selected = nil end
             if selected or active or hasTarget then
-                follow:SetText(selected and "Follow token" or active and "Stop following" or "Select a piece")
+                follow:SetText(selected and (selectedExchange and "Follow exchange" or "Follow token")
+                    or active and "Stop following" or "Select a piece")
                 if not (selected or active) then follow:Disable() end
                 follow:Show()
             end

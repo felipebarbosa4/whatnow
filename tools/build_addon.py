@@ -292,9 +292,9 @@ def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
         raise ValueError("Base dungeon sets and their pieces need distinct identities.")
 
 
-def validate_tier_sets(data, classes, set_ids, raids, urls):
+def validate_tier_sets(data, classes, set_ids, raids, weekly, urls):
     source_keys = {"membershipSource", "thresholdSource", "slotSource", "appearanceSource", "modifiedAppearanceSource",
-                   "rewardSource", "dropSource", "exchangeSource"}
+                   "rewardSource", "dropSource", "exchangeSource", "materialSource", "questClassSource"}
     profiles, slots, giver = data["classes"], data["slots"], data["giver"]
     slot_order = ["HeadSlot", "ShoulderSlot", "ChestSlot", "HandsSlot", "LegsSlot", "FeetSlot"]
     groups = {"Harbinger", "Sentinel", "Warden"}
@@ -305,7 +305,11 @@ def validate_tier_sets(data, classes, set_ids, raids, urls):
             or giver["map"] not in {approach.get("uiMap") for approach in raids["hyjal"]["approaches"]}):
         raise ValueError("Tier 1 needs sourced class coverage, six ordered slots and a reviewed exchange point.")
 
-    items, sets = [], list(set_ids)
+    shaper = data["shaperApproach"]
+    if not valid_route_point(shaper, {"name", "map", "x", "y", "source"}) or shaper["source"] not in urls:
+        raise ValueError("The Shaper's Terrace needs a reviewed outdoor approach.")
+    dungeons = {target["dungeon"] for quest in weekly["quests"] for target in quest["targets"]}
+    items, sets, quests = [], list(set_ids), []
 
     def add_item(item):
         if not item["name"].strip() or not valid_item_ids([item["icon"]]):
@@ -319,8 +323,16 @@ def validate_tier_sets(data, classes, set_ids, raids, urls):
             add_item(token)
         if "drop" in slot and (slot["drop"]["raid"] not in raids or not slot["drop"]["boss"].strip()):
             raise ValueError("A known Tier 1 drop needs a named boss and a supported raid.")
-        if "exchange" in slot and not slot["exchange"].strip():
-            raise ValueError("An exchange requirement needs a readable description.")
+        exchange = slot["exchange"]
+        if (not exchange["title"].strip() or exchange["source"] not in urls
+                or set(exchange["quests"]) != set(classes) or not exchange["items"]):
+            raise ValueError("Each Tier 1 exchange needs reviewed quest IDs and material requirements.")
+        quests.extend(exchange["quests"].values())
+        for material in exchange["items"]:
+            if (material["dungeon"] not in dungeons or ("boss" in material and not material["boss"].strip())
+                    or ("creature" in material and not valid_item_ids([material["creature"]]))):
+                raise ValueError("A Tier 1 material needs a reviewed dungeon and a valid encounter identity when known.")
+            add_item(material)
 
     for profile in profiles.values():
         if profile["group"] not in groups or not profile["variants"]:
@@ -335,8 +347,8 @@ def validate_tier_sets(data, classes, set_ids, raids, urls):
             sets.append(variant["id"])
             for piece in variant["pieces"]:
                 add_item(piece)
-    if not valid_item_ids(sets) or not valid_item_ids(items):
-        raise ValueError("Tier 1 set, reward and token IDs must be distinct within their namespaces.")
+    if not valid_item_ids(sets) or not valid_item_ids(items) or not valid_item_ids(quests):
+        raise ValueError("Tier 1 set, item and quest IDs must be distinct within their namespaces.")
 
 
 def validate_spelunker(spelunker, urls):
@@ -686,7 +698,7 @@ def compile_pack(interface):
                     or not isinstance(approach["name"], str) or not approach["name"].strip()):
                 raise ValueError(f"Raid {key} needs distinct named UI or party instance maps for each approach.")
             seen_approaches.add(identity)
-    validate_tier_sets(pack["tierOne"], pack["classes"], set_ids, raid_release["raids"], urls)
+    validate_tier_sets(pack["tierOne"], pack["classes"], set_ids, raid_release["raids"], pack["weeklyDungeons"], urls)
     weapons = pack["weaponProficiencies"]
     if (weapons["source"] not in urls or not weapons["skills"]
             or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", family) or type(skill) is not int or skill <= 0

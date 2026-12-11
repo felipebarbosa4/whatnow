@@ -386,13 +386,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     .. " queue to compare your recent runs with your play window."
             end
             if work == "match" and deferred.quest then reason = reason .. "\n\n" .. deferred.reason end
-            if deferred.goal == "sets" and deferred.chainNext then reason = reason .. "\n\n" .. deferred.reason end
+            if (deferred.goal == "sets" and deferred.chainNext) or deferred.goal == "tier" then
+                reason = reason .. "\n\n" .. deferred.reason
+            end
             if deferred.legacyPvPReason then reason = reason .. "\n\n" .. deferred.legacyPvPReason end
             plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath
             plan.status.pvpObjective = deferred.pvpObjective
             plan.priorityNote = matchTimeNote(deferred) or dungeonTimeNote(deferred)
-            if work == "dungeon" and (deferred.weekly or deferred.dungeonVisit) then plan.deferredDungeon = deferred end
+            if work == "dungeon" and (deferred.weekly or deferred.dungeonVisit or deferred.goal == "tier") then
+                plan.deferredDungeon = deferred
+            end
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference == "legacy" then

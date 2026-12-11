@@ -173,7 +173,7 @@ local function firstMissingItem(required, counts)
     end
 end
 
-local function weeklyWingMatches(target, party)
+function Quests.inDungeonWing(target, party)
     if not party or party.map ~= target.map or (party.dungeon and party.dungeon ~= target.dungeonID) then return false end
     local sameMap = weeklyMaps[target.map]
     if #sameMap == 1 then return true end
@@ -192,7 +192,7 @@ function Quests.nextWeeklyTarget(definition, objectives, party)
     local first
     for _, target in ipairs(definition.targets) do
         if objectives[target.item] == false then
-            if weeklyWingMatches(target, party) then return target, true end
+            if Quests.inDungeonWing(target, party) then return target, true end
             first = first or target
         end
     end
@@ -1404,7 +1404,8 @@ function Quests.candidates(state, snapshot, home)
             or app.State.syncQuest(state, quest.id, quest.weeklyWindow)
         local step
         local marks = pvpMarkQuests[quest.id]
-        local setUpgrade = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
+        local equipmentExchange = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
+            or app.TierSets.quests[quest.id]
         if marks then
             if (state.prefs.goal == "quests" or state.pinned == occurrence.key) and quest.failed == false
                 and quest.task == false and not occurrence.removed and not occurrence.rewarded
@@ -1422,7 +1423,7 @@ function Quests.candidates(state, snapshot, home)
             if snapshot.writs and snapshot.writs.accepted[quest.id] then
                 step = app.Writs.decorate(candidate(quest, occurrence, snapshot, state), quest, snapshot, state.prefs)
             end
-        elseif not setUpgrade and not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
+        elseif not equipmentExchange and not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
             and not app.QuestCalendar.matches(occurrence, observed) then
             step = {
                 key = "quest-reset:" .. quest.id, goal = "quests", title = quest.title,
@@ -1430,7 +1431,7 @@ function Quests.candidates(state, snapshot, home)
                 reason = "The game could not confirm the current reset window for this accepted quest.",
             }
             if pvpJourney[quest.id] then step.quest, step.goal = quest.id, "pvp" end
-        elseif not setUpgrade then
+        elseif not equipmentExchange then
             step = candidate(quest, occurrence, snapshot, state)
             if step and observed then
                 step.evidence = "Client quest log and current " .. observed.kind .. " reset window"

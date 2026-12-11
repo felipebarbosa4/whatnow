@@ -425,7 +425,7 @@ local function dispatch(command, arg, extra)
             if app.TierSets.select(state, snapshot, arg) then
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
             else
-                line("Open /whatnow tier and choose a missing raid piece with its matching token in your bags. Choose PvE or Both.")
+                line("Open /whatnow tier and choose a missing piece with a matching carried token or accepted exchange. Choose PvE or Both.")
             end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
@@ -576,7 +576,7 @@ refresh = function()
         app.Gear.candidates(state, snapshot, candidates)
         local setStep = app.DungeonSets.candidate(state, snapshot)
         if setStep then candidates[#candidates + 1] = setStep end
-        local tierStep = app.TierSets.candidate(snapshot)
+        local tierStep = app.TierSets.candidate(state, snapshot)
         if tierStep then candidates[#candidates + 1] = tierStep end
         local legacyDungeon = app.LegacyDungeons.candidate(state, snapshot, context)
         if legacyDungeon then candidates[#candidates + 1] = legacyDungeon end
@@ -1002,6 +1002,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         local id = app.Forever.eventQuestID(value)
         if id and event == "QUEST_ACCEPTED" then
             context.questDetail = false
+            app.TierSets.observeQuest(state, id, false)
             local weekly = app.Quests.weeklyDungeon[id]
             local prior = state.accepted[id]
             if weekly then
@@ -1025,6 +1026,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.State.removeQuest(state, id)
             if context.groupQuest == id then context.groupQuest = nil end
         elseif id and event == "QUEST_TURNED_IN" then
+            app.TierSets.observeQuest(state, id, true)
             local _, money = ...
             local cashAward = app.Forever.eventCash(money)
             local weekly = app.Quests.weeklyDungeon[id]
@@ -1180,7 +1182,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.playerTrade = event == "TRADE_SHOW"
         elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
             local dungeonTargetChanged = event == "PLAYER_TARGET_CHANGED"
-                and (snapshot.weeklyTargetWatch or snapshot.spelunkerTargetWatch)
+                and (snapshot.weeklyTargetWatch or snapshot.spelunkerTargetWatch or (snapshot.tierPursuit and snapshot.setParty))
             local currentSetRun = snapshot.dungeonSet and snapshot.dungeonSet.instance
             if state.prefs.goal ~= "gear" and not app.Quests.keyTarget(state.prefs) and not (dungeonTargetChanged or currentSetRun) then return end
             if event ~= "PLAYER_TARGET_CHANGED" and app.Forever.plain(value) ~= "target" then return end

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.99",
-  "predecessor": "forever-71346.98",
+  "revision": "forever-71346.100",
+  "predecessor": "forever-71346.99",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -717,39 +717,70 @@
     "rewardSource": "https://www.method.gg/wow-forever/all-wow-forever-tier-one-raid-sets-sources-and-quests",
     "dropSource": "https://wowcampfire.com/articles/forever-tier-tokens-harbinger-sentinel-warden",
     "exchangeSource": "https://www.wowhead.com/forever/guide/season-1-tier-set-bonus-appearance-overview",
+    "questClassSource": "https://forgewowdatabase.com/forever/record.html?id=98970&type=quests",
+    "materialSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "shaperApproach": {"name": "Shaper's Terrace entrance", "map": 1449, "x": 0.482, "y": 0.057, "source": "https://wowbocho.com/forever/dungeon/shapers-terrace/"},
     "giver": {"id": 268044, "name": "Loren Ravenlock", "map": 2482, "x": 0.686, "y": 0.476, "source": "https://bindonforever.com/npc/268044"},
     "slots": [
-      {"slot": "HeadSlot", "drop": {"boss": "Onyxia", "raid": "onyxia"}, "exchange": "The helm exchange quest asks for the Eye of Blackhand and the Eye of Drakkisath from Upper Blackrock Spire.",
+      {"slot": "HeadSlot", "drop": {"boss": "Onyxia", "raid": "onyxia"},
+        "exchange": {"title": "The Eyes of the Spire", "source": "https://www.60.tools/quests?q=The%20Eyes%20of%20the%20Spire", "quests": {"DRUID": 98970, "HUNTER": 98971, "MAGE": 98972, "PALADIN": 98974, "PRIEST": 98975, "ROGUE": 98976, "SHAMAN": 98969, "WARLOCK": 98968, "WARRIOR": 93799},
+          "items": [
+            {"item": 285808, "name": "Eye of Blackhand", "icon": 237297, "dungeon": "Upper Blackrock Spire", "boss": "Warchief Rend Blackhand", "creature": 10429},
+            {"item": 285868, "name": "Eye of Drakkisath", "icon": 4630415, "dungeon": "Upper Blackrock Spire", "boss": "General Drakkisath"}
+          ]},
         "tokens": {
           "Harbinger": {"item": 279033, "name": "Corrupted Helm of the Harbinger", "icon": 133126},
           "Sentinel": {"item": 279032, "name": "Corrupted Helm of the Sentinel", "icon": 133126},
           "Warden": {"item": 279031, "name": "Corrupted Helm of the Warden", "icon": 133126}
         }},
-      {"slot": "ShoulderSlot", "drop": {"boss": "Kathris the Haunted", "raid": "hyjal"}, "exchange": "The shoulder exchange quest asks for the Mantle of the Grand Crusader and the Shattered Pauldron of Rivendare from the two Stratholme wings.",
+      {"slot": "ShoulderSlot", "drop": {"boss": "Kathris the Haunted", "raid": "hyjal"},
+        "exchange": {"title": "The Weight of the World", "source": "https://www.60.tools/quests?q=The%20Weight%20of%20the%20World", "quests": {"DRUID": 99004, "HUNTER": 99005, "MAGE": 99006, "PALADIN": 98979, "PRIEST": 98980, "ROGUE": 98978, "SHAMAN": 98981, "WARLOCK": 98982, "WARRIOR": 98985},
+          "items": [
+            {"item": 285872, "name": "Mantle of the Grand Crusader", "icon": 135054, "dungeon": "Stratholme Living", "boss": "Grand Crusader Saidan Dathrohan"},
+            {"item": 285873, "name": "Shattered Pauldron of Rivendare", "icon": 367602, "dungeon": "Stratholme Undead", "boss": "Baron Rivendare"}
+          ]},
         "tokens": {
           "Harbinger": {"item": 279030, "name": "Corrupted Pauldrons of the Harbinger", "icon": 135053},
           "Sentinel": {"item": 279029, "name": "Corrupted Pauldrons of the Sentinel", "icon": 135053},
           "Warden": {"item": 279028, "name": "Corrupted Pauldrons of the Warden", "icon": 135053}
         }},
       {"slot": "ChestSlot", "drop": {"boss": "The Wild King", "raid": "hyjal"},
+        "exchange": {"title": "Heart of Flesh, Heart of Stone", "source": "https://www.60.tools/quests?q=Heart%20of%20Flesh%2C%20Heart%20of%20Stone", "quests": {"DRUID": 99020, "HUNTER": 99021, "MAGE": 99022, "PALADIN": 99025, "PRIEST": 99024, "ROGUE": 99023, "SHAMAN": 99019, "WARLOCK": 99018, "WARRIOR": 99016},
+          "items": [
+            {"item": 285951, "name": "Direhorn Matriarch's Heart", "icon": 134338, "dungeon": "The Shaper's Terrace", "boss": "Direhorn Matriarch"},
+            {"item": 285952, "name": "Stone Heart of the Watcher", "icon": 3159928, "dungeon": "The Shaper's Terrace", "boss": "Nanaya"}
+          ]},
         "tokens": {
           "Harbinger": {"item": 279026, "name": "Corrupted Chestguard of the Harbinger", "icon": 132625},
           "Sentinel": {"item": 279025, "name": "Corrupted Chestguard of the Sentinel", "icon": 132625},
           "Warden": {"item": 279024, "name": "Corrupted Chestguard of the Warden", "icon": 132625}
         }},
       {"slot": "HandsSlot",
+        "exchange": {"title": "Blood Pact", "source": "https://www.60.tools/quests?q=Blood%20Pact", "quests": {"DRUID": 99008, "HUNTER": 99009, "MAGE": 99007, "PALADIN": 99010, "PRIEST": 99011, "ROGUE": 99012, "SHAMAN": 99015, "WARLOCK": 99014, "WARRIOR": 99013},
+          "items": [
+            {"item": 285949, "name": "Blood of Immol'thar", "icon": 1500917, "dungeon": "Dire Maul West", "boss": "Immol'thar"}
+          ]},
         "tokens": {
           "Harbinger": {"item": 279036, "name": "Corrupted Gloves of the Harbinger", "icon": 132961},
           "Sentinel": {"item": 279035, "name": "Corrupted Gloves of the Sentinel", "icon": 132961},
           "Warden": {"item": 279034, "name": "Corrupted Gloves of the Warden", "icon": 132961}
         }},
       {"slot": "LegsSlot",
+        "exchange": {"title": "A Kingly Tribute", "source": "https://www.60.tools/quests?q=A%20Kingly%20Tribute", "quests": {"DRUID": 99033, "HUNTER": 99032, "MAGE": 99031, "PALADIN": 99030, "PRIEST": 99029, "ROGUE": 99028, "SHAMAN": 99027, "WARLOCK": 99026, "WARRIOR": 99017},
+          "items": [
+            {"item": 285953, "name": "Crown Jewels of Eldre'Thalas", "icon": 5931402, "dungeon": "Dire Maul North"}
+          ]},
         "tokens": {
           "Harbinger": {"item": 279039, "name": "Corrupted Leggings of the Harbinger", "icon": 134693},
           "Sentinel": {"item": 279038, "name": "Corrupted Leggings of the Sentinel", "icon": 134693},
           "Warden": {"item": 279037, "name": "Corrupted Leggings of the Warden", "icon": 134693}
         }},
       {"slot": "FeetSlot", "drop": {"boss": "Tracker Stillwind", "raid": "hyjal"},
+        "exchange": {"title": "The Path of Frost", "source": "https://www.60.tools/quests?q=The%20Path%20of%20Frost", "quests": {"DRUID": 99042, "HUNTER": 99041, "MAGE": 99040, "PALADIN": 99039, "PRIEST": 99038, "ROGUE": 99037, "SHAMAN": 99036, "WARLOCK": 99035, "WARRIOR": 99034},
+          "items": [
+            {"item": 285960, "name": "Everfrost Sample", "icon": 464484, "dungeon": "Scholomance", "boss": "Ras Frostwhisper"},
+            {"item": 285962, "name": "Gandling's Signet Ring", "icon": 5948193, "dungeon": "Scholomance", "boss": "Darkmaster Gandling"}
+          ]},
         "tokens": {
           "Harbinger": {"item": 279042, "name": "Corrupted Boots of the Harbinger", "icon": 132585},
           "Sentinel": {"item": 279041, "name": "Corrupted Boots of the Sentinel", "icon": 132585},
@@ -2492,6 +2523,7 @@
     "exact remaining collection items in six reviewed accepted quests with current matching journal objectives",
     "worn piece thresholds for the verified build 71346 Dungeon Set 1 and 2 records across the nine classes",
     "Tier 1 raid reward ownership for 108 items in 18 variants across all nine classes, native set thresholds, four documented token sources and carried-token guidance to Loren",
+    "54 documented Tier 1 quest identities across six raid slots, with matched current quest items, scoped dungeon entry and ready return to Loren",
     "locally measured round trips through a verified dungeon gate for supported boss objectives",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
@@ -4743,6 +4775,84 @@
       "url": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=1.60.1.71346", "reviewed": "2026-12-10",
       "scope": "Build 71346 default appearance assignment for the 108 Tier 1 raid reward item IDs",
       "reuse": "Numeric default appearance and icon references. The client provides the images."
+    },
+    {
+      "url": "https://www.60.tools/quests?q=The%20Eyes%20of%20the%20Spire",
+      "reviewed": "2026-12-10",
+      "scope": "Nine Forever quest IDs listed for The Eyes of the Spire in Mount Hyjal",
+      "reuse": "Quest name and identifiers. Current accepted requirements and reward remain native observations."
+    },
+    {
+      "url": "https://www.60.tools/quests?q=The%20Weight%20of%20the%20World",
+      "reviewed": "2026-12-10",
+      "scope": "Nine Forever quest IDs listed for The Weight of the World in Mount Hyjal",
+      "reuse": "Quest name and identifiers. Current accepted requirements and reward remain native observations."
+    },
+    {
+      "url": "https://www.60.tools/quests?q=Heart%20of%20Flesh%2C%20Heart%20of%20Stone",
+      "reviewed": "2026-12-10",
+      "scope": "Nine Forever quest IDs listed for Heart of Flesh, Heart of Stone in Mount Hyjal",
+      "reuse": "Quest name and identifiers. Current accepted requirements and reward remain native observations."
+    },
+    {
+      "url": "https://www.60.tools/quests?q=Blood%20Pact",
+      "reviewed": "2026-12-10",
+      "scope": "Nine Forever quest IDs listed for Blood Pact in Mount Hyjal",
+      "reuse": "Quest name and identifiers. Current accepted requirements and reward remain native observations."
+    },
+    {
+      "url": "https://www.60.tools/quests?q=A%20Kingly%20Tribute",
+      "reviewed": "2026-12-10",
+      "scope": "Nine Forever quest IDs listed for A Kingly Tribute in Mount Hyjal",
+      "reuse": "Quest name and identifiers. Current accepted requirements and reward remain native observations."
+    },
+    {
+      "url": "https://www.60.tools/quests?q=The%20Path%20of%20Frost",
+      "reviewed": "2026-12-10",
+      "scope": "Nine Forever quest IDs listed for The Path of Frost in Mount Hyjal",
+      "reuse": "Quest name and identifiers. Current accepted requirements and reward remain native observations."
+    },
+    {
+      "url": "https://www.60.tools/quests/99007-blood-pact",
+      "reviewed": "2026-12-10",
+      "scope": "Blood Pact places Immol'thar and its quest objective in Dire Maul West",
+      "reuse": "Quest relationship, named objectives and dungeon facts only."
+    },
+    {
+      "url": "https://www.60.tools/quests/99017-a-kingly-tribute",
+      "reviewed": "2026-12-10",
+      "scope": "A Kingly Tribute places the crown jewels with the Gordok and points to their Tribute in Dire Maul North. The exact loot point is unconfirmed",
+      "reuse": "Quest relationship, named objectives and dungeon facts only."
+    },
+    {
+      "url": "https://www.60.tools/quests/99034-the-path-of-frost",
+      "reviewed": "2026-12-10",
+      "scope": "The Path of Frost ties the Everfrost Sample to Ras Frostwhisper and the signet to Gandling in Scholomance",
+      "reuse": "Quest relationship, named objectives and dungeon facts only."
+    },
+    {
+      "url": "https://www.60.tools/quests/99021-heart-of-flesh-heart-of-stone",
+      "reviewed": "2026-12-10",
+      "scope": "Heart of Flesh, Heart of Stone names Direhorn Matriarch and Nanaya in the Shaper's Terrace",
+      "reuse": "Quest relationship, named objectives and dungeon facts only."
+    },
+    {
+      "url": "https://www.curseforge.com/wow/addons/all-the-things/files/10197337",
+      "reviewed": "2026-12-10",
+      "scope": "Launch-week Forever release notes cross-check the helm and shoulder identities and required materials",
+      "reuse": "Named quest relationships only. Source code and complete quest text are excluded."
+    },
+    {
+      "url": "https://wowbocho.com/forever/dungeon/shapers-terrace/",
+      "reviewed": "2026-12-10",
+      "scope": "Player-observed northern Un'Goro approach to The Shaper's Terrace",
+      "reuse": "One approximate gate point. The game confirms the current instance."
+    },
+    {
+      "url": "https://forgewowdatabase.com/forever/record.html?id=98970&type=quests",
+      "reviewed": "2026-12-10",
+      "scope": "Class restrictions cross-checked across all 54 quest-specific Forever records in the ForgeWoW quest directory. This is the Druid helm branch",
+      "reuse": "Only class names and quest IDs. The native log confirms current acceptance and item requirements."
     }
   ]
 }
