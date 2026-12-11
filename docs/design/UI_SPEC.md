@@ -200,6 +200,14 @@ the **Auction House** or **Find vendor** option to direct WhatNow to the
 corresponding source. An eligible pattern already in the bags can take
 the place of the shopping stop. The game handles purchases and learning.
 
+A reviewed vendor price is marked as an estimate until the correct shop
+is open. The current price replaces that estimate and updates the outlay
+and spread. Show **Pattern sold out** for an explicit stock count of zero.
+If the listing is unreadable or ambiguous, show **Check pattern stock**
+and leave the price unknown. Keep a selected vendor available to clear
+while reviewing its offer. **Buy pattern** requires a confirmed listing,
+available cash, room in bags and compliance with the material cap.
+
 Show **Next option** where a verified alternative is available. For
 learned crafts, show the button above the reagents, offer the lower
 immediate spending choice first, and show the one-craft estimate. Remember

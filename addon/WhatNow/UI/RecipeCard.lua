@@ -246,7 +246,9 @@ function RecipeCard.createLearning(parent, button, dispatch)
         source:SetPoint("BOTTOMLEFT", 8, 10)
         source:SetPoint("BOTTOMRIGHT", -121, 10)
         local option = button(row, "Map", 112, function()
-            if row.offer and not row.offer.review then dispatch("recipelearning", row.offer.channel, row.offer.pattern) end
+            if row.offer and (not row.offer.review or row.offer.selected) then
+                dispatch("recipelearning", row.offer.channel, row.offer.pattern)
+            end
         end)
         option:SetPoint("BOTTOMRIGHT", -5, 4)
         local nextOption = button(row, "Next option", 88, function()
@@ -290,7 +292,7 @@ function RecipeCard.renderLearning(card, offers, offset)
             local rowHeight = (offer.review and 130 or 112) + (offer.nextPattern and 16 or 0) + batchHeight
             row.frame:SetHeight(rowHeight)
             height = height + rowHeight + 6
-            Icon.render(row.icon, { item = offer.pattern, itemName = offer.patternName,
+            Icon.render(row.icon, { item = offer.pattern, itemName = offer.patternName, itemLink = offer.live and offer.live.link,
                 description = offer.color .. " skill-up for " .. offer.name .. "." })
             row.title:SetTextColor(unpack(skillColors[offer.color]))
             row.title:SetText(offer.name)
@@ -303,11 +305,16 @@ function RecipeCard.renderLearning(card, offers, offset)
             row.spread:SetText(offer.net and ("Est. " .. offer.net .. " after pattern, before fees") or "")
             if offer.review then
                 row.source:SetText(offer.review)
-                row.option:SetText("Compare only")
-                row.option:Disable()
+                if offer.selected then
+                    row.option:SetText("Clear route")
+                    row.option:Enable()
+                else
+                    row.option:SetText("Compare only")
+                    row.option:Disable()
+                end
             else
                 row.source:SetText(offer.source or "In your bags")
-                row.option:SetText(offer.selected and "Clear route" or card.labels[offer.channel])
+                row.option:SetText(offer.selected and "Clear route" or (offer.live and "Review offer" or card.labels[offer.channel]))
                 row.option:Enable()
             end
             local sourceY = offer.review and (offer.nextPattern and 49 or 29) or 10

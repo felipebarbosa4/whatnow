@@ -26995,6 +26995,27 @@ do
     print("PASS Unstable Magic feeder flights, overland approaches, flight settlement, ownership and resumed hand-in")
 end
 
+local function mockPatternVendor(item, npc)
+    local names = { "MerchantFrame", "C_MerchantFrame", "GetMerchantNumItems", "GetMerchantItemLink",
+        "CanAffordMerchantItem", "UnitGUID", "BuyMerchantItem" }
+    local saved = {}
+    for _, key in ipairs(names) do saved[key] = _G[key] end
+    local vendor = { npc = npc, open = true, count = 1, item = item, affordable = true, writes = 0,
+        row = { price = 8000, numAvailable = 1, stackCount = 1, hasExtendedCost = false,
+            isPurchasable = true, isUsable = true } }
+    MerchantFrame = { IsVisible = function() return vendor.open end }
+    C_MerchantFrame = { GetItemInfo = function() return vendor.row end }
+    GetMerchantNumItems = function() return vendor.count end
+    GetMerchantItemLink = function() return "|cffffffff|Hitem:" .. vendor.item .. ":::::::::|h[Pattern]|h|r" end
+    CanAffordMerchantItem = function() return vendor.affordable end
+    UnitGUID = function(unit)
+        if unit == "npc" and vendor.open then return "Creature-0-1-2-3-" .. vendor.npc .. "-0" end
+        if saved.UnitGUID then return saved.UnitGUID(unit) end
+    end
+    BuyMerchantItem = function() vendor.writes = vendor.writes + 1 end
+    return vendor, function() for _, key in ipairs(names) do _G[key] = saved[key] end end
+end
+
 do
     local saved, names = {}, { "GetCategoryList", "GetCategoryNumAchievements", "GetCategoryInfo",
         "GetAchievementInfo", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "C_AchievementInfo",
@@ -27207,6 +27228,18 @@ do
     x = 0.4308
     update("PLAYER_STOPPED_MOVING")
     assert(hud() == "Check pattern stock" and not arrow:IsShown() and marker:IsShown())
+    local vendor, restoreVendor = mockPatternVendor(15725, 12942)
+    SlashCmdList.WHATNOW("materialbudget 8000")
+    update("MERCHANT_SHOW")
+    assert(hud() == "Buy pattern" and vendor.writes == 0, "The direct pattern route reads the exact open merchant price")
+    vendor.row.numAvailable, vendor.row.isPurchasable = 0, false
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Pattern sold out" and not arrow:IsShown())
+    vendor.open = false
+    update("MERCHANT_CLOSED")
+    assert(hud() == "Check pattern stock")
+    restoreVendor()
+    SlashCmdList.WHATNOW("materialbudget auto")
     map, x, y, faction = 1420, 0.77, 0.696, "Horde"
     update("ZONE_CHANGED_NEW_AREA")
     assert(select(2, hud()):find("Werg Thickblade", 1, true))
@@ -28099,9 +28132,61 @@ do
     x = 0.4308
     update("PLAYER_STOPPED_MOVING")
     assert(hud() == "Check pattern stock" and not arrow:IsShown())
+    local vendor, restoreVendor = mockPatternVendor(15725, 12943)
+    local learningValue = namedFrame("WhatNowLearningValue2")
+    local activeCraft = WhatNowCharacter.current
+    SlashCmdList.WHATNOW("materialbudget 20000")
+    update("MERCHANT_SHOW")
+    assert(hud() == "Check pattern stock" and learningValue.text:find("1g 20s 00c est.", 1, true))
+    vendor.npc = 12942
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Buy pattern" and learningValue.text:find("0g 80s 00c (shop)", 1, true)
+        and namedFrame("WhatNowLearningSpread2").text:find("Est. +", 1, true), "Use the live pattern price in the selected comparison")
+    vendor.row.price = 9000
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Buy pattern" and learningValue.text:find("0g 90s 00c (shop)", 1, true))
+    SlashCmdList.WHATNOW("materialbudget 9000")
+    assert(hud() == "Review pattern costs" and learningButton(2, "Clear route"),
+        "The cap also covers missing materials for the chosen craft")
+    SlashCmdList.WHATNOW("materialbudget 20000")
+    vendor.row.numAvailable = 0
+    update("MERCHANT_FILTER_ITEM_UPDATE")
+    assert(hud() == "Pattern sold out" and learningValue.text:find("Pattern unknown", 1, true)
+        and learningButton(2, "Clear route"), "Keep the deliberate route available to clear while it is sold out")
+    vendor.row.numAvailable, vendor.count = 1, 2
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check pattern stock" and learningValue.text:find("Pattern unknown", 1, true))
+    vendor.count, vendor.row.price = 1, secret
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check pattern stock" and learningValue.text:find("Pattern unknown", 1, true))
+    vendor.row.price, vendor.affordable = 9000, false
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check available gold")
+    vendor.affordable, cash = true, 8000
+    update("PLAYER_MONEY")
+    assert(hud() == "Check spending limits", "A changed purse rechecks the existing selection")
+    cash = 600000
+    C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space")
+    C_Container.GetContainerNumFreeSlots = slots
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Buy pattern" and not arrow:IsShown())
+    vendor.open = false
+    update("MERCHANT_CLOSED")
+    assert(hud() == "Check pattern stock" and learningValue.text:find("1g 20s 00c est.", 1, true))
+    vendor.open = true
+    update("MERCHANT_SHOW")
     stock[itemBySpell[19049]] = 1
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Learn pattern")
+    assert(hud() == "Learn pattern" and vendor.writes == 0 and WhatNowCharacter.current == activeCraft)
+    SlashCmdList.WHATNOW("keep 15725 1")
+    assert(hud() ~= "Buy pattern" and not learningButton(2, "Review offer"), "Protected carried patterns prevent duplicate advice")
+    SlashCmdList.WHATNOW("keep 15725 0")
+    vendor.open = false
+    update("MERCHANT_CLOSED")
+    restoreVendor()
+    SlashCmdList.WHATNOW("materialbudget auto")
     known[19049], stock[itemBySpell[19049]] = true, nil
     listed = {good, 19049}
     update("NEW_RECIPE_LEARNED", 19049)

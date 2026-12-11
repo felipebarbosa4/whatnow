@@ -1505,28 +1505,40 @@ function Character.hasGeneralBagSpace(required)
     return free and free >= (required or 1) or nil
 end
 
-function Character.questMerchantQuote(snapshot, vendor, item)
-    if snapshot.playerMap ~= vendor.map then return end
-    local npc, matches = F.creatureID("npc"), false
-    for _, id in ipairs(vendor.npcs) do if id == npc then matches = true break end end
+function Character.merchantItemQuote(snapshot, vendor, item)
+    if not vendor or snapshot.playerMap ~= vendor.map then return end
+    local npc = F.creatureID("npc")
+    if not npc then return end
+    local matches = vendor.npc == npc
+    for _, id in ipairs(vendor.npcs or {}) do if id == npc then matches = true break end end
     local frame, api = F.plain(MerchantFrame), C_MerchantFrame
-    local count = matches and read(field(frame, "IsVisible", "function"), frame) == true and read(GetMerchantNumItems)
-    if not (api and E.integer(count) and count <= 80) then return end
-    local quote, seen
+    local visible = field(frame, "IsVisible", "function")
+    if not matches or read(visible, frame) ~= true then return end
+    local count = read(GetMerchantNumItems)
+    if not (api and E.integer(count) and count <= 80) then return nil, "unknown" end
+    local match, link
     for index = 1, count do
-        local link = read(GetMerchantItemLink, index)
-        local _, id = app.Gear.itemReference(link)
+        local entry = read(GetMerchantItemLink, index)
+        local _, id = app.Gear.itemReference(entry)
         if id == item then
-            if seen then return end
-            seen = true
-            local price, bundle = coinOffer(read(api.GetItemInfo, index))
-            if price and price > 0 and bundle == 1 and read(GetMerchantItemLink, index) == link then
-                quote = { price = price, link = link, affordable = read(CanAffordMerchantItem, index) == true,
-                    room = Character.hasGeneralBagSpace() }
-            end
+            if match then return nil, "unknown" end
+            match, link = index, entry
         end
     end
-    if F.creatureID("npc") == npc and read(field(frame, "IsVisible", "function"), frame) == true then return quote end
+    local quote, status
+    if match then
+        local row = read(api.GetItemInfo, match)
+        local price, bundle, stock = coinOffer(row)
+        if price and price > 0 and bundle == 1 then
+            quote = { price = price, stock = stock, link = link, affordable = read(CanAffordMerchantItem, match) == true,
+                room = Character.hasGeneralBagSpace() }
+            status = "available"
+        elseif field(row, "numAvailable", "number") == 0 then
+            status = "soldOut"
+        end
+        if read(GetMerchantItemLink, match) ~= link then quote, status = nil, nil end
+    end
+    if F.creatureID("npc") == npc and read(visible, frame) == true then return quote, status or "unknown" end
 end
 
 local function farmBagsFull(item, stock, itemFamily)

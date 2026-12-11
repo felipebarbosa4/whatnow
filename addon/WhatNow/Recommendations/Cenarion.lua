@@ -117,7 +117,7 @@ function Cenarion.capture(state, snapshot, context)
         and seen.standing and seen.standing < row.standing
     if context.merchant and seen.learned == false and seen.carried == 0 and seen.total == 0
         and seen.skill and seen.skill >= row.rank and seen.standing and seen.standing >= row.standing then
-        seen.offer = app.Character.questMerchantQuote(snapshot, seen.vendor, row.pattern)
+        seen.offer = app.Character.merchantItemQuote(snapshot, seen.vendor, row.pattern)
     end
     snapshot.cenarionCraft = seen
 end

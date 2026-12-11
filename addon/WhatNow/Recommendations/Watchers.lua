@@ -99,7 +99,7 @@ function Watchers.material(item, snapshot)
     local reason = filigree.vendor .. " offers Intricate Filigree to characters with " .. filigree.standingName .. " Watchers standing."
     if not standing then return "Check Watchers rank", reason .. " Confirm your character's current standing." end
     if standing < filigree.standing then return "Earn Watchers reputation", reason end
-    local quote = app.Character.questMerchantQuote(snapshot, vendor, item)
+    local quote = app.Character.merchantItemQuote(snapshot, vendor, item)
     if quote then reason = reason .. " The current offer costs " .. quote.price .. " copper." end
     return "Review filigree", reason, { name = filigree.vendor, point = Watchers.campPoint(), travelLabel = "Reach Watchers camp" }
 end
