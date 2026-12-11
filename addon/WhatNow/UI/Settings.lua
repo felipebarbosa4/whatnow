@@ -259,6 +259,7 @@ function Settings.create(parent, dispatch, makeButton)
     choices(travel, "Group role", "role",
         { { "Auto", "auto" }, { "Tank", "tank" }, { "Healer", "healer" }, { "Damage", "damage" } },
         preference("role", "auto"))
+    local talentContext = line(travel, "", 43, "GameFontHighlightSmall")
     choices(travel, "Current group", "group", { { "Ready", "ready" }, { "Access", "access" }, { "Solo", "solo" } },
         nil, availableForGroup)
     choices(travel, "Session finish", "finish",
@@ -462,6 +463,14 @@ function Settings.create(parent, dispatch, makeButton)
             local content = state and state.prefs.content or "both"
             contentDescription:SetText(contentHelp[content] or contentHelp.both)
         elseif page == travel then
+            local talents = app.Evidence.value(snapshot, "talentPoints")
+            if talents then
+                local groups = {}
+                for _, branch in ipairs(talents.groups) do groups[#groups + 1] = branch.name .. " " .. branch.points end
+                talentContext:SetText("Active talents  " .. table.concat(groups, "  ·  "))
+            else
+                talentContext:SetText("Active talent points unavailable.")
+            end
             sessionDescription:SetText(plan.sessionNote or "Open-ended planning.")
         elseif page == stock then
             contentHeight = renderStock(contentWidth)

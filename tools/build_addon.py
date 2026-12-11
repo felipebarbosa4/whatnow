@@ -792,6 +792,26 @@ def compile_pack(interface):
                 raise ValueError(f"Raid {key} needs distinct named UI or party instance maps for each approach.")
             seen_approaches.add(identity)
     validate_tier_sets(pack["tierOne"], pack["classes"], set_ids, raid_release["raids"], pack["weeklyDungeons"], urls)
+    talent_profiles = pack["classTalents"]
+    talents = talent_profiles["classes"]
+    if talent_profiles["source"] not in urls or set(talents) != set(pack["classes"]):
+        raise ValueError("Combat talent groups require a pinned source and all manifest classes.")
+    if not valid_item_ids([profile["tree"] for profile in talents.values()]):
+        raise ValueError("Combat class talent trees must have distinct positive identities.")
+    groups = [group for profile in talents.values() for group in profile["groups"]]
+    if not valid_item_ids([group["id"] for group in groups]) or not valid_item_ids([group["skill"] for group in groups]):
+        raise ValueError("Combat talent groups and skill lines must have distinct positive identities.")
+    for token, profile in talents.items():
+        variants = {row["id"] for row in pack["tierOne"]["classes"][token]["variants"]}
+        role_sets = profile.get("roles", {})
+        branch_sets = [group.get("sets", []) for group in profile["groups"]]
+        if len(branch_sets) != 3 or set(role_sets) - {"tank", "healer", "damage"}:
+            raise ValueError(f"{token} requires three talent groups and verified role choices.")
+        if any(ids and (not valid_item_ids(ids) or not set(ids) <= variants)
+               for ids in [*branch_sets, *role_sets.values()]):
+            raise ValueError(f"{token} talent hints must refer to its own Tier 1 variants.")
+        if len(variants) > 1 and (set().union(*branch_sets) != variants or set().union(*role_sets.values()) != variants):
+            raise ValueError(f"{token} needs complete branch and role links for its Tier 1 variants.")
     weapons = pack["weaponProficiencies"]
     if (weapons["source"] not in urls or not weapons["skills"]
             or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", family) or type(skill) is not int or skill <= 0

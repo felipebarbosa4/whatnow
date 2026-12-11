@@ -28,6 +28,60 @@ local function activeLoadout()
     return { group = group, config = field(config, "ID", "number") == id and id or nil }
 end
 
+local function talentPoints(api, profile, configID)
+    if read(api.ConfigHasStagedChanges, configID) ~= false then return end
+    local config = read(api.GetConfigInfo, configID)
+    local trees = field(config, "treeIDs", "table")
+    if field(config, "ID", "number") ~= configID or not trees or #trees > 8 then return end
+    local matchingTree
+    for _, tree in ipairs(trees) do
+        if F.plain(tree) == profile.tree then matchingTree = tree end
+    end
+    if not matchingTree then return end
+
+    local nativeGroups = read(api.GetGroupDisplayInfoByTreeID, profile.tree)
+    if type(nativeGroups) ~= "table" or #nativeGroups ~= #profile.groups then return end
+    local groupIDs, rows = {}, {}
+    for index, expected in ipairs(profile.groups) do
+        local native = F.plain(nativeGroups[index])
+        local displayName = F.name(field(native, "displayName", "string"))
+        if not displayName or field(native, "treeID", "number") ~= profile.tree
+            or field(native, "groupID", "number") ~= expected.id or field(native, "skillLineID", "number") ~= expected.skill
+            or field(native, "orderIndex", "number") ~= index - 1 then return end
+        groupIDs[index] = expected.id
+        rows[expected.id] = { name = displayName, sets = expected.sets }
+    end
+
+    local spent = read(api.GetGroupCurrencyInfo, configID, groupIDs)
+    if type(spent) ~= "table" or #spent ~= #groupIDs then return end
+    for _, observed in ipairs(spent) do
+        local id = field(observed, "traitNodeGroupID", "number")
+        local currencies = field(observed, "currencyInfos", "table")
+        local points = currencies and #currencies == 1 and field(currencies[1], "spent", "number")
+        local row = rows[id]
+        if not (row and row.points == nil and E.integer(points) and points >= 0 and points <= 100) then return end
+        row.points = points
+    end
+    local ordered, total, top = {}, 0, nil
+    for _, id in ipairs(groupIDs) do
+        local row = rows[id]
+        if row.points == nil then return end
+        ordered[#ordered + 1] = row
+        total = total + row.points
+        if not top or row.points > top.points then top = row end
+    end
+    return { groups = ordered, dominant = top.points >= 26 and top.points * 2 > total and top or nil }
+end
+
+function Character.captureTalentProfile(snapshot)
+    local profile = app.Pack.classTalents.classes[E.value(snapshot, "class")]
+    local loadout = E.value(snapshot, "loadout")
+    local api = C_Traits
+    if not (profile and loadout and loadout.config and api) then return end
+    local points = talentPoints(api, profile, loadout.config)
+    snapshot.facts.talentPoints = E.observed(points, "Current committed Camelot talent group currency", snapshot.revision)
+end
+
 local function learnedSpell(spell, includeFlyouts)
     local bank = Enum and Enum.SpellBookSpellBank and F.plain(Enum.SpellBookSpellBank.Player)
     local book = C_SpellBook

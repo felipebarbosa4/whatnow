@@ -51,6 +51,13 @@ The budget belongs to a finite goal intent, not to each rolling queue or UI sess
 
 Open Settings from Details or `/whatnow settings`. Goals, Travel and Spending provide controls for the available preferences. Commands includes advanced options and the diagnostic. Values use visible units. Apply or Enter saves an edit. Keep drafts during ordinary refreshes and discard unapplied drafts when the view closes. The login preference and manual pause remain independent. A missing hard requirement can lead to a qualified alternative or a bounded verification step with an optional explanation.
 
+**Travel** shows the committed talent points next to the chosen group role.
+The Tier 1 Journal can suggest a variant from a clear talent majority
+or a uniquely matched role. Hybrid allocations and branches with
+multiple fits remain browsable. An existing pursuit or a deliberately
+selected variant takes priority. Viewing a suggestion leaves the
+pursuit unset until the player selects a piece.
+
 Hold **Shift** and drag the Details title bar to move the shared window.
 The character keeps its position across mode changes and reloads. The
 panel stays within the current screen as its size changes.

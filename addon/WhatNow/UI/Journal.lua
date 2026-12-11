@@ -226,6 +226,7 @@ function JournalView.create(openDetails, dispatch)
                 local count = craftedView and set.craftedCount or set.count
                 title = profile.name .. "  ·  " .. count .. "/" .. #entries .. (craftedView and " crafted pieces found" or " raid pieces found")
                 if profile.role then title = title .. "\n" .. profile.role end
+                if set.basis then title = title .. "\n" .. (set.suggested and "Suggested  " or "") .. set.basis end
                 if set.variants > 1 then variant:Show() end
                 for _, entry in ipairs(entries) do
                     local reward = entry.target.piece

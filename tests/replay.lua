@@ -21707,6 +21707,124 @@ do
         assert(nextVariant:IsShown() == (#items > 1))
     end
 
+    local originalSpec, originalTraits = C_SpecializationInfo, C_Traits
+    local talentRecords = {
+        DRUID = {1089, {11328,574,"Balance"}, {11347,134,"Feral Combat"}, {11340,573,"Restoration"}},
+        HUNTER = {1091, {11372,50,"Beast Mastery"}, {11371,163,"Marksmanship"}, {11370,51,"Survival"}},
+        MAGE = {1112, {11582,237,"Arcane"}, {11594,8,"Fire"}, {11601,6,"Frost"}},
+        PALADIN = {1100, {11486,594,"Holy"}, {11541,267,"Protection"}, {11559,184,"Retribution"}},
+        PRIEST = {1114, {11608,613,"Discipline"}, {11615,56,"Holy"}, {11622,78,"Shadow Magic"}},
+        ROGUE = {1111, {11580,253,"Assassination"}, {11573,38,"Combat"}, {11572,39,"Subtlety"}},
+        SHAMAN = {1082, {11326,375,"Elemental Combat"}, {11363,373,"Enhancement"}, {11362,374,"Restoration"}},
+        WARLOCK = {1116, {11629,355,"Affliction"}, {11636,354,"Demonology"}, {11637,593,"Destruction"}},
+        WARRIOR = {1117, {11650,26,"Arms"}, {11657,256,"Fury"}, {11670,257,"Protection"}},
+    }
+    local points, currentGroup, reads = {0, 34, 17}, 1, 0
+    local staged, duplicate, wrongTree = false, false, false
+    C_SpecializationInfo = { GetActiveSpecGroup = function() return currentGroup end,
+        GetCombatConfigIDForSpecGroup = function(index) return 98000 + index end }
+    C_Traits = {
+        GetConfigInfo = function(id) return { ID = id, treeIDs = { wrongTree and 6666 or talentRecords[class][1] } } end,
+        ConfigHasStagedChanges = function() return staged end,
+        GetGroupDisplayInfoByTreeID = function(tree)
+            assert(tree == talentRecords[class][1])
+            local rows = {}
+            for index = 1, 3 do
+                local record = talentRecords[class][index + 1]
+                rows[index] = { treeID = tree, groupID = record[1], skillLineID = record[2], displayName = record[3], orderIndex = index - 1 }
+            end
+            return rows
+        end,
+        GetGroupCurrencyInfo = function(config, ids)
+            reads = reads + 1
+            assert(config == 98000 + currentGroup and #ids == 3)
+            local rows = {}
+            for index = 1, 3 do
+                assert(ids[index] == talentRecords[class][index + 1][1])
+                rows[4 - index] = { traitNodeGroupID = duplicate and ids[1] or ids[index],
+                    currencyInfos = {{ spent = points[index] }} }
+            end
+            return rows
+        end,
+    }
+    local function viewText(text)
+        for _, object in ipairs(frames) do
+            if object.kind == "FontString" and object:IsShown() and object.text and object.text:find(text, 1, true) then return true end
+        end
+        return false
+    end
+    for token, records in pairs(talentRecords) do
+        class, WhatNowCharacter = token, nil
+        local before = reads
+        boot()
+        assert(reads == before, "Ordinary login does not read the full talent profile")
+        local observed = app.Forever.capture(81, {}, {})
+        app.Character.capture(observed, WhatNowCharacter, {})
+        app.Character.captureTalentProfile(observed)
+        local profile = app.Evidence.value(observed, "talentPoints")
+        assert(profile.groups[1].name == records[2][3] and profile.groups[1].points == 0)
+        assert(profile.dominant.name == records[3][3] and profile.dominant.points == 34)
+        assert(profile.groups[3].points == 17 and observed.groupRole == nil)
+    end
+
+    class, WhatNowCharacter = "PALADIN", nil
+    local updateTalents = boot()
+    SlashCmdList.WHATNOW("tier")
+    assert(journalIcon(280937) and viewText("34 Protection points") and not WhatNowCharacter.prefs.tierItem)
+    SlashCmdList.WHATNOW("role healer")
+    assert(journalIcon(280936) and viewText("Chosen healer role · active Protection talents"))
+    SlashCmdList.WHATNOW("role auto")
+    currentGroup, points = 2, {0, 17, 34}
+    updateTalents("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
+    assert(journalIcon(280930) and viewText("34 Retribution points"))
+    points = {18, 17, 16}
+    updateTalents("TRAIT_CONFIG_UPDATED", 98002)
+    assert(journalIcon(280936) and viewText("Mixed talents"))
+    staged, points = true, {0, 34, 17}
+    updateTalents("TRAIT_CONFIG_UPDATED", 98002)
+    assert(journalIcon(280936) and viewText("Talent points unavailable"))
+    staged, duplicate = false, true
+    updateTalents("TRAIT_CONFIG_UPDATED", 98002)
+    assert(viewText("Talent points unavailable") and not journalIcon(280937))
+    duplicate, wrongTree = false, true
+    updateTalents("TRAIT_CONFIG_UPDATED", 98002)
+    assert(viewText("Talent points unavailable") and not journalIcon(280937))
+    wrongTree = false
+    updateTalents("TRAIT_CONFIG_UPDATED", 98002)
+    assert(journalIcon(280937) and viewText("34 Protection points"))
+    local choice = namedFrame("WhatNowJournalTierVariant")
+    choice.scripts.OnClick(choice)
+    assert(journalIcon(280930), "Browse another variant deliberately")
+    points = {34, 17, 0}
+    updateTalents("TRAIT_CONFIG_UPDATED", 98002)
+    assert(journalIcon(280930), "Talent changes preserve deliberate browsing")
+
+    WhatNowCharacter, points, bags[sentinel] = nil, {0, 34, 17}, 1
+    updateTalents = boot()
+    SlashCmdList.WHATNOW("followtier 280936")
+    SlashCmdList.WHATNOW("tier")
+    assert(WhatNowCharacter.prefs.tierItem == 280936 and journalIcon(280936),
+        "A prior pursuit outranks talent-based browsing")
+    bags[sentinel] = nil
+
+    class, WhatNowCharacter, points = "DRUID", nil, {0, 34, 17}
+    boot()
+    SlashCmdList.WHATNOW("tier")
+    assert(viewText("Feral Combat has multiple set options") and not WhatNowCharacter.prefs.role)
+    SlashCmdList.WHATNOW("role tank")
+    assert(journalIcon(280986) and viewText("Chosen tank role"))
+    SlashCmdList.WHATNOW("settings")
+    local travel
+    for _, control in ipairs(frames) do
+        if control.kind == "Button" and control.text == "Travel" then travel = control break end
+    end
+    assert(travel, "Settings exposes Travel").scripts.OnClick(travel)
+    assert(viewText("Active talents  Balance 0  ·  Feral Combat 34  ·  Restoration 17"),
+        "Settings publishes the observed split while the intended role remains separate")
+    assert(WhatNowCharacter.prefs.role == "tank" and not WhatNowCharacter.prefs.tierItem)
+    C_SpecializationInfo, C_Traits = originalSpec, originalTraits
+    print("PASS all nine talent splits, supported Tier 1 variants, hybrids, role conflicts and preserved pursuits")
+
     class, WhatNowCharacter = "HUNTER", nil
     worn[3], bags[chest], bank[boots], bags[gloves], bags[sentinel] = shoulders, 1, 1, secret, 1
     local event = boot()
