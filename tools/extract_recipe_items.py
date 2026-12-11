@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 BUILD = "1.60.1.71346"
-SKILL_LINES = {164: 2938, 165: 2945, 171: 2937, 197: 2948, 202: 2941, 333: 2940}
+SKILL_LINES = {129: 2942, 164: 2938, 165: 2945, 171: 2937, 185: 2939, 197: 2948, 202: 2941, 333: 2940}
 VENDOR_PATTERNS = {15725, 15756}
 
 

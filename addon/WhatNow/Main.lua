@@ -360,11 +360,13 @@ local function dispatch(command, arg, extra)
             or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold" or arg == "legacy") then
             if state.prefs.goal == "tier" then app.TierSets.clear(state) end
             if state.prefs.goal == "seedpod" then app.TierSets.selectSeed(state, snapshot, "clear") end
+            if state.prefs.goal == "skill" then app.Professions.chooseSkill(state, "clear") end
             state.prefs.goal = arg ~= "auto" and arg or nil
             if app.Finish.completed(state) then state.finish = nil end
         elseif command == "content" and (arg == "both" or arg == "pve" or arg == "pvp") then
             if arg == "pvp" and state.prefs.goal == "tier" then app.TierSets.clear(state) end
             if arg == "pvp" and state.prefs.goal == "seedpod" then app.TierSets.selectSeed(state, snapshot, "clear") end
+            if arg == "pvp" and state.prefs.goal == "skill" then app.Professions.chooseSkill(state, "clear") end
             state.prefs.content = arg ~= "both" and arg or nil
         elseif command == "raid" then
             if app.Raids.select(state, arg) then
@@ -465,6 +467,13 @@ local function dispatch(command, arg, extra)
             state.prefs.trainingBudget = tonumber(arg)
         elseif command == "materialbudget" and (arg == "auto" or app.Evidence.integer(tonumber(arg))) then
             state.prefs.materialBudget = tonumber(arg)
+        elseif command == "skill" then
+            local option, rank = arg:match("^(%a+)%s+(%d+)$")
+            if app.Professions.chooseSkill(state, option or arg, tonumber(rank) or 300) then
+                if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
+            else
+                line("In PvE or Both, use /whatnow skill cooking, /whatnow skill firstaid or /whatnow skill clear.")
+            end
         elseif command == "profession" and (arg == "auto" or app.Professions.choices[arg]) then
             state.prefs.goal = "professions"
             state.prefs.professionFocus = arg ~= "auto" and arg or nil
@@ -684,7 +693,7 @@ refresh = function()
             context.farmReview = nil
         end
         if state.prefs.goal == "gold" then snapshot.farmReview = context.farmReview end
-        local profession = app.Professions.candidate(state, snapshot)
+        local profession = app.Professions.candidate(state, snapshot, context)
         if profession then candidates[#candidates + 1] = profession end
         local transmute = app.Professions.transmuteCandidate(state, snapshot)
         if transmute then candidates[#candidates + 1] = transmute end
@@ -1342,13 +1351,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then context.nativeRecipe = nil end
             if event ~= "TRADE_SKILL_DETAILS_UPDATE" then context.skillRecipeView = nil end
             local goal = state.prefs.goal
-            if not context.trade or (not state.craft and goal and goal ~= "gear" and goal ~= "legacy"
+            if not context.trade or (not state.craft and goal and goal ~= "gear" and goal ~= "legacy" and goal ~= "skill"
                 and not state.prefs.professionFocus and not view.settingsVisible()) then return end
         elseif event == "TRAINER_SHOW" then
             context.trainer = true
         elseif event == "TRAINER_CLOSED" then
             context.trainer = false
-        elseif event == "TRAINER_UPDATE" and state.prefs.goal ~= "professions" then
+        elseif event == "TRAINER_UPDATE" and state.prefs.goal ~= "professions" and state.prefs.goal ~= "skill" then
             return
         elseif event == "ACHIEVEMENT_EARNED" or event == "CRITERIA_UPDATE" or event == "RECEIVED_ACHIEVEMENT_LIST" then
             context.legacy = nil
@@ -1359,13 +1368,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.skillRecipeLearned = id
             if state.craft and state.craft.cenarion then app.Cenarion.learned(state.craft, context, id) end
             context.nativeRecipe = nil
-            if not context.trade and state.prefs.goal and state.prefs.goal ~= "legacy"
+            if not context.trade and state.prefs.goal and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "skill"
                 and not (state.craft and state.craft.cenarion) then return end
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe, context.retainedProfessionRecipes = nil, nil, nil
             context.cenarionKnowledge = nil
             context.skillRecipeView = nil
-            if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
+            if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" and state.prefs.goal ~= "skill"
                 and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "gold" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then
             context.merchant, context.merchantBaseline = true, nil

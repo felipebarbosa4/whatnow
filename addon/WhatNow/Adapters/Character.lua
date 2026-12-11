@@ -398,11 +398,12 @@ local function trainerOffer(choice)
     end
 end
 
-local function professionContext(snapshot, prefs, context)
+local function professionContext(snapshot, state, context)
+    local prefs = state.prefs
     snapshot.professionSlots = Character.professionSlots()
     local locale = read(GetLocale)
     snapshot.englishProfessionNames = locale == "enUS" or locale == "enGB"
-    local choice = prefs.professionFocus and app.Pack.professionChoices[prefs.professionFocus]
+    local choice = app.Professions.skillChoice(state) or (prefs.professionFocus and app.Pack.professionChoices[prefs.professionFocus])
     if choice and context.trainer and snapshot.englishProfessionNames then
         snapshot.training = trainerOffer(choice)
     end
@@ -415,7 +416,7 @@ local function recipeRequirements(api, id, requiredKind, toolCount)
     local toolKind = toolCount and field(kinds, "Totem", "number")
     if type(requirements) ~= "table" or #requirements > 10 or (requiredKind and not E.integer(expected))
         or (toolCount and not E.integer(toolKind)) then return end
-    local found, allMet = requiredKind == nil, true
+    local found, allMet, missing = requiredKind == nil, true
     local tools, seen = 0, toolCount and {}
     for _, requirement in ipairs(requirements) do
         requirement = F.plain(requirement)
@@ -423,6 +424,7 @@ local function recipeRequirements(api, id, requiredKind, toolCount)
         local met = field(requirement, "met", "boolean")
         if not E.integer(kind) or met == nil then return end
         if kind == expected then found = true end
+        if not met and not missing then missing = F.name(field(requirement, "name", "string")) end
         if toolCount and kind == toolKind then
             local name = F.name(field(requirement, "name", "string"))
             if not name or seen[name] then return end
@@ -430,7 +432,7 @@ local function recipeRequirements(api, id, requiredKind, toolCount)
         end
         allMet = allMet and met
     end
-    if found and (not toolCount or tools >= toolCount) then return allMet end
+    if found and (not toolCount or tools >= toolCount) then return allMet, missing end
 end
 
 local function recipeCooldown(api, id)
@@ -524,13 +526,14 @@ local function selectedRecipeID()
     if E.integer(id) and id > 0 then return id end
 end
 
-local function selectedRecipe(api, profession, id, info, skillLine, unlearned, allowBase)
+local function selectedRecipe(api, profession, id, info, skillLine, unlearned, allowBase, showBlocked)
     if read(api.IsRecipeInSkillLine, id, skillLine or profession) ~= true
         and not (allowBase and read(api.IsRecipeInSkillLine, id, profession) == true) then return end
     info = info or read(api.GetRecipeInfo, id)
     local name = F.name(field(info, "name", "string"))
+    local disabled = field(info, "disabled", "boolean")
     if not name or field(info, "recipeID", "number") ~= id or field(info, "learned", "boolean") ~= (not unlearned)
-        or field(info, "disabled", "boolean") ~= false or field(info, "supportsQualities", "boolean") ~= false
+        or disabled == nil or (disabled and not showBlocked) or field(info, "supportsQualities", "boolean") ~= false
         or field(info, "supportsCraftingStats", "boolean") ~= false or type(info.unlockedRecipeLevel) ~= "nil" then return end
     local scheme = read(api.GetRecipeSchematic, id, false)
     local item = field(Enum and F.plain(Enum.TradeskillRecipeType), "Item", "number")
@@ -542,7 +545,9 @@ local function selectedRecipe(api, profession, id, info, skillLine, unlearned, a
     local inputs = recipeInputs(scheme, true)
     if not inputs or inputs[tostring(output)] then return end
 
-    local result = { requirements = recipeRequirements(api, id), skillColor = recipeSkillColor(info, true) }
+    local requirements, missing = recipeRequirements(api, id)
+    if disabled and requirements ~= false then return end
+    local result = { requirements = requirements, missing = missing, skillColor = recipeSkillColor(info, true) }
     local remaining, daily, charges, maximum = recipeCooldown(api, id)
     if E.integer(maximum) and maximum > 0 and E.integer(charges) and charges <= maximum then
         result.craftLimit = charges
@@ -581,7 +586,8 @@ function Character.skillRecipes(snapshot, context, milestone, route)
     end
     context.skillRecipeView = nil
     local api = ownTradeSkillAPI()
-    if not api or field(read(api.GetBaseProfessionInfo), "professionID", "number") ~= profession then return end
+    local open = api and field(read(api.GetBaseProfessionInfo), "professionID", "number")
+    if not api or (open ~= profession and not (milestone.standalone and open == challenge.skill)) then return end
     local ids = read(api.GetAllRecipeIDs)
     local result, seen, knowledge = {}, {}, {}
 
@@ -600,8 +606,12 @@ function Character.skillRecipes(snapshot, context, milestone, route)
             recipe, observed = reviewed, (snapshot.recipes or {})[id]
             if observed and recipeRequirements(api, id) ~= true then observed = nil end
         else
-            recipe, observed = selectedRecipe(api, profession, id, info, challenge.skill, false, route ~= nil)
-            if observed and (observed.requirements ~= true or observed.cooldown ~= 0 or observed.craftLimit) then observed = nil end
+            recipe, observed = selectedRecipe(api, profession, id, info, challenge.skill, false,
+                route ~= nil or milestone.standalone, milestone.standalone)
+            if observed and (observed.cooldown ~= 0 or observed.craftLimit
+                or (observed.requirements ~= true and not (milestone.standalone and observed.requirements == false))) then
+                observed = nil
+            end
         end
         if not observed then return end
         local spell = read(C_Spell and C_Spell.GetSpellInfo, id)
@@ -609,6 +619,7 @@ function Character.skillRecipes(snapshot, context, milestone, route)
         local seconds = E.finite(ms) and ms > 0 and ms / 1000 or recipe.castSeconds
         local skillUps = field(info, "numSkillUps", "number")
         result[#result + 1] = { recipe = recipe, ready = observed.ready, color = color, seconds = seconds,
+            blocked = observed.requirements == false, requirement = observed.missing,
             skillUps = E.integer(skillUps) and skillUps > 0 and skillUps or nil }
     end
     if route then
@@ -2030,7 +2041,7 @@ function Character.capture(snapshot, state, context)
     snapshot.repair = repairSnapshot(snapshot, state, context)
     local craft = state.craft
     local activeCraft = craft and not (state.progress[craft.key] or {}).client
-    if prefs.goal == "professions" then professionContext(snapshot, prefs, context) end
+    if prefs.goal == "professions" or prefs.goal == "skill" then professionContext(snapshot, state, context) end
     captureStudy(snapshot, state, context)
     local openProfession
     if context.trade then

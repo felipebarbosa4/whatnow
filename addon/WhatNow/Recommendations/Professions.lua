@@ -19,6 +19,39 @@ for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name e
 for _, skill in ipairs(app.Pack.professionReview.primarySkills) do primarySkills[skill] = true end
 table.sort(choiceNames)
 
+function Professions.skillChoice(state)
+    local target = state and state.skillTarget
+    if state and state.prefs.goal == "skill" and type(target) == "table" and type(target.key) == "string"
+        and E.integer(target.rank) and target.rank >= 1 and target.rank <= 300 then
+        local choice = Professions.choices[target.profession]
+        if choice and choice.artisan then return choice, target end
+    end
+end
+
+function Professions.chooseSkill(state, option, rank)
+    local _, previous = Professions.skillChoice(state)
+    if option == "clear" then
+        if state.prefs.goal == "skill" then state.prefs.goal = previous and previous.priorGoal end
+        if previous and state.pinned == previous.key then state.pinned = nil end
+        state.skillTarget = nil
+        return true
+    end
+    local choice = Professions.choices[option]
+    if not choice or not choice.artisan or state.prefs.content == "pvp"
+        or not E.integer(rank) or rank < 1 or rank > 300 then return end
+    if previous and previous.profession == option and previous.rank == rank then
+        state.later[previous.key] = nil
+        return true
+    end
+    local priorGoal = state.prefs.goal
+    if priorGoal == "skill" then priorGoal = previous and previous.priorGoal end
+    if previous and state.pinned == previous.key then state.pinned = nil end
+    state.serial = state.serial + 1
+    state.skillTarget = { profession = option, rank = rank, key = "skill:" .. state.serial, priorGoal = priorGoal }
+    state.prefs.goal = "skill"
+    return true
+end
+
 function Professions.resource(id)
     return "bag:" .. id
 end
@@ -464,6 +497,8 @@ local patternVendors = {}
 for _, stage in ipairs(leatherworking.stages) do
     if stage.vendors and stage.basePrice then patternVendors[stage.pattern] = stage end
 end
+local cooking = Professions.choices.cooking
+patternVendors[cooking.artisanPattern.item] = { vendors = cooking.artisan, basePrice = cooking.artisanPattern.price }
 
 local function itemName(id)
     local F = app.Forever
@@ -894,10 +929,7 @@ local function leatherRoute(rank)
     return stage, table.concat(route, "\n")
 end
 
-function Professions.guideSkillMilestone(step, milestone, state, snapshot, context)
-    if not legacyCrafts[milestone.profession] then return end
-    local stock = state.craft
-    if stock and not (state.progress[stock.key] or {}).client then return end
+local function guideSkillRecipes(step, milestone, state, snapshot, context)
     local rank, target = milestone.rank, milestone.challenge.required
     local stage, reference
     if milestone.profession == leatherworking.skill and target == leatherworking.target and rank >= leatherworking.start then
@@ -919,7 +951,8 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
             or (#estimate.missing > 0 and (not estimate.outlay or not cash)))
         choices[#choices + 1] = { recipe = row.recipe, color = row.color, seconds = row.seconds,
             skillUps = row.skillUps, estimate = estimate,
-            fits = fits, protected = overBudget or uncheckedOutlay,
+            fits = fits, protected = overBudget or uncheckedOutlay or row.blocked,
+            blocked = row.blocked, requirement = row.requirement,
             ready = row.ready and estimate.stockKnown and #estimate.missing == 0,
             priority = priority }
     end
@@ -946,7 +979,7 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
     end
     if manual and not selected and open then context.manualSkillRecipe = nil end
     current = selected or current
-    step.reason = milestone.name .. " " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point."
+    step.reason = step.reason or (milestone.name .. " " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point.")
     if not current then
         if open then context.skillRecipeChoice, context.skillBatch = nil, nil end
         if stage and (not open or not knowledge or knowledge[stage.recipe] ~= true) then
@@ -987,13 +1020,16 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
         context.skillBatches[recipe.id] = batch
     end
     context.skillBatch = batch
-    local shopping, attempts = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank,
-        cash, cap, batch.remaining or 5)
+    local shopping, attempts
+    if not current.blocked then
+        shopping, attempts = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank,
+            cash, cap, batch.remaining or 5)
+    end
     batch.shown = batch.remaining == 0 and 0 or (attempts or 1)
     step.skillBatch = batch
     if open then context.skillRecipeChoice = { challenge = milestone.challenge.id, id = recipe.id } end
     step.craftRecipe, step.craftBatch, step.craftColor = recipe, batch.shown, current.color
-    step.craftRank = rank .. "/" .. target
+    step.craftRank = rank .. "/" .. (milestone.requestedRank or target)
     step.craftComparison = skillRecipeComparison(choices, reference, shopping)
     step.item, step.itemName, step.destination = recipe.output, recipe.name, recipe.name
     if current.priority == 0 and current.color == "Yellow" then
@@ -1001,6 +1037,10 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
     end
     if batch.remaining == 0 then
         step.label = "Batch complete"
+    elseif current.blocked then
+        step.label = "Check craft requirements"
+        step.reason = step.reason .. (current.requirement and (" The current recipe requires " .. current.requirement .. ".")
+            or " Check the tools and station for this recipe.")
     elseif not current.fits and not stage then
         step.label = "Check play time"
     elseif not estimate.stockKnown then
@@ -1023,6 +1063,88 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
         step.label, step.costs, step.priority = "Craft recipe", estimate.costs, 3
         step.fallback = false
     end
+end
+
+function Professions.guideSkillMilestone(step, milestone, state, snapshot, context)
+    if not legacyCrafts[milestone.profession] then return end
+    local stock = state.craft
+    if stock and not (state.progress[stock.key] or {}).client then return end
+    guideSkillRecipes(step, milestone, state, snapshot, context)
+end
+
+local function guideArtisanRank(step, choice, state, snapshot)
+    local faction = E.value(snapshot, "faction")
+    local route = choice.artisan[faction] or choice.artisan.Both
+    local F = app.Forever
+    if not route or (faction ~= "Alliance" and faction ~= "Horde") then return end
+    step.label, step.destination = "Check Artisan rank", route.name
+    step.reason = step.reason .. " " .. route.questName .. " with " .. route.name .. " unlocks Artisan " .. choice.name .. "."
+    local api = C_QuestLog
+    local active = F.read(api and api.IsOnQuest, route.quest)
+    if type(active) ~= "boolean" or F.characterQuestCompletion(route.quest, active) ~= false then return end
+    if active == false and F.read(api.IsQuestDisabledForSession, route.quest) ~= false then return end
+    for _, quest in ipairs(snapshot.quests) do
+        if quest.id == route.quest and quest.failed == false then
+            if quest.ready == true and quest.requiredMoney == 0 then
+                step.label = "Turn in quest"
+            elseif quest.ready == false and quest.complete == false and choice.artisanMaterials then
+                local missing = {}
+                for _, item in ipairs(choice.artisanMaterials) do
+                    local carried = F.handInStock(snapshot, state.prefs, item.id)
+                    if not E.integer(carried) or carried < item.quantity then
+                        missing[#missing + 1] = itemName(item.id) .. "  " .. (carried or "?") .. "/" .. item.quantity
+                    end
+                end
+                if #missing > 0 then
+                    step.label, step.destination = "Gather quest ingredients", route.questName
+                    step.reason = step.reason .. "\n" .. table.concat(missing, "\n")
+                    return
+                end
+            elseif quest.ready == false and quest.complete == false then
+                step.label = "Do Triage"
+                step.reason = step.reason .. " Use the quest bandages to treat the patients."
+            end
+        end
+    end
+    step.point = F.mapPoint(route.map, route.x, route.y)
+    step.worldPin, step.travelLabel = step.point, "Find Artisan trainer"
+    if step.point then step.flightIntent = step.key end
+end
+
+local function skillCandidate(state, snapshot, context)
+    local choice, target = Professions.skillChoice(state)
+    if not choice or state.prefs.content == "pvp" then return end
+    local step = { key = target.key, goal = "skill", content = "pve", title = choice.name, destination = choice.name,
+        label = "Open profession", priority = 2, evidence = "Current profession rank, cap and recipe list" }
+    local skill = snapshot.professionSlots and snapshot.professionSlots[choice.rosterSlot]
+    if not skill or (skill.id ~= choice.skill and skill.id ~= choice.skillLine) or skill.rank < 1 then
+        step.label = "Check profession skill"
+        step.reason = "Open your profession book to confirm your learned " .. choice.name .. " rank."
+        return step
+    end
+    if skill.rank >= target.rank then
+        app.State.record(state, target.key, "client", app.Journal.entry({
+            title = choice.name .. " " .. target.rank, label = "Skill target reached",
+        }, snapshot.serverTime, snapshot.dailyWindow))
+        Professions.chooseSkill(state, "clear")
+        return
+    end
+    step.reason = choice.name .. " " .. skill.rank .. "/" .. target.rank .. "."
+    if skill.rank == skill.cap then
+        if skill.cap == 225 then
+            guideArtisanRank(step, choice, state, snapshot)
+        else
+            step.label = "Review training"
+            describeTraining(step, state, snapshot, choice, false)
+        end
+        return step
+    end
+    if target.rank > skill.cap then step.reason = step.reason .. " Train beyond " .. skill.cap .. " after reaching your current cap." end
+    guideSkillRecipes(step, { profession = choice.skill, name = choice.name, rank = skill.rank,
+        requestedRank = target.rank, standalone = true,
+        challenge = { id = target.key, required = math.min(skill.cap, target.rank), skill = choice.skillLine },
+    }, state, snapshot, context)
+    return step
 end
 
 function Professions.writCraft(step, state, snapshot, recipe)
@@ -1299,7 +1421,11 @@ function Professions.studyCandidate(state, snapshot)
     }
 end
 
-function Professions.candidate(state, snapshot)
+function Professions.candidate(state, snapshot, context)
+    if state.prefs.goal == "skill" then
+        local skill = skillCandidate(state, snapshot, context)
+        if skill or state.prefs.goal == "skill" then return skill end
+    end
     local wanted = state.craft
     if state.prefs.goal == "professions" and state.prefs.professionFocus then return assessment(state, snapshot) end
     if not wanted and state.prefs.goal ~= "professions" then return end

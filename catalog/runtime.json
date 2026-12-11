@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.129",
-  "predecessor": "forever-71346.128",
+  "revision": "forever-71346.130",
+  "predecessor": "forever-71346.129",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2790,12 +2790,28 @@
     "tailoring": {"name": "Tailoring", "primary": true, "skill": 197, "recipe": 3755,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
     "firstaid": {"name": "First Aid", "primary": false, "rosterSlot": 3, "recipe": 3275,
+      "skill": 129, "skillLine": 2942,
+      "artisan": {
+        "Alliance": {"quest": 6624, "name": "Doctor Gustaf VanHowzen", "map": 1445, "x": 0.678, "y": 0.490,
+          "questName": "Triage", "source": "https://kovarel.com/wow-forever/npcs/12939-doctor-gustaf-vanhowzen"},
+        "Horde": {"quest": 6622, "name": "Doctor Gregory Victor", "map": 1417, "x": 0.734, "y": 0.369,
+          "questName": "Triage", "source": "https://kovarel.com/wow-forever/npcs/12920-doctor-gregory-victor"}
+      },
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
     "alchemy": {"name": "Alchemy", "primary": true, "skill": 171, "recipe": 17574, "pattern": 13494, "patternSkill": 290,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
     "engineering": {"name": "Engineering", "primary": true, "skill": 202, "recipe": 22704, "minimumUseRank": 300,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
     "cooking": {"name": "Cooking", "primary": false, "rosterSlot": 5, "recipe": 24801,
+      "skill": 185, "skillLine": 2939,
+      "artisanMaterials": [{"id": 12207, "quantity": 12}, {"id": 7974, "quantity": 10}, {"id": 8932, "quantity": 20}],
+      "artisanMaterialsSource": "https://www.wowhead.com/forever/quest=6610/clamlette-surprise",
+      "artisanPattern": {"item": 18046, "price": 12000,
+        "source": "https://www.foreverdb.app/en/forever/items/18046/recipe-tender-wolf-steak"},
+      "artisan": {
+        "Both": {"quest": 6610, "name": "Dirge Quikcleave", "map": 1446, "x": 0.526, "y": 0.281,
+          "questName": "Clamlette Surprise", "source": "https://bindonforever.com/npc/8125"}
+      },
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"}
   },
   "professionReview": {
@@ -3158,6 +3174,7 @@
   },
   "coverage": [
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
+    "deliberate Cooking and First Aid skill targets with native cap and recipe checks, Artisan quests, batch and market alternatives",
     "three Hyjal Summit reputation quests with confirmed raid scope, current objective progress, same-floor native waypoints and distinct character turn-ins",
     "Artisan Tier second-piece unlock with current Guardians of Hyjal standing, reviewed local quest opportunities, exact Seed Pod offer and distinct character unlock evidence",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
@@ -3276,6 +3293,21 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url":"https://www.foreverdb.app/en/forever/items/18046/recipe-tender-wolf-steak","reviewed":"2026-12-11",
+      "scope":"Tender Wolf Steak pattern from Dirge Quikcleave in Forever. Base copper price cross-checked in build 71346 ItemSparse.",
+      "reuse":"Pattern and vendor identity only. The in-game merchant supplies stock and actual price."},
+    {"url":"https://www.wowhead.com/forever/quest=6610/clamlette-surprise","reviewed":"2026-12-11",
+      "scope":"Forever Clamlette Surprise hand-in ingredients and quantities",
+      "reuse":"Item identities and counts only. No original quest text or art reproduced."},
+    {"url":"https://kovarel.com/wow-forever/npcs/12939-doctor-gustaf-vanhowzen","reviewed":"2026-12-11",
+      "scope":"Alliance Artisan First Aid quest giver and location in Forever",
+      "reuse":"Quest, faction and local position facts only."},
+    {"url":"https://kovarel.com/wow-forever/npcs/12920-doctor-gregory-victor","reviewed":"2026-12-11",
+      "scope":"Horde Artisan First Aid quest giver and location in Forever",
+      "reuse":"Quest, faction and local position facts only."},
+    {"url":"https://bindonforever.com/npc/8125","reviewed":"2026-12-11",
+      "scope":"Forever Gadgetzan Artisan Cooking quest giver and observed location",
+      "reuse":"Quest and local position facts only."},
     {"url":"https://www.wowhead.com/forever/quest=93314/the-gods-of-the-summit","reviewed":"2026-12-11",
       "scope":"Forever Hyjal Summit exploration, initial stage of the three-quest Guardians reputation chain",
       "reuse":"Quest identity, objective identities and sequence facts only. No authored descriptions or artwork reused."},

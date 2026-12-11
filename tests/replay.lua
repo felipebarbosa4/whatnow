@@ -27048,3 +27048,216 @@ do
     WhatNowCharacter, quests = oldState, oldQuests
     print("PASS Hyjal Summit's three raid quests, scoped floors, protected lockout, native offers and receipts, and rollback")
 end
+
+do
+    local globals = { "GetProfessions", "GetProfessionInfo", "GetServerTime", "UnitFactionGroup", "C_Map",
+        "C_TradeSkillUI", "C_Spell", "C_Item", "C_QuestLog", "Auctionator", "Enum", "GetLocale", "C_Trainer",
+        "GetTrainerServiceStepIndex", "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceSkillLine",
+        "GetTrainerServiceCost" }
+    local saved = {}
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+    local oldState, oldQuests, oldCash = WhatNowCharacter, quests, cash
+    local restoreBags = mockFreeOutputSlots()
+    local choices = {
+        { id = "cooking", name = "Cooking", base = 185, line = 2939, map = 1446, side = "Alliance",
+            giver = "Dirge Quikcleave", quest = 6610, requirement = "Cooking Fire" },
+        { id = "firstaid", name = "First Aid", base = 129, line = 2942, map = 1417, side = "Horde",
+            giver = "Doctor Gregory Victor", quest = 6622 },
+    }
+    local recipe, alternate, ingredient, otherItem = 990001, 990002, 990011, 990012
+    local profile, rank, cap, now, wrongBook, unmet, age, casts, unlocked, x, tender
+    local stock = {}
+    GetProfessions = function() return nil, nil, 3, nil, 5 end
+    GetProfessionInfo = function(slot)
+        local chosen = slot == 3 and choices[2] or choices[1]
+        if chosen == profile then return chosen.name, 1, rank, cap, 0, 0, chosen.line end
+        return chosen.name, 1, 300, 300, 0, 0, chosen.base
+    end
+    GetLocale = function() return "enUS" end
+    UnitFactionGroup = function() return profile.side end
+    GetServerTime = function() return now end
+    Enum = setmetatable({ TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2 },
+        TradeskillRecipeType = { Item = 1 }, TradeskillSlotDataType = { Reagent = 1 },
+        CraftingReagentType = { Basic = 1 } }, { __index = saved.Enum })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return profile.map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.7 end } end,
+    }, { __index = saved.C_Map })
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestFlaggedCompleted = function(id) return id == profile.quest and unlocked end,
+    }, { __index = saved.C_QuestLog })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemNameByID = function(id) return id == ingredient and "Synthetic ingredient" or "Other ingredient" end,
+    }, { __index = saved.C_Item or {} })
+    C_Spell = { GetSpellInfo = function() return { castTime = 8000 } end }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = wrongBook and 197 or profile.base } end,
+        GetAllRecipeIDs = function() return {recipe, alternate} end,
+        IsRecipeInSkillLine = function(id, line)
+            return (id == recipe or id == alternate or (tender and id == 22480)) and line == profile.line
+        end,
+        GetRecipeInfo = function(id)
+            if id == recipe or id == alternate then
+                return { recipeID = id, name = id == recipe and "Synthetic profitable recipe" or "Synthetic lower-cost recipe",
+                    learned = true, disabled = unmet, craftable = not unmet, canSkillUp = true,
+                    relativeDifficulty = id == recipe and 1 or 0, numSkillUps = 1,
+                    supportsCraftingStats = false, supportsQualities = false }
+            end
+            if id == 22480 and tender then
+                return { recipeID = id, name = "Tender Wolf Steak", learned = false, disabled = false, craftable = false,
+                    canSkillUp = true, relativeDifficulty = 0, numSkillUps = 1,
+                    supportsCraftingStats = false, supportsQualities = false }
+            end
+        end,
+        GetRecipeRequirements = function()
+            return profile.requirement and {{ type = 0, met = not unmet, name = profile.requirement }} or {}
+        end,
+        GetRecipeCooldown = function() return nil, false end,
+        GetRecipeSchematic = function(id)
+            return { recipeID = id, recipeType = 1, isRecraft = false, outputItemID = id == 22480 and 18045 or id + 5,
+                quantityMin = 1, quantityMax = 1,
+                reagentSlotSchematics = {{ required = true, hiddenInCraftingForm = false, reagentType = 1,
+                    dataSlotType = 1, quantityRequired = id == recipe and 2 or 1, variableQuantities = {},
+                    reagents = {{ itemID = id == recipe and ingredient or otherItem }} }} }
+        end,
+        CraftRecipe = function() casts = casts + 1 end,
+    }
+    Auctionator = { API = { v1 = {
+        GetAuctionAgeByItemID = function() return age end,
+        GetAuctionPriceByItemID = function(_, id)
+            return ({ [ingredient] = 500, [otherItem] = 100, [recipe + 5] = 2000, [alternate + 5] = 125,
+                [18045] = 10000, [18046] = 45000 })[id]
+        end,
+    } } }
+    local function expect(label)
+        assert(hud() == label, profile.name .. " expected " .. label .. ", saw " .. tostring(hud()))
+    end
+    for _, choice in ipairs(choices) do
+        profile, rank, cap, now, wrongBook, unmet, age, casts, unlocked, x, tender =
+            choice, 220, 225, 1796920000, true, choice.requirement ~= nil, 0, 0, false, 0.3, false
+        WhatNowCharacter, quests, cash, stock = nil, {}, 100000, { [ingredient] = 20, [otherItem] = 20 }
+        local update = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        local wanted = { id = 3275, target = 40, output = 1251, key = "stock:fixture" }
+        WhatNowCharacter.craft = wanted
+        SlashCmdList.WHATNOW("skill " .. profile.id)
+        local target = assert(WhatNowCharacter.skillTarget)
+        assert(target.rank == 300 and target.priorGoal == "gold" and not detailsShown())
+        update("TRADE_SKILL_SHOW")
+        expect("Open profession")
+        wrongBook = false
+        update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+        if profile.requirement then
+            expect("Check craft requirements")
+            SlashCmdList.WHATNOW("details")
+            assert(namedFrame("WhatNowDetailsSummary").text:find(profile.requirement, 1, true))
+            SlashCmdList.WHATNOW("details")
+            unmet = false
+            update("TRADE_SKILL_DETAILS_UPDATE")
+        end
+        expect("Craft recipe")
+        SlashCmdList.WHATNOW("details")
+        local caption = assert(namedFrame("WhatNowRecipeBatch"))
+        assert(caption.text:find("220/300", 1, true) and caption.text:find("5 crafts", 1, true))
+        update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-secondary", recipe)
+        rank = 221
+        update("SKILL_LINES_CHANGED")
+        assert(caption.text:find("4 crafts left", 1, true) and not WhatNowCharacter.progress[target.key])
+        local card = namedFrame("WhatNowRecipeCard")
+        local nextChoice
+        for _, control in ipairs(frames) do
+            if control.parent == card and control.text == "Next option" then nextChoice = control break end
+        end
+        assert(nextChoice and nextChoice:IsShown())
+        nextChoice.scripts.OnClick()
+        assert(namedFrame("WhatNowRecipeName").text == "Synthetic lower-cost recipe")
+        nextChoice.scripts.OnClick()
+        assert(caption.text:find("4 crafts left", 1, true))
+        SlashCmdList.WHATNOW("session 1")
+        now = now + 55
+        update("BAG_UPDATE_DELAYED")
+        expect("Check play time")
+        SlashCmdList.WHATNOW("session auto")
+        age, stock[ingredient], stock[otherItem] = 2, 0, 0
+        update("TRADE_SKILL_LIST_UPDATE")
+        expect("Gather craft materials")
+        assert(not nextChoice:IsShown() and not namedFrame("WhatNowRecipeTotals").text:find("Est. outlay", 1, true))
+        age, stock[ingredient], stock[otherItem] = 0, 20, 20
+        SlashCmdList.WHATNOW("keep " .. ingredient .. " 20")
+        expect("Gather craft materials")
+        SlashCmdList.WHATNOW("materialbudget 0")
+        assert(namedFrame("WhatNowRecipeName").text == "Synthetic lower-cost recipe")
+        SlashCmdList.WHATNOW("keep " .. ingredient .. " 0")
+        rank = 225
+        update("SKILL_LINES_CHANGED")
+        expect("Find Artisan trainer")
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown()
+            and namedFrame("WhatNowDetailsSummary").text:find(profile.giver, 1, true)
+            and not WhatNowCharacter.progress[target.key])
+        if profile.id == "cooking" then
+            quests = {{ id = profile.quest, title = "Clamlette Surprise", map = 1446, ready = false }}
+            update("QUEST_LOG_UPDATE")
+            expect("Gather quest ingredients")
+            assert(not namedFrame("WhatNowDirectionArrow"):IsShown()
+                and namedFrame("WhatNowDetailsSummary").text:find("0/12", 1, true))
+            quests = {}
+            update("QUEST_LOG_UPDATE")
+        end
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.skillTarget.key == target.key and WhatNowCharacter.craft == wanted)
+        end
+        update = boot()
+        expect("Find Artisan trainer")
+        unlocked = true
+        update("QUEST_LOG_UPDATE")
+        expect("Check Artisan rank")
+        cap = 300
+        update("SKILL_LINES_CHANGED")
+        expect("Open profession")
+        if profile.id == "cooking" then
+            tender = true
+            SlashCmdList.WHATNOW("materialbudget auto")
+            SlashCmdList.WHATNOW("details")
+            update("TRADE_SKILL_SHOW")
+            assert(namedFrame("WhatNowLearningName1").text == "Tender Wolf Steak"
+                and namedFrame("WhatNowLearningValue1").text:find("Pattern 4g 50s", 1, true)
+                and namedFrame("WhatNowLearningValue2").text:find("Pattern 1g 20s", 1, true))
+        end
+        rank = 300
+        update("SKILL_LINES_CHANGED")
+        assert(WhatNowCharacter.progress[target.key].client and WhatNowCharacter.prefs.goal == "gold"
+            and not WhatNowCharacter.skillTarget and WhatNowCharacter.craft == wanted and casts == 0)
+    end
+    local listedSkill = "Cooking"
+    Enum.TrainerType = { Pet = 1 }
+    C_Trainer = { GetTrainerType = function() return 0 end }
+    GetTrainerServiceStepIndex = function() return 1 end
+    GetNumTrainerServices = function() return 1 end
+    GetTrainerServiceInfo = function() return "Expert First Aid", "available" end
+    GetTrainerServiceSkillLine = function() return listedSkill end
+    GetTrainerServiceCost = function() return 1000, false end
+    rank, cap = 150, 150
+    local update = boot()
+    SlashCmdList.WHATNOW("skill firstaid 160")
+    SlashCmdList.WHATNOW("trainingbudget 1000")
+    update("TRAINER_SHOW")
+    expect("Review training")
+    listedSkill = "First Aid"
+    update("TRAINER_UPDATE")
+    expect("Train First Aid")
+    SlashCmdList.WHATNOW("trainingbudget 500")
+    expect("Review training")
+    assert(WhatNowCharacter.skillTarget.rank == 160)
+    restoreBags()
+    for _, key in ipairs(globals) do _G[key] = saved[key] end
+    WhatNowCharacter, quests, cash = oldState, oldQuests, oldCash
+    print("PASS Cooking and First Aid rank targets, Artisan routes, exact craft batches, retained stock and rollback")
+end

@@ -2773,6 +2773,30 @@ The replay uses a synthetic 45g Wicked Leather Armor pattern at skill 292
 and a cheaper Runic Leather Pants option. Stale or absent pattern prices
 remain unknown. The signed-in Auctionator check stays open in #11.
 
+### Cooking and First Aid skill goals
+
+Alpha.205 adds deliberate Cooking and First Aid rank targets for
+level-cap characters. It uses the pinned secondary skill lines and
+the player's learned rank, cap, own recipe window and fixed schematics.
+The established recipe card shows known reagent shortages, optional
+Auctionator estimates and lower-outlay alternatives. Exact craft events
+count down the batch while the actual rank governs the goal and the cap.
+A native unmet requirement can identify the current tool or station.
+
+The Artisan paths cover Clamlette Surprise and both faction versions
+of Triage. The Cooking quest shows the recorded ingredients and usable
+carried counts. Tender Wolf Steak has a confirmed Gadgetzan vendor and a
+base-price comparison with cached auction prices. The current trainer,
+quest or merchant confirms actual requirements and price. Existing
+stock and previous goal intent survive completion and rollback.
+The two skills have separate goals from Legacy Points. Signed-in
+profession window and trainer verification remains in #11.
+
+[Build 71346 skill lines](https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346)
+· [Clamlette Surprise](https://www.wowhead.com/forever/quest=6610/clamlette-surprise)
+· [Tender Wolf Steak pattern](https://www.foreverdb.app/en/forever/items/18046/recipe-tender-wolf-steak)
+· [Issue #410](https://github.com/felipebarbosa4/whatnow/issues/410)
+
 ### Talent points and Tier 1 review
 
 Alpha.201 observes the committed point split for each of the nine
