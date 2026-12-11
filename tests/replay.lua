@@ -11904,7 +11904,7 @@ do
     assert(hud() == "Review material prices" and objective.target.item == dreamfoil
         and not currentPlan.reservations.cash, "A reused dialog with the same quantity needs its own item quote")
     SlashCmdList.WHATNOW("")
-    assert(detailsHave("estimate is unavailable for 2 Dreamfoil") and not detailsHave("32 copper"))
+    assert(detailsHave("estimate is unavailable for 2 Synthetic item 13463") and not detailsHave("32 copper"))
     SlashCmdList.WHATNOW("")
     rows = { row(22, 2, 0) }
     listing()
