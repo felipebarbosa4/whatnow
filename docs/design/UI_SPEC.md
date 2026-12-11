@@ -84,6 +84,10 @@ dated entries first. Use visible labels for game-confirmed and manually marked
 entries. Show undated completion records without adding a date. Opening the
 Journal leaves the character's planning and navigation selections intact.
 
+**Reals** in the Journal lists the covered dungeon bosses and their current
+daily status. **Recorded today** describes the boss entry. The loot window
+shows what is still available to collect.
+
 **Dungeon Set** opens from the Journal, Goals or `/whatnow sets`. Show the
 character's eight Dungeon Set 1 pieces, confirmed count, exact item icons,
 and the dungeon and loot source for each piece. A tooltip carries access notes

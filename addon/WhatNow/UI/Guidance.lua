@@ -667,8 +667,8 @@ function Guidance.create(dispatch, prefs)
         controls.pause:SetText(app.State.isPaused(state) and "Resume" or "Pause")
         controls.pin:SetText(state and plan.current and state.pinned == (step.realFunding or step.key) and "Unpin" or "Pin")
         setEnabled(controls.pause, state ~= nil)
-        setEnabled(controls.pin, plan.current and not (plan.current.finish or plan.current.repair))
-        setEnabled(controls.later, plan.current and not plan.current.finish)
+        setEnabled(controls.pin, plan.current and not (plan.current.finish or plan.current.repair or plan.current.realLoot))
+        setEnabled(controls.later, plan.current and not (plan.current.finish or plan.current.realLoot))
         setEnabled(controls.done, plan.current and plan.current.manual)
         setEnabled(controls.undo, state and state.lastManual ~= nil)
     end
@@ -715,6 +715,9 @@ function Guidance.create(dispatch, prefs)
     end
     function view.tierVisible()
         return journal and journal.tierVisible()
+    end
+    function view.realsVisible()
+        return journal and journal.realsVisible()
     end
     function view.hide()
         hud:Hide()

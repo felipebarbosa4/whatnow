@@ -223,9 +223,10 @@ local function dispatch(command, arg, extra)
         view.toggle("details")
     elseif command == "detailmore" then
         view.toggleMore()
-    elseif command == "journal" or command == "history" or command == "sets" or command == "writs" or command == "tier" then
+    elseif command == "journal" or command == "history" or command == "sets" or command == "writs"
+        or command == "tier" or command == "reals" then
         view.toggleJournal(command == "journal" and "today" or command)
-        if view.setsVisible() or view.writsVisible() or view.tierVisible() then refresh() return end
+        if view.setsVisible() or view.writsVisible() or view.tierVisible() or view.realsVisible() then refresh() return end
     elseif command == "tiervariant" and view.tierVisible() and snapshot.tierSet then
         local set = snapshot.tierSet
         context.tierVariant = set.variant % set.variants + 1
@@ -307,12 +308,12 @@ local function dispatch(command, arg, extra)
     elseif state then
         if command == "pause" then
             app.State.togglePause(state)
-        elseif command == "later" and step and not step.finish then
+        elseif command == "later" and step and not (step.finish or step.realLoot) then
             state.later[step.key] = true
             if state.pinned == step.key then state.pinned, state.undermineTarget = nil, nil end
         elseif command == "restore" then
             state.later = {}
-        elseif command == "pin" and step and not step.finish and not step.repair then
+        elseif command == "pin" and step and not (step.finish or step.repair or step.realLoot) then
             local key = step.realFunding or step.key
             if state.pinned == key then
                 state.pinned, state.undermineTarget = nil, nil
@@ -669,6 +670,8 @@ refresh = function()
             end
             if step.dungeonVisit then app.DungeonTiming.describe(state, snapshot, step) end
         end
+        local realLoot = app.DailyReals.lootCandidate(state, snapshot)
+        if realLoot then candidates[#candidates + 1] = realLoot end
         app.Gear.followPinnedReal(state, snapshot, candidates)
         local pvpReward = app.PvPRewards.observe(state, snapshot, context)
         local armor, pursuit = app.PvPArmor.candidate(state, snapshot, context)
@@ -858,7 +861,8 @@ local function startRuntime()
     view = app.Guidance.create(dispatch, state and state.prefs or {})
     local observedEvents = {
         "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_POI_UPDATE",
-        "QUEST_ITEM_UPDATE", "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED", "CALENDAR_UPDATE_EVENT_LIST",
+        "QUEST_ITEM_UPDATE", "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CHANGED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED",
+        "CALENDAR_UPDATE_EVENT_LIST",
         "PLAYER_MAP_CHANGED", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
         "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
         "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
@@ -1182,14 +1186,21 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local set = app.DungeonSets.observeEncounter(state, context, event, F.plain(value), F.plain(difficulty), F.plain(success))
             if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success) and not (measured or set) then return end
         elseif event == "LOOT_READY" then
-            if not app.DungeonSets.observeLoot(state, context, event) then return end
+            if not app.DungeonSets.observeLoot(state, context, event) and not context.realLoot then return end
         elseif event == "LOOT_OPENED" then
-            local observed = app.DungeonSets.observeLoot(state, context, event, app.Forever.plain(...))
-            if state.undermineTarget then
-                context.realLoot = { cleared = {} }
-            elseif not observed then
-                return
+            local F, goal = app.Forever, state.prefs.goal
+            local fromItem = F.plain(...)
+            local observed = app.DungeonSets.observeLoot(state, context, event, fromItem)
+            local previousLoot = context.realLoot
+            local dungeonLoot
+            if fromItem == false and state.prefs.content ~= "pvp" and (not goal or goal == "gear" or goal == "dungeons") then
+                local inside, kind = F.read(IsInInstance)
+                dungeonLoot = inside == true and kind == "party"
             end
+            context.realLoot = (state.undermineTarget or dungeonLoot) and { cleared = {}, fromItem = fromItem } or nil
+            if not (context.realLoot or previousLoot or observed) then return end
+        elseif event == "LOOT_SLOT_CHANGED" then
+            if not context.realLoot then return end
         elseif event == "LOOT_SLOT_CLEARED" then
             if not context.realLoot or not id then return end
             context.realLoot.cleared[id] = true
@@ -1304,8 +1315,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
             return
-        elseif event == "ZONE_CHANGED_NEW_AREA" and context.farm then
-            context.farm.interrupted = true
+        elseif event == "ZONE_CHANGED_NEW_AREA" then
+            context.realLoot = nil
+            if context.farm then context.farm.interrupted = true end
         end
         schedule()
     end

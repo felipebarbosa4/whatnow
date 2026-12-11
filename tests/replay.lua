@@ -9882,7 +9882,7 @@ do
     C_CurrencyInfo = { GetCurrencyInfo = function(id)
         if id == currency then
             return { currencyID = identity, quantity = balance, discovered = true, isAccountWide = false,
-                maxQuantity = cap, useTotalEarnedForMaxQty = earnedMax }
+                maxQuantity = cap, useTotalEarnedForMaxQty = earnedMax, iconFileID = 134501 }
         end
     end }
     C_DateAndTime = nil
@@ -10106,24 +10106,47 @@ do
     SlashCmdList.WHATNOW("content pve")
 
     SlashCmdList.WHATNOW("session 30")
-    local snapshot = app.Forever.capture(128, WhatNowCharacter.prefs)
-    app.Character.capture(snapshot, WhatNowCharacter, {})
-    local knownDungeon = { key = "test:dungeon", title = "Synthetic confirmed boss", goal = "dungeons",
-        content = "pve", phase = "objectives", priority = 4, dungeonVisit = { encounter = 3069, boss = "General Drakkisath" },
-        sessionWork = "dungeon", dungeonBudget = 1500, reason = "The selected boss is in your party route.",
-        dungeonTiming = { count = 3, minimum = 1200, maximum = 1380, expiresAt = snapshot.serverTime + 3600 },
-    }
-    local candidates = { knownDungeon }
-    app.Gear.followPinnedReal(WhatNowCharacter, snapshot, candidates)
-    local measured = app.Planner.plan(WhatNowCharacter, snapshot, candidates)
-    assert(measured.current == knownDungeon and knownDungeon.realFunding == pin
-        and knownDungeon.reason:find("This encounter can award Reals", 1, true))
-    knownDungeon.dungeonBudget, knownDungeon.dungeonTiming.maximum = 1800, 1680
-    local shortWindow = app.Planner.plan(WhatNowCharacter, snapshot, candidates)
-    assert(shortWindow.current and shortWindow.current.key == pin, "The funding route must fit the play window")
+    local flag, accountWide, dailyRemaining = false, false, 3600
+    local now = GetServerTime()
+    GetServerTime = function() return now end
+    C_DateAndTime = { GetSecondsUntilDailyReset = function() return dailyRemaining end }
+    C_QuestLog.IsQuestFlaggedCompleted = function(id)
+        if id == 83958 then return flag end
+        if old.C_QuestLog.IsQuestFlaggedCompleted then return old.C_QuestLog.IsQuestFlaggedCompleted(id) end
+    end
+    C_QuestLog.IsAccountQuest = function(id)
+        if id == 83958 then return accountWide end
+        if old.C_QuestLog.IsAccountQuest then return old.C_QuestLog.IsAccountQuest(id) end
+    end
+    local function funding(budget)
+        local snapshot = app.Forever.capture(128, WhatNowCharacter.prefs)
+        app.Character.capture(snapshot, WhatNowCharacter, {})
+        local knownDungeon = { key = "test:dungeon", title = "Synthetic confirmed boss", goal = "dungeons",
+            content = "pve", phase = "objectives", priority = 4, dungeonVisit = { encounter = 3069, boss = "General Drakkisath" },
+            sessionWork = "dungeon", dungeonBudget = budget, reason = "The selected boss is in your party route.",
+            dungeonTiming = { count = 3, minimum = 1200, maximum = budget - 120, expiresAt = snapshot.serverTime + 3600 },
+        }
+        local candidates = { knownDungeon }
+        app.Gear.followPinnedReal(WhatNowCharacter, snapshot, candidates)
+        return app.Planner.plan(WhatNowCharacter, snapshot, candidates).current, knownDungeon
+    end
+    local currentVisit, knownDungeon = funding(1500)
+    assert(currentVisit == knownDungeon and knownDungeon.realFunding == pin
+        and knownDungeon.reason:find("Today's Real opportunity", 1, true), "A clear personal flag funds the eligible visit")
+    assert(funding(1800).key == pin, "The funding route must fit the play window")
+    flag = true
+    assert(funding(1500).key == pin, "A recorded daily trigger withdraws Real funding priority")
+    flag = secret
+    assert(funding(1500).key == pin, "Restricted flags cannot establish Real funding")
+    flag, accountWide = false, true
+    assert(funding(1500).key == pin, "An account flag is outside this character's daily record")
+    accountWide, dailyRemaining = false, 1200
+    assert(funding(1500).key == pin, "The measured visit must also fit before the daily reset")
+    dailyRemaining = nil
+    assert(funding(1500).key == pin, "An unreadable reset cannot establish Real funding")
     SlashCmdList.WHATNOW("session auto")
 
-    C_DateAndTime = { GetWeeklyResetStartTime = function() return GetServerTime() - 300 end }
+    C_DateAndTime.GetWeeklyResetStartTime = function() return GetServerTime() - 300 end
     Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
     quests = {{ id = weekly, title = "Synthetic In Demand", ready = true }}
     event("QUEST_ACCEPTED", weekly)
@@ -10183,6 +10206,65 @@ do
     event("PLAYER_EQUIPMENT_CHANGED", 11)
     assert(not WhatNowCharacter.pinned and not WhatNowCharacter.undermineTarget and sales == 0)
     print("PASS pinned Real upgrade, live funding and loot checks, fresh quote, exact acquisition and rollback")
+
+    SlashCmdList.WHATNOW("goal auto")
+    dailyRemaining, flag = 60, true
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("reals")
+    local journal = assert(namedFrame("WhatNowJournal"), "Open the on-demand daily Real journal")
+    local tab = assert(namedFrame("WhatNowJournalReals"))
+    assert(journal:IsShown() and tab:IsShown())
+    local function drakkisathStatus()
+        local content = namedFrame("WhatNowJournalScroll").child
+        for _, row in ipairs(frames) do
+            if row.parent == content and row:IsShown() and row.title and row.title:GetText() == "General Drakkisath" then
+                assert(row.icon.art.texture == 134501, "Use the native Real icon for the Journal entry")
+                return row.status:GetText()
+            end
+        end
+    end
+    assert(drakkisathStatus() == "Recorded today")
+    now, dailyRemaining, flag = now + 60, nil, secret
+    event("QUEST_LOG_UPDATE")
+    assert(drakkisathStatus() == "Check status", "A reset without a readable replacement keeps the status unknown")
+    dailyRemaining, flag = 86400, false
+    event("QUEST_LOG_UPDATE")
+    assert(drakkisathStatus() == "Still open", "A fresh native boundary and clear flag reopen the daily opportunity")
+    journal:Hide()
+
+    inside, flag, balance = true, true, 100
+    event("ZONE_CHANGED_NEW_AREA")
+    local savedCurrent, progress = WhatNowCharacter.current, WhatNowCharacter.progress
+    event("LOOT_OPENED", false, true)
+    assert(hud() ~= "Loot Reals", "An opened item is independent of the dungeon Real recommendation")
+    locked = true
+    event("LOOT_OPENED", false, false)
+    assert(hud() ~= "Loot Reals")
+    locked = false
+    event("LOOT_SLOT_CHANGED", 1)
+    assert(hud() == "Loot Reals" and WhatNowCharacter.current == savedCurrent,
+        "A recorded daily trigger can coexist with visible unclaimed Reals")
+    SlashCmdList.WHATNOW("pin")
+    SlashCmdList.WHATNOW("later")
+    assert(hud() == "Loot Reals" and not WhatNowCharacter.pinned and not WhatNowCharacter.later["loot:current-reals"])
+    balance = cap
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() ~= "Loot Reals", "Only a confirmed holding cap suppresses the visible Real step")
+    earnedMax = true
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() == "Loot Reals")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Loot Reals")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Loot Reals")
+    event("LOOT_SLOT_CLEARED", 1)
+    assert(hud() ~= "Loot Reals" and not progress["loot:current-reals"], "Clearing a slot cannot write a currency receipt")
+    event("LOOT_CLOSED")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[receipt].client and not WhatNowCharacter.progress["loot:current-reals"])
+    end
+    print("PASS daily dungeon Reals, reset and character flags, funding priority, visible loot and rollback")
 
     WhatNowCharacter, quests, class = savedState, savedQuests, savedClass
     for _, name in ipairs(globals) do _G[name] = old[name] end

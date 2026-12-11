@@ -841,13 +841,24 @@ def compile_pack(interface):
     if type(pack["tradeCurrency"]) is not int or pack["tradeCurrency"] <= 0:
         raise ValueError("Trade guidance needs the scoped currency identifier.")
     undermine_gear = pack["undermineGear"]
-    if (set(undermine_gear) != {"currency", "source", "earningSource", "lootSource", "encounters"}
+    if (set(undermine_gear) != {"currency", "source", "earningSource", "lootSource", "daily"}
             or not valid_item_ids([undermine_gear["currency"]])
             or undermine_gear["currency"] in (pack["tradeCurrency"], pack["pvpInsignia"]["honorCurrency"])
-            or any(undermine_gear[key] not in urls for key in ("source", "earningSource", "lootSource"))
-            or not valid_item_ids(undermine_gear["encounters"])
-            or not set(undermine_gear["encounters"]).issubset(row["id"] for row in pack["dungeonTiming"]["encounters"])):
-        raise ValueError("Undermine equipment guidance needs a distinct sourced currency and reviewed encounter identities.")
+            or any(undermine_gear[key] not in urls for key in ("source", "earningSource", "lootSource"))):
+        raise ValueError("Undermine equipment guidance needs a distinct sourced currency.")
+    daily_reals = undermine_gear["daily"]
+    real_rows = daily_reals["encounters"]
+    named_maps = daily_reals["instances"]
+    encounter_maps = {row["id"]: str(row["map"]) for row in pack["dungeonTiming"]["encounters"]}
+    if (set(daily_reals) != {"flagSource", "questSource", "effectSource", "instances", "encounters"}
+            or any(daily_reals[key] not in urls for key in ("flagSource", "questSource", "effectSource"))
+            or not valid_item_ids([row["encounter"] for row in real_rows])
+            or not valid_item_ids([row["flag"] for row in real_rows])
+            or not valid_item_ids([row["effect"] for row in real_rows if "effect" in row])
+            or any(set(row) not in ({"encounter", "flag"}, {"encounter", "flag", "effect"}) for row in real_rows)
+            or set(named_maps) != {encounter_maps.get(row["encounter"]) for row in real_rows}
+            or any(not isinstance(name, str) or not name.strip() for name in named_maps.values())):
+        raise ValueError("Daily Real review needs distinct flags, scoped encounters and versioned sources.")
     for chain in pack["questChains"]:
         level = chain["minimumLevel"]
         stages = chain["stages"]

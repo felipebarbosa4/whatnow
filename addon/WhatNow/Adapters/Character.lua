@@ -1566,7 +1566,9 @@ local function visibleRealLoot(open)
     for index = 1, slots do
         if not open.cleared[index] and read(GetLootSlotType, index) == currencyType then
             local _, _, count, currency, _, locked = read(GetLootSlotInfo, index)
-            if currency == realCurrency and E.integer(count) and count > 0 and locked == false then return true end
+            if currency == realCurrency and E.integer(count) and count > 0 and locked == false then
+                return true, kind == "party"
+            end
         end
     end
 end
@@ -1595,7 +1597,7 @@ local function captureUndermineGear(snapshot, state, context, loot)
         snapshot.pinnedReal = {
             equipped = equippedLoot(target.id, target.slot, target.reference),
             carried = carriedLink(target.id, target.reference),
-            loot = visibleRealLoot(context.realLoot),
+            loot = snapshot.visibleReals,
         }
     end
     local position = E.value(snapshot, "position")
@@ -1717,6 +1719,10 @@ end
 
 function Character.capture(snapshot, state, context)
     if E.value(snapshot, "unsafe") ~= false then return end
+    if context.realLoot then
+        snapshot.visibleReals, snapshot.realLootDungeon = visibleRealLoot(context.realLoot)
+        snapshot.realLootFromItem = context.realLoot.fromItem
+    end
     local prefs = state.prefs
     local class = E.value(snapshot, "class")
     local loadout = supportedClasses[class] and activeLoadout() or nil

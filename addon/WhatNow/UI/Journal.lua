@@ -79,7 +79,8 @@ function JournalView.create(openDetails, dispatch)
     subtitle:SetJustifyH("LEFT")
     subtitle:SetWordWrap(true)
     local rows, tabs = {}, {}
-    local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Sets", "sets" }, { "Tier 1", "tier" }, { "Writs", "writs" } }
+    local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Reals", "reals" },
+        { "Sets", "sets" }, { "Tier 1", "tier" }, { "Writs", "writs" } }
     local mode, page = "today", 1
     local selected, craftedView
     local currentPlan, character, currentSnapshot, width
@@ -145,6 +146,19 @@ function JournalView.create(openDetails, dispatch)
             previous:Hide()
             following:Hide()
             pagination:SetText("")
+        elseif mode == "reals" then
+            local items = app.DailyReals.rows(currentSnapshot)
+            local first, last = (page - 1) * pageSize + 1, math.min(page * pageSize, #items)
+            title = "Daily dungeon Reals"
+            if today and today.boundary then
+                title = title .. "\nRecorded today means the boss triggered its daily entry. Check the loot window for unclaimed Reals."
+            else
+                title = title .. "\nWaiting for the current daily reset."
+            end
+            for index = first, last do data[#data + 1] = items[index] end
+            pagination:SetText(first .. "–" .. last .. " of " .. #items)
+            if first > 1 then previous:Show() else previous:Hide() end
+            if last < #items then following:Show() else following:Hide() end
         elseif mode == "sets" then
             previous:Hide()
             following:Hide()
@@ -324,7 +338,7 @@ function JournalView.create(openDetails, dispatch)
         button.label:SetAllPoints()
         button.label:SetText(label)
         button:SetScript("OnClick", function()
-            if key == "sets" or key == "writs" or key == "tier" then
+            if key == "sets" or key == "writs" or key == "tier" or key == "reals" then
                 if mode ~= key then dispatch(key) end
             else
                 selectTab(key)
@@ -360,6 +374,7 @@ function JournalView.create(openDetails, dispatch)
         setsVisible = function() return panel:IsShown() and mode == "sets" end,
         writsVisible = function() return panel:IsShown() and mode == "writs" end,
         tierVisible = function() return panel:IsShown() and mode == "tier" end,
+        realsVisible = function() return panel:IsShown() and mode == "reals" end,
         render = function(plan, state, snapshot)
             currentPlan, character, currentSnapshot = plan, state, snapshot
             local panelWidth = math.min(430, UIParent:GetWidth() - 20)
