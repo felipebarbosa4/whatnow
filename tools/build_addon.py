@@ -79,6 +79,35 @@ def valid_npc_route(point, fields, urls):
             and valid_item_ids([point["npc"]]) and point["npcSource"] in urls)
 
 
+def validate_pattern_suppliers(pack, urls, recipes):
+    data = pack["patternSuppliers"]
+    sources = {"npcSource", "mapSource", "priceSource"}
+    suppliers, prices = data["suppliers"], data["prices"]
+    if (set(data) != sources | {"suppliers", "prices"}
+            or any(data[key] not in urls for key in sources)
+            or not valid_item_ids([seller["npc"] for seller in suppliers])):
+        raise ValueError("Pattern suppliers need distinct identities and reviewed vendor data sources.")
+    milestone_items = {stage["pattern"] for stage in pack["leatherworkingSkill"]["stages"] if stage.get("vendors")}
+    milestone_items.add(pack["professionChoices"]["cooking"]["artisanPattern"]["item"])
+    offers = set()
+    fields = {"name", "map", "x", "y", "npc", "faction", "items", "source"}
+    for seller in suppliers:
+        if (not valid_route_point(seller, fields) or seller["source"] not in urls
+                or seller["faction"] not in ("Alliance", "Horde", "Both") or not valid_item_ids(seller["items"])):
+            raise ValueError("A pattern supplier needs a reviewed location, faction and exact learning items.")
+        for item in seller["items"]:
+            offer = (item, seller["faction"])
+            recipe = recipes.get(item)
+            if offer in offers or item in milestone_items or not recipe or not recipe["rank"] < recipe["gray"]:
+                raise ValueError(f"Invalid or duplicate vendor source for learning item {item}.")
+            offers.add(offer)
+    items = {item for item, _ in offers}
+    if set(prices) != {str(item) for item in items} or any(type(price) is not int or price < 1 for price in prices.values()):
+        raise ValueError("Each reviewed vendor learning item needs a positive base price.")
+    if any(not row["tradable"] and item not in items | milestone_items for item, row in recipes.items()):
+        raise ValueError("Bound learning items require a reviewed vendor source.")
+
+
 def valid_transport_point(point):
     return (isinstance(point, dict) and set(point) == {"x", "y", "assignment"}
             and valid_item_ids([point["assignment"]])
@@ -487,7 +516,7 @@ def valid_positive_stats(stats):
 def compile_pack(interface):
     pack = json.loads(PACK.read_text(encoding="utf-8"))
     recipe_items = json.loads(PACK.with_name("recipe_items.json").read_text(encoding="utf-8"))
-    patterns = set()
+    patterns = {}
     recipe_professions = {129, 164, 165, 171, 185, 197, 202, 333}
     if recipe_items["build"] != "1.60.1.71346" or 71346 not in pack["builds"]:
         raise ValueError("Recipe-learning items must use the supported Forever build.")
@@ -499,11 +528,12 @@ def compile_pack(interface):
                 or not rank < 300 or not rank <= yellow <= gray or profession not in recipe_professions
                 or type(tradable) is not bool or pattern in patterns):
             raise ValueError(f"Invalid recipe-learning item {pattern}.")
-        patterns.add(pattern)
-        by_profession.setdefault(str(profession), []).append({
+        row = {
             "recipe": recipe, "pattern": pattern, "output": output, "rank": rank, "yellow": yellow, "gray": gray,
             "tradable": tradable,
-        })
+        }
+        patterns[pattern] = row
+        by_profession.setdefault(str(profession), []).append(row)
     pack["recipeItems"] = by_profession
     if pack["contract"] != 1 or pack["edition"] != "Forever" or pack["interface"] != interface:
         raise ValueError("Pack and TOC do not support the same client contract.")
@@ -525,6 +555,7 @@ def compile_pack(interface):
     chain_ids = set()
     has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
+    validate_pattern_suppliers(pack, urls, patterns)
     forge = pack["shadowforge"]
     forge_giver, hammer = forge["giver"], forge["hammer"]
     if (forge["id"] != "shadowforge" or any(forge[key] not in urls for key in ("introSource", "questSource", "dungeonSource"))
