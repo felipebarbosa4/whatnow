@@ -834,6 +834,27 @@ rechecked as the character's state changes. A cue requests review. Effects
 and role-specific performance remain unmodeled.
 [Pinned container and item lock interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua) · [Pinned equipment checks](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
 
+Alpha.184 adds passive reviews for an exact carried weapon, shield or caster
+off-hand in PvE and Both. Current proficiency, usability, item limits and the
+equipped layout qualify an empty slot. A one-handed weapon can fit the off hand
+when the client confirms dual wield and a compatible main hand. An occupied
+weapon slot needs equivalent placement, the same weapon family and comparable
+listed DPS and stats. A two-handed item only uses this path when the off hand is
+confirmed empty. Explicit comparison remains available for broader trade-offs.
+
+Listed DPS uses the exact item-stats token for both items where available, or
+the matched build's English tooltip line for both. A duplicate, restricted or
+different variant does not establish a value. The recommendation preserves
+known stat losses, saved sets and explicitly kept items as comparison gates.
+One cue identifies the exact carried variant. Details shows the slot, reported
+changes and listed damage when it is readable. Effects, weapon speed trade-offs
+and build-specific performance remain for the player to assess. Native weapon
+review, slot and proficiency acceptance stays open.
+[Issue #367](https://github.com/felipebarbosa4/whatnow/issues/367) ·
+[Build-pinned item stats](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua) ·
+[Tooltip interface](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua) ·
+[Listed DPS format](https://wago.tools/db2/GlobalStrings/csv?build=1.60.1.71346)
+
 Gear focus can offer the 10-slot Large Rucksack when it would improve a
 general-purpose bag slot and the player has targeted the living, attackable
 Foe Reaper 4000 in Westfall. The client must report that the target's tap is
