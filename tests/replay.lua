@@ -24426,7 +24426,7 @@ do
     assert(not next(WhatNowCharacter.progress) and writes == 0)
     if arg[2] then
         boot(arg[2])
-        assert(WhatNowCharacter.prefs.goal == "gear" and WhatNowCharacter.prefs.content == "both")
+        assert(WhatNowCharacter.prefs.goal == "gear" and WhatNowCharacter.prefs.content == nil)
         assert(not next(WhatNowCharacter.progress) and writes == 0)
     end
     for _, name in ipairs(globals) do _G[name] = old[name] end
