@@ -131,7 +131,7 @@ local function watchMovement()
         if F.travelState() == false and (boundary or not F.otherWaypoint(state.prefs)) then
             local indoor = current and current.indoor
             if indoor then
-                position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map)
+                position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map, indoor.raid)
             else
                 position = F.playerPosition(F.playerMap())
             end
@@ -588,7 +588,8 @@ refresh = function()
     context.blastedChoice = state and state.blastedBuff
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
-    if state and (snapshot.ordinaryOffers or snapshot.writOffer or snapshot.watchersQuestPane or snapshot.collectionRequirements
+    if state and (snapshot.ordinaryOffers or snapshot.hyjalRaidOffer or snapshot.hyjalRaidHandIn
+        or snapshot.writOffer or snapshot.watchersQuestPane or snapshot.collectionRequirements
         or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)
         or (snapshot.barkskin and snapshot.barkskin.panel) or (snapshot.hyjalAccess and snapshot.hyjalAccess.panel)
@@ -646,6 +647,8 @@ refresh = function()
         if hyjal then candidates[#candidates + 1] = hyjal end
         local buff = app.Blasted.candidate(state, snapshot)
         if buff then candidates[#candidates + 1] = buff end
+        local raidQuest = app.Raids.hyjalQuest(state, snapshot)
+        if raidQuest then candidates[#candidates + 1] = raidQuest end
         app.Quests.observeCollection(state, snapshot, context)
         app.Quests.reserveHandIns(candidates, state, snapshot, context.questCollections)
         local raid = app.Raids.candidate(state, snapshot)

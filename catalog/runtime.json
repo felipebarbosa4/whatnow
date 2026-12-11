@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.128",
-  "predecessor": "forever-71346.127",
+  "revision": "forever-71346.129",
+  "predecessor": "forever-71346.128",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -892,6 +892,21 @@
           {"name": "Blackmaw Hold", "instanceMap": 2974}]},
       "hyjal": {"name": "Hyjal Summit", "map": 2981, "size": 20, "area": "Mount Hyjal",
         "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
+        "reputationChain": {
+          "idSource": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346",
+          "stages": [
+            {"id": 93314, "name": "The Gods of the Summit", "action": "Explore raid wings", "objectiveCount": 3,
+              "objective": "Explore the Verdant Labyrinth, Undergrove and Southern Peaks with your raid.",
+              "source": "https://www.wowhead.com/forever/quest=93314/the-gods-of-the-summit"},
+            {"id": 99600, "name": "The Darkness Below", "action": "Explore Rootspire", "objectiveCount": 1,
+              "objective": "Explore Rootspire with your raid.",
+              "source": "https://www.wowhead.com/forever/quest=99600/the-darkness-below"},
+            {"id": 99602, "name": "The Wild King Must Die", "action": "Defeat Wild King", "objectiveCount": 1,
+              "encounter": "The Wild King",
+              "objective": "Defeat the Wild King with your raid.",
+              "source": "https://www.wowhead.com/forever/quest=99602/the-wild-king-must-die"}
+          ]
+        },
         "approaches": [{"name": "Nordrassil, Mount Hyjal", "uiMap": 2482}]},
       "onyxia": {"name": "Onyxia's Lair", "map": 249, "size": 40, "area": "Dustwallow Marsh", "accessItem": 16309,
         "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
@@ -3143,6 +3158,7 @@
   },
   "coverage": [
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
+    "three Hyjal Summit reputation quests with confirmed raid scope, current objective progress, same-floor native waypoints and distinct character turn-ins",
     "Artisan Tier second-piece unlock with current Guardians of Hyjal standing, reviewed local quest opportunities, exact Seed Pod offer and distinct character unlock evidence",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
     "on-demand current routine and per-character completion history with refresh at a readable native daily reset",
@@ -3260,6 +3276,15 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url":"https://www.wowhead.com/forever/quest=93314/the-gods-of-the-summit","reviewed":"2026-12-11",
+      "scope":"Forever Hyjal Summit exploration, initial stage of the three-quest Guardians reputation chain",
+      "reuse":"Quest identity, objective identities and sequence facts only. No authored descriptions or artwork reused."},
+    {"url":"https://www.wowhead.com/forever/quest=99600/the-darkness-below","reviewed":"2026-12-11",
+      "scope":"Forever Hyjal Summit Rootspire exploration, second stage of the Guardians reputation chain",
+      "reuse":"Quest identity, objective and sequence facts only."},
+    {"url":"https://www.wowhead.com/forever/quest=99602/the-wild-king-must-die","reviewed":"2026-12-11",
+      "scope":"Forever Hyjal Summit Wild King objective and final stage of the Guardians reputation chain",
+      "reuse":"Quest identity, target and sequence facts only."},
     {"url":"https://foreverdb.net/npc/255151-rhylin-stonethorn","reviewed":"2026-12-11",
       "scope":"WoW Forever character observations of Rhylin Stonethorn near the Summit of Eternity and Seed Pod vendor stock",
       "reuse":"NPC, location and item identity facts only. Exact current stock and purchase terms come from the client."},

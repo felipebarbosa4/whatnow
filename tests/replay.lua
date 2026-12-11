@@ -26876,3 +26876,175 @@ do
     WhatNowCharacter, quests, cash, class = storedState, storedQuests, storedCash, storedClass
     print("PASS both factions follow the Artisan Tier unlock, verified reputation work, exact offer, item use and separate receipt")
 end
+
+do
+    local globals = { "GetTime", "GetServerTime", "IsInInstance", "IsInRaid", "GetNumGroupMembers", "GetInstanceInfo",
+        "GetNumSavedInstances", "GetSavedInstanceInfo", "GetSavedInstanceEncounterInfo", "RequestRaidInfo",
+        "C_Map", "C_QuestLog", "C_Item", "C_Reputation", "Constants", "Enum", "GetQuestID", "GetTitleText",
+        "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestFrameProgressPanel", "QuestGetAutoAccept", "UnitName" }
+    local saved = {}
+    for _, key in ipairs(globals) do saved[key] = _G[key] end
+    local oldState, oldQuests = WhatNowCharacter, quests
+    local first, second, last, mount = 93314, 99600, 99602, 2981
+    local titles = { [first] = "The Gods of the Summit", [second] = "The Darkness Below", [last] = "The Wild King Must Die" }
+    local clock, instance, kind, group = 500, nil, "raid", 20
+    local floor, targetFloor, mapType, shown, accept, handIn = 27600, 27600, 4, nil, true, false
+    local rank, save, money, completed, objectives = 6, nil, 0, {}, {}
+    local function quest(id)
+        return { id = id, title = titles[id], map = targetFloor, ready = false }
+    end
+    local function expect(label)
+        assert(hud() == label, "Hyjal raid expected " .. label .. ", saw " .. tostring(hud()))
+    end
+    GetTime = function() return clock end
+    GetServerTime = function() return 1796900000 + clock end
+    IsInInstance = function() return instance ~= nil, kind end
+    IsInRaid = function() return group >= 2 end
+    GetNumGroupMembers = function() return group end
+    GetInstanceInfo = function() return "Synthetic", kind, 1, nil, group, nil, nil, instance, nil, 33300 end
+    GetNumSavedInstances = function() return save ~= nil and 1 or 0 end
+    GetSavedInstanceInfo = function()
+        return "Hyjal Summit", 1, 600, 1, true, false, 0, true, 20, "", 2, 1, false, mount
+    end
+    GetSavedInstanceEncounterInfo = function(_, index)
+        return index == 1 and "The Wild King" or "Another encounter", nil, index == 1
+    end
+    RequestRaidInfo = function() end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return instance and floor or 2482 end,
+        GetMapInfo = function() return { name = "Synthetic floor", mapType = mapType } end,
+        GetPlayerMapPosition = function(map)
+            if map == floor then return { GetXY = function() return 0.30, 0.40 end } end
+        end,
+    }, { __index = saved.C_Map })
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestFlaggedCompleted = function(id) return completed[id] or false end,
+        GetRequiredMoney = function() return money end,
+        GetQuestObjectives = function(id) return objectives[id] end,
+        GetNextWaypoint = function(id) if questByID(id) then return targetFloor, 0.6, 0.5 end end,
+    }, { __index = saved.C_QuestLog })
+    C_Item = { GetItemCount = function() return 0 end }
+    C_Reputation = { GetFactionDataByID = function(id)
+        if id == 2765 then return { factionID = id, isAccountWide = false, reaction = rank } end
+    end }
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    Enum = setmetatable({ UIMapType = { Zone = 3, Dungeon = 4, Micro = 5 } }, { __index = saved.Enum })
+    GetQuestID = function() return shown end
+    GetTitleText = function() return titles[shown] end
+    UnitName = function(unit) if unit == "npc" then return "Synthetic raid giver" end end
+    QuestFrameDetailPanel = { IsVisible = function() return shown ~= nil and not handIn end }
+    QuestFrameProgressPanel = { IsVisible = function() return handIn end }
+    QuestFrameAcceptButton = { IsVisible = function() return shown ~= nil end, IsEnabled = function() return accept end }
+    QuestGetAutoAccept = function() return false end
+
+    WhatNowCharacter, quests = nil, { quest(first) }
+    local update = boot()
+    SlashCmdList.WHATNOW("raid hyjal")
+    assert(hud() ~= "Explore raid wings", "An accepted raid quest outdoors cannot promote the raid")
+    SlashCmdList.WHATNOW("session 20")
+    expect("Check raid time")
+    instance, kind = mount, "party"
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Explore raid wings")
+    instance, kind = 3052, "raid"
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Explore raid wings")
+    instance, group = mount, 21
+    update("GROUP_ROSTER_UPDATE")
+    assert(hud() ~= "Explore raid wings")
+    group = 20
+    objectives[first] = { { text = "Verdant Labyrinth", finished = true },
+        { text = "Undergrove", finished = false }, { text = "Southern Peaks", finished = false } }
+    update("GROUP_ROSTER_UPDATE")
+    expect("Explore raid wings")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
+    local firstKey = WhatNowCharacter.accepted[first].key
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("detailmore")
+    assert(namedFrame("WhatNowDetailsExtra").text:find("Remaining  Undergrove", 1, true))
+    SlashCmdList.WHATNOW("details")
+    targetFloor = floor + 1
+    update("QUEST_LOG_UPDATE")
+    expect("Explore raid wings")
+    assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
+    targetFloor, mapType = floor, 3
+    update("QUEST_LOG_UPDATE")
+    assert(not namedFrame("WhatNowDirectionArrow"):IsShown(), "A surface map is not a native raid floor")
+    mapType = 4
+    local expectedRows = objectives[first]
+    objectives[first] = { expectedRows[1] }
+    update("QUEST_LOG_UPDATE")
+    expect("Explore raid wings")
+    objectives[first] = expectedRows
+    for _, objective in ipairs(objectives[first]) do objective.finished = true end
+    update("QUEST_LOG_UPDATE")
+    expect("Check turn-in")
+    assert(not WhatNowCharacter.progress[firstKey])
+    completed[first], quests[1].ready, money = secret, true, secret
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Turn in quest" and not WhatNowCharacter.progress[firstKey])
+    completed[first] = false
+    update("QUEST_LOG_UPDATE")
+    expect("Check quest cost")
+    money = 0
+    update("QUEST_LOG_UPDATE")
+    expect("Turn in quest")
+    shown, handIn, targetFloor = first, true, floor + 1
+    update("QUEST_PROGRESS")
+    assert(select(2, hud()) == "Synthetic raid giver" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "The matching hand-in pane can name the current giver without a usable waypoint")
+    assert(not WhatNowCharacter.progress[firstKey])
+    targetFloor, handIn = floor, false
+    quests, completed[first], shown, accept = {}, true, second, false
+    update("QUEST_TURNED_IN", first, 0, 0)
+    assert(WhatNowCharacter.progress[firstKey].client)
+    update("QUEST_DETAIL")
+    expect("Review raid quest")
+    accept = true
+    update("QUEST_DETAIL")
+    expect("Accept raid quest")
+    shown, quests = nil, { quest(second) }
+    update("QUEST_ACCEPTED", second)
+    expect("Explore Rootspire")
+    local secondKey = WhatNowCharacter.accepted[second].key
+    clock = clock + 1200
+    update("QUEST_LOG_UPDATE")
+    expect("Session time elapsed")
+    SlashCmdList.WHATNOW("session auto")
+    expect("Explore Rootspire")
+    quests, completed[second] = { quest(last) }, true
+    update = boot()
+    expect("Defeat Wild King")
+    assert(WhatNowCharacter.progress[secondKey].client and WhatNowCharacter.progress[secondKey].questFlag)
+    local lastKey = WhatNowCharacter.accepted[last].key
+    save = true
+    update("UPDATE_INSTANCE_INFO")
+    expect("Check raid credit")
+    assert(not WhatNowCharacter.progress[lastKey] and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    quests[1].ready = true
+    update("QUEST_LOG_UPDATE")
+    expect("Turn in quest")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Turn in quest")
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("followseed")
+    assert(WhatNowCharacter.prefs.goal == "seedpod")
+    expect("Turn in quest")
+    rank = 7
+    update("UPDATE_FACTION")
+    assert(hud() ~= "Turn in quest", "The raid route cannot delay a qualified Seed Pod pursuit")
+    rank, quests, completed[last] = 6, {}, true
+    update("QUEST_TURNED_IN", last, 0, 0)
+    assert(WhatNowCharacter.progress[lastKey].client and WhatNowCharacter.prefs.goal == "seedpod")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.goal == "seedpod" and WhatNowCharacter.progress[firstKey].client
+            and WhatNowCharacter.progress[secondKey].client and WhatNowCharacter.progress[lastKey].client)
+    end
+    for _, key in ipairs(globals) do _G[key] = saved[key] end
+    WhatNowCharacter, quests = oldState, oldQuests
+    print("PASS Hyjal Summit's three raid quests, scoped floors, protected lockout, native offers and receipts, and rollback")
+end
