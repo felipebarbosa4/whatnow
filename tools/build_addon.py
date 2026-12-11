@@ -1296,15 +1296,25 @@ def compile_pack(interface):
     herbalism = pack["herbalism"]
     herbs = herbalism["herbs"]
     if (not valid_item_ids([herbalism["skill"]]) or not valid_item_ids([herb["item"] for herb in herbs])
-            or any(herbalism[key] not in urls for key in ("source", "mapSource", "itemSource"))):
+            or any(herbalism[key] not in urls for key in ("source", "ruleSource", "mapSource", "itemSource"))
+            or len({herb["key"] for herb in herbs}) != len(herbs)):
         raise ValueError("Herb guidance needs sourced profession, item and map identities.")
+    herb_sites = set()
     for herb in herbs:
-        if (set(herb) != {"item", "name", "minimumSkill", "source", "sites"}
+        if (set(herb) != {"key", "item", "name", "minimumSkill", "source", "sites"}
                 or herb["source"] not in urls or not valid_item_ids([herb["minimumSkill"]])
                 or not isinstance(herb["name"], str) or not 1 <= len(herb["name"].split()) <= 2
-                or not herb["sites"] or not all(valid_route_point(site, {"map", "x", "y", "name"}) for site in herb["sites"])
+                or not isinstance(herb["key"], str) or not re.fullmatch(r"[a-z]+", herb["key"])
+                or not herb["sites"]
                 or not valid_item_ids([site["map"] for site in herb["sites"]])):
             raise ValueError("Each supported herb needs sourced rank and distinct local approaches.")
+        for site in herb["sites"]:
+            if (not valid_route_point(site, {"id", "zone", "map", "x", "y", "name"})
+                    or not isinstance(site["zone"], str) or not site["zone"].strip()
+                    or not isinstance(site["id"], str) or site["id"] in herb_sites
+                    or not re.fullmatch(rf"farm:{herb['key']}:[a-z-]+", site["id"])):
+                raise ValueError("Each herb approach needs a distinct local farm identity and map point.")
+            herb_sites.add(site["id"])
     outputs = set()
     recipe_ids = set()
     recipe_names = set()

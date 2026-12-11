@@ -1567,6 +1567,25 @@ verification remain in QA.
 [Major Mana Potion](https://zephras.com/forever/enUS/spell/17580/) ·
 [Acceptance](https://github.com/felipebarbosa4/whatnow/issues/243)
 
+## Local Herbalism in Gold
+
+Pack `forever-71346.111` uses the same reviewed approaches for a solo
+level-cap Herbalist in Gold focus. Dreamfoil requires 270 skill at the
+covered Azshara or Eastern Plaguelands area. Icecap requires 290 in the
+covered Winterspring area. A readable outdoor map frame, compatible bag
+or matching stack, and PvE or Both govern the local cue. The arrow points
+to a reviewed search area within the local service range. Live herb
+availability and travel between search areas remain unknown.
+
+Manual and timed measurements use the observed item count and purse in
+one search area. Observed exits, scope changes and incoming external
+transfers invalidate comparable measurements. Full compatible bags can
+end a timed run even when a different bag family has space. Details
+separates observed purse change, reserved stock, native vendor value and
+current auction asking prices. A merchant receipt still needs matching
+buyback, stock and purse changes. Signed-in verification remains open.
+[Issue #350](https://github.com/felipebarbosa4/whatnow/issues/350) · [Herbalism requirements](https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling) · [Dreamfoil approaches](https://zephras.com/forever/enUS/object/176584/) · [Icecap approach](https://zephras.com/forever/enUS/object/176588/)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy
@@ -2117,7 +2136,7 @@ stats, with role-specific performance left for the player to assess.
 | Progression and entry | Trade introductions in Redridge and the Barrens, Scholomance, Crescent Key, Upper Spire, the faction Onyxia chains, and covered raid and In Demand preparation. | Current faction, prerequisites, group access, carried items, lockout reads and the separate quest receipt govern the next step. |
 | Gear | Both factions and all common profiles with readable use and slot requirements, including a Westfall bag drop, the matched Maraudon encounter for Blackstone Ring and both faction Honor armor quartermasters. | Carried gear, current quest rewards, a scoped learned craft, exact merchant offers and an observed random-drop goal provide different acquisition paths. The current armor vendor can use Honor and carried marks. Exact Dungeon Set 1 and 2 pieces can reveal a threshold change. |
 | Professions | Both factions, based on current First Aid, Tailoring, Alchemy, Cooking and Herbalism capability and covered own recipes. | Current recipes, stations, stock, spend limits, material reserves and output receipts govern acquisition and craft cues. Use current native supplier evidence or a covered local herb approach. |
-| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. Felcloth in Felwood and Azshara. Runecloth in The Vice and Winterfall Village at level 60 for both factions. | Local samples, unsold stock, the open cloth market, seller invoices and confirmed merchant transactions use separate current evidence. |
+| Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. Felcloth in Felwood and Azshara. Runecloth in The Vice and Winterfall Village. Dreamfoil in Azshara and Eastern Plaguelands and Icecap in Winterspring for eligible Herbalists of both factions. | Local samples, unsold stock, the open commodity market, seller invoices and confirmed merchant transactions use separate current evidence. |
 | Navigation | Both factions in readable native map frames, ordinary flight connections in both continents, eleven reviewed cross-map passenger services, the Darnassus portal and available return abilities. | Current positions select the boarding and transfer approaches. The live flight map, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
 The exact candidate has packaged replay and install verification. Signed-in
@@ -2214,6 +2233,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-G04, WN-G06–G08, WN-S03 | Both faction pairs compare repeated Linen Cloth runs from exact maps and subzones. The replay exercises purse tradeoffs, smaller samples, legacy scope, stale or wrong-mode records, a group, a trade, a pin, a travel cap and history preservation after reload and rollback. |
 | Packaged Lua 5.1 replay | WN-A02–A04, WN-G02–G08, WN-P05–P07, WN-T01–T03 and WN-S03 | Two nearby Runecloth approaches, PvP scope, a First Aid material shortage, a timed target, observed wallet movement and reserved cloth, and repeated exact-site comparisons. The open market and current merchant use their own quote and sale evidence. Runecloth observations survive reload and rollback. |
 | Packaged Lua 5.1 replay | WN-G02, WN-G05–G07 and WN-S03 | A timed Runecloth run ends on full bags. Nearby merchant guidance checks local range, faction standing, locked stock, specialty bags and the saved recipe. A verified whole-stack merchant sale frees an ordinary slot, clears a pinned service step and leaves the measured run intact through rollback. |
+| Packaged Lua 5.1 replay | WN-G01–G08, WN-T01 and WN-S03 | Gold finds reviewed Dreamfoil and Icecap approaches, checks rank, outdoor scope and compatible stacks, measures manual and timed runs, invalidates an observed search-area exit and keeps auction asks, protected stock, merchant proceeds and rollback receipts separate. |
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-G05, WN-S03 | The Silithus investigation exercises both factions, a current offer and mismatched giver, wrong objective quantities, three distinct chapter approaches, a finite session, protected text stock, separate repeated receipt, reload and rollback. The disabled Classic exchange is excluded. |

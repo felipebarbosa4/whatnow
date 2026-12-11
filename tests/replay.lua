@@ -11423,9 +11423,9 @@ do
     local city = false
     C_Map.GetBestMapForUnit = function() return city and 1453 or 90001 end
     C_Map.GetMapInfo = function(id) return { name = id == 1453 and "Stormwind City" or "Westfall" } end
-    local stock = { [2589] = 3, [14256] = 5, [14047] = 6 }
+    local stock = { [2589] = 3, [14256] = 5, [14047] = 6, [13463] = 4 }
     C_Item.GetItemCount = function(id) return stock[id] or 0 end
-    local vendorPrices = { [2589] = 5, [14256] = 2000, [14047] = 400 }
+    local vendorPrices = { [2589] = 5, [14256] = 2000, [14047] = 400, [13463] = 50 }
     C_Item.GetItemInfo = function(id)
         return "Synthetic item " .. id, nil, nil, nil, nil, nil, nil, nil, nil, nil, vendorPrices[id]
     end
@@ -11664,10 +11664,18 @@ do
     assert(hud() == "Review Runecloth prices" and detailsHave("one buyable Runecloth at 650 copper")
         and detailsHave("5 unreserved Runecloth have 2000 copper in vendor value")
         and detailsHave("net sale proceeds and time to sell are unknown"))
+    selected = 13463
+    rows = { row(125, 3, 3), row(175, 4, 0) }
+    SlashCmdList.WHATNOW("keep 13463 2")
+    listing()
+    assert(hud() == "Review market prices" and detailsHave("one buyable Dreamfoil at 175 copper")
+        and detailsHave("2 unreserved Dreamfoil have 100 copper in vendor value")
+        and detailsHave("net sale proceeds and time to sell are unknown") and not WhatNowCharacter.merchantReceipt)
+    SlashCmdList.WHATNOW("keep 13463 0")
     SlashCmdList.WHATNOW("")
     selected, city, pane = 2589, false, true
     run("ZONE_CHANGED_NEW_AREA")
-    print("PASS current Felcloth and Runecloth quotes, native hover, reserves and stale quote withdrawal")
+    print("PASS current Felcloth, Runecloth and Dreamfoil quotes, native hover, reserves and stale quote withdrawal")
 
     local learned, maxOutput = true, 1
     C_TradeSkillUI = {
@@ -11896,7 +11904,7 @@ do
     assert(hud() == "Review material prices" and objective.target.item == dreamfoil
         and not currentPlan.reservations.cash, "A reused dialog with the same quantity needs its own item quote")
     SlashCmdList.WHATNOW("")
-    assert(detailsHave("estimate is unavailable for 2 Synthetic item 13463") and not detailsHave("32 copper"))
+    assert(detailsHave("estimate is unavailable for 2 Dreamfoil") and not detailsHave("32 copper"))
     SlashCmdList.WHATNOW("")
     rows = { row(22, 2, 0) }
     listing()
@@ -13313,6 +13321,177 @@ do
     WhatNowCharacter, quests, class = savedState, savedQuests, savedClass
     for _, name in ipairs(globals) do _G[name] = old[name] end
     print("PASS verified local herbs serve a stock shortage through bag and recipe changes, reload and completion")
+end
+
+do
+    local globals = { "C_Map", "C_Item", "C_Container", "Enum", "bit", "C_Timer", "C_GameRules", "GetProfessions",
+        "GetProfessionInfo", "GetTime", "GetServerTime", "IsInInstance", "GetNumGroupMembers", "GetPlayerFacing",
+        "MerchantFrame", "UnitGUID", "UnitName", "GetNumBuybackItems", "GetBuybackItemLink", "GetBuybackItemInfo" }
+    local saved, previous, priorQuests, priorCash = {}, WhatNowCharacter, quests, cash
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+    local dreamfoil, icecap = 13463, 13467
+    local stock, rank, now, ticker = {}, 270, 100, nil
+    local compatibleFree, bagFamily, group, instance = 1, 32, 0, false
+    local map, x, y, locked, open, sale = 1447, 0.426, 0.302, false, false, false
+    local function link(id) return "|Hitem:" .. id .. ":0|h[Herb]|h" end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = saved.C_Map })
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }, { __index = saved.Enum })
+    bit = { band = function(first, second) return first == second and first or 0 end }
+    C_Item = setmetatable({
+        GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemFamily = function(id) if id == dreamfoil or id == icecap then return 32 end end,
+        GetItemMaxStackSizeByID = function() return 20 end,
+        GetItemInfo = function(id)
+            if id == dreamfoil or id == icecap then return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 50 end
+        end,
+    }, { __index = saved.C_Item })
+    local slots = { [0] = 1, [1] = 2, [2] = 2 }
+    local function herbAt(bag, slot)
+        if bag ~= 1 then return end
+        local id = slot == 1 and dreamfoil or icecap
+        if (stock[id] or 0) > 0 then return id end
+    end
+    C_Container = {
+        GetContainerNumSlots = function(bag) return slots[bag] or 0 end,
+        GetContainerNumFreeSlots = function(bag)
+            if bag == 1 then return compatibleFree, bagFamily end
+            if bag == 2 then return 2, 64 end
+            return 0, 0
+        end,
+        GetContainerItemID = herbAt,
+        GetContainerItemInfo = function(bag, slot)
+            local id = herbAt(bag, slot)
+            if id then
+                return { itemID = id, hyperlink = link(id), stackCount = stock[id], isBound = false,
+                    isLocked = locked, hasNoValue = false }
+            end
+        end,
+    }
+    GetProfessions = function() return 1 end
+    GetProfessionInfo = function() return "Herbalism", nil, rank, 300, nil, nil, 182 end
+    GetTime = function() return now end
+    GetServerTime = function() return 1900000000 + now end
+    GetPlayerFacing = function() return 0 end
+    GetNumGroupMembers = function() return group end
+    IsInInstance = function() return instance end
+    C_GameRules = setmetatable({ GetActiveGameMode = function() return 123 end }, { __index = saved.C_GameRules })
+    C_Timer = { NewTicker = function(_, callback)
+        ticker = callback
+        return { Cancel = function() ticker = nil end }
+    end }
+    MerchantFrame = { IsVisible = function() return open end }
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-11184-4" end end
+    UnitName = function(unit) if unit == "npc" then return "Synthetic merchant" end end
+    GetNumBuybackItems = function() return sale and 1 or 0 end
+    GetBuybackItemLink = function() return sale and link(dreamfoil) end
+    GetBuybackItemInfo = function() if sale then return "Dreamfoil", nil, 100, 2 end end
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local update = boot()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local plan, makePlan = nil, app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = makePlan(...)
+        return plan
+    end
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "Find Dreamfoil" and plan.current.destination == "Northern Azshara"
+        and plan.current.worldPin.map == 1447 and arrow:IsShown() and not detailsShown()
+        and not WhatNowCharacter.craft, "Gold should guide a nearby Dreamfoil source without a recipe")
+    rank = 269
+    update("SKILL_LINES_CHANGED")
+    assert(hud() ~= "Find Dreamfoil" and not arrow:IsShown())
+    rank = secret
+    update("SKILL_LINES_CHANGED")
+    assert(hud() ~= "Find Dreamfoil")
+    rank, bagFamily = 270, 64
+    update("BAG_UPDATE_DELAYED")
+    assert(plan.current.item ~= dreamfoil and hud() ~= "Find Dreamfoil", "An incompatible bag leaves other Gold work available")
+    bagFamily, compatibleFree, stock[dreamfoil], locked = 32, 0, 1, true
+    update("BAG_UPDATE_DELAYED")
+    assert(plan.current.item ~= dreamfoil and hud() ~= "Find Dreamfoil")
+    locked = false
+    update("ITEM_LOCK_CHANGED", 1, 1)
+    assert(hud() == "Find Dreamfoil")
+    x = 0.526
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Gather Dreamfoil" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("keep 13463 4")
+    SlashCmdList.WHATNOW("farm start 25 3 13463")
+    now, stock[dreamfoil] = now + 65, 20
+    update("BAG_UPDATE_DELAYED")
+    local history = assert(WhatNowCharacter.dreamfoilSamples)
+    assert(hud() == "Review bag room" and history[1].dreamfoilDelta == 19 and history[1].unsoldVendorValue == 800
+        and history[1].site == "farm:dreamfoil:azshara",
+        "A full herb stack ends the run even when an incompatible bag has room")
+    open = true
+    update("MERCHANT_SHOW")
+    assert(hud() == "Review vendor value" and plan.current.reason:find("16 unreserved Dreamfoil is 800 copper", 1, true))
+    SlashCmdList.WHATNOW("craft 17580 1")
+    SlashCmdList.WHATNOW("goal gold")
+    assert(not plan.current.reason:find("unreserved Dreamfoil", 1, true))
+    SlashCmdList.WHATNOW("craft clear")
+    SlashCmdList.WHATNOW("goal gold")
+    sale, stock[dreamfoil], cash = true, 18, 1100
+    update("PLAYER_MONEY")
+    local receipt = assert(WhatNowCharacter.merchantReceipt)
+    assert(receipt.quantities[dreamfoil] == 2 and receipt.copper == 100 and history[1].purseDelta == 0)
+    open, compatibleFree = false, 1
+    update("MERCHANT_CLOSED")
+    assert(hud() == "Gather Dreamfoil", "A newly available herb slot retires the old bag-limit review")
+
+    map, x, y, rank = 1423, 0.624, 0.48, 270
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find Dreamfoil" and plan.current.destination == "Central Eastern Plaguelands")
+    SlashCmdList.WHATNOW("farm start")
+    stock[dreamfoil], now = 19, now + 64
+    update("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("farm stop")
+    assert(history[2].site == "farm:dreamfoil:eastern-plaguelands" and history[2].dreamfoilDelta == 1
+        and history[2].purseDelta == 0, "A deliberate manual sample stays with its own Dreamfoil search area")
+    instance = true
+    update("ZONE_CHANGED")
+    assert(hud() ~= "Find Dreamfoil")
+    instance, group = false, 2
+    update("GROUP_ROSTER_UPDATE")
+    assert(hud() ~= "Find Dreamfoil")
+    group, map, x, y, rank = 0, 1452, 0.624, 0.417, 289
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Find Icecap")
+    rank = 290
+    update("SKILL_LINES_CHANGED")
+    assert(hud() == "Find Icecap" and plan.current.worldPin.map == 1452)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Find Icecap" and not arrow:IsShown())
+    SlashCmdList.WHATNOW("content pve")
+    SlashCmdList.WHATNOW("farm start 2 2 13467")
+    update("PLAYER_STARTED_MOVING")
+    local follow = assert(ticker)
+    x, now = 0.94, now + 5
+    follow()
+    x, stock[icecap], now = 0.624, 2, now + 10
+    update("PLAYER_STOPPED_MOVING")
+    assert(not WhatNowCharacter.icecapSamples, "Crossing the boundary cancels the sample even after returning")
+    SlashCmdList.WHATNOW("farm start 2 2 13467")
+    stock[icecap], now = 4, now + 62
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review farm" and WhatNowCharacter.icecapSamples[1].icecapDelta == 2)
+    SlashCmdList.WHATNOW("farm clear")
+    SlashCmdList.WHATNOW("session 1")
+    now = now + 60
+    update("PLAYER_MONEY")
+    assert(hud() == "Session time elapsed" and not arrow:IsShown())
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.dreamfoilSamples == history and #history == 2 and WhatNowCharacter.merchantReceipt == receipt)
+        assert(WhatNowCharacter.icecapSamples[1].icecapDelta == 2)
+    end
+    WhatNowCharacter, quests, cash = previous, priorQuests, priorCash
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    print("PASS Gold Herbalism access, compatible bags, bounded samples, retained materials and merchant receipts")
 end
 
 do

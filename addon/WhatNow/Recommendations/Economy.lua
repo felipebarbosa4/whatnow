@@ -6,7 +6,7 @@ Economy.bagServiceKey = "gold:bag-service"
 local linen = { key = "linen", name = "Linen Cloth", term = "linen", sampleField = "samples" }
 local felcloth = { key = "felcloth", name = "Felcloth", term = "Felcloth", sampleField = "felclothSamples" }
 local runecloth = { key = "runecloth", name = "Runecloth", term = "Runecloth", sampleField = "runeclothSamples" }
-local skinning, mining = app.Pack.skinning, app.Pack.mining
+local skinning, mining, herbalism = app.Pack.skinning, app.Pack.mining, app.Pack.herbalism
 local hide = { key = "ruggedHide", name = "Rugged Hide", term = "rugged hide", sampleField = "ruggedHideSamples",
     gathering = skinning, item = skinning.hide }
 local leather = { key = "ruggedLeather", name = "Rugged Leather", term = "rugged leather", sampleField = "ruggedLeatherSamples",
@@ -18,10 +18,23 @@ local ore = { key = "thoriumOre", name = "Thorium Ore", term = "thorium ore", sa
 local heavyOre = { key = "heavyThoriumOre", name = "Heavy Thorium Ore", term = "heavy thorium", sampleField = "heavyThoriumOreSamples",
     gathering = mining, item = mining.heavyOre }
 Economy.materials = { linen, felcloth, runecloth, hide, leather, crystal, ore, heavyOre }
+for _, herb in ipairs(herbalism.herbs) do
+    local areas = {}
+    for _, site in ipairs(herb.sites) do
+        areas[#areas + 1] = {
+            id = site.id, map = site.map, zone = site.zone, destination = site.name, point = site, searchArea = true,
+            faction = "Neutral", minimumLevel = app.Pack.levelCap, minimumSkill = herb.minimumSkill,
+        }
+    end
+    Economy.materials[#Economy.materials + 1] = {
+        key = herb.key, name = herb.name, term = herb.name, sampleField = herb.key .. "Samples", item = herb.item,
+        gathering = herbalism, herb = true, areas = areas,
+    }
+end
 Economy.byItem = {}
 for _, profile in ipairs(Economy.materials) do
     local catalog = profile.gathering or app.Pack[profile.key]
-    profile.item, profile.areas = profile.item or catalog.item, catalog.areas
+    profile.item, profile.areas = profile.item or catalog.item, profile.areas or catalog.areas
     if catalog == mining then
         profile.areas = {}
         for _, area in ipairs(catalog.areas) do
@@ -39,6 +52,13 @@ end
 local sampleFreshness = 7 * 24 * 60 * 60
 local comparisonPeriod = 10 * 60
 
+local function searchPoint(area, position)
+    if not position or area.map ~= position.map then return end
+    local point = app.Forever.mapPoint(area.map, area.point.x, area.point.y)
+    local distance = app.Routes.distance(position, point)
+    if distance and distance <= app.Routes.serviceRange then return point end
+end
+
 function Economy.materialArea(snapshot, item, current, excluded)
     local profile = Economy.byItem[item]
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
@@ -46,21 +66,33 @@ function Economy.materialArea(snapshot, item, current, excluded)
     local position = E.value(snapshot, "position")
     local rank = profile.gathering and (snapshot.gatheringRanks or {})[profile.gathering.skill]
     for _, area in ipairs(profile.areas) do
-        local localArea = (position and position.map == (area.map or area.measurementMap))
-            or (not area.map and snapshot.zone == area.zone)
         local canGather = not profile.gathering or (E.integer(rank) and rank >= area.minimumSkill)
-        if (not excluded or not excluded[area.id]) and (area.faction == faction or area.faction == "Neutral")
-            and level >= area.minimumLevel and canGather and (not current or localArea) then return area end
+        if canGather and level >= area.minimumLevel and (not excluded or not excluded[area.id])
+            and (area.faction == faction or area.faction == "Neutral") then
+            if not current then return area end
+            if area.searchArea then
+                local point = searchPoint(area, position)
+                if point then return area, point end
+            elseif (position and position.map == (area.map or area.measurementMap))
+                or (not area.map and snapshot.zone == area.zone) then
+                return area
+            end
+        end
     end
 end
 
 function Economy.localSource(snapshot)
     -- Check exact map sources before Linen's legacy zone-name fallback.
+    local herbArea, herbProfile, herbPoint
     for index = #Economy.materials, 1, -1 do
         local profile = Economy.materials[index]
-        local area = Economy.materialArea(snapshot, profile.item, true)
-        if area then return area, profile end
+        local area, point = Economy.materialArea(snapshot, profile.item, true)
+        if area then
+            if not profile.herb or (snapshot.herbRoom or {})[profile.item] then return area, profile, point end
+            if not herbArea then herbArea, herbProfile, herbPoint = area, profile, point end
+        end
     end
+    return herbArea, herbProfile, herbPoint
 end
 
 function Economy.commodityAsk(market, quantity)
@@ -87,6 +119,7 @@ local function unreservedStock(state, snapshot, quantity, item)
 end
 
 local function atMeasurementSite(snapshot, area, position)
+    if area and area.searchArea then return searchPoint(area, position) ~= nil end
     return area and position and position.map == (area.measurementMap or area.map)
         and (area.wholeMap or snapshot.subzone == area.destination)
 end
@@ -95,18 +128,19 @@ function Economy.guideSource(step, snapshot, area)
     local landmark = area.point
     local position = landmark and E.value(snapshot, "position")
     if not position or position.map ~= landmark.map
-        or (not area.wholeMap and atMeasurementSite(snapshot, area, position)) then return end
+        or (not (area.wholeMap or area.searchArea) and atMeasurementSite(snapshot, area, position)) then return end
     local point = app.Forever.mapPoint(landmark.map, landmark.x, landmark.y)
     local distance = app.Routes.distance(position, point)
     local profile = Economy.byItem[step.item]
     if distance and (profile.gathering or distance <= app.Routes.serviceRange) then
-        if profile.mining and distance <= 40 then return end
+        if (profile.mining or profile.herb) and distance <= 40 then return end
         step.point = point
         if profile.gathering then
             step.worldPin = point
         else
             step.localRange = app.Routes.serviceRange
         end
+        if area.searchArea then step.localRange = app.Routes.serviceRange end
         step.travelLabel = "Find " .. profile.term
     end
 end
@@ -114,21 +148,22 @@ end
 function Economy.readSample(snapshot, item)
     local position = E.value(snapshot, "position")
     local cash = E.value(snapshot, "cash")
-    local area, profile
+    local area, profile, point
     if item == nil then
-        area, profile = Economy.localSource(snapshot)
+        area, profile, point = Economy.localSource(snapshot)
         profile = profile or linen
     else
         profile = Economy.byItem[item]
-        area = Economy.materialArea(snapshot, item, true)
+        area, point = Economy.materialArea(snapshot, item, true)
     end
     if not profile then return end
     if profile.gathering and not E.integer((snapshot.gatheringRanks or {})[profile.gathering.skill]) then
+        if profile.herb then return nil, "Confirm your Herbalism skill near a covered search area before measuring." end
         return nil, profile.mining and "Confirm your Mining skill and a carried Mining Pick before measuring."
             or "Confirm your Skinning skill and a carried knife before measuring."
     end
     local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
-    local scoped = E.integer(mode) and atMeasurementSite(snapshot, area, position)
+    local scoped = E.integer(mode) and (point ~= nil or atMeasurementSite(snapshot, area, position))
     if profile ~= linen and not scoped then
         return nil, "Start the " .. profile.name .. " measurement at the named outdoor source."
     end
@@ -136,8 +171,9 @@ function Economy.readSample(snapshot, item)
     if not position or not E.integer(cash) or not E.integer(stock) or not E.finite(snapshot.observedAt) then return end
     return {
         item = profile.item, stock = stock, map = position.map, cash = cash, monotonic = snapshot.observedAt,
-        site = area and area.id, subzone = scoped and (area.wholeMap and area.zone or snapshot.subzone) or nil,
-        wholeMap = scoped and area.wholeMap,
+        site = area and area.id,
+        subzone = scoped and (area.searchArea and area.destination or area.wholeMap and area.zone or snapshot.subzone) or nil,
+        wholeMap = scoped and area.wholeMap, searchPoint = scoped and point or nil,
         mode = mode, faction = faction, build = snapshot.build, lastCash = cash, cashIn = 0, cashOut = 0,
         groupSize = E.value(snapshot, "groupSize"), level = E.value(snapshot, "level"), serverTime = snapshot.serverTime,
     }
@@ -352,7 +388,7 @@ local function compareSources(state, snapshot, step, area, history, profile)
     step.reason = step.reason .. "\nRecent solo runs scaled to ten minutes each."
         .. describeRange(area, here, profile.name) .. describeRange(alternate, there, profile.name)
         .. "\nTravel, supplies from stock and future sale proceeds remain outside these measurements."
-    if there.clothLow > math.max(0, here.clothHigh) and there.cashLow >= here.cashHigh
+    if not profile.herb and there.clothLow > math.max(0, here.clothHigh) and there.cashLow >= here.cashHigh
         and not state.prefs.sessionSeconds and state.pinned ~= area.id then
         step.key, step.label, step.destination = "review:" .. area.id, sourceCheckLabel(profile), alternate.destination
         step.priority = -1
@@ -523,12 +559,16 @@ function Economy.candidate(state, snapshot)
             end
         end
     end
-    local source = area.targets .. " in " .. area.zone .. " can drop " .. material .. "."
+    local source
     if profile.mining then
         source = area.targets .. " in " .. area.zone .. " can yield " .. profile.name
             .. ". The pin marks a recorded search area."
+    elseif profile.herb then
+        source = "Look for " .. profile.name .. " near " .. area.destination .. ". The pin marks a reviewed search area."
     elseif profile.gathering then
         source = "Skin " .. area.targets .. " in " .. area.zone .. " for " .. material .. "."
+    else
+        source = area.targets .. " in " .. area.zone .. " can drop " .. material .. "."
     end
     local step = {
         key = area.id, goal = "gold", label = "Gather " .. material, priority = 0, destination = area.destination,
@@ -537,7 +577,8 @@ function Economy.candidate(state, snapshot)
         reason = source .. " Measure what you collect before comparing sources.",
         evidence = "Forever drop observations and current character",
     }
-    if profile.mining and not (snapshot.miningRoom or {})[profile.item] then
+    if (profile.mining and not (snapshot.miningRoom or {})[profile.item])
+        or (profile.herb and not run and not (snapshot.herbRoom or {})[profile.item]) then
         step.label, step.reason = "Check bag space", "Confirm space for " .. profile.name .. " before mining."
         return step
     end
@@ -583,7 +624,7 @@ function Economy.candidate(state, snapshot)
             if weakSample(other, deltaKey) then excluded[site] = true end
         end
         local alternate
-        if not compared and not state.prefs.sessionSeconds then
+        if not profile.herb and not compared and not state.prefs.sessionSeconds then
             alternate = Economy.materialArea(snapshot, profile.item, false, excluded)
         end
         step.key, step.label, step.destination = "review:" .. area.id, "Review farm", nil
