@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.108",
-  "predecessor": "forever-71346.107",
+  "revision": "forever-71346.109",
+  "predecessor": "forever-71346.108",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2602,6 +2602,48 @@
         "source": "https://outof.games/realms/forever/object/566779-heavy-thorium-vein/"}
     ]
   },
+  "cenarionGear": {
+    "sources": [
+      "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
+      "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua"
+    ],
+    "vendors": {
+      "mishta": {"name": "Mishta", "map": 1451, "x": 0.499, "y": 0.363, "npcs": [15179], "source": "https://azeroth.wiki/forever/creatures/mishta"},
+      "aendel": {"name": "Aendel Windspear", "map": 1451, "x": 0.626, "y": 0.498, "npcs": [15293], "source": "https://kovarel.com/wow-forever/npcs/15293-aendel-windspear"},
+      "vargus": {"name": "Vargus", "map": 1451, "x": 0.512, "y": 0.389, "npcs": [15176], "source": "https://azeroth.wiki/forever/creatures/vargus"}
+    },
+    "recipes": [
+      {"pattern": 275580, "spell": 1297120, "output": 275604, "name": "Venomspew Gloves", "skill": 197, "rank": 285, "standing": 5, "slot": "HandsSlot", "inputs": {"14048": 4, "14343": 1, "7082": 3, "14341": 6}, "vendor": "mishta"},
+      {"pattern": 275581, "spell": 1297121, "output": 275605, "name": "Venomspew Cord", "skill": 197, "rank": 290, "standing": 6, "slot": "WaistSlot", "inputs": {"14048": 6, "14343": 1, "7082": 3, "14341": 6}, "vendor": "mishta"},
+      {"pattern": 275582, "spell": 1297122, "output": 275606, "name": "Venomspew Footpads", "skill": 197, "rank": 295, "standing": 6, "slot": "FeetSlot", "inputs": {"14048": 5, "14343": 1, "7082": 3, "14341": 6}, "vendor": "mishta"},
+      {"pattern": 275583, "spell": 1297123, "output": 275607, "name": "Swarmtender's Gloves", "skill": 197, "rank": 285, "standing": 5, "slot": "HandsSlot", "inputs": {"14048": 4, "14343": 1, "7080": 3, "14341": 6}, "vendor": "mishta"},
+      {"pattern": 275584, "spell": 1297124, "output": 275608, "name": "Swarmtender's Cord", "skill": 197, "rank": 290, "standing": 6, "slot": "WaistSlot", "inputs": {"14048": 6, "14343": 1, "7080": 3, "14341": 6}, "vendor": "mishta"},
+      {"pattern": 275585, "spell": 1297125, "output": 275609, "name": "Swarmtender's Footpads", "skill": 197, "rank": 295, "standing": 6, "slot": "FeetSlot", "inputs": {"14048": 5, "14343": 1, "7080": 3, "14341": 6}, "vendor": "mishta"},
+      {"pattern": 275586, "spell": 1297126, "output": 275610, "name": "Bileblister Claws", "skill": 165, "rank": 285, "standing": 5, "slot": "HandsSlot", "inputs": {"8170": 12, "12810": 3, "7082": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275587, "spell": 1297127, "output": 275611, "name": "Bileblister Girdle", "skill": 165, "rank": 290, "standing": 6, "slot": "WaistSlot", "inputs": {"8170": 18, "12810": 3, "7082": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275588, "spell": 1297128, "output": 275612, "name": "Bileblister Boots", "skill": 165, "rank": 295, "standing": 6, "slot": "FeetSlot", "inputs": {"8170": 15, "12810": 3, "7082": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275589, "spell": 1297129, "output": 275613, "name": "Hivethrasher's Claws", "skill": 165, "rank": 285, "standing": 5, "slot": "HandsSlot", "inputs": {"8170": 12, "12810": 3, "7076": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275590, "spell": 1297130, "output": 275614, "name": "Hivethrasher's Girdle", "skill": 165, "rank": 290, "standing": 6, "slot": "WaistSlot", "inputs": {"8170": 18, "12810": 3, "7076": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275591, "spell": 1297131, "output": 275615, "name": "Hivethrasher's Boots", "skill": 165, "rank": 295, "standing": 6, "slot": "FeetSlot", "inputs": {"8170": 15, "12810": 3, "7076": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275592, "spell": 1297132, "output": 275616, "name": "Scalegut Clenchers", "skill": 165, "rank": 285, "standing": 5, "slot": "HandsSlot", "inputs": {"15408": 5, "12810": 3, "7078": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275593, "spell": 1297133, "output": 275617, "name": "Scalegut Belt", "skill": 165, "rank": 290, "standing": 6, "slot": "WaistSlot", "inputs": {"15408": 7, "12810": 3, "7078": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275594, "spell": 1297134, "output": 275618, "name": "Scalegut Treaders", "skill": 165, "rank": 295, "standing": 6, "slot": "FeetSlot", "inputs": {"15408": 6, "12810": 3, "7078": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275595, "spell": 1297135, "output": 275619, "name": "Broodwatcher's Clenchers", "skill": 165, "rank": 285, "standing": 5, "slot": "HandsSlot", "inputs": {"15408": 5, "12810": 3, "7080": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275596, "spell": 1297136, "output": 275620, "name": "Broodwatcher's Belt", "skill": 165, "rank": 290, "standing": 6, "slot": "WaistSlot", "inputs": {"15408": 7, "12810": 3, "7080": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275597, "spell": 1297137, "output": 275621, "name": "Broodwatcher's Treaders", "skill": 165, "rank": 295, "standing": 6, "slot": "FeetSlot", "inputs": {"15408": 6, "12810": 3, "7080": 3, "14341": 6}, "vendor": "aendel"},
+      {"pattern": 275598, "spell": 1297138, "output": 275622, "name": "Goregasher Grips", "skill": 164, "rank": 285, "standing": 5, "slot": "HandsSlot", "inputs": {"12359": 7, "12655": 5, "7078": 3, "18567": 1}, "vendor": "vargus"},
+      {"pattern": 275599, "spell": 1297139, "output": 275623, "name": "Goregasher Support", "skill": 164, "rank": 290, "standing": 6, "slot": "WaistSlot", "inputs": {"12359": 11, "12655": 5, "7078": 3, "18567": 1}, "vendor": "vargus"},
+      {"pattern": 275600, "spell": 1297140, "output": 275624, "name": "Goregasher Stompers", "skill": 164, "rank": 295, "standing": 6, "slot": "FeetSlot", "inputs": {"12359": 9, "12655": 5, "7078": 3, "18567": 1}, "vendor": "vargus"},
+      {"pattern": 275601, "spell": 1297141, "output": 275625, "name": "Clutchlord's Grips", "skill": 164, "rank": 285, "standing": 5, "slot": "HandsSlot", "inputs": {"12359": 7, "12655": 5, "7076": 3, "18567": 1}, "vendor": "vargus"},
+      {"pattern": 275602, "spell": 1297142, "output": 275626, "name": "Clutchlord's Support", "skill": 164, "rank": 290, "standing": 6, "slot": "WaistSlot", "inputs": {"12359": 11, "12655": 5, "7076": 3, "18567": 1}, "vendor": "vargus"},
+      {"pattern": 275603, "spell": 1297143, "output": 275627, "name": "Clutchlord's Stompers", "skill": 164, "rank": 295, "standing": 6, "slot": "FeetSlot", "inputs": {"12359": 9, "12655": 5, "7076": 3, "18567": 1}, "vendor": "vargus"}
+    ]
+  },
   "silithusTwilight": {
     "map": 1451,
     "faction": 609,
@@ -2767,6 +2809,7 @@
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
     "on-demand current routine and per-character completion history with refresh at a readable native daily reset",
+    "24 Cenarion Circle armor recipe paths for Tailoring, Leatherworking and Blacksmithing with native merchant and crafting gates",
     "Silithus Twilight quests, exact fragments and texts, Cenarion Circle progress and guarded Ortell recipe exchanges",
     "distinct map waypoint and navigation preference cues, with deliberate handoff in Details",
     "current approaches for eleven cross-map boat, zeppelin and skycutter services and the Darnassus portal, with verified dock transfers and unknown service timing",
@@ -2863,6 +2906,10 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://azeroth.wiki/forever/creatures/mishta", "reviewed": "2026-12-11", "scope": "Mishta at Cenarion Hold and her six Forever Venomspew and Swarmtender patterns", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},
+    {"url": "https://kovarel.com/wow-forever/npcs/15293-aendel-windspear", "reviewed": "2026-12-11", "scope": "Aendel Windspear on the road near Southwind Village and his twelve Forever leatherworking patterns", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},
+    {"url": "https://azeroth.wiki/forever/creatures/vargus", "reviewed": "2026-12-11", "scope": "Vargus at Cenarion Hold and his six Forever Goregasher and Clutchlord plans", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},
+    {"url": "https://www.wowhead.com/forever/item=275591/pattern-hivethrashers-boots", "reviewed": "2026-12-11", "scope": "Hivethrasher boots vendor, exact Leatherworking requirement and crafted item relationship", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},
     {"url": "https://metabot.gg/en/wow-forever/quests/zone/blasted-lands", "reviewed": "2026-12-10",
       "scope": "The five pairs of Blasted Lands first and repeat quests and the two Bloodmages in Forever", "reuse": "Quest and giver facts only."},
     {"url": "https://questing.wiki/wow-forever/quests/2586/", "reviewed": "2026-12-10",

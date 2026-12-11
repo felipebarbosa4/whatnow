@@ -1660,6 +1660,38 @@ eligibility, revealed entrances and credit remain open in #11.
 [Build-pinned encounters](https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346) ·
 [Blizzard's Forever dungeon overview](https://news.blizzard.com/en-us/article/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever)
 
+## Cenarion Circle armor recipes
+
+Pack `forever-71346.109` links 24 Friendly and Honored patterns and
+plans to their exact crafted armor. **Cenarion gear** in Settings under
+**Stock** lists pieces for currently learned Tailoring, Leatherworking
+and Blacksmithing. The item icon opens its native tooltip. The route
+names the required standing, profession rank, exact vendor and output.
+An available Silithus reputation quest can advance the selected recipe's
+standing requirement. The pack does not evaluate the armor as a general
+upgrade.
+
+A current, own profession read establishes whether this recipe is
+learned. If that view closes, its recent result stays valid for five
+minutes in the current session, with skill and recipe updates
+invalidating it. A matching learning event can advance to the learned
+recipe immediately. An exact merchant, a single in-stock pattern, regular
+bag space and current coin within the explicit equipment cap and reserve
+are required for the buy cue. When travel duration is unknown, a finite
+session defers a distant vendor trip. A carried or stored pattern,
+availability read, learned recipe and acquired armor are independent
+observations. A matched native schematic delegates tools, recipe
+requirements, protected materials and craft readiness to the existing
+Stock workflow. The observed gear receipt completes the request.
+
+[Issue #346](https://github.com/felipebarbosa4/whatnow/issues/346) ·
+[Build-pinned patterns](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346) ·
+[Build-pinned outputs](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346) ·
+[Build-pinned ingredients](https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346) ·
+[Mishta](https://azeroth.wiki/forever/creatures/mishta) ·
+[Aendel Windspear](https://kovarel.com/wow-forever/npcs/15293-aendel-windspear) ·
+[Vargus](https://azeroth.wiki/forever/creatures/vargus)
+
 ## Silithus Twilight investigation
 
 Pack `forever-71346.108` guides the level-60 path from The Twilight
@@ -2172,6 +2204,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-G02–G05 | Final and pending seller invoices, exact cut and deposit arithmetic, fresh attachment state, separate wallet movements, and sampled vendor outcomes after observed cash decreases |
 | Packaged Lua 5.1 replay | WN-G08 | Price updates and expiry preserve a current cash quest or farm, the current pane retains its review fallback, and expired checkout releases its reservation |
 | Packaged Lua 5.1 replay | WN-P05–P07, WN-Q01–Q03, WN-G05, WN-S03 | The Silithus investigation exercises both factions, a current offer and mismatched giver, wrong objective quantities, three distinct chapter approaches, a finite session, protected text stock, separate repeated receipt, reload and rollback. The disabled Classic exchange is excluded. |
+| Packaged Lua 5.1 replay | WN-A01–A05, WN-A09, WN-G05, WN-S03 | Cenarion gear covers the filtered selector and tooltip, a skill deficit and standing quest, matched vendor and quote, wrong vendor/currency/duplicate, reserve, bag space, stored and carried patterns, changed recipe reagents, station readiness and observed acquisition. Reload and rollback preserve the target and receipt. |
 | Packaged Lua 5.1 replay | WN-T01–T03, WN-T11, WN-T15, WN-S01 | Six exact cross-map boat and zeppelin checks, same-zone bearings while moving, named stops within range or after losing position, faction and current scope, unknown timing, actual arrival, and independent quest receipts |
 | Packaged Lua 5.1 replay | WN-T01, WN-T03, WN-T05–T09, WN-T11, WN-T15–T16 | Current normal flights into four ferry departures use exact terminal and faction matches, observed landing frames, current fare and the same goal allowance. A ready solo bind return can reach a covered crossing. Changed offers, a conflicting landing, group or return constraints and an explicit time cap recheck the choice. Port and quest arrival, the onward service check and the quest reward remain distinct. |
 | Packaged Lua 5.1 replay | WN-T09–T11 | A current bind route wakes for a fresh Hearthstone read, unreadable or unusable returns stay deferred, and changed intent, pause and world exit cancel the watch |

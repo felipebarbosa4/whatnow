@@ -1103,7 +1103,7 @@ function Character.questMerchantQuote(snapshot, vendor, item)
             if seen then return end
             seen = true
             local price, bundle = coinOffer(read(api.GetItemInfo, index))
-            if price and price > 0 and bundle == 1 then
+            if price and price > 0 and bundle == 1 and read(GetMerchantItemLink, index) == link then
                 quote = { price = price, link = link, affordable = read(CanAffordMerchantItem, index) == true,
                     room = Character.hasGeneralBagSpace() }
             end

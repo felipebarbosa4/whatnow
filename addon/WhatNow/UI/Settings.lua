@@ -212,6 +212,14 @@ function Settings.create(parent, dispatch, makeButton)
     local clearStock = makeButton(stock.frame, "Clear goal", 82, function() dispatch("craft", "clear") end)
     clearStock:SetPoint("TOPRIGHT", 0, -3)
     local stockHelp = line(stock, "", 42, "GameFontHighlightSmall")
+    local render, showCenarion
+    local cenarionOffset = stock.offset
+    local cenarionToggle = makeButton(stock.frame, "Cenarion gear", 134, function()
+        showCenarion = not showCenarion
+        render()
+    end)
+    cenarionToggle:SetPoint("TOPLEFT", 0, -cenarionOffset)
+    stock.offset = stock.offset + 32
     local stockStatusHeight = stock.offset
     local quantityLabel = line(stock, "Additional items (1–10)", 30)
     quantityLabel:SetPoint("TOPRIGHT", -80, -stockStatusHeight)
@@ -231,7 +239,11 @@ function Settings.create(parent, dispatch, makeButton)
         stockAmount:ClearFocus()
         stock.error:SetText("")
     end)
-    local stockLimits, stockChoices = { minimum = 1, maximum = 10 }, {}
+    local stockLimits, stockChoices, cenarionChoices = { minimum = 1, maximum = 10 }, {}, {}
+    local cenarionHelp = stock.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    cenarionHelp:SetJustifyH("LEFT")
+    cenarionHelp:SetWordWrap(true)
+    cenarionHelp:Hide()
 
     local travel = controls.Travel
     line(travel, "Drag the waypoint arrow to move it.", 25, "GameFontHighlightSmall")
@@ -290,13 +302,55 @@ function Settings.create(parent, dispatch, makeButton)
     commands.offset = commands.offset + 28
 
     local activePage, width, plan, state, snapshot
+    local function renderCenarion(contentWidth, wanted)
+        local canChoose = state and state.prefs.content ~= "pvp"
+        local available = canChoose and app.Cenarion.eligibleProfiles(snapshot) or {}
+        stockHelp:SetText("Choose the finished piece to follow its pattern, reputation and materials.")
+        cenarionHelp:SetPoint("TOPLEFT", 0, -stockStatusHeight)
+        cenarionHelp:SetPoint("TOPRIGHT", 0, -stockStatusHeight)
+        cenarionHelp:SetText(canChoose and "Available for learned Tailoring, Leatherworking or Blacksmithing."
+            or "Choose PvE or Both to follow these recipes.")
+        if #available == 0 then cenarionHelp:Show() else cenarionHelp:Hide() end
+        for index, recipe in ipairs(available) do
+            local option = cenarionChoices[index]
+            if not option then
+                option = {}
+                option.icon = app.GoalIcon.create(stock.frame, nil, 24)
+                option.button = makeButton(stock.frame, recipe.name, contentWidth - 30, function()
+                    if option.recipe then dispatch("cenarion", tostring(option.recipe.output)) end
+                end)
+                option.button.command = "cenarion"
+                cenarionChoices[index] = option
+            end
+            local offset = -stockStatusHeight - (index - 1) * 29
+            option.recipe, option.button.value = recipe, tostring(recipe.output)
+            option.icon:SetPoint("TOPLEFT", 0, offset)
+            app.GoalIcon.render(option.icon, { item = recipe.output, itemName = recipe.name,
+                description = app.Cenarion.requirements(recipe) })
+            option.button:SetPoint("TOPLEFT", 30, offset)
+            option.button:SetWidth(contentWidth - 30)
+            option.button:SetText(recipe.name)
+            setEnabled(option.button, app.Cenarion.profile(wanted) ~= recipe or (state.progress[wanted.key] or {}).client == true)
+            option.button:Show()
+        end
+        for index = #available + 1, #cenarionChoices do
+            local option = cenarionChoices[index]
+            option.recipe = nil
+            option.button:Hide()
+            app.GoalIcon.render(option.icon)
+        end
+        return stockStatusHeight + math.max(42, #available * 29)
+    end
+
     local function renderStock(contentWidth)
         local wanted = state and state.craft
         local active = app.Professions.stockRecipe(wanted, snapshot.nativeRecipe)
         if wanted then
             local carried = snapshot.carried and snapshot.carried[wanted.output]
             local progress = E.integer(carried) and (carried .. "/" .. wanted.target) or (wanted.target .. " target")
-            local name = (active and active.name) or (snapshot.itemNames or {})[wanted.output] or "Saved stock goal"
+            local recipe = active or app.Cenarion.profile(wanted)
+            if wanted.cenarion and (state.progress[wanted.key] or {}).client then progress = "Acquired" end
+            local name = (recipe and recipe.name) or (snapshot.itemNames or {})[wanted.output] or "Saved stock goal"
             stockTarget:SetText(name .. "  " .. progress)
             clearStock:Enable()
             clearStock:Show()
@@ -305,6 +359,21 @@ function Settings.create(parent, dispatch, makeButton)
             clearStock:Hide()
         end
 
+        cenarionToggle:SetText(showCenarion and "Learned recipes" or "Cenarion gear")
+        if showCenarion then
+            for _, option in ipairs(stockChoices) do option.recipe = nil option.button:Hide() end
+            quantityLabel:Hide()
+            stockAmount:ClearFocus()
+            stockAmount:Hide()
+            stock.error:Hide()
+            return renderCenarion(contentWidth, wanted)
+        end
+        cenarionHelp:Hide()
+        for _, option in ipairs(cenarionChoices) do
+            option.recipe = nil
+            option.button:Hide()
+            app.GoalIcon.render(option.icon)
+        end
         local available = {}
         local live = state and snapshot.recipes
         if live then
@@ -362,7 +431,7 @@ function Settings.create(parent, dispatch, makeButton)
         return stockStatusHeight
     end
 
-    local function render()
+    render = function()
         local page = controls[selected]
         if page ~= activePage then
             if activePage then

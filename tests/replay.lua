@@ -22346,3 +22346,248 @@ do
     WhatNowCharacter, quests = saved, oldQuests
     print("PASS both-faction Silithus Twilight route, exact chapters and texts, timed work, protected exchanges and rollback")
 end
+
+do
+    local saved, oldQuests, oldCash = WhatNowCharacter, quests, cash
+    local globals = { "C_Map", "C_Item", "C_Container", "C_Reputation", "C_TradeSkillUI", "C_MerchantFrame", "C_Timer", "Enum",
+        "GetProfessions", "GetProfessionInfo", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "GetTime",
+        "GetServerTime", "GetPlayerFacing", "UnitGUID", "GameTooltip", "MerchantFrame", "GetMerchantNumItems",
+        "GetMerchantItemLink", "CanAffordMerchantItem", "BuyMerchantItem", "ProfessionsFrame", "C_QuestLog", "Constants" }
+    local old = {}
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local target, pattern, spell = 275616, 275592, 1297132
+    local materials = { [15408] = 5, [12810] = 3, [7078] = 3, [14341] = 6 }
+    local stock, bank = {}, {}
+    local first, second, rank, standing = 165, 197, 284, 4
+    local x, y, npc, map = 0.488, 0.378, 15293, 1451
+    local now, price, writes, room = 1000, 640, 0, 1
+    local merchant, linked, learned, visible, requireTool, wrongReagents = false, false, false, false, false, false
+    local wrongTerms, duplicate, changedLink, readOffer = false, false, false, false
+    local borMarker = false
+    C_Timer = nil
+    GetTime = function() return now end
+    GetServerTime = function() return 1900000000 + now end
+    GetPlayerFacing = function() return 0 end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return map end,
+        GetMapWorldSize = function() return 2000, 2000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = old.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(id, withBank)
+            if stock[id] == secret then return secret end
+            return (stock[id] or 0) + (withBank and (bank[id] or 0) or 0)
+        end,
+        DoesItemExist = function() return false end,
+        GetItemMaxStackSizeByID = function() return 1 end,
+    }, { __index = old.C_Item })
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return slot end }
+    GetInventorySlotInfo = function(name) return ({ HandsSlot = 10, WaistSlot = 6, FeetSlot = 8 })[name] end
+    GetInventoryItemLink = function() end
+    GetProfessions = function() return first and 7 or nil, second and 8 or nil end
+    GetProfessionInfo = function(index)
+        local skill = index == 7 and first or second
+        if skill then return "Synthetic profession", nil, rank, 300, nil, nil, skill end
+    end
+    C_Reputation = { GetFactionDataByID = function(id)
+        if id == 609 then return { factionID = id, isAccountWide = false, reaction = standing,
+            currentStanding = 900, currentReactionThreshold = 0, nextReactionThreshold = 3000 } end
+    end }
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    C_QuestLog = setmetatable({ IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function(id) return id == 8324 end, IsQuestDisabledForSession = function() return false end,
+        IsQuestFlaggedCompleted = function() return false end, IsQuestTask = function() return false end,
+        GetQuestsOnMap = function()
+            if borMarker then return {{ questID = 8318, mapID = map, isQuestStart = true, inProgress = false, x = 0.486, y = 0.378 }} end
+        end,
+    }, { __index = old.C_QuestLog })
+    C_Container = { GetContainerNumFreeSlots = function() return room, 0 end, GetContainerNumSlots = function() return 10 end }
+    Enum = setmetatable({ BagIndex = { Backpack = 0 }, TradeskillRecipeType = { Item = 1 },
+        TradeskillSlotDataType = { Reagent = 1 }, CraftingReagentType = { Basic = 1 } }, { __index = old.Enum })
+    MerchantFrame = { IsVisible = function() return merchant end }
+    GetMerchantNumItems = function() return duplicate and 2 or 1 end
+    GetMerchantItemLink = function() return "item:" .. (changedLink and readOffer and pattern + 1 or pattern) end
+    CanAffordMerchantItem = function() return true end
+    C_MerchantFrame = { GetItemInfo = function()
+        readOffer = true
+        return { price = price, numAvailable = -1, stackCount = 1, isPurchasable = true, isUsable = true, hasExtendedCost = wrongTerms }
+    end }
+    BuyMerchantItem = function() writes = writes + 1 end
+    local function recipeInfo(id)
+        if id == spell then
+            return { recipeID = id, name = "Scalegut Clenchers", learned = learned, disabled = false,
+                craftable = true, supportsQualities = false, supportsCraftingStats = false }
+        end
+    end
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = first } end,
+        IsRecipeInSkillLine = function(id, skill) return id == spell and skill == 165 end,
+        GetRecipeInfo = recipeInfo,
+        GetRecipeCooldown = function() return nil, false end,
+        GetRecipeRequirements = function() return {{ met = not requireTool, type = 0 }} end,
+        GetRecipeSchematic = function(id, recraft)
+            if id ~= spell or recraft then return end
+            local inputs = {}
+            for item, amount in pairs(materials) do
+                inputs[#inputs + 1] = { required = true, hiddenInCraftingForm = false, reagentType = 1, dataSlotType = 1,
+                    quantityRequired = wrongReagents and amount + 1 or amount, variableQuantities = {}, reagents = {{ itemID = item }} }
+            end
+            return { recipeID = id, recipeType = 1, isRecraft = false, quantityMin = 1, quantityMax = 1,
+                outputItemID = target, reagentSlotSchematics = inputs }
+        end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    ProfessionsFrame = { CraftingPage = { SchematicForm = {
+        IsVisible = function() return visible end,
+        GetRecipeInfo = function() return recipeInfo(spell) end,
+        GetTransaction = function() return { IsRecraft = function() return false end } end,
+    } } }
+    GameTooltip = {
+        SetOwner = function(self, frame) self.owner = frame end,
+        GetOwner = function(self) return self.owner end,
+        ClearLines = function(self) self.line = nil end,
+        SetItemByID = function(self, id) self.item = id end,
+        NumLines = function() return 1 end,
+        AddLine = function(self, line) self.line = line end,
+        Show = function() end,
+        IsShown = function(self) return self.owner ~= nil end,
+        Hide = function(self) self.owner = nil end,
+    }
+    WhatNowCharacter, quests, cash = nil, {}, 800
+    local event = boot()
+    local plan
+    local planner = app.Planner.plan
+    app.Planner.plan = function(...) plan = planner(...) return plan end
+    local function expect(label, destination)
+        local observed, stop = hud()
+        assert(observed == label and (not destination or stop == destination),
+            "Cenarion expected " .. label .. ", got " .. observed .. " at " .. tostring(stop))
+    end
+    local function button(name)
+        for _, object in ipairs(frames) do
+            if object.kind == "Button" and object.text == name and object:IsShown() then return object end
+        end
+    end
+    SlashCmdList.WHATNOW("settings")
+    button("Stock").scripts.OnClick()
+    local chose = assert(button("Cenarion gear"), "The Stock panel needs a Cenarion gear selector")
+    chose.scripts.OnClick()
+    assert(not button("Goregasher Grips") and button("Venomspew Gloves"))
+    local foundIcon
+    for _, object in ipairs(frames) do
+        if object.target and object.target.item == target then foundIcon = object break end
+    end
+    assert(foundIcon and button("Scalegut Clenchers").enabled)
+    foundIcon.scripts.OnEnter(foundIcon)
+    assert(GameTooltip.item == target and GameTooltip.line == "Friendly with Cenarion Circle and Leatherworking 285")
+    foundIcon.scripts.OnLeave(foundIcon)
+    button("Scalegut Clenchers").scripts.OnClick()
+    local wanted = WhatNowCharacter.craft
+    assert(wanted.cenarion and wanted.output == target and wanted.id == spell and wanted.target == 1)
+    SlashCmdList.WHATNOW("settings")
+    expect("Check profession skill")
+    rank = 285
+    event("SKILL_LINES_CHANGED")
+    expect("Earn Cenarion reputation")
+    assert(plan.current.unlockSummary == "Cenarion Circle Friendly > Aendel Windspear > Scalegut Clenchers")
+    borMarker = true
+    event("QUEST_LOG_UPDATE")
+    expect("Check quest giver", "Bor Wildmane")
+    assert(plan.current.quest == 8318 and plan.current.unlockSummary:find("Scalegut Clenchers", 1, true))
+    standing, borMarker = 5, false
+    event("UPDATE_FACTION")
+    expect("Check known recipe")
+    linked = true
+    event("TRADE_SKILL_SHOW")
+    expect("Check known recipe")
+    linked = false
+    event("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    expect("Find recipe vendor", "Aendel Windspear")
+    event("TRADE_SKILL_CLOSE")
+    SlashCmdList.WHATNOW("session 30")
+    expect("Check travel time")
+    SlashCmdList.WHATNOW("session auto")
+    x, y = 0.626, 0.498
+    event("PLAYER_STOPPED_MOVING")
+    expect("Check recipe stock", "Aendel Windspear")
+    merchant, npc = true, 15179
+    event("MERCHANT_SHOW")
+    expect("Check recipe stock", "Aendel Windspear")
+    npc, wrongTerms = 15293, true
+    event("MERCHANT_UPDATE")
+    expect("Check recipe stock")
+    wrongTerms, duplicate = false, true
+    event("MERCHANT_UPDATE")
+    expect("Check recipe stock")
+    duplicate, changedLink, readOffer = false, true, false
+    event("MERCHANT_UPDATE")
+    expect("Check recipe stock")
+    changedLink = false
+    event("MERCHANT_UPDATE")
+    expect("Review pattern price")
+    assert(not plan.reservations.cash)
+    SlashCmdList.WHATNOW("gearbudget 640")
+    SlashCmdList.WHATNOW("reserve 200")
+    expect("Review pattern price")
+    SlashCmdList.WHATNOW("reserve 100")
+    room = 0
+    event("BAG_UPDATE_DELAYED")
+    expect("Check bag space")
+    room = 1
+    event("BAG_UPDATE_DELAYED")
+    expect("Buy recipe pattern", "Aendel Windspear")
+    assert(plan.reservations.cash == price and namedFrame("WhatNowObjectiveIcon").target.item == pattern)
+    now = now + 300
+    event("MERCHANT_UPDATE")
+    expect("Check known recipe")
+    assert(not plan.reservations.cash)
+    event("TRADE_SKILL_SHOW")
+    event("TRADE_SKILL_CLOSE")
+    expect("Buy recipe pattern")
+    bank[pattern] = 1
+    event("BAG_UPDATE_DELAYED")
+    expect("Check stored recipe")
+    assert(not plan.reservations.cash and not WhatNowCharacter.progress[wanted.key])
+    bank[pattern], stock[pattern] = nil, 1
+    event("BAG_UPDATE_DELAYED")
+    expect("Learn carried recipe")
+    merchant = false
+    event("MERCHANT_CLOSED")
+    stock[pattern], learned, visible = 0, true, true
+    event("NEW_RECIPE_LEARNED", spell)
+    expect("Select learned recipe")
+    wrongReagents = true
+    event("TRADE_SKILL_SHOW")
+    expect("Select learned recipe")
+    wrongReagents = false
+    requireTool = true
+    event("TRADE_SKILL_LIST_UPDATE")
+    expect("Check requirements")
+    requireTool = false
+    for item, amount in pairs(materials) do stock[item] = amount end
+    event("TRADE_SKILL_LIST_UPDATE")
+    expect("Craft equipment")
+    assert(not WhatNowCharacter.progress[wanted.key] and plan.reservations["bag:15408"] == 5)
+    stock[target] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[wanted.key].client and hud() ~= "Craft equipment" and writes == 0)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.craft.cenarion and WhatNowCharacter.progress[wanted.key].client)
+    end
+    boot()
+    assert(WhatNowCharacter.craft.output == target and WhatNowCharacter.progress[wanted.key].client)
+    first, second = 164, nil
+    SlashCmdList.WHATNOW("cenarion " .. target)
+    assert(WhatNowCharacter.craft.output == target, "Changing professions cannot select an inapplicable pattern")
+    SlashCmdList.WHATNOW("cenarion 275622")
+    assert(WhatNowCharacter.craft.id == 1297138 and WhatNowCharacter.craft.profession == 164)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Buy recipe pattern" and hud() ~= "Earn Cenarion reputation")
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests, cash = saved, oldQuests, oldCash
+    print("PASS Cenarion recipe selector, exact merchant and skill gates, protected materials, learned schematic and output rollback")
+end
