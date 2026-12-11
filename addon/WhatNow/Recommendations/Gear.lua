@@ -876,6 +876,7 @@ local function craftEquipment(state, snapshot)
     end
     return {
         key = "craft-gear:" .. recipe.output, goal = "gear", title = item.title,
+        craftRecipe = recipe,
         item = recipe.output, itemLink = item.link, itemName = item.title,
         label = ready and "Review craft option" or "Check craft gear", priority = ready and 2 or 0,
         fallback = true, reason = reason .. " Review other item effects in the game."

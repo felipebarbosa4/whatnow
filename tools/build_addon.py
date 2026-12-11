@@ -1487,6 +1487,21 @@ def compile_pack(interface):
         outputs.add(recipe["output"])
         recipe_ids.add(recipe["id"])
         recipe_names.add(name.lower())
+    shopping = pack["recipeShopping"]
+    if any(shopping[key] not in urls for key in ("mapSource", "auctionSource", "locationSource")):
+        raise ValueError("Recipe shopping needs verified service and map sources.")
+    city_fields = {"name", "map", "x", "y", "faction", "npc"}
+    auctions, suppliers = shopping["auctioneers"], shopping["suppliers"]
+    if (not auctions or not suppliers
+            or not valid_item_ids([shop["npc"] for shop in auctions + suppliers])
+            or not valid_item_ids([shop["map"] for shop in auctions])
+            or any(not valid_route_point(shop, city_fields) or shop["faction"] not in ("Alliance", "Horde")
+                   for shop in auctions)
+            or any(not valid_route_point(shop, city_fields | {"source", "items"})
+                   or shop["source"] not in urls or not shop["items"] or not valid_item_ids(shop["items"])
+                   or not any(auction["map"] == shop["map"] and auction["faction"] == shop["faction"] for auction in auctions)
+                   for shop in suppliers)):
+        raise ValueError("Invalid recipe supplier or auctioneer.")
     leather = pack["leatherworkingSkill"]
     leather_recipes = {recipe["id"]: recipe for recipe in pack["recipes"] if recipe.get("profession") == leather["skill"]}
     comparisons = leather["comparisonRecipes"]

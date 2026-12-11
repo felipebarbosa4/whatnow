@@ -2689,6 +2689,37 @@ Authenticated recipe coverage remains in QA.
 · [Documented recipe-list interface](https://warcraft.wiki.gg/wiki/API_C_TradeSkillUI.GetAllRecipeIDs)
 · [Issue #393](https://github.com/felipebarbosa4/whatnow/issues/393)
 
+### Recipe cards and local shopping guidance
+
+Alpha.198 presents verified recipes as an output icon, a batch size and
+icon rows with available and required quantities. The material counts
+respect player reserves and include any amount needed to restore an
+underfilled reserve. The six Legacy crafting professions share the
+card with learned stock recipes, including Cooking and First Aid.
+The native orange or yellow indication appears as a colored badge with
+a tooltip. A usable recipe stays selected through ordinary gains. A
+new recipe confirmed by the client can replace it when it compares
+better. The next observed skill or inventory change triggers a recheck.
+
+When a missing ingredient blocks the current craft, automatic local
+shopping uses a verified approach in open-ended sessions. Use **Map**
+to pick a specific stop. The offer distinguishes cached Auctionator pricing from a
+reviewed local supplier. The catalog covers the six faction capital
+auction houses and selected thread, dye and flux vendors. The route
+tracks a shortfall, with purchasing and craft inputs under player
+control. Other cities, unavailable prices and variants outside the
+known catalog keep a qualified material count.
+
+The packaged replay checks item tooltips, colored difficulty, budgeted
+batches, First Aid and Cooking stock goals, and exact Ironforge auction
+and reagent vendor routes with map, minimap and observed material
+acquisition. Authenticated appearance and purchase guidance remain
+in QA.
+[Auction house locations](https://wow.gg/guides/wow-forever-auction-house-locations)
+· [Capital NPC coordinates](https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua)
+· [Ironforge vendor](https://everlookdb.com/npc/5128/bombus-finespindle)
+· [Issue #395](https://github.com/felipebarbosa4/whatnow/issues/395)
+
 ### Permanent enchant changes
 
 Alpha.193 checks the dedicated permanent enchant field of the exact item

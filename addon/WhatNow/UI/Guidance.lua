@@ -3,6 +3,7 @@ local Guidance = {}
 app.Guidance = Guidance
 local Icon, Theme = app.GoalIcon, app.Theme
 local PvPObjective = app.PvPObjective
+local RecipeCard = app.RecipeCard
 
 local function destinationText(step, playerRelative)
     if not step then return end
@@ -60,6 +61,8 @@ end
 
 local function detailText(step, plan, marketNote)
     local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")
+    if step.recipeCard and step.destination == step.recipeCard.name then action = step.label end
+    if step.shopping then action = action .. "\n" .. step.shopping end
     if step.lootPath then action = action .. "\n" .. step.lootPath end
     if step.handInPlace then action = action .. "\nHand in to " .. step.handInPlace end
     if step.exchangeRequirements then action = action .. "\n" .. step.exchangeRequirements end
@@ -428,6 +431,7 @@ function Guidance.create(dispatch, prefs)
     local bodyContent = CreateFrame("Frame", nil, bodyScroll)
     bodyScroll:SetScrollChild(bodyContent)
     local pvpCard = PvPObjective.create(bodyContent)
+    local craftCard = RecipeCard.create(bodyContent, button, dispatch)
     local body = Theme.readable(bodyContent:CreateFontString("WhatNowDetailsSummary", "OVERLAY", "GameFontHighlight"))
     body:SetPoint("TOPLEFT")
     body:SetPoint("TOPRIGHT")
@@ -442,6 +446,7 @@ function Guidance.create(dispatch, prefs)
         if preferences then preferences.hide() end
         if rewards then rewards.hide() end
         PvPObjective.render(pvpCard)
+        RecipeCard.render(craftCard)
         detailKey, moreInfo = nil, false
         view.mode = nil
     end)
@@ -594,6 +599,7 @@ function Guidance.create(dispatch, prefs)
         for _, row in ipairs(legacyRows) do row:Hide() end
         if settings or comparing or reviewingLegacy then
             PvPObjective.render(pvpCard)
+            RecipeCard.render(craftCard)
             extra:Hide()
             more:Hide()
         end
@@ -616,7 +622,7 @@ function Guidance.create(dispatch, prefs)
         else
             if preferences then preferences.hide() end
             local width = math.min(394, UIParent:GetWidth() - 20)
-            details:SetSize(width, math.min(379, UIParent:GetHeight() - 20))
+            details:SetSize(width, math.min(step.recipeCard and not reviewingLegacy and 490 or 379, UIParent:GetHeight() - 20))
             controlScale = math.min(1, (width - 44) / (88 + 88 + 108 + 63))
             bodyScroll:Show()
             local bodyWidth = width - 51
@@ -624,6 +630,7 @@ function Guidance.create(dispatch, prefs)
             local offset = 0
             if not reviewingLegacy then
                 local cardHeight = PvPObjective.render(pvpCard, step.pvpObjective, bodyWidth, step.phase == "turnIn")
+                cardHeight = math.max(cardHeight, RecipeCard.render(craftCard, step.recipeCard))
                 if cardHeight > 0 then offset = cardHeight + 12 end
             end
             body:SetPoint("TOPLEFT", 0, -offset)
@@ -680,6 +687,10 @@ function Guidance.create(dispatch, prefs)
 
     function view.settingsVisible()
         return details:IsShown() and view.mode == "settings"
+    end
+
+    function view.detailsVisible()
+        return details:IsShown() and view.mode == "details"
     end
 
     function view.legacyVisible()

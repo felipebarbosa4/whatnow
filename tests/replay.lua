@@ -12766,6 +12766,10 @@ do
     station = true
     event("TRADE_SKILL_DETAILS_UPDATE")
     assert(hud() == "Craft items" and current.reservations["bag:20424"] == 1 and current.reservations["bag:3713"] == 1)
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowRecipeName").text == app.Professions.recipes[24801].name
+        and namedFrame("WhatNowRecipeBatch").text:find("1 craft", 1, true))
+    SlashCmdList.WHATNOW("details")
     event("TRADE_SKILL_CLOSE")
     assert(hud() == "Check materials" and next(current.reservations) == nil)
     print("PASS Alchemy retention, independent Cooking training and the live Iron Oven gate")
@@ -12981,6 +12985,11 @@ do
     update("ITEM_DATA_LOAD_RESULT", 14530, true)
     assert(hud() == "Craft items" and current.reservations["bag:14047"] == 4,
         "An empty regular slot and the current stack limit can fit both crafts above the protected reserve")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowRecipeName").text == "Heavy Runecloth Bandage"
+        and namedFrame("WhatNowReagentQuantity1").text:find(" / 4", 1, true),
+        "The stock card shows the reagent requirement for both planned First Aid crafts")
+    if detailsShown() then SlashCmdList.WHATNOW("details") end
 
     SlashCmdList.WHATNOW("settings")
     local chooseRegular = assert(button("Runecloth Bandage"))
@@ -25512,8 +25521,10 @@ do
     SlashCmdList.WHATNOW("details")
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
     assert(summary.text:find("Leatherworking 235/300", 1, true)
-        and summary.text:find("8 Thick Leather, 28 Turtle Scale", 1, true)
-        and summary.text:find("0g 68s 00c", 1, true) and summary.text:find("before fees", 1, true))
+        and namedFrame("WhatNowRecipeName").text == "Turtle Scale Leggings"
+        and namedFrame("WhatNowReagentQuantity1").text == "6 / 70"
+        and namedFrame("WhatNowRecipeTotals").text:find("Est. outlay 5g 40s 00c", 1, true)
+        and not summary.text:find("Yellow skill-up", 1, true))
     assert(not extra:IsShown())
     SlashCmdList.WHATNOW("detailmore")
     assert(extra:IsShown() and extra.text:find("Turtle Scale Helm", 1, true)
@@ -25561,7 +25572,7 @@ do
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Open Leatherworking" and select(2, hud()) == "Turtle Scale Leggings")
     update("TRADE_SKILL_SHOW")
-    assert(hud() == "Craft one" and select(2, hud()) == "Turtle Scale Leggings")
+    assert(hud() == "Craft recipe" and select(2, hud()) == "Turtle Scale Leggings")
     SlashCmdList.WHATNOW("keep 4304 1")
     assert(hud() == "Gather craft materials")
     SlashCmdList.WHATNOW("keep 4304 0")
@@ -25573,15 +25584,18 @@ do
     assert(hud() == "Check play time")
     SlashCmdList.WHATNOW("session auto")
     update("TRADE_SKILL_ITEM_CRAFTED_RESULT")
-    assert(hud() == "Craft one" and rank == 235)
+    assert(hud() == "Craft recipe" and rank == 235)
     quotes[8167] = nil
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(select(2, hud()) == "Turtle Scale Leggings", "A usable yellow recipe stays selected after a quote disappears")
+    colors[leggings] = 2
     update("TRADE_SKILL_LIST_UPDATE")
     assert(select(2, hud()) == "Wicked Leather Gauntlets", "An incomplete price cannot establish a favorable margin")
     quotes[8167], age = 100, 2
     update("TRADE_SKILL_LIST_UPDATE")
     assert(select(2, hud()) == "Wicked Leather Gauntlets", "Stale data must not make yellow win")
     age, known[custom] = 0, true
-    update("TRADE_SKILL_LIST_UPDATE")
+    update("NEW_RECIPE_LEARNED", custom)
     assert(select(2, hud()) == "Synthetic wristbands", "A supported learned recipe outside the catalog can win")
     SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("detailmore")
@@ -25612,6 +25626,8 @@ do
     update("TRADE_SKILL_SHOW")
     rank, known[bracers], colors[gloves] = 255, true, 1
     update("SKILL_LINES_CHANGED")
+    assert(select(2, hud()) == "Wicked Leather Gauntlets")
+    update("NEW_RECIPE_LEARNED", bracers)
     assert(select(2, hud()) == "Wicked Leather Bracers")
     rank, known[runic], known[tooled] = 295, true, true
     colors[bracers], colors[gloves] = 3, 3
@@ -26085,7 +26101,8 @@ do
     local names = { "GetCategoryList", "GetCategoryNumAchievements", "GetCategoryInfo", "GetAchievementInfo",
         "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "C_AchievementInfo", "C_Traits", "C_GameRules",
         "GetProfessions", "GetProfessionInfo", "C_TradeSkillUI", "C_Spell", "C_Item", "Auctionator", "Enum",
-        "C_QuestLog", "UnitLevel", "GetServerTime" }
+        "C_QuestLog", "UnitLevel", "GetServerTime", "C_Map", "UnitFactionGroup", "GameTooltip",
+        "WorldMapFrame", "MapCanvasDataProviderMixin", "CreateFromMixins", "MinimapCluster", "C_Minimap", "C_CVar" }
     local saved = {}
     for _, key in ipairs(names) do saved[key] = _G[key] end
     local oldState, oldCash = WhatNowCharacter, cash
@@ -26102,6 +26119,7 @@ do
     local good, orange, invalid = 986001, 986002, 986003
     local material, sale, loss = 983001, 983002, 983003
     local age, carried, mutations = 0, 0, 0
+    local city, x, y, stock, tooltipItem, tooltipOwner, tooltipText
     local listed = { good, orange }
     local costOnly = false
     local invalidKind, slots = nil, C_Container.GetContainerNumFreeSlots
@@ -26128,6 +26146,28 @@ do
     C_Traits = { GetTraitCurrencyForAchievement = function() return 1 end }
     C_GameRules = { GetActiveGameMode = function() return 123 end, IsHardcoreActive = function() return false end }
     C_QuestLog = { GetNumQuestLogEntries = function() return 0, 0 end }
+    local oldMap = C_Map
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return city or oldMap.GetBestMapForUnit("player") end,
+        GetPlayerMapPosition = function(...)
+            if city then return { GetXY = function() return x, y end } end
+            return oldMap.GetPlayerMapPosition(...)
+        end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = oldMap })
+    local canvas, world, mini = frame("Canvas"), frame("Map"), frame("Minimap")
+    canvas:SetSize(800, 500)
+    mini:SetSize(160, 160)
+    world.GetMapID = function() return city end
+    world.GetCanvas = function() return canvas end
+    world.AddDataProvider = function(self, provider) provider.map = self end
+    WorldMapFrame = world
+    MapCanvasDataProviderMixin = { GetMap = function(self) return self.map end }
+    CreateFromMixins = function(mixin) return setmetatable({}, { __index = mixin }) end
+    MinimapCluster = { MinimapContainer = { Minimap = mini } }
+    C_Minimap = { GetViewRadius = function() return 1000 end, GetUiMapID = function() return city end }
+    C_CVar = { GetCVarBool = function() return false end }
+    UnitFactionGroup = function() return "Alliance" end
     UnitLevel = function() return 60 end
     GetServerTime = function() return 1900000000 end
     GetProfessions = function() return 7, other and 8 or nil end
@@ -26135,8 +26175,21 @@ do
         local row = slot == 7 and current or other
         if row then return row.name, 1, row.rank, row.target, 0, 0, row.base end
     end
-    C_Item = { GetItemCount = function(id) return id == material and carried or 0 end,
-        GetItemNameByID = function(id) return id == material and "Synthetic Reagent" or nil end }
+    C_Item = { GetItemCount = function(id) return stock and (stock[id] or 0) or (id == material and carried or 0) end,
+        GetItemNameByID = function(id)
+            return ({ [material] = "Synthetic Reagent", [8170] = "Rugged Leather", [14341] = "Rune Thread" })[id]
+        end,
+        GetItemIconByID = function(id) return 600000 + id end }
+    GameTooltip = {
+        SetOwner = function(_, owner) tooltipOwner = owner end,
+        GetOwner = function() return tooltipOwner end,
+        SetItemByID = function(_, id) tooltipItem = id end,
+        SetText = function(_, value) tooltipText = value end,
+        AddLine = function() end, ClearLines = function() tooltipItem, tooltipText = nil, nil end,
+        NumLines = function() return tooltipItem and 1 or 0 end,
+        Show = function() end, Hide = function() tooltipOwner = nil end,
+        IsShown = function() return tooltipOwner ~= nil end,
+    }
     C_Spell = { GetSpellInfo = function() return { castTime = 20000 } end }
     C_TradeSkillUI = {
         GetProfessionInfoBySkillLineID = function(id)
@@ -26171,17 +26224,23 @@ do
         GetRecipeSchematic = function(id)
             local effect = id == invalid and invalidKind == "effect"
             local variable = id == invalid and invalidKind == "variable yield"
+            local slots = {{ required = true, quantityRequired = stock and 6 or (id == orange and 1 or 2),
+                hiddenInCraftingForm = false, reagentType = 1, dataSlotType = 1, variableQuantities = {},
+                reagents = {{ itemID = stock and 8170 or material }} }}
+            if stock then
+                slots[2] = { required = true, quantityRequired = 1, hiddenInCraftingForm = false,
+                    reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = 14341 }} }
+            end
             return { recipeID = id, recipeType = effect and 2 or 1, isRecraft = false,
                 outputItemID = id == orange and loss or sale, quantityMin = 2, quantityMax = variable and 3 or 2,
-                reagentSlotSchematics = {{ required = true, quantityRequired = id == orange and 1 or 2, hiddenInCraftingForm = false,
-                    reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = material }} }} }
+                reagentSlotSchematics = slots }
         end,
         CraftRecipe = function() mutations = mutations + 1 end,
     }
     Auctionator = { API = { v1 = {
         GetAuctionAgeByItemID = function() return age end,
         GetAuctionPriceByItemID = function(_, id)
-            if not costOnly or id == material then return ({ [material] = 100, [sale] = 500, [loss] = 40 })[id] end
+            if not costOnly or id == material then return ({ [material] = 100, [sale] = 500, [loss] = 40, [8170] = 100 })[id] end
         end,
     } } }
     local update
@@ -26192,19 +26251,25 @@ do
         update("TRADE_SKILL_SHOW")
         assert(hud() == "Gather craft materials" and select(2, hud()) == profile.name .. " synthetic recipe",
             "An open learned crafting milestone should name the profitable yellow " .. profile.name .. " recipe")
+        local card = namedFrame("WhatNowRecipeCard")
+        assert(card and not card:IsShown(), "The reagent card is available only in requested Details")
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowRecipeCard"):IsShown() and namedFrame("WhatNowRecipeName").text == profile.name .. " synthetic recipe")
+        SlashCmdList.WHATNOW("details")
     end
     SlashCmdList.WHATNOW("goal legacy")
     assert(readDiagnostic():find("Legacy skill recipes=2 eligible", 1, true))
     SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("detailmore")
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
-    assert(summary.text:find("Tailoring 290/300", 1, true) and summary.text:find("0g 08s 00c before fees", 1, true)
+    assert(summary.text:find("Tailoring 290/300", 1, true)
+        and namedFrame("WhatNowRecipeTotals").text:find("0g 40s 00c before fees", 1, true)
         and extra.text:find("Materials for 5 attempts", 1, true) and extra.text:find("10 Synthetic Reagent", 1, true))
     SlashCmdList.WHATNOW("materialbudget 550")
     assert(extra.text:find("Materials for 2 attempts", 1, true))
     SlashCmdList.WHATNOW("materialbudget auto")
     costOnly = true
-    update("TRADE_SKILL_LIST_UPDATE")
+    update("NEW_RECIPE_LEARNED", orange)
     assert(select(2, hud()) == "Synthetic alternative" and extra.text:find("Materials 0g 01s 00c", 1, true)
         and not summary.text:find("Estimated sale ", 1, true),
         "Equal skill colors can compare known ingredient costs with no output quotes")
@@ -26212,9 +26277,9 @@ do
     age = 2
     update("TRADE_SKILL_LIST_UPDATE")
     assert(select(2, hud()) == "Synthetic alternative" and not extra.text:find("Estimated outlay", 1, true))
-    age, carried = 0, 2
+    age, carried, listed = 0, 2, { good }
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Craft one")
+    assert(hud() == "Craft recipe")
     SlashCmdList.WHATNOW("keep 983001 1")
     assert(hud() == "Gather craft materials")
     SlashCmdList.WHATNOW("keep 983001 0")
@@ -26227,7 +26292,7 @@ do
     SlashCmdList.WHATNOW("session auto")
     current.rank = 297
     update("SKILL_LINES_CHANGED")
-    assert(hud() == "Craft one" and not extra.text:find("Materials for ", 1, true),
+    assert(hud() == "Craft recipe" and not extra.text:find("Materials for ", 1, true),
         "Two reported points per attempt leave one budgeted craft before the next milestone")
     SlashCmdList.WHATNOW("details")
     update("TRADE_SKILL_CLOSE")
@@ -26251,13 +26316,62 @@ do
     assert(select(2, hud()) == "Tailoring synthetic recipe")
     opened = other
     update("TRADE_SKILL_DATA_SOURCE_CHANGED")
-    assert(hud() == "Craft one" and select(2, hud()) == "Alchemy synthetic recipe", "The player's own open profession supplies the immediate work")
+    assert(hud() == "Craft recipe" and select(2, hud()) == "Alchemy synthetic recipe", "The player's own open profession supplies the immediate work")
     SlashCmdList.WHATNOW("content pvp")
-    assert(hud() ~= "Craft one")
+    assert(hud() ~= "Craft recipe")
     SlashCmdList.WHATNOW("content pve")
     other.rank = 150
     update("SKILL_LINES_CHANGED")
     assert(hud() == "Review skill gains" and select(2, hud()) == "Tailoring" and mutations == 0)
+
+    opened, other, listed = current, nil, { good }
+    current.rank, cash, carried = 290, 200000, 24
+    city, x, y, stock = 1455, 0.41, 0.4, { [8170] = 24 }
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    update("CRITERIA_UPDATE")
+    assert(hud() == "Find reagent vendor" and not detailsShown(), "Show the nearest verified source when the current craft is blocked")
+    SlashCmdList.WHATNOW("details")
+    local card = namedFrame("WhatNowRecipeCard")
+    assert(card:IsShown() and namedFrame("WhatNowRecipeBatch").text:find("5 crafts", 1, true))
+    assert(namedFrame("WhatNowReagentQuantity1").text == "24 / 30"
+        and namedFrame("WhatNowReagentQuantity2").text == "0 / 5")
+    assert(namedFrame("WhatNowReagentShortage1").text == "Buy +6  ·  AH estimate"
+        and namedFrame("WhatNowReagentShortage2").text == "Buy +5  ·  Bombus Finespindle")
+    local leatherIcon, skillBadge = namedFrame("WhatNowReagentIcon1"), namedFrame("WhatNowRecipeSkill")
+    assert(leatherIcon.art.texture == 608170 and skillBadge:IsShown())
+    leatherIcon.scripts.OnEnter(leatherIcon)
+    assert(tooltipItem == 8170 and tooltipOwner == leatherIcon)
+    skillBadge.scripts.OnEnter(skillBadge)
+    assert(tooltipText == "Yellow skill-up")
+    skillBadge.scripts.OnLeave(skillBadge)
+    local function routeButton(index, label)
+        local icon = namedFrame("WhatNowReagentIcon" .. index)
+        for _, frame in ipairs(frames) do
+            if frame.parent == icon.parent and frame.text == (label or "Map") and frame:IsShown() then return frame end
+        end
+    end
+    local firstMap = assert(routeButton(1))
+    firstMap.scripts.OnClick()
+    assert(hud() == "Find auction house" and namedFrame("WhatNowDirectionArrow"):IsShown()
+        and namedFrame("WhatNowWorldWaypoint"):IsShown() and namedFrame("WhatNowMinimapWaypoint"):IsShown())
+    x, y = 0.2581, 0.7555
+    update("ZONE_CHANGED")
+    assert(hud() == "Check auction listings" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "The arrival stops the arrow while the reagent is still missing")
+    stock[8170] = 30
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Find reagent vendor" and not routeButton(1), "Observed bags finish the first shopping stop")
+    local clearMap = assert(routeButton(2, "Clear"))
+    clearMap.scripts.OnClick()
+    assert(hud() == "Gather craft materials" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    local vendorMap = assert(routeButton(2))
+    vendorMap.scripts.OnClick()
+    assert(hud() == "Find reagent vendor" and select(2, hud()):find("Bombus Finespindle", 1, true))
+    stock[14341] = 5
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft recipe" and not routeButton(2) and mutations == 0)
+    SlashCmdList.WHATNOW("details")
+    assert(not card:IsShown() and not detailsShown())
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.prefs.goal == "legacy" and WhatNowCharacter.prefs.content == "pve")
@@ -26266,4 +26380,5 @@ do
     for _, key in ipairs(names) do _G[key] = saved[key] end
     WhatNowCharacter, cash = oldState, oldCash
     print("PASS learned recipes and cached prices across six Legacy crafts with rank, budget and rollback")
+    print("PASS recipe card icons, colored difficulty, batch counts and verified reagent shopping routes")
 end

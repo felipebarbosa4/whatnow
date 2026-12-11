@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.124",
-  "predecessor": "forever-71346.123",
+  "revision": "forever-71346.125",
+  "predecessor": "forever-71346.124",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2504,6 +2504,29 @@
       }
     ]
   },
+  "recipeShopping": {
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "auctionSource": "https://wow.gg/guides/wow-forever-auction-house-locations",
+    "locationSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua",
+    "auctioneers": [
+      {"npc":8719,"name":"Stormwind Auction House","faction":"Alliance","map":1453,"x":0.6118,"y":0.7128},
+      {"npc":9859,"name":"Ironforge Auction House","faction":"Alliance","map":1455,"x":0.2581,"y":0.7555},
+      {"npc":8723,"name":"Darnassus Auction House","faction":"Alliance","map":1457,"x":0.5624,"y":0.5404},
+      {"npc":8724,"name":"Orgrimmar Auction House","faction":"Horde","map":1454,"x":0.5584,"y":0.6481},
+      {"npc":8674,"name":"Thunder Bluff Auction House","faction":"Horde","map":1456,"x":0.4041,"y":0.5177},
+      {"npc":8672,"name":"Undercity Auction House","faction":"Horde","map":1458,"x":0.6755,"y":0.5242}
+    ],
+    "suppliers": [
+      {"npc":5128,"name":"Bombus Finespindle","faction":"Alliance","map":1455,"x":0.3962,"y":0.3449,
+        "items":[2320,2321,2325,6261,4291,8343,14341],"source":"https://everlookdb.com/npc/5128/bombus-finespindle"},
+      {"npc":1347,"name":"Alexandra Bolero","faction":"Alliance","map":1453,"x":0.5314,"y":0.8176,
+        "items":[2320,2321,2325,6261,4291,8343,14341],"source":"https://zephras.com/forever/enUS/npc/1347/"},
+      {"npc":5817,"name":"Shimra","faction":"Horde","map":1454,"x":0.4791,"y":0.8035,
+        "items":[2320,2321,4291,8343,2880,3466],"source":"https://zephras.com/forever/enUS/npc/5817/"},
+      {"npc":3005,"name":"Mahu","faction":"Horde","map":1456,"x":0.438,"y":0.45,
+        "items":[2320,2321,2325,6261,4291,8343,14341],"source":"https://zephras.com/forever/enUS/npc/3005/"}
+    ]
+  },
   "leatherworkingSkill": {
     "skill": 165,
     "start": 235,
@@ -3120,6 +3143,7 @@
     "Stranglethorn Fishing Extravaganza coastal approach, native calendar timing, carried fish, current hand-ins and prize review",
     "three Spelunker Legacy challenges with exact current dungeon credit, faction and wing matching, native entrances and comparable visit timing",
     "confirmed Leatherworking 235 through 300 guidance with four reviewed recipes, verified pattern sources and current material counts",
+    "local recipe shopping approaches to six faction auction houses and reviewed reagent sellers",
     "local Dreamfoil and Icecap shortages for learned stock recipes and the verified Major Mana Potion recipe",
     "Gold focus Dreamfoil and Icecap approaches, bounded solo farm samples, available bag room and separate native market or merchant evidence",
     "primary profession replacement comparisons with current skills, own recipe examples, reviewed worn gear, protected output stock and exact current auction listings",
@@ -4705,6 +4729,12 @@
       "scope": "The Forever 71346 record identifies Horde Special Deliveries 100363 and its objective text names Dokimi in the Barrens. Its generic zone field differs from the objective text and is unused.",
       "reuse": "Quest identifier and objective facts only."
     },
+    {"url": "https://wow.gg/guides/wow-forever-auction-house-locations","reviewed":"2026-12-11","scope":"Six faction capital Auction House locations in Forever","reuse":"Factual service and city identities only."},
+    {"url": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua","reviewed":"2026-12-11","scope":"Scoped faction auctioneer and reagent supplier coordinates","reuse":"Individual NPC names, IDs and location facts only."},
+    {"url": "https://everlookdb.com/npc/5128/bombus-finespindle","reviewed":"2026-12-11","scope":"Observed reagent offers for Bombus Finespindle","reuse":"Vendor and item relationships only."},
+    {"url": "https://zephras.com/forever/enUS/npc/1347/","reviewed":"2026-12-11","scope":"Observed thread and dye supplies from Alexandra Bolero","reuse":"Vendor and item relationships only."},
+    {"url": "https://zephras.com/forever/enUS/npc/5817/","reviewed":"2026-12-11","scope":"Observed local thread and flux for Shimra","reuse":"Vendor and item relationships only."},
+    {"url": "https://zephras.com/forever/enUS/npc/3005/","reviewed":"2026-12-11","scope":"Observed thread and dye stock for Mahu","reuse":"Vendor and item relationships only."},
     {
       "url": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/src/corrections/Forever/foreverQuestFixes.lua#L9353-L9366",
       "reviewed": "2026-12-10",
