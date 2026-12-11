@@ -602,7 +602,7 @@ local function ordinaryPickup(id)
     local api = C_QuestLog
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
         and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
-        and not app.Writs.byQuest[id]
+        and not app.Writs.byQuest[id] and id ~= app.Watchers.owlQuest
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -639,7 +639,7 @@ local function questContent(id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
     if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
-        or app.DungeonUpgrades.quests[id] or app.Writs.byQuest[id]
+        or app.DungeonUpgrades.quests[id] or app.Writs.byQuest[id] or id == app.Watchers.owlQuest
         or (observed and (info == nil or info == false)) or dungeonTag(tag)
         or (tag and tags and (tag == plain(tags.Raid) or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
 end
@@ -997,7 +997,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
                 weeklyKeyCount = weeklyKeyCount,
                 pvpObjective = journey and prefs.content ~= "pve"
                     and currentPvpObjective(api, id, ready == true or complete == true) or nil,
-                location = questLocation(id, api, ready == false and mapPOIs or {}, entry and entry.chain.camp),
+                location = questLocation(id, api, ready == false and mapPOIs or {},
+                    (entry and entry.chain.camp) or (id == app.Watchers.owlQuest and app.Watchers.chain.camp)),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = (prefs.goal == "gold" or (not prefs.goal and ready == true and requiredMoney == 0))
                     and read(GetQuestLogRewardMoney, id) or nil,
@@ -1044,14 +1045,15 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context)
     return result, coverage, total, questStarts
 end
 
-local function questOffers(context)
+local function questOffers(context, playerMap)
     local offers, weeklies = {}, {}
     local rows, visible, detail
     local frequency = weeklyFrequency()
-    local function capture(id, title, currentWeeklyOffer)
+    local function capture(id, title, currentWeeklyOffer, fromDetail)
         if not id or not title then return end
         local entry = app.Quests.chainByID[id]
         if entry and not entry.followUp then
+            if entry.chain == app.Watchers.chain and not app.Watchers.offer(id, fromDetail, playerMap) then return end
             offers[id] = { title = title }
         elseif app.Quests.weeklyDungeon[id] and currentWeeklyOffer and read(C_QuestLog.IsOnQuest, id) == false then
             weeklies[id] = { title = title }
@@ -1075,7 +1077,7 @@ local function questOffers(context)
         local id = Forever.eventQuestID(read(GetQuestID))
         local title = read(GetTitleText)
         detail = { id = id, title = title }
-        capture(id, name(title), true)
+        capture(id, name(title), true, true)
     end
     return offers, weeklies, visible, rows, detail
 end
@@ -1535,7 +1537,8 @@ local function chainSnapshot(snapshot)
             for _, stage in ipairs(chain.stages) do
                 for _, quest in ipairs(stage.quests) do
                     local id = quest.id
-                    if read(api.IsAccountQuest, id) == false then
+                    if read(api.IsAccountQuest, id) == false
+                        and (chain ~= app.Watchers.chain or read(api.IsRepeatableQuest, id) == false) then
                         local completed = read(api.IsQuestFlaggedCompleted, id)
                         if type(completed) == "boolean" then snapshot.completedQuests[id] = completed end
                     end
@@ -1949,12 +1952,21 @@ function Forever.capture(revision, prefs, context, home)
     local gossipVisible, gossipRows
     if C_QuestLog then
         local detail
-        snapshot.offers, snapshot.weeklyOffers, gossipVisible, gossipRows, detail = questOffers(context)
+        snapshot.offers, snapshot.weeklyOffers, gossipVisible, gossipRows, detail = questOffers(context, playerMap)
         chainSnapshot(snapshot)
         snapshot.tradeFollowUp = tradeFollowUp(snapshot, playerMap, gossipVisible, gossipRows, detail)
         local progress = plain(QuestFrameProgressPanel)
         local progressVisible = read(field(progress, "IsVisible", "function"), progress) == true
         snapshot.questDialogue = gossipVisible or detail ~= nil or progressVisible
+        local wardens = detail and app.Quests.chainByID[detail.id]
+        if wardens and wardens.chain == app.Watchers.chain and snapshot.offers[detail.id] then
+            snapshot.watchersQuestPane = true
+            snapshot.offers[detail.id].ready = acceptReady()
+        end
+        if detail and detail.id == app.Watchers.owlQuest and name(detail.title) and app.Watchers.offer(detail.id, true, playerMap) then
+            snapshot.watchersQuestPane = true
+            snapshot.watchersOwlOffer = acceptReady()
+        end
         if detail and app.Writs.byQuest[detail.id] and name(detail.title) then
             snapshot.writOffer = { id = detail.id, ready = acceptReady() }
         end

@@ -24,7 +24,7 @@ function Raids.candidate(state, snapshot)
     local raid = Raids.target(state)
     if not raid then return end
     local step = {
-        key = "raid:" .. state.prefs.raid, goal = "raids", priority = 1, label = "Prepare for raid",
+        key = "raid:" .. state.prefs.raid, goal = "raids", content = "pve", priority = 1, label = "Prepare for raid",
         destination = raid.name, reason = raid.name .. " is a level " .. release.minimumLevel
             .. " raid for up to " .. raid.size .. " players in " .. raid.area .. ".",
         evidence = "Announced raid requirements and current character data",
@@ -35,6 +35,18 @@ function Raids.candidate(state, snapshot)
     if snapshot.raidInstance == raid.map then
         step.label = "Review encounters"
         explain("The current instance matches this raid. Review the group's plan and remaining encounters.")
+        if raid == release.raids.barrow then
+            local key = app.Watchers.chain
+            local carried = snapshot.chainItems and snapshot.chainItems[key.rewardItem]
+            step.attunement = key.id
+            if carried and carried > 0 then
+                step.label, step.destination = "Check prison door", app.Pack.watchers.prison
+                step.item, step.itemName = key.rewardItem, key.rewardName
+                explain("You have the Brooch of the Wardens. Confirm the prison door with your group.")
+            else
+                explain("The Brooch of the Wardens opens the inner prison. Review the group's current access.")
+            end
+        end
         return step
     end
     local approaches = {}

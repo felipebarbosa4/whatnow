@@ -4585,7 +4585,8 @@ do
         assert(hud() == "Check raid access", "A party instance cannot confirm raid entry")
         instanceKind = "raid"
         event("ZONE_CHANGED_NEW_AREA")
-        assert(hud() == "Review encounters" and not WhatNowCharacter.progress["raid:barrow"])
+        assert(hud() == "Review encounters" and not WhatNowCharacter.progress["raid:barrow"],
+            "An observed Barrow entry leaves the encounter view available when the prison quest evidence is unknown")
         print("PASS both outdoor Barrow approaches, scoped Blackmaw Hold, and independent verified raid entry")
 
         inside, size, map, x = nil, 20, 2482, 0.4
@@ -20447,4 +20448,203 @@ do
     Enum.BagIndex, Enum.QuestFrequency = oldBags, oldFrequency
     WhatNowCharacter, quests = saved, previousQuests
     print("PASS Forever Craftsman's Writ pickup, local delivery, independent receipts, Journal and rollback")
+end
+
+do
+    local globals = { "C_QuestLog", "C_Map", "C_Item", "C_Reputation", "C_Timer", "C_EncounterJournal", "Constants",
+        "GetServerTime", "GetPlayerFacing", "UnitFactionGroup", "GetInstanceInfo", "IsInInstance", "IsInRaid",
+        "GetNumGroupMembers", "UnitGUID", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestGetAutoAccept",
+        "GetQuestID", "GetTitleText", "GossipFrame", "C_GossipInfo", "MerchantFrame", "C_MerchantFrame",
+        "GetMerchantNumItems", "GetMerchantItemLink", "CanAffordMerchantItem" }
+    local old, saved, previousQuests = {}, WhatNowCharacter, quests
+    for _, key in ipairs(globals) do old[key] = _G[key] end
+    local previousFrequency = Enum.QuestFrequency
+    local first, second, owl = 96265, 96266, 97267
+    local gem, brooch, statuette, wire = 277154, 277136, 275985, 277153
+    local shards = { 277172, 277174, 277175, 277178, 277179 }
+    local stock, history = { [12360] = 2, [16203] = 1 }, {}
+    for _, id in ipairs(shards) do stock[id] = 1 end
+    local map, instance, x, y, faction = nil, 3052, 0.25, 0.40, "Alliance"
+    local effect, standing, offer, npc, gossip, merchant = 1301752, 4, nil, 268606, false, false
+    local currentPlan, capturedSnapshot
+    Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    GetServerTime = function() return 1900000010 end
+    C_Timer, C_EncounterJournal = nil, nil
+    IsInInstance = function() return instance ~= nil, instance and "raid" or "none" end
+    GetInstanceInfo = function() return "Synthetic raid", instance and "raid", 9, nil, nil, nil, nil, instance end
+    IsInRaid = function() return instance ~= nil end
+    GetNumGroupMembers = function() return instance and 10 or 0 end
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-0-0-0-" .. npc .. "-000000001" end end
+    C_Map = {
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) return { name = id == 1452 and "Winterspring" or "Other zone", mapType = 3 } end,
+    }
+    C_Item = {
+        GetItemCount = function(id, bank) if bank == false then return stock[id] or 0 end end,
+        GetItemIconByID = function(id) return id end,
+        GetItemSpell = function() return "Synthetic combine", effect end,
+        IsUsableItem = function() return true end,
+    }
+    C_Reputation = { GetFactionDataByID = function(id)
+        if id == 2819 then return { factionID = id, isAccountWide = false, reaction = standing, currentStanding = 4500,
+            currentReactionThreshold = 3000, nextReactionThreshold = 9000 } end
+    end }
+    C_QuestLog = {
+        GetNumQuestLogEntries = function() return #quests, #quests end,
+        GetInfo = function(index)
+            local quest = quests[index]
+            return { questID = quest.id, title = quest.title, isHeader = false, isHidden = false, isTask = false,
+                suggestedGroup = 0, frequency = 0 }
+        end,
+        GetTitleForQuestID = function(id) return (questByID(id) or {}).title end,
+        IsOnQuest = function(id) return questByID(id) ~= nil end,
+        IsQuestFlaggedCompleted = function(id) return history[id] == true end,
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestDisabledForSession = function() return false end,
+        IsFailed = function() return false end,
+        IsEliteQuest = function() return false end,
+        GetRequiredMoney = function() return 0 end,
+        ReadyForTurnIn = function(id) return (questByID(id) or {}).ready end,
+        IsComplete = function(id) return (questByID(id) or {}).ready end,
+        GetNextWaypoint = function(id)
+            local quest = questByID(id)
+            if quest and quest.map then return quest.map, 0.531, 0.405 end
+        end,
+    }
+    QuestFrameDetailPanel = { IsVisible = function() return offer ~= nil end }
+    QuestFrameAcceptButton = { IsVisible = function() return offer ~= nil end, IsEnabled = function() return true end }
+    QuestGetAutoAccept = function() return false end
+    GetQuestID = function() return offer end
+    GetTitleText = function() return "Synthetic current offer" end
+    GossipFrame = { IsVisible = function() return gossip end }
+    C_GossipInfo = { GetAvailableQuests = function() return {{ questID = second, title = "Synthetic second-stage offer" }} end }
+    MerchantFrame = { IsVisible = function() return merchant end }
+    C_MerchantFrame = { GetItemInfo = function() return { price = 18000, stackCount = 1, numAvailable = -1,
+        isPurchasable = true, isUsable = true, hasExtendedCost = false } end }
+    GetMerchantNumItems = function() return 1 end
+    GetMerchantItemLink = function() return "|cffffffff|Hitem:277153::::::::|h[Intricate Filigree]|h|r" end
+    CanAffordMerchantItem = function() return true end
+    local function observePlan()
+        local compute = app.Planner.plan
+        app.Planner.plan = function(state, snapshot, ...)
+            capturedSnapshot = snapshot
+            currentPlan = compute(state, snapshot, ...)
+            return currentPlan
+        end
+    end
+    local function quest(id, ready, waypointMap)
+        return { id = id, title = id == owl and "Unsullied Owl Statuette" or "Secret of the Barrow Deeps",
+            ready = ready, map = waypointMap }
+    end
+
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    observePlan()
+    SlashCmdList.WHATNOW("raid barrow")
+    assert(hud() == "Combine raid shards", "Five usable carried shards should lead to the prison key instead of encounter review")
+    assert(currentPlan.reservations["bag:277172"] == 1 and currentPlan.reservations["bag:277179"] == 1
+        and currentPlan.current.unlockDestination == "Vord'anaar Prison" and not detailsShown())
+    effect = secret
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Combine raid shards")
+    effect = 1301752
+    SlashCmdList.WHATNOW("keep 277172 1")
+    assert(hud() ~= "Combine raid shards" and not currentPlan.reservations["bag:277172"])
+    SlashCmdList.WHATNOW("keep 277172 0")
+    assert(hud() == "Combine raid shards")
+    stock[277172] = 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Collect raid shards")
+    stock[gem] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Read gemstone quest")
+    offer = first
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept quest")
+    offer, instance, map = nil, nil, 1452
+    local accepted = quest(first, true, 1423)
+    quests = { accepted }
+    update("QUEST_ACCEPTED", first)
+    local intro = WhatNowCharacter.accepted[first].key
+    assert(not namedFrame("WhatNowDirectionArrow"):IsShown(), "A different native map must not default to Thera's camp")
+    accepted.map = nil
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Reach Watchers camp" and namedFrame("WhatNowDirectionArrow"):IsShown()
+        and currentPlan.reservations["bag:" .. gem] == 1 and not WhatNowCharacter.progress[intro])
+    x, y = 0.529, 0.404
+    update("ZONE_CHANGED")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[intro])
+    quests, stock[gem] = {}, nil
+    update("QUEST_TURNED_IN", first, 1, 0)
+    assert(WhatNowCharacter.progress[intro].client and hud() == "Check quest pickup")
+    gossip, npc = true, 266861
+    update("GOSSIP_SHOW")
+    assert(not capturedSnapshot.offers[second], "A matching title at the quartermaster does not confirm Thera's offer")
+    npc = 268606
+    update("GOSSIP_SHOW")
+    assert(hud() == "Review quest offer")
+    offer, gossip = second, false
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept quest")
+    offer = nil
+    local materialQuest = quest(second, false)
+    quests = { materialQuest }
+    update("QUEST_ACCEPTED", second)
+    assert(hud() == "Earn Watchers reputation" and currentPlan.current.item == wire)
+    standing, merchant, npc = 5, true, 266861
+    update("MERCHANT_SHOW")
+    assert(hud() == "Review filigree" and currentPlan.current.reason:find("18000 copper", 1, true))
+    merchant, stock[wire], materialQuest.ready = false, 1, true
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Turn in quest" and currentPlan.reservations["bag:12360"] == 2
+        and currentPlan.reservations["bag:16203"] == 1 and currentPlan.reservations["bag:277153"] == 1)
+    SlashCmdList.WHATNOW("keep 12360 1")
+    assert(hud() ~= "Turn in quest" and not currentPlan.reservations["bag:12360"])
+    SlashCmdList.WHATNOW("keep 12360 0")
+    quests = {}
+    local finished = WhatNowCharacter.accepted[second].key
+    update("QUEST_TURNED_IN", second, 1, 0)
+    local intent = "quest-chain:brooch-of-the-wardens"
+    assert(hud() == "Check inventory" and WhatNowCharacter.progress[finished].client and not WhatNowCharacter.progress[intent])
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[finished].client and WhatNowCharacter.prefs.raid == "barrow")
+    end
+    update = boot()
+    assert(hud() == "Check inventory")
+    stock[brooch], instance, map = 1, 3052, nil
+    update("ZONE_CHANGED_NEW_AREA")
+    local label, destination = hud()
+    assert(label == "Check prison door" and destination == "Vord'anaar Prison" and WhatNowCharacter.progress[intent].client)
+
+    WhatNowCharacter, faction, instance, map, x = nil, "Horde", nil, 1452, 0.40
+    stock[statuette] = 1
+    update = boot()
+    assert(hud() == "Read owl statuette")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Read owl statuette")
+    SlashCmdList.WHATNOW("content pve")
+    offer = owl
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept owl quest")
+    offer, quests = nil, { quest(owl, true) }
+    update("QUEST_ACCEPTED", owl)
+    assert(hud() == "Reach Watchers camp")
+    x = 0.529
+    update("ZONE_CHANGED")
+    assert(hud() == "Turn in statuette" and not WhatNowCharacter.progress[WhatNowCharacter.accepted[owl].key])
+    quests = {}
+    update("QUEST_TURNED_IN", owl, 1, 0)
+    assert(hud() ~= "Read owl statuette" and WhatNowCharacter.progress[WhatNowCharacter.accepted[owl].key].client)
+
+    for _, key in ipairs(globals) do _G[key] = old[key] end
+    Enum.QuestFrequency = previousFrequency
+    WhatNowCharacter, quests = saved, previousQuests
+    print("PASS Barrow prison key shards, both hand-ins, guarded Filigree quote, Watchers owl and rollback")
 end

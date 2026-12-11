@@ -63,6 +63,8 @@ end
 for _, raid in pairs(app.Pack.raidRelease.raids) do
     if raid.accessItem then accessDestinations[raid.accessItem] = raid.name end
 end
+local Watchers = app.Watchers
+accessDestinations[Watchers.chain.rewardItem] = app.Pack.watchers.prison
 Quests.chainByID, Quests.weeklyDungeon = byID, weeklyDungeon
 Quests.weeklyEntrances, Quests.dungeonKeys = weeklyEntrances, dungeonKeys
 Quests.weeklyMaps = weeklyMaps
@@ -343,6 +345,9 @@ local function candidate(quest, occurrence, snapshot, state)
     if entry and entry.followUp and not quest.tradeFollowUp then return end
     local authored = entry and entry.quest or {}
     local trade = entry and entry.chain.reputation
+    local wardens = entry and entry.chain == Watchers.chain
+    if wardens and (state.prefs.content == "pvp" or not quest.ordinaryFrequency
+        or app.Forever.characterQuestCompletion(quest.id, true) ~= false) then return end
     local accessReward = entry and authored.handInItems and entry.chain.rewardItem
     if (trade or accessReward) and not Quests.applies(entry.chain, snapshot) then return end
     local heldReward = accessReward and (snapshot.chainItems or {})[accessReward]
@@ -386,15 +391,19 @@ local function candidate(quest, occurrence, snapshot, state)
     elseif ready then
         phase, label, priority = "turnIn", "Turn in quest", 5
         detail = "The game reports this accepted quest is ready to turn in."
-        if trade then
+        if trade or wardens then
             local point = location and location.point
             local nativeMap = location and location.waypointMap
             local reviewed
             if not point and (not nativeMap or nativeMap == entry.chain.camp.map) then
-                point = snapshot.tradeCamp
+                if wardens then point = Watchers.campPoint() else point = snapshot.tradeCamp end
                 reviewed = point ~= nil
             end
-            location = { name = authored.handIn, point = point, reviewed = reviewed, travelLabel = "Reach trade camp" }
+            location = { name = authored.handIn, point = point, reviewed = reviewed,
+                travelLabel = wardens and "Reach Watchers camp" or "Reach trade camp", questWaypoint = wardens and point ~= nil }
+            if wardens and not point then
+                phase, label, detail, priority = "verify", "Check hand-in route", "Check the current route to Thera Duskwhisper.", 0
+            end
         elseif journeyReturn then
             detail = "The game reports your Field of Honor quest is ready to turn in."
         else
@@ -404,6 +413,16 @@ local function candidate(quest, occurrence, snapshot, state)
         phase, label, priority = "completeObjectives", "Check turn-in", 5
         detail = "Your Field of Honor objective is complete. Check the turn-in with " .. journeyGiver.name
             .. " in " .. journeyGiver.site .. "."
+    elseif wardens and quest.ready == false then
+        requiredItem = firstMissingItem(authored.handInItems, quest.handInCounts)
+        if requiredItem then
+            local materialLabel, materialReason, vendor = Watchers.material(requiredItem, snapshot)
+            label, detail, location = materialLabel or "Gather brooch materials",
+                materialReason or "Review the required carried goods for the Brooch of the Wardens.", vendor
+            priority = 2
+        else
+            label, detail, location = "Check quest items", "Confirm the materials and current hand-in in your quest log.", nil
+        end
     elseif quest.complete == true then
         phase, label, priority = "completeObjectives", "Check turn-in", 3
         detail = "Objectives are complete. The game has yet to confirm readiness to turn in."
@@ -521,7 +540,7 @@ local function candidate(quest, occurrence, snapshot, state)
     if nextStage and app.Forever.characterQuestCompletion(nextStage.quest, false) == true then nextStage = nil end
     local step = {
         key = occurrence.key, quest = quest.id, goal = journey and "pvp" or (weeklyQuest and "dungeons" or "quests"),
-        title = quest.title,
+        title = quest.title, content = wardens and "pve" or nil,
         destination = location and location.name or (label == "Check PvP queue" and pvpObjective and pvpObjective.title) or nil,
         point = location and location.point,
         road = location and location.road, travelLabel = location and location.travelLabel, collectionItem = collectionItem,
@@ -874,10 +893,11 @@ end
 
 local function nextPickup(chain, quest, snapshot, currentFollowUp)
     local id, offer = quest.id, snapshot.offers[quest.id]
+    local wardens = chain == Watchers.chain
     if currentFollowUp then offer = currentFollowUp.offer end
     local step = {
         key = "pickup:" .. id, quest = id, title = offer and offer.title or snapshot.chainTitles[id] or quest.title or chain.title,
-        goal = chainGoal(chain), label = "Check quest pickup", priority = 1,
+        goal = chainGoal(chain), content = wardens and "pve" or nil, label = "Check quest pickup", priority = 1,
         reason = "Your quest history points to this stage. Check whether the quest giver offers it when you arrive.",
         evidence = "Character quest history and Forever quest requirements", phase = "pickup",
     }
@@ -893,6 +913,9 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
     elseif not slots or slots == 0 then
         step.label, step.priority = "Check quest log", 0
         step.reason = roomReason(slots)
+    elseif wardens and offer and not offer.ready then
+        step.label, step.priority = "Review quest offer", 4
+        step.reason = "Review the current quest window to continue the prison key."
     elseif offer and quest.group == "escort" and snapshot.groupQuest ~= id then
         step.label, step.priority, step.destination = "Prepare dungeon", 3, quest.objectives
         step.reason = "The escort is offered. Confirm that your current group is ready before starting it."
@@ -903,7 +926,7 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
         step.costs = { questSlots = 1 }
         if not currentFollowUp then step.flightIntent = chainIntent(chain) end
     elseif count and count > 0 then
-        step.label, step.destination, step.priority = "Read quest item", quest.startName, 3
+        step.label, step.destination, step.priority = wardens and "Read gemstone quest" or "Read quest item", quest.startName, 3
         step.item, step.itemName = quest.startItem, quest.startName
         step.reason = "You are carrying the item that opens this quest. Inspect it to see the offer."
         step.evidence = "Carried item and verified quest start"
@@ -911,9 +934,12 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
     else
         local marker = snapshot.questStarts[id]
         if chain.camp then
-            step.destination, step.travelLabel = quest.pickup, "Reach trade camp"
+            step.destination, step.travelLabel = quest.pickup, wardens and "Reach Watchers camp" or "Reach trade camp"
             if marker and marker.point.map == chain.camp.map then
                 step.point, step.priority = marker.point, 2
+            elseif not marker and wardens then
+                step.point, step.priority = Watchers.campPoint(), 2
+                step.evidence = "Character quest history and reviewed Watchers camp"
             elseif not marker and snapshot.tradeCamp then
                 step.point = snapshot.tradeCamp
                 step.evidence = "Character quest history and reviewed Forever trade camp"
@@ -1115,6 +1141,7 @@ function Quests.attunements(state, snapshot)
     if not state then return {}, "Saved progress is unavailable." end
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
     local tracks, visible = {}, {}
+    local wardensTrack
     for _, quest in ipairs(snapshot.quests) do visible[quest.id] = quest end
     local active, offers, items = snapshot.activeChainQuests or {}, snapshot.offers or {}, snapshot.chainItems or {}
     local titles = snapshot.chainTitles or {}
@@ -1156,7 +1183,7 @@ function Quests.attunements(state, snapshot)
                 if ready ~= false and done ~= true then ready = done end
                 track.stages[#track.stages + 1] = row
             end
-            tracks[#tracks + 1] = track
+            if chain == Watchers.chain then wardensTrack = track else tracks[#tracks + 1] = track end
         end
     end
     if faction == "Alliance" or faction == "Horde" then
@@ -1164,6 +1191,7 @@ function Quests.attunements(state, snapshot)
             if entrance.acquisition then tracks[#tracks + 1] = keyTrack(entrance, snapshot) end
         end
     end
+    if wardensTrack then tracks[#tracks + 1] = wardensTrack end
     return tracks, "Confirm your character's faction to view its attunements."
 end
 
@@ -1199,9 +1227,12 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
     local intent = chainIntent(chain)
     local goal = chainGoal(chain)
     local raid = app.Raids.target(state)
+    local wardens = chain == Watchers.chain
+    if wardens and (state.prefs.content == "pvp" or Quests.keyTarget(state.prefs)) then return end
     if raid and raid.accessItem and raid.accessItem == chain.rewardItem and snapshot.raidInstance ~= raid.map then
         goal = "raids"
     end
+    if wardens and raid == app.Pack.raidRelease.raids.barrow then goal = "raids" end
     local gear = snapshot.gearLoot
     if gear and gear.needsAccess and gear.accessItem == chain.rewardItem then goal = "gear" end
     local focused = state.prefs.goal == goal
@@ -1220,7 +1251,7 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
         if focused and chain.rewardItem then
             candidates[#candidates + 1] = attunementTarget({
                 key = "item:" .. chain.rewardItem, goal = goal, title = chain.title,
-                destination = chain.rewardName, label = "Check inventory", priority = 0,
+                destination = chain.rewardName, label = "Check inventory", priority = wardens and 4 or 0,
                 reason = "Your earlier preparation is recorded. Check that you carry the " .. chain.rewardName .. ".",
                 evidence = "Character quest history and current carried item coverage", phase = "verify",
             }, chain)
@@ -1236,6 +1267,18 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
             }, snapshot)
         end
         return
+    end
+    if wardens then
+        local first = chain.stages[1].quests[1]
+        local count = snapshot.chainItems[first.startItem]
+        if history[first.id] == false and active[first.id] == false and not (count and count > 0)
+            and not visible[final] and active[final] ~= true then
+            if focused and count == 0 then
+                local step = Watchers.fragments(state, snapshot, goal)
+                if step then candidates[#candidates + 1] = step end
+            end
+            return
+        end
     end
     for index, stage in ipairs(chain.stages) do
         local complete = stageProgress(chain, index, history, active, visible, snapshot.chainItems)
@@ -1373,6 +1416,8 @@ function Quests.candidates(state, snapshot, home)
                     evidence = "Reviewed Forever battleground quest",
                 }
             end
+        elseif quest.id == Watchers.owlQuest then
+            step = Watchers.owlTurnIn(candidate(quest, occurrence, snapshot, state), quest, state, snapshot)
         elseif app.Writs.byQuest[quest.id] then
             if snapshot.writs and snapshot.writs.accepted[quest.id] then
                 step = app.Writs.decorate(candidate(quest, occurrence, snapshot, state), quest, snapshot, state.prefs)
@@ -1410,6 +1455,8 @@ function Quests.candidates(state, snapshot, home)
     ordinaryPickups(candidates, snapshot, state)
     local writ = app.Writs.pickup(snapshot)
     if writ then candidates[#candidates + 1] = writ end
+    local owl = Watchers.owlPickup(state, snapshot)
+    if owl then candidates[#candidates + 1] = owl end
     journeyGiverCheck(candidates, snapshot, state, home)
     app.Reputation.candidates(state, snapshot, candidates, visible)
     app.Reputation.argentCandidates(state, snapshot, candidates, visible)

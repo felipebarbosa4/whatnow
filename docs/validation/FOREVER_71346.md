@@ -592,6 +592,26 @@ approach. The group verifies passage and access. Only observing the selected
 raid instance advances to encounter review.
 [Blizzard's raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9) · [Build 71346 game maps](https://wago.tools/db2/Map/csv?build=1.60.1.71346) · [Build 71346 UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [Native entrance provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedMapDataProviders/DungeonEntranceDataProvider.lua) · [Native saved-instance lookup](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua#L214)
 
+Pack `forever-71346.98` covers Brooch of the Wardens preparation for both
+factions. The party checks its personal saves and the outer raid entrance.
+The prison goal checks the five carried shard items against their
+shared native item effect. The item cue needs unprotected stock and a
+current usable item read. The two Secret of the Barrow Deeps quests use
+character history, the verified Thera camp, current quest readiness and
+shared item reservations. An eligible Filigree inspection can show a quote
+from the matching quartermaster's merchant pane. The carried Brooch
+confirms key possession. The group still confirms the door in the raid.
+
+The Unsullied Owl Statuette has a separate current quest and reward. Auto
+can offer it near the camp, and Reputation or Barrow Deeps focus can use
+the normal travel planner. The current client rank remains authoritative
+after the delivery. Native item use, merchant, route and door checks
+remain in QA. [Brooch item](https://db.icy-veins.com/wow-forever/items/277136) ·
+[First quest](https://db.icy-veins.com/wow-forever/quests/96265) ·
+[Materials quest](https://db.icy-veins.com/wow-forever/quests/96266) ·
+[Statuette quest](https://db.icy-veins.com/wow-forever/quests/97267) ·
+[Issue #324](https://github.com/felipebarbosa4/whatnow/issues/324)
+
 When the current Hearthstone is unavailable, a Shaman with a readable and
 usable Astral Recall can use the same verified bind as a return option. The
 planner rechecks readiness after spell, cooldown or form changes and respects
