@@ -248,7 +248,7 @@ local function pairAcquisition(row)
     end
     local offer = row.offer
     if offer and E.integer(offer.amount) and (offer.resource == "cash" or offer.resource == "undermineReals") then
-        return { [offer.resource] = offer.amount }, offer.ready == true
+        return { [offer.resource] = offer.amount }, offer.ready == true and not row.claimFirst
     end
 end
 
@@ -311,10 +311,75 @@ local function comparePairs(rows, state, snapshot)
     end
 end
 
+local function readyQuestRewards(rows, state, snapshot)
+    local position = E.value(snapshot, "position")
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    local rewards, room = {}, {}
+    for _, row in ipairs(rows) do
+        local step = row.action
+        local needed = step.gearRewardSlots
+        local saved = state.progress[step.key]
+        if needed and needed > 0 and step.phase == "turnIn" and step.shareable and not (step.conflict or step.fallback)
+            and not (step.costs and next(step.costs)) and not state.later[step.key]
+            and not (saved and (saved.client or saved.manual)) and remaining ~= 0
+            and app.Planner.servesContent(step, state.prefs.content) and E.check(step.requires, snapshot) == true
+            and (app.Routes.distance(position, step.point) or math.huge) <= app.Routes.arrivalRange then
+            if room[needed] == nil then room[needed] = app.Character.hasGeneralBagSpace(needed) == true end
+            if room[needed] then
+                row.status = "Ready quest reward"
+                local same = rewards[row.slot] or {}
+                same[#same + 1], rewards[row.slot] = row, same
+            end
+        end
+    end
+    return rewards
+end
+
+local function compareQuestRewards(rows, state, snapshot, saved)
+    if state.finish or (state.flight and state.flight.pending) or state.undermineTarget or Gear.lootGoal(state) then return end
+    local rewards = readyQuestRewards(rows, state, snapshot)
+    local deferred
+    for _, row in ipairs(rows) do
+        local offer = row.offer
+        if offer and offer.ready and E.integer(offer.amount) and offer.amount > 0 and offer.comparison
+            and saved.pin ~= row.key and state.pinned ~= row.action.key then
+            local best
+            for _, reward in ipairs(rewards[row.slot] or {}) do
+                if (not best or reward.score > best.score or (reward.score == best.score and reward.key < best.key))
+                    and Gear.questCoversOffer(reward.action.gearComparison, offer.comparison, snapshot) then best = reward end
+            end
+            if best then
+                row.claimFirst, row.action.gearClaimFirst = best, true
+                row.costs, row.status = nil, "Compare after quest"
+                row.blocker = best.title .. " is a ready reward for the same slot. Claim it before spending on this offer."
+                best.score = math.max(best.score, row.score + 1)
+                best.savesPurchase = true
+                deferred = true
+            end
+        end
+    end
+    if not deferred then return end
+    for _, row in ipairs(rows) do
+        if row.savesPurchase then
+            local reason = "The ready reward covers an open gear offer for the same slot and saves the purchase cost."
+            row.reason = row.reason .. "\n" .. reason
+            row.action.reason = row.action.reason .. "\n" .. reason
+        end
+    end
+    return deferred
+end
+
 function GearPlan.prepare(state, snapshot, candidates, review)
     local active = state.prefs.goal == "gear"
     local saved, role = profile(state, snapshot)
-    if not (active or review or snapshot.insigniaAcquisition) then return candidates end
+    if not (active or review or snapshot.insigniaAcquisition) then
+        local reward, offer
+        for _, step in ipairs(candidates) do
+            reward = reward or step.gearRewardSlots
+            offer = offer or (step.gearOffer and step.gearOffer.ready)
+        end
+        if not (reward and offer) then return candidates end
+    end
     local focus, content = GearPlan.focus(state, snapshot), state.prefs.content
     local now = snapshot.serverTime or app.Forever.read(GetServerTime)
     snapshot.gearPlanTime = E.integer(now) and now > 0 and now or nil
@@ -338,6 +403,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
     end
     for _, step in ipairs(candidates) do
         step.gearRoleDominated = nil
+        step.gearClaimFirst = nil
         local gear = step.item and (step.goal == "gear" or step.progressionGoal == "gear" or step.goal == "sets"
             or step.goal == "tier") and not step.repair and not step.realLoot
         local key = step.gearAcquisition or step.key
@@ -360,7 +426,8 @@ function GearPlan.prepare(state, snapshot, candidates, review)
                     evidence = step.evidence, costs = step.costs, action = step, status = statusOf(step),
                     progress = step.pvpMilestone, activity = step.gearActivity
                         or (step.dungeonVisit and step.dungeonVisit.name),
-                    offer = step.gearOffer, slot = step.gearSlot, offerOrder = step.gearOfferOrder or 0,
+                    offer = step.gearOffer, offerOrder = step.gearOfferOrder or 0,
+                    slot = step.gearSlot or (step.gearRewardSlots and step.gearComparison.inventorySlot),
                     owned = step.gearOwned, pinnable = step.gearPinnable,
                     score = step.priority or 0 }
                 if review or (active and (row.offer or statsByRole[role] or step.setItem or step.goal == "tier")) then
@@ -388,6 +455,13 @@ function GearPlan.prepare(state, snapshot, candidates, review)
             + (row.offer and (row.offer.ready and 3 or -2) or 0)
             - (row.setReview and 5 or 0) - (row.effectReview and 3 or 0)
     end
+    if (not state.prefs.goal or active) and compareQuestRewards(rows, state, snapshot, saved) then
+        local actionable = {}
+        for _, step in ipairs(result) do
+            if not step.gearClaimFirst then actionable[#actionable + 1] = step end
+        end
+        result = actionable
+    end
     if review then comparePairs(rows, state, snapshot) end
     if statsByRole[role] then compareRoleOptions(rows, active) end
     table.sort(rows, function(left, right)
@@ -405,7 +479,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
             local same = byActivity[row.activity] or {}
             same[#same + 1], byActivity[row.activity] = row, same
         end
-        if row.offer and row.slot then
+        if (row.offer or row.action.gearRewardSlots) and row.slot then
             local same = bySlot[row.slot] or {}
             same[#same + 1], bySlot[row.slot] = row, same
         end
@@ -413,7 +487,8 @@ function GearPlan.prepare(state, snapshot, candidates, review)
     for _, same in pairs(bySlot) do
         for _, row in ipairs(same) do
             for _, other in ipairs(same) do
-                if other ~= row and other.item ~= row.item then
+                if other ~= row and (other.item ~= row.item or (other.offer == nil) ~= (row.offer == nil))
+                    and (not row.claimFirst or other == row.claimFirst) then
                     row.alternative = { key = other.key, title = other.title, status = other.status, offer = other.offer }
                     break
                 end

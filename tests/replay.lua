@@ -9910,6 +9910,7 @@ do
         "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
         "CanAffordMerchantItem", "BuyMerchantItem", "GetNumGroupMembers", "GetServerTime", "C_QuestLog", "GetQuestLogRewardMoney",
         "IsInInstance", "GetNumLootItems", "GetLootSlotType", "GetLootSlotInfo", "GetPlayerFacing", "C_SpecializationInfo", "C_Traits",
+        "GetNumQuestLogRewards", "GetQuestLogRewardInfo", "GetNumQuestLogChoices", "GetQuestLogChoiceInfo",
     }
     local old, savedState, savedQuests, savedClass = {}, WhatNowCharacter, quests, class
     for _, name in ipairs(globals) do old[name] = _G[name] end
@@ -9919,12 +9920,13 @@ do
     local duplicate, categorized, owned, trackedSet, tooltipCost, restricted = false, false, nil, false, false, false
     local unique, bankCopy = false, false
     local slot, sales, identity, quotedVariant = "INVTYPE_CLOAK", 0, 3469, 0
-    local item, current, raw, alternative = 953501, 953502, 953503, 953505
+    local item, current, raw, alternative, questGear = 953501, 953502, 953503, 953505, 953506
     local alternateOffer, coinAlternative = false, false
+    local extendedLink, secondSlot, questPower, questX
     local weekly = 96075
     local stamina, required, worn = 7, 60, {}
     local function itemLink(id, variant)
-        return "|Hitem:" .. id .. ":" .. (variant or 0) .. "|h[Synthetic equipment]|h"
+        return "|Hitem:" .. id .. ":" .. (variant or 0) .. (extendedLink and ":0" or "") .. "|h[Synthetic equipment]|h"
     end
     local function linkID(link)
         local _, id = app.Gear.itemReference(link)
@@ -9947,7 +9949,7 @@ do
             row.frequency = row.questID == weekly and 2 or 0
             return row
         end,
-        GetNextWaypoint = function() return map, x, 0.758 end,
+        GetNextWaypoint = function() return map, questX or x, 0.758 end,
         IsQuestTrivial = function() return true end,
         GetQuestTagInfo = function() return nil end,
     }, { __index = old.C_QuestLog })
@@ -9955,7 +9957,11 @@ do
     Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
         TooltipDataType = { Currency = 4, Item = 0 } }, { __index = old.Enum })
     ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
-    local slots = { BackSlot = 15, Finger0Slot = 11, Finger1Slot = 12 }
+    local slots = { BackSlot = 15, Finger0Slot = 11, Finger1Slot = 12, HeadSlot = 1 }
+    local function itemSlot(id)
+        if secondSlot and id == alternative then return "INVTYPE_HEAD" end
+        return slot
+    end
     GetInventorySlotInfo = function(key) return slots[key] end
     GetInventoryItemLink = function(_, index) return worn[index] end
     C_Item = setmetatable({
@@ -9963,18 +9969,23 @@ do
             if (owned and linkID(owned) == id) or (bank and bankCopy and id == item) then return 1 end
             return 0
         end,
-        GetItemInfoInstant = function(link) return linkID(link), nil, nil, slot end,
+        GetItemInfoInstant = function(link)
+            local id = linkID(link)
+            return id, nil, nil, itemSlot(id)
+        end,
         GetItemInfo = function(link)
             local id = linkID(link)
             if id then
-                local title = id == item and "Synthetic Real gear" or id == alternative and "Synthetic Real alternative"
-                    or "Synthetic worn gear"
+                local title = id == item and "Synthetic Real gear" or id == alternative and "Synthetic vendor alternative"
+                    or id == questGear and "Synthetic quest gear" or "Synthetic worn gear"
                 return title, link, nil, nil, required,
-                    nil, nil, nil, slot, nil, nil, nil, nil, nil, nil, nil, false
+                    nil, nil, nil, itemSlot(id), nil, nil, nil, nil, nil, nil, nil, false
             end
         end,
         GetItemStats = function(link)
-            return { ITEM_MOD_STAMINA_SHORT = linkID(link) == item and stamina or linkID(link) == alternative and 6 or 5 }
+            local id = linkID(link)
+            return { ITEM_MOD_STAMINA_SHORT = id == item and stamina or id == alternative and 6
+                or id == questGear and questPower or 5 }
         end,
         IsEquippableItem = function(link) return linkID(link) ~= nil end,
         IsUsableItem = function() return usable end,
@@ -10091,6 +10102,137 @@ do
     assert(compare() == 75 and not plan.reservations.cash and not plan.next
         and merchantSnapshot.gearPlan.rows[1].alternative.offer.resource == "cash",
         "The same slot cannot reserve both currencies")
+
+    do
+        local questID, rewardID, fixedCount, choices, fee = 953507, questGear, 1, 0, 0
+        local offerHasEffect, hiddenTooltip, ready = false, false, true
+        extendedLink = true
+        local wornCloak = itemLink(current)
+        local objectives, requiredMoney = C_QuestLog.GetQuestObjectives, C_QuestLog.GetRequiredMoney
+        C_QuestLog.GetQuestObjectives = function(id)
+            if id == questID then
+                return {{ type = "monster", numFulfilled = ready and 1 or 0, numRequired = 1, finished = ready }}
+            end
+            return objectives and objectives(id)
+        end
+        C_QuestLog.GetRequiredMoney = function(id)
+            if id == questID then return fee end
+            return requiredMoney(id)
+        end
+        C_QuestLog.ShouldShowQuestRewards = function(id) return id == questID end
+        GetNumQuestLogRewards = function(id) if id == questID then return fixedCount end end
+        GetNumQuestLogChoices = function(id) if id == questID then return choices end end
+        local function rewardInfo(index, id)
+            if id == questID and index == 1 then return "Synthetic quest reward", nil, 1, 2, true, rewardID end
+        end
+        GetQuestLogRewardInfo, GetQuestLogChoiceInfo = rewardInfo, rewardInfo
+        C_TooltipInfo.GetQuestLogItem = function(_, index, id)
+            if id == questID and index == 1 then return { type = 0, id = rewardID, hyperlink = itemLink(rewardID) } end
+        end
+        Enum.TooltipDataLineType = { ItemSpellTriggerOnUse = 3, ItemSpellTriggerOnEquip = 4, ItemSpellTriggerOnProc = 5 }
+        C_TooltipInfo.GetHyperlink = function(link)
+            local candidate = linkID(link)
+            if not candidate or hiddenTooltip then return end
+            local lines = {{ type = 0, leftText = "Synthetic item" }}
+            if offerHasEffect and candidate == item then
+                lines[2] = { type = 5, leftText = "Chance on hit: Synthetic effect" }
+            end
+            return { type = 0, id = candidate, hyperlink = link, lines = lines }
+        end
+        questPower, worn[15], space = 9, wornCloak, 2
+        quests = {{ id = questID, title = "Synthetic ready equipment hand-in", ready = ready }}
+        event("QUEST_LOG_UPDATE")
+        local questKey = WhatNowCharacter.accepted[questID].key
+        local function checkQuestFirst()
+            assert(hud() == "Turn in quest" and not detailsShown() and plan.current.quest == questID
+                and not plan.reservations.undermineReals and not plan.reservations.cash,
+                "A nearby ready reward must keep both paid same-slot offers out of the ledger")
+        end
+        local function gearRow(key)
+            for _, row in ipairs(merchantSnapshot.gearPlan.rows) do if row.key == key then return row end end
+            error("Missing gear comparison " .. key)
+        end
+        local real, coin = "undermine-real:" .. item, "vendor-gear:" .. alternative
+        checkQuestFirst()
+        SlashCmdList.WHATNOW("gearplan")
+        assert(gearRow(real).status == "Compare after quest" and gearRow(coin).alternative.key == questKey
+            and gearRow(questKey).status == "Ready quest reward")
+
+        app.GearPlan.change(WhatNowCharacter, merchantSnapshot, "pin", real)
+        event("MERCHANT_UPDATE")
+        assert(plan.current.key == real and plan.reservations.undermineReals == purse)
+        app.GearPlan.change(WhatNowCharacter, merchantSnapshot, "pin", real)
+        event("MERCHANT_UPDATE")
+        checkQuestFirst()
+        app.GearPlan.change(WhatNowCharacter, merchantSnapshot, "ignore", questKey)
+        event("QUEST_LOG_UPDATE")
+        assert(plan.reservations.undermineReals == purse, "An ignored Journal row does not suppress the purchase")
+        app.GearPlan.change(WhatNowCharacter, merchantSnapshot, "restore")
+        event("QUEST_LOG_UPDATE")
+        checkQuestFirst()
+        SlashCmdList.WHATNOW("goal auto")
+        checkQuestFirst()
+        SlashCmdList.WHATNOW("goal gear")
+        SlashCmdList.WHATNOW("content pvp")
+        assert(not plan.current or plan.current.quest ~= questID)
+        SlashCmdList.WHATNOW("content pve")
+        checkQuestFirst()
+
+        offerHasEffect = true
+        event("ITEM_DATA_LOAD_RESULT", item, true)
+        assert(plan.reservations.undermineReals == purse and not plan.reservations.cash,
+            "An observed proc keeps a distinct paid piece in consideration")
+        offerHasEffect, hiddenTooltip = false, true
+        event("ITEM_DATA_LOAD_RESULT", item, true)
+        assert(plan.reservations.undermineReals == purse, "Unknown effects do not establish an equivalent alternative")
+        rewardID, coinAlternative, alternateOffer = item, false, false
+        event("QUEST_LOG_UPDATE")
+        checkQuestFirst()
+        assert(gearRow(real).alternative.key == questKey, "The same exact variant still has two acquisition sources")
+
+        questX = x + 0.1
+        event("PLAYER_STOPPED_MOVING")
+        assert(plan.reservations.undermineReals == purse, "Do not defer a purchase for a distant hand-in")
+        questX, fixedCount, space = nil, 2, 1
+        event("BAG_UPDATE_DELAYED")
+        assert(plan.reservations.undermineReals == purse, "A single free slot cannot establish room for both fixed rewards")
+        fixedCount, choices = 0, 2
+        event("QUEST_LOG_UPDATE")
+        assert(plan.reservations.undermineReals == purse, "An unresolved choice does not block a purchase")
+        choices, fee = 1, 1
+        event("QUEST_LOG_UPDATE")
+        assert(plan.reservations.undermineReals == purse, "A charged quest is not a free alternative")
+        fee, ready, quests[1].ready = 0, false, false
+        event("QUEST_LOG_UPDATE")
+        assert(plan.reservations.undermineReals == purse, "An unfinished quest does not block a purchase")
+        ready, quests[1].ready = true, true
+        event("QUEST_LOG_UPDATE")
+        checkQuestFirst()
+
+        rewardID, hiddenTooltip = questGear, false
+        questPower = 6
+        event("QUEST_LOG_UPDATE")
+        assert(plan.reservations.undermineReals == purse, "A weaker reward keeps a stronger merchant choice available")
+        questPower, alternateOffer, coinAlternative, secondSlot = 9, true, true, true
+        event("MERCHANT_UPDATE")
+        assert(plan.current.quest == questID and not plan.reservations.undermineReals and plan.reservations.cash == 30,
+            "A different slot retains its independently available purchase")
+        quests, owned = {}, itemLink(questGear)
+        event("QUEST_TURNED_IN", questID, 0, 0)
+        assert(WhatNowCharacter.progress[questKey].client and not plan.current.quest and sales == 0)
+
+        owned, worn[15], extendedLink, secondSlot = nil, nil, nil, nil
+        space, questPower = 1, nil
+        C_QuestLog.GetQuestObjectives, C_QuestLog.GetRequiredMoney = objectives, requiredMoney
+        C_QuestLog.ShouldShowQuestRewards = nil
+        C_TooltipInfo.GetQuestLogItem, C_TooltipInfo.GetHyperlink = nil, nil
+        Enum.TooltipDataLineType = nil
+        for _, name in ipairs({ "GetNumQuestLogRewards", "GetQuestLogRewardInfo", "GetNumQuestLogChoices", "GetQuestLogChoiceInfo" }) do
+            _G[name] = old[name]
+        end
+        SlashCmdList.WHATNOW("gearplan")
+        print("PASS ready exact quest gear before same-slot coin and Real offers, with pins, trade-offs and receipt")
+    end
     coinAlternative = false
     alternateOffer, balance = false, 165
     SlashCmdList.WHATNOW("goal auto")

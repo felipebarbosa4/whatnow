@@ -164,9 +164,12 @@ function JournalView.create(openDetails, dispatch)
         end
         if row.alternative then
             local other = row.alternative
-            local resource = other.offer.resource == "cash" and "copper" or "Tarnished Undermine Reals"
-            lines[#lines + 1] = "Same slot · " .. other.title .. " · " .. other.offer.amount .. " " .. resource
-                .. " · " .. other.status
+            local cost = ""
+            if other.offer then
+                local resource = other.offer.resource == "cash" and "copper" or "Tarnished Undermine Reals"
+                cost = " · " .. other.offer.amount .. " " .. resource
+            end
+            lines[#lines + 1] = "Same slot · " .. other.title .. cost .. " · " .. other.status
         end
         if row.costs then
             local names = { cash = "copper", undermineReals = "Tarnished Undermine Reals", pvpHonor = "Honor" }

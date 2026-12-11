@@ -1500,9 +1500,9 @@ local function generalBags(itemFamily)
     return freeSlots, bags
 end
 
-function Character.hasGeneralBagSpace()
+function Character.hasGeneralBagSpace(required)
     local free = generalBags()
-    return free and free > 0 or nil
+    return free and free >= (required or 1) or nil
 end
 
 function Character.questMerchantQuote(snapshot, vendor, item)
@@ -1872,7 +1872,8 @@ end
 
 local function questEquipment(quest, snapshot, kind, countRewards, getReward)
     local count = read(countRewards, quest.id)
-    if not E.integer(count) or count == 0 then return end
+    if not E.integer(count) then return end
+    if count == 0 then return nil, 0 end
     local itemType = Enum and Enum.TooltipDataType and F.plain(Enum.TooltipDataType.Item)
     if not E.integer(itemType) then return end
     local comparisons = {}
@@ -1886,13 +1887,17 @@ local function questEquipment(quest, snapshot, kind, countRewards, getReward)
                 if linkID == id then
                     local comparison = compareEquipment(link, snapshot)
                     if comparison and comparison.title and comparison.worn and not comparison.check then
+                        if quest.shareable and comparison.inventorySlot and #comparison.worn == 1 then
+                            local simple, unique = simpleItemLimit(C_Item, link)
+                            comparison.ordinaryQuestGear = simple == true and not unique
+                        end
                         comparisons[#comparisons + 1] = comparison
                     end
                 end
             end
         end
     end
-    if #comparisons > 0 then return comparisons end
+    return #comparisons > 0 and comparisons or nil, count
 end
 
 local function captureQuestEquipment(snapshot, wristQuest)
@@ -1900,8 +1905,11 @@ local function captureQuestEquipment(snapshot, wristQuest)
     for _, quest in ipairs(snapshot.quests) do
         if (wristQuest == quest.id or (not wristQuest and quest.shareable))
             and read(C_QuestLog.ShouldShowQuestRewards, quest.id) == true then
-            quest.fixedGear = questEquipment(quest, snapshot, "reward", GetNumQuestLogRewards, GetQuestLogRewardInfo)
-            quest.choiceGear = questEquipment(quest, snapshot, "choice", GetNumQuestLogChoices, GetQuestLogChoiceInfo)
+            local fixed, choices
+            quest.fixedGear, fixed = questEquipment(quest, snapshot, "reward", GetNumQuestLogRewards, GetQuestLogRewardInfo)
+            quest.choiceGear, choices = questEquipment(quest, snapshot, "choice", GetNumQuestLogChoices, GetQuestLogChoiceInfo)
+            if fixed ~= nil and choices ~= nil then quest.gearRewardSlots = fixed + math.min(1, choices) end
+            quest.gearRewardChoices = choices
             if quest.fixedGear or quest.choiceGear then snapshot.questGear = true end
         end
     end
