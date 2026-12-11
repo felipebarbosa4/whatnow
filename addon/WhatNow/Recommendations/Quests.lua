@@ -1406,6 +1406,8 @@ function Quests.candidates(state, snapshot, home)
         local marks = pvpMarkQuests[quest.id]
         local equipmentExchange = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
             or app.TierSets.quests[quest.id]
+            or (app.Barkskin.quests[quest.id] and (snapshot.barkskin or state.prefs.content == "pvp"
+                or quest.id == app.Pack.barkskin.exchange.id))
         if marks then
             if (state.prefs.goal == "quests" or state.pinned == occurrence.key) and quest.failed == false
                 and quest.task == false and not occurrence.removed and not occurrence.rewarded

@@ -21381,3 +21381,170 @@ do
     WhatNowCharacter, quests, cash = storedState, storedQuests, storedCash
     print("PASS endgame Mining approaches, three independent samples, stock shortages, Foundry and rollback")
 end
+
+do
+    local savedState, savedQuests = WhatNowCharacter, quests
+    local names = { "C_Map", "C_Item", "C_QuestLog", "C_Reputation", "C_Container", "Enum", "Constants", "UnitFactionGroup",
+        "GetPlayerFacing", "GetServerTime", "UnitGUID", "QuestFrameDetailPanel", "QuestFrameAcceptButton",
+        "QuestFrameProgressPanel", "QuestFrameCompleteButton", "GetQuestID", "GetTitleText", "QuestGetAutoAccept",
+        "IsQuestCompletable", "GetNumQuestItems", "GetNumQuestCurrencies", "GetQuestMoneyToGet", "GetQuestItemInfo",
+        "GetQuestItemLink", "MerchantFrame", "C_MerchantFrame", "GetMerchantNumItems", "GetMerchantItemLink",
+        "GetMerchantItemCostInfo", "GetMerchantItemCostItem", "CanAffordMerchantItem", "BuyMerchantItem" }
+    local old = {}
+    for _, name in ipairs(names) do old[name] = _G[name] end
+    local intro, visit, exchange, beads, bag = 93952, 92111, 93925, 263439, 262801
+    local map, x, y, faction = 2482, 0.49, 0.55, "Alliance"
+    local npc, rank, count, owned, bagSize, room = 256978, 2, 0, 0, 16, 2
+    local pane, questID, price, reagent, writes = nil, intro, 15, beads, 0
+    local finished, gear = {}, {}
+    local titles = { [intro] = "Balance Through Strength", [visit] = "Of Friend and Fur", [exchange] = "Beads for Brerufa" }
+    local function link(item) return "|cffffffff|Hitem:" .. item .. ":::::::::|h[Item]|h|r" end
+    local function inPane(name) return function() return pane == name end end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetMapWorldSize = function() return 2000, 2000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapInfo = function() return { name = "Mount Hyjal", mapType = 3 } end,
+    }, { __index = old.C_Map })
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function(id) return id == exchange end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestFlaggedCompleted = function(id) return finished[id] == true end,
+    }, { __index = old.C_QuestLog })
+    C_Reputation = { GetFactionDataByID = function(id)
+        if id == 2747 then
+            return { factionID = id, reaction = rank, isAccountWide = false, currentStanding = 10,
+                currentReactionThreshold = 0, nextReactionThreshold = 100 }
+        end
+    end }
+    C_Item = setmetatable({
+        GetItemCount = function(id) return id == beads and count or id == bag and owned or 0 end,
+        IsEquippedItem = function(id) return gear[id] == true end,
+    }, { __index = old.C_Item or {} })
+    C_Container = {
+        GetContainerNumSlots = function() return bagSize end,
+        GetContainerNumFreeSlots = function() return room, 0 end,
+    }
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }, { __index = old.Enum })
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    GetPlayerFacing = function() return 0 end
+    GetServerTime = function() return 1900000000 end
+    QuestFrameDetailPanel = { IsVisible = inPane("detail") }
+    QuestFrameAcceptButton = { IsVisible = inPane("detail"), IsEnabled = function() return true end }
+    QuestFrameProgressPanel = { IsVisible = inPane("progress") }
+    QuestFrameCompleteButton = { IsVisible = inPane("progress"), IsEnabled = function() return true end }
+    GetQuestID = function() return questID end
+    GetTitleText = function() return titles[questID] end
+    QuestGetAutoAccept = function() return false end
+    IsQuestCompletable = function() return pane == "progress" end
+    GetNumQuestItems = function() return 1 end
+    GetNumQuestCurrencies = function() return 0 end
+    GetQuestMoneyToGet = function() return 0 end
+    GetQuestItemInfo = function() return "Deadwood Tribal Beads", 1, 8 end
+    GetQuestItemLink = function() return link(reagent) end
+    MerchantFrame = { IsVisible = inPane("merchant") }
+    C_MerchantFrame = { GetItemInfo = function()
+        return { numAvailable = -1, price = 0, stackCount = 1, hasExtendedCost = true, isUsable = true, isPurchasable = true }
+    end }
+    GetMerchantNumItems = function() return 1 end
+    GetMerchantItemLink = function() return link(bag) end
+    GetMerchantItemCostInfo = function() return 1 end
+    GetMerchantItemCostItem = function() return 1, price, link(reagent) end
+    CanAffordMerchantItem = function() return true end
+    BuyMerchantItem = function() writes = writes + 1 end
+
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    SlashCmdList.WHATNOW("goal gear")
+    assert(hud() == "Find Brerufa" and namedFrame("WhatNowDirectionArrow"):IsShown()
+        and namedFrame("WhatNowObjectiveIcon").target.item == bag and not detailsShown(),
+        "A real bag improvement should expose the local Barkskin introduction")
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() ~= "Find Brerufa")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Find Brerufa")
+    SlashCmdList.WHATNOW("content pve")
+    rank = secret
+    update("UPDATE_FACTION")
+    assert(hud() ~= "Find Brerufa")
+    rank, x, y, pane, npc = 2, 0.206, 0.716, "detail", 256629
+    update("QUEST_DETAIL")
+    assert(hud() ~= "Accept quest")
+    npc = 256978
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept quest" and not WhatNowCharacter.accepted[intro])
+    pane, quests = nil, {{ id = intro, title = titles[intro], ready = false, map = map }}
+    update("QUEST_ACCEPTED", intro)
+    assert(hud() == "Find Deadwood Den")
+    quests[1].ready = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and select(2, hud()) == "Brerufa")
+    local first = WhatNowCharacter.accepted[intro].key
+    quests = {}
+    update("QUEST_TURNED_IN", intro, 0, 0)
+    assert(WhatNowCharacter.progress[first].client)
+    pane, questID = "detail", visit
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept quest")
+    quests, pane = {{ id = visit, title = titles[visit], ready = true, map = map }}, nil
+    update("QUEST_ACCEPTED", visit)
+    assert(hud() == "Find Osi Mistpaw" and select(2, hud()) == "Osi Mistpaw")
+    finished[visit], quests = true, {}
+    update("QUEST_TURNED_IN", visit, 0, 0)
+
+    faction, rank, pane, questID, count = "Horde", 5, "progress", exchange, 22
+    update("QUEST_PROGRESS")
+    assert(hud() ~= "Turn in beads", "Preserve the 15-bead bag cost while below Honored")
+    count = 23
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Turn in beads")
+    SlashCmdList.WHATNOW("keep 263439 1")
+    assert(hud() ~= "Turn in beads")
+    count = 24
+    update("BAG_UPDATE_DELAYED")
+    local batch = assert(WhatNowCharacter.accepted[exchange]).key
+    assert(hud() == "Turn in beads" and not WhatNowCharacter.progress[batch])
+    count = 16
+    update("QUEST_TURNED_IN", exchange, 0, 0)
+    assert(WhatNowCharacter.progress[batch].client)
+    pane = nil
+    update("QUEST_FINISHED")
+    count, pane = 24, "progress"
+    update("QUEST_PROGRESS")
+    local nextBatch = WhatNowCharacter.accepted[exchange].key
+    assert(nextBatch ~= batch and not WhatNowCharacter.progress[nextBatch])
+    pane, count = nil, 16
+    update("QUEST_FINISHED")
+
+    x, y, pane, npc = 0.210, 0.787, "merchant", 256629
+    update("MERCHANT_SHOW")
+    assert(hud() ~= "Buy Barkskin Satchel", "Friendly is below the live Honored gate")
+    rank, price = 6, 14
+    update("UPDATE_FACTION")
+    assert(hud() == "Check satchel offer")
+    price, reagent = 15, 2589
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check satchel offer")
+    reagent, room = beads, 0
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Check bag space")
+    room = 2
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Buy Barkskin Satchel" and writes == 0)
+    assert(not WhatNowCharacter.progress["barkskin:satchel:owned"])
+    owned, count = 1, 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Buy Barkskin Satchel" and WhatNowCharacter.progress["barkskin:satchel:owned"].client and writes == 0)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[first].client and WhatNowCharacter.progress[batch].client
+            and WhatNowCharacter.progress["barkskin:satchel:owned"].client and WhatNowCharacter.prefs.materialReserve[beads] == 1)
+    end
+    for _, name in ipairs(names) do _G[name] = old[name] end
+    WhatNowCharacter, quests = savedState, savedQuests
+    print("PASS Barkskin intro, repeatable bead receipts, held purchase stock, Honored vendor quote and satchel receipt")
+end
