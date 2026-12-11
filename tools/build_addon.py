@@ -1180,10 +1180,31 @@ def compile_pack(interface):
         area_ids.add(area["id"])
     if observed_products != set(products):
         raise ValueError("Each tracked mining material needs a reviewed source.")
+    blasted = pack["blastedBuffs"]
+    buffs = blasted["options"]
+    point_fields = {"name", "map", "x", "y"}
+    if (set(buffs) != {"strength", "stamina", "agility", "intellect", "spirit"}
+            or set(blasted["givers"]) != {"drazial", "lynnore"} or not blasted["zone"].strip()
+            or not valid_item_ids([giver["id"] for giver in blasted["givers"].values()])
+            or any(not valid_route_point(giver, point_fields | {"id"}) or giver["map"] != 1419
+                   for giver in blasted["givers"].values())
+            or len(blasted["parts"]) != 5 or not valid_item_ids([part["id"] for part in blasted["parts"]])
+            or any(not part["name"].strip() or not 1 <= len(part["label"].split()) <= 3
+                   or not valid_item_ids([part["icon"]]) or part["source"] not in urls
+                   or not valid_route_point(part["point"], point_fields) or part["point"]["map"] != 1419
+                   for part in blasted["parts"])
+            or not blasted["sources"] or any(source not in urls for source in blasted["sources"])):
+        raise ValueError("Blasted Lands prep needs reviewed givers, parts and local guide points for the five buffs.")
+    part_ids = {part["id"] for part in blasted["parts"]}
+    if (not valid_item_ids([id_ for buff in buffs.values() for id_ in (buff["first"], buff["repeatQuest"])])
+            or any(not valid_item_ids([buff[field] for buff in buffs.values()]) for field in ("item", "aura", "icon"))
+            or any(buff["giver"] not in blasted["givers"] or not buff["name"].strip()
+                   or buff["stat"].lower() != stat or buff["amount"] != 25 or not valid_quest_items(buff["requires"])
+                   or not {term["id"] for term in buff["requires"]} <= part_ids for stat, buff in buffs.items())):
+        raise ValueError("Each Blasted Lands buff needs a distinct first and repeat quest, item, effect and sourced costs.")
     hyjal = pack["hyjalAccess"]
     giver, arrival, potion = (hyjal[key] for key in ("giver", "arrival", "potion"))
     materials = hyjal["materials"]
-    point_fields = {"name", "map", "x", "y"}
     landmarks = [hyjal["road"], hyjal["mouth"], *hyjal["passage"], *(material["point"] for material in materials)]
     if (not valid_item_ids([hyjal["firstQuest"], hyjal["repeatQuest"]]) or not hyjal["questName"].strip()
             or not valid_item_ids([potion["item"], *(material["item"] for material in materials)])

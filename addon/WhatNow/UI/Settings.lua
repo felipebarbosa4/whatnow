@@ -200,6 +200,11 @@ function Settings.create(parent, dispatch, makeButton)
     choices(goals, "Raid focus", "raid",
         { { "Barrow Deeps", "barrow" }, { "Hyjal Summit", "hyjal" }, { "Onyxia", "onyxia" }, { "Off", "auto" } },
         function(state) return state.prefs.goal == "raids" and state.prefs.raid or "auto" end)
+    choices(goals, "Blasted Lands consumable", "buff",
+        { { "Auto nearby", "clear" }, { "Strength", "strength" }, { "Stamina", "stamina" },
+            { "Agility", "agility" }, { "Intellect", "intellect" }, { "Spirit", "spirit" } },
+        function(state) return state.blastedBuff or "clear" end,
+        function(state) return state.prefs.content ~= "pvp" end)
 
     local stock = controls.Stock
     local stockTarget = line(stock, "", 35, "GameFontNormal")

@@ -21861,3 +21861,168 @@ do
     WhatNowCharacter, quests, cash = savedState, savedQuests, savedCash
     print("PASS Mount Hyjal approach, exact shrouding quests and aura, faction flights, Hearthstone, arrival and rollback")
 end
+
+do
+    local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
+    local names = { "C_Map", "C_Item", "C_QuestLog", "C_UnitAuras", "C_Container", "C_QuestOffer", "C_Timer", "Constants", "Enum",
+        "UnitGUID", "UnitFactionGroup", "GetPlayerFacing", "GetServerTime", "QuestFrameDetailPanel", "QuestFrameAcceptButton",
+        "QuestFrameProgressPanel", "QuestFrameCompleteButton", "QuestGetAutoAccept", "GetQuestID", "GetTitleText",
+        "GetNumQuestItems", "GetNumQuestCurrencies", "GetQuestMoneyToGet", "GetQuestItemInfo", "GetQuestItemLink",
+        "IsQuestCompletable", "IsQuestItemHidden", "IsInInstance" }
+    local prior = {}
+    for _, name in ipairs(names) do prior[name] = _G[name] end
+    local agility, intro, repeatQuest = 8412, 2585, 2586
+    local pincer, gizzard, lung = 8393, 8396, 8392
+    local world, x, y, npc, faction = 1419, 0.5055, 0.142, 7505, "Alliance"
+    local pane, offer, title, aura, finished = nil, intro, "The Decisive Striker", nil, {}
+    local free, fee = 3, 0
+    local stock, bank = { [pincer] = 3, [gizzard] = 2, [lung] = 1 }, {}
+    local items, quantities = { gizzard, lung, pincer }, { 2, 1, 3 }
+    local function showing(name) return function() return pane == name end end
+
+    C_Map = setmetatable({ GetBestMapForUnit = function() return world end,
+        GetMapWorldSize = function() return 2000, 2000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = prior.C_Map })
+    C_Item = setmetatable({ GetItemCount = function(id, includeBank)
+        if stock[id] == secret then return secret end
+        return (stock[id] or 0) + (includeBank and (bank[id] or 0) or 0)
+    end }, { __index = prior.C_Item or {} })
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function(id) return id == 2582 or id == 2584 or id == 2586 or id == 2602 or id == 2604 end,
+        IsQuestDisabledForSession = function() return false end,
+        IsQuestTask = function() return false end,
+        IsQuestFlaggedCompleted = function(id) return finished[id] == true end,
+    }, { __index = prior.C_QuestLog })
+    C_UnitAuras = { GetPlayerAuraBySpellID = function(id)
+        if aura == id then return { spellId = id, expirationTime = GetTime() + 500 } end
+    end }
+    C_Container = { GetContainerNumFreeSlots = function(bag) return bag == 0 and free or 0, 0 end }
+    C_QuestOffer = { GetHideRequiredItems = function() return false end }
+    C_Timer = nil
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }, { __index = prior.Enum })
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
+    UnitFactionGroup = function() return faction end
+    GetPlayerFacing = function() return 0 end
+    GetServerTime = function() return 1900000000 end
+    IsInInstance = function() return false end
+    QuestFrameDetailPanel, QuestFrameProgressPanel = { IsVisible = showing("detail") }, { IsVisible = showing("progress") }
+    QuestFrameAcceptButton = { IsVisible = showing("detail"), IsEnabled = function() return true end }
+    QuestFrameCompleteButton = { IsVisible = showing("progress"), IsEnabled = function() return true end }
+    QuestGetAutoAccept = function() return false end
+    GetQuestID = function() return offer end
+    GetTitleText = function() return title end
+    GetNumQuestItems = function() return #items end
+    GetNumQuestCurrencies = function() return 0 end
+    GetQuestMoneyToGet = function() return fee end
+    GetQuestItemInfo = function(_, i) return "Synthetic part", 133708, quantities[i], nil, true, items[i] end
+    GetQuestItemLink = function(_, i) return "|Hitem:" .. items[i] .. "|h[Synthetic part]|h" end
+    IsQuestCompletable = showing("progress")
+    IsQuestItemHidden = function() return 0 end
+
+    WhatNowCharacter, quests, class = nil, {}, "HUNTER"
+    local event = boot()
+    local function expect(label)
+        assert(hud() == label, "Blasted Lands expected " .. label .. ", got " .. hud())
+    end
+    assert(hud() ~= "Accept buff quest" and not detailsShown())
+    SlashCmdList.WHATNOW("session 30")
+    pane, npc = "detail", 7506
+    event("QUEST_DETAIL")
+    assert(hud() ~= "Accept buff quest")
+    npc, bank[agility] = 7505, 1
+    event("QUEST_DETAIL")
+    assert(hud() ~= "Accept buff quest", "Known stored unique stock should suppress the Auto trip")
+    bank[agility], aura = nil, 10667
+    event("UNIT_AURA", "player")
+    assert(hud() ~= "Accept buff quest", "A different active Blasted Lands buff should suppress Auto prep")
+    aura = nil
+    event("UNIT_AURA", "player")
+    expect("Accept buff quest")
+    assert(not WhatNowCharacter.accepted[intro] and not detailsShown()
+        and namedFrame("WhatNowObjectiveIcon").target.item == agility)
+
+    SlashCmdList.WHATNOW("goal gear")
+    WhatNowCharacter.current = "gear:existing-routine"
+    SlashCmdList.WHATNOW("buff agility")
+    expect("Accept buff quest")
+    local intent = WhatNowCharacter.blastedIntent
+    assert(WhatNowCharacter.current == "gear:existing-routine" and WhatNowCharacter.flight.intent == intent)
+    pane, quests = nil, { { id = intro, title = title, ready = false } }
+    event("QUEST_ACCEPTED", intro)
+    SlashCmdList.WHATNOW("keep " .. pincer .. " 1")
+    expect("Check play time")
+    SlashCmdList.WHATNOW("session auto")
+    expect("Gather scorpid pincers")
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and namedFrame("WhatNowObjectiveIcon").target.item == pincer)
+    event = boot()
+    expect("Gather scorpid pincers")
+    assert(WhatNowCharacter.blastedBuff == "agility" and WhatNowCharacter.prefs.goal == "gear")
+
+    pane, quests[1].ready = "progress", true
+    event("QUEST_PROGRESS")
+    expect("Check part reserves")
+    stock[pincer], free = 4, 0
+    event("BAG_UPDATE_DELAYED")
+    expect("Check bag space")
+    free, quantities[3] = 3, 4
+    event("QUEST_ITEM_UPDATE")
+    expect("Check buff exchange")
+    quantities[3], fee = 3, 10
+    event("QUEST_ITEM_UPDATE")
+    expect("Check buff exchange")
+    fee = 0
+    event("QUEST_ITEM_UPDATE")
+    expect("Trade for buff")
+    local firstKey = assert(WhatNowCharacter.accepted[intro]).key
+    assert(WhatNowCharacter.blastedPending.key == firstKey and not WhatNowCharacter.progress[firstKey])
+    finished[intro], pane, quests = true, nil, {}
+    event("QUEST_TURNED_IN", intro)
+    local found = "blasted:reward:" .. firstKey
+    assert(WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[found]
+        and WhatNowCharacter.blastedBuff == "agility", "A quest receipt does not prove the item has arrived")
+    stock[agility] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[found].clientJournal.item == agility and not WhatNowCharacter.blastedBuff
+        and WhatNowCharacter.prefs.goal == "gear" and WhatNowCharacter.prefs.materialReserve[pincer] == 1
+        and WhatNowCharacter.progress[intent].client)
+
+    stock[agility], faction, offer, title, pane = nil, "Horde", repeatQuest, "Salt of the Scorpok", "progress"
+    SlashCmdList.WHATNOW("buff agility")
+    event("QUEST_PROGRESS")
+    expect("Trade for buff")
+    local repeatKey = assert(WhatNowCharacter.accepted[repeatQuest]).key
+    assert(repeatKey ~= firstKey and not WhatNowCharacter.progress[repeatKey])
+    event("QUEST_TURNED_IN", repeatQuest)
+    assert(WhatNowCharacter.progress[repeatKey].client and not WhatNowCharacter.progress["blasted:reward:" .. repeatKey])
+    pane = nil
+    event("QUEST_FINISHED")
+
+    local choices = {
+        { "strength", 2581, 2582, 8410, 7505 }, { "stamina", 2583, 2584, 8411, 7505 },
+        { "agility", 2585, 2586, 8412, 7505 }, { "intellect", 2601, 2602, 8423, 7506 },
+        { "spirit", 2603, 2604, 8424, 7506 },
+    }
+    for _, choice in ipairs(choices) do
+        local stat, first, repeatID, item, giver = unpack(choice)
+        offer, npc, pane, finished[first] = (stat == "agility" and repeatID or first), giver, "detail", false
+        x, y = 0.5064, 0.143
+        SlashCmdList.WHATNOW("buff " .. stat)
+        event("QUEST_DETAIL")
+        expect("Accept buff quest")
+        assert(namedFrame("WhatNowObjectiveIcon").target.item == item and app.Blasted.quests[first] == app.Blasted.quests[repeatID])
+    end
+    assert(app.Blasted.profile({ role = "tank" }, "HUNTER").item == 8411
+        and app.Blasted.profile({ role = "healer" }, "SHAMAN").item == 8423)
+    pane = nil
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[found].client and WhatNowCharacter.progress[repeatKey].client
+            and WhatNowCharacter.prefs.goal == "gear" and WhatNowCharacter.blastedBuff == "spirit")
+    end
+    for _, name in ipairs(names) do _G[name] = prior[name] end
+    WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
+    print("PASS five Blasted Lands buff routes, short-session Auto, exact parts, real receipts and rollback")
+end

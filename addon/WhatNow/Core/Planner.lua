@@ -189,10 +189,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if measured[step] then return 7 end
         if handInLimits[step] then return 12 end
         if step.journeyReturn and canImproveRoutine then return 7 end
-        if step.hyjalTravel then return 7 end
+        if step.hyjalTravel or step.blastedFocus then return 7 end
         if preference or (canImproveRoutine and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
         if immediateRewards[step] or (canImproveRoutine
-            and (step.merchantGearReview or step.study or step.transmuteReview or step.saltReview or step.argentReward
+            and (step.merchantGearReview or step.study or step.transmuteReview or step.saltReview or step.argentReward or step.blastedReady
                 or step.fishingTournament or (step.writForDelivery and not step.fallback))) then return 9 end
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
@@ -212,7 +212,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
-        local matchesTarget = not lootTarget or step.lootTarget == lootTarget or step.explicitHyjal
+        local matchesTarget = not lootTarget or step.lootTarget == lootTarget or step.explicitHyjal or step.blastedFocus
         local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
         local nearbySetHandIn = preference == "sets" and limited and step.resetIn and step.phase == "turnIn"
             and not (step.fallback or step.conflict or (step.costs and step.costs.cash))
@@ -421,7 +421,7 @@ function Planner.commit(state, plan, currentRevision)
     if not state or plan.revision ~= currentRevision then return false end
     local current = plan.current
     local temporary = current and (current.study or current.transmuteReview or current.saltReview or current.argentReward or current.carriedStatGain
-        or current.fishingTournament
+        or current.fishingTournament or current.blasted
         or (current.merchantGearReview and not state.prefs.goal))
     if current and not current.repair and (not temporary or state.pinned == current.key) then
         state.current = current.key

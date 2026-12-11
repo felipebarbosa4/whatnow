@@ -603,7 +603,7 @@ local function ordinaryPickup(id)
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
         and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
         and not app.Writs.byQuest[id] and not app.TierSets.quests[id] and id ~= app.Watchers.owlQuest
-        and not app.Barkskin.quests[id] and not app.Hyjal.quests[id]
+        and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id]
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -641,7 +641,7 @@ local function questContent(id)
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
     if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
         or app.DungeonUpgrades.quests[id] or app.Writs.byQuest[id] or id == app.Watchers.owlQuest or app.Barkskin.quests[id]
-        or app.Hyjal.quests[id]
+        or app.Hyjal.quests[id] or app.Blasted.quests[id]
         or (observed and (info == nil or info == false)) or dungeonTag(tag)
         or (tag and tags and (tag == plain(tags.Raid) or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
 end
@@ -1313,7 +1313,7 @@ local function barkskinSnapshot(snapshot, prefs, progress, gossip, rows, detail)
     }
 end
 
-local function shroudingAura(spell, clock)
+local function observedAura(spell, clock)
     local aura = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
     if type(aura) ~= "function" or not E.finite(clock) then return end
     local ok, value = pcall(aura, spell)
@@ -1325,6 +1325,61 @@ local function shroudingAura(spell, clock)
     end
 end
 
+local function exactQuestMaterials(pane, materials)
+    if not pane or not pane.items or not pane.ready or read(GetQuestMoneyToGet) ~= 0 then return false end
+    for _, part in ipairs(materials) do
+        local found = false
+        for _, required in ipairs(pane.items) do
+            if required.id == (part.id or part.item) and required.quantity == part.quantity then found = true end
+        end
+        if not found then return false end
+    end
+    return true
+end
+
+local function blastedSnapshot(snapshot, prefs, choice, progress, gossip, rows, detail)
+    local data = app.Pack.blastedBuffs
+    local profile, reason = app.Blasted.profile(prefs, E.value(snapshot, "class"), choice)
+    local faction = E.value(snapshot, "faction")
+    if not profile or (faction ~= "Alliance" and faction ~= "Horde") or read(IsInInstance) ~= false then return end
+    local giver = data.givers[profile.giver]
+    if not choice and snapshot.playerMap ~= giver.map then return end
+    local seen = { profile = profile, reason = reason, giver = giver, quests = {}, accepted = {},
+        carried = Forever.itemCount(profile.item), owned = Forever.itemCount(profile.item, true) }
+    if snapshot.playerMap ~= giver.map then return seen end
+    seen.auraKnown = true
+    for _, option in pairs(data.options) do
+        local expiresAt, observed = observedAura(option.aura, snapshot.observedAt)
+        if not observed then seen.auraKnown = false end
+        if expiresAt then seen.activeBuff = true end
+    end
+    seen.bagRoom = app.Character.hasGeneralBagSpace()
+    seen.firstComplete = Forever.characterQuestCompletion(profile.first, false)
+    local scope = { map = giver.map, giverID = giver.id }
+    local dialogue = { map = snapshot.playerMap, npc = snapshot.questDialogue and creatureID("npc"),
+        progressID = progress and Forever.eventQuestID(read(GetQuestID)), gossip = gossip, rows = rows, detail = detail }
+    for _, id in ipairs({ profile.first, profile.repeatQuest }) do
+        local exchange = reputationExchange(scope, id, id == profile.repeatQuest, dialogue)
+        if exchange and read(C_QuestLog.IsQuestTask, id) == false then
+            exchange.offer = exchange.offer and exchange.active == false
+            exchange.acceptReady = exchange.offer and detail and read(GetQuestID) == id and acceptReady()
+            seen.quests[id] = exchange
+            if exchange.progress then
+                local pane = setQuestProgress(id, #profile.requires)
+                local noFee = exchange.requiredMoney == nil or exchange.requiredMoney == 0
+                seen.progress = { id = id, ready = noFee and exactQuestMaterials(pane, profile.requires) }
+            end
+        end
+    end
+    for _, quest in ipairs(snapshot.quests) do
+        if seen.quests[quest.id] and quest.failed == false and quest.task == false then
+            seen.accepted[quest.id] = quest
+        end
+    end
+    seen.panel = dialogue.npc == giver.id and snapshot.questDialogue
+    return seen
+end
+
 local function hyjalSnapshot(snapshot, prefs, progress, gossip, rows, detail)
     local data, api = app.Pack.hyjalAccess, C_QuestLog
     local faction = E.value(snapshot, "faction")
@@ -1333,7 +1388,7 @@ local function hyjalSnapshot(snapshot, prefs, progress, gossip, rows, detail)
     if snapshot.playerMap ~= data.giver.map then return seen end
     local clock, potion = snapshot.observedAt, data.potion
     seen.potionCount = Forever.handInStock(snapshot, prefs, potion.item)
-    seen.shroudedUntil, seen.auraReadable = shroudingAura(potion.aura, clock)
+    seen.shroudedUntil, seen.auraReadable = observedAura(potion.aura, clock)
     if E.finite(clock) and seen.potionCount and seen.potionCount > 0 then
         local start, duration, enabled = read(C_Item and C_Item.GetItemCooldown, potion.item)
         if E.finite(start) and start >= 0 and start <= clock and E.finite(duration) and duration >= 0 and enabled == true then
@@ -1359,16 +1414,7 @@ local function hyjalSnapshot(snapshot, prefs, progress, gossip, rows, detail)
             seen.quests[id] = exchange
             if exchange.progress and (exchange.requiredMoney == nil or exchange.requiredMoney == 0) then
                 local pane = setQuestProgress(id, #data.materials)
-                local matches = pane and pane.items and pane.ready and read(GetQuestMoneyToGet) == 0
-                for _, material in ipairs(data.materials) do
-                    if not matches then break end
-                    local found
-                    for _, required in ipairs(pane.items) do
-                        if required.id == material.item and required.quantity == material.quantity then found = true end
-                    end
-                    matches = found
-                end
-                seen.progress = { id = id, ready = matches == true }
+                seen.progress = { id = id, ready = exactQuestMaterials(pane, data.materials) }
             end
         end
     end
@@ -2098,6 +2144,10 @@ function Forever.capture(revision, prefs, context, home)
         snapshot.barkskin = barkskinSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
         if context.hyjalTrip then
             snapshot.hyjalAccess = hyjalSnapshot(snapshot, prefs, progressVisible, gossipVisible, gossipRows, detail)
+        end
+        if context.blastedChoice or playerMap == app.Pack.blastedBuffs.givers.drazial.map then
+            snapshot.blastedBuff = blastedSnapshot(snapshot, prefs, context.blastedChoice,
+                progressVisible, gossipVisible, gossipRows, detail)
         end
         snapshot.fishingTournament =
             app.FishingTournament.capture(snapshot, prefs, context, gossipVisible, gossipRows, detail, progressVisible)
