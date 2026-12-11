@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.93",
-  "predecessor": "forever-71346.92",
+  "revision": "forever-71346.94",
+  "predecessor": "forever-71346.93",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1684,6 +1684,22 @@
       "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
       "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
       "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346"},
+    {"id": 19566, "name": "Refined Deeprock Salt", "output": 15409, "profession": 165,
+      "rollingCooldown": true, "inputs": {"8150": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346"},
+    {"id": 19047, "name": "Cured Rugged Hide", "output": 15407, "profession": 165,
+      "station": "Tanning Rack", "label": "Cure rugged hides", "outputPerCraft": 2, "castSeconds": 12.5,
+      "inputs": {"8171": 1, "15409": 1},
+      "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
+      "outputSource": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "professionSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+      "nameSource": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
+      "stationSource": "https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346",
+      "focusSource": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346",
+      "castSource": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
+      "spellSource": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346"},
     {"id": 1244436, "name": "Major Healing Potion", "output": 13446, "profession": 129,
       "inputs": {"3713": 3, "8925": 1, "13464": 1},
       "source": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
@@ -1718,6 +1734,15 @@
     "categorySource": "https://wago.tools/db2/SpellCategories/csv?build=1.60.1.71346",
     "cooldownSource": "https://wago.tools/db2/SpellCooldowns/csv?build=1.60.1.71346",
     "toolSource": "https://wago.tools/db2/SpellTotems/csv?build=1.60.1.71346",
+    "castSource": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
+    "spellSource": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346"
+  },
+  "saltShaker": {
+    "item": 15846, "name": "Salt Shaker", "recipe": 19566, "minimumSkill": 250,
+    "castSeconds": 25, "cooldownHours": 71,
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "linkSource": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346",
+    "cooldownSource": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346",
     "castSource": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
     "spellSource": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346"
   },
@@ -1906,6 +1931,7 @@
     "broken equipped weapons and armor, scoped repair approaches near merchants in Tanaris, Stormwind City and Orgrimmar, and current native Repair All price checks",
     "learned Major Healing Potion, Greater Fire Protection Potion and Smoked Desert Dumplings stock goals with current bag and station checks",
     "Mooncloth stock with native moonwell requirements and a rolling recipe cooldown",
+    "carried Salt Shaker readiness and confirmed use, plus Cured Rugged Hide stock with live Tanning Rack requirements and two-hide batches",
     "Woolen Cape acquisition for a confirmed empty back slot from a current learned tailoring recipe and accessible materials",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
@@ -2422,25 +2448,25 @@
     {
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17187, 17574, 17580, 18629, 18630, 24801, 1244436 and 1317279",
+      "scope": "Forever 71346 reagent item IDs and quantities for spells 2402, 17187, 17574, 17580, 18629, 18630, 19047, 19566, 24801, 1244436 and 1317279",
       "reuse": "Recipe identity and input facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 created item IDs and quantities for spells 2402, 17187, 17574, 17580, 18629, 18630, 24801, 1244436 and 1317279",
+      "scope": "Forever 71346 created item IDs for spells 2402, 17187, 17574, 17580, 18629, 18630, 19047, 19566, 24801, 1244436 and 1317279. Cured Rugged Hide yields two from one cast.",
       "reuse": "Recipe output facts only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 Herbalism skill line 182 and profession assignments for spells 17187, 17574, 17580, 18629, 18630, 24801, 1244436 and 1317279",
+      "scope": "Forever 71346 Herbalism skill line 182 and profession assignments for spells 17187, 17574, 17580, 18629, 18630, 19047, 24801, 1244436 and 1317279",
       "reuse": "Skill-line and spell identities only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 English spell names for spells 17187, 17574, 17580, 18629, 18630, 24801, 1244436 and 1317279",
+      "scope": "Forever 71346 English spell names for spells 17187, 17574, 17580, 18629, 18630, 19047, 24801, 1244436 and 1317279",
       "reuse": "Short identifying names only. Source tables are not redistributed."
     },
     {
@@ -2464,13 +2490,13 @@
     {
       "url": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Cast-time row 37 supplies the 25000 ms base duration",
+      "scope": "Cast-time rows 35 and 37 supply the 12500 and 25000 ms base durations",
       "reuse": "Cast duration only. Source table is not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Both supported transmutes use cast-time row 37",
+      "scope": "Both supported transmutes and Salt Shaker spell 19566 use cast-time row 37. Cured Rugged Hide spell 19047 uses row 35.",
       "reuse": "Cast-time identity relationship only. Source table is not redistributed."
     },
     {
@@ -2517,14 +2543,14 @@
     },
     {
       "url": "https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 spell focus 2257 for recipe 24801",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 spell focus 2257 for recipe 24801 and focus 2249 for recipe 19047",
       "reuse": "Recipe and spell focus identifiers only. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Forever 71346 Iron Oven name for spell focus 2257",
+      "reviewed": "2026-12-10",
+      "scope": "Forever 71346 Iron Oven and Tanning Rack names for spell focuses 2257 and 2249",
       "reuse": "Focus identification only. Source tables are not redistributed."
     },
     {
@@ -3526,8 +3552,20 @@
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 Runecloth item identity, accessory, Emboldened Seal and Premier Rank 14 equipment identities, rare Premier armor restrictions, reviewed equipped profession requirements and the Greater Fire Protection Potion pattern's Alchemy rank",
+      "scope": "Build 71346 Runecloth item identity, accessory, Emboldened Seal and Premier Rank 14 equipment identities, rare Premier armor restrictions, reviewed equipped profession requirements, the Greater Fire Protection Potion pattern's Alchemy rank and item 15846 requiring Leatherworking 250",
       "reuse": "Numeric item identities and equipment facts. Actual stat amounts cross-checked with the item records."
+    },
+    {
+      "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Forever item 15846 links to effect 100917 in build 71346",
+      "reuse": "Item and effect relationship only. Source table is not redistributed."
+    },
+    {
+      "url": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346",
+      "reviewed": "2026-12-10",
+      "scope": "Forever use effect 100917 casts spell 19566 and starts a 255600000 ms category cooldown",
+      "reuse": "Use-spell and cooldown facts only. Source table is not redistributed."
     },
     {
       "url": "https://wago.tools/db2/ItemXBonusTree/csv?build=1.60.1.71346",

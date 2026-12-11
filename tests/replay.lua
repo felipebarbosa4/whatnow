@@ -19755,3 +19755,148 @@ if arg[2] then
     C_Item.GetItemCount = savedCount
     print("PASS an endgame First Aid goal survives rollback with or without its recipe")
 end
+
+do
+    local oldState, oldQuests, oldItem, oldTrade = WhatNowCharacter, quests, C_Item, C_TradeSkillUI
+    local oldProfessions, oldProfessionInfo, oldRequirement = GetProfessions, GetProfessionInfo, Enum.RecipeRequirementType
+    local oldTime, oldServer, oldTimer, oldInstance = GetTime, GetServerTime, C_Timer, IsInInstance
+    local restoreBags = mockFreeOutputSlots()
+    local tool, refine, raw, salt, cure, hide, cured = 15846, 19566, 8150, 15409, 19047, 8171, 15407
+    local carried = { [tool] = 1, [raw] = 3, [hide] = 2 }
+    local now, started, duration, rank, slots = 1000, 0, 0, 250, 2
+    local itemSpell, rack, learned, yield, usable, cooldownEnabled = refine, true, true, 2, true, true
+    local writes = 0
+    GetTime = function() return now end
+    GetServerTime = function() return 1900000000 + now end
+    C_Timer = nil
+    IsInInstance = function() return false end
+    GetProfessions = function() return 1 end
+    GetProfessionInfo = function() return "Leatherworking", 1, rank, 300, 0, 0, 165 end
+    Enum.RecipeRequirementType = { SpellFocus = 0 }
+    C_Container.GetContainerNumFreeSlots = function() return slots, 0 end
+    C_Item = {
+        GetItemCount = function(id, bank) assert(bank == false) return carried[id] or 0 end,
+        GetItemSpell = function(id) if id == tool then return "Salt Shaker", itemSpell end end,
+        GetItemCooldown = function(id)
+            if id == tool then return started, duration, cooldownEnabled end
+        end,
+        IsUsableItem = function(id) return id == tool and usable end,
+        UseItemByName = function() writes = writes + 1 end,
+    }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = 165 } end,
+        IsRecipeInSkillLine = function(id, skill) return id == cure and skill == 165 end,
+        GetRecipeInfo = function() return { learned = learned, disabled = not rack, craftable = true } end,
+        GetRecipeSchematic = function()
+            return { outputItemID = cured, quantityMin = yield, quantityMax = 2, reagentSlotSchematics = {
+                { required = true, quantityRequired = 1, reagents = {{ itemID = hide }} },
+                { required = true, quantityRequired = 1, reagents = {{ itemID = salt }} },
+            } }
+        end,
+        GetRecipeRequirements = function() return {{ type = 0, met = rack }} end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    local label, destination = hud()
+    assert(label == "Review salt craft" and destination == "Salt Shaker" and not detailsShown() and not WhatNowCharacter.craft,
+        "Auto can discover a usable carried Salt Shaker with the profession window closed")
+    SlashCmdList.WHATNOW("goal gold")
+    assert(hud() == "Review salt craft")
+    SlashCmdList.WHATNOW("goal auto")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Review salt craft")
+    SlashCmdList.WHATNOW("content pve")
+    rank = 249
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review salt craft")
+    rank, itemSpell = 250, refine + 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review salt craft")
+    itemSpell, cooldownEnabled = refine, secret
+    update("BAG_UPDATE_COOLDOWN")
+    assert(hud() ~= "Review salt craft")
+    cooldownEnabled, usable = true, false
+    update("BAG_UPDATE_COOLDOWN")
+    assert(hud() ~= "Review salt craft")
+    usable = true
+    SlashCmdList.WHATNOW("keep " .. raw .. " 3")
+    assert(hud() ~= "Review salt craft")
+    SlashCmdList.WHATNOW("keep " .. raw .. " 1")
+    slots = 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review salt craft")
+    slots = 2
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() == "Review salt craft")
+    now = now + 34
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review salt craft", "A 25-second cast also needs room for the two-second margin")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("craft Refined Deeprock Salt 2")
+    assert(WhatNowCharacter.craft.target == 2 and hud() == "Refine rock salt")
+    SlashCmdList.WHATNOW("craft Cured Rugged Hide 4")
+    local key = WhatNowCharacter.craft.key
+    assert(hud() == "Check materials", "A saved hide request cannot establish a learned recipe")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Refine rock salt")
+
+    local firstReceipt = "salt-shaker:" .. (1900000000 + now + 25)
+    update("UNIT_SPELLCAST_START", "player", "stopped-shaker", refine)
+    update("UNIT_SPELLCAST_INTERRUPTED", "player", "stopped-shaker", refine)
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "different-cast", refine)
+    assert(not WhatNowCharacter.progress[firstReceipt])
+    update("UNIT_SPELLCAST_START", "player", "completed-shaker", refine)
+    now = now + 25
+    started, duration = now, 71 * 3600
+    update("UNIT_SPELLCAST_STOP", "player", "completed-shaker", refine)
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "completed-shaker", refine)
+    assert(not WhatNowCharacter.progress[firstReceipt], "Wait for the confirmed reagent and output changes")
+    carried[raw], carried[salt], slots = 2, 1, 1
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[firstReceipt].clientJournal.item == salt and hud() == "Check bag space")
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "completed-shaker", refine)
+    assert(not WhatNowCharacter.progress[key], "A salt craft alone cannot complete a hide target")
+
+    slots, rack = 2, false
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check requirements")
+    rack, yield = true, 1
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check materials", "A mismatched native yield invalidates the recipe")
+    yield = 2
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Cure rugged hides")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("makes 2 items", 1, true))
+    carried[cured], carried[hide], carried[salt] = 2, 1, 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Refine rock salt" and not WhatNowCharacter.progress[key])
+
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.craft.key == key and WhatNowCharacter.craft.target == 4
+            and WhatNowCharacter.progress[firstReceipt].client)
+    end
+    update = boot()
+    update("TRADE_SKILL_SHOW")
+    assert(hud() ~= "Refine rock salt", "Reload leaves the rolling item cooldown in force")
+    now = started + duration
+    update("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Refine rock salt")
+    carried[salt] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Cure rugged hides")
+    carried[cured], carried[salt], carried[hide] = 4, 0, 0
+    update("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[key].client and writes == 0)
+
+    WhatNowCharacter, quests, C_Item, C_TradeSkillUI = oldState, oldQuests, oldItem, oldTrade
+    GetProfessions, GetProfessionInfo, Enum.RecipeRequirementType = oldProfessions, oldProfessionInfo, oldRequirement
+    GetTime, GetServerTime, C_Timer, IsInInstance = oldTime, oldServer, oldTimer, oldInstance
+    restoreBags()
+    print("PASS Salt Shaker review, confirmed rolling use, whole hide batches and stock rollback")
+end
