@@ -19641,6 +19641,7 @@ do
     map, x, y, zone, eligible = 1446, 0.40, 0.272, "Tanaris", true
     stages, gameReward, duelHistory, otherStagesDone = { [96913] = true, [96916] = true, [96918] = false }, false, true, true
     event = boot()
+    arrow = assert(namedFrame("WhatNowDirectionArrow"))
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() == "Find Wizzik" and select(2, hud()) == "Wizzik Dustfizz",
         "Week 6 can lead to Wizzik after the earlier covered stages are complete")
