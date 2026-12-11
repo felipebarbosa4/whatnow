@@ -67,6 +67,14 @@ documented boss kill leaves the target open until equipment or inventory
 confirms the selected reward. A raid with unconfirmed duration stays
 out of a limited play window.
 
+In **Journal → Gear**, selecting a set piece can show a second
+piece from a different slot that would reach an additional set bonus.
+The comparison names any equipped bonus the pair would lose and shows
+both current prices when the game has confirmed them. The Journal can
+prioritize a pair whose items are carried or whose current prices fit
+the same wallet and reserves. The normal cue continues to guide one
+action at a time.
+
 Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
 and unlock a second equipped Artisan Tier piece. Details shows the
 current standing requirement, a supported route or the exact open

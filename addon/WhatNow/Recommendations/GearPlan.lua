@@ -65,7 +65,9 @@ end
 local function statusOf(step)
     if step.gearStatus then return step.gearStatus end
     if step.gearOffer and step.gearOffer.status then return step.gearOffer.status end
-    if step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory then return "Carried" end
+    if step.gearCarried or step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory then
+        return "Carried"
+    end
     if step.readyBankGear then return "In bank" end
     if step.setAccess or step.attunement then return "Prerequisite" end
     if step.fallback or step.phase == "verify" then return "Review" end
@@ -111,21 +113,85 @@ function GearPlan.compare(row, item, snapshot, prefs, role)
     if not item or not item.worn or item.check then return end
     row.comparison = app.Gear.equipmentDetails(item, snapshot, prefs)
     row.roleWeight, row.roleNote = statEvidence(item, role)
-    local set = app.Gear.armorSets[item.setID]
-    if set and set.thresholds[1] == 2 and type(snapshot.wornArmorSets) == "table" and #item.worn == 1 then
-        local worn = item.worn[1]
-        if worn.empty or worn.setID ~= nil then
-            local counts = snapshot.wornArmorSets
-            local losing = app.Gear.armorSets[worn.setID]
-            local before = worn.setID and counts[worn.setID] or 0
-            for _, threshold in ipairs(losing and losing.thresholds or {}) do
-                if before == threshold and worn.setID ~= item.setID then row.preservesSet = false end
+    local worn = #item.worn == 1 and item.worn[1]
+    if not worn or worn.limitUnknown or worn.limitConflict then return end
+    if worn.title then row.comparison = "Equipped  " .. worn.title .. "\n" .. row.comparison end
+    local impact = app.Gear.setImpact({ item }, item.worn, snapshot)
+    row.setReview = impact.reviewLoss or impact.unknown
+    row.setGain = not row.setReview and next(impact.gains) ~= nil
+    if app.Gear.armorSets[item.setID] and item.inventorySlot and not item.limited
+        and not app.TierSets.isCraftedPiece(item.id)
+        and (worn.empty or (worn.setID ~= nil and worn.setID ~= item.setID))
+        and type(snapshot.wornArmorSets) == "table" then
+        row.setSwap = item
+        row.setThreshold = impact.gains[item.setID] or 0
+    end
+end
+
+local function pairAcquisition(row)
+    if row.action.gearCarried then
+        return {}, true
+    end
+    local offer = row.offer
+    if offer and E.integer(offer.amount) and (offer.resource == "cash" or offer.resource == "undermineReals") then
+        return { [offer.resource] = offer.amount }, offer.ready == true
+    end
+end
+
+local function pairFunding(left, right, state, snapshot)
+    local first, firstReady = pairAcquisition(left)
+    local second, secondReady = pairAcquisition(right)
+    if not first or not second then return nil, "Confirm both acquisition costs or requirements." end
+    local costs = {}
+    for resource, amount in pairs(first) do costs[resource] = amount end
+    for resource, amount in pairs(second) do costs[resource] = (costs[resource] or 0) + amount end
+    local labels = {}
+    if costs.cash then labels[#labels + 1] = costs.cash .. " copper" end
+    if costs.undermineReals then labels[#labels + 1] = costs.undermineReals .. " Tarnished Undermine Reals" end
+    if #labels == 0 then return true, "Both pieces are carried." end
+    local priced = "Combined quoted cost  " .. table.concat(labels, " + ") .. "."
+    local protected = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    if firstReady and secondReady then
+        if app.Planner.reserve(snapshot, {}, costs, protected) then return true, priced end
+        return false, priced .. " Check combined funds after reserves."
+    end
+    return false, priced .. " Confirm both offers."
+end
+
+local function notePair(row, other, impact, rank, funding)
+    local best = row.setCompanion
+    if best and (best.rank > rank or (best.rank == rank
+        and (best.score > other.score or (best.score == other.score and best.key < other.key)))) then return end
+    row.setCompanion = { key = other.key, rank = rank, score = other.score }
+    local worn = other.setSwap.worn[1]
+    local replacement = worn.title and ("Also replaces " .. worn.title .. ".\n") or ""
+    row.setNote = "With " .. other.title .. " (" .. other.status .. ")\n"
+        .. replacement .. table.concat(impact.lines, "\n") .. "\n" .. funding
+end
+
+local function comparePairs(rows, state, snapshot)
+    local bySet = {}
+    for _, row in ipairs(rows) do
+        local item = row.setSwap
+        if item then
+            local same = bySet[item.setID] or {}
+            for _, other in ipairs(same) do
+                local second = other.setSwap
+                if item.inventorySlot ~= second.inventorySlot and row.item ~= other.item then
+                    local impact = app.Gear.setImpact({ item, second }, { item.worn[1], second.worn[1] }, snapshot)
+                    if (impact.gains[item.setID] or 0) > math.max(row.setThreshold, other.setThreshold) then
+                        local ready, cost = pairFunding(row, other, state, snapshot)
+                        local rank = (impact.reviewLoss or impact.unknown) and 0 or (ready and 2 or 1)
+                        notePair(row, other, impact, rank, cost)
+                        notePair(other, row, impact, rank, cost)
+                    end
+                end
             end
-            if worn.setID ~= item.setID and (counts[item.setID] or 0) < 2 and row.preservesSet ~= false then
-                row.setID, row.setSlot = item.setID, item.inventorySlot
-                if counts[item.setID] == 1 then row.setNote = "Equipping this piece reaches the two-piece bonus." end
-            end
+            same[#same + 1], bySet[item.setID] = row, same
         end
+    end
+    for _, row in ipairs(rows) do
+        if row.setCompanion and row.setCompanion.rank == 2 then row.score = row.score + 2 end
     end
 end
 
@@ -180,15 +246,15 @@ function GearPlan.prepare(state, snapshot, candidates, review)
                     offer = step.gearOffer, slot = step.gearSlot, offerOrder = step.gearOfferOrder or 0,
                     owned = step.gearOwned, pinnable = step.gearPinnable,
                     score = step.priority or 0 }
-                if review or (active and (statsByRole[role] or step.setItem or step.goal == "tier")) then
-                    local item = row.offer and row.offer.comparison or app.Character.reviewGear(target, snapshot)
+                if review or (active and (row.offer or statsByRole[role] or step.setItem or step.goal == "tier")) then
+                    local item = step.gearComparison or (row.offer and row.offer.comparison)
+                        or app.Character.reviewGear(target, snapshot)
                     GearPlan.compare(row, item, snapshot, state.prefs, role)
                 end
                 if active and step.phase ~= "buy" and (not step.fallback or step.setItem) then
-                    step.gearRoleWeight = (row.roleWeight or 0) + (row.setNote and 3 or 0)
-                        - (row.preservesSet == false and 5 or 0)
+                    step.gearRoleWeight = (row.roleWeight or 0) + (row.setGain and 3 or 0) - (row.setReview and 5 or 0)
                 end
-                if row.preservesSet == false then row.status = "Review set bonus" end
+                if row.setReview then row.status = "Review set bonus" end
                 seen[key], rows[#rows + 1] = row, row
             end
             if active and saved.pin == key then step.gearPlanPinned = true end
@@ -196,10 +262,11 @@ function GearPlan.prepare(state, snapshot, candidates, review)
     end
     for _, row in ipairs(rows) do
         row.pinned = saved.pin == row.key
-        row.score = row.score + (row.roleWeight or 0) + (row.setNote and 3 or 0)
+        row.score = row.score + (row.roleWeight or 0) + (row.setGain and 3 or 0)
             + (row.offer and (row.offer.ready and 3 or -2) or 0)
-            - (row.preservesSet == false and 5 or 0)
+            - (row.setReview and 5 or 0)
     end
+    if review then comparePairs(rows, state, snapshot) end
     table.sort(rows, function(left, right)
         if left.pinned ~= right.pinned then return left.pinned end
         if left.score ~= right.score then return left.score > right.score end
@@ -207,19 +274,9 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         if first ~= second then return first < second end
         return left.key < right.key
     end)
-    local pairsBySet = {}
     local byActivity = {}
     local bySlot = {}
     for _, row in ipairs(rows) do
-        if row.setID and row.setSlot and not row.setNote then
-            local partner = pairsBySet[row.setID]
-            if not partner then pairsBySet[row.setID] = row
-            elseif partner.setSlot ~= row.setSlot then
-                row.setNote = "With " .. partner.title .. ", this can reach the two-piece bonus."
-                partner.setNote = "With " .. row.title .. ", this can reach the two-piece bonus."
-                pairsBySet[row.setID] = nil
-            end
-        end
         if row.activity then
             local same = byActivity[row.activity] or {}
             same[#same + 1], byActivity[row.activity] = row, same

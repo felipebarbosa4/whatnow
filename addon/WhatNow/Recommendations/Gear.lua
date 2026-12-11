@@ -230,9 +230,15 @@ function Gear.reviewPvPAccessory(attributes, worn, snapshot, prefs, slot)
     end
 end
 
-local function setChanges(item, slots, snapshot)
-    local changes, unknownWorn = {}, false
-    if item.setID then changes[item.setID] = 1 end
+function Gear.setImpact(items, slots, snapshot)
+    local changes, unknownItem, unknownWorn = {}, false, false
+    for _, item in ipairs(items) do
+        if item.setID then
+            changes[item.setID] = (changes[item.setID] or 0) + 1
+        elseif item.setID == nil then
+            unknownItem = true
+        end
+    end
     for _, slot in ipairs(slots) do
         if slot.setID then
             changes[slot.setID] = (changes[slot.setID] or 0) - 1
@@ -246,34 +252,42 @@ local function setChanges(item, slots, snapshot)
     end
     table.sort(affected)
 
-    local lines, reviewLoss, gain = {}, false, false
+    local impact = { lines = {}, gains = {} }
+    local lines = impact.lines
     local counts = snapshot.wornArmorSets
     for _, id in ipairs(affected) do
         local delta, profile = changes[id], Gear.armorSets[id]
         if profile then
             local before = type(counts) == "table" and (counts[id] or 0)
             local after = before and before + delta
-            if not after or after < 0 or after > 8 or item.setID == nil or unknownWorn then
+            if not after or after < 0 or after > 8 or unknownItem or unknownWorn then
                 lines[#lines + 1] = "Check current " .. profile.name .. " pieces and set bonuses."
-                reviewLoss = reviewLoss or delta < 0 or unknownWorn
+                impact.unknown = true
+                impact.reviewLoss = impact.reviewLoss or delta < 0 or unknownWorn
             else
                 for _, threshold in ipairs(profile.thresholds) do
                     local bonus = " the " .. threshold .. "-piece " .. profile.name .. " bonus."
                     if before >= threshold and after < threshold then
                         lines[#lines + 1] = "Loses" .. bonus
-                        reviewLoss = true
+                        impact.reviewLoss = true
                     elseif before < threshold and after >= threshold then
                         lines[#lines + 1] = "Reaches" .. bonus
-                        gain = true
+                        impact.gains[id] = threshold
                     end
                 end
             end
         elseif delta < 0 then
             lines[#lines + 1] = "Check the worn item's set bonus."
-            reviewLoss = true
+            impact.reviewLoss, impact.unknown = true, true
         end
     end
-    return #lines > 0 and ("\n" .. table.concat(lines, "\n")) or "", reviewLoss, gain
+    return impact
+end
+
+local function setChanges(item, slots, snapshot)
+    local impact = Gear.setImpact({ item }, slots, snapshot)
+    local lines = impact.lines
+    return #lines > 0 and ("\n" .. table.concat(lines, "\n")) or "", impact.reviewLoss, next(impact.gains) ~= nil
 end
 
 local function rewardGains(comparisons, snapshot, prefs)
@@ -420,7 +434,7 @@ local function dropBag(bag, observation, smallest)
     return step
 end
 
-local function carriedEquipment(state, snapshot, candidates, reservedSlot)
+local function carriedEquipment(state, snapshot, candidates, reservedSlot, reviewing)
     local filled, carriedSlots = {}, {}
     local owned = snapshot.ownedVendorGear
     for _, item in ipairs(snapshot.carriedEquipment or {}) do
@@ -433,10 +447,12 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
             local sets, reviewLoss, setGain = setChanges(item, { worn }, snapshot)
             local enchant = enchantChange(item.link, worn)
             local review = enchant or reviewLoss or not gains
-            if (gains or setGain) and (not review or state.prefs.goal == "gear") then
-                if worn.empty then filled[item.inventorySlot] = true end
-                if not review then carriedSlots[item.inventorySlot] = true end
-                local autoGain = not state.prefs.goal and not worn.empty and not review
+            local actionable = (gains or setGain) and (not review or state.prefs.goal == "gear")
+            local compareSet = reviewing and Gear.armorSets[item.setID] and worn.setID ~= item.setID
+            if actionable or compareSet then
+                if actionable and worn.empty then filled[item.inventorySlot] = true end
+                if actionable and not review then carriedSlots[item.inventorySlot] = true end
+                local autoGain = actionable and not state.prefs.goal and not worn.empty and not review
                     and canReviewStatGain(item, worn, snapshot, state.prefs)
                 local detail = worn.empty and "This carried item fits an empty slot. "
                     or "Compare with " .. slotName(worn) .. ". "
@@ -456,7 +472,9 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot)
                     label = label, priority = priority,
                     item = item.id, itemLink = item.link, itemName = item.title,
                     gearSlot = not review and item.inventorySlot or nil,
-                    fillsEmptySlot = worn.empty and not review, carriedStatGain = autoGain,
+                    fillsEmptySlot = actionable and worn.empty and not review, carriedStatGain = autoGain,
+                    gearCarried = true, gearComparison = item, gearPlanReviewOnly = not actionable,
+                    gearPinnable = actionable == true,
                     fallback = true, evidence = "Current carried variant and equipped slot",
                     reason = detail .. (gains and (gains .. ".") or "Compare the item stats.") .. sets
                         .. (enchant and ("\n" .. enchant) or "")
@@ -1137,7 +1155,7 @@ function Gear.candidates(state, snapshot, candidates, reviewing)
             local recipe = app.Professions.stockRecipe(wanted)
             reservedSlot = recipe and recipe.equipmentSlot or reservedSlot
         end
-        local filled, carriedSlots = carriedEquipment(state, snapshot, candidates, reservedSlot)
+        local filled, carriedSlots = carriedEquipment(state, snapshot, candidates, reservedSlot, reviewing)
         local weapon = carriedWeapon(state, snapshot)
         if weapon then candidates[#candidates + 1] = weapon end
         local accessory = carriedAccessory(state, snapshot)
