@@ -150,7 +150,7 @@ local function addonVersion()
     return "unknown"
 end
 
-local function startFarm(target, minutes)
+local function startFarm(target, minutes, item)
     if context.farm then
         line("A local farm measurement is already running.")
         return
@@ -169,13 +169,13 @@ local function startFarm(target, minutes)
     end
     state.prefs.goal = "gold"
     refresh()
-    local sample, reason = app.Economy.readSample(snapshot)
+    local sample, reason = app.Economy.readSample(snapshot, item)
     if not sample then
         line(reason or "Current data is unreadable.")
         return
     end
     if target and (not sample.subzone or sample.groupSize ~= 0 or not app.Evidence.integer(sample.level)) then
-        line("Start a timed target solo at a covered cloth source with readable stock and location.")
+        line("Start a timed target solo at a covered source with readable stock and location.")
         return
     end
     if target then
@@ -438,10 +438,13 @@ local function dispatch(command, arg, extra)
                 state.prefs.materialReserve[item] = quantity > 0 and quantity or nil
             end
         elseif command == "farm" then
-            local target, minutes = arg:match("^start%s+(%d+)%s+(%d+)$")
+            local target, minutes, chosenItem = arg:match("^start%s+(%d+)%s+(%d+)%s+(%d+)$")
+            if not target then target, minutes = arg:match("^start%s+(%d+)%s+(%d+)$") end
             target, minutes = tonumber(target), tonumber(minutes)
-            if arg == "start" or (within(target, 1, 999999) and within(minutes, 1, 600)) then
-                startFarm(target, minutes)
+            local item = tonumber(chosenItem)
+            if arg == "start" or (within(target, 1, 999999) and within(minutes, 1, 600)
+                and (not chosenItem or (item and app.Economy.byItem[item]))) then
+                startFarm(target, minutes, item)
             elseif arg == "clear" then
                 context.farmReview = nil
             elseif arg == "stop" then
@@ -451,7 +454,8 @@ local function dispatch(command, arg, extra)
                 line(finished and "Recorded the local sample."
                     or context.farmReview and "The timed run has ended." or "The sample could not be compared.")
             else
-                line("Use /whatnow farm start, /whatnow farm start 12 5 for a timed target, or /whatnow farm stop.")
+                line("Use /whatnow farm start, /whatnow farm start 12 5 for a timed target, or /whatnow farm stop."
+                    .. " Add a supported item ID after minutes to choose the material.")
             end
         elseif command == "fare" and (arg == "paid" or arg == "release")
             and app.Evidence.value(snapshot, "flying") == false then
@@ -1147,7 +1151,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe, context.retainedProfessionRecipes = nil, nil, nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
-                and state.prefs.goal ~= "legacy" and not view.legacyVisible() then return end
+                and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "gold" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then
             context.merchant, context.merchantBaseline = true, nil
         elseif event == "MERCHANT_CLOSED" then

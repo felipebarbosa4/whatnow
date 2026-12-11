@@ -274,8 +274,8 @@ function Settings.create(parent, dispatch, makeButton)
         .. "Protect carried stock  /whatnow keep item ID amount\n"
         .. "Review gear  /whatnow compare item ID or link\n"
         .. "Measure gathering  /whatnow farm start or stop\n"
-        .. "Time a cloth target  /whatnow farm start 12 5\n"
-        .. "The two numbers are additional cloth and minutes.", 300)
+        .. "Time a gathering target  /whatnow farm start 12 5\n"
+        .. "Enter additional items, minutes and an optional item ID.", 300)
     local diagnostic = makeButton(commands.frame, "Diagnostics", 104, function() dispatch("diagnose") end)
     diagnostic:SetPoint("TOPLEFT", 0, -commands.offset)
     commands.offset = commands.offset + 28

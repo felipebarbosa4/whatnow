@@ -5,11 +5,16 @@ local E = app.Evidence
 local linen = { key = "linen", name = "Linen Cloth", term = "linen", sampleField = "samples" }
 local felcloth = { key = "felcloth", name = "Felcloth", term = "Felcloth", sampleField = "felclothSamples" }
 local runecloth = { key = "runecloth", name = "Runecloth", term = "Runecloth", sampleField = "runeclothSamples" }
-Economy.materials = { linen, felcloth, runecloth }
+local skinning = app.Pack.skinning
+local hide = { key = "ruggedHide", name = "Rugged Hide", term = "rugged hide", sampleField = "ruggedHideSamples",
+    skinning = true, item = skinning.hide }
+local leather = { key = "ruggedLeather", name = "Rugged Leather", term = "rugged leather", sampleField = "ruggedLeatherSamples",
+    skinning = true, item = skinning.leather }
+Economy.materials = { linen, felcloth, runecloth, hide, leather }
 Economy.byItem = {}
 for _, profile in ipairs(Economy.materials) do
-    local catalog = app.Pack[profile.key]
-    profile.item, profile.areas = catalog.item, catalog.areas
+    local catalog = profile.skinning and skinning or app.Pack[profile.key]
+    profile.item, profile.areas = profile.item or catalog.item, catalog.areas
     profile.stockField = profile.key .. "Stock"
     profile.vendorField = profile.key .. "Vendor"
     profile.deltaField = profile.key .. "Delta"
@@ -26,8 +31,9 @@ function Economy.materialArea(snapshot, item, current, excluded)
     for _, area in ipairs(profile.areas) do
         local localArea = (position and position.map == (area.map or area.measurementMap))
             or (not area.map and snapshot.zone == area.zone)
+        local canGather = not profile.skinning or (E.integer(snapshot.skinningRank) and snapshot.skinningRank >= area.minimumSkill)
         if (not excluded or not excluded[area.id]) and (area.faction == faction or area.faction == "Neutral")
-            and level >= area.minimumLevel and (not current or localArea) then return area end
+            and level >= area.minimumLevel and canGather and (not current or localArea) then return area end
     end
 end
 
@@ -74,9 +80,15 @@ function Economy.guideSource(step, snapshot, area)
     if not position or position.map ~= landmark.map or atMeasurementSite(snapshot, area, position) then return end
     local point = app.Forever.mapPoint(landmark.map, landmark.x, landmark.y)
     local distance = app.Routes.distance(position, point)
-    if distance and distance <= app.Routes.serviceRange then
-        step.point, step.localRange = point, app.Routes.serviceRange
-        step.travelLabel = "Find " .. Economy.byItem[step.item].term
+    local profile = Economy.byItem[step.item]
+    if distance and (profile.skinning or distance <= app.Routes.serviceRange) then
+        step.point = point
+        if profile.skinning then
+            step.worldPin = point
+        else
+            step.localRange = app.Routes.serviceRange
+        end
+        step.travelLabel = "Find " .. profile.term
     end
 end
 
@@ -92,6 +104,9 @@ function Economy.readSample(snapshot, item)
         area = Economy.materialArea(snapshot, item, true)
     end
     if not profile then return end
+    if profile.skinning and not E.integer(snapshot.skinningRank) then
+        return nil, "Confirm your Skinning skill and a carried knife before measuring."
+    end
     local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
     local scoped = E.integer(mode) and atMeasurementSite(snapshot, area, position)
     if profile ~= linen and not scoped then
@@ -172,10 +187,10 @@ function Economy.close(state, start, snapshot, finish)
 end
 
 local farmEnd = {
-    target = "You reached your carried-cloth target.",
+    target = "You reached your carried stock target.",
     deadline = "The measurement reached its time limit.",
     session = "Your play window ended.",
-    bags = "The current bags and matching stacks have no room for more cloth.",
+    bags = "The current bags and matching stacks are full for the tracked item.",
     reserve = "Your purse fell below the protected coin amount.",
     changed = "Conditions changed during the measurement. Start a fresh run for a comparable result.",
 }
@@ -207,9 +222,11 @@ function Economy.checkFarm(state, snapshot, start)
     end
     if not reason then return nil, gain end
     local record = finish and Economy.close(state, start, snapshot, finish)
+    local profile = Economy.byItem[start.item]
+    local units = profile.skinning and profile.term or "cloth"
     local detail = farmEnd[reason]
     if record then
-        detail = detail .. " The run observed " .. gain .. " of " .. start.target .. " additional cloth over "
+        detail = detail .. " The run observed " .. gain .. " of " .. start.target .. " additional " .. units .. " over "
             .. math.floor(record.seconds) .. " seconds. The purse changed by " .. record.purseDelta .. " copper."
     else
         detail = detail .. " The run has no comparable closing measurement."
@@ -295,6 +312,10 @@ local function describeRange(area, range, material)
         area.destination, range.count, range.clothLow, range.clothHigh, material, range.cashLow, range.cashHigh)
 end
 
+local function sourceCheckLabel(profile)
+    return profile.skinning and "Check Skinning source" or ("Check " .. profile.term .. " source")
+end
+
 local function compareSources(state, snapshot, step, area, history, profile)
     if state.prefs.goal ~= "gold" or snapshot.farmActive
         or not atMeasurementSite(snapshot, area, E.value(snapshot, "position"))
@@ -310,8 +331,7 @@ local function compareSources(state, snapshot, step, area, history, profile)
         .. "\nTravel, supplies from stock and future sale proceeds remain outside these measurements."
     if there.clothLow > math.max(0, here.clothHigh) and there.cashLow >= here.cashHigh
         and not state.prefs.sessionSeconds and state.pinned ~= area.id then
-        step.key, step.label, step.destination = "review:" .. area.id,
-            "Check " .. profile.term .. " source", alternate.destination
+        step.key, step.label, step.destination = "review:" .. area.id, sourceCheckLabel(profile), alternate.destination
         step.priority = -1
     end
     return true
@@ -339,7 +359,8 @@ function Economy.marketReview(state, snapshot)
     end
     return {
         key = "market:" .. profile.key, goal = "gold", destination = "Auction House",
-        label = "Review " .. material .. " prices", priority = -2, item = item, itemName = name,
+        label = profile.skinning and "Review market prices" or ("Review " .. material .. " prices"),
+        priority = -2, item = item, itemName = name,
         reason = reason, evidence = "Current auction window and carried stock", fallback = true,
     }
 end
@@ -399,12 +420,17 @@ function Economy.candidate(state, snapshot)
     if run and not E.finite(snapshot.farmGain) then
         return {
             key = run.site, goal = "gold", label = "Check farm inputs", priority = 7, item = run.item,
-            reason = "The active measurement needs readable cloth, purse and location evidence.",
+            reason = "The active measurement needs readable stock, purse and location evidence.",
             evidence = "Current timed target",
         }
     end
-    local area, profile = Economy.localSource(snapshot)
     local farmReview = goal == "gold" and snapshot.farmReview
+    local area, profile = Economy.localSource(snapshot)
+    local tracked = run and run.item or (farmReview and area and farmReview.site == area.id and farmReview.item)
+    if tracked and profile and tracked ~= profile.item then
+        local trackedArea = Economy.materialArea(snapshot, tracked, true)
+        if trackedArea then area, profile = trackedArea, Economy.byItem[tracked] end
+    end
     local recentRun = farmReview and (not area or farmReview.site == area.id) and farmReview or nil
     if recentRun and (not area or not recentRun.shortfall) then
         return {
@@ -416,6 +442,7 @@ function Economy.candidate(state, snapshot)
     end
     if not area then return end
     local material, deltaKey = profile.term, profile.deltaField
+    local units = profile.skinning and material or "cloth"
     local stock = snapshot[profile.stockField]
     local position = E.value(snapshot, "position")
     local history = sampleHistory(state, profile)
@@ -441,16 +468,20 @@ function Economy.candidate(state, snapshot)
             end
         end
     end
+    local source = area.targets .. " in " .. area.zone .. " can drop " .. material .. "."
+    if profile.skinning then
+        source = "Skin " .. area.targets .. " in " .. area.zone .. " for " .. material .. "."
+    end
     local step = {
         key = area.id, goal = "gold", label = "Gather " .. material, priority = 0, destination = area.destination,
         item = profile.item, itemName = profile.name,
         fallback = true,
-        reason = area.targets .. " in " .. area.zone .. " can drop " .. material .. ". Measure what you collect before comparing sources.",
+        reason = source .. " Measure what you collect before comparing sources.",
         evidence = "Forever drop observations and current character",
     }
     if run and run.site == area.id then
         step.priority = 7
-        step.reason = step.reason .. " You have " .. snapshot.farmGain .. " of " .. run.target .. " additional cloth."
+        step.reason = step.reason .. " You have " .. snapshot.farmGain .. " of " .. run.target .. " additional " .. units .. "."
         return step
     end
     local sample = latest or legacy
@@ -472,7 +503,7 @@ function Economy.candidate(state, snapshot)
             step.reason = step.reason .. " Unreserved unsold " .. material .. " had " .. sample.unsoldVendorValue .. " copper vendor value."
             local outcome = vendorOutcome(sample)
             if outcome then
-                step.reason = step.reason .. " Vendoring that added cloth would bring this sample to "
+                step.reason = step.reason .. " Vendoring that added " .. units .. " would bring this sample to "
                     .. outcome .. " copper after observed wallet decreases. Travel outside the sample and supplies used from stock may add costs."
             end
         end
@@ -496,7 +527,7 @@ function Economy.candidate(state, snapshot)
         step.key, step.label, step.destination = "review:" .. area.id, "Review farm", nil
         step.priority = -1
         if alternate then
-            step.label, step.destination = "Check " .. material .. " source", alternate.destination
+            step.label, step.destination = sourceCheckLabel(profile), alternate.destination
             local result = recentRun and "The last run fell short of your target."
                 or latest[deltaKey] <= 0 and ("The last local sample had no net " .. material .. " gain.")
                 or ("Unreserved unsold " .. material .. " would not cover the recorded wallet loss.")
@@ -507,7 +538,7 @@ function Economy.candidate(state, snapshot)
     if not E.integer(stock) then
         if goal ~= "gold" then return end
         step.label, step.destination, step.priority = "Check bag stock", nil, -1
-        step.reason = "The current " .. material .. " count is unavailable. Check the cloth in your bags."
+        step.reason = "The current " .. material .. " count is unavailable. Check your carried stock."
     elseif step.key == area.id then
         Economy.guideSource(step, snapshot, area)
     end

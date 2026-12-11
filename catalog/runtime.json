@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.95",
-  "predecessor": "forever-71346.94",
+  "revision": "forever-71346.96",
+  "predecessor": "forever-71346.95",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -1962,6 +1962,32 @@
         "source": "https://ahledger.com/wow-forever/npcs/7438-winterfall-ursa"}
     ]
   },
+  "skinning": {
+    "skill": 393, "leather": 8170, "hide": 8171, "tools": [7005, 269716],
+    "itemSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "toolSource": "https://wago.tools/db2/SpellTotems/csv?build=1.60.1.71346",
+    "skillSource": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
+    "ruleSource": "https://www.wowhead.com/forever/guide/professions/skinning/overview-leveling",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "areaSource": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346",
+    "areas": [
+      {"id": "farm:skinning:fungal-rock", "map": 1449, "areaID": 542, "zone": "Un'Goro Crater",
+        "destination": "Fungal Rock", "faction": "Neutral", "minimumLevel": 60, "minimumSkill": 265,
+        "targets": "Un'Goro Stompers and Thunderers",
+        "point": {"map": 1449, "x": 0.658, "y": 0.164, "name": "Fungal Rock"},
+        "source": "https://wowfah.com/npc/ungoro-thunderer-6516",
+        "supportingSource": "https://wowfah.com/npc/ungoro-stomper-6513",
+        "siteSource": "https://zephras.com/forever/enUS/zone/490/",
+        "approachSource": "https://wowfah.com/npc/ungoro-thunderer-6516"},
+      {"id": "farm:skinning:eastwall-tower", "map": 1423, "areaID": 2271, "zone": "Eastern Plaguelands",
+        "destination": "Eastwall Tower", "faction": "Neutral", "minimumLevel": 60, "minimumSkill": 280,
+        "targets": "Noxious Plaguebats",
+        "point": {"map": 1423, "x": 0.578, "y": 0.416, "name": "Eastwall Tower"},
+        "source": "https://wowfah.com/npc/noxious-plaguebat-8601",
+        "siteSource": "https://zephras.com/forever/enUS/zone/139/",
+        "approachSource": "https://azeroth.wiki/forever/map/eastern-plaguelands"}
+    ]
+  },
   "coverage": [
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
@@ -2023,6 +2049,7 @@
     "learned Major Healing Potion, Greater Fire Protection Potion and Smoked Desert Dumplings stock goals with current bag and station checks",
     "Mooncloth stock with native moonwell requirements and a rolling recipe cooldown",
     "carried Salt Shaker readiness and confirmed use, plus Cured Rugged Hide stock with live Tanning Rack requirements and two-hide batches",
+    "Rugged Leather and Rugged Hide supply and local measurements at Fungal Rock and Eastwall Tower with live Skinning, tool and bag checks",
     "Woolen Cape acquisition for a confirmed empty back slot from a current learned tailoring recipe and accessible materials",
     "bag acquisitions", "exact carried variants and paired ring or trinket comparisons",
     "observed weapon skills and base-stat comparisons for supported hand and ranged layouts",
@@ -2551,7 +2578,7 @@
     {
       "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 Herbalism skill line 182 and profession assignments for spells 17187, 17574, 17580, 18629, 18630, 19047, 24801, 1244436 and 1317279",
+      "scope": "Forever 71346 Herbalism skill line 182, Skinning skill line 393 and profession assignments for the covered crafts",
       "reuse": "Skill-line and spell identities only. Source tables are not redistributed."
     },
     {
@@ -2575,7 +2602,7 @@
     {
       "url": "https://wago.tools/db2/SpellTotems/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Both supported transmutes require tool category 12",
+      "scope": "Both supported transmutes require tool category 12. Skinning spells 8613, 8617, 8618 and 10768 require category 166.",
       "reuse": "Tool category relationships only. Source table is not redistributed."
     },
     {
@@ -2959,8 +2986,50 @@
     {
       "url": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Exact English subzone names and corresponding parent areas for the four Linen Cloth measurements and both Runecloth sites on Forever 71346",
+      "scope": "Subzone names and parent areas for the Linen Cloth and Runecloth measurements, plus Fungal Rock 542 and Eastwall Tower 2271 on Forever 71346",
       "reuse": "Area names and applicability only. No coordinates, drop rates or routes asserted."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/professions/skinning/overview-leveling",
+      "reviewed": "2026-12-10",
+      "scope": "Forever uses a carried Skinning knife and five skill points per creature level above 20. Skinning follows the ordinary loot interaction.",
+      "reuse": "Rank and tool rules only. No rates or guide text redistributed."
+    },
+    {
+      "url": "https://wowfah.com/npc/ungoro-thunderer-6516",
+      "reviewed": "2026-12-10",
+      "scope": "Player-recorded Forever Skinning yields Rugged Leather and Rugged Hide from level 52–53 Thunderers. The recorded Un'Goro approach is 65.8, 16.4.",
+      "reuse": "Efficient Games recordings via wowfah, CC BY 4.0. Derived landmark and item associations only. No rates, prices, player data or artwork redistributed."
+    },
+    {
+      "url": "https://wowfah.com/npc/ungoro-stomper-6513",
+      "reviewed": "2026-12-10",
+      "scope": "Player-recorded Forever Rugged Leather and Rugged Hide from Skinning level 51–52 Stompers in northern Un'Goro",
+      "reuse": "Efficient Games recordings via wowfah, CC BY 4.0. Creature and item associations only."
+    },
+    {
+      "url": "https://wowfah.com/npc/noxious-plaguebat-8601",
+      "reviewed": "2026-12-10",
+      "scope": "Player-recorded Forever Rugged Leather and Rugged Hide from Skinning level 54–56 Noxious Plaguebats in Eastern Plaguelands",
+      "reuse": "Efficient Games recordings via wowfah, CC BY 4.0. Creature and item associations only."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/zone/490/",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Fungal Rock association for Un'Goro Stompers and Thunderers",
+      "reuse": "Creature and subzone associations only. No spawn counts or artwork redistributed."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/zone/139/",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Eastwall Tower association for level 54–56 Noxious Plaguebats",
+      "reuse": "Creature and subzone association only. No spawn counts or artwork redistributed."
+    },
+    {
+      "url": "https://azeroth.wiki/forever/map/eastern-plaguelands",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Eastwall Tower landmark at 57.8, 41.6",
+      "reuse": "Named landmark and approximate approach only. No artwork or yield estimates."
     },
     {
       "url": "https://www.wowhead.com/forever/item=14047/runecloth",
@@ -3667,7 +3736,7 @@
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 Runecloth item identity, accessory, Emboldened Seal and Premier Rank 14 equipment identities, rare Premier armor restrictions, reviewed equipped profession requirements, the Greater Fire Protection Potion pattern's Alchemy rank and item 15846 requiring Leatherworking 250",
+      "scope": "Build 71346 cloth, Rugged Leather and Rugged Hide items, reviewed equipment, pattern and profession requirements, and Skinning Knife items 7005 and 269716 in tool category 166",
       "reuse": "Numeric item identities and equipment facts. Actual stat amounts cross-checked with the item records."
     },
     {
