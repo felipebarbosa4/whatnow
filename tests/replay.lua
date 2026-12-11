@@ -25718,3 +25718,160 @@ do
     WhatNowCharacter, quests = savedCharacter, savedQuests
     print("PASS permanent enchant guards for occupied gear, exact reward details, paired slots and both hands")
 end
+
+do
+    local names = { "C_Item", "C_Container", "C_Map", "Enum", "GetProfessions", "GetProfessionInfo",
+        "GetTime", "GetServerTime", "GetSubZoneText", "GetLocale", "GetNumGroupMembers", "C_Timer", "Auctionator" }
+    local old = {}
+    for _, name in ipairs(names) do old[name] = _G[name] end
+    local oldCharacter, oldQuests, oldCash = WhatNowCharacter, quests, cash
+    local ore, cloth, pick = 10620, 14047, 2901
+    local now, epoch, room, subzone, cachedAge, reads, group = 500, 1900000000, 6, "Winterfall Village", 1, 0, 0
+    local stock = { [pick] = 1, [ore] = 2, [cloth] = 2 }
+    Enum = setmetatable({ BagIndex = { Backpack = 0 } }, { __index = Enum or {} })
+    C_Container = {
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and room or 0, 0 end,
+        GetContainerNumSlots = function(bag) return bag == 0 and 16 or 0 end,
+    }
+    C_Item = setmetatable({
+        GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemFamily = function() return 0 end,
+        GetItemMaxStackSizeByID = function() return 20 end,
+        GetItemInfo = function()
+            return nil, nil, nil, nil, nil, nil, nil, 20, nil, nil, 5
+        end,
+    }, { __index = C_Item or {} })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 1452 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.676, 0.387 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function() return { name = "Winterspring", mapType = 3 } end,
+    }, { __index = C_Map })
+    GetProfessions = function() return 1 end
+    GetProfessionInfo = function() return "Mining", 1, 300, 300, 0, 0, 186 end
+    GetNumGroupMembers = function() return group end
+    GetLocale = function() return "enUS" end
+    GetTime = function() return now end
+    GetServerTime = function() return epoch + now end
+    GetSubZoneText = function() return subzone end
+    C_Timer = nil
+    Auctionator = { API = { v1 = {
+        GetAuctionAgeByItemID = function(caller, item)
+            assert(caller == "WhatNow")
+            reads = reads + 1
+            if item == cloth then return cachedAge end
+        end,
+        GetAuctionPriceByItemID = function(_, item) if item == cloth then return 12500 end end,
+    } } }
+    local function sample(profession, units, bagValue, purse, at)
+        local localZone = profession == "thoriumOre" and "Winterspring" or "Winterfall Village"
+        local site = profession == "thoriumOre" and "farm:mining:winterspring-rich" or "farm:runecloth:winterfall-village"
+        return { map = 1452, site = site, subzone = localZone, build = 71346, faction = "Alliance", mode = 123,
+            level = 60, seconds = 120, cashIn = purse, cashOut = 0, purseDelta = purse,
+            [profession .. "Delta"] = units, unsoldVendorValue = bagValue, observedAt = at }
+    end
+    WhatNowCharacter, quests, cash = nil, {}, 50000
+    local update = boot()
+    local plan
+    local function trackPlan()
+        local original = app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = original(...)
+            return plan
+        end
+    end
+    trackPlan()
+    SlashCmdList.WHATNOW("goal gold")
+    assert(plan.current and plan.current.item == ore, "The ordinary local iteration leads with Thorium Ore")
+    local state = WhatNowCharacter
+    state.thoriumOreSamples = { sample("thoriumOre", 4, 90, 10, epoch), sample("thoriumOre", 4, 100, 20, epoch + 80) }
+    state.runeclothSamples = { sample("runecloth", 8, 150, 125, epoch), sample("runecloth", 9, 175, 150, epoch + 100) }
+    local function expectMaterial(id)
+        assert(plan.current and plan.current.item == id,
+            "Expected Gold material " .. id .. ", got " .. tostring(plan.current and plan.current.item))
+    end
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(cloth)
+    assert(hud() == "Gather Runecloth" and not detailsShown() and reads == 0)
+    assert(plan.current.reason:find("Runecloth (2 runs)  1375 to 1625 copper", 1, true)
+        and plan.current.reason:find("Thorium Ore (2 runs)  500 to 600 copper", 1, true))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("detailmore")
+    local extra = assert(namedFrame("WhatNowDetailsExtra"))
+    assert(extra:IsShown() and extra.text:find("12500 copper each, saved yesterday", 1, true))
+    cachedAge = 2
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(cloth)
+    assert(not extra.text:find("Cached Auctionator", 1, true), "Stale cached prices disappear without changing the chosen farm")
+    SlashCmdList.WHATNOW("details")
+
+    local first, second = state.runeclothSamples[1], state.runeclothSamples[2]
+    second.observedAt = epoch - 7 * 86400 - 1
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(ore)
+    second.observedAt, second.mode = epoch + 100, 987
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(ore)
+    second.mode, second.unsoldVendorValue = 123, nil
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(ore)
+    second.unsoldVendorValue, first.unsoldVendorValue, first.cashIn, first.purseDelta = 175, 8, 100, 100
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(ore)
+    first.unsoldVendorValue, first.cashIn, first.purseDelta = 150, 125, 125
+    SlashCmdList.WHATNOW("keep " .. cloth .. " 1")
+    expectMaterial(ore)
+    SlashCmdList.WHATNOW("keep " .. cloth .. " 0")
+    expectMaterial(cloth)
+    state.craft = { id = 18629, output = 14529, target = 3, key = "stock:fixture" }
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(ore)
+    state.craft = nil
+    SlashCmdList.WHATNOW("session 1")
+    expectMaterial(ore)
+    SlashCmdList.WHATNOW("session auto")
+    room, group = 0, 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space")
+    room, group = 6, 2
+    update("GROUP_ROSTER_UPDATE")
+    expectMaterial(ore)
+    group, subzone = 0, "Everlook"
+    update("ZONE_CHANGED")
+    expectMaterial(ore)
+    subzone = "Winterfall Village"
+    update("ZONE_CHANGED")
+    expectMaterial(cloth)
+
+    SlashCmdList.WHATNOW("pin")
+    assert(state.pinnedFarm.item == cloth)
+    state.runeclothSamples = {}
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(cloth)
+    update = boot()
+    state = WhatNowCharacter
+    trackPlan()
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(cloth)
+    SlashCmdList.WHATNOW("pin")
+    expectMaterial(ore)
+    state.runeclothSamples = { first, second }
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(cloth)
+    SlashCmdList.WHATNOW("farm start")
+    expectMaterial(cloth)
+    assert(messages[#messages]:find("Started a local Runecloth", 1, true))
+    stock[cloth], now, cash = stock[cloth] + 3, now + 120, cash + 40
+    update("PLAYER_MONEY")
+    expectMaterial(cloth)
+    SlashCmdList.WHATNOW("farm stop")
+    assert(#state.thoriumOreSamples == 2 and #state.runeclothSamples == 3
+        and state.runeclothSamples[3].runeclothDelta == 3 and state.runeclothSamples[3].purseDelta == 40)
+    if arg[2] then
+        boot(arg[2])
+        assert(#WhatNowCharacter.runeclothSamples == 3 and WhatNowCharacter.prefs.goal == "gold")
+    end
+    for _, name in ipairs(names) do _G[name] = old[name] end
+    WhatNowCharacter, quests, cash = oldCharacter, oldQuests, oldCash
+    print("PASS cross-material Gold comparison with current sources, protected stock, pinned choice and cached quotes")
+end

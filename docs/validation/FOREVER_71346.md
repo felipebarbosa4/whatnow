@@ -2649,6 +2649,28 @@ Authenticated tooltip and comparison behavior remains in QA.
 · [Forever enchant read corroboration](https://www.curseforge.com/wow/addons/dalorrians-stat-tracker/files/9764687/additional-files)
 · [Issue #386](https://github.com/felipebarbosa4/whatnow/issues/386)
 
+### Comparing local Gold farms
+
+Alpha.194 can prefer another material at a covered local source while in
+Gold focus. The current site and the alternative each need at least two
+fresh, compatible solo measurements. A comparison uses the recorded
+purse change and the hypothetical vendor value of unreserved gains. The
+alternative needs a better entire range and some measured gain. Live
+profession eligibility, bag room, material reserves and active
+measurements and crafts govern the recommendation. Overlapping ranges
+keep the original plan. Measured history supplies a ten-minute comparison,
+with supplies consumed from stock and travel outside the observations.
+
+Gold Details can show a recent Auctionator unit price through the
+optional v1 adapter. Cached prices, realized receipts and native listings
+each show their own evidence. The farm ranking uses personal measurements.
+A local Gold pin keeps the selected material and
+site while they remain usable. The ordinary farm-start command follows
+the current local recommendation and still allows an explicit item ID.
+
+[Auctionator 359](https://www.curseforge.com/wow/addons/auctionator/files/10115300/additional-files)
+· [Issue #388](https://github.com/felipebarbosa4/whatnow/issues/388)
+
 These entries identify the parts exercised by each check. A case with an
 additional live-client, performance or wider content requirement remains open.
 The candidate does not advertise a verified realm-wide routine, combat stat
