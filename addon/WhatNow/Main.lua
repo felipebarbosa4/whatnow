@@ -1290,15 +1290,15 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local id, mode, result = F.plain(value), F.plain(difficulty), F.plain(success)
             local raid = event == "ENCOUNTER_END" and app.RaidInfo.encounterEnded(context, id, mode, result)
             local measured = app.DungeonTiming.encounter(context, event, id, mode, result)
-            local set = app.DungeonSets.observeEncounter(state, context, event, id, mode, result)
+            local set = app.DungeonSets.observeEncounter(state, snapshot, context, event, id, mode, result)
             if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success)
                 and not (raid or measured or set) then return end
         elseif event == "LOOT_READY" then
-            if not app.DungeonSets.observeLoot(state, context, event) and not context.realLoot then return end
+            if not app.DungeonSets.observeLoot(state, snapshot, context, event) and not context.realLoot then return end
         elseif event == "LOOT_OPENED" then
             local F, goal = app.Forever, state.prefs.goal
             local fromItem = F.plain(...)
-            local observed = app.DungeonSets.observeLoot(state, context, event, fromItem)
+            local observed = app.DungeonSets.observeLoot(state, snapshot, context, event, fromItem)
             local previousLoot = context.realLoot
             local dungeonLoot
             if fromItem == false and state.prefs.content ~= "pvp" and (not goal or goal == "gear" or goal == "dungeons") then
@@ -1314,7 +1314,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if not context.realLoot or not id then return end
             context.realLoot.cleared[id] = true
         elseif event == "LOOT_CLOSED" then
-            if not app.DungeonSets.observeLoot(state, context, event) and not context.realLoot then return end
+            if not app.DungeonSets.observeLoot(state, snapshot, context, event) and not context.realLoot then return end
             context.realLoot = nil
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true

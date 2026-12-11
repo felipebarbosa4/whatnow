@@ -1962,6 +1962,85 @@ do
         assert(hud() == "Review another run" and WhatNowCharacter.prefs.setItem == 16695
             and not WhatNowCharacter.progress["set:16695:found"], "The exact Solakar corpse works without a mapped encounter")
         print("PASS Dungeon Set boss defeat, exact loot source, same-wing continuation, delayed acquisition and a fresh visit")
+
+        class, WhatNowCharacter = "HUNTER", nil
+        map, instanceMap, listing, creature, defeated = 1423, nil, nil, nil, false
+        carried, stored, worn = { [16674] = 1, [16676] = 1, [16677] = 1, [16679] = 1, [16680] = 1, [16681] = 1 }, {}, {}
+        event = boot()
+        local gearPlan, observed
+        local function observePlans()
+            local makePlan = app.Planner.plan
+            app.Planner.plan = function(state, snapshot, ...)
+                observed = snapshot
+                gearPlan = makePlan(state, snapshot, ...)
+                return gearPlan
+            end
+            return makePlan
+        end
+        observePlans()
+        SlashCmdList.WHATNOW("content pve")
+        SlashCmdList.WHATNOW("gearplan")
+        local focus = assert(namedFrame("WhatNowGearPlanFocus"))
+        focus.scripts.OnClick()
+        focus.scripts.OnClick()
+        SlashCmdList.WHATNOW("gearplanoption follow")
+        local bootKey, pantsKey = "set:" .. boots, "set:" .. pants
+        app.GearPlan.change(WhatNowCharacter, observed, "pin", bootKey)
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(observed.gearPlan.focus == "Group dungeons" and observed.gearPlan.pinned == bootKey)
+
+        instanceMap, listing, creature = 329, 39, 10437
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Find set boss" and gearPlan.current.key == bootKey)
+        local gearCorpse = UnitGUID("target")
+        encounter("ENCOUNTER_END", 480, 1, 1)
+        creature = nil
+        event("PLAYER_TARGET_CHANGED")
+        assert(hud() == "Check set loot" and gearPlan.current.key == bootKey,
+            "Gear focus must keep the defeated boss available after dropping its target")
+        loot("Creature-0-0-0-0-10437-UNMATCHED")
+        assert(hud() == "Check set loot" and not WhatNowCharacter.progress[bootReceipt])
+        loot(gearCorpse)
+        assert(gearPlan.current.key == pantsKey and observed.gearPlan.pinned == bootKey
+            and not WhatNowCharacter.progress[bootReceipt], "No-drop loot keeps the pin pending and advances the wing")
+
+        SlashCmdList.WHATNOW("content pvp")
+        creature = 10437
+        encounter("ENCOUNTER_END", 480, 1, 1)
+        creature = nil
+        event("PLAYER_TARGET_CHANGED")
+        SlashCmdList.WHATNOW("content pve")
+        assert(not observed.dungeonSet.run and observed.gearPlan.pinned == bootKey,
+            "Browsing after a scope change cannot carry or collect an unrelated visit")
+
+        event = boot()
+        local planVisit = observePlans()
+        SlashCmdList.WHATNOW("gearplan")
+        assert(observed.gearPlan.pinned == bootKey)
+        carried[boots] = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(WhatNowCharacter.progress[bootReceipt].clientJournal.item == boots
+            and not observed.gearPlan.pinned,
+            "Exact gear obtained after reload closes only the active Gear pin")
+
+        carried[boots], instanceMap, creature = nil, nil, nil
+        event("ZONE_CHANGED_NEW_AREA")
+        app.GearPlan.change(WhatNowCharacter, observed, "pin", bootKey)
+        event("PLAYER_EQUIPMENT_CHANGED")
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Reach main gate" and gearPlan.current.key == bootKey)
+        assert(gearPlan.sameSetVisit and gearPlan.sameSetVisit[1] == "Beaststalker's Pants"
+            and not gearPlan.next and not detailsShown(), "One verified entrance serves both eligible set targets")
+        local first, sameWing = gearPlan.current
+        for _, row in ipairs(observed.gearPlan.rows) do if row.key == pantsKey then sameWing = row.action end end
+        local otherWing = { key = "set:other-wing", item = 900077, title = "Synthetic other wing", goal = "sets",
+            progressionGoal = "gear", content = "pve", priority = 1, setDungeon = "living", sessionWork = "dungeon", point = first.point }
+        local combined = planVisit(WhatNowCharacter, observed, { first, assert(sameWing), otherWing })
+        assert(combined.current == first and combined.next == otherWing and #combined.sameSetVisit == 1,
+            "A shared map and gate do not combine different wings")
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary").text:find("Also in this wing: Beaststalker's Pants", 1, true))
+        print("PASS Gear Journal set visit, checked loot, pending pin, delayed receipt, and a shared exact entrance")
     end
     for _, name in ipairs(names) do _G[name] = originals[name] end
     WhatNowCharacter, quests, class = oldState, oldQuests, oldClass

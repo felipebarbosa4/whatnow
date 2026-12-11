@@ -50,6 +50,13 @@ The Journal retains the offer and allows a deliberate pin. Replay covers
 the unnecessary reservation on alpha.217, both currencies, unsafe comparisons and
 independent quest receipts. Signed-in confirmation remains in #11.
 
+Gear Journal's Group dungeons focus uses the same observed encounter and
+loot lifecycle as the original set route. A checked corpse advances the
+eligible wing while an exact player item observation can close the active
+role's gear pin. Optional details combine confirmed same-wing entrances at
+the same gate. The replay separates shared-map wings and confirms reload,
+deferred loot and independently verified inventory. [Native encounter event payloads](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua)
+
 Alpha.211 lists live coin and Tarnished Undermine Real alternatives in Journal > Gear.
 Each row keeps its quoted currency and current purchase gate. The queue reserves only
 one alternative for the same slot, including mixed currencies. A currently carried
