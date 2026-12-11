@@ -185,6 +185,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if deadlines[step] then return 3 end
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
+        if step.gearPlanPinned and not committedTravel then return 6 end
         if step.repair then return 6 end
         if measured[step] then return 7 end
         if handInLimits[step] then return 12 end
@@ -207,7 +208,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local expiry, otherExpiry = deadlines[col], deadlines[other]
         if expiry and otherExpiry and expiry ~= otherExpiry then return expiry < otherExpiry end
         if immediateRewards[col] ~= immediateRewards[other] then return immediateRewards[col] == true end
-        if col.priority ~= other.priority then return col.priority > other.priority end
+        local firstPriority = col.priority + (col.gearRoleWeight or 0) * 0.1
+        local secondPriority = other.priority + (other.gearRoleWeight or 0) * 0.1
+        if firstPriority ~= secondPriority then return firstPriority > secondPriority end
         return col.key < other.key
     end
     local deferred

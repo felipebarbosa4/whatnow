@@ -11,6 +11,27 @@ Blizzard's [class overview](https://news.blizzard.com/en-us/article/24304075/cre
 was retrieved over HTTPS and lists the same nine class families used by the
 generic profiles. The pack distributes interface and applicability facts.
 
+### Gear acquisition planner
+
+Journal > Gear uses the existing verified candidate sources. The two faction Insignia
+profiles apply to Druid, Hunter, Mage, Paladin, Priest, Rogue, Shaman, Warlock and Warrior.
+The native item spell declaration in the pinned `ItemDocumentation.lua` supplies the
+activation spell identity for an exact-equivalence check. A positive matching equipment,
+bag or personal bank observation establishes possession. Unavailable storage stays unknown.
+The faction trinket's published baseline was reviewed on 2026-12-11. A current matching
+merchant quote takes precedence before buying guidance. [Forever PvP reward offers](https://forever-tavern.com/pvp/)
+
+Dungeon Set sources cover the original class set for each of the nine classes. Tier 1
+review uses the existing class variants and observed token and exchange requirements.
+The selected role weights only readable stat comparisons within covered opportunities.
+Set thresholds use readable worn pieces and cached item data. Specialization-specific
+procs, arbitrary custom sets, account-wide storage and a comprehensive gear catalog
+remain outside this coverage. The game-client acceptance stays open under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
+The copyable TomTom waypoint uses the explicit map ID and coordinates. The command was
+checked against the local Forever version's slash parser on 2026-12-11. The player can
+paste it into the game. [TomTom command documentation](https://wowinterface.com/downloads/info7032-tomtom.html)
+
 | Input | Source and implementation | Availability boundary |
 | --- | --- | --- |
 | Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. Role, specialization and character preferences are independent. |

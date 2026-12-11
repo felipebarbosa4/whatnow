@@ -61,6 +61,7 @@ local function milestone(target, points, cap)
     local profile, rank, requiredRank = target.profile, target.rank, target.gear.requiredRank
     local rankText = rank and ("PvP Rank " .. rank .. " / " .. requiredRank .. ".")
         or ("Check your PvP rank in the game. This item requires Rank " .. requiredRank .. ".")
+    if rank and rank >= requiredRank and target.gear == insignia then rankText = rankText .. " Rank requirement met." end
     if points then rankText = rankText .. " " .. points .. " Rank Points to go." end
     if rank and rank < requiredRank and cap and cap < requiredRank then
         rankText = rankText .. " This week's rank cap is " .. cap .. "."
@@ -68,6 +69,7 @@ local function milestone(target, points, cap)
     end
     local honorText = target.honor and ("Honor " .. target.honor .. " / " .. target.honorCost .. ".")
         or ("Check your Honor balance in the game. This item costs " .. target.honorCost .. " Honor.")
+    if target.needsHonor then honorText = honorText .. " Need " .. (target.honorCost - target.honor) .. " more Honor." end
     local description = profile.name .. " removes movement impairments and effects that cause loss of control."
     if target.statReview then
         description = profile.name .. ". " .. target.statReview .. " Review enhancements and effects in the game."
@@ -78,7 +80,14 @@ local function milestone(target, points, cap)
         marks = "\n" .. target.gear.mark.name .. " available " .. (target.marks or "unknown") .. " / " .. target.markCost .. "."
         if target.protectedMarks > 0 then marks = marks .. " " .. target.protectedMarks .. " reserved." end
     end
-    return description .. "\n" .. rankText .. "\n" .. honorText .. marks
+    local source = ""
+    if target.gear == insignia then
+        local cash = target.offer and target.offer.cash or insignia.coinTarget
+        local coin = math.floor(cash / 10000) .. "g " .. math.floor(cash % 10000 / 100) .. "s " .. cash % 100 .. "c"
+        source = "\n" .. (target.offer and "Merchant coin price " or "Published coin estimate ") .. coin
+            .. ". " .. profile.vendor.name .. " · " .. profile.vendor.hall .. ", " .. profile.city .. "."
+    end
+    return description .. "\n" .. rankText .. "\n" .. honorText .. marks .. source
 end
 
 local function merchantCosts(index, mark)
@@ -232,27 +241,51 @@ local function contributes(step, target, battleground)
 end
 
 function PvPRewards.observe(state, snapshot, context)
-    if state.prefs.goal or state.prefs.content ~= "pvp" or E.value(snapshot, "unsafe") ~= false
+    local prefs = state.prefs
+    local explicit = prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp"
+        and not prefs.compareItem and not app.Gear.lootGoal(state)
+    if not (explicit or (not prefs.goal and prefs.content == "pvp")) or E.value(snapshot, "unsafe") ~= false
         or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
     local faction = E.value(snapshot, "faction")
     local trinket = insignia.factions[faction]
     if not trinket then return end
     local count = F.itemCount(trinket.item)
     local equipped = read(C_Item and C_Item.IsEquippedItem, trinket.item)
-    local target
-    if equipped == true or (count and count > 0) then
-        target = cloakTarget(state, snapshot, faction, trinket.vendor) or necklaceTarget(state, snapshot, faction, trinket.vendor)
-    elseif count == 0 and equipped == false then
-        target = { gear = insignia, profile = trinket }
-    end
-    if not target then return end
-    local gear, profile = target.gear, target.profile
-
-    local rank, points, cap = PvPRewards.rankProgress(gear.requiredRank)
+    local banked = snapshot.bankedInsignia == trinket.item
+    local carried = count and count > 0
+    local total = not (equipped == true or carried or banked) and F.itemCount(trinket.item, true)
+    local stored = E.integer(total) and total > 0
+    local exact = equipped == true or carried or banked or stored
+    local equivalent = not exact and app.Character.insigniaEquivalent(trinket.item, snapshot, context)
+    local owned = exact or equivalent ~= nil
+    local rank, points, cap = PvPRewards.rankProgress(insignia.requiredRank)
     local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, insignia.honorCurrency)
     local honor = field(wallet, "quantity", "number")
     if not E.integer(honor) then honor = nil end
     snapshot.facts.pvpHonor = E.observed(honor, "Honor currency", snapshot.revision)
+    local target
+    if not owned and count == 0 and equipped == false then
+        target = { gear = insignia, profile = trinket, explicit = explicit }
+    end
+    local vendor = trinket.vendor
+    snapshot.insigniaAcquisition = {
+        key = "pvp-insignia:" .. trinket.item, item = trinket.item, title = trinket.name, goal = "gear", content = "pvp",
+        label = "Review PvP trinket", destination = vendor.name .. " · " .. trinket.city,
+        point = F.mapPoint(vendor.map, vendor.x, vendor.y), rank = rank, requiredRank = insignia.requiredRank,
+        honor = honor, honorCost = insignia.honorTarget, coin = insignia.coinTarget, owned = owned == true,
+        evidence = insignia.costSource,
+        status = owned and "Owned" or (not target and "Check ownership" or nil),
+        reason = owned and (equivalent and (equivalent .. " reports the same activation spell.")
+            or (banked and "A matching item is in the open personal bank.")
+            or (stored and "The game reports a matching stored copy.") or "The matching item is equipped or carried.")
+            or "Breaks movement impairments and effects that cause loss of control. Review your carried trinkets and unobserved storage.",
+    }
+    if owned and not explicit then
+        target = cloakTarget(state, snapshot, faction, trinket.vendor) or necklaceTarget(state, snapshot, faction, trinket.vendor)
+    end
+    if not target then return end
+    local gear, profile = target.gear, target.profile
+    if gear ~= insignia then rank, points, cap = PvPRewards.rankProgress(gear.requiredRank) end
     target.viewingVendor = context.merchant and MerchantFrame and read(MerchantFrame.IsVisible, MerchantFrame) == true
         and F.creatureID("npc") == profile.vendor.id
     local offer = target.viewingVendor and merchantOffer(profile.item, gear.mark)
@@ -274,6 +307,25 @@ function PvPRewards.observe(state, snapshot, context)
     end
     target.note = milestone(target, points, cap)
     snapshot.pvpMilestone = target.note
+    if gear == insignia then
+        local row = snapshot.insigniaAcquisition
+        row.reason = target.note .. "\nBank and other trinket effects may need checking."
+        row.honorCost, row.offer = target.honorCost, offer
+        row.coin = offer and offer.cash or row.coin
+        local blocker = offer and purchaseBlocker(target, state, snapshot)
+        row.blocker = blocker
+        local cash = E.value(snapshot, "cash")
+        local shortCoin = offer and E.integer(cash) and cash < offer.cash
+        row.status = target.capped and "Future rank" or needsRank and "Needs rank"
+            or (rank == nil and "Check rank") or target.needsHonor and "Needs Honor"
+            or (honor == nil and "Check Honor") or shortCoin and "Needs coin"
+            or (offer and not blocker and "Ready") or "Check offer"
+        if shortCoin then row.blocker = "You need " .. (offer.cash - cash) .. " more copper before reserve." end
+        row.label = target.needsHonor and "Earn more Honor" or target.capped and "Wait for reset"
+            or needsRank and "Earn Rank Points" or (rank == nil and "Check PvP rank")
+            or (honor == nil and "Check Honor balance")
+            or row.status == "Ready" and "Buy PvP trinket" or "Check trinket price"
+    end
     return target
 end
 
@@ -310,17 +362,29 @@ function PvPRewards.candidates(state, snapshot, target, candidates)
         candidates[#candidates + 1] = vendorStep(target, state, snapshot)
         return
     end
-    PvPRewards.describeProgress(candidates, target)
+    local advancing = PvPRewards.describeProgress(candidates, target)
+    if target.explicit and not busy and not advancing then
+        local row = snapshot.insigniaAcquisition
+        candidates[#candidates + 1] = {
+            key = row.key, goal = "gear", content = "pvp", title = row.title,
+            item = row.item, itemName = row.title, label = row.label, phase = "verify",
+            priority = 2, fallback = true, reason = row.reason, evidence = "Reviewed Forever faction reward",
+        }
+    end
 end
 
 function PvPRewards.describeProgress(candidates, target)
     if not target then return end
-    local profile = target.profile
+    local profile, advancing = target.profile, false
     for _, step in ipairs(candidates) do
         local match = byMap[step.battlegroundMap] or byQueue[step.battleground]
         if not step.pvpMilestone and contributes(step, target, match) then
+            advancing = true
             if not step.item then step.item, step.itemName = profile.item, profile.name end
             step.pvpMilestone = target.note
+            if target.explicit then
+                step.progressionGoal, step.gearAcquisition = "gear", "pvp-insignia:" .. profile.item
+            end
             if match and match.rankPoints and target.rankOpen then
                 step.reason = step.reason .. " This battleground can earn Rank Points toward the "
                     .. (target.slot and target.slot.noun or "Insignia") .. "."
@@ -336,4 +400,5 @@ function PvPRewards.describeProgress(candidates, target)
             step.pvpMilestone = target.note
         end
     end
+    return advancing
 end

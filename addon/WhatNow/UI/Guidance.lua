@@ -790,6 +790,9 @@ function Guidance.create(dispatch, prefs)
     function view.realsVisible()
         return journal and journal.realsVisible()
     end
+    function view.gearPlanVisible()
+        return journal and journal.gearPlanVisible()
+    end
     function view.hide()
         hud:Hide()
         view.updateDirection()

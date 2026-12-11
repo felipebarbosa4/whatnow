@@ -26,6 +26,11 @@ local function gearGoal(state)
         and not state.finish and not (state.flight and state.flight.pending)
 end
 
+local function checksInsignia(state)
+    local prefs = state.prefs
+    return prefs.content ~= "pve" and (prefs.goal == "gear" or (not prefs.goal and prefs.content == "pvp"))
+end
+
 local function visibleFrame()
     local frame = F.plain(BankFrame)
     if read(field(frame, "IsVisible", "function"), frame) == true then return frame end
@@ -48,7 +53,7 @@ function Bank.opened(event, value)
 end
 
 function Bank.relevantEvent(state, event, value)
-    if not (stockGoal(state) or gearGoal(state)) then return false end
+    if not (stockGoal(state) or gearGoal(state) or checksInsignia(state)) then return false end
     if event == "ITEM_LOCK_CHANGED" then return Bank.isOpen() end
     if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
         return bankerInteraction(value)
@@ -117,13 +122,17 @@ function Bank.capture(snapshot, state, context, refresh)
     local recipes = context.materialRecipes
     local recipe = craft and recipes and recipes[craft.id] and app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
     local amount = recipe and snapshot.carried and snapshot.carried[recipe.output]
-    if not equipment and (not E.integer(amount) or amount >= craft.target) then return end
+    local insignia = checksInsignia(state) and snapshot.compatible and E.value(snapshot, "unsafe") == false
+        and app.Pack.pvpInsignia.factions[E.value(snapshot, "faction")]
+    if not (equipment or insignia) and (not E.integer(amount) or amount >= craft.target) then return end
     local container, tabs, bankType = characterTabs(refresh)
     if not container then return end
 
-    if equipment then
+    if equipment or insignia then
         local items, seen, slots = {}, {}, {}
         visitBankSlots(container, tabs, bankType, function(row, id, quantity, tab, slot)
+            if insignia and id == insignia.item then snapshot.bankedInsignia = id end
+            if not equipment then return end
             if quantity ~= 1 then return end
             local link = field(row, "hyperlink", "string")
             local reference, linkedID = app.Gear.itemReference(link)

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.132",
-  "predecessor": "forever-71346.131",
+  "revision": "forever-71346.133",
+  "predecessor": "forever-71346.132",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -410,15 +410,17 @@
     "honorCurrency": 1792,
     "requiredRank": 2,
     "honorTarget": 5250,
+    "coinTarget": 15000,
+    "costSource": "https://forever-tavern.com/pvp/",
     "factions": {
       "Alliance": {
-        "item": 274445, "name": "Greater Insignia of the Alliance",
+        "item": 274445, "name": "Greater Insignia of the Alliance", "city": "Stormwind",
         "itemSource": "https://www.wowhead.com/forever/item=274445/greater-insignia-of-the-alliance",
         "vendor": {"id": 12781, "name": "Master Sergeant Biggins", "hall": "Champion's Hall", "map": 1453,
           "x": 0.751, "y": 0.674, "source": "https://foreverdb.net/npc/12781-master-sergeant-biggins"}
       },
       "Horde": {
-        "item": 274444, "name": "Greater Insignia of the Horde",
+        "item": 274444, "name": "Greater Insignia of the Horde", "city": "Orgrimmar",
         "itemSource": "https://www.wowhead.com/forever/item=274444/greater-insignia-of-the-horde",
         "vendor": {"id": 12793, "name": "Brave Stonehide", "hall": "Hall of Legends", "map": 1454,
           "x": 0.366, "y": 0.659, "source": "https://foreverdb.net/npc/12793-brave-stonehide"}
@@ -5085,6 +5087,12 @@
       "reviewed": "2026-12-10",
       "scope": "Account-wide earned Legacy Points, per-character perk spending, and current challenge categories",
       "reuse": "Factual scope and terminology only. Live progress and availability come from the client."
+    },
+    {
+      "url": "https://forever-tavern.com/pvp/",
+      "reviewed": "2026-12-11",
+      "scope": "Forever faction Greater Insignia coin and Honor baseline at the Stormwind and Orgrimmar vendors",
+      "reuse": "Published planning baseline only. The matching native merchant offer overrides both prices."
     },
     {
       "url": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71346",
