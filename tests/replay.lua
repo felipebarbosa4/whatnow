@@ -26511,6 +26511,9 @@ do
     end
     assert(otherCraft:IsShown() and otherCraft.option.name == "Synthetic alternative"
         and otherCraft.option.cost == "0g 00s 00c", "The next recipe can have a lower cash requirement")
+    assert(namedFrame("WhatNowNextRecipeName").text == "Synthetic alternative"
+        and namedFrame("WhatNowNextRecipeCash").text == "Est. 0g 00s 00c for one craft",
+        "Details shows the alternative and the one-craft estimate without a tooltip")
     otherCraft.scripts.OnClick()
     assert(namedFrame("WhatNowRecipeName").text == "Synthetic alternative")
     otherCraft.scripts.OnClick()
@@ -26636,6 +26639,8 @@ do
     update("SKILL_LINES_CHANGED")
     assert(namedFrame("WhatNowLearningName1").text == "Runic Leather Pants" and learningButton(1, "Auction House"),
         "At 292 Leatherworking the lower-upfront pattern appears first when native data confirms eligibility")
+    assert(namedFrame("WhatNowNextPatternName1").text:find("Wicked Leather Armor", 1, true)
+        and namedFrame("WhatNowNextPatternName1").text:find("62g 04s 00c", 1, true))
     local preview = assert(learningButton(1, "Next option"))
     preview.scripts.OnEnter(preview)
     assert(tooltipText == "Wicked Leather Armor")
@@ -26648,6 +26653,15 @@ do
     assert(compareOnly.enabled == false)
     compareOnly.scripts.OnClick()
     assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
+    local felcloth = quotes[14256]
+    quotes[14256] = nil
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(namedFrame("WhatNowLearningValue1").text:find("Pattern 45g 00s 00c", 1, true)
+        and namedFrame("WhatNowLearningValue1").text:find("Est. outlay unknown", 1, true)
+        and namedFrame("WhatNowLearningSource1").text == "Material estimate incomplete"
+        and learningButton(1, "Compare only").enabled == false,
+        "An eligible pattern with a current price remains comparable when a missing reagent has no quote")
+    quotes[14256] = felcloth
     quotes[15085] = 5000
     update("TRADE_SKILL_LIST_UPDATE")
     assert(namedFrame("WhatNowLearningSpread1").text:find("Est. -61g", 1, true)
@@ -26659,9 +26673,26 @@ do
     quotes[15773] = nil
     update("TRADE_SKILL_LIST_UPDATE")
     assert(not learningButton(1, "Next option"), "A missing pattern quote cannot stand in for a zero price")
+    quotes[15773], quotes[15407], quotes[14256], quotes[15085] = 1000, 1000, 1000, 100000
+    stock[2325] = 100
+    WhatNowCharacter = nil
+    update = boot()
+    SlashCmdList.WHATNOW("goal legacy")
+    update("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Armor"
+        and namedFrame("WhatNowLearningValue1").text:find("First craft 0g 90s 00c incl. pattern", 1, true)
+        and namedFrame("WhatNowLearningValue1").text:find("Est. outlay 4g 10s 00c", 1, true),
+        "First-craft cash ranks a recipe ahead even when its planned batch takes more gold")
+    assert(namedFrame("WhatNowNextPatternName1").text:find("Runic Leather Pants", 1, true)
+        and namedFrame("WhatNowNextPatternName1").text:find("1g 04s 80c", 1, true))
+    assert(select(2, hud()) == "Leatherworking synthetic recipe"
+        and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "Learning comparisons preserve active skill guidance until deliberately selected")
     assert(mutations == 0, "Learning routes leave all purchases, learning and crafting to the player")
     print("PASS lower-upfront learned and unlearned alternatives, explicit sourcing and preserved batch progress")
     print("PASS 45g patterns stay comparable with unknown or negative sale spread and stale quotes never authorize a route")
+    print("PASS recipe options display first-craft cash separately from batch cost and keep incomplete material estimates compare-only")
     print("PASS verified learnable recipes with distinct market and vendor routes, costs, receipts and stale prices")
     restoreBags()
     for _, key in ipairs(names) do _G[key] = saved[key] end

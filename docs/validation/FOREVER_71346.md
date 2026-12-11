@@ -2773,6 +2773,16 @@ The replay uses a synthetic 45g Wicked Leather Armor pattern at skill 292
 and a cheaper Runic Leather Pants option. Stale or absent pattern prices
 remain unknown. The signed-in Auctionator check stays open in #11.
 
+Alpha.206 shows the next learned recipe and its one-craft estimate
+above the reagents. The **Learn recipes** shortcut shows the pattern
+price and the next option. Eligible patterns compare by first-craft
+outlay, with the planned batch total displayed separately. The replay
+covers a 45g pattern, a cheaper option with a larger batch total, and a
+quoted pattern with an unpriced reagent. Incomplete material estimates
+stay in **Compare only**. Browsing those options preserves the learned
+craft and its batch. The prices in the
+replay are fixtures. Signed-in Auctionator and visual checks remain in #11.
+
 ### Cooking and First Aid skill goals
 
 Alpha.205 adds deliberate Cooking and First Aid rank targets for

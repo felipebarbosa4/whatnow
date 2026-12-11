@@ -556,7 +556,7 @@ local function milestoneCost(recipe, state, snapshot, prices, attempts, reagents
 end
 
 local function cheaperOffer(a, b)
-    if a.outlay ~= b.outlay then return a.outlay < b.outlay end
+    if a.firstOutlay ~= b.firstOutlay then return (a.firstOutlay or math.huge) < (b.firstOutlay or math.huge) end
     if a.spread ~= b.spread then return (a.spread or -math.huge) > (b.spread or -math.huge) end
     return a.pattern < b.pattern
 end
@@ -573,10 +573,13 @@ local function addLearningOffer(rows, opportunity, channel, cost, shop, estimate
         batch = batch - 1
     end
     local estimate = estimates[batch]
-    if not estimate.outlay then return end
-    local outlay, net = estimate.outlay + cost, estimate.spread and estimate.spread - cost
+    local firstOutlay = estimates[1].outlay and estimates[1].outlay + cost
+    local outlay = estimate.outlay and estimate.outlay + cost
+    local net = estimate.spread and estimate.spread - cost
     local reason
-    if outlay > spendable then
+    if not outlay then
+        reason = "Material estimate incomplete"
+    elseif outlay > spendable then
         reason = "Check spending limits"
     elseif not net then
         reason = "Sale estimate incomplete"
@@ -589,7 +592,9 @@ local function addLearningOffer(rows, opportunity, channel, cost, shop, estimate
         name = craft.recipe.name, color = craft.color, batch = batch, price = coins(cost),
         materials = estimate.cost and coins(estimate.cost), sale = estimate.sale and coins(estimate.sale),
         spread = net, net = net and ((net > 0 and "+" or "") .. coins(net)),
-        source = shop and shop.name, point = point, review = reason, outlay = outlay, upfront = coins(outlay),
+        source = shop and shop.name, point = point, review = reason,
+        firstOutlay = firstOutlay, firstCash = firstOutlay and coins(firstOutlay),
+        upfront = outlay and coins(outlay),
     }
 end
 
