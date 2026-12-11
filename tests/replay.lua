@@ -20229,3 +20229,222 @@ do
     WhatNowCharacter, quests, cash = saved, previousQuests, previousCash
     print("PASS endgame Skinning sites, local leather and hide measurements, reserved stock and rollback")
 end
+
+do
+    local globals = { "C_Map", "C_Item", "C_Container", "C_QuestLog", "C_Timer", "GetServerTime", "Constants",
+        "UnitFactionGroup", "GetPlayerFacing", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "GetQuestID",
+        "GetTitleText", "QuestGetAutoAccept", "IsInInstance" }
+    local old, saved, previousQuests = {}, WhatNowCharacter, quests
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local oldBags, oldFrequency = Enum.BagIndex, Enum.QuestFrequency
+    local finished, activeID, uncertain, accountID = 94317, 94318, 94353, 94316
+    local choiceItem, priorItem, unknownItem, accountItem = 264118, 264117, 264153, 264116
+    local anotherItem = 264119
+    local items = { choiceItem, priorItem, unknownItem, accountItem, anotherItem }
+    local inventory = { [choiceItem] = 1, [priorItem] = 2, [unknownItem] = 1, [accountItem] = 1 }
+    local faction, campaign, logLimit = "Alliance", 100362, 25
+    local area, x, progress = 1427, 0.10, 1
+    local pane, enabled, offerID, plan = false, false, activeID, nil
+    local includesBank, writScans = false, 0
+    local history = { [98247] = true, [100360] = true, [98248] = true, [100361] = true, [finished] = true }
+    local accounts = { [accountID] = true }
+    local completedReads = 0
+    Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    Enum.QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = logLimit } }
+    C_Map = {
+        GetBestMapForUnit = function() return area end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function(id) return { name = id == 1427 and "Searing Gorge" or "Other zone", mapType = 3 } end,
+    }
+    GetPlayerFacing = function() return 0 end
+    GetServerTime = function() return 1900000010 end
+    UnitFactionGroup = function() return faction end
+    IsInInstance = function() return false end
+    C_Timer = nil
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and #items or 0 end,
+        GetContainerItemID = function(_, slot)
+            local id = items[slot]
+            if id and (inventory[id] or 0) > 0 then return id end
+        end,
+        GetContainerNumFreeSlots = function() return 4, 0 end,
+    }
+    C_Item = {
+        GetItemCount = function(id, bank)
+            if bank == true then includesBank = true end
+            return inventory[id] or 0
+        end,
+        GetItemIconByID = function(id) return id end,
+    }
+    C_QuestLog = {
+        GetNumQuestLogEntries = function() return #quests, #quests end,
+        GetInfo = function(index)
+            local quest = quests[index]
+            return { questID = quest.id, title = quest.title, isHeader = false, isHidden = false, isTask = false,
+                suggestedGroup = 0, frequency = quest.frequency or 0 }
+        end,
+        GetTitleForQuestID = function(id) return (questByID(id) or {}).title end,
+        IsOnQuest = function(id) return questByID(id) ~= nil end,
+        IsQuestFlaggedCompleted = function(id)
+            if app.Writs and app.Writs.byQuest[id] then completedReads = completedReads + 1 end
+            if id == uncertain then return secret end
+            return history[id] == true
+        end,
+        IsAccountQuest = function(id) return accounts[id] == true end,
+        IsRepeatableQuest = function(id) return (questByID(id) or {}).frequency == 1 end,
+        IsQuestDisabledForSession = function() return false end,
+        IsFailed = function() return false end,
+        IsEliteQuest = function() return false end,
+        ReadyForTurnIn = function(id) return (questByID(id) or {}).ready end,
+        IsComplete = function(id) return (questByID(id) or {}).ready end,
+        GetRequiredMoney = function() return 0 end,
+        GetQuestObjectives = function(id)
+            if id == campaign then return {{ numRequired = 3, numFulfilled = progress, finished = progress == 3 }} end
+            return {}
+        end,
+        GetNextWaypoint = function(id)
+            if id == activeID then
+                local current = questByID(id)
+                if current and current.map then return current.map, 0.4, 0.5 end
+            end
+        end,
+    }
+    QuestFrameDetailPanel = { IsVisible = function() return pane end }
+    QuestFrameAcceptButton = { IsVisible = function() return pane end, IsEnabled = function() return enabled end }
+    GetQuestID = function() if pane then return offerID end end
+    GetTitleText = function() return "Synthetic writ offer" end
+    QuestGetAutoAccept = function() return false end
+    local function special(id)
+        return { id = id, title = "Special Deliveries", ready = progress == 3 }
+    end
+    local function inspectPlan()
+        local compute = app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = compute(...)
+            return plan
+        end
+    end
+    local function journalStatus(name, expected)
+        local panel = namedFrame("WhatNowJournal")
+        assert(panel and panel:IsShown())
+        for _, frame in ipairs(frames) do
+            if frame.title and frame.status and frame.title.text == name and frame:IsShown() then
+                return frame.status.text == expected
+            end
+        end
+        return false
+    end
+
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    assert(hud() ~= "Open crafting writ", "A carried writ alone does not take over unrelated Auto guidance")
+    local readCarried = app.Character.carriedMatches
+    if readCarried then
+        app.Character.carriedMatches = function(index)
+            writScans = writScans + 1
+            return readCarried(index)
+        end
+    end
+    update("QUEST_LOG_UPDATE")
+    assert(writScans == 0, "Auto without verified writ work does not scan bags for writs")
+    inspectPlan()
+    quests = { special(campaign) }
+    update("QUEST_ACCEPTED", campaign)
+    assert(hud() == "Open crafting writ" and plan.current.item == choiceItem,
+        "Special Deliveries should open an unfinished carried writ instead of a generic review")
+    assert(not detailsShown() and not (namedFrame("WhatNowJournal") and namedFrame("WhatNowJournal"):IsShown()))
+    local previousScans, previousReads = writScans, completedReads
+    update("QUEST_LOG_UPDATE")
+    assert(writScans == previousScans and completedReads - previousReads < 20, "Ordinary replans reuse the bag scan and skip full history")
+    inventory[anotherItem] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(plan.current.item == choiceItem, "A newly carried writ does not replace the valid current starter")
+    inventory[anotherItem] = nil
+    update("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("writs")
+    assert(journalStatus("Dreamless Sleep Potion", "Completed") and journalStatus("Greater Fire Protection Potion", "Carried"))
+    assert(journalStatus("Runecloth Bag", "Check status") and journalStatus("Potion of Demonslaying", "Check status"))
+    SlashCmdList.WHATNOW("writs")
+
+    Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 1
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Open crafting writ", "A full native log withholds a new pickup")
+    Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = logLimit
+    inventory[choiceItem] = 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Open crafting writ", "Removing the only unfinished carried starter invalidates its cue")
+    inventory[choiceItem] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Open crafting writ" and not includesBank)
+    pane, offerID = true, finished
+    update("QUEST_DETAIL")
+    assert(hud() ~= "Accept crafting writ", "The open pane must match the unfinished carried starter")
+    offerID = activeID
+    update("QUEST_DETAIL")
+    assert(hud() == "Review crafting writ")
+    enabled = true
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept crafting writ")
+    pane = false
+    local active = { id = activeID, title = "Synthetic protection writ", ready = false, map = area }
+    quests[2] = active
+    update("QUEST_ACCEPTED", activeID)
+    assert(hud() == "Review writ goods" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A native map marker alone cannot establish a hand-in before the goods are ready")
+    local receipt = WhatNowCharacter.accepted[activeID].key
+    active.ready = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Deliver writ" and namedFrame("WhatNowDirectionArrow"):IsShown()
+        and plan.reservations["bag:264118"] == 1 and not WhatNowCharacter.progress[receipt])
+    SlashCmdList.WHATNOW("keep 264118 1")
+    assert(hud() ~= "Deliver writ" and not plan.reservations["bag:264118"])
+    SlashCmdList.WHATNOW("keep 264118 0")
+    active.map = nil
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Deliver writ" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    active.map, x = area, 0.4
+    update("ZONE_CHANGED")
+    assert(hud() == "Turn in writ" and not WhatNowCharacter.progress[receipt], "Arrival keeps delivery unconfirmed")
+    quests[2] = nil
+    update("QUEST_TURNED_IN", activeID, 1, 0)
+    assert(WhatNowCharacter.progress[receipt].writReceipt and hud() ~= "Open crafting writ")
+    SlashCmdList.WHATNOW("writs")
+    assert(journalStatus("Greater Fire Protection Potion", "Completed"), "A new receipt is visible before the completion flag catches up")
+    assert(not (WhatNowCharacter.progress[WhatNowCharacter.accepted[campaign].key] or {}).client)
+    SlashCmdList.WHATNOW("writs")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[receipt].client and WhatNowCharacter.progress[receipt].writReceipt)
+    end
+    update = boot()
+    assert(hud() ~= "Open crafting writ")
+    SlashCmdList.WHATNOW("writs")
+    assert(journalStatus("Greater Fire Protection Potion", "Completed"))
+    SlashCmdList.WHATNOW("writs")
+
+    WhatNowCharacter, faction, campaign, progress = nil, "Horde", 100363, 2
+    quests = { special(100362) }
+    update = boot()
+    assert(hud() ~= "Open crafting writ", "The other faction's quest cannot start an Auto writ plan")
+    quests = { special(campaign) }
+    update("QUEST_ACCEPTED", campaign)
+    assert(hud() == "Open crafting writ")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Open crafting writ")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Open crafting writ")
+    progress, quests[1].ready = 3, true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Open crafting writ" and not (WhatNowCharacter.progress[WhatNowCharacter.accepted[campaign].key] or {}).client,
+        "Only the current native counter and hand-in govern Special Deliveries")
+    quests = {}
+    SlashCmdList.WHATNOW("goal reputation")
+    assert(hud() == "Open crafting writ", "An explicit trade reputation goal can discover carried writs independently")
+
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    Enum.BagIndex, Enum.QuestFrequency = oldBags, oldFrequency
+    WhatNowCharacter, quests = saved, previousQuests
+    print("PASS Forever Craftsman's Writ pickup, local delivery, independent receipts, Journal and rollback")
+end

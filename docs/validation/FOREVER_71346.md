@@ -822,6 +822,21 @@ and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 [Reviewed faction camps](https://classic.goldgoblin.net/en/wow-forever-merchant-favor-guide/) ·
 [Build-pinned quest log](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
 
+Pack `forever-71346.97` joins 150 Forever Craftsman's Writ starter items to
+their exact quest IDs using the build's StartQuestID field and QuestV2.
+Carried suggestions use the character's quest state, carried items and a free log slot.
+Auto requires a live outstanding Special Deliveries objective for the
+current faction. Reputation can guide an eligible carried writ directly.
+A ready hand-in uses the native quest waypoint and shares the carried-item
+reservation. The on-demand Journal reads character-scoped history and
+native delivery receipts. Account-only or conflicting observations withhold
+completion. The follow-up advances when its own client counter updates.
+Signed-in offer, map and completion checks are tracked in #322 and #11.
+[Starter item identities](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346) ·
+[Quest IDs](https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346) ·
+[Blizzard's one-time rule](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-9-2026/2403040) ·
+[Issue #322](https://github.com/felipebarbosa4/whatnow/issues/322)
+
 The profession comparison uses observed ranks and caps. It preserves both
 learned primary skills while evaluating the cost of adding Tailoring to a
 full roster. First Aid can complement the same roster when its secondary slot

@@ -807,6 +807,17 @@ def compile_pack(interface):
                             or not isinstance(supplies["name"], str) or not supplies["name"].strip()):
                         raise ValueError(f"Invalid objective supply container for quest {quest_id}.")
                 seen.add(quest_id)
+    writs = pack["writs"]
+    starters = writs["entries"]
+    writ_quests = [row["quest"] for row in starters]
+    if (set(writs) != {"itemSource", "questSource", "ruleSource", "entries"}
+            or any(writs[key] not in urls for key in ("itemSource", "questSource", "ruleSource"))
+            or not 1 <= len(starters) <= 200 or not valid_item_ids(writ_quests)
+            or seen.intersection(writ_quests) or not valid_item_ids([row["item"] for row in starters])
+            or any(set(row) != {"item", "quest", "name"} or not isinstance(row["name"], str)
+                   or not row["name"].strip() for row in starters)):
+        raise ValueError("Craftsman's Writs need sourced, distinct native starter and quest identities.")
+    seen.update(writ_quests)
     argent = pack["argentDawn"]
     argent_items, argent_camps, argent_farm = argent["exchanges"], argent["camps"], argent["farm"]
     class_quest = argent["classQuest"]

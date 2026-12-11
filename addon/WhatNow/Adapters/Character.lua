@@ -615,6 +615,22 @@ local handModes = {
 }
 local carriedBags = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
 
+function Character.carriedMatches(index)
+    local api, indexes = C_Container, Enum and Enum.BagIndex
+    if not (api and indexes) then return end
+    local found = {}
+    for _, key in ipairs(carriedBags) do
+        local bag = F.plain(indexes[key])
+        local slots = E.integer(bag) and read(api.GetContainerNumSlots, bag)
+        if not E.integer(slots) or slots > 100 then return end
+        for slot = 1, slots do
+            local item = read(api.GetContainerItemID, bag, slot)
+            if index[item] then found[item] = true end
+        end
+    end
+    return found
+end
+
 function Character.vendorStock(materials)
     local api, indexes = C_Container, Enum and Enum.BagIndex
     if not (api and indexes) then return end

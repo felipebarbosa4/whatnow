@@ -50,7 +50,7 @@ local function createRow(parent, openDetails)
     return frame
 end
 
-function JournalView.create(openDetails, openSets, followSet)
+function JournalView.create(openDetails, openSets, openWrits, followSet)
     local panel = CreateFrame("Frame", "WhatNowJournal", UIParent)
     panel:SetPoint("CENTER")
     panel:SetClampedToScreen(true)
@@ -79,6 +79,7 @@ function JournalView.create(openDetails, openSets, followSet)
     subtitle:SetJustifyH("LEFT")
     subtitle:SetWordWrap(true)
     local rows, tabs = {}, {}
+    local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Sets", "sets" }, { "Writs", "writs" } }
     local mode, page = "today", 1
     local selected
     local currentPlan, character, currentSnapshot, width
@@ -168,14 +169,19 @@ function JournalView.create(openDetails, openSets, followSet)
                 pagination:SetText(set and not canFollow and "Choose PvE or Both to follow a set." or "")
             end
         else
-            local done = Journal.records(character)
-            page = math.min(page, math.max(1, math.ceil(#done / pageSize)))
-            local first, last = (page - 1) * pageSize + 1, math.min(page * pageSize, #done)
-            if last == 0 then title = "No completed steps recorded." end
-            for index = first, last do data[#data + 1] = Journal.describe(done[index]) end
-            pagination:SetText(#done > pageSize and (first .. "–" .. last .. " of " .. #done) or "")
+            local writs = mode == "writs" and currentSnapshot.writs
+            local items = mode == "writs" and (writs and writs.journal or {}) or Journal.records(character)
+            page = math.min(page, math.max(1, math.ceil(#items / pageSize)))
+            local first, last = (page - 1) * pageSize + 1, math.min(page * pageSize, #items)
+            if writs and writs.remaining then title = "Special Deliveries  ·  " .. writs.remaining .. " remaining" end
+            if last == 0 and title == "" then
+                title = mode == "writs" and "No carried, accepted or completed writs could be confirmed."
+                    or "No completed steps recorded."
+            end
+            for index = first, last do data[#data + 1] = mode == "writs" and items[index] or Journal.describe(items[index]) end
+            pagination:SetText(#items > pageSize and (first .. "–" .. last .. " of " .. #items) or "")
             if first > 1 then previous:Show() else previous:Hide() end
-            if last < #done then following:Show() else following:Hide() end
+            if last < #items then following:Show() else following:Hide() end
         end
         for key, tab in pairs(tabs) do
             tab.background:SetColorTexture(unpack(key == mode and Theme.selected or Theme.inset))
@@ -226,12 +232,9 @@ function JournalView.create(openDetails, openSets, followSet)
         scroll:SetVerticalScroll(0)
         if currentPlan then render() end
     end
-    local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Dungeon Set", "sets" } }
-    for index, tab in ipairs(tabLabels) do
+    for _, tab in ipairs(tabLabels) do
         local label, key = tab[1], tab[2]
         local button = CreateFrame("Button", "WhatNowJournal" .. key:gsub("^%l", string.upper), panel)
-        button:SetSize(key == "sets" and 105 or 80, 25)
-        button:SetPoint("TOPLEFT", 16 + (index - 1) * 86, -47)
         button.background = Theme.fill(button, Theme.inset)
         button.label = font(button, "GameFontHighlight")
         button.label:SetAllPoints()
@@ -239,6 +242,8 @@ function JournalView.create(openDetails, openSets, followSet)
         button:SetScript("OnClick", function()
             if key == "sets" then
                 if mode ~= "sets" then openSets() end
+            elseif key == "writs" then
+                if mode ~= "writs" then openWrits() end
             else
                 selectTab(key)
             end
@@ -271,9 +276,21 @@ function JournalView.create(openDetails, openSets, followSet)
         hide = function() panel:Hide() end,
         visible = function() return panel:IsShown() end,
         setsVisible = function() return panel:IsShown() and mode == "sets" end,
+        writsVisible = function() return panel:IsShown() and mode == "writs" end,
         render = function(plan, state, snapshot)
             currentPlan, character, currentSnapshot = plan, state, snapshot
-            width = math.min(430, UIParent:GetWidth() - 20)
+            local panelWidth = math.min(430, UIParent:GetWidth() - 20)
+            if width ~= panelWidth then
+                width = panelWidth
+                local gap = 6
+                local tabWidth = math.floor((width - 32 - (#tabLabels - 1) * gap) / #tabLabels)
+                for index, tab in ipairs(tabLabels) do
+                    local button = tabs[tab[2]]
+                    button:SetSize(tabWidth, 25)
+                    button:ClearAllPoints()
+                    button:SetPoint("TOPLEFT", 16 + (index - 1) * (tabWidth + gap), -47)
+                end
+            end
             panel:SetSize(width, math.min(430, UIParent:GetHeight() - 20))
             render()
         end,

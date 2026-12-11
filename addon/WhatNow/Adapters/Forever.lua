@@ -602,6 +602,7 @@ local function ordinaryPickup(id)
     local api = C_QuestLog
     return id and not app.Quests.chainByID[id] and not app.Quests.weeklyDungeon[id] and not app.Quests.pvpMarkQuests[id]
         and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
+        and not app.Writs.byQuest[id]
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -638,7 +639,7 @@ local function questContent(id)
     local tag, tags = field(info, "tagID", "number"), Enum and Enum.QuestTag
     if tag and tags and tag == plain(tags.PvP) then return "pvp" end
     if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id]
-        or app.DungeonUpgrades.quests[id]
+        or app.DungeonUpgrades.quests[id] or app.Writs.byQuest[id]
         or (observed and (info == nil or info == false)) or dungeonTag(tag)
         or (tag and tags and (tag == plain(tags.Raid) or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
 end
@@ -1954,6 +1955,9 @@ function Forever.capture(revision, prefs, context, home)
         local progress = plain(QuestFrameProgressPanel)
         local progressVisible = read(field(progress, "IsVisible", "function"), progress) == true
         snapshot.questDialogue = gossipVisible or detail ~= nil or progressVisible
+        if detail and app.Writs.byQuest[detail.id] and name(detail.title) then
+            snapshot.writOffer = { id = detail.id, ready = acceptReady() }
+        end
         if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
             snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail)
         end
