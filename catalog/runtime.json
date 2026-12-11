@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.98",
-  "predecessor": "forever-71346.97",
+  "revision": "forever-71346.99",
+  "predecessor": "forever-71346.98",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -706,6 +706,237 @@
       "onyxia": {"name": "Onyxia's Lair", "map": 249, "size": 40, "area": "Dustwallow Marsh", "accessItem": 16309,
         "mapSource": "https://wago.tools/db2/Map/csv?build=1.60.1.71346",
         "approaches": [{"name": "Dustwallow Marsh", "uiMap": 1445}]}
+    }
+  },
+  "tierOne": {
+    "membershipSource": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
+    "thresholdSource": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
+    "slotSource": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
+    "appearanceSource": "https://wago.tools/db2/ItemAppearance/csv?build=1.60.1.71346",
+    "modifiedAppearanceSource": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=1.60.1.71346",
+    "rewardSource": "https://www.method.gg/wow-forever/all-wow-forever-tier-one-raid-sets-sources-and-quests",
+    "dropSource": "https://wowcampfire.com/articles/forever-tier-tokens-harbinger-sentinel-warden",
+    "exchangeSource": "https://www.wowhead.com/forever/guide/season-1-tier-set-bonus-appearance-overview",
+    "giver": {"id": 268044, "name": "Loren Ravenlock", "map": 2482, "x": 0.686, "y": 0.476, "source": "https://bindonforever.com/npc/268044"},
+    "slots": [
+      {"slot": "HeadSlot", "drop": {"boss": "Onyxia", "raid": "onyxia"}, "exchange": "The helm exchange quest asks for the Eye of Blackhand and the Eye of Drakkisath from Upper Blackrock Spire.",
+        "tokens": {
+          "Harbinger": {"item": 279033, "name": "Corrupted Helm of the Harbinger", "icon": 133126},
+          "Sentinel": {"item": 279032, "name": "Corrupted Helm of the Sentinel", "icon": 133126},
+          "Warden": {"item": 279031, "name": "Corrupted Helm of the Warden", "icon": 133126}
+        }},
+      {"slot": "ShoulderSlot", "drop": {"boss": "Kathris the Haunted", "raid": "hyjal"}, "exchange": "The shoulder exchange quest asks for the Mantle of the Grand Crusader and the Shattered Pauldron of Rivendare from the two Stratholme wings.",
+        "tokens": {
+          "Harbinger": {"item": 279030, "name": "Corrupted Pauldrons of the Harbinger", "icon": 135053},
+          "Sentinel": {"item": 279029, "name": "Corrupted Pauldrons of the Sentinel", "icon": 135053},
+          "Warden": {"item": 279028, "name": "Corrupted Pauldrons of the Warden", "icon": 135053}
+        }},
+      {"slot": "ChestSlot", "drop": {"boss": "The Wild King", "raid": "hyjal"},
+        "tokens": {
+          "Harbinger": {"item": 279026, "name": "Corrupted Chestguard of the Harbinger", "icon": 132625},
+          "Sentinel": {"item": 279025, "name": "Corrupted Chestguard of the Sentinel", "icon": 132625},
+          "Warden": {"item": 279024, "name": "Corrupted Chestguard of the Warden", "icon": 132625}
+        }},
+      {"slot": "HandsSlot",
+        "tokens": {
+          "Harbinger": {"item": 279036, "name": "Corrupted Gloves of the Harbinger", "icon": 132961},
+          "Sentinel": {"item": 279035, "name": "Corrupted Gloves of the Sentinel", "icon": 132961},
+          "Warden": {"item": 279034, "name": "Corrupted Gloves of the Warden", "icon": 132961}
+        }},
+      {"slot": "LegsSlot",
+        "tokens": {
+          "Harbinger": {"item": 279039, "name": "Corrupted Leggings of the Harbinger", "icon": 134693},
+          "Sentinel": {"item": 279038, "name": "Corrupted Leggings of the Sentinel", "icon": 134693},
+          "Warden": {"item": 279037, "name": "Corrupted Leggings of the Warden", "icon": 134693}
+        }},
+      {"slot": "FeetSlot", "drop": {"boss": "Tracker Stillwind", "raid": "hyjal"},
+        "tokens": {
+          "Harbinger": {"item": 279042, "name": "Corrupted Boots of the Harbinger", "icon": 132585},
+          "Sentinel": {"item": 279041, "name": "Corrupted Boots of the Sentinel", "icon": 132585},
+          "Warden": {"item": 279040, "name": "Corrupted Boots of the Warden", "icon": 132585}
+        }}
+    ],
+    "classes": {
+      "DRUID": {"group": "Warden", "variants": [
+        {"id": 2114, "name": "Grovekeeper Eclipse", "thresholds": [2, 3, 4, 5], "role": "Balance",
+          "pieces": [
+            {"item": 280998, "name": "Grovekeeper Cowl", "icon": 7699561},
+            {"item": 280999, "name": "Grovekeeper Shoulderpads", "icon": 7699585},
+            {"item": 281000, "name": "Grovekeeper Vest", "icon": 7699563},
+            {"item": 281003, "name": "Grovekeeper Grips", "icon": 7699545},
+            {"item": 281001, "name": "Grovekeeper Trousers", "icon": 7699562},
+            {"item": 281002, "name": "Grovekeeper Stompers", "icon": 7699542}
+          ]},
+        {"id": 2115, "name": "Grovekeeper Ferocity", "thresholds": [2, 3, 4, 5], "role": "Feral damage",
+          "pieces": [
+            {"item": 280992, "name": "Grovekeeper Antlers", "icon": 7699561},
+            {"item": 280993, "name": "Grovekeeper Mantle", "icon": 7699585},
+            {"item": 280994, "name": "Grovekeeper Leathers", "icon": 7699563},
+            {"item": 280997, "name": "Grovekeeper Mitts", "icon": 7699545},
+            {"item": 280995, "name": "Grovekeeper Kilt", "icon": 7699562},
+            {"item": 280996, "name": "Grovekeeper Sandals", "icon": 7699542}
+          ]},
+        {"id": 2113, "name": "Grovekeeper Rage", "thresholds": [2, 3, 4, 5], "role": "Feral tank",
+          "pieces": [
+            {"item": 280986, "name": "Grovekeeper Headdress", "icon": 7699561},
+            {"item": 280987, "name": "Grovekeeper Spaulders", "icon": 7699585},
+            {"item": 280988, "name": "Grovekeeper Armor", "icon": 7699563},
+            {"item": 280991, "name": "Grovekeeper Gauntlets", "icon": 7699545},
+            {"item": 280989, "name": "Grovekeeper Leggings", "icon": 7699562},
+            {"item": 280990, "name": "Grovekeeper Treads", "icon": 7699542}
+          ]},
+        {"id": 2112, "name": "Grovekeeper Raiment", "thresholds": [2, 3, 4, 5], "role": "Restoration",
+          "pieces": [
+            {"item": 280977, "name": "Grovekeeper Cover", "icon": 7699561},
+            {"item": 280976, "name": "Grovekeeper Pauldrons", "icon": 7699585},
+            {"item": 280974, "name": "Grovekeeper Chestguard", "icon": 7699563},
+            {"item": 280965, "name": "Grovekeeper Handguards", "icon": 7699545},
+            {"item": 280971, "name": "Grovekeeper Legguards", "icon": 7699562},
+            {"item": 280967, "name": "Grovekeeper Boots", "icon": 7699542}
+          ]}
+      ]},
+      "HUNTER": {"group": "Warden", "variants": [
+        {"id": 2101, "name": "Wildstalker Armor", "thresholds": [2, 3, 4, 5],
+          "pieces": [
+            {"item": 280898, "name": "Wildstalker's Helm", "icon": 7699438},
+            {"item": 280897, "name": "Wildstalker's Spaulders", "icon": 7699440},
+            {"item": 280896, "name": "Wildstalker's Breastplate", "icon": 7699436},
+            {"item": 280893, "name": "Wildstalker's Gauntlets", "icon": 7699437},
+            {"item": 280895, "name": "Wildstalker's Legguards", "icon": 7699439},
+            {"item": 280894, "name": "Wildstalker's Greaves", "icon": 7699433}
+          ]}
+      ]},
+      "MAGE": {"group": "Warden", "variants": [
+        {"id": 2098, "name": "Manaflare Regalia", "thresholds": [2, 3, 4, 5],
+          "pieces": [
+            {"item": 280455, "name": "Manaflare Crown", "icon": 7672597},
+            {"item": 280454, "name": "Manaflare Mantle", "icon": 7672599},
+            {"item": 280450, "name": "Manaflare Robes", "icon": 7672595},
+            {"item": 280451, "name": "Manaflare Gloves", "icon": 7672596},
+            {"item": 280453, "name": "Manaflare Pants", "icon": 7672598},
+            {"item": 280452, "name": "Manaflare Boots", "icon": 7672592}
+          ]}
+      ]},
+      "PALADIN": {"group": "Sentinel", "variants": [
+        {"id": 2107, "name": "Justice Armor", "thresholds": [2, 3, 4, 5], "role": "Holy",
+          "pieces": [
+            {"item": 280936, "name": "Justice Headpiece", "icon": 7699056},
+            {"item": 280935, "name": "Justice Epaulets", "icon": 7699058},
+            {"item": 280934, "name": "Justice Tunic", "icon": 7699054},
+            {"item": 280931, "name": "Justice Gloves", "icon": 7699055},
+            {"item": 280933, "name": "Justice Legplates", "icon": 7699057},
+            {"item": 280932, "name": "Justice Treads", "icon": 7699051}
+          ]},
+        {"id": 2108, "name": "Justice Battleplate", "thresholds": [2, 3, 4, 5], "role": "Protection",
+          "pieces": [
+            {"item": 280937, "name": "Justice Greathelm", "icon": 7699056},
+            {"item": 280942, "name": "Justice Pauldrons", "icon": 7699058},
+            {"item": 280941, "name": "Justice Chestguard", "icon": 7699054},
+            {"item": 280938, "name": "Justice Handguards", "icon": 7699055},
+            {"item": 280940, "name": "Justice Legguards", "icon": 7699057},
+            {"item": 280939, "name": "Justice Sabatons", "icon": 7699051}
+          ]},
+        {"id": 2106, "name": "Justice Battlegear", "thresholds": [2, 3, 4, 5], "role": "Retribution",
+          "pieces": [
+            {"item": 280930, "name": "Justice Crown", "icon": 7699056},
+            {"item": 280929, "name": "Justice Spaulders", "icon": 7699058},
+            {"item": 280928, "name": "Justice Breastplate", "icon": 7699054},
+            {"item": 280925, "name": "Justice Gauntlets", "icon": 7699055},
+            {"item": 280927, "name": "Justice Leggings", "icon": 7699057},
+            {"item": 280926, "name": "Justice Greaves", "icon": 7699051}
+          ]}
+      ]},
+      "PRIEST": {"group": "Sentinel", "variants": [
+        {"id": 2104, "name": "Vestments of Conviction", "thresholds": [2, 3, 4, 5], "role": "Holy or Discipline",
+          "pieces": [
+            {"item": 280918, "name": "Halo of Conviction", "icon": 7699045},
+            {"item": 280917, "name": "Pauldrons of Conviction", "icon": 7699049},
+            {"item": 280912, "name": "Robes of Conviction", "icon": 7699047},
+            {"item": 280913, "name": "Handguards of Conviction", "icon": 7699044},
+            {"item": 280915, "name": "Leggings of Conviction", "icon": 7699046},
+            {"item": 280914, "name": "Boots of Conviction", "icon": 7699041}
+          ]},
+        {"id": 2105, "name": "Raiments of Conviction", "thresholds": [2, 3, 4, 5], "role": "Shadow",
+          "pieces": [
+            {"item": 280924, "name": "Crown of Conviction", "icon": 7699045},
+            {"item": 280923, "name": "Mantle of Conviction", "icon": 7699049},
+            {"item": 280919, "name": "Garb of Conviction", "icon": 7699047},
+            {"item": 280920, "name": "Gloves of Conviction", "icon": 7699044},
+            {"item": 280922, "name": "Pants of Conviction", "icon": 7699046},
+            {"item": 280921, "name": "Treads of Conviction", "icon": 7699041}
+          ]}
+      ]},
+      "ROGUE": {"group": "Sentinel", "variants": [
+        {"id": 2099, "name": "Grimstitch Armor", "thresholds": [2, 3, 4, 5],
+          "pieces": [
+            {"item": 280877, "name": "Grimstitch Mask", "icon": 7583591},
+            {"item": 280876, "name": "Grimstitch Spaulders", "icon": 7583594},
+            {"item": 280879, "name": "Grimstitch Chestpiece", "icon": 7583593},
+            {"item": 280875, "name": "Grimstitch Gloves", "icon": 7583590},
+            {"item": 280872, "name": "Grimstitch Pants", "icon": 7583592},
+            {"item": 280878, "name": "Grimstitch Boots", "icon": 7583587}
+          ]}
+      ]},
+      "SHAMAN": {"group": "Harbinger", "variants": [
+        {"id": 2111, "name": "The Spiritcaller's Storm", "thresholds": [2, 3, 4, 5], "role": "Elemental",
+          "pieces": [
+            {"item": 280963, "name": "Spiritcaller Headdress", "icon": 7672672},
+            {"item": 280962, "name": "Spiritcaller Mantle", "icon": 7672674},
+            {"item": 280961, "name": "Spiritcaller Embrace", "icon": 7672670},
+            {"item": 280958, "name": "Spiritcaller Gloves", "icon": 7672671},
+            {"item": 280960, "name": "Spiritcaller Kilt", "icon": 7672673},
+            {"item": 280959, "name": "Spiritcaller Boots", "icon": 7672667}
+          ]},
+        {"id": 2110, "name": "The Spiritcaller's Rage", "thresholds": [2, 3, 4, 5], "role": "Enhancement",
+          "pieces": [
+            {"item": 280957, "name": "Spiritcaller Crown", "icon": 7672672},
+            {"item": 280956, "name": "Spiritcaller Spaulders", "icon": 7672674},
+            {"item": 280955, "name": "Spiritcaller Armor", "icon": 7672670},
+            {"item": 280952, "name": "Spiritcaller Grips", "icon": 7672671},
+            {"item": 280954, "name": "Spiritcaller Leggings", "icon": 7672673},
+            {"item": 280953, "name": "Spiritcaller Treads", "icon": 7672667}
+          ]},
+        {"id": 2109, "name": "The Spiritcaller", "thresholds": [2, 3, 4, 5], "role": "Restoration",
+          "pieces": [
+            {"item": 280951, "name": "Spiritcaller Helmet", "icon": 7672672},
+            {"item": 280944, "name": "Spiritcaller Epaulets", "icon": 7672674},
+            {"item": 280950, "name": "Spiritcaller Breastplate", "icon": 7672670},
+            {"item": 280949, "name": "Spiritcaller Gauntlets", "icon": 7672671},
+            {"item": 280947, "name": "Spiritcaller Pants", "icon": 7672673},
+            {"item": 280945, "name": "Spiritcaller Greaves", "icon": 7672667}
+          ]}
+      ]},
+      "WARLOCK": {"group": "Harbinger", "variants": [
+        {"id": 2100, "name": "Demonheart Raiment", "thresholds": [2, 3, 4, 5],
+          "pieces": [
+            {"item": 280887, "name": "Demonheart Skullcap", "icon": 7583601},
+            {"item": 280882, "name": "Demonheart Spaulders", "icon": 7583603},
+            {"item": 280883, "name": "Demonheart Robes", "icon": 7583599},
+            {"item": 280888, "name": "Demonheart Gloves", "icon": 7583600},
+            {"item": 280886, "name": "Demonheart Leggings", "icon": 7583602},
+            {"item": 280889, "name": "Demonheart Boots", "icon": 7583596}
+          ]}
+      ]},
+      "WARRIOR": {"group": "Harbinger", "variants": [
+        {"id": 2102, "name": "Battlegear of Glory", "thresholds": [2, 3, 4, 5], "role": "Arms or Fury",
+          "pieces": [
+            {"item": 280904, "name": "Helm of Glory", "icon": 7699250},
+            {"item": 280903, "name": "Shoulders of Glory", "icon": 7699252},
+            {"item": 280902, "name": "Breastplate of Glory", "icon": 7699248},
+            {"item": 280899, "name": "Gauntlets of Glory", "icon": 7699249},
+            {"item": 280901, "name": "Legplates of Glory", "icon": 7699251},
+            {"item": 280900, "name": "Greaves of Glory", "icon": 7699245}
+          ]},
+        {"id": 2103, "name": "Battleplate of Glory", "thresholds": [2, 3, 4, 5], "role": "Protection",
+          "pieces": [
+            {"item": 280910, "name": "Greathelm of Glory", "icon": 7699250},
+            {"item": 280909, "name": "Pauldrons of Glory", "icon": 7699252},
+            {"item": 280908, "name": "Chestguard of Glory", "icon": 7699248},
+            {"item": 280905, "name": "Handguards of Glory", "icon": 7699249},
+            {"item": 280907, "name": "Legguards of Glory", "icon": 7699251},
+            {"item": 280906, "name": "Sabatons of Glory", "icon": 7699245}
+          ]}
+      ]}
     }
   },
   "watchers": {
@@ -2260,6 +2491,7 @@
     "fixed and choice equipment rewards from current supported solo quests",
     "exact remaining collection items in six reviewed accepted quests with current matching journal objectives",
     "worn piece thresholds for the verified build 71346 Dungeon Set 1 and 2 records across the nine classes",
+    "Tier 1 raid reward ownership for 108 items in 18 variants across all nine classes, native set thresholds, four documented token sources and carried-token guidance to Loren",
     "locally measured round trips through a verified dungeon gate for supported boss objectives",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
@@ -2880,19 +3112,19 @@
     {
       "url": "https://wago.tools/db2/ItemSet/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Build 71346 identity, name and member references for 36 records of the nine Dungeon Set 1 and 2 class pairs, with no skill requirement",
-      "reuse": "Set identity, names and 72 selected base-set item identifiers. Runtime reads the current item's ID. Source tables are not redistributed."
+      "scope": "Build 71346 identity, name and member references for 36 records of the nine Dungeon Set 1 and 2 class pairs and 18 six-piece Tier 1 raid variants",
+      "reuse": "Set identity, names, 72 selected base-set item identifiers and 108 Tier 1 raid reward references. Runtime reads the current item's ID. Source tables are not redistributed."
     },
     {
       "url": "https://wago.tools/db2/ItemSetSpell/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-09",
-      "scope": "Build 71346 distinct visible piece thresholds for the reviewed dungeon set IDs, with zero spec and trait conditions on those rows",
+      "reviewed": "2026-12-10",
+      "scope": "Build 71346 distinct visible piece thresholds for the reviewed dungeon and Tier 1 raid set IDs, with zero spec and trait conditions on those rows",
       "reuse": "Threshold facts only. No effect text, media, spell list or performance values reused."
     },
     {
       "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 Woolen Cape, dungeon set inventory types and base-piece icon IDs, and item records for Dreamfoil 13463 and Icecap 13467",
+      "scope": "Forever 71346 Woolen Cape, dungeon and Tier 1 raid set inventory types and covered item icon IDs, and item records for Dreamfoil 13463 and Icecap 13467",
       "reuse": "Item identity and slot facts only. Source tables are not redistributed."
     },
     {
@@ -4477,6 +4709,40 @@
       "url": "https://azeroth.wiki/forever/map/burning-steppes/magma-lord-bokk", "reviewed": "2026-12-10",
       "scope": "Magma Lord Bokk and Magma Core in Burning Steppes for Forever A Portable Power Source",
       "reuse": "One approximate point and item association."
+    },
+    {
+      "url": "https://www.method.gg/wow-forever/all-wow-forever-tier-one-raid-sets-sources-and-quests",
+      "reviewed": "2026-12-10",
+      "scope": "Tier 1 class variants, 108 linked raid reward items and 18 linked slot and class group token IDs",
+      "reuse": "Item names and identifiers only. The cross-checked follow-up requirements use the linked Wowhead overview."
+    },
+    {
+      "url": "https://wowcampfire.com/articles/forever-tier-tokens-harbinger-sentinel-warden",
+      "reviewed": "2026-12-10",
+      "scope": "Launch-night Forever token observations for Onyxia, Kathris the Haunted, The Wild King and Tracker Stillwind",
+      "reuse": "Four individual boss relationships. No drop odds or group access promises."
+    },
+    {
+      "url": "https://www.wowhead.com/forever/guide/season-1-tier-set-bonus-appearance-overview",
+      "reviewed": "2026-12-10",
+      "scope": "Tier 1 raid armor class variants and group dungeon requirements after obtaining helm and shoulder tokens",
+      "reuse": "Named dungeon and individual objective item facts. No private quest branches or guide content copied."
+    },
+    {
+      "url": "https://bindonforever.com/npc/268044",
+      "reviewed": "2026-12-10",
+      "scope": "Forever Loren Ravenlock NPC 268044 and approximate location in the outdoor Mount Hyjal map",
+      "reuse": "One NPC identity and one approximate point. No maps or media copied."
+    },
+    {
+      "url": "https://wago.tools/db2/ItemAppearance/csv?build=1.60.1.71346", "reviewed": "2026-12-10",
+      "scope": "Default file data icon IDs for the 108 Tier 1 raid reward appearances",
+      "reuse": "Numeric default appearance and icon references. The client provides the images."
+    },
+    {
+      "url": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=1.60.1.71346", "reviewed": "2026-12-10",
+      "scope": "Build 71346 default appearance assignment for the 108 Tier 1 raid reward item IDs",
+      "reuse": "Numeric default appearance and icon references. The client provides the images."
     }
   ]
 }

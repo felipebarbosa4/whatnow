@@ -292,6 +292,53 @@ def validate_dungeon_set_acquisition(data, classes, set_ids, weekly, urls):
         raise ValueError("Base dungeon sets and their pieces need distinct identities.")
 
 
+def validate_tier_sets(data, classes, set_ids, raids, urls):
+    source_keys = {"membershipSource", "thresholdSource", "slotSource", "appearanceSource", "modifiedAppearanceSource",
+                   "rewardSource", "dropSource", "exchangeSource"}
+    profiles, slots, giver = data["classes"], data["slots"], data["giver"]
+    slot_order = ["HeadSlot", "ShoulderSlot", "ChestSlot", "HandsSlot", "LegsSlot", "FeetSlot"]
+    groups = {"Harbinger", "Sentinel", "Warden"}
+    if (set(profiles) != set(classes) or not {data[key] for key in source_keys} <= urls
+            or [slot["slot"] for slot in slots] != slot_order
+            or not valid_route_point(giver, {"id", "name", "map", "x", "y", "source"})
+            or not valid_item_ids([giver["id"]]) or giver["source"] not in urls
+            or giver["map"] not in {approach.get("uiMap") for approach in raids["hyjal"]["approaches"]}):
+        raise ValueError("Tier 1 needs sourced class coverage, six ordered slots and a reviewed exchange point.")
+
+    items, sets = [], list(set_ids)
+
+    def add_item(item):
+        if not item["name"].strip() or not valid_item_ids([item["icon"]]):
+            raise ValueError("A raid reward or token needs a name and native icon.")
+        items.append(item["item"])
+
+    for slot in slots:
+        if set(slot["tokens"]) != groups:
+            raise ValueError("Every Tier 1 slot needs a token for each class group.")
+        for token in slot["tokens"].values():
+            add_item(token)
+        if "drop" in slot and (slot["drop"]["raid"] not in raids or not slot["drop"]["boss"].strip()):
+            raise ValueError("A known Tier 1 drop needs a named boss and a supported raid.")
+        if "exchange" in slot and not slot["exchange"].strip():
+            raise ValueError("An exchange requirement needs a readable description.")
+
+    for profile in profiles.values():
+        if profile["group"] not in groups or not profile["variants"]:
+            raise ValueError("Every Tier 1 class needs a token group and at least one variant.")
+        for variant in profile["variants"]:
+            thresholds = variant["thresholds"]
+            if (not variant["name"].strip() or len(variant["pieces"]) != len(slot_order)
+                    or not valid_item_ids(thresholds) or thresholds != sorted(thresholds)
+                    or thresholds[0] < 2 or thresholds[-1] > len(slot_order)
+                    or (len(profile["variants"]) > 1 and not variant["role"].strip())):
+                raise ValueError("A Tier 1 variant needs six pieces, a name and ordered bonus thresholds.")
+            sets.append(variant["id"])
+            for piece in variant["pieces"]:
+                add_item(piece)
+    if not valid_item_ids(sets) or not valid_item_ids(items):
+        raise ValueError("Tier 1 set, reward and token IDs must be distinct within their namespaces.")
+
+
 def validate_spelunker(spelunker, urls):
     sources, bands = spelunker["sources"], spelunker["bands"]
     if (set(spelunker) != {"sources", "bands"}
@@ -639,6 +686,7 @@ def compile_pack(interface):
                     or not isinstance(approach["name"], str) or not approach["name"].strip()):
                 raise ValueError(f"Raid {key} needs distinct named UI or party instance maps for each approach.")
             seen_approaches.add(identity)
+    validate_tier_sets(pack["tierOne"], pack["classes"], set_ids, raid_release["raids"], urls)
     weapons = pack["weaponProficiencies"]
     if (weapons["source"] not in urls or not weapons["skills"]
             or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", family) or type(skill) is not int or skill <= 0

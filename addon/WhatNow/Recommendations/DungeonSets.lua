@@ -13,18 +13,6 @@ local function key(item)
     return "set:" .. item
 end
 
-local function stock(piece)
-    local F = app.Forever
-    local equipped = app.Character.equippedItemID(piece.slot)
-    if equipped == piece.item then return "Equipped", true end
-    local carried = F.itemCount(piece.item)
-    if carried and carried > 0 then return "Carried", true end
-    local total = F.itemCount(piece.item, true)
-    if total and total > 0 then return carried == 0 and "In bank" or "Owned", true end
-    if total == 0 and carried == 0 and equipped ~= nil then return "Not found", false end
-    return "Unknown"
-end
-
 local function observeInstance()
     local F = app.Forever
     local inside, kind = F.read(IsInInstance)
@@ -44,10 +32,10 @@ function Sets.capture(state, snapshot, context, reviewing)
     local class = catalog.classes[E.value(snapshot, "class")]
     if not class or (faction ~= "Alliance" and faction ~= "Horde") then return end
 
-    local model = { name = app.Gear.dungeonSets[class.set].name, count = 0, missing = 0, exchanged = 0, rows = {}, byItem = {} }
+    local model = { name = app.Gear.armorSets[class.set].name, count = 0, missing = 0, exchanged = 0, rows = {}, byItem = {} }
     local wristRow
     for _, piece in ipairs(class.pieces) do
-        local status, owned = stock(piece)
+        local status, owned = app.Character.itemOwnership(piece.slot, piece.item)
         local row = { piece = piece, status = status, owned = owned }
         model.rows[#model.rows + 1] = row
         model.byItem[piece.item] = row

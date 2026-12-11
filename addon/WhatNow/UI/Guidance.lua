@@ -689,12 +689,7 @@ function Guidance.create(dispatch, prefs)
     function view.toggleJournal(tab)
         details:Hide()
         if timeline then timeline.hide() end
-        journal = journal or app.JournalView.create(
-            function() dispatch("details") end,
-            function() dispatch("sets") end,
-            function() dispatch("writs") end,
-            function(item) dispatch("followset", item) end
-        )
+        journal = journal or app.JournalView.create(function() dispatch("details") end, dispatch)
         journal.toggle(tab)
     end
     function view.setsVisible()
@@ -702,6 +697,9 @@ function Guidance.create(dispatch, prefs)
     end
     function view.writsVisible()
         return journal and journal.writsVisible()
+    end
+    function view.tierVisible()
+        return journal and journal.tierVisible()
     end
     function view.hide()
         hud:Hide()

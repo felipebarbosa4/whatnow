@@ -755,6 +755,17 @@ function Character.equippedItemID(slot)
     return item or (empty and 0)
 end
 
+function Character.itemOwnership(slot, item)
+    local equipped = Character.equippedItemID(slot)
+    if equipped == item then return "Equipped", true end
+    local carried = F.itemCount(item)
+    if carried and carried > 0 then return "Carried", true end
+    local total = F.itemCount(item, true)
+    if total and total > 0 then return carried == 0 and "In bank" or "Owned", true end
+    if total == 0 and carried == 0 and equipped ~= nil then return "Not found", false end
+    return "Unknown"
+end
+
 local function equipmentSlot(api, native)
     local link, empty = equipmentLink(api, native.key)
     local observed = { label = native.label, empty = empty }
@@ -776,18 +787,18 @@ local function observedEquipmentSlot(api, native, slots)
     return observed
 end
 
-local dungeonSetSlots = {
+local armorSetSlots = {
     "HeadSlot", "ShoulderSlot", "ChestSlot", "WristSlot", "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot",
 }
 
-local function wornDungeonSets(api)
+local function wornArmorSets(api)
     local counts = {}
-    for _, key in ipairs(dungeonSetSlots) do
+    for _, key in ipairs(armorSetSlots) do
         local link, empty = equipmentLink(api, key)
         if link then
             local _, _, _, setID = equipmentInfo(api, link)
             if setID == nil then return end
-            if app.Gear.dungeonSets[setID] then counts[setID] = (counts[setID] or 0) + 1 end
+            if app.Gear.armorSets[setID] then counts[setID] = (counts[setID] or 0) + 1 end
         elseif not empty then
             return
         end
@@ -795,13 +806,13 @@ local function wornDungeonSets(api)
     return counts
 end
 
-local function observeDungeonSets(api, item, snapshot)
-    if snapshot.wornDungeonSets == nil and item.worn and not item.check then
-        local relevant = app.Gear.dungeonSets[item.setID] ~= nil
+local function observeArmorSets(api, item, snapshot)
+    if snapshot.wornArmorSets == nil and item.worn and not item.check then
+        local relevant = app.Gear.armorSets[item.setID] ~= nil
         for _, worn in ipairs(item.worn) do
-            relevant = relevant or app.Gear.dungeonSets[worn.setID] ~= nil
+            relevant = relevant or app.Gear.armorSets[worn.setID] ~= nil
         end
-        if relevant then snapshot.wornDungeonSets = wornDungeonSets(api) or false end
+        if relevant then snapshot.wornArmorSets = wornArmorSets(api) or false end
     end
     return item
 end
@@ -896,7 +907,7 @@ local function compareEquipment(link, snapshot, slotCache, useOffHand)
     item.limited = E.integer(category) and category > 0
     if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end
     if mode then
-        return observeDungeonSets(api, handComparison(api, item, link, slot, mode, category, slotCache), snapshot)
+        return observeArmorSets(api, handComparison(api, item, link, slot, mode, category, slotCache), snapshot)
     end
     local worn = {}
     for _, native in ipairs(nativeSlots) do
@@ -909,7 +920,7 @@ local function compareEquipment(link, snapshot, slotCache, useOffHand)
         worn[2].limitUnknown = not worn[1].empty and not worn[1].link
     end
     item.worn = worn
-    return observeDungeonSets(api, item, snapshot)
+    return observeArmorSets(api, item, snapshot)
 end
 
 local function carriedComparison(id, wanted, snapshot)

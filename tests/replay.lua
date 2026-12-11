@@ -20648,3 +20648,192 @@ do
     WhatNowCharacter, quests = saved, previousQuests
     print("PASS Barrow prison key shards, both hand-ins, guarded Filigree quote, Watchers owl and rollback")
 end
+
+do
+    local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
+    local globals = { "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map", "GetServerTime",
+        "GameTooltip", "C_Container", "Enum", "GetPlayerFacing" }
+    local old = {}
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local helm, shoulders, chest, gloves, legs, boots = 280898, 280897, 280896, 280893, 280895, 280894
+    local warden, sentinel = 279031, 279032
+    local x, y = 0.53, 0.476
+    local worn, bags, bank = {}, {}, {}
+    local indexes = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6,
+        LegsSlot = 7, FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
+    GetInventorySlotInfo = function(slot) return indexes[slot] end
+    GetInventoryItemLink = function(_, slot) return worn[slot] and "item:" .. worn[slot] end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return slot end }
+    C_Item = setmetatable({
+        DoesItemExist = function(slot) return worn[slot] ~= nil end,
+        GetItemCount = function(item, includeBank)
+            if bags[item] == secret or (includeBank and bank[item] == secret) then return secret end
+            return (bags[item] or 0) + (includeBank and bank[item] or 0)
+        end,
+    }, { __index = old.C_Item or {} })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 2482 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+    }, { __index = old.C_Map })
+    GetServerTime = function() return 1796920000 end
+    GetPlayerFacing = function() return 0 end
+    Enum = setmetatable({ BagIndex = { Backpack = 0 } }, { __index = old.Enum or {} })
+    quests = {}
+
+    local function journalIcon(id)
+        local panel = assert(namedFrame("WhatNowJournal"))
+        assert(panel:IsShown())
+        for _, object in ipairs(frames) do
+            if object.target and object.target.item == id then
+                local parent = object.parent
+                while parent and parent ~= panel do parent = parent.parent end
+                if parent then return object end
+            end
+        end
+    end
+
+    local heads = {
+        DRUID = { 280998, 280992, 280986, 280977 }, HUNTER = { helm }, MAGE = { 280455 },
+        PALADIN = { 280936, 280937, 280930 }, PRIEST = { 280918, 280924 }, ROGUE = { 280877 },
+        SHAMAN = { 280963, 280957, 280951 }, WARLOCK = { 280887 }, WARRIOR = { 280904, 280910 },
+    }
+    for token, items in pairs(heads) do
+        class, WhatNowCharacter = token, nil
+        boot()
+        assert(not namedFrame("WhatNowJournal") and not detailsShown())
+        SlashCmdList.WHATNOW("journal")
+        local tab = assert(namedFrame("WhatNowJournalTier"), "The Journal must show a Tier 1 tab")
+        tab.scripts.OnClick(tab)
+        local nextVariant = assert(namedFrame("WhatNowJournalTierVariant"))
+        for index, id in ipairs(items) do
+            local icon = assert(journalIcon(id), "Show only the chosen variant's exact reward")
+            assert(icon.target.itemTexture > 0 and not icon.parent.select, "An icon works without a carried token")
+            if index < #items then
+                assert(nextVariant:IsShown())
+                nextVariant.scripts.OnClick(nextVariant)
+                assert(not journalIcon(id))
+            end
+        end
+        assert(nextVariant:IsShown() == (#items > 1))
+    end
+
+    class, WhatNowCharacter = "HUNTER", nil
+    worn[3], bags[chest], bank[boots], bags[gloves], bags[sentinel] = shoulders, 1, 1, secret, 1
+    local event = boot()
+    SlashCmdList.WHATNOW("tier")
+    assert(journalIcon(shoulders).parent.status.text == "Equipped")
+    assert(journalIcon(chest).parent.status.text == "Carried")
+    assert(journalIcon(boots).parent.status.text == "In bank")
+    assert(journalIcon(gloves).parent.status.text == "Unknown")
+    assert(journalIcon(legs).parent.detail.text == "Source unconfirmed")
+    assert(journalIcon(helm).target.description:find("Onyxia's Lair", 1, true)
+        and journalIcon(helm).target.description:find("Eye of Drakkisath", 1, true))
+    GameTooltip = {
+        SetOwner = function(self, object) self.owner = object end,
+        GetOwner = function(self) return self.owner end,
+        ClearLines = function(self) self.line = nil end,
+        SetItemByID = function(self, id) self.item = id end,
+        NumLines = function() return 1 end,
+        AddLine = function(self, line) self.line = line end,
+        Show = function(self) self.shown = true end,
+        IsShown = function(self) return self.shown end,
+        Hide = function(self) self.owner, self.shown = nil, false end,
+    }
+    local icon = journalIcon(helm)
+    icon.scripts.OnEnter(icon)
+    assert(GameTooltip.item == helm and GameTooltip.line:find("Corrupted Helm of the Warden", 1, true))
+    icon.scripts.OnLeave(icon)
+    SlashCmdList.WHATNOW("followtier " .. helm)
+    assert(not WhatNowCharacter.prefs.tierItem, "A token for a different class group cannot start the exchange")
+    bank[warden] = 1
+    event("BANKFRAME_CLOSED")
+    SlashCmdList.WHATNOW("followtier " .. helm)
+    assert(not WhatNowCharacter.prefs.tierItem, "A banked token cannot start the exchange")
+    bags[warden] = 1
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("followtier 280455")
+    assert(not WhatNowCharacter.prefs.tierItem, "A shared token cannot choose another class's reward")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(not journalIcon(helm).parent.select)
+    SlashCmdList.WHATNOW("followtier " .. helm)
+    assert(not WhatNowCharacter.prefs.tierItem)
+    SlashCmdList.WHATNOW("content both")
+    icon = journalIcon(helm)
+    icon.scripts.OnClick(icon)
+    local follow = assert(namedFrame("WhatNowJournalFollowSet"))
+    assert(follow.text == "Follow token")
+    follow.scripts.OnClick(follow)
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    local phrase, destination = hud()
+    assert(phrase == "Visit Loren" and destination == "Loren Ravenlock" and arrow:IsShown())
+    assert(WhatNowCharacter.prefs.tierItem == helm)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.tierItem == helm, "The predecessor preserves the selected item")
+    end
+    event = boot()
+    assert(hud() == "Visit Loren" and not namedFrame("WhatNowJournal"), "Reload resumes the route without opening the Journal")
+    SlashCmdList.WHATNOW("tier")
+    follow = assert(namedFrame("WhatNowJournalFollowSet"))
+    assert(follow.text == "Stop following")
+    follow.scripts.OnClick(follow)
+    assert(not WhatNowCharacter.prefs.tierItem and hud() ~= "Visit Loren")
+    SlashCmdList.WHATNOW("followtier " .. helm)
+    x = 0.686
+    event("ZONE_CHANGED_NEW_AREA")
+    local credit = "tier:" .. helm .. ":found"
+    assert(hud() == "Check tier exchange" and not WhatNowCharacter.progress[credit])
+    bags[warden] = 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check tier token" and not WhatNowCharacter.progress[credit])
+    bags[helm] = secret
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check tier piece" and not WhatNowCharacter.progress[credit])
+    bags[helm] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.progress[credit].client and not WhatNowCharacter.prefs.tierItem and not WhatNowCharacter.prefs.goal)
+    print("PASS Tier 1 Journal variants, native item tooltip, matched carried tokens, Loren and exact ownership receipts")
+
+    local spare = 79901
+    local itemType = { [helm] = "INVTYPE_HEAD", [shoulders] = "INVTYPE_SHOULDER", [chest] = "INVTYPE_CHEST",
+        [gloves] = "INVTYPE_HAND", [legs] = "INVTYPE_LEGS", [spare] = "INVTYPE_HEAD" }
+    local function itemID(link) return type(link) == "string" and tonumber(link:match("^item:(%d+)")) end
+    local hideSet
+    C_Item.GetItemInfo = function(link)
+        local item = itemID(link)
+        if itemType[item] then
+            local set = item == hideSet and secret or item ~= spare and 2101 or nil
+            return "Synthetic observed item", link, 4, 60, 60, "Armor", "Mail", 1, itemType[item], 1, 0, 4, 3, 1, 0, set, false
+        end
+    end
+    C_Item.GetItemInfoInstant = function(link)
+        local item = itemID(link)
+        if itemType[item] then return item, "Armor", "Mail", itemType[item], 1, 4, 3 end
+    end
+    C_Item.IsEquippableItem = function(link) return itemType[itemID(link)] ~= nil end
+    C_Item.IsUsableItem = C_Item.IsEquippableItem
+    C_Item.GetItemStats = function(link) return { ITEM_MOD_AGILITY_SHORT = itemID(link) == spare and 30 or 20 } end
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+        GetContainerItemInfo = function(bag, slot)
+            if bag == 0 and slot == 1 then return { itemID = spare, hyperlink = "item:" .. spare, stackCount = 1, isLocked = false } end
+        end,
+    }
+    worn[1], worn[3], worn[5], worn[10], worn[7] = helm, shoulders, chest, gloves, legs
+    bags[spare] = 1
+    WhatNowCharacter = nil
+    event = boot()
+    assert(hud() ~= "Review carried gear", "Auto protects the raid set even when the other helm gains Agility")
+    SlashCmdList.WHATNOW("goal gear")
+    assert(hud() == "Review set bonus")
+    SlashCmdList.WHATNOW("details")
+    local function reason() return namedFrame("WhatNowDetailsSummary").text end
+    assert(reason():find("Loses the 5-piece Wildstalker Armor bonus.", 1, true))
+    assert(not reason():find("Loses the 4-piece", 1, true))
+    hideSet = shoulders
+    event("ITEM_DATA_LOAD_RESULT")
+    assert(reason():find("Check current Wildstalker Armor pieces", 1, true) and not reason():find("Loses the", 1, true))
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
+    print("PASS native-shaped raid set comparisons protect exact thresholds and keep unreadable counts unknown")
+end
