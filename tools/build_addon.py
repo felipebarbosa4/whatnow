@@ -1596,7 +1596,7 @@ def compile_pack(interface):
                 or not row["rank"] < row["stop"] <= min(row["gray"], leather["target"])
                 or (row in stages and not (vendors or drop))
                 or (vendors and set(vendors) not in ({"Alliance", "Horde"}, {"Both"}))
-                or any(not valid_route_point(vendor, {"name", "map", "x", "y", "zone"}) or not vendor["zone"]
+                or any(not valid_npc_route(vendor, {"name", "map", "x", "y", "zone"}, urls) or not vendor["zone"]
                        for vendor in vendors.values())
                 or (drop and (set(drop) != {"name", "zone"} or not all(drop.values())))):
             raise ValueError(f"Invalid Leatherworking pattern route for recipe {row['recipe']}.")

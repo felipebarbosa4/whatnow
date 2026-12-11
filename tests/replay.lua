@@ -27138,12 +27138,40 @@ do
     assert(label == "Find pattern vendor" and destination:find("Leonard Porter", 1, true), label .. " / " .. tostring(destination))
     update("TRADE_SKILL_CLOSE")
     assert(hud() == "Find pattern vendor", "Keep the confirmed vendor check after closing the profession window")
+    local oldPlates, oldGUID = C_NamePlate, UnitGUID
+    local plate, creature = frame("Frame"), 12943
+    function plate:GetUnit() return "nameplate4" end
+    function plate:IsVisible() return self:IsShown() end
+    function plate:IsForbidden() return false end
+    C_NamePlate = {
+        GetNamePlates = function() return {plate} end,
+        GetNamePlateForUnit = function(unit) if unit == "nameplate4" then return plate end end,
+    }
+    UnitGUID = function(unit)
+        if unit == "nameplate4" then return "Creature-0-1-2-3-" .. creature .. "-0" end
+        if oldGUID then return oldGUID(unit) end
+    end
+    local arrow, marker = namedFrame("WhatNowDirectionArrow"), namedFrame("WhatNowNpcMarker")
+    x, y = 0.4288, 0.8431
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find pattern vendor" and arrow:IsShown(), "Keep the pattern vendor arrow at two yards")
+    assert(not marker:IsShown(), "The Horde seller cannot replace the current Alliance seller")
+    creature = 12942
+    update("NAME_PLATE_UNIT_ADDED", "nameplate4")
+    assert(marker:IsShown() and marker.points.BOTTOM[1] == plate)
+    x = 0.4308
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check pattern stock" and not arrow:IsShown() and marker:IsShown())
     map, x, y, faction = 1420, 0.77, 0.696, "Horde"
     update("ZONE_CHANGED_NEW_AREA")
     assert(select(2, hud()):find("Werg Thickblade", 1, true))
+    x, y, creature = 0.831, 0.6972, 12943
+    update("PLAYER_STOPPED_MOVING")
+    assert(arrow:IsShown() and marker:IsShown() and marker.points.BOTTOM[1] == plate)
     carried[15725] = 1
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Learn pattern")
+    assert(hud() == "Learn pattern" and not marker:IsShown())
+    C_NamePlate, UnitGUID = oldPlates, oldGUID
     known[gloves], carried[15725] = true, 0
     update("NEW_RECIPE_LEARNED", gloves)
     assert(hud() == "Open Leatherworking")
@@ -28019,6 +28047,13 @@ do
     city, x, y = 1422, 0.410, 0.800
     update("ZONE_CHANGED")
     assert(hud() == "Find pattern vendor" and select(2, hud()):find("Leonard Porter", 1, true))
+    local arrow = namedFrame("WhatNowDirectionArrow")
+    x, y = 0.4288, 0.8431
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find pattern vendor" and arrow:IsShown(), "Keep the chosen vendor arrow through the final approach")
+    x = 0.4308
+    update("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check pattern stock" and not arrow:IsShown())
     stock[itemBySpell[19049]] = 1
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Learn pattern")

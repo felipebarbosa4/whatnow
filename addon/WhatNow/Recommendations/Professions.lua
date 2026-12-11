@@ -580,7 +580,7 @@ end
 
 local function addLearningOffer(rows, opportunity, channel, cost, shop, estimates, attempts, spendable)
     if cost == nil then return end
-    local point = shop and app.Forever.mapPoint(shop.map, shop.x, shop.y)
+    local point = shop and app.Forever.mapPoint(shop.map, shop.x, shop.y, shop.npc)
     if shop and not point then return end
     local batch = attempts
     while batch > 1 do
@@ -930,7 +930,7 @@ local function guideLeatherPattern(step, stage, recipe, state, snapshot, knowled
         local vendor = stage.vendors and (stage.vendors[faction] or stage.vendors.Both)
         if vendor then
             step.label, step.travelLabel, step.destination = "Check pattern stock", "Find pattern vendor", vendor.name
-            step.point = app.Forever.mapPoint(vendor.map, vendor.x, vendor.y)
+            step.point = app.Forever.mapPoint(vendor.map, vendor.x, vendor.y, vendor.npc)
             step.worldPin = step.point
             step.reason = step.reason .. " Check " .. step.itemName .. " at " .. vendor.name .. " in " .. vendor.zone .. "."
         elseif stage.drop then
