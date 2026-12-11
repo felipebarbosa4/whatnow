@@ -185,10 +185,11 @@ local function professionSlot(index)
     if type(index) == "nil" then return false end
     index = F.plain(index)
     if not E.integer(index) or index < 1 then return end
-    local title, _, rank, cap, _, _, lineID, _, _, _, baseName = read(GetProfessionInfo, index)
+    local title, _, rank, cap, _, _, lineID, modifier, _, _, baseName = read(GetProfessionInfo, index)
     title = F.name(title)
     if title and E.integer(lineID) and lineID > 0 and E.integer(rank) and E.integer(cap) and cap > 0 and rank <= cap then
-        return { title = title, name = F.name(baseName) or title, rank = rank, cap = cap, id = lineID }
+        return { title = title, name = F.name(baseName) or title, rank = rank, cap = cap, id = lineID,
+            modifier = E.integer(modifier) and modifier or nil }
     end
 end
 

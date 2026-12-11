@@ -79,11 +79,17 @@ For a recipe with a fixed yield and verified ingredients, the planner checks
 whole batches against material reserves, available bag space and current craft
 requirements. Use **Details** to see the next batch and remaining target.
 
-Under **Settings → Goals → Skill goal**, choose **Cooking to 300** or
-**First Aid to 300**. The player's own profession window supplies current
+Under **Settings → Goals → Skill goal**, choose **Cooking to 300**,
+**First Aid to 300** or **Fishing to 300**. The player's own profession window supplies current
 recipe and skill-up evidence. Use **Next option** to compare another
 recipe. Training and Artisan quest steps appear when the current cap
 blocks the target. The previous goal resumes when the new rank is confirmed.
+
+Fishing Details shows the base rank, the current cap and any readable
+bonus. A reviewed water approach appears when the equipped pole and
+session window allow it. A timed fishing cue covers one attempt. Details
+also shows the Expert book or the Artisan quest, with current carried
+counts and the appropriate water for the next missing quest fish.
 
 Recipe Details shows an output icon and the current batch size. Each
 ingredient has its own item tooltip and a count in usable-bags/per-craft

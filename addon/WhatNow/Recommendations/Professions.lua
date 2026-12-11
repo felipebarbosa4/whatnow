@@ -19,11 +19,16 @@ for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name e
 for _, skill in ipairs(app.Pack.professionReview.primarySkills) do primarySkills[skill] = true end
 table.sort(choiceNames)
 
+local function skillProfile(option)
+    if option == "fishing" then return app.Pack.fishingSkill end
+    return Professions.choices[option]
+end
+
 function Professions.skillChoice(state)
     local target = state and state.skillTarget
     if state and state.prefs.goal == "skill" and type(target) == "table" and type(target.key) == "string"
         and E.integer(target.rank) and target.rank >= 1 and target.rank <= 300 then
-        local choice = Professions.choices[target.profession]
+        local choice = skillProfile(target.profession)
         if choice and choice.artisan then return choice, target end
     end
 end
@@ -36,7 +41,7 @@ function Professions.chooseSkill(state, option, rank)
         state.skillTarget = nil
         return true
     end
-    local choice = Professions.choices[option]
+    local choice = skillProfile(option)
     if not choice or not choice.artisan or state.prefs.content == "pvp"
         or not E.integer(rank) or rank < 1 or rank > 300 then return end
     if previous and previous.profession == option and previous.rank == rank then
@@ -1124,6 +1129,18 @@ local function skillCandidate(state, snapshot, context)
     local step = { key = target.key, goal = "skill", content = "pve", title = choice.name, destination = choice.name,
         label = "Open profession", priority = 2, evidence = "Current profession rank, cap and recipe list" }
     local skill = snapshot.professionSlots and snapshot.professionSlots[choice.rosterSlot]
+    local fishing = choice == app.Pack.fishingSkill
+    if fishing and skill == false then
+        step.reason = "Learn Apprentice Fishing to start advancing this skill."
+        step.evidence = "Current profession roster and reviewed fishing trainer"
+        if snapshot.training and not snapshot.training.unavailable then
+            step.label = "Review training"
+            describeTraining(step, state, snapshot, choice, true)
+        else
+            app.FishingSkill.trainer(step, state, snapshot)
+        end
+        return step
+    end
     if not skill or (skill.id ~= choice.skill and skill.id ~= choice.skillLine) or skill.rank < 1 then
         step.label = "Check profession skill"
         step.reason = "Open your profession book to confirm your learned " .. choice.name .. " rank."
@@ -1137,6 +1154,17 @@ local function skillCandidate(state, snapshot, context)
         return
     end
     step.reason = choice.name .. " " .. skill.rank .. "/" .. target.rank .. "."
+    if fishing then
+        if skill.rank == skill.cap and skill.cap == 75 and snapshot.training and not snapshot.training.unavailable then
+            step.label = "Review training"
+            step.evidence = "Current Fishing skill and open trainer offer"
+            step.reason = step.reason .. " Current cap " .. skill.cap .. "."
+            describeTraining(step, state, snapshot, choice, false)
+        else
+            app.FishingSkill.guide(step, state, snapshot, skill)
+        end
+        return step
+    end
     if skill.rank == skill.cap then
         if skill.cap == 225 then
             guideArtisanRank(step, choice, state, snapshot)

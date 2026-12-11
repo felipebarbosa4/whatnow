@@ -472,7 +472,7 @@ local function dispatch(command, arg, extra)
             if app.Professions.chooseSkill(state, option or arg, tonumber(rank) or 300) then
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
             else
-                line("In PvE or Both, use /whatnow skill cooking, /whatnow skill firstaid or /whatnow skill clear.")
+                line("In PvE or Both, use /whatnow skill cooking, firstaid or fishing. Use /whatnow skill clear to stop.")
             end
         elseif command == "profession" and (arg == "auto" or app.Professions.choices[arg]) then
             state.prefs.goal = "professions"
@@ -595,6 +595,7 @@ refresh = function()
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     context.hyjalTrip = app.Hyjal.enabled(state)
     context.blastedChoice = state and state.blastedBuff
+    context.fishingSkill = app.Professions.skillChoice(state) == app.Pack.fishingSkill
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.hyjalRaidOffer or snapshot.hyjalRaidHandIn
@@ -841,7 +842,8 @@ refresh = function()
     plan.merchantNote = app.Economy.merchantNote(state, snapshot)
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)
-    local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt)
+    local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt
+        or current.fishingSkillRecheckAt)
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
     local travelRecheck = current and current.travelRecheckAt
