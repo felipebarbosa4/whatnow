@@ -102,7 +102,7 @@ confirmed craft in the current batch reduces the displayed crafts and
 remaining material requirements. After the batch, **Plan next batch**
 refreshes the same recipe if it remains suitable.
 
-**Recipes** in Details jumps to viable recipes the character can learn.
+**Learn recipes** in Details jumps to recipes the character can learn.
 Options use a matching skill check and show the estimated pattern price,
 material value, and sale value for the first small batch. The estimated
 spread includes the pattern cost and excludes fees and deposits. Choose
@@ -112,13 +112,15 @@ the place of the shopping stop. The game handles purchases and learning.
 
 Show **Next option** where a verified alternative is available. For
 learned crafts, show the button above the reagents, offer the lower
-immediate spending choice first, and remember each active batch while the
-player compares. For new recipes, include the pattern and missing materials
-in estimated outlay. Browse options starting with the lowest outlay, and
-hover over **Next option** to preview the price and total. A known up-front
-estimate can still be compared when the sale estimate is unavailable, the
-batch shows no profit before fees, or the purchase exceeds spending limits.
-Those entries explain the restriction and stay in **Compare only**.
+immediate spending choice first, and show the one-craft estimate. Remember
+each active batch while the player compares. For new recipes, sort by the
+cash needed for the pattern and missing materials for the first craft.
+Show the batch total separately and name the next option near its button.
+Hover over **Next option** for the pattern and outlay breakdown. If the
+pattern price is known, keep the option visible when a reagent or sale
+price is missing, the batch shows no profit before fees, or the purchase
+exceeds spending limits. Those entries explain the restriction and stay
+in **Compare only**.
 
 ## Progress, login and interruptions
 

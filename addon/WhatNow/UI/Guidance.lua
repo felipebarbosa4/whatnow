@@ -466,7 +466,7 @@ function Guidance.create(dispatch, prefs)
     bodyScroll:SetPoint("BOTTOMRIGHT", -34, 82)
     local bodyContent = CreateFrame("Frame", nil, bodyScroll)
     local learningOffset
-    local learningButton = button(details, "Recipes", 72, function()
+    local learningButton = button(details, "Learn recipes", 94, function()
         if learningOffset then bodyScroll:SetVerticalScroll(learningOffset) end
     end)
     learningButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
@@ -632,9 +632,9 @@ function Guidance.create(dispatch, prefs)
         local reviewingLegacy = view.mode == "legacy"
         local showRewardsButton = not settings and not reviewingLegacy and step.questRewards ~= nil
         local showLearningButton = view.mode == "details" and step.recipeLearning ~= nil and not showRewardsButton
-        local wideControls = showRewardsButton or showLearningButton
-        heading:SetPoint("TOPRIGHT", wideControls and -160 or -82, -16)
-        drag:SetPoint("TOPRIGHT", wideControls and -154 or -76, -6)
+        local headerInset = showLearningButton and 182 or (showRewardsButton and 160 or 82)
+        heading:SetPoint("TOPRIGHT", -headerInset, -16)
+        drag:SetPoint("TOPRIGHT", 6 - headerInset, -6)
         if showLearningButton then learningButton:Show() else learningButton:Hide() end
         heading:SetText(settings and "Settings" or comparing and "Quest rewards"
             or reviewingLegacy and "Legacy Points" or (step.title or step.label))
