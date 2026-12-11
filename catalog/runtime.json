@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.104",
-  "predecessor": "forever-71346.103",
+  "revision": "forever-71346.105",
+  "predecessor": "forever-71346.104",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2730,6 +2730,7 @@
     "72 exact crafted Tier 1 alternatives across all nine classes with native recipe and stock guidance for the selected piece",
     "locally measured round trips through a verified dungeon gate for supported boss objectives",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
+    "same-visit Dungeon Set 1 boss continuation using exact encounter and loot observations, with item acquisition tracked separately",
     "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
     "Dungeon Set 2 belt and glove progression for all classes, including Mux, the distiller, three ectoplasm areas, Bokk, Vi'el and Just Compensation",
     "Dungeon Set 2 boots, legs and shoulders for all classes, including Anthion, Ysida's rescue, Falrin, Theldren, materials and the verified exchange",
@@ -2751,6 +2752,10 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://warcraft.wiki.gg/wiki/API_GetLootSourceInfo", "reviewed": "2026-12-10",
+      "scope": "Forever loot slot source GUID and quantity pairs used with the existing build-pinned dungeon boss data", "reuse": "API facts only."},
+    {"url": "https://wowlua.dev/api/events/LOOT_CLOSED", "reviewed": "2026-12-10",
+      "scope": "Forever loot event signatures and separation of the loot window from group loot awards", "reuse": "Event facts only."},
     {"url": "https://db.icy-veins.com/wow-forever/quests/92859", "reviewed": "2026-12-10",
       "scope": "Forever first Winterspring shrouding quest, Evie Whirlbrew, the two materials and the potion reward", "reuse": "Quest facts only."},
     {"url": "https://db.icy-veins.com/wow-forever/quests/98462", "reviewed": "2026-12-10",

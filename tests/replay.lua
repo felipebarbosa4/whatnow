@@ -1685,7 +1685,8 @@ do
     local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local names = { "UnitFactionGroup", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map",
-        "GetNumGroupMembers", "IsInRaid", "IsInInstance", "GetInstanceInfo", "UnitGUID", "UnitIsDeadOrGhost", "GetServerTime" }
+        "GetNumGroupMembers", "IsInRaid", "IsInInstance", "GetInstanceInfo", "UnitGUID", "UnitIsDeadOrGhost", "GetServerTime",
+        "GetNumLootItems", "GetLootSourceInfo" }
     local originals = {}
     for _, name in ipairs(names) do originals[name] = _G[name] end
     local faction, map, size, instanceMap, listing, creature, defeated = "Alliance", 1423, 0
@@ -1828,10 +1829,93 @@ do
         assert(WhatNowCharacter.prefs.setItem == 16674 and WhatNowCharacter.progress[receipt].client)
         assert(hud() == "Prepare dungeon group", "Rollback preserves the goal and receipt without retaining current party confirmation")
     end
+    print("PASS focused set loot, scope and access, exact receipts, timed weekly priority, map guidance and rollback")
+
+    do
+        local boots, pants = 16675, 16678
+        local bootReceipt = "set:16675:found"
+        local count, sources
+        GetNumLootItems = function() return count end
+        GetLootSourceInfo = function() return unpack(sources) end
+        local function loot(guid)
+            count, sources = 1, { "Creature-0-0-0-0-99999-OTHER", 1, guid, 1 }
+            event("LOOT_READY", false)
+            count = 0
+            event("LOOT_OPENED", true, false)
+            event("LOOT_CLOSED")
+        end
+        local function encounter(name, id, difficulty, success)
+            event(name, id, "Synthetic boss", difficulty or 1, 5, success)
+        end
+        faction, class, WhatNowCharacter = "Horde", "HUNTER", nil
+        carried, stored, worn = { [16681] = 1 }, {}, {}
+        instanceMap, listing, creature, defeated, size = 329, 39, 10437, false, 5
+        event = boot()
+        SlashCmdList.WHATNOW("content pve")
+        SlashCmdList.WHATNOW("followset " .. boots)
+        assert(hud() == "Find set boss")
+        encounter("ENCOUNTER_END", 480, 2, 1)
+        encounter("ENCOUNTER_END", 480, 1, 0)
+        encounter("ENCOUNTER_END", 269, 1, 1)
+        assert(hud() == "Find set boss" and not WhatNowCharacter.progress[bootReceipt])
+        local corpse = UnitGUID("target")
+        encounter("ENCOUNTER_END", 480, 1, 1)
+        creature = nil
+        event("PLAYER_TARGET_CHANGED")
+        assert(hud() == "Check set loot", "Dropping the target must keep the native defeated stop available for a loot check")
+        loot("Creature-0-0-0-0-10440-OTHER")
+        assert(hud() == "Check set loot" and not WhatNowCharacter.progress[bootReceipt],
+            "A different corpse cannot retire this encounter")
+        loot("Creature-0-0-0-0-10437-OTHER")
+        assert(hud() == "Check set loot", "A known defeated corpse still requires the matching GUID")
+        loot(corpse)
+        assert(hud() == "Review another run" and WhatNowCharacter.prefs.setItem == boots
+            and not WhatNowCharacter.progress[bootReceipt], "Checking exact loot ends the stop while preserving the requested item")
+        SlashCmdList.WHATNOW("followset all")
+        assert(hud() == "Find set boss" and WhatNowCharacter.current == "set:" .. pants)
+        SlashCmdList.WHATNOW("goal auto")
+        assert(hud() == "Find set boss" and WhatNowCharacter.current == "set:" .. pants,
+            "PvE Auto should use the next same-wing source when it fits the current instance")
+        carried[boots] = 1
+        event("BAG_UPDATE_DELAYED")
+        assert(WhatNowCharacter.progress[bootReceipt].clientJournal.item == boots,
+            "An exact delayed acquisition survives selection of a different item")
+
+        event("PLAYER_LEAVING_WORLD")
+        carried[boots], creature = nil, 10437
+        event("PLAYER_ENTERING_WORLD")
+        SlashCmdList.WHATNOW("followset " .. boots)
+        assert(hud() == "Find set boss" and WhatNowCharacter.prefs.setItem == boots,
+            "The previous attempt cannot retire a source in a newly observed visit")
+        encounter("ENCOUNTER_END", 480, 1, 1)
+        creature = 10813
+        encounter("ENCOUNTER_START", 478, 1)
+        assert(hud() == "Check set loot", "A different wing cannot stand in for this visit's loot check")
+        creature = 10440
+        encounter("ENCOUNTER_START", 484, 1)
+        assert(hud() == "Review another run" and WhatNowCharacter.prefs.setItem == boots,
+            "A confirmed next encounter in the same wing can end the previous stop")
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.prefs.setItem == boots and WhatNowCharacter.progress[bootReceipt].client)
+        end
+
+        class, WhatNowCharacter = "PRIEST", nil
+        instanceMap, listing, creature, defeated = 229, 43, 10264, true
+        event = boot()
+        SlashCmdList.WHATNOW("content pve")
+        SlashCmdList.WHATNOW("followset 16695")
+        assert(hud() == "Check set loot")
+        loot("Creature-0-0-0-0-10264-UNMATCHED")
+        assert(hud() == "Check set loot", "A different spawn cannot substitute for the observed corpse")
+        loot(UnitGUID("target"))
+        assert(hud() == "Review another run" and WhatNowCharacter.prefs.setItem == 16695
+            and not WhatNowCharacter.progress["set:16695:found"], "The exact Solakar corpse works without a mapped encounter")
+        print("PASS Dungeon Set boss defeat, exact loot source, same-wing continuation, delayed acquisition and a fresh visit")
+    end
     for _, name in ipairs(names) do _G[name] = originals[name] end
     WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
-    print("PASS focused set loot, scope and access, exact receipts, timed weekly priority, map guidance and rollback")
 end
 
 do
