@@ -237,10 +237,14 @@ function JournalView.create(openDetails, dispatch)
                 end
                 if selectedRow then title = title .. "\n\n" .. gearDetails(selectedRow) end
                 local selectedAlternative = selectedRow and selectedRow.alternative
+                local selectedCompanion = selectedRow and selectedRow.setCompanion
+                local related = (selectedAlternative and 1 or 0)
+                    + (selectedCompanion and (not selectedAlternative or selectedCompanion.key ~= selectedAlternative.key) and 1 or 0)
                 local visible = 0
                 for index, row in ipairs(model.rows) do
-                    if (index <= 4 and (not selectedAlternative or visible < 3))
-                        or row == selectedRow or (selectedAlternative and row.key == selectedAlternative.key) then
+                    if (index <= 4 and visible < 4 - related) or row == selectedRow
+                        or (selectedAlternative and row.key == selectedAlternative.key)
+                        or (selectedCompanion and row.key == selectedCompanion.key) then
                         local detail = row.label
                         if row.activity then detail = detail .. " · " .. row.activity end
                         data[#data + 1] = { title = row.title, detail = detail,

@@ -28082,14 +28082,113 @@ do
         assert((comparison.roleWeight or false) == weight, role)
     end
     local set = app.Pack.dungeonSets.sets[1].id
-    synthetic.setID, synthetic.inventorySlot, synthetic.worn[1].setID = set, "HeadSlot", 0
+    synthetic.setID, synthetic.inventorySlot, synthetic.worn[1].setID = set, "HeadSlot", false
     snapshot.wornArmorSets = { [set] = 1 }
     local comparison = {}
     app.GearPlan.compare(comparison, synthetic, snapshot, gearState.prefs, "Hybrid")
-    assert(comparison.setNote and comparison.setNote:find("two-piece", 1, true))
+    assert(comparison.comparison:find("Reaches the 2-piece", 1, true))
     for _, key in ipairs(keys) do _G[key] = old[key] end
     WhatNowCharacter, quests, class = previous, previousQuests, previousClass
     print("PASS Gear planner Rank 2 shortfall, ownership, stage change, role comparisons, loadout profiles and set threshold")
+end
+
+do
+    local previous, previousQuests, previousClass = WhatNowCharacter, quests, class
+    WhatNowCharacter, quests, class = nil, {}, "HUNTER"
+    local update = boot()
+    SlashCmdList.WHATNOW("goal gear")
+    SlashCmdList.WHATNOW("content pve")
+    local state, evidence = WhatNowCharacter, app.Evidence
+    local tier, dungeon = 2101, 515
+    local function gear(id, title, slot, kind, wornSet, targetSet)
+        return { id = id, title = title, reference = "item:" .. id, link = "item:" .. id,
+            slot = kind, inventorySlot = slot, setID = targetSet, stats = { ITEM_MOD_AGILITY_SHORT = 9 },
+            worn = {{ title = "Old " .. slot, link = "item:" .. (id + 100), setID = wornSet,
+                stats = { ITEM_MOD_AGILITY_SHORT = 10 } }} }
+    end
+    local function step(item, quote, priority)
+        return { key = item.reference, goal = "gear", item = item.id, title = item.title, label = "Review gear",
+            priority = priority or 1, gearComparison = item,
+            gearOffer = quote and { resource = "cash", amount = quote, ready = true, status = "Within budget",
+                comparison = item } or nil }
+    end
+    local snapshot = { facts = { cash = evidence.observed(950, "synthetic", 1) }, revision = 1,
+        wornArmorSets = { [tier] = 2, [dungeon] = 4 } }
+    local ordinary = gear(900811, "Ordinary helm", "HeadSlot", "INVTYPE_HEAD", dungeon, false)
+    local function row(key)
+        for _, target in ipairs(snapshot.gearPlan.rows) do
+            if target.key == key then return target end
+        end
+        error("Missing Gear Journal row " .. key)
+    end
+    app.GearPlan.prepare(state, snapshot, { step(ordinary, 50) }, true)
+    assert(row(ordinary.reference).status == "Review set bonus",
+        "The Gear Journal must protect a worn threshold from a non-set replacement")
+
+    local helm = gear(900812, "Test set helm", "HeadSlot", "INVTYPE_HEAD", dungeon, tier)
+    local shoulders = gear(900813, "Test set shoulders", "ShoulderSlot", "INVTYPE_SHOULDER", dungeon, tier)
+    local sameSlot = gear(900814, "Other helm", "HeadSlot", "INVTYPE_HEAD", dungeon, tier)
+    local left, right = step(helm, 500), step(shoulders, 500)
+    snapshot.wornArmorSets[dungeon] = 5
+    app.GearPlan.prepare(state, snapshot, { left, right, step(sameSlot, 50, 20) }, true)
+    local first = row(helm.reference)
+    assert(first.setCompanion.key == shoulders.reference and first.setCompanion.rank == 0)
+    assert(first.setNote:find("Reaches the 4-piece Wildstalker Armor", 1, true)
+        and first.setNote:find("Loses the 4-piece Beastmaster Armor", 1, true)
+        and first.setNote:find("1000 copper", 1, true)
+        and not first.setReview, "The outgoing bonus is lost only when both pieces replace the worn set")
+    assert(first.comparison:find("Equipped  Old HeadSlot", 1, true)
+        and first.setNote:find("Also replaces Old ShoulderSlot", 1, true))
+
+    helm.worn[1].setID, shoulders.worn[1].setID = false, false
+    snapshot.wornArmorSets[dungeon] = nil
+    app.GearPlan.prepare(state, snapshot, { left, right, step(sameSlot, 50, 20) }, true)
+    first = row(helm.reference)
+    assert(first.setCompanion.rank == 1 and first.setNote:find("Check combined funds", 1, true)
+        and not first.setNote:find("Loses", 1, true))
+    state.prefs.cashReserve = 100
+    snapshot.facts.cash = evidence.observed(1100, "synthetic", 1)
+    app.GearPlan.prepare(state, snapshot, { left, right }, true)
+    first = row(helm.reference)
+    assert(first.setCompanion.rank == 2 and not first.setNote:find("Check combined funds", 1, true)
+        and left.costs == nil and right.costs == nil, "A combined comparison uses the wallet without reserving either item")
+    shoulders.worn[1].setID = nil
+    app.GearPlan.prepare(state, snapshot, { left, right }, true)
+    assert(not row(helm.reference).setCompanion and row(shoulders.reference).status == "Review set bonus")
+
+    helm.setID, shoulders.setID, shoulders.worn[1].setID = dungeon, dungeon, false
+    local capture = app.Character.capture
+    app.Character.capture = function(current, ...)
+        capture(current, ...)
+        current.wornArmorSets = { [dungeon] = 2 }
+        current.carriedEquipment = { helm, shoulders }
+    end
+    update("BAG_UPDATE_DELAYED")
+    local compact = hud()
+    SlashCmdList.WHATNOW("gearplan")
+    assert(hud() == compact and not detailsShown(), "Opening pair comparisons leaves the default cue unchanged")
+    local scroll = assert(namedFrame("WhatNowJournalScroll"))
+    local found
+    for _, frame in ipairs(frames) do
+        if frame.parent == scroll.child and frame.title and frame.title:GetText() == helm.title then
+            frame.scripts.OnClick(frame)
+            found = true
+            break
+        end
+    end
+    assert(found, "The Journal should list carried set pieces even when neither reaches a bonus alone")
+    local details
+    for _, frame in ipairs(frames) do
+        if frame.kind == "FontString" and frame.text and frame.text:find("Both pieces are carried.", 1, true) then
+            details = frame.text
+            break
+        end
+    end
+    assert(details and details:find(shoulders.title, 1, true)
+        and details:find("Reaches the 4-piece Beastmaster Armor", 1, true))
+    assert(not namedFrame("WhatNowGearPlanpin").enabled, "A pair shown only for comparison cannot start an inert goal")
+    WhatNowCharacter, quests, class = previous, previousQuests, previousClass
+    print("PASS Gear Journal exact single and pair set transitions, joint cost, legal slots, carried alternatives and unchanged cue")
 end
 
 do

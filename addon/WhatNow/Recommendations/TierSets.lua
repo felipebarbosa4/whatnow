@@ -137,6 +137,10 @@ function TierSets.matchesCraft(recipe)
     return true
 end
 
+function TierSets.isCraftedPiece(id)
+    return byCraft[id] ~= nil
+end
+
 local function readyCraft(snapshot, item)
     local recipe = snapshot.selectedRecipe
     if recipe and recipe.output == item and snapshot.recipes and snapshot.recipes[recipe.id]
