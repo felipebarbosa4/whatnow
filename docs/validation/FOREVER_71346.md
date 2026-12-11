@@ -2591,8 +2591,10 @@ Alpha.192 guides the active Artisan Leatherworker Legacy milestone from
 235 to 300. The normal cue names one recipe or pattern stop. Details
 shows the current rank, ingredients for one attempt, usable bag shortages,
 and the estimated outlay. More shows the reviewed route and up to eight
-learned alternatives from the player's own Leatherworking window. Each
-attempt is followed by a fresh skill read. The player controls the craft,
+learned alternatives from the player's own Leatherworking window. The
+shopping guidance stays available when that window closes at the same
+skill, while the cue to craft requires the open window. Each attempt is
+followed by a fresh skill read. The player controls the craft,
 pattern use and purchases.
 
 The reviewed leads are Wicked Leather Gauntlets through 255, Wicked

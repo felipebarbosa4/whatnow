@@ -1299,7 +1299,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" or event == "TRAIT_NODE_CHANGED" or event == "TRAIT_NODE_CHANGED_PARTIAL" then
             if not view.legacyVisible() then return end
         elseif event == "NEW_RECIPE_LEARNED" then
-            context.leatherworkingKnowledge = nil
+            context.leatherworking = nil
             if state.craft and state.craft.cenarion then app.Cenarion.learned(state.craft, context, id) end
             context.nativeRecipe = nil
             if not context.trade and state.prefs.goal and state.prefs.goal ~= "legacy"
@@ -1307,7 +1307,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe, context.retainedProfessionRecipes = nil, nil, nil
             context.cenarionKnowledge = nil
-            context.leatherworkingKnowledge = nil
+            context.leatherworking = nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
                 and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "gold" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then

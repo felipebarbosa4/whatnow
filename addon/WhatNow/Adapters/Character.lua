@@ -497,19 +497,20 @@ local function ownTradeSkillAPI()
 end
 
 -- Read the player's full recipe list without changing the profession UI or its filters.
-function Character.leatherworkingRecipes(snapshot, context)
+function Character.leatherworkingRecipes(snapshot, context, rank)
     local route = app.Pack.leatherworkingSkill
-    local knowledge = context.leatherworkingKnowledge
-    if not context.trade then return nil, knowledge end
+    local last = context.leatherworking
+    if not context.trade then
+        if last and last.rank == rank then return last.recipes, last.knowledge end
+        return
+    end
     local api = ownTradeSkillAPI()
     if not api or field(read(api.GetBaseProfessionInfo), "professionID", "number") ~= route.skill then return end
     local colors = F.plain(Enum and Enum.TradeskillRelativeDifficulty)
     local optimal, medium, easy = field(colors, "Optimal", "number"), field(colors, "Medium", "number"),
         field(colors, "Easy", "number")
     local ids = read(api.GetAllRecipeIDs)
-    local result, seen = {}, {}
-    knowledge = {}
-    context.leatherworkingKnowledge = knowledge
+    local result, seen, knowledge = {}, {}, {}
 
     local function observe(id, reviewed)
         if not E.integer(id) or id == 0 or seen[id] then return end
@@ -542,7 +543,8 @@ function Character.leatherworkingRecipes(snapshot, context)
     if type(ids) == "table" and #ids <= 1200 then
         for _, id in ipairs(ids) do observe(F.plain(id)) end
     end
-    return result, knowledge
+    context.leatherworking = { rank = rank, recipes = result, knowledge = knowledge }
+    return result, knowledge, true
 end
 
 local function activeRecipes()

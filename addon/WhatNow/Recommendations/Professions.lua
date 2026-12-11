@@ -573,7 +573,7 @@ function Professions.guideLeatherworking(step, milestone, state, snapshot, conte
     end
     if not stage then return end
     local reference = table.concat(route, "\n")
-    local rows, knowledge = app.Character.leatherworkingRecipes(snapshot, context)
+    local rows, knowledge, open = app.Character.leatherworkingRecipes(snapshot, context, rank)
     local choices, prices = {}, {}
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
@@ -582,11 +582,11 @@ function Professions.guideLeatherworking(step, milestone, state, snapshot, conte
         local fits = state.prefs.sessionSeconds == nil or (row.seconds and remaining and remaining >= row.seconds + 2) or false
         local overBudget = estimate.outlay and estimate.outlay > 0
             and ((cash and estimate.outlay > cash) or (cap and estimate.outlay > cap)) or false
-        row.estimate, row.fits, row.protected = estimate, fits, overBudget
-        row.ready = row.ready and estimate.stockKnown and #estimate.missing == 0
-        row.priority = colorPriority[row.color]
-        if row.priority <= 2 and estimate.spread and estimate.spread > 0 then row.priority = 0 end
-        choices[#choices + 1] = row
+        local priority = colorPriority[row.color]
+        if priority <= 2 and estimate.spread and estimate.spread > 0 then priority = 0 end
+        choices[#choices + 1] = { recipe = row.recipe, color = row.color, seconds = row.seconds, estimate = estimate,
+            fits = fits, protected = overBudget, ready = row.ready and estimate.stockKnown and #estimate.missing == 0,
+            priority = priority }
     end
     table.sort(choices, compareLeatherworking)
     local current = choices[1]
@@ -625,6 +625,8 @@ function Professions.guideLeatherworking(step, milestone, state, snapshot, conte
         end
     elseif not current.fits then
         step.label = "Check play time"
+    elseif not open then
+        step.label = "Open Leatherworking"
     elseif not current.ready then
         step.label = "Review recipe"
     elseif not app.Character.hasGeneralBagSpace() then

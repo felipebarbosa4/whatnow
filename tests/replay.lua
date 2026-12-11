@@ -25518,9 +25518,12 @@ do
     assert(extra:IsShown() and extra.text:find("Turtle Scale Helm", 1, true)
         and extra.text:find("270 to 300", 1, true) and extra.text:find("cached", 1, true))
     SlashCmdList.WHATNOW("details")
-
+    update("TRADE_SKILL_CLOSE")
+    assert(hud() == "Gather craft materials" and select(2, hud()) == "Turtle Scale Leggings")
     carried[4304], carried[8167] = 14, 28
     update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Open Leatherworking" and select(2, hud()) == "Turtle Scale Leggings")
+    update("TRADE_SKILL_SHOW")
     assert(hud() == "Craft one" and select(2, hud()) == "Turtle Scale Leggings")
     SlashCmdList.WHATNOW("keep 4304 1")
     assert(hud() == "Gather craft materials")
