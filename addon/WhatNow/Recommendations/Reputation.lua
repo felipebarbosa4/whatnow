@@ -4,6 +4,166 @@ app.Reputation = Reputation
 local E = app.Evidence
 local profile = app.Pack.timbermaw
 local argent = app.Pack.argentDawn
+local motes = app.Pack.unstableMagic
+Reputation.moteQuests = {}
+for _, side in ipairs({motes.Alliance, motes.Horde}) do
+    Reputation.moteQuests[side.intro], Reputation.moteQuests[side.exchange] = "Unstable Magic", "More Unstable Magic"
+end
+
+local function motesIntroDone(state, seen)
+    local prior = state.accepted[seen.side.intro]
+    local receipt = prior and prior.rewarded and state.progress[prior.key]
+    return seen.introComplete == true or (receipt and receipt.client == true)
+end
+
+local function canExchangeMotes(state, seen)
+    return E.integer(seen.rank) and seen.rank < motes.repeatBelow and motesIntroDone(state, seen)
+end
+
+function Reputation.observeMoteHandIn(state, snapshot, context)
+    if context.moteHandIn and not snapshot.moteProgressVisible then context.moteHandIn = nil end
+    local seen = snapshot.unstableMagic
+    if not (seen and seen.panel) then return end
+    local trade = seen.exchange
+    if trade and trade.active == false and trade.readyLink and canExchangeMotes(state, seen)
+        and E.integer(seen.stock) and seen.stock >= motes.repeatQuantity and not context.moteHandIn then
+        context.moteHandIn = seen.side.exchange
+        app.State.accept(state, seen.side.exchange)
+    end
+end
+
+local function moteStep(state, seen, id, key, repeated)
+    local rep = repeated and motes.repeatReputation or motes.introReputation
+    local note = "Completing this turn-in awards " .. rep .. " base " .. seen.side.name .. " reputation."
+    if seen.remaining then note = note .. " Next standing in " .. seen.remaining .. " reputation." end
+    return {
+        key = key, quest = id, goal = state.prefs.goal == "quests" and "quests" or "reputation", content = "pve",
+        title = Reputation.moteQuests[id], destination = seen.side.giver,
+        item = motes.item, itemName = motes.itemName, phase = "verify", priority = 1.5, reason = note,
+        evidence = "Reviewed Forever reputation quest and current character observations",
+    }
+end
+
+local function moteGiver(step, state, snapshot, seen)
+    if snapshot.questDialogue then return end
+    local side = seen.side
+    local point = app.Forever.mapPoint(side.map, side.x, side.y)
+    local distance = app.Routes.distance(E.value(snapshot, "position"), point)
+    if point and (not state.prefs.sessionSeconds or (distance and distance <= app.Quests.pickupRange)) then
+        step.point, step.worldPin, step.travelLabel = point, point, "Find quest giver"
+    end
+    return distance
+end
+
+local function moteCollection(step, state, snapshot, seen, missing)
+    local farm = motes.farm
+    step.destination = farm.name
+    step.reason = "Gather " .. missing .. " more carried motes after your protected stock. " .. step.reason
+    if not seen.auraEnd then
+        step.destination = seen.side.toolName
+        step.item, step.itemName = seen.side.tool, seen.side.toolName
+        if seen.auraReadable and seen.toolReady then
+            step.label = seen.side.useLabel
+            step.reason = "Use your carried tool to gain Magical Awareness before gathering. " .. step.reason
+        else
+            step.label = "Check gathering tool"
+            step.reason = "Check your tool and Magical Awareness in the game. " .. step.reason
+        end
+        return step
+    end
+    step.label, step.questRecheckAt = "Gather unstable motes", seen.auraEnd
+    if seen.inFarm then
+        step.destination, step.phase, step.inDungeon = "Blackmaw Hold", "objectives", true
+        step.reason = "Magical Awareness is active. Loot eligible enemies during your current run. " .. step.reason
+        return step
+    end
+    local point = app.Forever.mapPoint(farm.map, farm.x, farm.y)
+    local yards = app.Routes.distance(E.value(snapshot, "position"), point)
+    step.reason = "Anvilrage Overseers and Overmaster Pyron are elite mote sources in southwest Searing Gorge. Time to gather is unknown. " .. step.reason
+    if not state.prefs.sessionSeconds and yards and yards <= app.Routes.arrivalRange then
+        step.phase = "objectives"
+    elseif not state.prefs.sessionSeconds and (state.prefs.goal or state.pinned == step.key or yards) then
+        step.point, step.worldPin, step.travelLabel = point, point, "Find mote area"
+    else
+        step.label = "Review mote sources"
+        step.priority, step.fallback = 0, true
+    end
+    return step
+end
+
+function Reputation.acceptedMotes(state, snapshot, quest, occurrence)
+    local seen = snapshot.unstableMagic
+    if not seen or quest.task ~= false or quest.failed ~= false or occurrence.rewarded or occurrence.removed then return end
+    local repeated = quest.id == seen.side.exchange
+    if (repeated and not canExchangeMotes(state, seen)) or (not repeated and quest.id ~= seen.side.intro) then return end
+    local trade = repeated and seen.exchange or seen.intro
+    if not (trade and trade.active == true) then return end
+    local step = moteStep(state, seen, quest.id, occurrence.key, repeated)
+    if state.pinned == "mote-offer:" .. quest.id then state.pinned = step.key end
+    step.priority = 3
+    local quantity = repeated and motes.repeatQuantity or motes.introQuantity
+    if not E.integer(seen.stock) then
+        step.label = "Check carried motes"
+        return step
+    end
+    if seen.stock < quantity then
+        if trade.objectiveComplete ~= nil then return moteCollection(step, state, snapshot, seen, quantity - seen.stock) end
+        step.label = "Check mote objective"
+        return step
+    end
+    step.label = "Review mote turn-in"
+    if trade.readyLink or (not trade.progress and trade.objectiveComplete == true and quest.ready == true and quest.requiredMoney == 0) then
+        step.phase, step.label, step.priority = "turnIn", "Turn in motes", 4
+        step.itemLink, step.costs = trade.readyLink, { [seen.resource] = quantity }
+    end
+    if not trade.progress then moteGiver(step, state, snapshot, seen) end
+    return step
+end
+
+function Reputation.moteOffer(state, snapshot, visible)
+    local seen = snapshot.unstableMagic
+    if not seen then return end
+    local side = seen.side
+    if visible[side.intro] or visible[side.exchange] then return end
+    local repeated = canExchangeMotes(state, seen)
+    if not repeated and (seen.introComplete ~= false or motesIntroDone(state, seen)) then return end
+    local id = repeated and side.exchange or side.intro
+    local trade = repeated and seen.exchange or seen.intro
+    if not (trade and trade.active == false) then return end
+    local step = moteStep(state, seen, id, "mote-offer:" .. id, repeated)
+    step.fallback = true
+    local stocked = repeated and E.integer(seen.stock) and seen.stock >= motes.repeatQuantity
+    if stocked and trade.readyLink then
+        local occurrence = state.accepted[id]
+        if not occurrence or occurrence.rewarded then return end
+        step.key, step.label, step.phase, step.priority = occurrence.key, "Turn in motes", "turnIn", 4
+        step.itemLink, step.costs = trade.readyLink, { [seen.resource] = motes.repeatQuantity }
+        return step
+    elseif trade.progress then
+        step.label = stocked and "Review mote turn-in" or "Check carried motes"
+        return step
+    elseif trade.offer then
+        local slots = E.value(snapshot, "questSlots")
+        step.label = "Review quest offer"
+        if not (E.integer(slots) and slots > 0) then
+            step.label = "Check quest space"
+        elseif seen.acceptID == id then
+            step.label, step.phase, step.costs = "Accept quest", "pickup", { questSlots = 1 }
+            step.ordinaryPickup = true
+        end
+        return step
+    end
+    if snapshot.questDialogue then return end
+    if repeated and not stocked then
+        if E.integer(seen.stock) and (state.prefs.goal == "reputation" or seen.inFarm) then
+            return moteCollection(step, state, snapshot, seen, motes.repeatQuantity - seen.stock)
+        end
+        return
+    end
+    step.label = repeated and "Check mote exchange" or "Check quest giver"
+    local yards = moteGiver(step, state, snapshot, seen)
+    if step.point and ((yards and yards <= app.Quests.pickupRange) or state.prefs.goal == "reputation") then return step end
+end
 
 for _, camp in ipairs(argent.camps) do
     Reputation.argentCamps[camp.map] = camp

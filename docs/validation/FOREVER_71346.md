@@ -1894,6 +1894,28 @@ eligibility, revealed entrances and credit remain open in #11.
 [Build-pinned encounters](https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346) ·
 [Blizzard's Forever dungeon overview](https://news.blizzard.com/en-us/article/24301455/explore-the-new-dungeons-of-world-of-warcraft-forever)
 
+## Unstable Magic reputation
+
+Pack `forever-71346.122` covers Unstable Magic and More Unstable Magic for
+the Kirin Tor and Earthen Ring. Archmage Celindra in Alterac Mountains and
+Nuara Tremorhoof in Mulgore are the first and repeatable givers. The first
+delivery needs ten motes and has 500 base reputation. The exchange needs
+five motes and has 150 base reputation below Honored. Its eligibility uses
+character history and current standing, with a new native offer or exact
+progress pane establishing what can be done.
+
+The 71346 item-effect links for Arcane Censer and Elemental Attractor both
+lead to Magical Awareness, spell 1297774. A matching ready carried tool,
+current aura, exact quest objectives, protected stock and current quest
+readiness are separate checks. Motes are soulbound. The outdoor approach
+leads to the reviewed elite area in southwest Searing Gorge. A finite play
+window defers a new unmeasured farm and can retain a current Blackmaw Hold
+objective. The addon reserves only the matching hand-in quantity. A reward
+event records the specific occurrence and any native cash amount. There is
+no estimated profit, drop rate or quest credit from travel.
+
+[Issue #379](https://github.com/felipebarbosa4/whatnow/issues/379) · [Official binding hotfix](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-7-2026/2403040/1) · [Kirin Tor chain](https://www.icy-veins.com/wow-forever/kirin-tor-reputation-guide) · [Earthen Ring chain](https://www.icy-veins.com/wow-forever/earthen-ring-reputation-guide) · [Build-pinned item effects](https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346) · [Searing Gorge approach](https://azeroth.wiki/forever/map/searing-gorge)
+
 ## Cenarion Circle armor recipes
 
 Pack `forever-71346.109` links 24 Friendly and Honored patterns and

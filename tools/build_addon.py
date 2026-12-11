@@ -1054,6 +1054,27 @@ def compile_pack(interface):
             or class_quest["class"] not in pack["classes"] or class_quest["item"] != argent_farm["item"]
             or not valid_quest_items([{"id": class_quest["item"], "quantity": class_quest["quantity"]}])):
         raise ValueError("Argent Dawn collection needs a sourced approach and the overlapping class requirement.")
+    motes = pack["unstableMagic"]
+    mote_sides = [motes["Alliance"], motes["Horde"]]
+    mote_quests = [side[key] for side in mote_sides for key in ("intro", "exchange")]
+    mote_fields = {"name", "map", "x", "y", "faction", "intro", "exchange", "giver", "giverID",
+                   "tool", "toolName", "useLabel", "source", "giverSource"}
+    if (not valid_item_ids(mote_quests) or seen.intersection(mote_quests)
+            or not valid_item_ids([motes["item"], motes["aura"]] + [side["tool"] for side in mote_sides])
+            or not valid_item_ids([side["faction"] for side in mote_sides])
+            or not valid_item_ids([side["giverID"] for side in mote_sides])
+            or not valid_item_ids([motes["farm"]["instance"]])
+            or not valid_route_point(motes["farm"], {"name", "map", "x", "y", "mapSource", "source", "instance"})
+            or not {motes[key] for key in ("bindingSource", "effectSource", "linkSource")} <= urls
+            or not {motes["farm"][key] for key in ("source", "mapSource")} <= urls
+            or any(type(motes[key]) is not int or motes[key] <= 0 for key in
+                   ("introQuantity", "introReputation", "repeatQuantity", "repeatReputation"))
+            or not 1 < motes["repeatBelow"] <= 8 or motes["repeatQuantity"] >= motes["introQuantity"]
+            or any(not valid_route_point(side, mote_fields) or not {side["source"], side["giverSource"]} <= urls
+                   or not all(isinstance(side[key], str) and side[key].strip() for key in ("giver", "toolName", "useLabel"))
+                   or len(side["useLabel"].split()) > 3 for side in mote_sides)):
+        raise ValueError("Unstable Magic requires distinct faction quest IDs, current binding and tool sources, and supported map approaches.")
+    seen.update(mote_quests)
     timbermaw = pack["timbermaw"]
     if (type(timbermaw["faction"]) is not int or timbermaw["faction"] < 1
             or not isinstance(timbermaw["name"], str) or not timbermaw["name"].strip()

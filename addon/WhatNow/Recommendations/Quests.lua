@@ -1466,6 +1466,8 @@ function Quests.candidates(state, snapshot, home)
             step = app.ClassBooks.handIn(state, snapshot, quest, occurrence)
         elseif app.Shadowforge.quests[quest.id] then
             step = app.Shadowforge.accepted(state, snapshot, quest, occurrence)
+        elseif app.Reputation.moteQuests[quest.id] then
+            step = app.Reputation.acceptedMotes(state, snapshot, quest, occurrence)
         elseif quest.id == Watchers.owlQuest then
             step = Watchers.owlTurnIn(candidate(quest, occurrence, snapshot, state), quest, state, snapshot)
         elseif app.Writs.byQuest[quest.id] then
@@ -1492,7 +1494,7 @@ function Quests.candidates(state, snapshot, home)
                 state.pinned = step.key
             end
             local period = observed or quest.weeklyDeadline
-            step.questRecheckAt = period and period.recheckAt
+            step.questRecheckAt = (period and period.recheckAt) or step.questRecheckAt
             if period and (observed or period.boundary == quest.weeklyWindow) then
                 step.resetKind, step.resetIn = period.kind, period.resetIn
             end
@@ -1512,6 +1514,8 @@ function Quests.candidates(state, snapshot, home)
     journeyGiverCheck(candidates, snapshot, state, home)
     app.Reputation.candidates(state, snapshot, candidates, visible)
     app.Reputation.argentCandidates(state, snapshot, candidates, visible)
+    local motes = app.Reputation.moteOffer(state, snapshot, visible)
+    if motes then candidates[#candidates + 1] = motes end
     app.Twilight.candidates(state, snapshot, candidates)
     local keyTarget = Quests.keyTarget(state.prefs)
     local key = keyTarget and keyCandidate(keyTarget, snapshot)

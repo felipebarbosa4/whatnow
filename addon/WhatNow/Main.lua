@@ -559,7 +559,7 @@ refresh = function()
         or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)
         or (snapshot.barkskin and snapshot.barkskin.panel) or (snapshot.hyjalAccess and snapshot.hyjalAccess.panel)
-        or (snapshot.twilight and snapshot.twilight.panel)
+        or (snapshot.twilight and snapshot.twilight.panel) or (snapshot.unstableMagic and snapshot.unstableMagic.panel)
         or (snapshot.blastedBuff and snapshot.blastedBuff.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
@@ -599,6 +599,7 @@ refresh = function()
         app.Legacy.observe(snapshot, context, reviewingLegacy)
         app.LegacyDungeons.recordCredit(state, snapshot)
         app.Reputation.observeArgentHandIn(state, snapshot, context)
+        app.Reputation.observeMoteHandIn(state, snapshot, context)
         app.Twilight.observe(state, snapshot, context)
         app.Barkskin.observe(state, snapshot, context)
         app.Hyjal.observe(state, snapshot, context)
@@ -1078,7 +1079,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local position = snapshot.playerMap
             local hyjal = context.hyjalTrip and position == app.Pack.hyjalAccess.giver.map
             local blasted = snapshot.blastedBuff and position == snapshot.blastedBuff.giver.map
-            if app.Forever.plain(value) ~= "player" or not (hyjal or blasted) then return end
+            if app.Forever.plain(value) ~= "player" or not (hyjal or blasted or app.Forever.moteAuraChanged(snapshot)) then return end
         elseif event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
             observeBattlefieldQueue()
         elseif event == "BATTLEFIELDS_SHOW" then
@@ -1156,7 +1157,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 local occurrence = state.accepted[id]
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
                 app.Writs.record(state, id, occurrence)
-                if (app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id] or app.DungeonUpgrades.quests[id]
+                if (app.Reputation.argentQuests[id] or app.Reputation.moteQuests[id]
+                    or app.DungeonWrist.quests[id] or app.DungeonUpgrades.quests[id]
                     or app.Twilight.owns(id) or app.ClassBooks.quests[id])
                     and state.pinned == occurrence.key then
                     state.pinned = nil
