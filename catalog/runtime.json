@@ -918,6 +918,7 @@
       },
       "limit": {"base": 1, "unlocked": 2, "item": 274379, "icon": 656440, "name": "Rousing Seed Pod",
         "faction": "Guardians of Hyjal", "factionID": 2765, "standing": "Revered", "rank": 7, "spell": 1293805, "flag": 96411,
+        "castSeconds": 2,
         "vendor": {"id":255151,"name":"Rhylin Stonethorn","map":2482,"x":0.706,"y":0.513,
           "source":"https://foreverdb.net/npc/255151-rhylin-stonethorn"},
         "reputationQuests": [92169, 92833, 93848, 99670, 93521],
@@ -3142,6 +3143,7 @@
   },
   "coverage": [
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
+    "Artisan Tier second-piece unlock with current Guardians of Hyjal standing, reviewed local quest opportunities, exact Seed Pod offer and distinct character unlock evidence",
     "PvE Auto checks dungeon tags and the reviewed Scholomance quest before suggesting solo work",
     "on-demand current routine and per-character completion history with refresh at a readable native daily reset",
     "24 Cenarion Circle armor recipe paths for Tailoring, Leatherworking and Blacksmithing with native merchant and crafting gates",

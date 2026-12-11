@@ -325,7 +325,7 @@ def validate_tier_sets(data, classes, set_ids, raids, weekly, urls):
     if (not valid_route_point(seed_vendor, {"id", "name", "map", "x", "y", "source"})
             or seed_vendor["map"] != giver["map"] or limit["rank"] != 7
             or not {seed_vendor["source"], limit["reputationSource"], limit["unlockSource"]} <= urls
-            or not valid_item_ids([seed_vendor["id"], limit["factionID"], limit["spell"], limit["flag"],
+            or not valid_item_ids([seed_vendor["id"], limit["factionID"], limit["spell"], limit["flag"], limit["castSeconds"],
                                    *limit["reputationQuests"]]) or not limit["reputationQuests"]):
         raise ValueError("The Artisan Tier unlock needs a sourced vendor, rank, quest opportunities and character flag.")
     dungeons = {target["dungeon"] for quest in weekly["quests"] for target in quest["targets"]}

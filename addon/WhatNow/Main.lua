@@ -359,6 +359,7 @@ local function dispatch(command, arg, extra)
         elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons" or arg == "unlocks"
             or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold" or arg == "legacy") then
             if state.prefs.goal == "tier" then app.TierSets.clear(state) end
+            if state.prefs.goal == "seedpod" then app.TierSets.selectSeed(state, snapshot, "clear") end
             state.prefs.goal = arg ~= "auto" and arg or nil
             if app.Finish.completed(state) then state.finish = nil end
         elseif command == "content" and (arg == "both" or arg == "pve" or arg == "pvp") then
@@ -639,8 +640,6 @@ refresh = function()
         app.Hyjal.observe(state, snapshot, context)
         app.Blasted.observe(state, snapshot, context)
         candidates = app.Quests.candidates(state, snapshot, currentHome)
-        local seed = app.TierSets.seedCandidate(state, snapshot, candidates)
-        if seed then candidates[#candidates + 1] = seed end
         local barkskin = app.Barkskin.candidate(state, snapshot, context)
         if barkskin then candidates[#candidates + 1] = barkskin end
         local hyjal = app.Hyjal.candidate(state, snapshot, currentHome)
@@ -710,7 +709,11 @@ refresh = function()
         if tierStep then candidates[#candidates + 1] = tierStep end
         local legacyDungeon = app.LegacyDungeons.candidate(state, snapshot, context)
         if legacyDungeon then candidates[#candidates + 1] = legacyDungeon end
-        if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
+        if state.prefs.content or state.prefs.sessionSeconds or state.prefs.goal == "seedpod" then
+            app.Forever.captureQuestContent(candidates)
+        end
+        local seed = app.TierSets.seedCandidate(state, snapshot, candidates)
+        if seed then candidates[#candidates + 1] = seed end
         for _, step in ipairs(candidates) do
             if step.pvpJourney and (step.battleground or step.battlegroundMap) then
                 app.Timing.describeBattleground(state, snapshot, context, step)

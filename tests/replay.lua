@@ -22239,7 +22239,7 @@ do
 
     local function denied()
         update("TRADE_SKILL_DATA_SOURCE_CHANGED")
-        assert(not icon(craftedShoulder).parent.select and not follow:IsShown())
+        assert(not icon(craftedShoulder).parent.select and not (follow:IsShown() and follow.enabled))
         SlashCmdList.WHATNOW("followartisan " .. craftedShoulder)
         assert(not WhatNowCharacter.craft)
     end
@@ -26703,4 +26703,176 @@ do
     assert(panel.points.CENTER[3] == 10 and panel.points.CENTER[4] == 10)
     WhatNowCharacter, IsShiftKeyDown, UIParent.GetWidth = savedState, savedShift, savedWidth
     print("PASS Shift-drag Details, persistence, mode resizing, and cancel on hide")
+end
+
+do
+    local globals = { "GetServerTime", "UnitFactionGroup", "UnitGUID", "C_Map", "C_QuestLog", "C_Reputation", "C_Item",
+        "MerchantFrame", "C_MerchantFrame", "GetMerchantNumItems", "GetMerchantItemLink", "CanAffordMerchantItem",
+        "BuyMerchantItem", "UseItemByName" }
+    local saved = {}
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+    local storedState, storedQuests, storedCash, storedClass = WhatNowCharacter, quests, cash, class
+    local restoreBags = mockFreeOutputSlots()
+    local seed, flag, spell, guild, vendor = 274379, 96411, 1293805, 2765, 255151
+    local goalKey, podLink = "artisan:seed-pod", "item:" .. seed
+    local faction, rank, unlocked, account, carried, bank, usable
+    local now, map, x, y, npc, visible, price, available, affordable, duplicate
+    local writes = 0
+    GetServerTime = function() return now end
+    UnitFactionGroup = function() return faction end
+    UnitGUID = function(unit)
+        if unit == "npc" and npc then return "Creature-0-1-2-3-" .. npc .. "-0000000000" end
+    end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function(id)
+            if id == map then return { GetXY = function() return x, y end } end
+        end,
+    }, { __index = saved.C_Map })
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function(id) return id == flag and account or false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestFlaggedCompleted = function(id) if id == flag then return unlocked end return false end,
+    }, { __index = saved.C_QuestLog })
+    C_Reputation = { GetFactionDataByID = function(id)
+        if id == guild then
+            return { factionID = id, isAccountWide = false, reaction = rank, currentStanding = 7000,
+                currentReactionThreshold = 6000, nextReactionThreshold = 12000 }
+        end
+    end }
+    C_Item = setmetatable({
+        GetItemCount = function(id, includeBank)
+            if id == seed then
+                if carried == secret then return carried end
+                return carried + (includeBank and bank or 0)
+            end
+            return 0
+        end,
+        IsUsableItem = function(id) if id == seed then return usable end end,
+    }, { __index = saved.C_Item or {} })
+    MerchantFrame = { IsVisible = function() return visible end }
+    GetMerchantNumItems = function() return duplicate and 2 or 1 end
+    GetMerchantItemLink = function() return podLink end
+    C_MerchantFrame = { GetItemInfo = function()
+        return { price = price, numAvailable = available, stackCount = 1, isPurchasable = true,
+            isUsable = true, hasExtendedCost = false }
+    end }
+    CanAffordMerchantItem = function() return affordable end
+    BuyMerchantItem = function() writes = writes + 1 end
+    UseItemByName = function() writes = writes + 1 end
+    local function expect(label)
+        assert(hud() == label, faction .. " expected " .. label .. ", saw " .. tostring(hud()))
+    end
+    local function chooseUnlock()
+        SlashCmdList.WHATNOW("tier")
+        local switch = assert(namedFrame("WhatNowJournalTierCraft"))
+        switch.scripts.OnClick(switch)
+        for _, icon in ipairs(frames) do
+            if icon.target and icon.target.item == seed and icon.parent.select then
+                icon.scripts.OnClick(icon)
+                break
+            end
+        end
+        local follow = assert(namedFrame("WhatNowJournalFollowSet"))
+        assert(follow.text == "Follow unlock" and follow.enabled)
+        follow.scripts.OnClick(follow)
+    end
+    for _, side in ipairs({ "Alliance", "Horde" }) do
+        faction, rank, unlocked, account, carried, bank, usable = side, 6, false, false, 0, 0, true
+        now, map, x, y, npc, visible = 1796920000, 2482, 0.53, 0.60, nil, false
+        price, available, affordable, duplicate = 105000, -1, true, false
+        WhatNowCharacter, quests, cash, class = nil, {}, 500000, "HUNTER"
+        local update = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        SlashCmdList.WHATNOW("content pve")
+        local priorCraft = { id = 1292939, output = 273902, key = "artisan:prior-craft", target = 1 }
+        WhatNowCharacter.craft = priorCraft
+        WhatNowCharacter.progress[priorCraft.key] = { client = true }
+        chooseUnlock()
+        assert(WhatNowCharacter.prefs.goal == "seedpod" and WhatNowCharacter.seedPodReturn == "gold")
+        expect("Check Hyjal standing")
+        quests = { { id = 93848, title = "Work Well Done", map = 2482, ready = true } }
+        update("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.current == assert(WhatNowCharacter.accepted[93848]).key,
+            "Use the reviewed accepted quest and current native waypoint before Revered. Current cue: " .. tostring(hud()))
+        quests, map, x, y = {}, 1452, 0.4, 0.37
+        update("ZONE_CHANGED_NEW_AREA")
+        expect("Check Hyjal standing")
+        rank = 7
+        update("UPDATE_FACTION")
+        expect("Find Evie")
+        assert(WhatNowCharacter.current == "travel:hyjal")
+        map, x, y = 2482, 0.53, 0.60
+        update("ZONE_CHANGED_NEW_AREA")
+        expect("Find Rhylin")
+        local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+        assert(arrow:IsShown() and not detailsShown())
+        SlashCmdList.WHATNOW("session 30")
+        expect("Check play time")
+        SlashCmdList.WHATNOW("session auto")
+        x, y, visible, npc = 0.706, 0.513, true, vendor + 1
+        update("MERCHANT_SHOW")
+        expect("Check seed stock")
+        npc = vendor
+        update("MERCHANT_UPDATE")
+        expect("Check gear budget")
+        SlashCmdList.WHATNOW("gearbudget 105000")
+        expect("Buy seed pod")
+        duplicate = true
+        update("MERCHANT_UPDATE")
+        expect("Check seed stock")
+        duplicate, available = false, 0
+        update("MERCHANT_UPDATE")
+        expect("Check seed stock")
+        available, price = -1, secret
+        update("MERCHANT_UPDATE")
+        expect("Check seed stock")
+        price, affordable = 105000, false
+        update("MERCHANT_UPDATE")
+        expect("Check gear budget")
+        affordable = true
+        SlashCmdList.WHATNOW("reserve 450000")
+        expect("Check gear budget")
+        SlashCmdList.WHATNOW("reserve 0")
+        expect("Buy seed pod")
+        account = true
+        update("QUEST_LOG_UPDATE")
+        expect("Check tier unlock")
+        account, bank, visible = false, 1, false
+        update("MERCHANT_CLOSED")
+        expect("Retrieve seed pod")
+        carried, bank = secret, 0
+        update("BAG_UPDATE_DELAYED")
+        expect("Check seed storage")
+        carried = 1
+        update("BAG_UPDATE_DELAYED")
+        expect("Use seed pod")
+        assert(not WhatNowCharacter.progress[goalKey])
+        SlashCmdList.WHATNOW("session 30")
+        now = now + 1798
+        update("BAG_UPDATE_DELAYED")
+        expect("Check play time")
+        SlashCmdList.WHATNOW("session auto")
+        update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-unrelated", spell + 1)
+        expect("Use seed pod")
+        update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-unlock", spell)
+        expect("Check tier unlock")
+        carried = 0
+        update = boot()
+        expect("Check tier unlock")
+        assert(not WhatNowCharacter.progress[goalKey] and WhatNowCharacter.craft == priorCraft)
+        unlocked = true
+        update("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.prefs.goal == "gold" and WhatNowCharacter.progress[goalKey].client
+            and WhatNowCharacter.progress[priorCraft.key].client and WhatNowCharacter.craft == priorCraft and writes == 0)
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.prefs.goal == "gold" and WhatNowCharacter.progress[goalKey].client
+                and WhatNowCharacter.progress[priorCraft.key].client and WhatNowCharacter.craft == priorCraft)
+        end
+    end
+    restoreBags()
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    WhatNowCharacter, quests, cash, class = storedState, storedQuests, storedCash, storedClass
+    print("PASS both factions follow the Artisan Tier unlock, verified reputation work, exact offer, item use and separate receipt")
 end

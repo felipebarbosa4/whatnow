@@ -2,7 +2,6 @@ local _, app = ...
 local TierSets = {}
 app.TierSets = TierSets
 local E = app.Evidence
-local F = app.Forever
 local Quests, Anthion = app.Quests, app.DungeonAnthion
 local catalog = app.Pack.tierOne
 local giver, artisan = catalog.giver, catalog.artisan
@@ -169,6 +168,7 @@ function TierSets.selectSeed(state, snapshot, option)
 end
 
 local function seedQuote()
+    local F = app.Forever
     local read, field = F.read, F.field
     local merchant = F.plain(MerchantFrame)
     if F.creatureID("npc") ~= seed.vendor.id or read(field(merchant, "IsVisible", "function"), merchant) ~= true then return end
@@ -189,6 +189,7 @@ local function seedQuote()
 end
 
 local function captureSeed(state, snapshot, context)
+    local F = app.Forever
     local unlocked = F.characterQuestCompletion(seed.flag, false)
     local profile = { unlocked = unlocked }
     snapshot.seedPod = profile
@@ -233,11 +234,14 @@ function TierSets.seedCandidate(state, snapshot, candidates)
         reason = "The game must confirm your character's current Artisan Tier unlock.",
         evidence = "Reviewed unlock and current character state" }
     if found.unlocked ~= false then return step end
-    if found.carried and found.carried > 0 then
-        step.label = found.usable and "Use seed pod" or "Check seed pod"
-        step.reason = "You carry the Rousing Seed Pod. Use it to unlock a second equipped Artisan Tier piece."
-    elseif state.seedPodAwaiting then
+    if state.seedPodAwaiting then
         step.reason = "The Seed Pod cast finished. Waiting for the game to confirm the unlock."
+    elseif found.carried and found.carried > 0 then
+        local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+        local fits = not state.prefs.sessionSeconds or (remaining and remaining >= seed.castSeconds + 2)
+        step.label = not fits and "Check play time" or (found.usable and "Use seed pod" or "Check seed pod")
+        step.reason = "You carry the Rousing Seed Pod. Use it to unlock a second equipped Artisan Tier piece."
+        if not fits then step.reason = "Allow time to use the carried Seed Pod and confirm the unlock." end
     elseif found.carried == nil or found.stored ~= 0 then
         step.label = found.stored and found.stored > 0 and "Retrieve seed pod" or "Check seed storage"
         step.reason = "Check your carried or stored Seed Pod before buying one."
@@ -250,7 +254,7 @@ function TierSets.seedCandidate(state, snapshot, candidates)
             if seedQuests[quest.quest] and quest.content ~= "pvp" and not quest.fallback and not quest.conflict
                 and quest.point and quest.point.map == seed.vendor.map
                 and (quest.phase == "objectives" or quest.phase == "turnIn" or quest.ordinaryPickup) then
-                quest.progressionGoal = "seedpod"
+                quest.progressionGoal, quest.content = "seedpod", "pve"
                 quest.reason = quest.reason .. "\nThis quest contributes toward the Seed Pod's Guardians of Hyjal standing."
             end
         end
@@ -277,8 +281,15 @@ function TierSets.seedCandidate(state, snapshot, candidates)
         step.label, step.destination = "Check seed stock", seed.vendor.name
         step.reason = "Ask Rhylin about the Seed Pod. The merchant window confirms current stock and price."
         if found.offer == nil and position and position.map == seed.vendor.map then
-            step.point = F.mapPoint(seed.vendor.map, seed.vendor.x, seed.vendor.y)
-            step.worldPin, step.travelLabel = step.point, "Find Rhylin"
+            local point = app.Forever.mapPoint(seed.vendor.map, seed.vendor.x, seed.vendor.y)
+            local distance = app.Routes.distance(position, point)
+            step.worldPin = point
+            if state.prefs.sessionSeconds and (not distance or distance > app.Routes.arrivalRange) then
+                step.label = "Check play time"
+                step.reason = "The map shows Rhylin. The remaining walk has no verified travel time."
+            else
+                step.point, step.travelLabel = point, "Find Rhylin"
+            end
         elseif position and position.map ~= seed.vendor.map then
             step.label, step.destination = "Reach Mount Hyjal", "Mount Hyjal"
         end

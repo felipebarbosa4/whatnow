@@ -264,14 +264,12 @@ function JournalView.create(openDetails, dispatch)
                     local description = "Artisan's Tier allows " .. limit.base .. " crafted piece by default. "
                         .. "Using " .. limit.name .. " raises the limit to " .. limit.unlocked .. ".\n"
                         .. "Requires " .. limit.standing .. " with " .. limit.faction .. "."
-                    if not hasTarget and not active and character.prefs.content ~= "pvp" then
-                        title = title .. "\nSelect a learned recipe to follow its craft."
-                    end
                     hasTarget = hasTarget or selectable
                     data[#data + 1] = { title = limit.name, detail = "Equip a second crafted piece", setPiece = true,
                         item = selectable and seedItem or nil, current = active == seedItem,
                         status = seen.unlocked and "Unlocked" or (active == seedItem and "Following" or
-                            (seen.carried and seen.carried > 0 and "In bags" or limit.standing)),
+                            (seen.carried and seen.carried > 0 and "In bags" or (seen.rank and seen.rank >= limit.rank
+                                and "Standing met" or ("Requires " .. limit.standing)))),
                         icon = { item = limit.item, itemName = limit.name, itemTexture = limit.icon, description = description } }
                 end
             else

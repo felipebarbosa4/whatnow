@@ -2797,6 +2797,28 @@ signed-in QA.
 · [Generated trait API and currency fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L281)
 · [Issue #403](https://github.com/felipebarbosa4/whatnow/issues/403)
 
+### Artisan Tier second-piece unlock
+
+Alpha.203 connects the Tier 1 Crafted Journal to the Rousing Seed Pod.
+Build 71346 data links item 274379 to spell 1293805. Its successful use
+completes character flag 96411 to unlock the second equipped piece. The
+route checks current Guardians of Hyjal standing and uses native waypoint
+evidence for eligible reviewed reputation quests. Below Revered, broader
+reputation progress remains outside this route. At Revered, the route can
+use the reviewed Hyjal approach and point to Rhylin Stonethorn.
+
+The exact open merchant quote authorizes purchase guidance when current
+stock, space, gear budget and available gold agree. Carried stock, use
+and unlock confirmation are separate checks. The previous goal and craft
+resume after native completion. The replay covers both factions, an
+accepted quest, Winterspring and outdoor Hyjal, quote restrictions and
+reload and rollback. Signed-in standings, offer and unlock are in #11.
+
+[Build-pinned item effects](https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346)
+· [Rousing Seed Pod spell](https://www.wowhead.com/forever/spell=1293805/rousing-seed-pod)
+· [Guardians of Hyjal faction and quests](https://zephras.com/forever/enUS/faction/2765/)
+· [Issue #405](https://github.com/felipebarbosa4/whatnow/issues/405)
+
 ### Permanent enchant changes
 
 Alpha.193 checks the dedicated permanent enchant field of the exact item
