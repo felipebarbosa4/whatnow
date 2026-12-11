@@ -748,6 +748,9 @@ do
     assert(hud() == "Review quest offer" and not WhatNowCharacter.accepted[marker])
     button:Enable()
     assert(hud() == "Accept quest", "The native button may become ready without a quest-log event")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Accept quest", "PvE Auto must retain a confirmed native offer without a map point")
+    SlashCmdList.WHATNOW("content both")
     local icon = assert(namedFrame("WhatNowObjectiveIcon"))
     assert(icon.target.quest and icon.target.title == title and not detailsShown())
     assert(readDiagnostic():find("quest offer=observed", 1, true))
@@ -1419,19 +1422,56 @@ do
     local tagged = { id = 900282, title = "Synthetic dungeon tag", ready = false }
     local blocked = { id = 900283, title = "Synthetic journal entry without a point", ready = false }
     local actionable = { id = 900284, title = "Synthetic ready local turn-in", ready = true, map = 90001 }
-    Enum = setmetatable({ QuestFrequency = { Default = 0 }, QuestTag = { Dungeon = 81 } }, { __index = oldEnum or {} })
+    local pvpLog = false
+    Enum = setmetatable({ QuestFrequency = { Default = 0 }, QuestTag = { Dungeon = 81, PvP = 1 } }, { __index = oldEnum or {} })
     C_QuestLog = setmetatable({
         GetInfo = function(index)
             local info = oldLog.GetInfo(index)
             info.frequency = 0
             return info
         end,
-        GetQuestTagInfo = function(id) if id == tagged.id then return { tagID = 81 } end end,
+        GetQuestTagInfo = function(id)
+            if id == tagged.id then return { tagID = 81 } end
+            if id == blocked.id and pvpLog then return { tagID = 1 } end
+        end,
     }, { __index = oldLog })
     for _, faction in ipairs({"Alliance", "Horde"}) do
         UnitFactionGroup = function() return faction end
         quests, WhatNowCharacter = {theolen, blocked}, nil
         local event = boot()
+        local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+        assert(not WhatNowCharacter.prefs.content and hud() == "No verified task" and not arrow:IsShown() and not detailsShown(),
+            "Default Both must not offer an unrelated group check or a journal check without a destination")
+        quests = {blocked, actionable}
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and not detailsShown(), "Both must still show the verified local action")
+        quests = {blocked}
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "No verified task", "A vanished alternative must not promote the incidental quest")
+        local incidental = assert(WhatNowCharacter.accepted[blocked.id].key)
+        WhatNowCharacter.current = incidental
+        WhatNowCharacter.flight = { intent = incidental, allowance = 15, spent = 0, totalSpent = 0 }
+        event = boot()
+        assert(hud() == "No verified task" and WhatNowCharacter.flight.intent == incidental
+            and not WhatNowCharacter.progress[incidental], "A saved incidental check with an unused ledger must stay quiet")
+        SlashCmdList.WHATNOW("goal quests")
+        assert(hud() == "Check quest log")
+        SlashCmdList.WHATNOW("pin")
+        SlashCmdList.WHATNOW("goal auto")
+        local picked = assert(WhatNowCharacter.pinned)
+        assert(hud() == "Check quest log" and picked == WhatNowCharacter.accepted[blocked.id].key)
+        event = boot()
+        assert(WhatNowCharacter.pinned == picked and hud() == "Check quest log" and not detailsShown())
+        SlashCmdList.WHATNOW("pin")
+        assert(hud() == "No verified task")
+
+        pvpLog = true
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() == "Check PvP options", "A PvP tag alone must not advance an unrelated entry with no destination")
+        pvpLog = false
+
+        quests = {theolen, blocked}
+        event("QUEST_LOG_UPDATE")
         SlashCmdList.WHATNOW("content pve")
         assert(hud() == "No verified task", "PvE Auto needs a purpose or confirmed group before recommending ordinary group preparation")
         SlashCmdList.WHATNOW("goal quests")
@@ -1464,9 +1504,19 @@ do
         SlashCmdList.WHATNOW("goal quests")
         assert(hud() == "Check quest log", "An explicit quest choice can still review an accepted entry")
     end
+    local routed = { id = 900285, title = "Synthetic previously mapped quest", ready = false, map = 90001 }
+    quests, WhatNowCharacter = {routed}, nil
+    local event = boot()
+    local accepted = assert(WhatNowCharacter.accepted[routed.id].key)
+    assert(hud() == "Do quest objectives" and WhatNowCharacter.flight.spent == 0)
+    routed.map = nil
+    event = boot()
+    assert(hud() == "Check quest log" and WhatNowCharacter.current == accepted and not WhatNowCharacter.progress[accepted],
+        "A previously verified destination keeps its saved check after reload without a fare")
+
     WhatNowCharacter, quests, C_QuestLog, Enum, UnitFactionGroup = before, oldQuests, oldLog, oldEnum, oldFaction
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
-    print("PASS PvE group classification and qualified Auto advice with concise optional Details")
+    print("PASS qualified Auto advice in Both, PvE and PvP, explicit journal review and concise optional Details")
 end
 
 do
@@ -8076,14 +8126,18 @@ do
         first.frequency, first.ready = 0, false
         map, x, epoch = 90001, localDaily.x, 1802000000
         dailyBoundary = epoch + 75
+        local initialRouteVisible = true
         C_QuestLog.GetNextWaypoint = function(id)
             if id == localDaily.id then return map, localDaily.x, 0.5 end
+            if initialRouteVisible and id == first.id then return map, x, 0.5 end
         end
         quests, WhatNowCharacter = {first}, nil
         event = boot()
         local saved = WhatNowCharacter
         local activeKey = saved.current
         local budget = saved.flight
+        assert(activeKey == saved.accepted[first.id].key and budget.intent == activeKey)
+        initialRouteVisible = false
         SlashCmdList.WHATNOW("session 2")
         quests[2] = localDaily
         event("QUEST_LOG_UPDATE")
@@ -16832,8 +16886,10 @@ do
             stages = {{ quests = {{ id = primary.id, group = "group" }} }},
         }
     end)
+    SlashCmdList.WHATNOW("goal quests")
     assert(hud() == "Prepare group")
     SlashCmdList.WHATNOW("group ready")
+    SlashCmdList.WHATNOW("goal auto")
     assert(title() == primary.title and hud() == "Do quest objectives")
     quests = {primary, nearby}
     groupSize = 0

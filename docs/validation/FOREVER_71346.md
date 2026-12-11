@@ -2079,6 +2079,17 @@ recommendations. PvE Auto leaves untargeted quest-log checks out of the queue
 while keeping deliberate quest focus and active commitments.
 [PvE Auto](https://github.com/felipebarbosa4/whatnow/issues/280) · [Doctor Theolen](https://db.icy-veins.com/wow-forever/quests/5382)
 
+Alpha.182 applies the same Auto admission rules when content is set to Both,
+the default, or PvP. An unroutable ordinary journal check or unprepared generic
+group is left out of Auto unless it advances a confirmed plan. A current native
+offer can still provide an acceptance cue after the quest button and log space
+are confirmed. Choosing Quests or pinning a valid entry retains deliberate
+review. A remembered destination for the active quest or an existing scoped
+fare preserves the current check through a lost waypoint and reload. An unused
+ledger from an incidental journal check does not qualify it. The replay covers
+both factions and failure on the predecessor. Signed-in comparison remains open.
+[Auto acceptance](https://github.com/felipebarbosa4/whatnow/issues/280)
+
 Reviewed hand-ins and exact required items from an accepted ordinary quest's
 visible progress panel share the carried-stock reservation used by the craft
 planner. The bag count excludes bank, reagent-bank and account-bank items. A
