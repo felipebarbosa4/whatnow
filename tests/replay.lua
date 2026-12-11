@@ -457,6 +457,7 @@ do
     control("materialbudget"):ClearFocus()
     flight:ClearFocus()
     local ledger = assert(saved.flight)
+    local automaticCap = assert(ledger.allowance)
     ledger.spent, ledger.totalSpent = 4, 4
     typeAmount("120")
     event("PLAYER_MONEY")
@@ -476,6 +477,10 @@ do
     assert(not panel:IsShown() and not flight.focused)
     SlashCmdList.WHATNOW("settings")
     assert(panel:IsShown() and flight:GetText() == "120" and saved.prefs.flightBudget == 120)
+    typeAmount("Auto")
+    flight.scripts.OnEnterPressed(flight)
+    assert(saved.prefs.flightBudget == nil and ledger.allowance == automaticCap and ledger.spent == 4,
+        "Returning Flight cap to Auto restores the existing automatic allowance")
     tab("Travel")
     local readServer, now = GetServerTime, 1800000000
     GetServerTime = function() return now end
@@ -513,9 +518,15 @@ do
     end
     assert(diagnostic and diagnosticReport(), "The requested command should open the redacted report")
     event("PLAYER_LEAVING_WORLD")
+    if arg[2] then
+        local previousEvent = boot(arg[2])
+        assert(WhatNowCharacter.flight.allowance == automaticCap and WhatNowCharacter.flight.spent == 4)
+        previousEvent("PLAYER_LEAVING_WORLD")
+    end
     event = boot()
     assert(not namedFrame("WhatNowSettings") and not detailsShown())
-    assert(WhatNowCharacter.prefs.flightBudget == 120 and WhatNowCharacter.flight.spent == 4)
+    assert(not WhatNowCharacter.prefs.flightBudget and WhatNowCharacter.flight.allowance == automaticCap
+        and WhatNowCharacter.flight.spent == 4)
     event("PLAYER_LEAVING_WORLD")
     WhatNowCharacter, UIParent.GetWidth, UISpecialFrames = priorSave, priorWidth, specialFrames
     print("PASS deliberate Settings controls, durable choices, budget drafts, small layout and diagnostic access")
@@ -5178,6 +5189,36 @@ do
     assert(journey.flight.spent == 10 and journey.flight.totalSpent == 95)
     app.State.record(journey, stock, "client")
     assert(B.open(journey, nextQuest, snapshot, 0).intent == nextQuest and journey.flight.totalSpent == 95)
+
+    local prior = app.State.open(nil)
+    prior.prefs.flightBudget, prior.prefs.cashReserve = 80, 25
+    local trip = { fare = 20, cashBefore = 1000, point = point(90034, 0.5) }
+    prior.flight = { intent = nextQuest, allowance = 80, spent = 15, totalSpent = 95, pending = trip }
+    B.replace(prior, nil)
+    assert(B.open(prior, nextQuest, snapshot, 75).pending == trip and not prior.flight.allowance,
+        "Returning a legacy cap to Auto keeps an unsettled payment")
+    B.observe(prior.flight, true, nil, 980, true)
+    B.observe(prior.flight, false, trip.point, 980, true)
+    assert(not prior.flight.pending and prior.flight.spent == 35 and prior.flight.totalSpent == 115)
+
+    snapshot.facts.cash = E.observed(nil, "fixture", snapshot.revision)
+    assert(not B.open(prior, nextQuest, snapshot, 75).allowance)
+    snapshot.facts.cash = E.observed(500, "fixture", snapshot.revision)
+    assert(B.open(prior, nextQuest, snapshot, 75).allowance == 40)
+    assert(B.canReserve(prior.flight, prior.prefs, 5, 500, 75) and not B.canReserve(prior.flight, prior.prefs, 6, 500, 75))
+    assert(not B.canReserve(prior.flight, prior.prefs, 5, 104, 75), "Affordability still depends on live unreserved coin")
+    snapshot.facts.cash = E.observed(2000, "fixture", snapshot.revision)
+    B.replace(prior, nil)
+    assert(B.open(prior, firstQuest, snapshot, 0).allowance == 40 and prior.flight.intent == nextQuest)
+
+    local capped = app.State.open(nil)
+    capped.prefs.cashReserve, capped.prefs.flightBudget = 25, 80
+    snapshot.facts.cash = E.observed(100, "fixture", snapshot.revision)
+    assert(B.open(capped, firstQuest, snapshot, 75).allowance == 80)
+    snapshot.facts.cash = E.observed(2000, "fixture", snapshot.revision)
+    B.replace(capped, nil)
+    assert(B.open(capped, firstQuest, snapshot, 75).allowance == 0, "A verified zero baseline remains binding")
+    print("PASS flight cap mode restores the initial allowance, holds pending payment and recovers a legacy unknown once")
     print("PASS passive flight budget gates and migration of completed, unresolved and pending intents")
 end
 
@@ -5883,6 +5924,7 @@ do
         return plan
     end
     local ledger = WhatNowCharacter.flight
+    local automaticCap = assert(ledger.allowance)
     ledger.pending = { fare = 75, cashBefore = cash, point = { map = destination, x = 0.4, y = 0.5 } }
     SlashCmdList.WHATNOW("reserve 200")
     local key = WhatNowCharacter.accepted[first.id].key
@@ -5934,6 +5976,11 @@ do
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and ledger.reservation.fare == fare
         and plan.reservations.cash == first.fee and not detailsShown())
+    SlashCmdList.WHATNOW("flightbudget auto")
+    assert(hud() == "Check route" and ledger.allowance == automaticCap and not ledger.reservation,
+        "Applying Auto revalidates the live quote against the saved automatic allowance")
+    SlashCmdList.WHATNOW("flightbudget 200")
+    assert(hud() == "Take flight" and ledger.reservation.fare == fare)
     SlashCmdList.WHATNOW("")
     local chargeShown = false
     for _, object in ipairs(frames) do

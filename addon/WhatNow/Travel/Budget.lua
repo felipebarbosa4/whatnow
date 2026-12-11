@@ -9,9 +9,23 @@ local function passiveLegacyIntent(intent)
         or intent:match("^item:%d+$") or intent:match("^farm:") or intent:match("^review:farm:")
 end
 
+local function automaticAllowance(prefs, snapshot, protected)
+    local cash = E.value(snapshot, "cash")
+    local reserve = prefs.cashReserve or 0
+    if E.integer(cash) and E.integer(protected) and E.integer(reserve) then
+        return math.floor(math.max(0, cash - protected - reserve) * (prefs.flightPercent or 10) / 100)
+    end
+end
+
 function Budget.open(state, intent, snapshot, protected)
     local budget = state.flight
-    if not intent or (budget and (budget.pending or budget.reservation)) then return budget end
+    if budget and (budget.pending or budget.reservation) then return budget end
+    local prefs = state.prefs
+    if budget and prefs.flightBudget == nil and (budget.automaticAllowance ~= nil or budget.allowance == nil) then
+        budget.automaticAllowance = budget.automaticAllowance or automaticAllowance(prefs, snapshot, protected)
+        budget.allowance = budget.automaticAllowance
+    end
+    if not intent then return budget end
     local completion = state.progress[intent]
     if completion and completion.client then return budget end
     if budget then
@@ -24,16 +38,9 @@ function Budget.open(state, intent, snapshot, protected)
             return budget
         end
     end
-    local prefs = state.prefs
-    local cash = E.value(snapshot, "cash")
-    local reserve = prefs.cashReserve or 0
-    local allowance = prefs.flightBudget
-    if allowance == nil and E.integer(cash) and E.integer(protected) and E.integer(reserve) then
-        local unreserved = math.max(0, cash - protected - reserve)
-        allowance = math.floor(unreserved * (prefs.flightPercent or 10) / 100)
-    end
+    local initial = automaticAllowance(prefs, snapshot, protected)
     budget = {
-        intent = intent, allowance = allowance, spent = 0,
+        intent = intent, allowance = prefs.flightBudget or initial, automaticAllowance = initial, spent = 0,
         totalSpent = budget and budget.totalSpent or 0,
     }
     state.flight = budget
@@ -44,7 +51,7 @@ function Budget.preview(state, intent, snapshot, protected)
     local current = state.flight
     -- Guidance revalidates an unbooked offer. Keep confirmed spending and pending trips in the preview.
     local flight = current and {
-        intent = current.intent, allowance = current.allowance, spent = current.spent,
+        intent = current.intent, allowance = current.allowance, automaticAllowance = current.automaticAllowance, spent = current.spent,
         totalSpent = current.totalSpent, pending = current.pending,
     }
     return Budget.open({ flight = flight, prefs = state.prefs, progress = state.progress }, intent, snapshot, protected or 0)
@@ -121,6 +128,13 @@ function Budget.reconcile(state, paid)
 end
 
 function Budget.replace(state, cap)
+    local budget = state.flight
+    if budget then
+        if cap ~= nil and state.prefs.flightBudget == nil and budget.automaticAllowance == nil then
+            budget.automaticAllowance = budget.allowance
+        end
+        budget.allowance = cap or budget.automaticAllowance
+        budget.reservation = nil
+    end
     state.prefs.flightBudget = cap
-    if state.flight and cap ~= nil then state.flight.allowance = cap end
 end
