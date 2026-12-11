@@ -12,6 +12,17 @@ local function eligibleStop(id, faction)
     if node and (node.faction == faction or node.faction == "Neutral") then return node end
 end
 
+function Network.masterApproach(node)
+    local stop = byID[node.id]
+    local point = node.point
+    if not (stop and point and stop.faction == node.side and stop.master.map == point.map) then return end
+    local master = stop.master
+    local destination = app.Forever.mapPoint(master.map, master.x, master.y, master.npc)
+    -- The map icon and the NPC can stand a few yards apart.
+    local distance = Routes.distance(point, destination)
+    if distance and distance <= 15 then return destination, master.name end
+end
+
 function Network.continentMap(origins, faction)
     local world
     for _, origin in ipairs(origins) do

@@ -116,10 +116,12 @@ local function taxiOption(taxi, goal, budget, prefs, cash, protected, fits)
     return picked
 end
 
-local function flightMasterCue(step, position, master, label, reason, limit)
-    step.label, step.destination, step.reason = label, master.name, reason
-    guideApproach(step, position, master.point, limit)
-    if step.journeyReturn or step.battlemasterTravel then step.worldPin = master.point end
+local function flightMasterCue(step, position, master, label, reason, limit, pin)
+    local npcPoint, npcName = app.FlightNetwork.masterApproach(master)
+    local point = npcPoint or master.point
+    step.label, step.destination, step.reason = label, npcName or master.name, reason
+    guideApproach(step, position, point, limit)
+    if npcPoint or pin or step.journeyReturn or step.battlemasterTravel then step.worldPin = point end
 end
 
 local function recordedDeparture(state, snapshot, position, goal)
@@ -224,8 +226,7 @@ local function flightVerification(state, step, position, snapshot)
             reason = reason .. " Continue to " .. crossing.fromStop .. ". "
                 .. crossingDetails(crossing, step.point.map, faction, connections)
         end
-        flightMasterCue(step, position, network.origin, label, reason .. "\n\n" .. step.reason, network.limit)
-        step.worldPin = network.origin.point
+        flightMasterCue(step, position, network.origin, label, reason .. "\n\n" .. step.reason, network.limit, true)
         return false
     elseif landing and landing.undiscovered == true then
         step.label = "Check route"
@@ -453,8 +454,8 @@ local function guideMoteTravel(state, plan, snapshot, position, access, protecte
         local fare = master and check and check.origin == master.id and check.fares[flight.node]
         if master and (not E.integer(fare)
             or app.Budget.canReserve(state.flight, state.prefs, fare, E.value(snapshot, "cash"), protected)) then
-            step.worldPin = master.point
-            flightMasterCue(step, position, master, "Check flight", "Check the current flight to " .. flight.name .. ". " .. note)
+            flightMasterCue(step, position, master, "Check flight",
+                "Check the current flight to " .. flight.name .. ". " .. note, nil, true)
             return true
         end
     end

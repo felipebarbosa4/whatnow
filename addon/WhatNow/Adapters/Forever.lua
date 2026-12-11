@@ -309,6 +309,7 @@ local function mapFlightNodes(map, faction, discoveryOnly)
             nodes[#nodes + 1] = {
                 id = E.integer(id) and id > 0 and id or nil,
                 name = label, point = point,
+                side = owner == neutral and "Neutral" or faction,
                 undiscovered = field(row, "isUndiscovered", "boolean"),
             }
         end

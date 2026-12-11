@@ -89,7 +89,7 @@ def valid_transport_point(point):
 def validate_flight_network(network, urls):
     sources, continents, nodes = network["sources"], network["continents"], network["nodes"]
     if (set(network) != {"sources", "continents", "nodes"}
-            or set(sources) != {"nodes", "paths", "waypoints", "maps", "freeLinks"}
+            or set(sources) != {"nodes", "paths", "waypoints", "maps", "assignments", "masterSpawns", "masterGuide", "freeLinks"}
             or not set(sources.values()) <= urls or len(continents) != 2
             or any(set(continent) != {"world", "map"} or type(continent["world"]) is not int
                    for continent in continents)
@@ -98,18 +98,26 @@ def validate_flight_network(network, urls):
             or not valid_item_ids([node["id"] for node in nodes])):
         raise ValueError("The flight network needs sourced continents and distinct public node identities.")
     by_id = {node["id"]: node for node in nodes}
+    masters = []
     for node in nodes:
-        if (set(node) != {"id", "world", "faction", "outbound"}
+        if (set(node) != {"id", "world", "faction", "outbound", "master"}
                 or type(node["world"]) is not int or node["world"] not in (0, 1)
                 or node["faction"] not in ("Alliance", "Horde", "Neutral")
                 or not valid_item_ids(node["outbound"]) or node["id"] in node["outbound"]):
             raise ValueError("Each public flight stop needs a faction, continent and distinct directed connections.")
+        master = node["master"]
+        if (not valid_route_point(master, {"name", "map", "npc", "assignment", "x", "y"})
+                or any(type(master[key]) is not int or master[key] < 1 for key in ("npc", "assignment"))):
+            raise ValueError(f"Flight node {node['id']} needs a reviewed flight master and map assignment.")
+        masters.append(master["npc"])
         for arrival in node["outbound"]:
             landing = by_id.get(arrival)
             if (not landing or landing["world"] != node["world"]
                     or (node["faction"] != landing["faction"]
                         and "Neutral" not in (node["faction"], landing["faction"]))):
                 raise ValueError("An ordinary flight connection requires same-continent, faction-compatible stops.")
+    if not valid_item_ids(masters):
+        raise ValueError("Scoped flight nodes must identify distinct flight masters.")
 
 
 def validate_dungeon_wrist(data, classes, urls):
