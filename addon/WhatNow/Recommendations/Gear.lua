@@ -7,8 +7,11 @@ for _, bag in ipairs(app.Pack.bagOptions) do
     if bag.vendor then Gear.vendorItem[bag.item] = true end
     if bag.quest then Gear.questReward[bag.quest] = true end
 end
-Gear.dungeonSets = {}
-for _, profile in ipairs(app.Pack.dungeonSets.sets) do Gear.dungeonSets[profile.id] = profile end
+Gear.armorSets = {}
+for _, profile in ipairs(app.Pack.dungeonSets.sets) do Gear.armorSets[profile.id] = profile end
+for _, class in pairs(app.Pack.tierOne.classes) do
+    for _, profile in ipairs(class.variants) do Gear.armorSets[profile.id] = profile end
+end
 
 function Gear.itemReference(link)
     if type(link) ~= "string" then return end
@@ -221,9 +224,9 @@ local function setChanges(item, slots, snapshot)
     table.sort(affected)
 
     local lines, reviewLoss, gain = {}, false, false
-    local counts = snapshot.wornDungeonSets
+    local counts = snapshot.wornArmorSets
     for _, id in ipairs(affected) do
-        local delta, profile = changes[id], Gear.dungeonSets[id]
+        local delta, profile = changes[id], Gear.armorSets[id]
         if profile then
             local before = type(counts) == "table" and (counts[id] or 0)
             local after = before and before + delta

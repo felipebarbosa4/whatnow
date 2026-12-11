@@ -50,7 +50,7 @@ local function createRow(parent, openDetails)
     return frame
 end
 
-function JournalView.create(openDetails, openSets, openWrits, followSet)
+function JournalView.create(openDetails, dispatch)
     local panel = CreateFrame("Frame", "WhatNowJournal", UIParent)
     panel:SetPoint("CENTER")
     panel:SetClampedToScreen(true)
@@ -79,7 +79,7 @@ function JournalView.create(openDetails, openSets, openWrits, followSet)
     subtitle:SetJustifyH("LEFT")
     subtitle:SetWordWrap(true)
     local rows, tabs = {}, {}
-    local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Sets", "sets" }, { "Writs", "writs" } }
+    local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Sets", "sets" }, { "Tier 1", "tier" }, { "Writs", "writs" } }
     local mode, page = "today", 1
     local selected
     local currentPlan, character, currentSnapshot, width
@@ -95,18 +95,30 @@ function JournalView.create(openDetails, openSets, openWrits, followSet)
     local pagination = font(panel)
     pagination:SetPoint("BOTTOM", 0, 17)
     local follow = control("WhatNowJournalFollowSet", "Follow set", 105, function()
-        followSet(selected and tostring(selected) or "all")
+        if mode == "tier" then
+            dispatch("followtier", selected and tostring(selected) or "clear")
+        else
+            dispatch("followset", selected and tostring(selected) or "all")
+        end
     end)
     follow:SetPoint("BOTTOMRIGHT", -16, 11)
-    local upgrade = control("WhatNowJournalFollowWrist", "Follow wrist upgrade", 135, function() followSet("upgrade") end)
+    local upgrade = control("WhatNowJournalFollowWrist", "Follow wrist upgrade", 135, function() dispatch("followset", "upgrade") end)
     upgrade:SetPoint("BOTTOMLEFT", 16, 11)
+    local variant = control("WhatNowJournalTierVariant", "Next variant", 102, function()
+        selected = nil
+        scroll:SetVerticalScroll(0)
+        dispatch("tiervariant")
+    end)
+    variant:SetPoint("BOTTOMLEFT", 16, 11)
     local previous, following, render
     render = function()
         local data, title = {}, ""
         local today = currentSnapshot.dailyWindow
         content:SetWidth(width - 50)
         follow:Hide()
+        follow:Enable()
         upgrade:Hide()
+        variant:Hide()
         if mode == "today" then
             if currentPlan.current then
                 data[#data + 1] = stepRow(currentPlan.current, true)
@@ -168,6 +180,40 @@ function JournalView.create(openDetails, openSets, openWrits, followSet)
             else
                 pagination:SetText(set and not canFollow and "Choose PvE or Both to follow a set." or "")
             end
+        elseif mode == "tier" then
+            previous:Hide()
+            following:Hide()
+            local set = currentSnapshot.tierSet
+            local active = character and character.prefs.goal == "tier" and character.prefs.tierItem
+            local hasTarget, selectionAvailable
+            if set then
+                local profile = set.profile
+                title = profile.name .. "  ·  " .. set.count .. "/" .. #set.rows .. " raid pieces found"
+                if profile.role then title = title .. "\n" .. profile.role end
+                if set.variants > 1 then variant:Show() end
+                for _, entry in ipairs(set.rows) do
+                    local piece = entry.target.piece
+                    local drop, tooltip = app.TierSets.describe(entry)
+                    local selectable = entry.selectable and active ~= piece.item
+                    hasTarget = hasTarget or selectable
+                    if selectable and selected == piece.item then selectionAvailable = true end
+                    data[#data + 1] = {
+                        title = piece.name, detail = drop, status = active == piece.item and "Following" or entry.status,
+                        item = selectable and piece.item or nil, setPiece = true, current = active == piece.item,
+                        icon = { item = piece.item, itemName = piece.name, itemTexture = piece.icon,
+                            title = piece.name, description = tooltip },
+                    }
+                end
+            else
+                title = "Tier 1 information is unavailable while the character is being checked."
+            end
+            if not selectionAvailable then selected = nil end
+            if selected or active or hasTarget then
+                follow:SetText(selected and "Follow token" or active and "Stop following" or "Select a piece")
+                if not (selected or active) then follow:Disable() end
+                follow:Show()
+            end
+            pagination:SetText(set and character.prefs.content == "pvp" and "Choose PvE or Both to follow a token." or "")
         else
             local writs = mode == "writs" and currentSnapshot.writs
             local items = mode == "writs" and (writs and writs.journal or {}) or Journal.records(character)
@@ -240,10 +286,8 @@ function JournalView.create(openDetails, openSets, openWrits, followSet)
         button.label:SetAllPoints()
         button.label:SetText(label)
         button:SetScript("OnClick", function()
-            if key == "sets" then
-                if mode ~= "sets" then openSets() end
-            elseif key == "writs" then
-                if mode ~= "writs" then openWrits() end
+            if key == "sets" or key == "writs" or key == "tier" then
+                if mode ~= key then dispatch(key) end
             else
                 selectTab(key)
             end
@@ -277,6 +321,7 @@ function JournalView.create(openDetails, openSets, openWrits, followSet)
         visible = function() return panel:IsShown() end,
         setsVisible = function() return panel:IsShown() and mode == "sets" end,
         writsVisible = function() return panel:IsShown() and mode == "writs" end,
+        tierVisible = function() return panel:IsShown() and mode == "tier" end,
         render = function(plan, state, snapshot)
             currentPlan, character, currentSnapshot = plan, state, snapshot
             local panelWidth = math.min(430, UIParent:GetWidth() - 20)

@@ -18,6 +18,7 @@ local goalHelp = {
     professions = "Review your skills, learned recipes and ways to get the materials you need.",
     gear = "Compare usable equipment and find a supported way to get an upgrade.",
     sets = "Follow the missing pieces of your class's Dungeon Set 1. Open Dungeon Set to see your pieces and sources.",
+    tier = "Follow a raid token you carry. Open Tier 1 in the Journal to review the target or stop following it.",
     gold = "Find verified coin rewards and supported ways to gather or sell materials.",
     legacy = "Earn points through eligible quests, profession milestones and PvP challenges. Review available perk ranks in Legacy Points.",
     raids = "Prepare the selected raid using current access requirements and lockout evidence.",
@@ -70,6 +71,7 @@ local function selectedGroup(group, state)
     end
     if active == "raids" and group.command == "goal" then current = "Raids" end
     if active == "sets" and group.command == "goal" then current = "Dungeon Set" end
+    if active == "tier" and group.command == "goal" then current = "Tier 1" end
     return active, current
 end
 
@@ -273,6 +275,7 @@ function Settings.create(parent, dispatch, makeButton)
         .. "Set a stock goal  /whatnow craft name or ID amount\n"
         .. "Protect carried stock  /whatnow keep item ID amount\n"
         .. "Review gear  /whatnow compare item ID or link\n"
+        .. "Review raid sets  /whatnow tier\n"
         .. "Measure gathering  /whatnow farm start or stop\n"
         .. "Time a gathering target  /whatnow farm start 12 5\n"
         .. "Enter additional items, minutes and an optional item ID.", 300)

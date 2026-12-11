@@ -57,6 +57,14 @@ row and choose **Follow piece**. After your group agrees on the dungeon, use
 or `/whatnow group access` after the group confirms a required gate. The list
 updates when the client reports the exact piece in your equipment or inventory.
 
+Open **Tier 1** in the Journal or run `/whatnow tier` for your class's raid
+rewards. Use **Next variant** if your class has more than one set. Hover a
+piece for its matching token, known source and covered exchange requirements.
+With **PvE** or **Both** selected and the token in your bags, click the piece
+and choose **Follow token** to reach Loren Ravenlock in Mount Hyjal. Verify the
+reward in the game. The Journal records the exact piece when the client reports
+that you own it. Use **Stop following** to clear the target.
+
 Open **Writs** in the Journal or use `/whatnow writs` to check carried,
 accepted and completed Craftsman's Writs. Auto can suggest a carried writ
 while your current Special Deliveries quest still needs one. Reputation

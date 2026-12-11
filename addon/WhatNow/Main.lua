@@ -196,9 +196,14 @@ local function dispatch(command, arg, extra)
         view.toggle("details")
     elseif command == "detailmore" then
         view.toggleMore()
-    elseif command == "journal" or command == "history" or command == "sets" or command == "writs" then
+    elseif command == "journal" or command == "history" or command == "sets" or command == "writs" or command == "tier" then
         view.toggleJournal(command == "journal" and "today" or command)
-        if view.setsVisible() or view.writsVisible() then refresh() return end
+        if view.setsVisible() or view.writsVisible() or view.tierVisible() then refresh() return end
+    elseif command == "tiervariant" and view.tierVisible() and snapshot.tierSet then
+        local set = snapshot.tierSet
+        context.tierVariant = set.variant % set.variants + 1
+        refresh()
+        return
     elseif command == "rewards" then
         if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
@@ -296,9 +301,11 @@ local function dispatch(command, arg, extra)
             app.State.undo(state)
         elseif command == "goal" and (arg == "auto" or arg == "quests" or arg == "dungeons" or arg == "unlocks"
             or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold" or arg == "legacy") then
+            if state.prefs.goal == "tier" then app.TierSets.clear(state) end
             state.prefs.goal = arg ~= "auto" and arg or nil
             if app.Finish.completed(state) then state.finish = nil end
         elseif command == "content" and (arg == "both" or arg == "pve" or arg == "pvp") then
+            if arg == "pvp" and state.prefs.goal == "tier" then app.TierSets.clear(state) end
             state.prefs.content = arg ~= "both" and arg or nil
         elseif command == "raid" then
             if app.Raids.select(state, arg) then
@@ -414,6 +421,12 @@ local function dispatch(command, arg, extra)
             else
                 line("Open /whatnow sets to follow a piece or a set upgrade with PvE or Both selected.")
             end
+        elseif command == "followtier" then
+            if app.TierSets.select(state, snapshot, arg) then
+                if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Open /whatnow tier and choose a missing raid piece with its matching token in your bags. Choose PvE or Both.")
+            end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
         elseif command == "craft" then
@@ -497,6 +510,7 @@ refresh = function()
         app.Character.capture(snapshot, state, context)
         app.Writs.capture(snapshot, state, context, view.writsVisible())
         app.DungeonSets.capture(state, snapshot, context, view.setsVisible())
+        app.TierSets.capture(state, snapshot, context, view.tierVisible())
         app.Merchant.capture(snapshot, state, context)
         app.Bank.capture(snapshot, state, context, schedule)
         app.RaidInfo.capture(state, snapshot, context)
@@ -562,6 +576,8 @@ refresh = function()
         app.Gear.candidates(state, snapshot, candidates)
         local setStep = app.DungeonSets.candidate(state, snapshot)
         if setStep then candidates[#candidates + 1] = setStep end
+        local tierStep = app.TierSets.candidate(snapshot)
+        if tierStep then candidates[#candidates + 1] = tierStep end
         local legacyDungeon = app.LegacyDungeons.candidate(state, snapshot, context)
         if legacyDungeon then candidates[#candidates + 1] = legacyDungeon end
         if state.prefs.content or state.prefs.sessionSeconds then app.Forever.captureQuestContent(candidates) end
