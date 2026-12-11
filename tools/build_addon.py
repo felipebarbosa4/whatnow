@@ -984,12 +984,17 @@ def compile_pack(interface):
     writs = pack["writs"]
     starters = writs["entries"]
     writ_quests = [row["quest"] for row in starters]
+    writ_recipes = {recipe["id"]: recipe for recipe in pack["recipes"] if recipe.get("castSeconds")
+                    and not recipe.get("rollingCooldown") and recipe.get("outputPerCraft", 1) == 1}
     if (set(writs) != {"itemSource", "questSource", "ruleSource", "entries"}
             or any(writs[key] not in urls for key in ("itemSource", "questSource", "ruleSource"))
             or not 1 <= len(starters) <= 200 or not valid_item_ids(writ_quests)
             or seen.intersection(writ_quests) or not valid_item_ids([row["item"] for row in starters])
-            or any(set(row) != {"item", "quest", "name"} or not isinstance(row["name"], str)
-                   or not row["name"].strip() for row in starters)):
+            or any(set(row) not in ({"item", "quest", "name"}, {"item", "quest", "name", "recipe", "goodsSource"})
+                   or not isinstance(row["name"], str) or not row["name"].strip()
+                   or ("recipe" in row and (row["goodsSource"] not in urls
+                       or not valid_item_ids([row["recipe"]]) or row["recipe"] not in writ_recipes
+                       or writ_recipes[row["recipe"]]["name"] != row["name"])) for row in starters)):
         raise ValueError("Craftsman's Writs need sourced, distinct native starter and quest identities.")
     seen.update(writ_quests)
     argent = pack["argentDawn"]

@@ -21374,9 +21374,11 @@ do
         "A native map marker alone cannot establish a hand-in before the goods are ready")
     local receipt = WhatNowCharacter.accepted[activeID].key
     active.ready = true
+    inventory[13457] = 1
     update("QUEST_LOG_UPDATE")
     assert(hud() == "Deliver writ" and namedFrame("WhatNowDirectionArrow"):IsShown()
-        and plan.reservations["bag:264118"] == 1 and not WhatNowCharacter.progress[receipt])
+        and plan.reservations["bag:264118"] == 1 and plan.reservations["bag:13457"] == 1
+        and not WhatNowCharacter.progress[receipt])
     SlashCmdList.WHATNOW("keep 264118 1")
     assert(hud() ~= "Deliver writ" and not plan.reservations["bag:264118"])
     SlashCmdList.WHATNOW("keep 264118 0")
@@ -24583,4 +24585,234 @@ do
     for _, name in ipairs(globals) do _G[name] = old[name] end
     WhatNowCharacter, quests, cash = state, log, oldCash
     print("PASS Engineering retention, native anvil and tools, repair bot stock and separate writ progress")
+end
+
+do
+    local globals = { "C_QuestLog", "C_Container", "C_Item", "C_TradeSkillUI", "C_Map", "C_Timer", "GetLocale", "GetPlayerFacing",
+        "GetServerTime", "GetTime", "IsInInstance", "UnitFactionGroup", "Enum", "Constants", "C_QuestOffer", "QuestFrameProgressPanel",
+        "GetQuestID", "GetNumQuestItems", "IsQuestItemHidden", "GetQuestItemLink", "GetQuestItemInfo" }
+    local old, state, log = {}, WhatNowCharacter, quests
+    for _, key in ipairs(globals) do old[key] = _G[key] end
+    local repair = { quest = 94339, starter = 264139, id = 18232, name = "Field Repair Bot 74A", recipe = 22704, profession = 202,
+        materials = { [12359] = 12, [8170] = 4, [7191] = 1, [7067] = 2, [7068] = 1 } }
+    local potion = { quest = 94318, starter = 264118, id = 13457, name = "Greater Fire Protection Potion", recipe = 17574, profession = 171,
+        materials = { [7068] = 1, [8925] = 1, [13463] = 1 } }
+    local generic = { quest = 94317, starter = 264117, id = 12190, name = "Dreamless Sleep Potion" }
+    local target, inventory = repair, {}
+    local now, x, area, faction, free = 10, 0.1, 1427, "Alliance", 1
+    local linked, badRows, craftable, requirement, writes, pane = false, false, true, true, 0, false
+    local function loadBags(profile, reverse)
+        faction = reverse and "Horde" or "Alliance"
+        target, inventory = profile, { [profile.starter] = 1 }
+        for id, count in pairs(profile.materials or {}) do inventory[id] = count end
+    end
+    GetTime = function() return now end
+    GetServerTime = function() return 1900000000 + now end
+    GetPlayerFacing = function() return 0 end
+    GetLocale = function() return "enUS" end
+    IsInInstance = function() return false end
+    UnitFactionGroup = function() return faction end
+    C_Timer = nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 }, BagIndex = { Backpack = 0 },
+        RecipeRequirementType = { SpellFocus = 0, Totem = 1 } }, { __index = old.Enum })
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    C_Map = {
+        GetBestMapForUnit = function() return area end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function() return { name = "Searing Gorge", mapType = 3 } end,
+    }
+    C_Container = {
+        GetContainerNumSlots = function() return 0 end,
+        GetContainerNumFreeSlots = function() return free, 0 end,
+    }
+    C_Item = {
+        GetItemCount = function(id, bank) if bank == false then return inventory[id] or 0 end end,
+        GetItemIconByID = function(id) return id end,
+    }
+    local function accepted(profile)
+        return { id = profile.quest, title = "Craftsman's Writ: " .. profile.name, ready = false }
+    end
+    C_QuestLog = {
+        GetNumQuestLogEntries = function() return #quests, #quests end,
+        GetInfo = function(index)
+            local quest = quests[index]
+            return { questID = quest.id, title = quest.title, isHeader = false, isHidden = false, isTask = false,
+                suggestedGroup = 0, frequency = 0 }
+        end,
+        GetTitleForQuestID = function(id) return (questByID(id) or {}).title end,
+        IsOnQuest = function(id) return questByID(id) ~= nil end,
+        IsQuestFlaggedCompleted = function() return false end,
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestDisabledForSession = function() return false end,
+        IsFailed = function() return false end,
+        IsEliteQuest = function() return false end,
+        ReadyForTurnIn = function(id) return (questByID(id) or {}).ready end,
+        IsComplete = function(id) return (questByID(id) or {}).ready end,
+        GetRequiredMoney = function() return 0 end,
+        GetQuestObjectives = function(id)
+            if id == 100362 or id == 100363 then return {{ numRequired = 3, numFulfilled = 1, finished = false }} end
+            if id == target.quest then
+                local count = 0
+                local label = badRows and "Other item" or target.name
+                return {
+                    { type = "item", text = "Craftsman's Writ: " .. target.name, numRequired = 1, numFulfilled = 1, finished = true },
+                    { type = "item", text = label .. ": 0/1", numRequired = 1, numFulfilled = count, finished = false },
+                }
+            end
+        end,
+        GetNextWaypoint = function(id) if id == target.quest then return area, 0.4, 0.5 end end,
+    }
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = target.profession } end,
+        IsRecipeInSkillLine = function(id, skill) return id == target.recipe and skill == target.profession end,
+        GetRecipeInfo = function(id)
+            if id == target.recipe then return { learned = true, disabled = false, craftable = craftable } end
+        end,
+        GetRecipeSchematic = function(id)
+            if id ~= target.recipe then return end
+            local reagents = {}
+            for item, count in pairs(target.materials) do
+                reagents[#reagents + 1] = { required = true, quantityRequired = count, reagents = {{ itemID = item }} }
+            end
+            return { outputItemID = target.id, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = reagents }
+        end,
+        GetRecipeRequirements = function()
+            return {{ type = 0, name = "Anvil", met = requirement }, { type = 1, name = "Blacksmith Hammer", met = true },
+                { type = 1, name = "Arclight Spanner", met = true }}
+        end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    C_QuestOffer = { GetHideRequiredItems = function() return false end }
+    QuestFrameProgressPanel = { IsVisible = function() return pane end }
+    GetQuestID = function() if pane then return target.quest end end
+    GetNumQuestItems = function() return 2 end
+    IsQuestItemHidden = function() return 0 end
+    GetQuestItemLink = function(_, index)
+        local id = index == 1 and target.starter or target.id
+        return "|Hitem:" .. id .. ":0|h[Writ item]|h"
+    end
+    GetQuestItemInfo = function(_, index)
+        return index == 1 and ("Craftsman's Writ: " .. target.name) or target.name, 123456, 1, nil, nil,
+            index == 1 and target.starter or target.id
+    end
+
+    local plan, update
+    local function inspect()
+        local originalPlan = app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = originalPlan(...)
+            return plan
+        end
+    end
+    local function expect(label, item)
+        assert(hud() == label, "Writ goods expected " .. label .. ", got " .. hud())
+        if item then assert(plan.current.item == item and not detailsShown()) end
+    end
+    local function cycle(profile, horde)
+        loadBags(profile, horde)
+        local delivery = horde and 100363 or 100362
+        local writ = accepted(profile)
+        WhatNowCharacter, quests = nil, { { id = delivery, title = "Special Deliveries", ready = false }, writ }
+        update = boot()
+        inspect()
+        update("QUEST_LOG_UPDATE")
+        expect("Get writ goods", profile.id)
+        local key = assert(WhatNowCharacter.accepted[profile.quest].key)
+
+        update("TRADE_SKILL_SHOW")
+        expect("Craft writ goods", profile.id)
+        for id, amount in pairs(profile.materials) do assert(plan.reservations["bag:" .. id] == amount) end
+        assert(not plan.reservations.cash and not WhatNowCharacter.craft and not WhatNowCharacter.progress[key])
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown(), "The delivery waypoint does not guide an unfinished craft")
+        badRows = true
+        update("QUEST_LOG_UPDATE")
+        expect("Review writ goods", profile.starter)
+        badRows, linked = false, true
+        update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+        expect("Get writ goods", profile.id)
+        linked, free, requirement = false, 1, true
+        SlashCmdList.WHATNOW("keep 7068 1")
+        expect("Get writ goods", profile.id)
+        assert(not next(plan.reservations))
+        SlashCmdList.WHATNOW("keep 7068 0")
+        free = 0
+        update("BAG_UPDATE_DELAYED")
+        expect("Check bag space", profile.id)
+        free = 1
+        SlashCmdList.WHATNOW("session 1")
+        if profile == potion then now = now + 56 end
+        update("TRADE_SKILL_DETAILS_UPDATE")
+        expect("Check play time", profile.id)
+        assert(not next(plan.reservations))
+        SlashCmdList.WHATNOW("session auto")
+        expect("Craft writ goods", profile.id)
+        if profile == repair then
+            requirement = false
+            update("TRADE_SKILL_DETAILS_UPDATE")
+            expect("Get writ goods", profile.id)
+            requirement = true
+        else
+            craftable = false
+            update("TRADE_SKILL_DETAILS_UPDATE")
+            expect("Get writ goods", profile.id)
+            craftable = true
+        end
+        WhatNowCharacter.craft = { key = "stock:99", id = profile.recipe, output = profile.id, target = 5 }
+        update("TRADE_SKILL_DETAILS_UPDATE")
+        assert(not plan.current or plan.current.label ~= "Craft writ goods")
+        assert(WhatNowCharacter.craft.key == "stock:99")
+        WhatNowCharacter.craft = nil
+        update("TRADE_SKILL_ITEM_CRAFTED_RESULT")
+        expect("Craft writ goods", profile.id)
+        assert(not WhatNowCharacter.progress[key])
+        inventory[profile.id] = 1
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() ~= "Craft writ goods" and hud() ~= "Deliver writ" and not WhatNowCharacter.progress[key])
+        writ.ready = true
+        update("QUEST_LOG_UPDATE")
+        expect("Deliver writ")
+        assert(plan.reservations["bag:" .. profile.id] == 1 and plan.reservations["bag:" .. profile.starter] == 1
+            and namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("pin")
+        assert(WhatNowCharacter.pinned == key)
+        SlashCmdList.WHATNOW("keep " .. profile.id .. " 1")
+        expect("Check writ goods", profile.id)
+        assert(not next(plan.reservations) and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("keep " .. profile.id .. " 0")
+        x = 0.4
+        update("ZONE_CHANGED")
+        expect("Turn in writ")
+        assert(not WhatNowCharacter.progress[key])
+        quests[2] = nil
+        update("QUEST_TURNED_IN", profile.quest)
+        assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.progress[key].writReceipt
+            and not WhatNowCharacter.progress[WhatNowCharacter.accepted[delivery].key] and writes == 0)
+        x = 0.1
+        return key
+    end
+    cycle(repair, false)
+    local receipt = cycle(potion, true)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[receipt].client and WhatNowCharacter.progress[receipt].writReceipt)
+    end
+
+    loadBags(generic, false)
+    WhatNowCharacter, quests = nil, { accepted(generic) }
+    update = boot()
+    inspect()
+    SlashCmdList.WHATNOW("goal reputation")
+    expect("Review writ goods", generic.starter)
+    pane = true
+    update("QUEST_PROGRESS")
+    expect("Review writ goods", generic.id)
+    assert(plan.current.itemLink == GetQuestItemLink("required", 2) and not next(plan.reservations))
+    for _, key in ipairs(globals) do _G[key] = old[key] end
+    WhatNowCharacter, quests = state, log
+    print("PASS writ goods from verified collection and learned crafts through reserved delivery and exact receipt")
 end

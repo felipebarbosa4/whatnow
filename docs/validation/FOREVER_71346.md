@@ -951,6 +951,24 @@ Signed-in offer, map and completion checks are tracked in #322 and #11.
 [Blizzard's one-time rule](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-9-2026/2403040) ·
 [Issue #322](https://github.com/felipebarbosa4/whatnow/issues/322)
 
+Pack `forever-71346.119` covers the two writs for Field Repair Bot 74A and
+Greater Fire Protection Potion. The matching accepted objective and current
+bag stock identify a missing item. An open learned recipe can surface
+**Craft writ goods** after checking its inputs, tools, any station, bag
+space and the remaining play window. The craft reserves the exact inputs
+for one item. The player's selected stock goal keeps its own scope.
+
+Native readiness and a usable waypoint still govern **Deliver writ**.
+For these two writs the delivery reserves the writ and the requested item.
+Other recognized writs can show the requested item's exact link and progress
+when the current quest dialog and journal corroborate it. Arrival, carrying
+the item and a crafted-result event leave the delivery unconfirmed. The
+native turn-in records the writ. Special Deliveries has its own progress.
+Signed-in item, craft and delivery acceptance stays open.
+[Issue #373](https://github.com/felipebarbosa4/whatnow/issues/373) ·
+[Repair bot writ](https://www.wowhead.com/forever/quest=94339/craftsmans-writ-field-repair-bot-74a) ·
+[Potion writ](https://www.wowhead.com/forever/quest=94318/craftsmans-writ-greater-fire-protection-potion)
+
 The profession comparison uses observed ranks and caps. It preserves both
 learned primary skills while evaluating the cost of adding Tailoring to a
 full roster. First Aid can complement the same roster when its secondary slot

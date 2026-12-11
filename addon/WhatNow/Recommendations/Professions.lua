@@ -450,6 +450,24 @@ local function fitCraftWindow(step, state, snapshot, seconds, batch)
     return fit
 end
 
+function Professions.writCraft(step, state, snapshot, recipe)
+    local observed = (snapshot.recipes or {})[recipe.id]
+    local goal = state.craft
+    if not observed or not observed.ready or (goal and not (state.progress[goal.key] or {}).client) then return end
+    for item in pairs(recipe.inputs) do app.Forever.handInStock(snapshot, state.prefs, tonumber(item)) end
+    local costs, missing = Professions.stockCosts(state, snapshot, recipe, 1)
+    if not costs or #missing > 0 then return end
+    if not app.Character.hasGeneralBagSpace() then
+        checkCraftRoom(step, recipe)
+    elseif not fitCraftWindow(step, state, snapshot, recipe.castSeconds, 1) then
+        step.label, step.reason = "Check play time", "Your remaining play time cannot fit this craft."
+    else
+        step.label, step.costs, step.priority = "Craft writ goods", costs, 6
+        step.reason = "Your open recipe and available materials cover one " .. recipe.name .. " for this delivery."
+        step.evidence = "Active writ, current recipe and accessible bag stock"
+    end
+end
+
 local function saltTerms()
     return "One Deeprock Salt makes one Refined Deeprock Salt. Allow " .. shaker.castSeconds
         .. " seconds to cast. Using the shaker starts a " .. shaker.cooldownHours .. "-hour cooldown."
