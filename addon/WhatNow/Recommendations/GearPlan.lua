@@ -44,10 +44,22 @@ function GearPlan.focus(state, snapshot)
     return labels[selected] and selected or "any"
 end
 
+function GearPlan.role(state, snapshot)
+    local _, role = profile(state, snapshot)
+    return role
+end
+
 function GearPlan.realPin(state, snapshot)
     if state.prefs.goal ~= "gear" or GearPlan.focus(state, snapshot) == "pvp" then return end
     local saved = profile(state, snapshot)
     if type(saved.realTarget) == "table" then return saved.realTarget, saved.pin, saved end
+end
+
+function GearPlan.tierPin(state, snapshot)
+    if state.prefs.goal ~= "gear" or GearPlan.focus(state, snapshot) ~= "raid" then return end
+    local saved = profile(state, snapshot)
+    local item = type(saved.pin) == "string" and tonumber(saved.pin:match("^tier:(%d+)$"))
+    if item then return item, saved end
 end
 
 local function statusOf(step)
@@ -147,8 +159,8 @@ function GearPlan.prepare(state, snapshot, candidates, review)
             or step.goal == "tier") and not step.repair and not step.realLoot
         local key = step.gearAcquisition or step.key
         local funding = active and saved.pin ~= nil and step.gearProfileFunding == saved.pin
-        local pinnedReal = active and step.gearProfileTarget and key == saved.pin
-        local allowed = (not gear and not funding) or pinnedReal
+        local pinnedAcquisition = active and step.gearProfileTarget and key == saved.pin
+        local allowed = (not gear and not funding) or pinnedAcquisition
             or (matches(step, focus, content) and not suppressed(saved, key, snapshot.gearPlanTime))
         if not step.gearPlanReviewOnly and (allowed or not active or step.key == state.pinned) then
             result[#result + 1] = step
@@ -159,15 +171,17 @@ function GearPlan.prepare(state, snapshot, candidates, review)
             if existing then
                 if step.point and (key ~= step.key or not existing.point) then existing.action = step end
             else
-                local row = { key = key, item = step.item, title = step.itemName or step.title, label = step.label,
+                local target = step.gearTarget or step
+                local row = { key = key, item = target.item, title = target.itemName or step.title, label = step.label,
                     point = step.worldPin or step.point, destination = step.destination, reason = step.reason,
                     evidence = step.evidence, costs = step.costs, action = step, status = statusOf(step),
                     progress = step.pvpMilestone, activity = step.gearActivity
                         or (step.dungeonVisit and step.dungeonVisit.name),
-                    offer = step.gearOffer, slot = step.gearSlot, offerOrder = step.gearOfferOrder or 0, owned = step.gearOwned,
+                    offer = step.gearOffer, slot = step.gearSlot, offerOrder = step.gearOfferOrder or 0,
+                    owned = step.gearOwned, pinnable = step.gearPinnable,
                     score = step.priority or 0 }
                 if review or (active and (statsByRole[role] or step.setItem or step.goal == "tier")) then
-                    local item = row.offer and row.offer.comparison or app.Character.reviewGear(step, snapshot)
+                    local item = row.offer and row.offer.comparison or app.Character.reviewGear(target, snapshot)
                     GearPlan.compare(row, item, snapshot, state.prefs, role)
                 end
                 if active and step.phase ~= "buy" and (not step.fallback or step.setItem) then
@@ -269,8 +283,10 @@ function GearPlan.change(state, snapshot, action, key)
                 if action == "pin" then
                     if saved.pin == key then
                         saved.pin, saved.realTarget = nil, nil
-                    elseif not row.owned then
+                        saved.tierExchange = nil
+                    elseif not row.owned and row.pinnable ~= false then
                         saved.pin, saved.realTarget = key, row.action and row.action.undermineQuote
+                        saved.tierExchange = nil
                     end
                 elseif action == "ignore" or action == "later" then
                     if row.pinned then return end

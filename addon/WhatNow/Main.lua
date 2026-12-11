@@ -513,7 +513,7 @@ local function dispatch(command, arg, extra)
             if app.TierSets.select(state, snapshot, arg) then
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
             else
-                line("Open /whatnow tier and choose a missing piece with a matching carried token or accepted exchange. Choose PvE or Both.")
+                line("Open /whatnow tier and choose a missing piece with a known token source or exchange. Choose PvE or Both.")
             end
         elseif command == "followseed" then
             if app.TierSets.selectSeed(state, snapshot, arg) then
@@ -629,7 +629,7 @@ refresh = function()
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
         local reviewingGear = view.gearPlanVisible()
-        local raidGear = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "raid"
+        local raidGear = (reviewingGear or state.prefs.goal == "gear") and app.GearPlan.focus(state, snapshot) == "raid"
         local pvpGear = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp"
         if pvpGear then app.Forever.captureGearPvP(snapshot, state.prefs, context, home) end
         if view.settingsVisible() or view.tierVisible() or reviewingGear or raidGear then
@@ -638,9 +638,12 @@ refresh = function()
         app.Cenarion.capture(state, snapshot, context)
         app.Writs.capture(snapshot, state, context, view.writsVisible())
         app.DungeonSets.capture(state, snapshot, context, view.setsVisible() or reviewingGear)
-        app.TierSets.capture(state, snapshot, context, view.tierVisible() or raidGear)
+        local tierVisible = view.tierVisible()
+        app.TierSets.capture(state, snapshot, context, tierVisible or raidGear, raidGear and not tierVisible)
         app.Bank.capture(snapshot, state, context, schedule)
-        app.RaidInfo.capture(state, snapshot, context)
+        local tier = snapshot.tierPursuit
+        if tier and tier.profile and tier.counts then app.Forever.captureSetParty(snapshot, true) end
+        app.RaidInfo.capture(state, snapshot, context, tier and tier.raidKey)
         app.Quests.reconcileHandIns(state, snapshot)
         local E = app.Evidence
         local position = E.value(snapshot, "position")
@@ -1200,7 +1203,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         local id = app.Forever.eventQuestID(value)
         if id and event == "QUEST_ACCEPTED" then
             context.questDetail = false
-            app.TierSets.observeQuest(state, id, false)
+            app.TierSets.observeQuest(state, snapshot, id, false)
             local weekly = app.Quests.weeklyDungeon[id]
             local prior = state.accepted[id]
             if weekly then
@@ -1224,7 +1227,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.State.removeQuest(state, id)
             if context.groupQuest == id then context.groupQuest = nil end
         elseif id and event == "QUEST_TURNED_IN" then
-            app.TierSets.observeQuest(state, id, true)
+            app.TierSets.observeQuest(state, snapshot, id, true)
             local _, money = ...
             local cashAward = app.Forever.eventCash(money)
             local weekly = app.Quests.weeklyDungeon[id]
@@ -1430,6 +1433,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.Mail.observe(context, event)
         elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, event, value)
             and not (state.prefs.goal == "gold" and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"))
+            and not (snapshot.tierPursuit and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"
+                or event == "PLAYERBANKSLOTS_CHANGED"))
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
                 or context.enchantForm
                 or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))

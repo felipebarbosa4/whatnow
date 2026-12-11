@@ -102,13 +102,13 @@ function RaidInfo.encounterEnded(context, encounter, difficulty, success)
     return true
 end
 
-function RaidInfo.capture(state, snapshot, context)
+function RaidInfo.capture(state, snapshot, context, requested)
     if state.prefs.content == "pvp" then
         context.raidTracked = nil
         return
     end
     if app.State.isPaused(state) or E.value(snapshot, "unsafe") ~= false then return end
-    local raid = app.Raids.target(state)
+    local raid = release.raids[requested] or app.Raids.target(state)
     context.raidTracked = nil
     local level, now, clock = E.value(snapshot, "level"), snapshot.serverTime, snapshot.observedAt
     if not E.integer(level) or level < release.minimumLevel then return end
@@ -121,7 +121,13 @@ function RaidInfo.capture(state, snapshot, context)
         raid = release.raids[snapshot.raidKey]
     end
     if not raid then return end
+    if requested and not now then
+        local serverTime = read(GetServerTime)
+        if E.integer(serverTime) and serverTime > 0 then now = serverTime end
+    end
     context.raidTracked = raid.map
+    snapshot.raidTracking, snapshot.raidServerTime = raid.map, now
+    snapshot.inOtherRaid = kind == "raid" and instanceMap ~= raid.map
     if kind == "raid" and instanceMap == raid.map then
         snapshot.raidInstance = instanceMap
         snapshot.raidListing = E.integer(listing) and listing > 0 and listing or nil
