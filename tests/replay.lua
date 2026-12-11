@@ -15949,6 +15949,9 @@ do
     assert(hud() == "Find merchant" and arrow:IsShown(), "A verified merchant still has a bearing seven yards away")
     x = 0.615
     event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Find merchant" and arrow:IsShown(), "Keep the vendor bearing two yards from Wixxrak")
+    x = 0.617
+    event("PLAYER_STOPPED_MOVING")
     assert(hud() == "Find merchant" and not arrow:IsShown())
     SlashCmdList.WHATNOW("pin")
     assert(hud() == "Find merchant" and WhatNowCharacter.pinned == plan.current.key)
@@ -18068,7 +18071,7 @@ do
     assert(cue == "Find PvP vendor" and destination == "Champion's Hall" and arrow:IsShown())
 
     do
-        local nativePlates, nativeGUID = C_NamePlate, UnitGUID
+        local nativePlates, nativeGUID, nativeTimer = C_NamePlate, UnitGUID, C_Timer
         local startX, startY = x, y
         local plate = frame("Frame")
         local creature, forbidden = 12345, false
@@ -18100,12 +18103,31 @@ do
         update("NAME_PLATE_UNIT_ADDED", "nameplate7")
         assert(not highlight:IsShown() and arrow:IsShown(), "A restricted plate leaves the arrow available")
 
-        forbidden, x = false, 0.745
+        local movement
+        C_Timer = { NewTicker = function(_, tick)
+            movement = tick
+            return { Cancel = function() movement = nil end }
+        end }
+        forbidden, x = false, 0.715
         update("PLAYER_STOPPED_MOVING")
-        assert(highlight:IsShown() and arrow:IsShown(), "Keep both the highlighted NPC and arrow six yards from the stop")
+        assert(arrow:IsShown() and not highlight:IsShown(), "Keep the marker hidden outside the nearby range")
+        update("PLAYER_STARTED_MOVING")
+        x = 0.745
+        movement()
+        assert(highlight:IsShown() and arrow:IsShown(), "Mark the NPC as the player moves into range")
         x = 0.748
-        update("PLAYER_STOPPED_MOVING")
+        movement()
+        assert(highlight:IsShown() and arrow:IsShown(), "Keep the arrow at three yards from the NPC point")
+        x = 0.7505
+        movement()
         assert(highlight:IsShown() and not arrow:IsShown() and hud() == "Check trinket price" and not next(WhatNowCharacter.progress))
+        x = 0.7495
+        movement()
+        assert(highlight:IsShown() and arrow:IsShown(), "Walking away from the arrival radius restores the arrow")
+        x = 0.751
+        update("PLAYER_STOPPED_MOVING")
+        assert(not movement and not arrow:IsShown())
+        C_Timer = nativeTimer
         SlashCmdList.WHATNOW("pause")
         assert(not arrow:IsShown() and not highlight:IsShown(), "Pausing removes both ways of pointing to the vendor")
         SlashCmdList.WHATNOW("pause")
@@ -19150,6 +19172,21 @@ do
     staleMatchPoint = false
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Go to destination" and arrow:IsShown() and writes == 0, "Keep a usable native hand-in waypoint")
+    do
+        local nextWaypoint = C_QuestLog.GetNextWaypoint
+        C_QuestLog.GetNextWaypoint = function(id)
+            if id == journey.id then return 1446, 0.520, 0.272 end
+            return nextWaypoint(id)
+        end
+        x, y = 0.518, 0.272
+        event("QUEST_LOG_UPDATE")
+        assert(arrow:IsShown(), "A close native Wizzik waypoint inherits the NPC's final approach")
+        x = 0.520
+        event("PLAYER_STOPPED_MOVING")
+        assert(not arrow:IsShown() and not WhatNowCharacter.progress[WhatNowCharacter.accepted[journey.id].key],
+            "Arrival uses the native point and preserves the pending reward")
+        C_QuestLog.GetNextWaypoint, x, y = nextWaypoint, 0.40, 0.5
+    end
     print("PASS Field of Honor giver check, current duel objective, reviewed return and native receipt")
 
     journey.id, journey.title, journey.ready = 96917, "Field of Honor: Week 6", false
@@ -20931,6 +20968,10 @@ do
         if translate == "inconsistent" then north = north + 25 end
         return id, CreateVector2D((1500 - west) / 1000, (-10000 - north) / 1000)
     end
+    local from = app.Forever.mapPoint(90001, 0.4, 0.5)
+    local npcPoint = app.Forever.mapPoint(90002, 0.6, 0.5, 12781)
+    local projectedNpc = app.Forever.projectOutdoorPoint(from, npcPoint)
+    assert(projectedNpc and projectedNpc.npc == 12781, "Projection retains the authored NPC identity")
     localQuest.map, x, y = 90002, 0.4, 0.5
     local key, ledger = character.current, character.flight
     ledger.spent, ledger.totalSpent = 3, 9
@@ -22737,6 +22778,10 @@ do
     follow.scripts.OnClick(follow)
     assert(not WhatNowCharacter.prefs.tierItem and hud() ~= "Visit Loren")
     SlashCmdList.WHATNOW("followtier " .. helm)
+    x = 0.684
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Visit Loren" and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "Loren's reviewed ID keeps the exchange arrow visible at two yards")
     x = 0.686
     event("ZONE_CHANGED_NEW_AREA")
     local credit = "tier:" .. helm .. ":found"

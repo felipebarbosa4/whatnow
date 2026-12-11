@@ -188,7 +188,7 @@ function Forever.projectOutdoorPoint(position, target)
     local map, projected = read(api.GetMapPosFromWorldPos, continent, destinationWorld, position.map)
     if map ~= position.map then return end
     local x, y = vector(projected)
-    local point = mapPoint(map, x, y)
+    local point = mapPoint(map, x, y, target.npc)
     if not point then return end
     -- Let native coordinates round-trip with sub-yard rounding tolerance.
     local checkedContinent, checked = read(api.GetWorldPosFromMapPos, map, projected)
@@ -2206,6 +2206,11 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
             accepted = true
             if app.Quests.journeyReturn(quest) then
                 local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
+                local waypoint = quest.location and quest.location.point
+                local offset = app.Routes.distance(waypoint, point)
+                if quest.ready == true and offset and offset <= app.Routes.arrivalRange then
+                    waypoint.npc = giver.id
+                end
                 return point and { point = point }
             end
         end

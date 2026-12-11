@@ -2011,7 +2011,7 @@ local function captureUndermineGear(snapshot, state, context, loot)
         }
     end
     local position = E.value(snapshot, "position")
-    local point = position and position.map == giver.map and F.mapPoint(giver.map, giver.x, giver.y)
+    local point = position and position.map == giver.map and F.mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = app.Routes.distance(position, point)
     local nearby = distance and distance <= app.Routes.serviceRange
     if not (target or nearby) then return end

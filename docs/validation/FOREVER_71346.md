@@ -2,6 +2,12 @@
 
 ### NPC approach and nearby highlight
 
+Alpha.224 keeps the arrow through the final mapped yard. The existing NPC identity
+also follows a validated outdoor map projection, the reviewed Loren and Undermine
+vendor routes, and a native Wizzik hand-in point close to his reviewed location.
+A far or different-map native hand-in keeps its own guidance. The one-yard threshold
+measures the map point. Placement above the live NPC needs a readable nameplate.
+
 Alpha.222 uses a four-yard final radius for NPC points carrying exact reviewed
 creature IDs. A current approach within 35 yards can mark a visible matching
 nameplate. The build-pinned UI exposes native plate events and the current unit

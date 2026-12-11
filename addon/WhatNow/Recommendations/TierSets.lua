@@ -472,7 +472,7 @@ end
 
 local function visitGiver(step, label, travelLabel)
     step.label, step.travelLabel, step.destination = label, travelLabel, giver.name
-    step.point = app.Forever.mapPoint(giver.map, giver.x, giver.y)
+    step.point = app.Forever.mapPoint(giver.map, giver.x, giver.y, giver.id)
     step.worldPin = step.point
 end
 
