@@ -1444,13 +1444,14 @@ function Quests.candidates(state, snapshot, home)
             or app.State.syncQuest(state, quest.id, quest.weeklyWindow)
         local step
         local marks = pvpMarkQuests[quest.id]
-        local equipmentExchange = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
+        local specialized = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
             or app.TierSets.quests[quest.id] or app.Twilight.owns(quest.id)
             or (app.Darkmoon.quests[quest.id] and state.prefs.goal ~= "quests")
             or (app.Hyjal.quests[quest.id] and snapshot.hyjalAccess)
             or (snapshot.blastedBuff and app.Blasted.quests[quest.id] == snapshot.blastedBuff.profile)
             or (app.Barkskin.quests[quest.id] and (snapshot.barkskin or state.prefs.content == "pvp"
                 or quest.id == app.Pack.barkskin.exchange.id))
+            or app.Raids.hyjalQuests[quest.id]
         if marks then
             if (state.prefs.goal == "quests" or state.pinned == occurrence.key) and quest.failed == false
                 and quest.task == false and not occurrence.removed and not occurrence.rewarded
@@ -1474,7 +1475,7 @@ function Quests.candidates(state, snapshot, home)
             if snapshot.writs and snapshot.writs.accepted[quest.id] then
                 step = app.Writs.decorate(candidate(quest, occurrence, snapshot, state), quest, snapshot, state)
             end
-        elseif not equipmentExchange and not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
+        elseif not specialized and not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
             and not app.QuestCalendar.matches(occurrence, observed) then
             step = {
                 key = "quest-reset:" .. quest.id, goal = "quests", title = quest.title,
@@ -1482,7 +1483,7 @@ function Quests.candidates(state, snapshot, home)
                 reason = "The game could not confirm the current reset window for this accepted quest.",
             }
             if pvpJourney[quest.id] then step.quest, step.goal = quest.id, "pvp" end
-        elseif not equipmentExchange then
+        elseif not specialized then
             step = candidate(quest, occurrence, snapshot, state)
             if step and observed then
                 step.evidence = "Client quest log and current " .. observed.kind .. " reset window"

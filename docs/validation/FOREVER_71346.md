@@ -2819,6 +2819,28 @@ reload and rollback. Signed-in standings, offer and unlock are in #11.
 · [Guardians of Hyjal faction and quests](https://zephras.com/forever/enUS/faction/2765/)
 · [Issue #405](https://github.com/felipebarbosa4/whatnow/issues/405)
 
+### Hyjal Summit reputation quests
+
+Alpha.204 covers The Gods of the Summit, The Darkness Below and The Wild
+King Must Die. Their identities are present in build 71346 QuestV2.
+Guidance uses the current raid instance, roster and visible offer or
+active quest. The player can see current named objective progress in
+Details. The arrow and pins require a native same-floor waypoint with
+readable position and distance. Unknown floors or routes keep the quest
+objective visible. The route never supplies a fixed boss order or assumes
+reputation from kills.
+
+A reported boss defeat in the current personal save prompts a credit and
+lockout check while the quest is still incomplete. Objective completion
+and the native quest turn-in remain separate. The replay covers matching
+and wrong instances, verified or missing floors, the active play window,
+Seed Pod standing, readiness, receipt recovery and rollback. Current
+in-raid client map and quest panes still need signed-in verification.
+
+[Build-pinned quest IDs](https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346)
+· [Hyjal Summit quest and reputation records](https://foreverdb.wiki/dungeon/16597-hyjal-summit/)
+· [Issue #408](https://github.com/felipebarbosa4/whatnow/issues/408)
+
 ### Permanent enchant changes
 
 Alpha.193 checks the dedicated permanent enchant field of the exact item

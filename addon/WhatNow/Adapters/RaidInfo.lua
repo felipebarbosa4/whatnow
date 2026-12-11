@@ -83,8 +83,8 @@ end
 local function currentInstance()
     local inside, kind = read(IsInInstance)
     if inside ~= true or (kind ~= "raid" and kind ~= "party") then return end
-    local _, _, difficulty, _, _, _, _, map = read(GetInstanceInfo)
-    return kind, map, difficulty
+    local _, _, difficulty, _, _, _, _, map, _, listing = read(GetInstanceInfo)
+    return kind, map, difficulty, listing
 end
 
 function RaidInfo.encounterEnded(context, encounter, difficulty, success)
@@ -112,15 +112,20 @@ function RaidInfo.capture(state, snapshot, context)
     context.raidTracked = nil
     local level, now, clock = E.value(snapshot, "level"), snapshot.serverTime, snapshot.observedAt
     if not E.integer(level) or level < release.minimumLevel then return end
-    if not raid and state.prefs.goal then return end
-    local kind, instanceMap = currentInstance()
+    local seed = state.prefs.goal == "seedpod"
+    if not raid and state.prefs.goal and not seed then return end
+    local kind, instanceMap, _, listing = currentInstance()
+    if seed and (kind ~= "raid" or instanceMap ~= release.raids.hyjal.map) then return end
     if not raid and kind == "raid" and knownMaps[instanceMap] then
         snapshot.raidKey = knownMaps[instanceMap]
         raid = release.raids[snapshot.raidKey]
     end
     if not raid then return end
     context.raidTracked = raid.map
-    if kind == "raid" and instanceMap == raid.map then snapshot.raidInstance = instanceMap end
+    if kind == "raid" and instanceMap == raid.map then
+        snapshot.raidInstance = instanceMap
+        snapshot.raidListing = E.integer(listing) and listing > 0 and listing or nil
+    end
     snapshot.inRaid = read(IsInRaid)
     if not E.finite(clock)
         or (not snapshot.raidInstance and (not E.integer(now) or now < release.opensAt)) then return end

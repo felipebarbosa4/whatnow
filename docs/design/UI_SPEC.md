@@ -64,6 +64,11 @@ current standing requirement, a supported route or the exact open
 merchant offer as it becomes available. The player buys and uses the
 item in the game. Character confirmation restores the previous goal.
 
+In Hyjal Summit, the selected raid or an eligible Seed Pod plan can show
+the current reputation quest. Details includes the objective and observed
+progress. Use the client's same-floor destination when it can be verified.
+The game's quest pane handles acceptance and turn-in.
+
 Hold **Shift** and drag the Details title bar to move the shared window.
 The character keeps its position across mode changes and reloads. The
 panel stays within the current screen as its size changes.

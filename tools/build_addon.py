@@ -798,6 +798,14 @@ def compile_pack(interface):
                     or not isinstance(approach["name"], str) or not approach["name"].strip()):
                 raise ValueError(f"Raid {key} needs distinct named UI or party instance maps for each approach.")
             seen_approaches.add(identity)
+    hyjal_chain = raid_release["raids"]["hyjal"]["reputationChain"]
+    hyjal_stages = hyjal_chain["stages"]
+    if (hyjal_chain["idSource"] not in urls or len(hyjal_stages) != 3
+            or not valid_item_ids([stage["id"] for stage in hyjal_stages])
+            or any(stage["source"] not in urls or not stage["name"].strip() or not stage["objective"].strip()
+                   or type(stage["objectiveCount"]) is not int or not 1 <= stage["objectiveCount"] <= 3
+                   or not 1 <= len(stage["action"].split()) <= 3 for stage in hyjal_stages)):
+        raise ValueError("The Hyjal Summit reputation chain needs three sourced, distinct quests and compact actions.")
     validate_tier_sets(pack["tierOne"], pack["classes"], set_ids, raid_release["raids"], pack["weeklyDungeons"], urls)
     talent_profiles = pack["classTalents"]
     talents = talent_profiles["classes"]

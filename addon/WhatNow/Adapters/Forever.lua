@@ -627,6 +627,7 @@ local function ordinaryPickup(id)
         and not app.Reputation.argentQuests[id] and not app.Reputation.moteQuests[id]
         and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
         and not app.Writs.byQuest[id] and not app.TierSets.quests[id] and id ~= app.Watchers.owlQuest
+        and not app.Raids.hyjalQuests[id]
         and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id] and not app.Twilight.owns(id)
         and not app.ClassBooks.quests[id] and not app.Darkmoon.quests[id] and not app.Shadowforge.quests[id]
         and Forever.characterQuestCompletion(id, false) == false
@@ -667,7 +668,7 @@ local function questContent(id)
     if app.Quests.chainByID[id] or app.Quests.weeklyDungeon[id] or app.Reputation.argentQuests[id] or app.Reputation.moteQuests[id]
         or app.DungeonWrist.quests[id]
         or app.DungeonUpgrades.quests[id] or app.Writs.byQuest[id] or id == app.Watchers.owlQuest or app.Barkskin.quests[id]
-        or app.Hyjal.quests[id] or app.Blasted.quests[id] or app.Twilight.quests[id]
+        or app.Hyjal.quests[id] or app.Blasted.quests[id] or app.Twilight.quests[id] or app.Raids.hyjalQuests[id]
         or (observed and (info == nil or info == false)) or dungeonTag(tag)
         or (tag and tags and (tag == plain(tags.Raid) or tag == plain(tags.Raid10) or tag == plain(tags.Raid25))) then return "pve" end
 end
@@ -1637,14 +1638,15 @@ local function currentPartyMap(allowRaid)
     if inside ~= true or (kind ~= "party" and not (allowRaid and kind == "raid")) then return end
     local _, instanceKind, _, _, _, _, _, map, _, listing = read(GetInstanceInfo)
     if instanceKind == kind and E.integer(map) and map > 0 then
-        return map, E.integer(listing) and listing > 0 and listing or nil
+        return map, E.integer(listing) and listing > 0 and listing or nil, kind
     end
 end
 Forever.partyMap = currentPartyMap
 
-function Forever.dungeonPosition(instance, listing, uiMap)
-    local map, wing = currentPartyMap()
-    if map ~= instance or wing ~= listing or not C_Map or read(C_Map.GetBestMapForUnit, "player") ~= uiMap then return end
+function Forever.dungeonPosition(instance, listing, uiMap, raid)
+    local map, wing, kind = currentPartyMap(raid)
+    if map ~= instance or wing ~= listing or (raid and kind ~= "raid")
+        or not C_Map or read(C_Map.GetBestMapForUnit, "player") ~= uiMap then return end
     local types = Enum and plain(Enum.UIMapType)
     local kind = field(read(C_Map.GetMapInfo, uiMap), "mapType", "number")
     if E.integer(kind) and (kind == field(types, "Dungeon", "number") or kind == field(types, "Micro", "number")) then
@@ -2342,6 +2344,15 @@ function Forever.capture(revision, prefs, context, home)
         end
         if detail and app.ClassBooks.quests[detail.id] and name(detail.title) then
             snapshot.classBookOffer = { id = detail.id, ready = acceptReady() }
+        end
+        if detail and app.Raids.hyjalQuests[detail.id] and name(detail.title) then
+            snapshot.hyjalRaidOffer = { id = detail.id, ready = acceptReady(), giver = name(read(UnitName, "npc")) }
+        end
+        if progressVisible then
+            local id = Forever.eventQuestID(read(GetQuestID))
+            if app.Raids.hyjalQuests[id] then
+                snapshot.hyjalRaidHandIn = { id = id, giver = name(read(UnitName, "npc")) }
+            end
         end
         if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
             snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail)
