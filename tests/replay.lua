@@ -24429,6 +24429,7 @@ do
         SlashCmdList.WHATNOW("buff " .. stat)
         event("QUEST_DETAIL")
         expect("Accept buff quest")
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown(), "The matching live offer replaces the final approach")
         assert(namedFrame("WhatNowObjectiveIcon").target.item == item and app.Blasted.quests[first] == app.Blasted.quests[repeatID])
     end
     assert(app.Blasted.profile({ role = "tank" }, "HUNTER").item == 8411
