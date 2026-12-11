@@ -24265,3 +24265,171 @@ do
     WhatNowCharacter, quests = original, oldQuests
     print("PASS carried weapons with current layouts, proficiency, exact DPS, protection and rollback")
 end
+
+do
+    local globals = { "C_Item", "C_Container", "C_EquipmentSet", "ItemLocation", "Enum", "C_Timer",
+        "GetInventorySlotInfo", "GetInventoryItemLink", "EquipItemByName" }
+    local old, original, oldQuests = {}, WhatNowCharacter, quests
+    for _, name in ipairs(globals) do old[name] = _G[name] end
+    local weaker = "|Hitem:89001:0|h[Worn band]|h"
+    local ring = "|Hitem:89002:7|h[Bag band]|h"
+    local stronger = "|Hitem:89002:4|h[Worn variant]|h"
+    local trinket = "|Hitem:89003:0|h[Bag trinket]|h"
+    local seal = "|Hitem:12219:0|h[Test quest ring]|h"
+    local items = {
+        [weaker] = { id = 89001, title = "Worn band", kind = "INVTYPE_FINGER", agility = 3 },
+        [ring] = { id = 89002, title = "Bag band", kind = "INVTYPE_FINGER", agility = 6 },
+        [stronger] = { id = 89002, title = "Worn variant", kind = "INVTYPE_FINGER", agility = 9 },
+        [trinket] = { id = 89003, title = "Bag trinket", kind = "INVTYPE_TRINKET", spell = 97531 },
+        [seal] = { id = 12219, title = "Test quest ring", kind = "INVTYPE_FINGER", agility = 12 },
+    }
+    local carried, worn = ring, { [11] = stronger }
+    local locked, usable, knownSets, savedSet = false, true, true, false
+    local unknown, unique, sharedLimit, unreadableLimit
+    local writes = 0
+    C_Timer = nil
+    Enum = setmetatable({ BagIndex = { Backpack = 0 } }, { __index = old.Enum })
+    ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+    GetInventorySlotInfo = function(key)
+        return ({ Finger0Slot = 11, Finger1Slot = 12, Trinket0Slot = 13, Trinket1Slot = 14 })[key]
+    end
+    GetInventoryItemLink = function(_, index) if index ~= unknown then return worn[index] end end
+    EquipItemByName = function() writes = writes + 1 end
+    C_Container = {
+        GetContainerNumSlots = function(index) if index == 0 then return 2 end end,
+        GetContainerItemInfo = function(index, slot)
+            if index == 0 and slot == 1 and carried then
+                return { hyperlink = carried, itemID = items[carried].id, stackCount = 1, isLocked = locked }
+            end
+        end,
+        GetContainerItemLink = function(index, slot) if index == 0 and slot == 1 then return carried end end,
+    }
+    C_Item = {
+        GetItemCount = function(id) return carried and items[carried].id == id and 1 or 0 end,
+        GetItemInfoInstant = function(link)
+            local item = items[link]
+            if item then return item.id, nil, nil, item.kind end
+        end,
+        GetItemInfo = function(link)
+            local item = items[link]
+            if item then return item.title, link, 2, 52, 45, nil, nil, nil, item.kind, nil, nil, nil, nil, nil, nil, 0, false end
+        end,
+        IsEquippableItem = function(link) return items[link] ~= nil end,
+        IsUsableItem = function() return usable end,
+        GetItemStats = function(link)
+            local item = items[link]
+            if item and item.agility then return { ITEM_MOD_AGILITY_SHORT = item.agility } end
+        end,
+        GetItemSpell = function(link)
+            local item = items[link]
+            if item and item.spell then return "Reviewed item spell", item.spell end
+        end,
+        GetItemUniqueness = function() if sharedLimit then return 27, 1 end end,
+        GetItemUniquenessByID = function() if not unreadableLimit then return unique == true end end,
+        DoesItemExist = function(location)
+            if location.index == unknown then return secret end
+            return worn[location.index] ~= nil
+        end,
+    }
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return knownSets end,
+        GetEquipmentSetIDs = function() return savedSet and { 1 } or {} end,
+        GetItemIDs = function() return { [12] = items[weaker].id } end,
+    }
+    WhatNowCharacter, quests = nil, {}
+    local event = boot()
+    local function expect(label, link)
+        assert(hud() == label, "Carried accessory expected " .. label .. ", got " .. hud())
+        assert(not detailsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        if link then assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == link) end
+    end
+    local function expectSlot(slot, note)
+        SlashCmdList.WHATNOW("details")
+        local summary = assert(namedFrame("WhatNowDetailsSummary"))
+        assert(summary.text:find(slot, 1, true) and summary.text:find(note, 1, true), summary.text)
+        SlashCmdList.WHATNOW("details")
+    end
+    expect("Review carried ring", ring)
+    expectSlot("Second ring", "This slot is empty")
+    assert(not WhatNowCharacter.current and not WhatNowCharacter.flight)
+    unique = true
+    event("ITEM_DATA_LOAD_RESULT", items[ring].id, true)
+    expect("No verified task")
+    unique, unreadableLimit = false, true
+    event("ITEM_DATA_LOAD_RESULT", items[ring].id, true)
+    expect("No verified task")
+    unreadableLimit, sharedLimit = false, true
+    event("ITEM_DATA_LOAD_RESULT", items[ring].id, true)
+    expect("No verified task")
+    sharedLimit, unknown = false, 11
+    event("PLAYER_EQUIPMENT_CHANGED", 11)
+    expect("No verified task")
+    unknown, worn[12] = nil, weaker
+    event("PLAYER_EQUIPMENT_CHANGED", 12)
+    expect("Review carried ring", ring)
+    expectSlot("Second ring", "Agility +3")
+    savedSet = true
+    event("EQUIPMENT_SETS_CHANGED")
+    expect("No verified task")
+    savedSet, knownSets = false, false
+    event("EQUIPMENT_SETS_CHANGED")
+    expect("No verified task")
+    knownSets = true
+    SlashCmdList.WHATNOW("keep 89001 1")
+    expect("No verified task")
+    SlashCmdList.WHATNOW("keep 89001 0")
+    expect("Review carried ring", ring)
+    locked = true
+    event("ITEM_LOCK_CHANGED", 0, 1)
+    expect("No verified task")
+    locked, usable = false, false
+    event("ITEM_LOCK_CHANGED", 0, 1)
+    expect("No verified task")
+    usable, worn[11], worn[12] = true, nil, stronger
+    event("PLAYER_EQUIPMENT_CHANGED", 11)
+    expect("Review carried ring", ring)
+    expectSlot("First ring", "This slot is empty")
+    carried = seal
+    quests = { { id = 4742, title = "Seal of Ascension", ready = false } }
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Review carried ring", "Reserve the known turn-in ring while the active quest still needs it")
+    quests, carried = {}, trinket
+    event("BAG_UPDATE_DELAYED")
+    expect("Review carried trinket", trinket)
+    expectSlot("First trinket", "Review item effects")
+    worn[13], unique = trinket, true
+    event("PLAYER_EQUIPMENT_CHANGED", 13)
+    expect("No verified task")
+    unique = false
+    event("PLAYER_EQUIPMENT_CHANGED", 13)
+    expect("Review carried trinket", trinket)
+    expectSlot("Second trinket", "This slot is empty")
+    worn[14] = trinket
+    event("PLAYER_EQUIPMENT_CHANGED", 14)
+    expect("No verified task")
+    carried, worn[14] = nil, nil
+    event("BAG_UPDATE_DELAYED")
+    expect("No verified task")
+    carried = trinket
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("goal gear")
+    expect("Review carried trinket", trinket)
+    SlashCmdList.WHATNOW("seek 17713")
+    assert(hud() ~= "Review carried trinket" and WhatNowCharacter.gearLoot.item == 17713)
+    SlashCmdList.WHATNOW("seek clear")
+    expect("Review carried trinket", trinket)
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Review carried trinket")
+    SlashCmdList.WHATNOW("content both")
+    event = boot()
+    expect("Review carried trinket", trinket)
+    assert(not next(WhatNowCharacter.progress) and writes == 0)
+    if arg[2] then
+        boot(arg[2])
+        assert(hud() ~= "Review carried trinket" and WhatNowCharacter.prefs.goal == "gear")
+        assert(not next(WhatNowCharacter.progress) and writes == 0)
+    end
+    for _, name in ipairs(globals) do _G[name] = old[name] end
+    WhatNowCharacter, quests = original, oldQuests
+    print("PASS carried rings and trinkets with paired slots, exact variants, item limits and rollback")
+end

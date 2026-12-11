@@ -657,6 +657,16 @@ local function checkHandInStock(step, item, reason)
 end
 
 function Quests.reserveHandIns(candidates, state, snapshot, remembered)
+    if snapshot.carriedAccessories then
+        local needed = {}
+        for _, quest in ipairs(snapshot.quests) do
+            local authored = byID[quest.id]
+            local observed = remembered and remembered[quest.id]
+            local items = authored and authored.quest.handInItems or (observed and observed.items)
+            for _, item in ipairs(items or {}) do needed[item.id] = true end
+        end
+        snapshot.questHandInItems = needed
+    end
     for _, step in ipairs(candidates) do
         if step.quest and step.phase == "turnIn" and not step.conflict then
             local authored = byID[step.quest]
