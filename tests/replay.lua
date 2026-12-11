@@ -25920,3 +25920,163 @@ do
     WhatNowCharacter, quests, cash = oldCharacter, oldQuests, oldCash
     print("PASS cross-material Gold comparison with current sources, protected stock, pinned choice and cached quotes")
 end
+
+do
+    local names = { "GetTime", "GetServerTime", "C_Timer", "GetInstanceInfo", "IsInInstance", "IsInRaid",
+        "GetNumGroupMembers", "GetNumSavedInstances", "GetSavedInstanceInfo", "GetSavedInstanceEncounterInfo", "RequestRaidInfo",
+        "C_Map", "C_QuestLog", "C_Item", "UnitLevel" }
+    local saved = {}
+    for _, key in ipairs(names) do saved[key] = _G[key] end
+    local oldState, oldWaypoint = WhatNowCharacter, waypoint
+    local clock, inside, kind, requests, reads, wake = 500, nil, "raid", 0, 0
+    local rows, difficulty = {}, 1
+    local gate, prisoner = "Synthetic Gatekeeper", "Synthetic Prisoner"
+    local quest = 900406
+    local function boss(title, killed) return { name = title, killed = killed } end
+    GetTime = function() return clock end
+    GetServerTime = function() return 1796900000 + clock end
+    UnitLevel = function() return 60 end
+    C_Map = {
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapInfo = function() return { name = "Synthetic zone" } end,
+        HasUserWaypoint = function() return waypoint end,
+    }
+    C_QuestLog = {
+        GetNumQuestLogEntries = function() return 1, 1 end,
+        GetInfo = function()
+            return { questID = quest, title = "Synthetic local goal",
+                isHeader = false, isHidden = false, isTask = false, suggestedGroup = 0 }
+        end,
+        IsOnQuest = function(id) return id == quest end,
+        IsFailed = function() return false end,
+        IsEliteQuest = function() return false end,
+        ReadyForTurnIn = function(id) return id == quest end,
+        GetRequiredMoney = function() return 0 end,
+        IsComplete = function(id) return id == quest end,
+        GetNextWaypoint = function(id) if id == quest then return 90001, 0.4, 0.5 end end,
+    }
+    C_Item = { GetItemCount = function() return 0 end }
+    GetNumGroupMembers = function() return 10 end
+    IsInRaid = function() return true end
+    IsInInstance = function() return inside ~= nil, inside and kind or "none" end
+    GetInstanceInfo = function() return "Synthetic area", kind, difficulty, "", 10, nil, nil, inside end
+    GetNumSavedInstances = function() return #rows end
+    GetSavedInstanceInfo = function(index)
+        local row = rows[index]
+        return "Synthetic save", index, row.reset, difficulty, true, false, 0, true, 10, "", row.total, row.completed, false, row.map
+    end
+    GetSavedInstanceEncounterInfo = function(index, encounter)
+        reads = reads + 1
+        local row = rows[index].encounters and rows[index].encounters[encounter]
+        if row then return row.name, nil, row.killed end
+    end
+    RequestRaidInfo = function() requests = requests + 1 end
+    C_Timer = { NewTimer = function(delay, callback)
+        wake = { at = clock + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+        return wake
+    end }
+    WhatNowCharacter, waypoint = nil, false
+    local update = boot()
+    assert(hud() == "Turn in quest" and requests == 0,
+        "Raid membership outdoors should retain the local quest: " .. hud() .. " / " .. requests)
+    local state, ordinary = WhatNowCharacter, WhatNowCharacter.current
+    inside = 3052
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Review encounters" and select(2, hud()) == "The Barrow Deeps",
+        "An exact current raid instance should take over temporarily in Auto")
+    assert(not detailsShown() and not state.prefs.goal and state.current == ordinary and requests == 1 and wake.at == 620)
+    rows = {
+        { map = 2981, reset = 600, total = 1, completed = 0, encounters = { boss("Synthetic Hyjal encounter", false) } },
+        { map = 3052, reset = 180, total = 2, completed = 1, encounters = { boss(gate, true), boss(prisoner, false) } },
+    }
+    update("UPDATE_INSTANCE_INFO")
+    assert(reads == 3 and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
+    assert(summary.text:find("1 of 2 encounters completed", 1, true) and summary.text:find("Personal reset in about 3 min", 1, true)
+        and not extra:IsShown())
+    SlashCmdList.WHATNOW("detailmore")
+    assert(extra.text:find("Defeated  " .. gate, 1, true) and extra.text:find("Remaining  " .. prisoner, 1, true)
+        and not extra.text:find("Synthetic Hyjal encounter", 1, true))
+    update("ENCOUNTER_END", 9991, prisoner, difficulty, 10, 0)
+    update("ENCOUNTER_END", 9991, prisoner, 99, 10, 1)
+    assert(requests == 1 and reads == 3 and extra.text:find("Remaining  " .. prisoner, 1, true))
+    update("ENCOUNTER_END", 9991, prisoner, difficulty, 10, 1)
+    assert(requests == 2 and reads == 3 and not summary.text:find("encounters completed", 1, true)
+        and not extra.text:find(prisoner, 1, true), "The encounter event requests evidence and cannot grant personal credit")
+    update("ENCOUNTER_END", 9991, prisoner, difficulty, 10, 1)
+    assert(requests == 2, "A duplicated event must not start a duplicate request")
+    rows[2].completed, rows[2].encounters[2].killed = 2, secret
+    update("UPDATE_INSTANCE_INFO")
+    assert(hud() == "Review encounters" and not extra.text:find(prisoner, 1, true),
+        "A complete summary with an unreadable encounter cannot certify a cleared list")
+    rows[2].encounters[2].killed, rows[2].reset = true, 25
+    update("UPDATE_INSTANCE_INFO")
+    assert(hud() == "Review lockout" and extra.text:find("Defeated  " .. prisoner, 1, true))
+    assert(not state.progress["raid:barrow"] and wake.at == 525 and state.current == ordinary)
+    SlashCmdList.WHATNOW("details")
+    inside = nil
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in quest" and state.current == ordinary)
+    SlashCmdList.WHATNOW("raid barrow")
+    assert(hud() == "Await raid reset" and wake.at == 525)
+    rows[3] = { map = 3052, reset = 30, total = 2, completed = 2, encounters = rows[2].encounters }
+    update("UPDATE_INSTANCE_INFO")
+    assert(hud() == "Review lockout", "Two saves for one map do not establish a single cleared lockout")
+    rows[2], rows[3] = nil, nil
+    clock = 525
+    wake.callback()
+    assert(requests == 3 and hud() == "Check raid access" and not state.progress["raid:barrow"])
+    update("UPDATE_INSTANCE_INFO")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Check raid time", "A timed outdoor raid request needs a usable name and an honest fallback")
+    SlashCmdList.WHATNOW("raid auto")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("pin")
+    inside = 2981
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Check route" and state.pinned == ordinary and state.current == ordinary,
+        "The pinned external quest should remain current with its route check")
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "Review encounters" and select(2, hud()) == "Hyjal Summit")
+    inside, kind = 249, "party"
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() ~= "Review encounters", "A party-instance map is insufficient to identify the raid")
+    kind = "raid"
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Review encounters" and select(2, hud()) == "Onyxia's Lair")
+    SlashCmdList.WHATNOW("goal quests")
+    assert(hud() == "Check route" and state.current == ordinary, "An explicit quest focus keeps priority")
+    SlashCmdList.WHATNOW("goal auto")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Review encounters")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() == "Review encounters")
+    waypoint = true
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Map marker active")
+    waypoint = false
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Paused")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Review encounters")
+    SlashCmdList.WHATNOW("session 1")
+    clock = clock + 60
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Session time elapsed")
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Review encounters")
+    SlashCmdList.WHATNOW("content both")
+    inside = nil
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in quest" and state.current == ordinary and not state.progress[ordinary])
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.current == ordinary and not WhatNowCharacter.prefs.goal and not WhatNowCharacter.progress["raid:barrow"])
+    end
+    for _, key in ipairs(names) do _G[key] = saved[key] end
+    WhatNowCharacter, waypoint = oldState, oldWaypoint
+    print("PASS active raid context, verified personal encounter refresh, repeatable reset and rollback")
+end

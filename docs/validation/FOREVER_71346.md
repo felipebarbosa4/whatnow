@@ -679,6 +679,28 @@ approach. The group verifies passage and access. Only observing the selected
 raid instance advances to encounter review.
 [Blizzard's raid announcement](https://news.blizzard.com/en-us/article/24320506/world-of-warcraft-forever-raids-go-live-december-9) · [Build 71346 game maps](https://wago.tools/db2/Map/csv?build=1.60.1.71346) · [Build 71346 UI maps](https://wago.tools/db2/UiMap/csv?build=1.60.1.71346) · [Native entrance provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedMapDataProviders/DungeonEntranceDataProvider.lua) · [Native saved-instance lookup](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua#L214)
 
+Alpha.196 also recognizes an already active instance of each of these
+three raids in Auto with PvE or Both. The raid cue keeps the saved
+routine available for return after leaving. A raid roster outdoors or an
+unmatched instance is insufficient evidence. Details shows a readable
+personal save and its observed reset. More lists named encounter states
+when the optional saved encounter API supplies a complete, consistent
+list for a unique current save. This covers personal saved encounters.
+The group and the game determine the group's actual lockout and next
+encounter. A successful event from the matching instance and difficulty
+invalidates older data and requests a new native report. The report
+supplies personal credit. The lockout remains ephemeral across resets.
+
+The release and instance mappings reuse the build 71346 evidence above.
+The packaged replay covers the current instance, personal save, reset,
+unreadable and duplicate data, and successful-event refresh. The
+optional per-encounter method uses the public signature documented for
+WoW. Authenticated Forever exposure remains in QA.
+[Native raid frame](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.lua)
+· [Encounter event signature](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua)
+· [Saved encounter API](https://warcraft.wiki.gg/wiki/API:GetSavedInstanceEncounterInfo)
+· [Issue #391](https://github.com/felipebarbosa4/whatnow/issues/391)
+
 Pack `forever-71346.98` covers Brooch of the Wardens preparation for both
 factions. The party checks its personal saves and the outer raid entrance.
 The prison goal checks the five carried shard items against their

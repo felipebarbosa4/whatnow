@@ -20,11 +20,48 @@ function Raids.select(state, option)
     return true
 end
 
+local function resetTime(seconds)
+    if seconds < 60 then return "under 1 min" end
+    local minutes = math.ceil(seconds / 60)
+    if minutes < 60 then return "about " .. minutes .. " min" end
+    local hours = math.ceil(minutes / 60)
+    if hours < 24 then return "about " .. hours .. " hr" end
+    return "about " .. math.floor(hours / 24) .. "d " .. (hours % 24) .. "h"
+end
+
+local function personalSave(step, snapshot, explain)
+    step.raidRecheckAt = snapshot.raidSaveRecheckAt
+    local save = snapshot.raidSave
+    if not save then
+        explain("Your current saved-instance state could not be confirmed.")
+    elseif not save.active then
+        explain("Your current saved-instance list shows no active personal save for this raid.")
+    else
+        explain("The client reports an active personal save for this raid.")
+        if save.completed then
+            explain("The client reports " .. save.completed .. " of " .. save.total .. " encounters completed in that save.")
+        end
+        if save.unique then
+            explain("Personal reset in " .. resetTime(save.expiresAt - snapshot.observedAt) .. ".")
+        end
+        if save.encounters then
+            local rows = { "Personal saved encounters" }
+            for _, encounter in ipairs(save.encounters) do
+                rows[#rows + 1] = (encounter.killed and "Defeated  " or "Remaining  ") .. encounter.name
+            end
+            step.raidProgress = table.concat(rows, "\n")
+            return save.completed == save.total
+        end
+    end
+end
+
 function Raids.candidate(state, snapshot)
-    local raid = Raids.target(state)
+    local chosen = Raids.target(state)
+    local raid = chosen or release.raids[snapshot.raidKey]
     if not raid then return end
     local step = {
-        key = "raid:" .. state.prefs.raid, goal = "raids", content = "pve", priority = 1, label = "Prepare for raid",
+        key = "raid:" .. (chosen and state.prefs.raid or snapshot.raidKey), goal = "raids", content = "pve",
+        priority = 1, label = "Prepare for raid", title = raid.name, autoRaid = not chosen,
         destination = raid.name, reason = raid.name .. " is a level " .. release.minimumLevel
             .. " raid for up to " .. raid.size .. " players in " .. raid.area .. ".",
         evidence = "Announced raid requirements and current character data",
@@ -34,7 +71,8 @@ function Raids.candidate(state, snapshot)
     end
     if snapshot.raidInstance == raid.map then
         step.label = "Review encounters"
-        explain("The current instance matches this raid. Review the group's plan and remaining encounters.")
+        explain("You are in this raid. Confirm the current encounters with your group.")
+        if personalSave(step, snapshot, explain) then step.label = "Review lockout" end
         if raid == release.raids.barrow then
             local key = app.Watchers.chain
             local carried = snapshot.chainItems and snapshot.chainItems[key.rewardItem]
@@ -75,19 +113,13 @@ function Raids.candidate(state, snapshot)
         end
     else
         step.label = "Check raid access"
-        step.sessionWork = "raid"
-        step.raidRecheckAt = snapshot.raidSaveRecheckAt
         explain("The announced opening time has passed. Confirm entry with your group.")
         local size = E.value(snapshot, "groupSize")
         local save = snapshot.raidSave
+        local completeSave = personalSave(step, snapshot, explain)
+        if not completeSave then step.sessionWork = "raid" end
         if save and save.active then
-            step.label = "Review lockout"
-            explain("The client reports an active personal save for this raid.")
-            if save.completed then explain(save.completed .. " of " .. save.total .. " encounters completed in that save.") end
-        elseif not save then
-            explain("Your current saved-instance state could not be confirmed.")
-        else
-            explain("Your current saved-instance list shows no active personal save for this raid.")
+            step.label = completeSave and "Await raid reset" or "Review lockout"
         end
         if E.integer(size) and size > raid.size then
             step.label = "Check raid size"

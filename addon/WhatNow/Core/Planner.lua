@@ -181,7 +181,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.finish then return 0 end
         if state.pinned and (step.key == state.pinned or step.realFunding == state.pinned) then return 1 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
-        if step.matchInvite or step.inDungeon or step.inBattleground then return 3 end
+        if step.matchInvite or step.inDungeon or step.inBattleground or step.autoRaid then return 3 end
         if deadlines[step] then return 3 end
         if step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
@@ -231,7 +231,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not (itemGoal or finishing or currentFlight or retainedQuest or step.progressionGoal or step.legacyPoint)
         if (finishing or nearbySetHandIn or (matchesTarget and servesGoal(step, preference)))
             and (step.explicitHyjal or Planner.servesContent(step, state.prefs.content))
-            and not unqualified and step.key ~= waitingHandIn and not state.later[step.key]
+            and not unqualified and not (step.autoRaid and committedTravel)
+            and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and Evidence.check(step.requires, snapshot) == true then
             local handIn = not pendingFinish and step.phase == "turnIn" and not (step.conflict or step.fallback)
@@ -429,7 +430,7 @@ function Planner.commit(state, plan, currentRevision)
     local current = plan.current
     local temporary = current and (current.study or current.transmuteReview or current.saltReview or current.argentReward or current.carriedStatGain
         or current.fishingTournament or current.blasted or current.realLoot or current.bankedGear or current.carriedWeapon
-        or current.carriedAccessory
+        or current.carriedAccessory or current.autoRaid
         or (current.merchantGearReview and not state.prefs.goal))
     if current and not current.repair and (not temporary or state.pinned == current.key) then
         if current.key ~= state.current then state.currentQuestDestination = nil end
