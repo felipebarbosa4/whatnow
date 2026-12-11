@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.105",
-  "predecessor": "forever-71346.104",
+  "revision": "forever-71346.106",
+  "predecessor": "forever-71346.105",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2592,6 +2592,53 @@
         "source": "https://outof.games/realms/forever/object/566779-heavy-thorium-vein/"}
     ]
   },
+  "blastedBuffs": {
+    "zone": "Blasted Lands",
+    "givers": {
+      "drazial": {"id": 7505, "name": "Bloodmage Drazial", "map": 1419, "x": 0.5055, "y": 0.142},
+      "lynnore": {"id": 7506, "name": "Bloodmage Lynnore", "map": 1419, "x": 0.5064, "y": 0.143}
+    },
+    "parts": [
+      {"id": 8391, "name": "Snickerfang Jowl", "icon": 133972, "label": "Gather hyena jowls",
+       "point": {"name": "Starving Snickerfang", "map": 1419, "x": 0.483, "y": 0.1784},
+       "source": "https://questing.wiki/wow-forever/npcs/5984/"},
+      {"id": 8392, "name": "Blasted Boar Lung", "icon": 134343, "label": "Gather boar lungs",
+       "point": {"name": "Ashmane Boars", "map": 1419, "x": 0.5822, "y": 0.3036},
+       "source": "https://questing.wiki/wow-forever/npcs/5992/"},
+      {"id": 8393, "name": "Scorpok Pincer", "icon": 133708, "label": "Gather scorpid pincers",
+       "point": {"name": "Scorpok Stingers", "map": 1419, "x": 0.4875, "y": 0.1943},
+       "source": "https://questing.wiki/wow-forever/npcs/5988/"},
+      {"id": 8394, "name": "Basilisk Brain", "icon": 134340, "label": "Gather basilisk brains",
+       "point": {"name": "Redstone Basilisks", "map": 1419, "x": 0.6094, "y": 0.2783},
+       "source": "https://questing.wiki/wow-forever/npcs/5990/"},
+      {"id": 8396, "name": "Vulture Gizzard", "icon": 134342, "label": "Gather vulture gizzards",
+       "point": {"name": "Black Slayers", "map": 1419, "x": 0.6273, "y": 0.2654},
+       "source": "https://questing.wiki/wow-forever/npcs/5982/"}
+    ],
+    "options": {
+      "strength": {"stat": "Strength", "amount": 25, "item": 8410, "icon": 135241, "aura": 10667, "name": "R.O.I.D.S.", "giver": "drazial",
+        "first": 2581, "repeatQuest": 2582, "requires": [{"id": 8391, "quantity": 3}, {"id": 8392, "quantity": 2}, {"id": 8393, "quantity": 1}]},
+      "stamina": {"stat": "Stamina", "amount": 25, "item": 8411, "icon": 132799, "aura": 10668, "name": "Lung Juice Cocktail", "giver": "drazial",
+        "first": 2583, "repeatQuest": 2584, "requires": [{"id": 8392, "quantity": 3}, {"id": 8393, "quantity": 2}, {"id": 8394, "quantity": 1}]},
+      "agility": {"stat": "Agility", "amount": 25, "item": 8412, "icon": 133849, "aura": 10669, "name": "Ground Scorpok Assay", "giver": "drazial",
+        "first": 2585, "repeatQuest": 2586, "requires": [{"id": 8393, "quantity": 3}, {"id": 8396, "quantity": 2}, {"id": 8392, "quantity": 1}]},
+      "intellect": {"stat": "Intellect", "amount": 25, "item": 8423, "icon": 134812, "aura": 10692, "name": "Cerebral Cortex Compound", "giver": "lynnore",
+        "first": 2601, "repeatQuest": 2602, "requires": [{"id": 8394, "quantity": 10}, {"id": 8396, "quantity": 2}]},
+      "spirit": {"stat": "Spirit", "amount": 25, "item": 8424, "icon": 133986, "aura": 10693, "name": "Gizzard Gum", "giver": "lynnore",
+        "first": 2603, "repeatQuest": 2604, "requires": [{"id": 8396, "quantity": 10}, {"id": 8391, "quantity": 2}]}
+    },
+    "sources": [
+      "https://metabot.gg/en/wow-forever/quests/zone/blasted-lands",
+      "https://questing.wiki/wow-forever/quests/2586/",
+      "https://games.gg/world-of-warcraft/guides/wow-forever-blasted-lands-leveling-guide/",
+      "https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/Item/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71346",
+      "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71346"
+    ]
+  },
   "hyjalAccess": {
     "giver": {"id": 11188, "name": "Evie Whirlbrew", "map": 1452, "x": 0.608, "y": 0.378},
     "firstQuest": 92859,
@@ -2666,6 +2713,7 @@
     "nearby Pix Xizzix visits at a verified Tarnished Undermine Real cap, native single-currency equipment offers and observed carried gear",
     "pinned Pix equipment goals, observed wallet and loot, and compatible current weekly and dungeon opportunities to earn Reals",
     "learned Dedicated Study as a short PvE profession action based on current skills, readiness and rolling cooldown",
+    "five role-selectable Blasted Lands consumables with current local first and repeat exchanges, protected parts, item access and outdoor gathering guidance",
     "Arcanite and Legionite stock and short-session review from the own Alchemy window, with a shared rolling cooldown and native tool requirements",
     "travel to a faction Battlemaster for accepted mapped Field of Honor objectives via reviewed crossings, current flight offers and usable capital binds",
     "Stranglethorn Fishing Extravaganza coastal approach, native calendar timing, carried fish, current hand-ins and prize review",
@@ -2752,6 +2800,17 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://metabot.gg/en/wow-forever/quests/zone/blasted-lands", "reviewed": "2026-12-10",
+      "scope": "The five pairs of Blasted Lands first and repeat quests and the two Bloodmages in Forever", "reuse": "Quest and giver facts only."},
+    {"url": "https://questing.wiki/wow-forever/quests/2586/", "reviewed": "2026-12-10",
+      "scope": "Salt of the Scorpok is the repeat of The Decisive Striker and rewards Ground Scorpok Assay", "reuse": "Quest and item facts only; underlying quest data from QuestieDB."},
+    {"url": "https://games.gg/world-of-warcraft/guides/wow-forever-blasted-lands-leveling-guide/", "reviewed": "2026-12-10",
+      "scope": "Forever Bloodmage ingredient and one-item reward relationships, independent of a daily reset", "reuse": "Quest mechanics and stat facts only."},
+    {"url": "https://questing.wiki/wow-forever/npcs/5984/", "reviewed": "2026-12-10", "scope": "Starving Snickerfang and the northern jowl area", "reuse": "One location and source fact from QuestieDB-derived location data."},
+    {"url": "https://questing.wiki/wow-forever/npcs/5992/", "reviewed": "2026-12-10", "scope": "Ashmane Boar and a northern lung area", "reuse": "One location and source fact from QuestieDB-derived location data."},
+    {"url": "https://questing.wiki/wow-forever/npcs/5988/", "reviewed": "2026-12-10", "scope": "Scorpok Stinger and a northern pincer area", "reuse": "One location and source fact from QuestieDB-derived location data."},
+    {"url": "https://questing.wiki/wow-forever/npcs/5990/", "reviewed": "2026-12-10", "scope": "Redstone Basilisk and a northern brain area", "reuse": "One location and source fact from QuestieDB-derived location data."},
+    {"url": "https://questing.wiki/wow-forever/npcs/5982/", "reviewed": "2026-12-10", "scope": "Black Slayer and a northern gizzard area", "reuse": "One location and source fact from QuestieDB-derived location data."},
     {"url": "https://warcraft.wiki.gg/wiki/API_GetLootSourceInfo", "reviewed": "2026-12-10",
       "scope": "Forever loot slot source GUID and quantity pairs used with the existing build-pinned dungeon boss data", "reuse": "API facts only."},
     {"url": "https://wowlua.dev/api/events/LOOT_CLOSED", "reviewed": "2026-12-10",

@@ -1407,6 +1407,7 @@ function Quests.candidates(state, snapshot, home)
         local equipmentExchange = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
             or app.TierSets.quests[quest.id]
             or (app.Hyjal.quests[quest.id] and snapshot.hyjalAccess)
+            or (snapshot.blastedBuff and app.Blasted.quests[quest.id] == snapshot.blastedBuff.profile)
             or (app.Barkskin.quests[quest.id] and (snapshot.barkskin or state.prefs.content == "pvp"
                 or quest.id == app.Pack.barkskin.exchange.id))
         if marks then

@@ -318,6 +318,12 @@ local function dispatch(command, arg, extra)
             end
         elseif command == "hyjal" and (arg == "" or arg == "clear") then
             app.Hyjal.select(state, arg ~= "clear")
+        elseif command == "buff" then
+            if state.prefs.content == "pvp" and arg ~= "clear" then
+                line("Choose PvE or Both to prepare a Blasted Lands consumable.")
+            elseif not app.Blasted.select(state, arg == "" and "auto" or arg) then
+                line("Use /whatnow buff auto, strength, stamina, agility, intellect, spirit or clear.")
+            end
         elseif command == "key" then
             if app.Quests.selectKey(state, arg) then
                 if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
@@ -508,12 +514,14 @@ refresh = function()
     context.dungeonHistory = state and type(state.dungeonSamples) == "table" and #state.dungeonSamples > 0
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     context.hyjalTrip = app.Hyjal.enabled(state)
+    context.blastedChoice = state and state.blastedBuff
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.writOffer or snapshot.watchersQuestPane or snapshot.collectionRequirements
         or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)
-        or (snapshot.barkskin and snapshot.barkskin.panel) or (snapshot.hyjalAccess and snapshot.hyjalAccess.panel)) then
+        or (snapshot.barkskin and snapshot.barkskin.panel) or (snapshot.hyjalAccess and snapshot.hyjalAccess.panel)
+        or (snapshot.blastedBuff and snapshot.blastedBuff.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
     local candidates = {}
@@ -554,11 +562,14 @@ refresh = function()
         app.Reputation.observeArgentHandIn(state, snapshot, context)
         app.Barkskin.observe(state, snapshot, context)
         app.Hyjal.observe(state, snapshot, context)
+        app.Blasted.observe(state, snapshot, context)
         candidates = app.Quests.candidates(state, snapshot, currentHome)
         local barkskin = app.Barkskin.candidate(state, snapshot, context)
         if barkskin then candidates[#candidates + 1] = barkskin end
         local hyjal = app.Hyjal.candidate(state, snapshot, currentHome)
         if hyjal then candidates[#candidates + 1] = hyjal end
+        local buff = app.Blasted.candidate(state, snapshot)
+        if buff then candidates[#candidates + 1] = buff end
         app.Quests.observeCollection(state, snapshot, context)
         app.Quests.reserveHandIns(candidates, state, snapshot, context.questCollections)
         local raid = app.Raids.candidate(state, snapshot)
@@ -669,6 +680,7 @@ refresh = function()
     if plan.current then
         if committed then
             app.Quests.trackCurrentHandIn(state, snapshot, plan.current)
+            app.Blasted.track(state, plan.current)
             if plan.current.setItem then context.setPending = plan.current.setItem end
             if plan.current.vendorGearItem then state.vendorGearItem = plan.current.vendorGearItem end
             local offer = plan.current.undermineGearOffer
@@ -995,7 +1007,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if state and not playerMoving then schedule() end
     elseif view and state and canGuide() then
         if event == "UNIT_AURA" then
-            if app.Forever.plain(value) ~= "player" or not (context.hyjalTrip and snapshot.playerMap == app.Pack.hyjalAccess.giver.map) then return end
+            local position = snapshot.playerMap
+            local hyjal = context.hyjalTrip and position == app.Pack.hyjalAccess.giver.map
+            local blasted = snapshot.blastedBuff and position == snapshot.blastedBuff.giver.map
+            if app.Forever.plain(value) ~= "player" or not (hyjal or blasted) then return end
         elseif event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
             observeBattlefieldQueue()
         elseif event == "BATTLEFIELDS_SHOW" then
