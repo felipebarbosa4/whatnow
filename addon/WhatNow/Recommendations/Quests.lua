@@ -1423,7 +1423,6 @@ function Quests.recoverHandIn(state, key, id)
     if pendingOrdinaryQuest(state, key, id) and app.Forever.characterQuestCompletion(id, false) == true
         and app.State.rewardQuest(state, id) then
         state.progress[key].questFlag = true
-        if app.ClassBooks.quests[id] and state.pinned == key then state.pinned = nil end
         return true
     end
 end

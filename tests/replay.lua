@@ -1038,16 +1038,24 @@ do
         assert(hud() == "Turn in quest")
         quests = {}
         update("QUEST_TURNED_IN", marker, 0, 32)
+        assert(not WhatNowCharacter.pinned, "A confirmed daily hand-in must release its quest pin")
+        mapRows = { pin(alternate, 0.42) }
+        update("QUEST_POI_UPDATE")
+        assert(hud() == "Check quest giver" and not WhatNowCharacter.accepted[alternate],
+            "Auto can resume with another available task after a pinned daily")
+        mapRows = {}
         QuestFrameDetailPanel.shown = true
         update("QUEST_DETAIL")
         local receipt = assert(WhatNowCharacter.progress[occurrence.key])
         assert(receipt.client and receipt.cashAward == 32 and hud() ~= "Accept daily quest")
         update("PLAYER_LEAVING_WORLD")
+        WhatNowCharacter.pinned = occurrence.key -- A pin saved by a build before this fix.
         if arg[2] then boot(arg[2]) end
         update = boot()
         QuestFrameDetailPanel.shown = true
         update("QUEST_DETAIL")
-        assert(hud() ~= "Accept daily quest" and WhatNowCharacter.progress[occurrence.key].client)
+        assert(hud() ~= "Accept daily quest" and not WhatNowCharacter.pinned
+            and WhatNowCharacter.progress[occurrence.key].client)
         now, reset = reset + 3, reset + 86400
         update("QUEST_DETAIL")
         assert(hud() == "Accept daily quest" and WhatNowCharacter.accepted[marker].key == occurrence.key and writes == 0)
@@ -8009,16 +8017,44 @@ do
     assert(WhatNowCharacter.current == currentKey and not detailsShown())
     assert(WhatNowCharacter.flight.intent == currentKey and WhatNowCharacter.flight.allowance == 76
         and WhatNowCharacter.flight.spent == 0 and WhatNowCharacter.flight.totalSpent == 50)
+    SlashCmdList.WHATNOW("pin")
     event("QUEST_TURNED_IN", first.id, 0, 59)
     event("QUEST_TURNED_IN", first.id, 0, 88)
-    assert(receipt.client and not receipt.questFlag and receipt.cashAward == 59)
+    assert(receipt.client and not receipt.questFlag and receipt.cashAward == 59 and WhatNowCharacter.pinned == currentKey)
     print("PASS default Auto recovers the old fare intent across reload after another quest becomes current")
 
     quests, WhatNowCharacter, first.complete = { first }, nil, false
     event = boot()
+    local recoveryKey = WhatNowCharacter.accepted[first.id].key
+    SlashCmdList.WHATNOW("pin")
+    SlashCmdList.WHATNOW("done")
+    assert(WhatNowCharacter.pinned == recoveryKey and WhatNowCharacter.progress[recoveryKey].manual)
+    SlashCmdList.WHATNOW("undo")
+    SlashCmdList.WHATNOW("pause")
+    quests, first.complete = {}, secret
+    local questCount = C_QuestLog.GetNumQuestLogEntries
+    C_QuestLog.GetNumQuestLogEntries = function() return 0, 1 end
+    event = boot()
+    assert(WhatNowCharacter.pinned == recoveryKey and not WhatNowCharacter.progress[recoveryKey] and hud() == "Paused")
+    C_QuestLog.GetNumQuestLogEntries = questCount
+    SlashCmdList.WHATNOW("pause")
+    first.complete = true
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.pinned and WhatNowCharacter.progress[recoveryKey].questFlag,
+        "Confirmed one-time history releases the pin preserved through unknown evidence and reload")
+
+    quests, WhatNowCharacter, first.complete = { first }, nil, false
+    event = boot()
     previousKey = WhatNowCharacter.accepted[first.id].key
+    SlashCmdList.WHATNOW("pin")
+    assert(WhatNowCharacter.pinned == previousKey)
     quests = {}
     event("QUEST_REMOVED", first.id)
+    assert(not WhatNowCharacter.pinned and not WhatNowCharacter.progress[previousKey],
+        "Abandoning a pinned quest releases the pin without recording completion")
+    WhatNowCharacter.pinned = previousKey
+    local restored = assert(app.State.open(WhatNowCharacter))
+    assert(not restored.pinned and WhatNowCharacter.pinned == previousKey, "Repair a legacy removed pin on the copied state")
     quests = { first }
     event("QUEST_ACCEPTED", first.id)
     currentKey = WhatNowCharacter.accepted[first.id].key
@@ -8048,6 +8084,8 @@ do
         local oldDaily = WhatNowCharacter.accepted[first.id]
         assert(hud() == "Turn in quest" and oldDaily.calendar.kind == "daily" and wake.at == 163)
         assert(not detailsShown())
+        SlashCmdList.WHATNOW("pin")
+        assert(WhatNowCharacter.pinned == oldDaily.key)
         WhatNowCharacter.flight.spent, WhatNowCharacter.flight.totalSpent = 21, 41
 
         epoch, uptime, dailyRounding = epoch + 1, uptime + 1, 1
@@ -8057,7 +8095,8 @@ do
         event("QUEST_LOG_UPDATE")
         assert(hud() == "Check quest reset" and wake.at == 163)
         event("QUEST_TURNED_IN", first.id, 0, 70)
-        assert(not WhatNowCharacter.progress[oldDaily.key] and WhatNowCharacter.flight.intent == oldDaily.key)
+        assert(not WhatNowCharacter.progress[oldDaily.key] and WhatNowCharacter.flight.intent == oldDaily.key
+            and WhatNowCharacter.pinned == oldDaily.key)
 
         epoch, uptime = dailyBoundary + 3, wake.at
         dailyBoundary = epoch + 82800
@@ -8065,6 +8104,10 @@ do
         local newDaily = WhatNowCharacter.accepted[first.id]
         assert(newDaily.key ~= oldDaily.key and newDaily.calendar.boundary == dailyBoundary and hud() == "Turn in quest")
         assert(WhatNowCharacter.flight.intent == oldDaily.key and WhatNowCharacter.flight.totalSpent == 41)
+        assert(not WhatNowCharacter.pinned, "Confirmed recurrence retirement releases the older occurrence pin")
+        local legacyPin = { pinned = oldDaily.key }
+        for key, value in pairs(WhatNowCharacter) do legacyPin[key] = value end
+        assert(not app.State.open(legacyPin).pinned, "A newer accepted occurrence retires an old saved pin")
         quests = {}
         event("QUEST_TURNED_IN", first.id, 0, 80)
         event("QUEST_TURNED_IN", first.id, 0, 90)

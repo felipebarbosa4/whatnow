@@ -216,6 +216,8 @@ in **Compare only**.
 
 Restore the character-specific checkpoint, revalidate volatile state and resume the last still-valid step quietly. Preserve completed work, deferrals, resource reservations and manual pause. Reset, logout or a level gain must not fabricate completion or reset unrelated progress.
 
+A quest pin ends when the game confirms its reward or removal, or confirms a new occurrence. Incomplete quest-log evidence keeps the saved pin. The pin changes independently from reward history and flight spending. [Quest pin lifecycle](https://github.com/felipebarbosa4/whatnow/issues/453)
+
 At the cap, Auto considers eligible endgame work within the supported coverage. Preserve user-selected goals, pinned steps, play windows and an active guide's navigation ownership. The play window belongs to the current session, with its own end time.
 
 When completion is confirmed, promote the next feasible step without asking whether to continue. Do not flip the arrow for small score fluctuations. Replan at meaningful changes: a blocked route, actual completion, changed group, changed bind, death, missed transport or an expired prerequisite. During a flight/loading transition, preserve the locked leg until the next meaningful observation. Combat suspension cannot clear a manual pause.

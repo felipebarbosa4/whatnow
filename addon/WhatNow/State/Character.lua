@@ -121,6 +121,27 @@ local function copy(record)
     return result
 end
 
+function State.releasePin(state, key)
+    if key and state.pinned == key then
+        state.pinned, state.undermineTarget, state.pinnedFarm = nil, nil, nil
+        return true
+    end
+end
+
+local function releaseRetiredQuestPin(state)
+    local pin = state.pinned
+    if type(pin) ~= "string" then return end
+    local id, serial = pin:match("^quest:(%d+):(%d+)$")
+    if not id then return end
+    local receipt, occurrence = state.progress[pin], state.accepted[tonumber(id)]
+    local newerSerial = occurrence and tonumber(occurrence.key:match("^quest:" .. id .. ":(%d+)$"))
+    if (receipt and receipt.client == true)
+        or (occurrence and occurrence.key == pin and (occurrence.rewarded == true or occurrence.removed == true))
+        or (E.integer(newerSerial) and newerSerial > tonumber(serial)) then
+        State.releasePin(state, pin)
+    end
+end
+
 function State.open(saved)
     if saved == nil then
         return {
@@ -152,10 +173,13 @@ function State.open(saved)
         migrated.flight = copy(saved.flight)
         migrated.flight.reservation = nil
     end
+    releaseRetiredQuestPin(migrated)
     return migrated, true
 end
 
 function State.newQuestOccurrence(state, questID, weeklyWindow)
+    local previous = state.accepted[questID]
+    State.releasePin(state, previous and previous.key)
     state.serial = state.serial + 1
     local occurrence = { key = "quest:" .. questID .. ":" .. state.serial, weeklyWindow = weeklyWindow }
     state.accepted[questID] = occurrence
@@ -188,7 +212,10 @@ end
 
 function State.removeQuest(state, questID)
     local occurrence = state.accepted[questID]
-    if occurrence then occurrence.removed = true end
+    if occurrence then
+        occurrence.removed = true
+        State.releasePin(state, occurrence.key)
+    end
 end
 
 function State.record(state, key, origin, entry)
@@ -210,6 +237,7 @@ function State.rewardQuest(state, questID, money, weeklyWindow)
     -- A later turn-in event can supply cash for an already confirmed one-time quest.
     receipt.questFlag = nil
     if E.integer(money) then receipt.cashAward = money end
+    State.releasePin(state, occurrence.key)
     return true
 end
 
