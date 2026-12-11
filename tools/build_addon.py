@@ -660,19 +660,28 @@ def compile_pack(interface):
             raise ValueError("An onward flight needs exact node identities and a sourced local departure point.")
         directions.add(route)
     transport_directions = set()
+    transport_stops = set()
     for transport in pack["transportRoutes"]:
-        faction = transport["faction"]
+        faction, mode = transport["faction"], transport["mode"]
         start, end = transport["fromMap"], transport["toMap"]
-        if (faction not in {"Alliance", "Horde", "Neutral"} or transport["mode"] not in {"boat", "zeppelin"}
-                or any(type(transport[field]) is not int or transport[field] < 1
-                       for field in ("fromMap", "toMap", "path", "fromPathNode", "toPathNode"))
-                or start == end or transport["fromPathNode"] == transport["toPathNode"]
+        markers = ("fromTrigger", "toTrigger") if mode == "portal" else ("fromPathNode", "toPathNode")
+        stops = [transport.get(field) for field in markers]
+        if (faction not in {"Alliance", "Horde", "Neutral"} or mode not in {"boat", "zeppelin", "skycutter", "portal"}
+                or not valid_item_ids([start, end]) or not valid_item_ids(stops)
                 or transport["source"] not in urls
                 or any(not isinstance(transport[field], str) or not transport[field].strip()
                        for field in ("fromStop", "toStop"))):
-            raise ValueError("A boat or zeppelin direction needs scoped maps, distinct stop nodes and a source.")
-        point = transport.get("fromPoint")
-        if "fromPoint" in transport and (not valid_transport_point(point) or pack["transportMapSource"] not in urls):
+            raise ValueError("Passenger transport needs scoped maps, distinct stops and a source.")
+        if mode == "portal":
+            if transport.get("triggerSource") not in urls or "path" in transport:
+                raise ValueError("A portal needs a sourced area trigger at each end.")
+        elif not valid_item_ids([transport.get("path")]):
+            raise ValueError("A passenger service needs a reviewed native path.")
+        if "fromArea" in transport and (not valid_item_ids([transport["fromArea"]]) or transport.get("areaSource") not in urls):
+            raise ValueError("An area-scoped departure needs a sourced area ID.")
+        if "transferOnly" in transport and transport["transferOnly"] is not True:
+            raise ValueError("A transfer-only link must explicitly require an onward connection.")
+        if not valid_transport_point(transport.get("fromPoint")) or pack["transportMapSource"] not in urls:
             raise ValueError("A boarding bearing needs a sourced map assignment and normalized departure coordinates.")
         factions = ("Alliance", "Horde") if faction == "Neutral" else (faction,)
         flight_nodes = transport.get("fromFlightNodes")
@@ -682,8 +691,19 @@ def compile_pack(interface):
             raise ValueError("A crossing flight connection needs sourced node identities in its faction scope.")
         scoped_directions = {(side, start, end) for side in factions}
         if scoped_directions & transport_directions:
-            raise ValueError("More than one boat or zeppelin matches the same directed maps and faction.")
+            raise ValueError("More than one passenger service matches the same directed maps and faction.")
         transport_directions.update(scoped_directions)
+        transport_stops.update(zip((start, end), stops))
+    assigned_stops = set()
+    for transfer in pack["transportTransfers"]:
+        if (set(transfer) != {"map", "stops", "source"} or transfer["source"] not in urls
+                or not valid_item_ids([transfer["map"]]) or not valid_item_ids(transfer["stops"])
+                or len(transfer["stops"]) < 2):
+            raise ValueError("Each transfer needs two or more sourced stops within one map.")
+        stops = {(transfer["map"], stop) for stop in transfer["stops"]}
+        if not stops <= transport_stops or stops & assigned_stops:
+            raise ValueError("A transfer must group distinct known stops in the same port.")
+        assigned_stops.update(stops)
     recall = pack["astralRecall"]
     if (type(recall["spell"]) is not int or recall["spell"] <= 0
             or recall["class"] not in pack["classes"] or recall["source"] not in urls):

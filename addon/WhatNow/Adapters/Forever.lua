@@ -1708,14 +1708,14 @@ local function capitalAccess(snapshot, position, point, faction, home)
         end
         if fare then return fare, true end
     end
-    local distance, corridor = app.Routes.reviewedDepartureDistance(position, point.map, faction)
+    local distance, corridor, legs = app.Routes.reviewedDepartureDistance(position, point.map, faction)
     if distance and corridor then
         local check = snapshot.flightCheck
         local landing = matchingFlightNode(observedFlightNodes(snapshot, point.map, faction), nil, corridor.toID)
         if (landing and landing.undiscovered == true)
             or (check and check.origin == corridor.fromID and check.states[corridor.toID] == "unreachable") then return end
     end
-    return distance, false
+    return distance, false, legs
 end
 
 local function battlemasterSnapshot(snapshot, groups, travelGoals, home, openBattleground)
@@ -1742,14 +1742,15 @@ local function battlemasterSnapshot(snapshot, groups, travelGoals, home, openBat
                     and not (openBattleground == battleground.id and (snapshot.journeyMatches or {})[battleground.id]) then
                     local point = mapPoint(venue.map, venue.x, venue.y)
                     if point then
-                        -- Compare fares for current travel and departure distances for route checks.
-                        local estimate, confirmed = capitalAccess(snapshot, position, point, faction, home)
+                        local estimate, confirmed, legs = capitalAccess(snapshot, position, point, faction, home)
                         local best = travel[battleground.id]
-                        local preferred = not best or (confirmed and not best.confirmed)
-                        if estimate and (preferred or (confirmed == best.confirmed and estimate < best.estimate)) then
+                        -- Compare confirmed fares first, then route legs and the current ground approach.
+                        local priority = estimate and (confirmed and 0 or legs)
+                        if priority and (not best or priority < best.priority
+                            or (priority == best.priority and estimate < best.estimate)) then
                             travel[battleground.id] = {
                                 name = venue.name, queue = masters.name, point = point,
-                                confirmed = confirmed, estimate = estimate,
+                                confirmed = confirmed, estimate = estimate, priority = priority,
                             }
                         end
                     end
