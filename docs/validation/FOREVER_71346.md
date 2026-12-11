@@ -2,6 +2,15 @@
 
 ### NPC approach and nearby highlight
 
+Pack `.143` supplies the exact creature IDs and single-spawn points for 26 more
+outdoor rank trainer stops, the two capital Fishing trainers and Old Man Heming.
+The reviewed Forever NPC data was matched by name, faction and area to the
+existing routes and checked against the build-71346 UI map assignments. The
+Uldaman approach still ends at its rear entrance. Current trainer offers and
+prices require native evidence. [Forever NPC facts](https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua) ·
+[71346 map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346) ·
+[Issue #442](https://github.com/felipebarbosa4/whatnow/issues/442)
+
 Alpha.228 carries the reviewed creature IDs through the local Argent Dawn,
 Timbermaw, Unstable Magic, Silithus Twilight and fishing NPC approaches. A
 Timbermaw pickup uses the reviewed giver position when the native quest marker

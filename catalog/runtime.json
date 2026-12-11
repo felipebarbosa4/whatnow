@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.142",
-  "predecessor": "forever-71346.141",
+  "revision": "forever-71346.143",
+  "predecessor": "forever-71346.142",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2794,10 +2794,13 @@
     "cast": {"seconds": 30, "source": "https://www.wowhead.com/forever/spell=7620/fishing"},
     "trainerSource": "https://www.icy-veins.com/wow-forever/fishing-leveling-guide",
     "trainers": {
-      "Alliance": {"map": 1453, "x": 0.550, "y": 0.696, "name": "Arnold Leland"},
-      "Horde": {"map": 1454, "x": 0.698, "y": 0.296, "name": "Lumak"}
+      "Alliance": {"map": 1453, "x": 0.5499, "y": 0.6965, "name": "Arnold Leland", "npc": 5493,
+        "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+      "Horde": {"map": 1454, "x": 0.698, "y": 0.2921, "name": "Lumak", "npc": 3332,
+        "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
     },
-    "expert": {"map": 1434, "x": 0.274, "y": 0.770, "name": "Old Man Heming",
+    "expert": {"map": 1434, "x": 0.2742, "y": 0.7716, "name": "Old Man Heming", "npc": 2626,
+      "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua",
       "item": 16083, "bookName": "Expert Fishing - The Bass and You", "required": 125,
       "source": "https://www.wowhead.com/forever/item=16083/expert-fishing-the-bass-and-you"},
     "artisan": {
@@ -2827,50 +2830,70 @@
     "profiles": {
       "alchemy": {"name": "Alchemy", "skill": 171, "skillLine": 2937, "primary": true, "trainers": {
         "75": {
-          "Alliance": {"map": 1453, "x": 0.557, "y": 0.861, "name": "Lilyssia Nightbreeze"},
-          "Horde": {"map": 1454, "x": 0.567, "y": 0.333, "name": "Yelmak"}
+          "Alliance": {"map": 1453, "x": 0.5566, "y": 0.8609, "name": "Lilyssia Nightbreeze", "npc": 5499,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1454, "x": 0.5684, "y": 0.3303, "name": "Yelmak", "npc": 3347,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
         "150": {
-          "Alliance": {"map": 1457, "x": 0.549, "y": 0.240, "name": "Ainethil"},
-          "Horde": {"map": 1458, "x": 0.478, "y": 0.733, "name": "Doctor Herbert Halsey"}
+          "Alliance": {"map": 1457, "x": 0.5488, "y": 0.2402, "name": "Ainethil", "npc": 4160,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1458, "x": 0.4777, "y": 0.7334, "name": "Doctor Herbert Halsey", "npc": 4611,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
         "225": {
-          "Alliance": {"map": 1444, "x": 0.326, "y": 0.438, "name": "Kylanna Windwhisper"},
-          "Horde": {"map": 1435, "x": 0.485, "y": 0.559, "name": "Rogvar"}
+          "Alliance": {"map": 1444, "x": 0.3262, "y": 0.4378, "name": "Kylanna Windwhisper", "npc": 7948,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1435, "x": 0.4853, "y": 0.5585, "name": "Rogvar", "npc": 1386,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         }
       }},
       "blacksmithing": {"name": "Blacksmithing", "skill": 164, "skillLine": 2938, "primary": true, "trainers": {
         "75": {
-          "Alliance": {"map": 1453, "x": 0.636, "y": 0.372, "name": "Therum Deepforge"},
-          "Horde": {"map": 1454, "x": 0.796, "y": 0.233, "name": "Snarl"}
+          "Alliance": {"map": 1453, "x": 0.6366, "y": 0.3701, "name": "Therum Deepforge", "npc": 5511,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1454, "x": 0.796, "y": 0.2331, "name": "Snarl", "npc": 1383,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
         "150": {
-          "Alliance": {"map": 1455, "x": 0.522, "y": 0.416, "name": "Bengus Deepforge"},
-          "Horde": {"map": 1454, "x": 0.823, "y": 0.230, "name": "Saru Steelfury"}
+          "Alliance": {"map": 1455, "x": 0.5255, "y": 0.4146, "name": "Bengus Deepforge", "npc": 4258,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1454, "x": 0.8235, "y": 0.2297, "name": "Saru Steelfury", "npc": 3355,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
-        "225": {"Both": {"map": 1434, "x": 0.290, "y": 0.756, "name": "Brikk Keencraft"}}
+        "225": {"Both": {"map": 1434, "x": 0.2899, "y": 0.7556, "name": "Brikk Keencraft", "npc": 2836,
+          "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}}
       }},
       "enchanting": {"name": "Enchanting", "skill": 333, "skillLine": 2940, "primary": true, "trainers": {
         "75": {
-          "Alliance": {"map": 1453, "x": 0.529, "y": 0.745, "name": "Lucan Cordell"},
-          "Horde": {"map": 1454, "x": 0.539, "y": 0.387, "name": "Godan"}
+          "Alliance": {"map": 1453, "x": 0.529, "y": 0.7446, "name": "Lucan Cordell", "npc": 1317,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1454, "x": 0.539, "y": 0.3867, "name": "Godan", "npc": 3345,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
         "150": {
-          "Alliance": {"map": 1429, "x": 0.649, "y": 0.707, "name": "Kitta Firewind"},
-          "Horde": {"map": 1442, "x": 0.492, "y": 0.572, "name": "Hgarth"}
+          "Alliance": {"map": 1429, "x": 0.6493, "y": 0.7071, "name": "Kitta Firewind", "npc": 11072,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1442, "x": 0.4918, "y": 0.5718, "name": "Hgarth", "npc": 11074,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
         "225": {"Both": {"map": 1418, "x": 0.653, "y": 0.426, "name": "Annora", "instance": 70}}
       }},
       "engineering": {"name": "Engineering", "skill": 202, "skillLine": 2941, "primary": true, "trainers": {
         "75": {
-          "Alliance": {"map": 1453, "x": 0.621, "y": 0.303, "name": "Lilliam Sparkspindle"},
-          "Horde": {"map": 1454, "x": 0.758, "y": 0.253, "name": "Nogg"}
+          "Alliance": {"map": 1453, "x": 0.6209, "y": 0.3031, "name": "Lilliam Sparkspindle", "npc": 5518,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1454, "x": 0.7599, "y": 0.2541, "name": "Nogg", "npc": 3412,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
         "150": {
-          "Alliance": {"map": 1455, "x": 0.685, "y": 0.435, "name": "Springspindle Fizzlegear"},
-          "Horde": {"map": 1454, "x": 0.756, "y": 0.250, "name": "Roxxik"}
+          "Alliance": {"map": 1455, "x": 0.6846, "y": 0.4354, "name": "Springspindle Fizzlegear", "npc": 5174,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1454, "x": 0.7617, "y": 0.2517, "name": "Roxxik", "npc": 11017,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
-        "225": {"Both": {"map": 1446, "x": 0.523, "y": 0.277, "name": "Buzzek Bracketswing"}}
+        "225": {"Both": {"map": 1446, "x": 0.5234, "y": 0.2772, "name": "Buzzek Bracketswing", "npc": 8736,
+          "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}}
       }},
       "leatherworking": {"name": "Leatherworking", "skill": 165, "skillLine": 2945, "primary": true, "trainers": {
         "75": {
@@ -2894,16 +2917,22 @@
       }},
       "tailoring": {"name": "Tailoring", "skill": 197, "skillLine": 2948, "primary": true, "trainers": {
         "75": {
-          "Alliance": {"map": 1453, "x": 0.522, "y": 0.831, "name": "Sellandus"},
-          "Horde": {"map": 1454, "x": 0.636, "y": 0.499, "name": "Magar"}
+          "Alliance": {"map": 1453, "x": 0.5217, "y": 0.8314, "name": "Sellandus", "npc": 5567,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1454, "x": 0.6365, "y": 0.4993, "name": "Magar", "npc": 3363,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
         "150": {
-          "Alliance": {"map": 1453, "x": 0.531, "y": 0.813, "name": "Georgio Bolero"},
-          "Horde": {"map": 1458, "x": 0.709, "y": 0.302, "name": "Josef Gregorian"}
+          "Alliance": {"map": 1453, "x": 0.5308, "y": 0.8135, "name": "Georgio Bolero", "npc": 1346,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1458, "x": 0.7076, "y": 0.3069, "name": "Josef Gregorian", "npc": 4576,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         },
         "225": {
-          "Alliance": {"map": 1445, "x": 0.662, "y": 0.518, "name": "Timothy Worthington"},
-          "Horde": {"map": 1424, "x": 0.634, "y": 0.208, "name": "Daryl Stack"}
+          "Alliance": {"map": 1445, "x": 0.6618, "y": 0.5181, "name": "Timothy Worthington", "npc": 11052,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"map": 1424, "x": 0.6375, "y": 0.2079, "name": "Daryl Stack", "npc": 2399,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         }
       }}
     }
@@ -5005,7 +5034,7 @@
       "reuse": "Quest identifier and objective facts only."
     },
     {"url": "https://wow.gg/guides/wow-forever-auction-house-locations","reviewed":"2026-12-11","scope":"Six faction capital Auction House locations in Forever","reuse":"Factual service and city identities only."},
-    {"url": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua","reviewed":"2026-12-11","scope":"Scoped faction auctioneer and reagent supplier coordinates","reuse":"Individual NPC names, IDs and location facts only."},
+    {"url": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua","reviewed":"2026-12-11","scope":"Scoped faction auctioneer, reagent supplier and outdoor profession trainer and Fishing book seller spawn identities and coordinates","reuse":"Individual NPC names, IDs and location facts only."},
     {"url": "https://everlookdb.com/npc/5128/bombus-finespindle","reviewed":"2026-12-11","scope":"Observed reagent offers for Bombus Finespindle","reuse":"Vendor and item relationships only."},
     {"url": "https://zephras.com/forever/enUS/npc/1347/","reviewed":"2026-12-11","scope":"Observed thread and dye supplies from Alexandra Bolero","reuse":"Vendor and item relationships only."},
     {"url": "https://zephras.com/forever/enUS/npc/5817/","reviewed":"2026-12-11","scope":"Observed local thread and flux for Shimra","reuse":"Vendor and item relationships only."},
