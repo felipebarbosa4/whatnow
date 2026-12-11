@@ -2039,7 +2039,7 @@ do
         assert(combined.current == first and combined.next == otherWing and #combined.sameSetVisit == 1,
             "A shared map and gate do not combine different wings")
         SlashCmdList.WHATNOW("details")
-        assert(namedFrame("WhatNowDetailsSummary").text:find("Also in this wing: Beaststalker's Pants", 1, true))
+        assert(namedFrame("WhatNowDetailsSummary").text:find("This wing can also drop Beaststalker's Pants", 1, true))
         print("PASS Gear Journal set visit, checked loot, pending pin, delayed receipt, and a shared exact entrance")
     end
     for _, name in ipairs(names) do _G[name] = originals[name] end
