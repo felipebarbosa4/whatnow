@@ -427,6 +427,15 @@ local function dispatch(command, arg, extra)
             else
                 line("Open /whatnow tier and choose a missing piece with a matching carried token or accepted exchange. Choose PvE or Both.")
             end
+        elseif command == "followartisan" then
+            context.craftRequest = true
+            refresh()
+            context.craftRequest = nil
+            if app.TierSets.requestCraft(state, snapshot, arg) then
+                if app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Choose a missing crafted piece in /whatnow tier and select its learned recipe in your own profession window.")
+            end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
         elseif command == "craft" then

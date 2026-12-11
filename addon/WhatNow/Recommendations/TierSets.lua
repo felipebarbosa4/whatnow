@@ -4,8 +4,8 @@ app.TierSets = TierSets
 local E = app.Evidence
 local Quests, Anthion = app.Quests, app.DungeonAnthion
 local catalog = app.Pack.tierOne
-local giver = catalog.giver
-local byItem, venues = {}, {}
+local giver, artisan = catalog.giver, catalog.artisan
+local byItem, byCraft, venues = {}, {}, {}
 TierSets.quests = {}
 
 for _, slot in ipairs(catalog.slots) do
@@ -27,7 +27,9 @@ for class, entry in pairs(catalog.classes) do
     for index, profile in ipairs(entry.variants) do
         for slotIndex, piece in ipairs(profile.pieces) do
             local slot = catalog.slots[slotIndex]
-            byItem[piece.item] = { class = class, variant = index, piece = piece, slot = slot, token = slot.tokens[entry.group] }
+            local target = { class = class, variant = index, piece = piece, slot = slot, token = slot.tokens[entry.group] }
+            byItem[piece.item] = target
+            if piece.crafted then byCraft[piece.crafted.item] = target end
         end
     end
 end
@@ -98,12 +100,64 @@ function TierSets.observeQuest(state, id, rewarded)
     if state.prefs.goal == "tier" and state.prefs.tierQuest == id then state.prefs.tierRewardPending = rewarded or nil end
 end
 
+function TierSets.matchesCraft(recipe)
+    local target = byCraft[recipe.output]
+    local craft = target and target.piece.crafted
+    if not craft or not recipe.native or recipe.id ~= craft.spell or recipe.profession ~= craft.profession
+        or recipe.outputPerCraft ~= 1 then return false end
+    for id, count in pairs(craft.inputs) do
+        if recipe.inputs[id] ~= count then return false end
+    end
+    for id in pairs(recipe.inputs) do
+        if not craft.inputs[id] then return false end
+    end
+    return true
+end
+
+local function readyCraft(snapshot, item)
+    local recipe = snapshot.selectedRecipe
+    if recipe and recipe.output == item and snapshot.recipes and snapshot.recipes[recipe.id]
+        and TierSets.matchesCraft(recipe) then return recipe end
+end
+
+function TierSets.requestCraft(state, snapshot, option)
+    local item = tonumber(option)
+    local target = byCraft[item]
+    if not (target and snapshot.compatible and E.value(snapshot, "unsafe") == false
+        and target.class == E.value(snapshot, "class") and state.prefs.content ~= "pvp") then return false end
+    local recipe = readyCraft(snapshot, item)
+    local _, owned = app.Character.itemOwnership(target.slot.slot, item)
+    if not recipe or owned ~= false or not snapshot.carried or snapshot.carried[item] ~= 0 then return false end
+    local wanted = state.craft
+    if wanted and wanted.artisan and wanted.id == recipe.id and wanted.output == item
+        and state.prefs.goal == "professions" and not (state.progress[wanted.key] or {}).client then return true end
+    if not app.Professions.request(state, snapshot, recipe.id, 1) then return false end
+    state.craft.artisan = true
+    return true
+end
+
+local function reconcileCraft(state, snapshot, class, wanted)
+    local target = byCraft[wanted.output]
+    if not target or target.class ~= class or wanted.id ~= target.piece.crafted.spell or wanted.target ~= 1 then return end
+    local _, owned = app.Character.itemOwnership(target.slot.slot, wanted.output)
+    if owned then
+        app.State.record(state, wanted.key, "client",
+            app.Journal.entry({ title = target.piece.name, item = wanted.output, label = "Crafted piece acquired" },
+                snapshot.serverTime, snapshot.dailyWindow))
+    end
+end
+
 function TierSets.capture(state, snapshot, context, reviewing)
-    if not (reviewing or state.prefs.goal == "tier") or not snapshot.compatible
+    local wanted = state.craft
+    local activeCraft = wanted and wanted.artisan and state.prefs.goal == "professions" and state.prefs.content ~= "pvp"
+        and not (state.progress[wanted.key] or {}).client
+    if not (reviewing or state.prefs.goal == "tier" or activeCraft) or not snapshot.compatible
         or E.value(snapshot, "unsafe") ~= false then return end
     local class = E.value(snapshot, "class")
     local entry = catalog.classes[class]
     if not entry then return end
+    if activeCraft then reconcileCraft(state, snapshot, class, wanted) end
+    if not (reviewing or state.prefs.goal == "tier") then return end
     local accepted = acceptedExchanges(snapshot)
     local active = byItem[state.prefs.tierItem]
     local tracked
@@ -128,13 +182,20 @@ function TierSets.capture(state, snapshot, context, reviewing)
     local index = context.tierVariant or (tracked and active.variant) or 1
     local profile = entry.variants[index]
     if not profile then index, profile = 1, entry.variants[1] end
-    local set = { profile = profile, count = 0, variant = index, variants = #entry.variants, rows = {} }
+    local set = { profile = profile, count = 0, variant = index, variants = #entry.variants, rows = {}, crafted = {}, craftedCount = 0 }
     for _, piece in ipairs(profile.pieces) do
         local target = byItem[piece.item]
         local row = tracked and target == active and tracked or inspect(target, accepted)
         row.selectable = state.prefs.content ~= "pvp" and canFollow(row)
         if row.owned then set.count = set.count + 1 end
         set.rows[#set.rows + 1] = row
+        local craft = piece.crafted
+        if craft then
+            local status, owned = app.Character.itemOwnership(target.slot.slot, craft.item)
+            if owned then set.craftedCount = set.craftedCount + 1 end
+            set.crafted[#set.crafted + 1] = { target = target, status = status,
+                selectable = owned == false and state.prefs.content ~= "pvp" and readyCraft(snapshot, craft.item) ~= nil }
+        end
     end
     snapshot.tierSet = set
 end
@@ -159,6 +220,18 @@ function TierSets.describe(row)
     local description = token.name .. "\n" .. source .. "\n" .. stock .. "\n\n" .. exchangeDetails(row)
     local detail = row.quest and "Exchange accepted" or row.tokens and row.tokens > 0 and "Token in bags" or location
     return detail or "Source unconfirmed", description
+end
+
+function TierSets.describeCraft(row)
+    local craft = row.target.piece.crafted
+    local skill = artisan.professions[tostring(craft.profession)] .. " " .. artisan.skill
+    local materials = {}
+    for id, count in pairs(craft.inputs) do
+        materials[#materials + 1] = artisan.materials[id] .. " × " .. count
+    end
+    table.sort(materials)
+    return skill, craft.patternName .. "\n" .. skill .. "\nCheck the recipe with " .. artisan.vendor .. " in " .. artisan.zone
+        .. ". A crafter who knows the recipe can also make this piece.\n\nMaterials\n" .. table.concat(materials, "\n")
 end
 
 local function visitGiver(step, label, travelLabel)

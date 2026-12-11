@@ -308,8 +308,21 @@ def validate_tier_sets(data, classes, set_ids, raids, weekly, urls):
     shaper = data["shaperApproach"]
     if not valid_route_point(shaper, {"name", "map", "x", "y", "source"}) or shaper["source"] not in urls:
         raise ValueError("The Shaper's Terrace needs a reviewed outdoor approach.")
+    artisan = data["artisan"]
+    professions, materials, limit = artisan["professions"], artisan["materials"], artisan["limit"]
+    artisan_sources = {"pattern", "vendor", "itemEffects", "spells", "outputs", "reagents", "skills", "spellMisc", "casts", "cap", "seed"}
+    if (set(artisan["sources"]) != artisan_sources or not set(artisan["sources"].values()) <= urls
+            or not artisan["vendor"].strip() or not artisan["zone"].strip() or artisan["skill"] != 300
+            or not valid_item_ids([artisan["castSeconds"]])
+            or set(professions) != {"164", "165", "197"} or not all(name.strip() for name in professions.values())
+            or not materials or not valid_item_ids([int(item) for item in materials])
+            or not all(name.strip() for name in materials.values())
+            or (limit["base"], limit["unlocked"]) != (1, 2) or not valid_item_ids([limit["item"], limit["icon"]])
+            or not all(limit[key].strip() for key in ("name", "faction", "standing"))):
+        raise ValueError("Artisan Tier 1 needs sourced recipes, ranked professions, ingredients and the equip limit.")
     dungeons = {target["dungeon"] for quest in weekly["quests"] for target in quest["targets"]}
-    items, sets, quests = [], list(set_ids), []
+    items, sets, quests, spells = [limit["item"]], list(set_ids), [], []
+    crafted_slots = {"ShoulderSlot", "HandsSlot", "LegsSlot", "FeetSlot"}
 
     def add_item(item):
         if not item["name"].strip() or not valid_item_ids([item["icon"]]):
@@ -345,10 +358,25 @@ def validate_tier_sets(data, classes, set_ids, raids, weekly, urls):
                     or (len(profile["variants"]) > 1 and not variant["role"].strip())):
                 raise ValueError("A Tier 1 variant needs six pieces, a name and ordered bonus thresholds.")
             sets.append(variant["id"])
-            for piece in variant["pieces"]:
+            for slot, piece in zip(slot_order, variant["pieces"]):
                 add_item(piece)
-    if not valid_item_ids(sets) or not valid_item_ids(items) or not valid_item_ids(quests):
-        raise ValueError("Tier 1 set, item and quest IDs must be distinct within their namespaces.")
+                craft = piece.get("crafted")
+                if (craft is not None) != (slot in crafted_slots):
+                    raise ValueError("Each Tier 1 variant needs exactly four crafted alternatives in the supported slots.")
+                if craft is None:
+                    continue
+                prefix = "Plans: " if craft["profession"] == 164 else "Pattern: "
+                if (craft["patternName"] != prefix + piece["name"]
+                        or str(craft["profession"]) not in professions or not valid_item_ids([craft["icon"]])
+                        or not craft["inputs"] or not set(craft["inputs"]) <= materials.keys()
+                        or any(type(count) is not int or count < 1 for count in craft["inputs"].values())):
+                    raise ValueError(f"Invalid Artisan recipe for {piece['name']}.")
+                items.extend([craft["item"], craft["pattern"]])
+                spells.append(craft["spell"])
+    if any(not valid_item_ids(identities) for identities in (sets, items, quests, spells)):
+        raise ValueError("Tier 1 set, item, quest and spell IDs must be distinct within their namespaces.")
+    if len(spells) != 72:
+        raise ValueError("The reviewed Tier 1 roster needs all 72 Artisan recipes.")
 
 
 def validate_spelunker(spelunker, urls):

@@ -21028,3 +21028,190 @@ do
     WhatNowCharacter, quests, class = storedState, storedQuests, storedClass
     print("PASS all six accepted Tier 1 exchange routes, class and token scope, live wing, play window, reserves and exact reward")
 end
+
+do
+    local storedState, storedQuests, storedClass = WhatNowCharacter, quests, class
+    local globals = { "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Container", "Enum",
+        "GameTooltip", "ProfessionsFrame", "C_TradeSkillUI", "GetServerTime" }
+    local saved = {}
+    for _, name in ipairs(globals) do saved[name] = _G[name] end
+
+    local raidShoulder, craftedShoulder, craftedBoots, seed = 280897, 273902, 273903, 274379
+    local spell, profession, essence = 1292939, 165, 274030
+    local worn, bank = raidShoulder, craftedBoots
+    local stock = { [essence] = 3, [14341] = 8, [15407] = 2, [248825] = 18 }
+    local selected, output, skill, essenceNeeded = spell, craftedShoulder, profession, 3
+    local linked, learned, requirement, room, writes = false, true, true, 1, 0
+    local now = 1796920000
+    GetServerTime = function() return now end
+    local indexes = { ShoulderSlot = 3, HandsSlot = 10, LegsSlot = 7, FeetSlot = 8 }
+    GetInventorySlotInfo = function(slot) return indexes[slot] end
+    GetInventoryItemLink = function(_, slot) return slot == 3 and "item:" .. worn end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return slot end }
+    C_Item = setmetatable({
+        DoesItemExist = function(slot) return slot == 3 end,
+        GetItemCount = function(id, includeBank)
+            if stock[id] == secret then return secret end
+            return (stock[id] or 0) + (includeBank and id == bank and 1 or 0)
+        end,
+        GetItemMaxStackSizeByID = function() return 1 end,
+    }, { __index = saved.C_Item or {} })
+    C_Container = { GetContainerNumFreeSlots = function() return room, 0 end, GetContainerNumSlots = function() return 10 end }
+    Enum = setmetatable({ BagIndex = { Backpack = 0 }, TradeskillRecipeType = { Item = 1 },
+        TradeskillSlotDataType = { Reagent = 1 }, CraftingReagentType = { Basic = 1 } }, { __index = saved.Enum })
+    local function recipeInfo(id)
+        if id == selected then return { recipeID = id, name = "Wildstalker's Spaulders", learned = learned, disabled = false,
+            craftable = true, supportsQualities = false, supportsCraftingStats = false } end
+    end
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = skill } end,
+        IsRecipeInSkillLine = function(id, line) return id == selected and line == skill end,
+        GetRecipeInfo = recipeInfo,
+        GetRecipeCooldown = function() return nil, false end,
+        GetRecipeRequirements = function() return {{ met = requirement, type = 0 }} end,
+        GetRecipeSchematic = function(id, recraft)
+            if id ~= selected or recraft then return end
+            local reagents = {}
+            for item, quantity in pairs({ [essence] = essenceNeeded, [14341] = 8, [15407] = 2, [248825] = 18 }) do
+                reagents[#reagents + 1] = { required = true, hiddenInCraftingForm = false, reagentType = 1,
+                    dataSlotType = 1, quantityRequired = quantity, variableQuantities = {}, reagents = {{ itemID = item }} }
+            end
+            return { recipeID = id, recipeType = 1, isRecraft = false, quantityMin = 1, quantityMax = 1,
+                outputItemID = output, reagentSlotSchematics = reagents }
+        end,
+        CraftRecipe = function() writes = writes + 1 end,
+    }
+    ProfessionsFrame = { CraftingPage = { SchematicForm = {
+        IsVisible = function() return true end,
+        GetRecipeInfo = function() return recipeInfo(selected) end,
+        GetTransaction = function() return { IsRecraft = function() return false end } end,
+    } } }
+    GameTooltip = {
+        SetOwner = function(self, frame) self.owner = frame end,
+        GetOwner = function(self) return self.owner end,
+        ClearLines = function(self) self.line = nil end,
+        SetItemByID = function(self, id) self.item = id end,
+        NumLines = function() return 1 end,
+        AddLine = function(self, line) self.line = line end,
+        Show = function() end,
+        IsShown = function(self) return self.owner ~= nil end,
+        Hide = function(self) self.owner = nil end,
+    }
+
+    class, quests, WhatNowCharacter = "HUNTER", {}, nil
+    local update = boot()
+    assert(not namedFrame("WhatNowJournal") and not detailsShown())
+    SlashCmdList.WHATNOW("content both")
+    SlashCmdList.WHATNOW("tier")
+    local panel = assert(namedFrame("WhatNowJournal"))
+    local switch = assert(namedFrame("WhatNowJournalTierCraft"), "Open crafted Tier 1 alternatives from the Journal")
+    local follow = assert(namedFrame("WhatNowJournalFollowSet"))
+    local function icon(id)
+        for _, object in ipairs(frames) do
+            if object.target and object.target.item == id and object.parent and object.parent.parent
+                and object.parent.parent.parent and object.parent.parent.parent.parent == panel then return object end
+        end
+    end
+    assert(icon(raidShoulder).parent.status.text == "Equipped" and not icon(craftedShoulder))
+    switch.scripts.OnClick(switch)
+    local shoulder = assert(icon(craftedShoulder))
+    assert(not icon(raidShoulder) and shoulder.parent.status.text == "Not found" and not shoulder.parent.select)
+    assert(icon(craftedBoots).parent.status.text == "In bank")
+    shoulder.scripts.OnEnter(shoulder)
+    assert(GameTooltip.item == craftedShoulder and GameTooltip.line:find("Leatherworking 300", 1, true)
+        and GameTooltip.line:find("Malleable Essence of Nature × 3", 1, true)
+        and GameTooltip.line:find("Aisarra Nightmeadow", 1, true))
+    local pod = assert(icon(seed))
+    pod.scripts.OnEnter(pod)
+    assert(GameTooltip.item == seed and GameTooltip.line:find("raises the limit to 2", 1, true)
+        and GameTooltip.line:find("Revered with Guardians of Hyjal", 1, true))
+
+    local function denied()
+        update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+        assert(not icon(craftedShoulder).parent.select and not follow:IsShown())
+        SlashCmdList.WHATNOW("followartisan " .. craftedShoulder)
+        assert(not WhatNowCharacter.craft)
+    end
+    linked = true
+    update("TRADE_SKILL_SHOW")
+    denied()
+    linked, learned = false, false
+    denied()
+    learned, selected = true, spell + 1
+    denied()
+    selected, skill = spell, 197
+    denied()
+    skill, output = profession, raidShoulder
+    denied()
+    output, essenceNeeded = craftedShoulder, 4
+    denied()
+    essenceNeeded, stock[craftedShoulder] = 3, secret
+    denied()
+    stock[craftedShoulder] = nil
+    SlashCmdList.WHATNOW("content pvp")
+    denied()
+    SlashCmdList.WHATNOW("content pve")
+    class = "MAGE"
+    update("PLAYER_EQUIPMENT_CHANGED", 3)
+    SlashCmdList.WHATNOW("followartisan " .. craftedShoulder)
+    assert(not WhatNowCharacter.craft and not icon(craftedShoulder))
+    class = "HUNTER"
+    update("PLAYER_EQUIPMENT_CHANGED", 3)
+
+    local plan
+    local originalPlan = app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = originalPlan(...)
+        return plan
+    end
+    assert(icon(craftedShoulder).parent.select and not icon(craftedBoots).parent.select)
+    shoulder = assert(icon(craftedShoulder))
+    shoulder.scripts.OnClick(shoulder)
+    assert(follow.text == "Follow craft" and follow.enabled)
+    follow.scripts.OnClick(follow)
+    local wanted = assert(WhatNowCharacter.craft)
+    assert(wanted.artisan and wanted.id == spell and wanted.output == craftedShoulder and wanted.target == 1)
+    assert(hud() == "Craft equipment" and plan.reservations["bag:" .. essence] == 3)
+    assert(not WhatNowCharacter.progress[wanted.key] and icon(craftedShoulder).parent.status.text == "Following")
+    SlashCmdList.WHATNOW("followartisan " .. craftedShoulder)
+    assert(WhatNowCharacter.craft == wanted, "An exact repeated request must keep its stock intent")
+
+    SlashCmdList.WHATNOW("session 30")
+    now = now + 1796
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check play time" and not next(plan.reservations))
+    SlashCmdList.WHATNOW("session auto")
+
+    SlashCmdList.WHATNOW("keep " .. essence .. " 1")
+    assert(hud() ~= "Craft equipment" and not plan.reservations["bag:" .. essence])
+    SlashCmdList.WHATNOW("keep " .. essence .. " 0")
+    room = 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space" and not next(plan.reservations))
+    room, requirement = 1, false
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check requirements" and not next(plan.reservations))
+    requirement, essenceNeeded = true, 4
+    update("TRADE_SKILL_DETAILS_UPDATE")
+    assert(hud() == "Check recipe" and not next(plan.reservations))
+
+    essenceNeeded = 3
+    update = boot()
+    assert(WhatNowCharacter.craft.key == wanted.key and hud() == "Check recipe")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft equipment" and not WhatNowCharacter.progress[wanted.key])
+    worn = craftedShoulder
+    update("PLAYER_EQUIPMENT_CHANGED", 3)
+    assert(WhatNowCharacter.progress[wanted.key].client and writes == 0 and hud() ~= "Craft equipment")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[wanted.key].client and WhatNowCharacter.craft.output == craftedShoulder)
+    end
+
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    WhatNowCharacter, quests, class = storedState, storedQuests, storedClass
+    print("PASS crafted Tier 1 Journal, exact learned recipe, stock protections, acquisition, reload and rollback")
+end
