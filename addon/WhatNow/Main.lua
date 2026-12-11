@@ -196,9 +196,9 @@ local function dispatch(command, arg, extra)
         view.toggle("details")
     elseif command == "detailmore" then
         view.toggleMore()
-    elseif command == "journal" or command == "history" or command == "sets" then
+    elseif command == "journal" or command == "history" or command == "sets" or command == "writs" then
         view.toggleJournal(command == "journal" and "today" or command)
-        if view.setsVisible() then refresh() return end
+        if view.setsVisible() or view.writsVisible() then refresh() return end
     elseif command == "rewards" then
         if step and step.questRewards then view.toggle("rewards") end
     elseif command == "settings" then
@@ -482,7 +482,7 @@ refresh = function()
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
-    if state and (snapshot.ordinaryOffers or snapshot.collectionRequirements or snapshot.wristDialogue or snapshot.setDialogue
+    if state and (snapshot.ordinaryOffers or snapshot.writOffer or snapshot.collectionRequirements or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)) then
         app.Forever.watchQuestPanes(schedule)
     end
@@ -494,6 +494,7 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
+        app.Writs.capture(snapshot, state, context, view.writsVisible())
         app.DungeonSets.capture(state, snapshot, context, view.setsVisible())
         app.Merchant.capture(snapshot, state, context)
         app.Bank.capture(snapshot, state, context, schedule)
@@ -901,7 +902,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
         if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
         if not ready then return end
-        context.carriedGearLocations = nil
+        context.carriedGearLocations, context.writBags = nil, nil
         app.Timing.observeBattlegroundEntry(context, true)
         local speed = app.Forever.read(GetUnitSpeed, "player")
         playerMoving = app.Evidence.finite(speed) and speed > 0
@@ -970,6 +971,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
             if event == "PLAYER_EQUIPMENT_CHANGED" then context.spelunkerGroup = nil end
             context.carriedGearLocations = nil
+            if event == "BAG_UPDATE_DELAYED" then context.writBags = nil end
         end
         if event == "MERCHANT_SHOW" or event == "MERCHANT_CLOSED" or event == "MERCHANT_UPDATE"
             or event == "MERCHANT_FILTER_ITEM_UPDATE" or event == "ITEM_DATA_LOAD_RESULT" then
@@ -1025,6 +1027,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if rewarded then
                 local occurrence = state.accepted[id]
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
+                app.Writs.record(state, id, occurrence)
                 if (app.Reputation.argentQuests[id] or app.DungeonWrist.quests[id] or app.DungeonUpgrades.quests[id])
                     and state.pinned == occurrence.key then
                     state.pinned = nil

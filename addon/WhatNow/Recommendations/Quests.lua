@@ -1373,6 +1373,10 @@ function Quests.candidates(state, snapshot, home)
                     evidence = "Reviewed Forever battleground quest",
                 }
             end
+        elseif app.Writs.byQuest[quest.id] then
+            if snapshot.writs and snapshot.writs.accepted[quest.id] then
+                step = app.Writs.decorate(candidate(quest, occurrence, snapshot, state), quest, snapshot, state.prefs)
+            end
         elseif not setUpgrade and not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
             and not app.QuestCalendar.matches(occurrence, observed) then
             step = {
@@ -1404,6 +1408,8 @@ function Quests.candidates(state, snapshot, home)
     weeklyOffers(candidates, snapshot, state)
     weeklyGiverCheck(candidates, snapshot, state)
     ordinaryPickups(candidates, snapshot, state)
+    local writ = app.Writs.pickup(snapshot)
+    if writ then candidates[#candidates + 1] = writ end
     journeyGiverCheck(candidates, snapshot, state, home)
     app.Reputation.candidates(state, snapshot, candidates, visible)
     app.Reputation.argentCandidates(state, snapshot, candidates, visible)

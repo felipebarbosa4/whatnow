@@ -692,12 +692,16 @@ function Guidance.create(dispatch, prefs)
         journal = journal or app.JournalView.create(
             function() dispatch("details") end,
             function() dispatch("sets") end,
+            function() dispatch("writs") end,
             function(item) dispatch("followset", item) end
         )
         journal.toggle(tab)
     end
     function view.setsVisible()
         return journal and journal.setsVisible()
+    end
+    function view.writsVisible()
+        return journal and journal.writsVisible()
     end
     function view.hide()
         hud:Hide()

@@ -49,13 +49,21 @@ already recorded for this character. The list identifies game confirmation and
 manual marks. **Undo done** removes the manual mark. Earlier records may have
 no date. The Today list follows the game's daily reset when the timer is readable.
 
-Open **Dungeon Set** in the Journal or run `/whatnow sets` for the eight pieces
+Open **Sets** in the Journal or run `/whatnow sets` for the eight pieces
 of your class's Dungeon Set 1. Hover an item for its loot source and access
 details. With **PvE** or **Both** selected, choose **Follow set**, or select a
 row and choose **Follow piece**. After your group agrees on the dungeon, use
 **Travel → Current group → Ready** or `/whatnow group ready`. Use **Access**
 or `/whatnow group access` after the group confirms a required gate. The list
 updates when the client reports the exact piece in your equipment or inventory.
+
+Open **Writs** in the Journal or use `/whatnow writs` to check carried,
+accepted and completed Craftsman's Writs. Auto can suggest a carried writ
+while your current Special Deliveries quest still needs one. Reputation
+focus can also suggest a carried writ on its own. Open the item to see the
+exact requested goods. Once the game reports the writ ready, WhatNow can
+guide you to the current hand-in location. The Journal updates when the
+game confirms a delivery.
 
 With your own profession window open, use **Settings → Stock** to select a
 verified learned recipe and the number of additional items to plan.
