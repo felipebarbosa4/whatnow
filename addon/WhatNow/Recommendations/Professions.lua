@@ -36,7 +36,8 @@ function Professions.stockRecipe(wanted, observed)
         recipe = observed and observed.id == wanted.id and observed.profession == wanted.profession and observed
     end
     if recipe and (not wanted.output or wanted.output == recipe.output)
-        and (not wanted.artisan or app.TierSets.matchesCraft(recipe)) then return recipe end
+        and (not wanted.artisan or app.TierSets.matchesCraft(recipe))
+        and (not wanted.cenarion or app.Cenarion.matchesCraft(wanted, recipe)) then return recipe end
 end
 
 function Professions.craftCount(recipe, outputs)
@@ -697,6 +698,10 @@ function Professions.candidate(state, snapshot)
     if not wanted then return assessment(state, snapshot) end
     if state.progress[wanted.key] and state.progress[wanted.key].client then return end
     if wanted.artisan and state.prefs.content == "pvp" then return end
+    if wanted.cenarion then
+        local step, handled = app.Cenarion.candidate(state, snapshot, wanted)
+        if handled then return step end
+    end
     local recipe = Professions.stockRecipe(wanted, snapshot.nativeRecipe)
     if wanted.profession and not recipe then
         local count = snapshot.carried and snapshot.carried[wanted.output]
@@ -731,6 +736,9 @@ function Professions.candidate(state, snapshot)
         priority = 6, reason = "Open your own profession window to verify the recipe and accessible materials.",
         evidence = "Verified recipe and current bag stock",
     }
+    if wanted.cenarion then
+        goal.content, goal.unlockSummary = "pve", app.Cenarion.path(snapshot.cenarionCraft.row)
+    end
     local saltTarget = recipe == refinedSalt
     if saltTarget or recipe.inputs[tostring(refinedSalt.output)] then goal.content = "pve" end
     if saltTarget then
@@ -840,7 +848,7 @@ function Professions.candidate(state, snapshot)
                 return goal
             end
             goal.label = recipe.label or (transmute and "Transmute bar")
-                or ((wanted.gear or wanted.artisan) and "Craft equipment" or "Craft items")
+                or ((wanted.gear or wanted.artisan or wanted.cenarion) and "Craft equipment" or "Craft items")
             goal.costs = costs
             if transmute then
                 goal.reason = "Your available materials and bag space support one bar. " .. transmuteTerms()

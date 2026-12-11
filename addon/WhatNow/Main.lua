@@ -447,6 +447,12 @@ local function dispatch(command, arg, extra)
             else
                 line("Choose a missing crafted piece in /whatnow tier and select its learned recipe in your own profession window.")
             end
+        elseif command == "cenarion" then
+            if app.Cenarion.request(state, snapshot, arg) then
+                if app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Choose a Cenarion gear recipe for a learned profession in Settings under Stock. Use PvE or Both.")
+            end
         elseif command == "craft" and arg == "clear" then
             state.craft = nil
         elseif command == "craft" then
@@ -533,6 +539,7 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
+        app.Cenarion.capture(state, snapshot, context)
         app.Writs.capture(snapshot, state, context, view.writsVisible())
         app.DungeonSets.capture(state, snapshot, context, view.setsVisible())
         app.TierSets.capture(state, snapshot, context, view.tierVisible())
@@ -830,7 +837,7 @@ local function startRuntime()
         "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "MERCHANT_SHOW", "MERCHANT_CLOSED",
         "TRADE_SHOW", "TRADE_CLOSED",
         "TRADE_SKILL_DETAILS_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
-        "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
+        "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED",
         "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "EQUIPMENT_SETS_CHANGED",
         "UPDATE_INVENTORY_DURABILITY",
         "ITEM_DATA_LOAD_RESULT",
@@ -1221,8 +1228,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.legacy = nil
         elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" or event == "TRAIT_NODE_CHANGED" or event == "TRAIT_NODE_CHANGED_PARTIAL" then
             if not view.legacyVisible() then return end
+        elseif event == "NEW_RECIPE_LEARNED" then
+            if not state.craft or not state.craft.cenarion then return end
+            app.Cenarion.learned(state.craft, context, id)
+            context.nativeRecipe = nil
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe, context.retainedProfessionRecipes = nil, nil, nil
+            context.cenarionKnowledge = nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
                 and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "gold" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then

@@ -1191,6 +1191,25 @@ def compile_pack(interface):
         area_ids.add(area["id"])
     if observed_products != set(products):
         raise ValueError("Each tracked mining material needs a reviewed source.")
+    cenarion = pack["cenarionGear"]
+    profiles, vendors = cenarion["recipes"], cenarion["vendors"]
+    ranks = {"HandsSlot": (285, 5), "WaistSlot": (290, 6), "FeetSlot": (295, 6)}
+    if (not cenarion["sources"] or any(source not in urls for source in cenarion["sources"])
+            or len(profiles) != 24 or len(vendors) != 3
+            or not valid_item_ids([row[key] for row in profiles for key in ("pattern", "output")])
+            or not valid_item_ids([row["spell"] for row in profiles])):
+        raise ValueError("Cenarion armor needs unique exact pattern, recipe and output IDs and reviewed sources.")
+    for vendor in vendors.values():
+        if (not valid_route_point(vendor, {"name", "map", "x", "y", "npcs", "source"})
+                or vendor["source"] not in urls or vendor["map"] != pack["silithusTwilight"]["map"]
+                or not valid_item_ids(vendor["npcs"])):
+            raise ValueError("Cenarion recipe vendors need reviewed identities and Silithus map points.")
+    for row in profiles:
+        if (not row["name"].strip() or row["skill"] not in {164, 165, 197} or row["vendor"] not in vendors
+                or ranks.get(row["slot"]) != (row["rank"], row["standing"])
+                or not row["inputs"] or any(not item.isdigit() or int(item) <= 0 or type(count) is not int or count <= 0
+                                             for item, count in row["inputs"].items())):
+            raise ValueError("Cenarion armor recipes need the verified rank, material requirements, slot and vendor.")
     twilight = pack["silithusTwilight"]
     twilight_ids = [quest["id"] for quest in twilight["quests"]]
     if (not valid_item_ids(twilight_ids + [twilight["disabledQuest"]])

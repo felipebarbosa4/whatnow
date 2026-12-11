@@ -139,9 +139,12 @@ function Twilight.candidates(state, snapshot, candidates)
     local seenQuests = snapshot.twilight
     if not seenQuests then return end
     local position = E.value(snapshot, "position")
+    local craft = snapshot.cenarionCraft
+    local selectedCenarion = state.prefs.goal == "professions" and state.craft and state.craft.cenarion
+    if selectedCenarion and not (craft and craft.needsReputation) then return end
     for _, profile in ipairs(data.quests) do
         local id = profile.id
-        local seen = seenQuests[id]
+        local seen = (not selectedCenarion or profile.reputation) and seenQuests[id]
         local offer = "quest-offer:" .. id
         local occurrence
         if seen and (seen.quest or (profile.repeatable and seen.ready)) then
@@ -154,7 +157,7 @@ function Twilight.candidates(state, snapshot, candidates)
                 key = occurrence and occurrence.key or offer, quest = id,
                 title = seen.quest and seen.quest.title or profile.title, content = "pve",
                 goal = reputation and "reputation" or "quests", phase = "verify", fallback = true, priority = 1,
-                progressionGoal = recipePath and state.prefs.goal == "professions" and "professions" or nil,
+                progressionGoal = (selectedCenarion or recipePath) and state.prefs.goal == "professions" and "professions" or nil,
                 evidence = "Current quest evidence and reviewed Forever locations",
             }
             local successor = Twilight.nextQuest[id]
@@ -163,7 +166,10 @@ function Twilight.candidates(state, snapshot, candidates)
                 step.reason = "Ortell can send a later mail reward with a chance at a recipe."
             elseif profile.reputation then
                 step.reason = "This quest earns Cenarion Circle reputation."
-                if step.progressionGoal == "professions" then
+                if selectedCenarion then
+                    step.unlockSummary = app.Cenarion.path(craft.row)
+                    step.reason = step.reason .. " This advances the standing required for " .. craft.row.name .. "."
+                elseif step.progressionGoal == "professions" then
                     step.reason = step.reason .. " This route leads to Ortell's recipe exchange."
                 end
                 if reputation and seenQuests.remaining then
