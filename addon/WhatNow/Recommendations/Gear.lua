@@ -731,17 +731,24 @@ function Gear.pvpWeaponGain(item, snapshot, prefs)
     end
 end
 
-function Gear.pinnedReal(state, snapshot)
-    local target, prefs = state.undermineTarget, state.prefs
-    if type(target) ~= "table" or prefs.content == "pvp" or prefs.compareItem
-        or (prefs.goal and prefs.goal ~= "gear") or not E.integer(target.id) or target.id == 0
-        or state.pinned ~= "undermine-real:" .. target.id or not E.integer(target.price) or target.price == 0
+local function exactRealQuote(target, key, snapshot)
+    if type(target) ~= "table" or not E.integer(target.id) or target.id == 0
+        or key ~= "undermine-real:" .. target.id or not E.integer(target.price) or target.price == 0
         or type(target.slot) ~= "string" or type(target.name) ~= "string"
         or target.build ~= snapshot.build or not E.integer(target.mode) or target.mode ~= E.value(snapshot, "gameMode")
         or (target.faction ~= "Alliance" and target.faction ~= "Horde")
         or target.faction ~= E.value(snapshot, "faction") then return end
     local reference, id = Gear.itemReference(target.link)
-    if id == target.id and reference == target.reference then return target end
+    return id == target.id and reference == target.reference
+end
+
+function Gear.pinnedReal(state, snapshot)
+    local prefs = state.prefs
+    if prefs.content == "pvp" or prefs.compareItem or (prefs.goal and prefs.goal ~= "gear") then return end
+    local target, key, profile = state.undermineTarget, state.pinned
+    if exactRealQuote(target, key, snapshot) then return target, key end
+    target, key, profile = app.GearPlan.realPin(state, snapshot)
+    if exactRealQuote(target, key, snapshot) then return target, key, profile end
 end
 
 local function undermineQuote(item, price, snapshot)
@@ -836,18 +843,23 @@ local function undermineEquipment(state, snapshot, covered, candidates, showAlte
 end
 
 function Gear.followPinnedReal(state, snapshot, candidates)
-    local target = Gear.pinnedReal(state, snapshot)
+    local target, key, profile = Gear.pinnedReal(state, snapshot)
     local observed = snapshot.pinnedReal
     if not target or not observed then return end
     for _, candidate in ipairs(candidates) do
-        if candidate.key == state.pinned and candidate.undermineQuote then
-            state.undermineTarget = candidate.undermineQuote
+        if candidate.key == key and candidate.undermineQuote then
+            if profile then
+                profile.realTarget = candidate.undermineQuote
+                candidate.gearProfileTarget = true
+            else
+                state.undermineTarget = candidate.undermineQuote
+            end
             return
         end
     end
 
     local step = {
-        key = state.pinned, goal = "gear", content = "pve", title = target.name,
+        key = key, goal = "gear", content = "pve", title = target.name, gearProfileTarget = profile ~= nil,
         item = target.id, itemName = target.name, itemLink = target.link,
         phase = "verify", priority = -2, fallback = true,
         evidence = "Chosen Pix Xizzix equipment offer",
@@ -859,34 +871,42 @@ function Gear.followPinnedReal(state, snapshot, candidates)
             snapshot.serverTime, snapshot.dailyWindow)
         app.State.record(state, receiptKey, "client", journal)
         if observed.equipped then
-            state.pinned, state.undermineTarget = nil, nil
+            if profile then profile.pin, profile.realTarget = nil, nil
+            else state.pinned, state.undermineTarget = nil, nil end
             return
         end
         step.label, step.reason, step.itemLink = "Review carried gear", "You carry the exact upgrade you selected.", observed.carried
+        step.gearStatus, step.gearOwned = "Carried", true
         step.evidence = "Exact carried item variant"
     elseif snapshot.undermineGear and snapshot.undermineGear.open then
         step.label, step.destination = "Check Real offer", vendor.giver
+        step.gearStatus = "Check live offer"
         step.reason = "Check the current offer for " .. target.name .. " and compare it with your equipped gear."
     elseif balance == nil then
         step.label, step.reason = "Check Real balance", "Check your Tarnished Undermine Real balance in the currency window."
+        step.gearStatus = "Check balance"
     elseif balance >= target.price then
         local stop = vendor.giverApproach
         step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y)
         step.label, step.destination, step.travelLabel = "Review Real offer", vendor.giver, "Find Pix Xizzix"
+        step.gearStatus = "Return to Pix"
         step.flightIntent = step.point and receiptKey or nil
         step.reason = "Your " .. balance .. " Reals cover the last quote of " .. target.price
             .. ". Check the current offer and equipment comparison in Booty Bay."
     elseif observed.loot then
         step.label, step.reason, step.priority = "Loot Reals", "Your open loot window shows Tarnished Undermine Reals.", 12
+        step.gearStatus = "Reals in loot"
         step.evidence = "Current dungeon loot window and wallet"
     else
         step.label = "Earn Undermine Reals"
+        step.gearStatus = "Needs Reals"
         step.reason = "You have " .. balance .. " Reals and the last quote was " .. target.price
             .. ". An eligible dungeon boss or an Undermine Satchel can provide Reals."
         for _, work in ipairs(candidates) do
             local weeklyReward = work.quest and app.Quests.weeklyDungeon[work.quest] and work.phase == "turnIn" and work.point
             if not (work.conflict or work.fallback) and (weeklyReward or app.DailyReals.fundsVisit(snapshot, work)) then
                 work.realFunding, work.progressionGoal = step.key, "gear"
+                if profile then work.gearProfileFunding = key end
                 local source = weeklyReward and "The Undermine Satchel can contain Reals."
                     or "Today's Real opportunity for this boss is still open. Check its loot during the visit."
                 work.reason = work.reason .. "\n\n" .. source .. " Your last quote was " .. target.price

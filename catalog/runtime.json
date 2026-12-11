@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.135",
-  "predecessor": "forever-71346.134",
+  "revision": "forever-71346.136",
+  "predecessor": "forever-71346.135",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -3291,6 +3291,7 @@
   "coverage": [
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
     "current coin and Undermine Real merchant gear alternatives, safe occupied-slot reviews in Gear focus and one purchase reservation per competing slot",
+    "Gear Journal Pix Xizzix goals retain the exact quote per talent loadout and role through funding, return and possession checks",
     "deliberate Cooking and First Aid skill targets with native cap and recipe checks, Artisan quests, batch and market alternatives",
     "deliberate Fishing skill targets with separate base rank and bonuses, capital trainers, Expert book and four Artisan catch approaches",
     "independent rank targets for six primary crafting professions with fixed-item skill recipes, current training offers and faction-scoped rank trainer approaches",
