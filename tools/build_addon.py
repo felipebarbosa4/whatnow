@@ -1026,6 +1026,12 @@ def compile_pack(interface):
                 or any(not isinstance(source, str) or source not in urls
                        for key, source in recipe.items() if key.endswith("Source"))
                 or ("rollingCooldown" in recipe and type(recipe["rollingCooldown"]) is not bool)
+                or ("label" in recipe and (not isinstance(recipe["label"], str)
+                    or not re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+){0,2}", recipe["label"])))
+                or ("outputPerCraft" in recipe and not valid_item_ids([recipe["outputPerCraft"]]))
+                or ("castSeconds" in recipe and (type(recipe["castSeconds"]) not in (int, float)
+                    or not 0 < recipe["castSeconds"] <= 300
+                    or any(recipe.get(key) not in urls for key in ("castSource", "spellSource"))))
                 or ("station" in recipe and (not isinstance(station, str) or not re.fullmatch(r"[A-Za-z ]+", station)))
                 or ("equipmentSlot" in recipe and (not isinstance(equipment_slot, str)
                     or not re.fullmatch(r"INVTYPE_[A-Z]+", equipment_slot)
@@ -1047,6 +1053,18 @@ def compile_pack(interface):
             or any(type(transmutes[key]) is not int or transmutes[key] < 1 for key in ("castSeconds", "cooldownHours"))
             or any(transmutes[key] not in urls for key in transmute_sources)):
         raise ValueError("Shared transmutations need sourced timing, tools and distinct rolling Alchemy recipes.")
+    shaker = pack["saltShaker"]
+    shaker_sources = {"itemSource", "linkSource", "cooldownSource", "castSource", "spellSource"}
+    shaker_numbers = {"item", "recipe", "minimumSkill", "castSeconds", "cooldownHours"}
+    salt = next((recipe for recipe in pack["recipes"] if recipe["id"] == shaker["recipe"]), {})
+    if (set(shaker) != shaker_sources | shaker_numbers | {"name"}
+            or not valid_item_ids([shaker[key] for key in shaker_numbers])
+            or any(shaker[key] not in urls for key in shaker_sources)
+            or not isinstance(shaker["name"], str) or not shaker["name"].strip()
+            or not salt.get("profession") or not salt.get("rollingCooldown") or salt.get("station")
+            or salt.get("outputPerCraft", 1) != 1 or len(salt["inputs"]) != 1
+            or next(iter(salt["inputs"].values())) != 1 or shaker["item"] == salt["output"]):
+        raise ValueError("A Salt Shaker use needs a sourced carried tool, skill, recipe and rolling cooldown.")
     fishing = pack["fishingTournament"]
     fishing_sources = {"calendarSource", "itemSource", "mapSource", "rulesSource"}
     fishing_ids = {"holiday", "texture", "map", "skill", "fish", "coin"}

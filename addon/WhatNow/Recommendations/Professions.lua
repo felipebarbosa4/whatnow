@@ -12,6 +12,8 @@ Professions.choices = app.Pack.professionChoices
 Professions.transmutes = {}
 local transmutation = app.Pack.alchemyTransmutes
 for _, id in ipairs(transmutation.recipes) do Professions.transmutes[id] = recipes[id] end
+local shaker = app.Pack.saltShaker
+local refinedSalt = recipes[shaker.recipe]
 local choiceNames, primarySkills = {}, {}
 for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name end
 for _, skill in ipairs(app.Pack.professionReview.primarySkills) do primarySkills[skill] = true end
@@ -424,6 +426,29 @@ local function fitCraftBatch(observed, possible, outputPerCraft)
     if fit > 0 then return fit end
 end
 
+local function fitCraftWindow(step, state, snapshot, seconds, batch)
+    if not seconds or state.prefs.sessionSeconds == nil then return batch end
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    if not remaining or remaining < seconds + 2 then return end
+    local fit = math.min(batch, math.floor((remaining - 2) / seconds))
+    if E.finite(snapshot.observedAt) then
+        step.recipeRecheckAt = snapshot.observedAt + remaining - math.ceil(seconds * fit + 2) + 1
+    end
+    return fit
+end
+
+local function saltTerms()
+    return "One Deeprock Salt makes one Refined Deeprock Salt. Allow " .. shaker.castSeconds
+        .. " seconds to cast. Using the shaker starts a " .. shaker.cooldownHours .. "-hour cooldown."
+end
+
+local function guideSalt(step, costs)
+    step.item, step.itemName, step.destination = shaker.item, shaker.name, shaker.name
+    step.label, step.costs = "Refine rock salt", costs
+    step.reason = "Use the Salt Shaker in your bags. " .. saltTerms()
+    step.evidence = "Carried Salt Shaker, current skill, cooldown and bag stock"
+end
+
 local function addShortage(options, byItem, shortage)
     local current = byItem[shortage.id]
     if current then
@@ -437,23 +462,35 @@ end
 
 local function prepareIntermediate(step, state, snapshot, deficit, retained)
     local live = snapshot.recipes or {}
-    local planning = snapshot.recipes or snapshot.materialRecipes or {}
+    local known = snapshot.materialRecipes or {}
     local options, byItem = {}, {}
     for _, missing in ipairs(deficit) do addShortage(options, byItem, missing) end
     local first, blockedRecipe = options[1]
     for _, missing in ipairs(deficit) do
         local source = producers[missing.id]
-        if source and planning[source.id] then
-            local batch = math.min(source.rollingCooldown and 1 or 10, missing.count)
+        if source and (live[source.id] or known[source.id]) then
+            local batch = Professions.craftCount(source, missing.count)
             local costs, inputs, possible = Professions.stockCosts(state, snapshot, source, batch, retained)
             local observed = live[source.id]
             if costs and possible > 0 and observed and observed.ready then
-                local fit = fitCraftBatch(observed, possible)
+                local fit = fitCraftBatch(observed, possible, source.outputPerCraft)
                 if fit then
+                    local seconds = source == refinedSalt and shaker.castSeconds or source.castSeconds
+                    fit = fitCraftWindow(step, state, snapshot, seconds, fit)
+                    if not fit then
+                        step.label, step.reason = "Check play time", "The remaining play time cannot fit the material craft."
+                        return true
+                    end
                     if fit < batch then costs = Professions.stockCosts(state, snapshot, source, fit, retained) end
+                    if source == refinedSalt then
+                        guideSalt(step, costs)
+                        step.reason = step.reason .. " The salt serves your " .. step.title .. " stock target."
+                        return true
+                    end
                     step.label, step.costs = "Craft materials", costs
                     step.item, step.itemName = source.output, source.name
-                    step.reason = "Prepare " .. fit .. " " .. source.name
+                    local outputs = fit * (source.outputPerCraft or 1)
+                    step.reason = "Prepare " .. outputs .. " " .. source.name
                         .. " before the final recipe. Output counts will be read again." .. inputValue(snapshot, source, fit)
                     return true
                 end
@@ -583,6 +620,23 @@ function Professions.transmuteCandidate(state, snapshot)
     }
 end
 
+function Professions.saltCandidate(state, snapshot)
+    if not snapshot.reviewSalt or state.finish or snapshot.timedFarm
+        or (state.flight and (state.flight.pending or state.flight.reservation)) then return end
+    local observed = snapshot.recipes[refinedSalt.id]
+    if not observed.outputRoom then return end
+    local _, _, possible = Professions.stockCosts(state, snapshot, refinedSalt, 1)
+    if possible ~= 1 then return end
+    local step = {
+        key = "review-salt", goal = "professions", progressionGoal = "gold", content = "pve", priority = 3,
+        label = "Review salt craft", item = shaker.item, itemName = shaker.name, destination = shaker.name,
+        title = refinedSalt.name, saltReview = true,
+        reason = saltTerms() .. " Choose Refined Deeprock Salt in Settings under Stock to plan more.",
+        evidence = "Carried Salt Shaker, current skill, cooldown and bag stock",
+    }
+    if fitCraftWindow(step, state, snapshot, shaker.castSeconds, 1) then return step end
+end
+
 function Professions.studyCandidate(state, snapshot)
     local observed, prefs, craft = snapshot.study, state.prefs, state.craft
     if not observed or (prefs.goal == "professions" and prefs.professionFocus) or state.finish or snapshot.timedFarm
@@ -653,6 +707,13 @@ function Professions.candidate(state, snapshot)
         priority = 6, reason = "Open your own profession window to verify the recipe and accessible materials.",
         evidence = "Verified recipe and current bag stock",
     }
+    local saltTarget = recipe == refinedSalt
+    if saltTarget or recipe.inputs[tostring(refinedSalt.output)] then goal.content = "pve" end
+    if saltTarget then
+        goal.item, goal.itemName = shaker.item, shaker.name
+        goal.reason = "Have a Salt Shaker in your bags and confirm Leatherworking " .. shaker.minimumSkill .. "."
+        goal.label = "Check Salt Shaker"
+    end
     if wanted.gear then
         local ownedVendor = snapshot.ownedVendorGear
         if ownedVendor and ownedVendor.item.slot == recipe.equipmentSlot then return end
@@ -664,8 +725,8 @@ function Professions.candidate(state, snapshot)
         end
     end
     local live = snapshot.recipes or {}
-    local planning = snapshot.recipes or snapshot.materialRecipes or {}
-    if not E.integer(amount) or not (planning[recipe.id] or snapshot.herbGathering) then return goal end
+    local known = snapshot.materialRecipes or {}
+    if not E.integer(amount) or not (live[recipe.id] or known[recipe.id] or snapshot.herbGathering) then return goal end
     local observed = live[recipe.id]
     local quantity = Professions.craftCount(recipe, wanted.target - amount)
     local transmute = Professions.transmutes[recipe.id]
@@ -715,18 +776,34 @@ function Professions.candidate(state, snapshot)
     end
     if not costs then return goal end
     local blockedRecipe = readyBatch and not fit and recipe or nil
-    if #deficit == 0 or fit then
+    local missingStation = recipe.station and observed and observed.requirements ~= true
+    if #deficit == 0 or fit or (missingStation and possible > 0) then
         if recipe.station and (not observed or observed.requirements ~= true) then
             goal.label, goal.destination = "Check requirements", recipe.station
-            goal.reason = "The current recipe requires access to " .. recipe.station
-                .. ". Inspect the required location in your own recipe window."
+            goal.reason = "The current recipe requires access to " .. recipe.station .. "."
+            if recipe.station == "Tanning Rack" then
+                goal.reason = goal.reason .. " Use an accessible Tanning Rack and check the requirement in your recipe."
+            else
+                goal.reason = goal.reason .. " Inspect the required location in your own recipe window."
+            end
         elseif fit then
             if transmute and not transmuteFits(state, snapshot) then
                 goal.label, goal.reason = "Check play time", "The remaining play time could not fit a transmute cast and its margin."
                 return goal
             end
+            local seconds = saltTarget and shaker.castSeconds or recipe.castSeconds
+            fit = fitCraftWindow(goal, state, snapshot, seconds, fit)
+            if not fit then
+                goal.label, goal.reason = "Check play time", "The remaining play time cannot fit this craft."
+                return goal
+            end
             if fit < quantity then costs = Professions.stockCosts(state, snapshot, recipe, fit) end
-            goal.label, goal.costs = transmute and "Transmute bar" or (wanted.gear and "Craft equipment" or "Craft items"), costs
+            if saltTarget then
+                guideSalt(goal, costs)
+                return goal
+            end
+            goal.label = recipe.label or (transmute and "Transmute bar") or (wanted.gear and "Craft equipment" or "Craft items")
+            goal.costs = costs
             if transmute then
                 goal.reason = "Your available materials and bag space support one bar. " .. transmuteTerms()
             else
@@ -740,7 +817,8 @@ function Professions.candidate(state, snapshot)
         elseif blockedRecipe then
             return checkCraftRoom(goal, blockedRecipe)
         elseif observed then
-            goal.reason = "The materials are present. The current profession view still reports the recipe unavailable."
+            goal.reason = saltTarget and "The materials are present. Your carried Salt Shaker is currently unavailable."
+                or "The materials are present. The current profession view still reports the recipe unavailable."
         elseif snapshot.herbGathering then
             goal.label, goal.reason = "Open profession", "The carried materials are ready. Open your own recipe to check crafting."
         end

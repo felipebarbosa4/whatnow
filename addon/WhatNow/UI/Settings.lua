@@ -336,7 +336,9 @@ function Settings.create(parent, dispatch, makeButton)
             option.button:Hide()
         end
         if count > 0 then
-            stockHelp:SetText("Choose a learned recipe to plan more items.")
+            stockHelp:SetText(live[app.Pack.saltShaker.recipe]
+                and "Choose a learned recipe or a carried tool to plan more items."
+                or "Choose a learned recipe to plan more items.")
             quantityLabel:Show()
             stockAmount:Show()
             stock.error:Show()

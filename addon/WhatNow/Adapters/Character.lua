@@ -5,6 +5,9 @@ local E = app.Evidence
 local F = app.Forever
 local read, field, bagCount = F.read, F.field, F.itemCount
 local study = app.Pack.legacy.study
+local shaker = app.Pack.saltShaker
+local refinedSalt = app.Professions.recipes[shaker.recipe]
+local rawSalt = tonumber((next(refinedSalt.inputs)))
 local supportedClasses = {}
 for _, token in ipairs(app.Pack.classes) do supportedClasses[token] = true end
 local roles = { tank = "tank", healer = "healer", damage = "damage" }
@@ -142,6 +145,92 @@ end
 
 function Character.professionSlots()
     if type(GetProfessions) == "function" then return professionSlots(pcall(GetProfessions)) end
+end
+
+function Character.saltCast(snapshot, context, event, castID, spell)
+    if spell ~= shaker.recipe or type(castID) ~= "string" or castID == "" then return end
+    local attempt = context.saltCast
+    local now = read(GetTime)
+    if not E.finite(now) then return end
+    if event == "UNIT_SPELLCAST_START" then
+        if attempt and attempt.id == castID then return true end
+        local observed = snapshot.recipes and snapshot.recipes[refinedSalt.id]
+        local input, output = bagCount(rawSalt), bagCount(refinedSalt.output)
+        if observed and observed.cooldown == 0 and E.integer(input) and input > 0 and E.integer(output) then
+            context.saltCast = { id = castID, started = now, expiresAt = now + shaker.castSeconds + 5,
+                input = input, output = output }
+            return true
+        end
+    elseif attempt and attempt.id == castID and now >= attempt.started and now < attempt.expiresAt then
+        if event == "UNIT_SPELLCAST_SUCCEEDED" and not attempt.succeeded then
+            local server = read(GetServerTime)
+            if E.integer(server) and server > 0 then
+                attempt.succeeded, attempt.server, attempt.expiresAt = now, server, now + 5
+            end
+        elseif event == "UNIT_SPELLCAST_INTERRUPTED" or event == "UNIT_SPELLCAST_FAILED"
+            or event == "UNIT_SPELLCAST_FAILED_QUIET" then
+            context.saltCast = nil
+        end
+        return true
+    end
+end
+
+local function confirmSalt(snapshot, state, context, now, start, duration)
+    local attempt = context.saltCast
+    if not attempt then return end
+    if now >= attempt.expiresAt or now < attempt.started then
+        context.saltCast = nil
+        return
+    end
+    if not attempt.succeeded then return end
+    if duration == shaker.cooldownHours * 3600 and start >= attempt.started - 1
+        and bagCount(rawSalt) == attempt.input - 1 and bagCount(refinedSalt.output) == attempt.output + 1 then
+        local receipt = app.Journal.entry({ title = refinedSalt.name, label = "Refined salt", item = refinedSalt.output },
+            attempt.server, snapshot.dailyWindow)
+        app.State.record(state, "salt-shaker:" .. attempt.server, "client", receipt)
+        context.saltCast = nil
+        state.later["review-salt"] = nil
+        if state.pinned == "review-salt" then state.pinned = nil end
+    else
+        local retry = attempt.succeeded + 2
+        snapshot.saltRecheckAt = now < retry and retry or attempt.expiresAt
+    end
+end
+
+local function captureSalt(snapshot, state, context, activeCraft)
+    local prefs, now = state.prefs, snapshot.observedAt
+    local target = activeCraft and app.Professions.stockRecipe(state.craft, snapshot.nativeRecipe)
+    local review = not activeCraft and (not prefs.goal or prefs.goal == "gold"
+        or (prefs.goal == "professions" and not prefs.professionFocus))
+    local relevant = prefs.content ~= "pvp" and (review or context.craftRequest
+        or (target and (target == refinedSalt or target.inputs[tostring(refinedSalt.output)])))
+    if not (relevant or context.saltCast) or not E.finite(now) or read(IsInInstance) ~= false then return end
+    local count = bagCount(shaker.item)
+    if not E.integer(count) or count == 0 then return end
+    local trained
+    for _, skill in pairs(snapshot.professionSlots or Character.professionSlots() or {}) do
+        if skill and skill.id == refinedSalt.profession and skill.rank >= shaker.minimumSkill then trained = true end
+    end
+    local api = C_Item
+    local _, spell = read(api and api.GetItemSpell, shaker.item)
+    if not trained or spell ~= refinedSalt.id then return end
+    local observed = {}
+    local start, duration, enabled = read(api.GetItemCooldown, shaker.item)
+    if enabled == true and E.finite(start) and start <= now and E.finite(duration)
+        and duration >= 0 and duration <= shaker.cooldownHours * 3600 then
+        local readyAt = start + duration
+        observed.cooldown = math.max(0, readyAt - now)
+        if observed.cooldown > 0 then snapshot.saltRecheckAt = readyAt end
+        confirmSalt(snapshot, state, context, now, start, duration)
+        observed.ready = observed.cooldown == 0 and not context.saltCast and read(api.IsUsableItem, shaker.item) == true
+            and not read(UnitCastingInfo, "player") and not read(UnitChannelInfo, "player")
+    else
+        confirmSalt(snapshot, state, context, now)
+    end
+    if not relevant then return end
+    snapshot.recipes = snapshot.recipes or {}
+    snapshot.recipes[refinedSalt.id] = observed
+    snapshot.reviewSalt = review and observed.ready
 end
 
 local function studyOutcome(slots)
@@ -308,8 +397,9 @@ local function checkedSchematic(api, recipe, profession)
     local disabled = field(info, "disabled", "boolean")
     if field(info, "learned", "boolean") ~= true or disabled == nil or (disabled and not recipe.station) then return end
     local scheme = read(api.GetRecipeSchematic, recipe.id, false)
+    local amount = recipe.outputPerCraft or 1
     if field(scheme, "outputItemID", "number") ~= recipe.output
-        or field(scheme, "quantityMin", "number") ~= 1 or field(scheme, "quantityMax", "number") ~= 1 then return end
+        or field(scheme, "quantityMin", "number") ~= amount or field(scheme, "quantityMax", "number") ~= amount then return end
     local requirements = recipeInputs(scheme)
     if not requirements then return end
     for id, count in pairs(recipe.inputs) do
@@ -385,7 +475,7 @@ local function activeRecipes()
         profession = field(read(api.GetBaseProfessionInfo), "professionID", "number")
         if E.integer(profession) and profession > 0 then
             for _, recipe in ipairs(app.Pack.recipes) do
-                result[recipe.id] = checkedSchematic(api, recipe, profession)
+                if recipe.id ~= shaker.recipe then result[recipe.id] = checkedSchematic(api, recipe, profession) end
             end
             id = selectedRecipeID()
             if id and not app.Professions.recipes[id] then
@@ -1042,7 +1132,7 @@ function Character.reagentBagRoom(materials, carried, itemFamily)
 end
 
 local function gatheringRecipeKnown(snapshot, context, recipe)
-    if snapshot.recipes then return snapshot.recipes[recipe.id] ~= nil end
+    if context.trade or recipe.id == shaker.recipe then return (snapshot.recipes or {})[recipe.id] ~= nil end
     if context.materialRecipes and context.materialRecipes[recipe.id] then return true end
     local api = not recipe.native and ownTradeSkillAPI()
     return api and checkedSchematic(api, recipe, recipe.profession) ~= nil
@@ -1180,7 +1270,7 @@ local function captureCraftOutputRoom(snapshot, craft)
     local selected = app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
     local carried, live = snapshot.carried, snapshot.recipes
     local amount = selected and carried and carried[selected.output]
-    if not live or (not snapshot.reviewTransmute and (not E.integer(amount) or amount >= craft.target)) then return end
+    if not live then return end
     local free, bags = generalBags()
     if not bags then return end
     local function measure(recipe, needed)
@@ -1194,7 +1284,9 @@ local function captureCraftOutputRoom(snapshot, craft)
     end
     if snapshot.reviewTransmute then
         for _, id in ipairs(app.Pack.alchemyTransmutes.recipes) do measure(app.Professions.transmutes[id], 1) end
-    else
+    end
+    if snapshot.reviewSalt then measure(refinedSalt, 1) end
+    if E.integer(amount) and amount < craft.target then
         measure(selected, craft.target - amount)
         for _, recipe in ipairs(app.Pack.recipes) do
             if recipe ~= selected and selected.inputs[tostring(recipe.output)] then measure(recipe, 10) end
@@ -1571,6 +1663,7 @@ function Character.capture(snapshot, state, context)
     if craft and craft.profession then
         snapshot.nativeRecipe = app.Professions.stockRecipe(craft, snapshot.selectedRecipe or context.nativeRecipe)
     end
+    captureSalt(snapshot, state, context, activeCraft)
     if (craft and craft.gear) or (snapshot.recipes and not prefs.compareItem and (not prefs.goal or prefs.goal == "gear")) then
         captureCraftEquipment(snapshot, craft)
     end
@@ -1623,7 +1716,7 @@ function Character.capture(snapshot, state, context)
         captureQuestEquipment(snapshot, snapshot.setDialogue.progress)
     end
     captureUndermineGear(snapshot, state, context, loot)
-    if craft or prefs.goal == "professions" or context.craftRequest or snapshot.reviewTransmute
+    if craft or prefs.goal == "professions" or context.craftRequest or snapshot.reviewTransmute or snapshot.reviewSalt
         or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
         snapshot.carried = {}
         snapshot.itemNames = {}
@@ -1655,7 +1748,7 @@ function Character.capture(snapshot, state, context)
         if snapshot.selectedRecipe and snapshot.selectedRecipe ~= native then item(snapshot.selectedRecipe.output) end
     end
     if craft then captureHerbGathering(snapshot, state, context) end
-    if activeCraft or snapshot.reviewTransmute then
+    if activeCraft or snapshot.reviewTransmute or snapshot.reviewSalt then
         captureCraftOutputRoom(snapshot, craft)
     end
     if context.merchant then

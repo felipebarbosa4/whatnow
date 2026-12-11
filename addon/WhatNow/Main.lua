@@ -543,6 +543,8 @@ refresh = function()
         if profession then candidates[#candidates + 1] = profession end
         local transmute = app.Professions.transmuteCandidate(state, snapshot)
         if transmute then candidates[#candidates + 1] = transmute end
+        local salt = app.Professions.saltCandidate(state, snapshot)
+        if salt then candidates[#candidates + 1] = salt end
         local study = app.Professions.studyCandidate(state, snapshot)
         if study then candidates[#candidates + 1] = study end
         local fishing = app.FishingTournament.candidate(state, snapshot, context)
@@ -675,6 +677,8 @@ refresh = function()
     if studyRecheck and (not recheck or studyRecheck < recheck) then recheck = studyRecheck end
     local transmuteRecheck = snapshot.transmuteRecheckAt
     if transmuteRecheck and (not recheck or transmuteRecheck < recheck) then recheck = transmuteRecheck end
+    local saltRecheck = snapshot.saltRecheckAt
+    if saltRecheck and (not recheck or saltRecheck < recheck) then recheck = saltRecheck end
     local fishingRecheck = snapshot.fishingRecheckAt
     if fishingRecheck and (not recheck or fishingRecheck < recheck) then recheck = fishingRecheck end
     watchRecheck(recheck)
@@ -1094,7 +1098,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if not snapshot or app.Forever.plain(value) ~= "player" then return end
             if event == "UNIT_SPELLCAST_START" and not inWorld then return end
             local castID, spell = ...
-            spell = app.Forever.plain(spell)
+            castID, spell = app.Forever.plain(castID), app.Forever.plain(spell)
             local studyCast = snapshot.studyLearned and spell == app.Pack.legacy.study.spell
             if studyCast and event == "UNIT_SPELLCAST_SUCCEEDED" then
                 local clock, at = app.Forever.read(GetTime), app.Forever.read(GetServerTime)
@@ -1102,12 +1106,12 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                     context.studyCast = { clock = clock, server = at, expiresAt = clock + 5 }
                 end
             end
-            local tracked = app.Timing.hearthCast(context, snapshot, home, event,
-                app.Forever.plain(castID), spell)
+            local saltCast = app.Character.saltCast(snapshot, context, event, castID, spell)
+            local tracked = app.Timing.hearthCast(context, snapshot, home, event, castID, spell)
             local class = app.Evidence.value(snapshot, "class")
             local travelCast = (castEvents[event] and class == app.Pack.mageTeleports.class)
                 or (class == app.Pack.druidTeleport.class and spell == app.Pack.druidTeleport.spell)
-            if not tracked and not travelCast and not studyCast then return end
+            if not tracked and not travelCast and not studyCast and not saltCast then return end
         elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" then
             local class = snapshot and app.Evidence.value(snapshot, "class")
             if class ~= app.Pack.astralRecall.class and class ~= app.Pack.mageTeleports.class
