@@ -516,6 +516,14 @@ for _, stage in ipairs(leatherworking.stages) do
 end
 local cooking = Professions.choices.cooking
 patternVendors[cooking.artisanPattern.item] = { vendors = cooking.artisan, basePrice = cooking.artisanPattern.price }
+local patternSuppliers = app.Pack.patternSuppliers
+for _, seller in ipairs(patternSuppliers.suppliers) do
+    for _, item in ipairs(seller.items) do
+        local source = patternVendors[item] or { vendors = {}, basePrice = patternSuppliers.prices[tostring(item)] }
+        source.vendors[seller.faction] = seller
+        patternVendors[item] = source
+    end
+end
 
 local function itemName(id)
     local F = app.Forever

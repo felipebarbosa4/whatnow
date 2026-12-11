@@ -27750,6 +27750,7 @@ do
     local material, sale, loss = 983001, 983002, 983003
     local age, carried, mutations = 0, 0, 0
     local city, x, y, stock, tooltipItem, tooltipOwner, tooltipText
+    local craftingFaction = "Alliance"
     local listed = { good, orange }
     local costOnly = false
     local invalidKind, slots = nil, C_Container.GetContainerNumFreeSlots
@@ -27796,7 +27797,7 @@ do
     MinimapCluster = { MinimapContainer = { Minimap = mini } }
     C_Minimap = { GetViewRadius = function() return 1000 end, GetUiMapID = function() return city end }
     C_CVar = { GetCVarBool = function() return false end }
-    UnitFactionGroup = function() return "Alliance" end
+    UnitFactionGroup = function() return craftingFaction end
     UnitLevel = function() return 60 end
     GetServerTime = function() return 1900000000 end
     GetProfessions = function() return 7, other and 8 or nil end
@@ -28263,6 +28264,70 @@ do
     print("PASS 45g patterns stay comparable with unknown or negative sale spread and stale quotes never authorize a route")
     print("PASS recipe options display first-craft cash separately from batch cost and keep incomplete material estimates compare-only")
     print("PASS verified learnable recipes with distinct market and vendor routes, costs, receipts and stale prices")
+
+    local potion, potionRecipe, potionPattern = 6049, 7257, 6055
+    outputBySpell[potionRecipe], nameBySpell[potionRecipe] = potion, "Fire Protection Potion"
+    local oil, oilRecipe, oilPattern = 20750, 25128, 20755
+    outputBySpell[oilRecipe], nameBySpell[oilRecipe] = oil, "Wizard Oil"
+    local professionSchematic = C_TradeSkillUI.GetRecipeSchematic
+    local materials = { [potionRecipe] = {{4402, 1}, {6371, 1}, {3372, 1}},
+        [oilRecipe] = {{16204, 3}, {4625, 2}, {8925, 1}} }
+    for _, inputs in pairs(materials) do
+        for _, pair in ipairs(inputs) do quotes[pair[1]] = 100 end
+    end
+    C_TradeSkillUI.GetRecipeSchematic = function(id)
+        local recipe = professionSchematic(id)
+        for index, pair in ipairs(materials[id] or {}) do
+            recipe.reagentSlotSchematics[index].reagents[1].itemID = pair[1]
+            recipe.reagentSlotSchematics[index].quantityRequired = pair[2]
+        end
+        return recipe
+    end
+
+    current, stock, cash = profiles[1], {}, 600000
+    opened, current.id, current.rank, current.target = current, 62013, 190, 225
+    quotes[potion], quotes[potionPattern] = 6000, 500
+    city, x, y, listed = 1424, 0.5073, 0.571, {good}
+    WhatNowCharacter = nil
+    update = boot()
+    SlashCmdList.WHATNOW("goal legacy")
+    SlashCmdList.WHATNOW("materialbudget 20000")
+    update("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowLearningName1").text == "Fire Protection Potion" and learningButton(1, "Find vendor")
+        and not learningButton(1, "Auction House"), "Bound Alchemy recipe appears only through its reviewed vendor")
+    learningButton(1, "Find vendor").scripts.OnClick()
+    assert(hud() == "Find pattern vendor" and select(2, hud()):find("Nandar Branson", 1, true))
+    craftingFaction, city, x, y = "Horde", 1442, 0.4741, 0.6159
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Find pattern vendor" and select(2, hud()):find("Jeeda", 1, true))
+    local potionVendor, finishVendor = mockPatternVendor(potionPattern, 2380)
+    update("MERCHANT_SHOW")
+    assert(hud() == "Find pattern vendor", "The other faction's seller cannot quote this visit")
+    potionVendor.npc, potionVendor.row.price = 4083, 1350
+    update("MERCHANT_UPDATE")
+    assert(hud() == "Buy pattern" and namedFrame("WhatNowLearningValue1").text:find("0g 13s 50c (shop)", 1, true))
+    potionVendor.open = false
+    update("MERCHANT_CLOSED")
+    finishVendor()
+    stock[potionPattern] = 1
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Learn pattern" and potionVendor.writes == 0)
+
+    current, stock = profiles[3], {}
+    opened, current.rank, city, x, y = current, 275, 1451, 0.5177, 0.397
+    quotes[oil], quotes[oilPattern] = 20000, 30000
+    WhatNowCharacter = nil
+    update = boot()
+    SlashCmdList.WHATNOW("goal legacy")
+    update("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowLearningName1").text == "Wizard Oil" and learningButton(1, "Auction House")
+        and namedFrame("WhatNowLearningName2").text == "Wizard Oil" and learningButton(2, "Find vendor"),
+        "Tradable Wizard Oil preserves separate auction and Kania routes")
+    learningButton(2, "Find vendor").scripts.OnClick()
+    assert(hud() == "Find pattern vendor" and select(2, hud()):find("Kania", 1, true))
+    print("PASS both faction pattern suppliers, bound Alchemy acquisition and independent Wizard Oil sources")
     restoreBags()
     for _, key in ipairs(names) do _G[key] = saved[key] end
     WhatNowCharacter, cash = oldState, oldCash

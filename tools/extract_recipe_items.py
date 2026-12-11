@@ -1,4 +1,4 @@
-"""Derive exact tradable-item recipes from the reviewed Forever 71346 CSV export."""
+"""Derive exact tradable or vendor-backed recipes from the reviewed Forever 71346 CSV export."""
 
 import argparse
 import csv
@@ -8,7 +8,6 @@ from pathlib import Path
 
 BUILD = "1.60.1.71346"
 SKILL_LINES = {129: 2942, 164: 2938, 165: 2945, 171: 2937, 185: 2939, 197: 2948, 202: 2941, 333: 2940}
-VENDOR_PATTERNS = {15725, 15756}
 
 
 def read(folder, table):
@@ -16,7 +15,7 @@ def read(folder, table):
         yield from csv.DictReader(source)
 
 
-def extract(folder):
+def extract(folder, vendor_patterns):
     patterns = {int(row["ID"]) for row in read(folder, "Item") if row["ClassID"] == "9"}
     items = {int(row["ID"]): row for row in read(folder, "ItemSparse")}
     learning_effects = {int(row["ID"]): int(row["SpellID"]) for row in read(folder, "ItemEffect")
@@ -44,7 +43,8 @@ def extract(folder):
         if info is None:
             continue
         bonding = int(info["Bonding"])
-        if len(teaching) != 1 or (bonding != 0 and pattern not in VENDOR_PATTERNS):
+        vendor_bound = bonding == 1 and pattern in vendor_patterns
+        if len(teaching) != 1 or (bonding != 0 and not vendor_bound):
             continue
         if any(int(info[key]) for key in ("RequiredAbility", "MinFactionID", "MinReputation")):
             continue
@@ -71,10 +71,15 @@ def extract(folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("csv", type=Path, help=f"Directory containing the five {BUILD} CSV exports")
+    parser.add_argument("csv", type=Path, help=f"Directory containing the {BUILD} CSV exports")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    rows = extract(args.csv)
+    catalog = Path(__file__).resolve().parents[1] / "catalog" / "runtime.json"
+    pack = json.loads(catalog.read_text(encoding="utf-8"))
+    vendor_patterns = {item for seller in pack["patternSuppliers"]["suppliers"] for item in seller["items"]}
+    vendor_patterns.update(stage["pattern"] for stage in pack["leatherworkingSkill"]["stages"] if stage.get("vendors"))
+    vendor_patterns.add(pack["professionChoices"]["cooking"]["artisanPattern"]["item"])
+    rows = extract(args.csv, vendor_patterns)
     metadata = {"build": BUILD, "columns": ["profession", "recipe", "pattern", "output",
                                              "rank", "yellow", "gray", "tradable"]}
     header = json.dumps(metadata, indent=2)[:-2]

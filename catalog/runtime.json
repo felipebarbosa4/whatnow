@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.145",
-  "predecessor": "forever-71346.144",
+  "revision": "forever-71346.146",
+  "predecessor": "forever-71346.145",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2615,6 +2615,33 @@
       }
     ]
   },
+  "patternSuppliers": {
+    "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua",
+    "mapSource": "https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346",
+    "priceSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "prices": {
+      "6055": 1500, "6068": 1500, "7995": 6000, "12163": 4400,
+      "13939": 16000, "13942": 16000, "13945": 20000, "13946": 20000,
+      "14469": 12000, "14472": 12000, "14481": 16000, "14488": 20000,
+      "16046": 16000, "16047": 16000, "16050": 20000, "16767": 3000,
+      "20752": 3000, "20753": 4000, "20754": 10000, "20755": 20000, "20758": 500,
+      "22307": 6000, "22308": 20000, "250173": 20000, "253665": 150, "253668": 250
+    },
+    "suppliers": [
+      {"name": "Nandar Branson","npc": 2380,"faction": "Alliance","map": 1424,"x": 0.5093,"y": 0.571,"items": [6055],"source": "https://foreverdb.net/npc/2380-nandar-branson"},
+      {"name": "Bliztik","npc": 2481,"faction": "Both","map": 1431,"x": 0.1804,"y": 0.5436,"items": [6068],"source": "https://foreverdb.net/npc/2481-bliztik"},
+      {"name": "Zarena Cromwind","npc": 2482,"faction": "Both","map": 1434,"x": 0.2834,"y": 0.7546,"items": [12163],"source": "https://foreverdb.net/npc/2482-zarena-cromwind"},
+      {"name": "Jeeda","npc": 4083,"faction": "Horde","map": 1442,"x": 0.4761,"y": 0.6159,"items": [6055],"source": "https://foreverdb.net/npc/4083-jeeda"},
+      {"name": "Darnall","npc": 7940,"faction": "Both","map": 1450,"x": 0.5147,"y": 0.3325,"items": [14469,14472,14488,253665,253668],"source": "https://foreverdb.net/npc/7940-darnall"},
+      {"name": "Gikkix","npc": 8137,"faction": "Both","map": 1446,"x": 0.6664,"y": 0.2208,"items": [13939,13942,13945,13946],"source": "https://foreverdb.net/npc/8137-gikkix"},
+      {"name": "Jabbey","npc": 8139,"faction": "Both","map": 1446,"x": 0.6701,"y": 0.2199,"items": [16767],"source": "https://foreverdb.net/npc/8139-jabbey"},
+      {"name": "Harggan","npc": 8161,"faction": "Alliance","map": 1425,"x": 0.1342,"y": 0.4414,"items": [7995],"source": "https://foreverdb.net/npc/8161-harggan"},
+      {"name": "Gharash","npc": 8176,"faction": "Horde","map": 1435,"x": 0.4546,"y": 0.5141,"items": [7995],"source": "https://foreverdb.net/npc/8176-gharash"},
+      {"name": "Xizzer Fizzbolt","npc": 11185,"faction": "Both","map": 1452,"x": 0.608,"y": 0.386,"items": [16046,16047,16050],"source": "https://foreverdb.net/npc/11185-xizzer-fizzbolt"},
+      {"name": "Qia","npc": 11189,"faction": "Both","map": 1452,"x": 0.612,"y": 0.3721,"items": [14481,250173],"source": "https://foreverdb.net/npc/11189-qia"},
+      {"name": "Kania","npc": 15419,"faction": "Both","map": 1451,"x": 0.5197,"y": 0.397,"items": [20752,20753,20754,20755,20758,22307,22308],"source": "https://foreverdb.net/npc/15419-kania"}
+    ]
+  },
   "recipeShopping": {
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "auctionSource": "https://wow.gg/guides/wow-forever-auction-house-locations",
@@ -3523,6 +3550,18 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://foreverdb.net/npc/2380-nandar-branson","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Nandar Branson","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/2481-bliztik","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Bliztik","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/2482-zarena-cromwind","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Zarena Cromwind","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/4083-jeeda","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Jeeda","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/7940-darnall","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Darnall","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/8137-gikkix","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Gikkix","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/8139-jabbey","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Jabbey","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/8161-harggan","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Harggan","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/8176-gharash","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Gharash","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/11185-xizzer-fizzbolt","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Xizzer Fizzbolt","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/11189-qia","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Qia","reuse": "NPC and item relationships only. Current terms are read in game."},
+    {"url": "https://foreverdb.net/npc/15419-kania","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Kania","reuse": "NPC and item relationships only. Current terms are read in game."},
     {"url":"https://azeroth.wiki/forever/professions/trainers","reviewed":"2026-12-11",
       "scope":"Forever trainer identity, taught ranks, faction and rounded zone approaches, cross-checked against Forever guides for Artisan ranks.",
       "reuse":"Selected NPC and geographic facts. No art, full tables, price or current offer claims reproduced."},

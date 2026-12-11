@@ -2,6 +2,20 @@
 
 ### Profession pattern purchase offers
 
+Pack `.146` adds 26 coin-priced learning items at 12 reviewed suppliers for
+Alchemy, Blacksmithing, Cooking, Enchanting, Engineering and Tailoring. Thirteen
+of the items bind when picked up and enter the review through their vendor.
+The extractor matches each item to its learning effect, profession, skill band
+and fixed tradable output in the build-71346 tables. Supplier locations and
+factions are tied to the pinned NPC spawns and UI map assignments. Base prices
+are estimates until the shop opens. The replay checks both faction sellers for
+Fire Protection Potion and the separate vendor and auction choices for Wizard
+Oil. Other sources need their own evidence for currency, reputation or
+specialization. [Supplier examples](https://foreverdb.net/item/6049-fire-protection-potion) ·
+[Enchanting inventory](https://foreverdb.net/npc/15419-kania) ·
+[Pinned base prices and bindings](https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346) ·
+[Issue #397](https://github.com/felipebarbosa4/whatnow/issues/397)
+
 Alpha.235 reads the visible shop for exact reviewed Leatherworking pattern
 routes and the reviewed vendor options in the recipe comparison. A single
 matching item link establishes a coin quote when stock and terms are readable.
