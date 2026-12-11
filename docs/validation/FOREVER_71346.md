@@ -2,6 +2,15 @@
 
 ### NPC approach and nearby highlight
 
+Pack `.144` carries the reviewed creature IDs and map points for Leonard Porter,
+Werg Thickblade and Jase Farlane into both the Leatherworking milestone and the
+chosen pattern purchase route. Choosing the Cooking vendor reuses Dirge
+Quikcleave's existing identity. Arrival shows the stock check. Receiving the
+pattern in the bags is a separate observation. The points come from matching
+the [Forever NPC rows](https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua#L8180-L8182)
+to the [71346 map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346).
+[Issue #442](https://github.com/felipebarbosa4/whatnow/issues/442)
+
 Pack `.143` supplies the exact creature IDs and single-spawn points for 26 more
 outdoor rank trainer stops, the two capital Fishing trainers and Old Man Heming.
 The reviewed Forever NPC data was matched by name, faction and area to the

@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.143",
-  "predecessor": "forever-71346.142",
+  "revision": "forever-71346.144",
+  "predecessor": "forever-71346.143",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2586,8 +2586,10 @@
       {"recipe": 19049, "rank": 235, "stop": 255, "yellow": 255, "gray": 275, "pattern": 15725, "basePrice": 12000,
         "source": "https://www.wowhead.com/forever/item=15725/pattern-wicked-leather-gauntlets",
         "vendors": {
-          "Alliance": {"name": "Leonard Porter", "zone": "Western Plaguelands", "map": 1422, "x": 0.430, "y": 0.842},
-          "Horde": {"name": "Werg Thickblade", "zone": "Tirisfal Glades", "map": 1420, "x": 0.832, "y": 0.696}
+          "Alliance": {"name": "Leonard Porter", "zone": "Western Plaguelands", "map": 1422, "x": 0.4308, "y": 0.8431, "npc": 12942,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"},
+          "Horde": {"name": "Werg Thickblade", "zone": "Tirisfal Glades", "map": 1420, "x": 0.833, "y": 0.6972, "npc": 12943,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         }},
       {"recipe": 19052, "rank": 240, "stop": 270, "yellow": 260, "gray": 280, "pattern": 15728,
         "source": "https://www.wowhead.com/forever/item=15728/pattern-wicked-leather-bracers",
@@ -2595,7 +2597,8 @@
       {"recipe": 19082, "rank": 265, "stop": 300, "yellow": 285, "gray": 305, "pattern": 15756, "basePrice": 22000,
         "source": "https://www.wowhead.com/forever/item=15756/pattern-runic-leather-headband",
         "vendors": {
-          "Both": {"name": "Jase Farlane", "zone": "Eastern Plaguelands", "map": 1423, "x": 0.708, "y": 0.482}
+          "Both": {"name": "Jase Farlane", "zone": "Eastern Plaguelands", "map": 1423, "x": 0.7086, "y": 0.4806, "npc": 12941,
+            "npcSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua"}
         }}
     ],
     "alternatives": [
@@ -5034,7 +5037,7 @@
       "reuse": "Quest identifier and objective facts only."
     },
     {"url": "https://wow.gg/guides/wow-forever-auction-house-locations","reviewed":"2026-12-11","scope":"Six faction capital Auction House locations in Forever","reuse":"Factual service and city identities only."},
-    {"url": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua","reviewed":"2026-12-11","scope":"Scoped faction auctioneer, reagent supplier and outdoor profession trainer and Fishing book seller spawn identities and coordinates","reuse":"Individual NPC names, IDs and location facts only."},
+    {"url": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua","reviewed":"2026-12-11","scope":"Scoped auctioneer, reagent supplier, outdoor profession trainer, Fishing book and Leatherworking pattern vendor spawn identities and coordinates","reuse":"Individual NPC names, IDs and location facts only."},
     {"url": "https://everlookdb.com/npc/5128/bombus-finespindle","reviewed":"2026-12-11","scope":"Observed reagent offers for Bombus Finespindle","reuse":"Vendor and item relationships only."},
     {"url": "https://zephras.com/forever/enUS/npc/1347/","reviewed":"2026-12-11","scope":"Observed thread and dye supplies from Alexandra Bolero","reuse":"Vendor and item relationships only."},
     {"url": "https://zephras.com/forever/enUS/npc/5817/","reviewed":"2026-12-11","scope":"Observed local thread and flux for Shimra","reuse":"Vendor and item relationships only."},
