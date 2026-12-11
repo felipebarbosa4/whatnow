@@ -41,6 +41,15 @@ The copyable TomTom waypoint uses the explicit map ID and coordinates. The comma
 checked against the local Forever version's slash parser on 2026-12-11. The player can
 paste it into the game. [TomTom command documentation](https://wowinterface.com/downloads/info7032-tomtom.html)
 
+A current ordinary quest can defer a same-slot coin or Real purchase when
+the observed turn-in is nearby, has room for the reward items, and reports
+zero coin with completed monster objectives and no outstanding item costs.
+The comparison uses the exact same reward variant or verifies each paid
+stat against the reward and checks the set, enchant and readable effects.
+The Journal retains the offer and allows a deliberate pin. Replay covers
+the unnecessary reservation on alpha.217, both currencies, unsafe comparisons and
+independent quest receipts. Signed-in confirmation remains in #11.
+
 Alpha.211 lists live coin and Tarnished Undermine Real alternatives in Journal > Gear.
 Each row keeps its quoted currency and current purchase gate. The queue reserves only
 one alternative for the same slot, including mixed currencies. A currently carried

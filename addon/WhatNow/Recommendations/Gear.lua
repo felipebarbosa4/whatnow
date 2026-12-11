@@ -407,6 +407,14 @@ function Gear.decorateQuest(step, quest, snapshot, prefs)
     if step.label == "Do quest objectives" then step.label = fixed and "Earn quest gear" or "Seek quest gear" end
     local reward = fixedReward or (not multipleChoices and choiceReward)
     if reward then step.item, step.itemLink, step.itemName = reward.id, reward.link, reward.title end
+    if reward and reward.ordinaryQuestGear and not reward.limited and quest.requiredMoney == 0
+        and (fixedReward == reward or quest.gearRewardChoices == 1)
+        and Gear.merchantStatGain(reward, snapshot, prefs, true) then
+        step.gearComparison = reward
+        step.gearRewardSlots = quest.gearRewardSlots
+        step.gearStatus = "Quest reward"
+        step.gearActivity = quest.title
+    end
     if fixed then step.reason = step.reason .. "\nFixed reward  " .. fixed end
     if multipleChoices then
         step.reason = step.reason .. "\nMore than one reward choice has a readable stat gain."
@@ -683,6 +691,33 @@ function Gear.merchantStatGain(item, snapshot, prefs, allowNewSet)
             if gains then return "Compared with " .. slotName(worn) .. ", " .. gains .. ".", false end
         end
     end
+end
+
+function Gear.questCoversOffer(reward, offer, snapshot)
+    if not (reward.worn and #reward.worn == 1 and offer.worn and #offer.worn == 1)
+        or reward.inventorySlot ~= offer.inventorySlot
+        or reward.setID == nil or reward.setID ~= offer.setID then return end
+    local before, other = reward.worn[1], offer.worn[1]
+    if before.limitConflict or before.limitUnknown or other.limitConflict or other.limitUnknown then return end
+    if not (before.empty and other.empty) then
+        local baseline = Gear.itemReference(before.link)
+        if not baseline or baseline ~= Gear.itemReference(other.link) then return end
+    end
+    local reference = Gear.itemReference(reward.link)
+    if reference and reference == Gear.itemReference(offer.link) then return true end
+    local enchant = Gear.permanentEnchant(reward.link)
+    if enchant == nil or enchant ~= Gear.permanentEnchant(offer.link) then return end
+    for _, item in ipairs({ reward, offer }) do
+        local effects = app.Character.equipmentEffects(item.link, snapshot)
+        if not effects or not effects.complete or effects.restricted or #effects.effects > 0 then return end
+    end
+    if type(offer.stats) ~= "table" or not next(offer.stats) then return end
+    for token, value in pairs(offer.stats) do
+        local key, paid = app.Forever.plain(token), app.Forever.plain(value)
+        local free = type(key) == "string" and statValue(reward.stats, key)
+        if not (E.finite(paid) and E.finite(free) and free >= paid) then return end
+    end
+    return true
 end
 
 local function bankedEquipment(state, snapshot, reservedSlot, carriedSlots)

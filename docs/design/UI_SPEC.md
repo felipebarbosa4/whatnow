@@ -95,6 +95,13 @@ weapons, and the current Cat, Bear or Dire Bear form when it fits the
 selected role. Caster, Healer and Hybrid keep their attribute comparisons.
 Weapon speed and effects remain available for the player to review.
 
+The Gear Journal can show a nearby ready quest reward beside a current
+coin or Real offer for the same slot. When the exact reward covers the
+offer, the guidance can send the player to claim it first and keep the
+purchase available for a deliberate pin. The comparison uses current
+quest requirements, bag room and observed equipment. The player selects
+and claims rewards in the game's quest window.
+
 Choose **Tier 1**, then **Crafted**, to follow the Rousing Seed Pod
 and unlock a second equipped Artisan Tier piece. Details shows the
 current standing requirement, a supported route or the exact open
