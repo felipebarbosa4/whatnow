@@ -1623,6 +1623,15 @@ Signed-in coin, storage, price and stock still require the current client.
 [Issue #438](https://github.com/felipebarbosa4/whatnow/issues/438) ·
 [Build-pinned item APIs](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
 
+Alpha.223 checks this purchase in the default **Both** scope without needing an
+accepted PvP quest. It treats the affordable visit or the matching current offer
+as the opportunity. A missing requirement can stay in the equipment review.
+The ordinary PvP route still supplies rank or Honor guidance when PvP is the
+player's focus. Replay covers the exact Honor threshold event, known and unknown
+storage, a cheaper native-shaped quote, the two factions, a local short-session
+visit and the active loadout's dismissal. Signed-in validation is tracked separately.
+[Issue #444](https://github.com/felipebarbosa4/whatnow/issues/444)
+
 Alpha.221 keeps the battleground of an unfinished Field of Honor objective
 on its reviewed Battlemaster route. If current gear advice needs marks from
 that same battleground, Details explains how the quest and item fit together.

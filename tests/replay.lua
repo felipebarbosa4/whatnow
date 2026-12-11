@@ -17841,6 +17841,7 @@ do
     local rank, earned, cap, honor, count, equipped = 0, 25, 1, 200, 0, false
     local queue, inside, npc, visible, writes = "none", false, 12781, false, 0
     local slots, terms, currency, usesLink = 1, 1, 1792, false
+    local quotedHonor = 5400
     local offers = {}
     local token = { price = 15000, stackCount = 1, numAvailable = -1, hasExtendedCost = true,
         isPurchasable = true, isUsable = true }
@@ -17885,7 +17886,7 @@ do
     GetMerchantItemLink = function() return "|Hitem:" .. factionItem() .. ":0|h[Insignia]|h" end
     GetMerchantItemCostInfo = function() return terms end
     GetMerchantItemCostItem = function()
-        return 132281, 5400, usesLink and ("|Hcurrency:" .. currency .. "|h[Currency]|h") or nil
+        return 132281, quotedHonor, usesLink and ("|Hcurrency:" .. currency .. "|h[Currency]|h") or nil
     end
     C_TooltipInfo = { GetMerchantCostItem = function() return { type = 4, id = currency } end }
     CanAffordMerchantItem, BuyMerchantItem = function() return true end, function() writes = writes + 1 end
@@ -17900,6 +17901,93 @@ do
         return false
     end
     assert(hud() == "No verified task" and not icon.target)
+
+    do
+        local nativeInstance, nativeCount, nativeGroups = IsInInstance, C_Item.GetItemCount, GetNumGroupMembers
+        local groups, storage = 0, 0
+        IsInInstance = function() return inside, inside and "pvp" or "none" end
+        GetNumGroupMembers = function() return groups end
+        C_Item.GetItemCount = function(item, includeBank)
+            if item == factionItem() and includeBank and count == 0 then return storage end
+            return nativeCount(item)
+        end
+        local snapshot, prepare = nil, app.GearPlan.prepare
+        app.GearPlan.prepare = function(state, observed, ...)
+            snapshot = observed
+            return prepare(state, observed, ...)
+        end
+        local function selected() return icon.target and icon.target.item end
+        rank, cap, honor, map, x, y = 1, 3, 5443, 1453, 0.65, 0.674
+        update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+        assert(not selected() and hud() == "No verified task")
+        rank, honor = 2, 5249
+        update("MAJOR_FACTION_RENOWN_LEVEL_CHANGED", 2800)
+        assert(not selected() and hud() == "No verified task", "Mixed Auto should leave an unfunded rank or Honor milestone quiet")
+        honor = 5443
+        update("CURRENCY_DISPLAY_UPDATE", 1792)
+        assert(hud() == "Find PvP vendor" and selected() == 274445 and arrow:IsShown(),
+            "The default Both profile should find the affordable Insignia with no accepted PvP quest")
+        SlashCmdList.WHATNOW("details")
+        assert(detailContains("193 left"))
+        SlashCmdList.WHATNOW("details")
+
+        storage = secret
+        update("BAG_UPDATE_DELAYED")
+        assert(not selected() and snapshot.insigniaAcquisition.status == "Check ownership")
+        storage = 1
+        update("BAG_UPDATE_DELAYED")
+        assert(not selected() and snapshot.insigniaAcquisition.owned)
+        storage, cash = 0, 14999
+        update("PLAYER_MONEY")
+        assert(not selected() and snapshot.insigniaAcquisition.status == "Needs coin")
+        cash, groups = 20000, 2
+        update("GROUP_ROSTER_UPDATE")
+        assert(not selected())
+        groups = 0
+        update("GROUP_ROSTER_UPDATE")
+        assert(selected() == 274445)
+
+        local key = snapshot.insigniaAcquisition.key
+        app.GearPlan.change(WhatNowCharacter, snapshot, "ignore", key)
+        update("BAG_UPDATE_DELAYED")
+        assert(not selected(), "The active loadout's Ignore must also suppress passive discovery")
+        app.GearPlan.change(WhatNowCharacter, snapshot, "restore")
+        update("BAG_UPDATE_DELAYED")
+        assert(selected() == 274445)
+        SlashCmdList.WHATNOW("content pve")
+        assert(not selected() and not snapshot.insigniaAcquisition)
+        SlashCmdList.WHATNOW("content both")
+        SlashCmdList.WHATNOW("session 30")
+        assert(not selected(), "A finite play window does not assume travel time to the vendor")
+        x = 0.73
+        update("PLAYER_STOPPED_MOVING")
+        assert(selected() == 274445 and arrow:IsShown())
+
+        faction, map, npc, x, y = "Horde", 1454, 12793, 0.366, 0.659
+        update("ZONE_CHANGED_NEW_AREA")
+        assert(selected() == 274444 and hud() == "Check trinket price")
+        queue = "confirm"
+        update("UPDATE_BATTLEFIELD_STATUS", 1)
+        assert(not selected() and hud() == "Review match invite")
+        queue, visible, honor, quotedHonor = "none", true, 5100, 5000
+        SlashCmdList.WHATNOW("gearbudget 15000")
+        update("MERCHANT_SHOW")
+        assert(selected() == 274444 and hud() == "Buy PvP trinket", "A cheaper live quote can qualify in mixed Auto")
+        count = 1
+        update("BAG_UPDATE_DELAYED")
+        assert(not selected() and writes == 0 and not next(WhatNowCharacter.progress))
+        visible = false
+        update("MERCHANT_CLOSED")
+        IsInInstance, C_Item.GetItemCount, GetNumGroupMembers = nativeInstance, nativeCount, nativeGroups
+        app.GearPlan.prepare = prepare
+        faction, map, npc, x, y = "Alliance", 1457, 12781, 0.83, 0.36
+        rank, cap, honor, count, quotedHonor = 0, 1, 200, 0, 5400
+        WhatNowCharacter = nil
+        update = boot()
+        icon, arrow = assert(namedFrame("WhatNowObjectiveIcon")), assert(namedFrame("WhatNowDirectionArrow"))
+        print("PASS default mixed Auto finds the faction trinket with independent prerequisites, commitments, timing and live terms")
+    end
+
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() == "Find Battlemaster" and icon.target and icon.target.item == 274445 and arrow:IsShown(),
         "The current Alliance PvP step should show the missing Insignia as an attainable gear milestone")

@@ -256,16 +256,17 @@ end
 function PvPRewards.insigniaScope(state, snapshot)
     local prefs = state.prefs
     if prefs.content == "pve" or prefs.compareItem or app.Gear.lootGoal(state) then return end
-    local explicit = prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp"
-    if explicit or (not prefs.goal and prefs.content == "pvp") then return true, explicit end
-    if prefs.goal or type(state.current) ~= "string" then return end
-    if state.current == "pvp-insignia:" .. insignia.factions.Alliance.item
-        or state.current == "pvp-insignia:" .. insignia.factions.Horde.item then return true, false end
-    for id, quest in pairs(state.accepted) do
-        if quest.key == state.current and not (quest.rewarded or quest.removed) and app.Quests.pvpJourney[id] then
-            return true, false
+    if prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp" then return "gear" end
+    if prefs.goal then return end
+    if prefs.content == "pvp" then return "pvp" end
+    if state.current then
+        for id, quest in pairs(state.accepted) do
+            if quest.key == state.current and not (quest.rewarded or quest.removed) and app.Quests.pvpJourney[id] then
+                return "pvp"
+            end
         end
     end
+    return "both"
 end
 
 local function insigniaTripBlocker(target, state, snapshot)
@@ -282,13 +283,27 @@ local function insigniaTripBlocker(target, state, snapshot)
 end
 
 function PvPRewards.observe(state, snapshot, context)
-    local scope, explicit = PvPRewards.insigniaScope(state, snapshot)
+    local scope = PvPRewards.insigniaScope(state, snapshot)
     local level = E.value(snapshot, "level")
     if not scope or E.value(snapshot, "unsafe") ~= false or not (E.integer(level) and level >= app.Pack.levelCap)
         or read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then return end
+    local mixed, explicit = scope == "both", scope == "gear"
+    local match = snapshot.battleground
+    if mixed and (state.finish or (state.flight and state.flight.pending) or app.State.isPaused(state)
+        or E.value(snapshot, "groupSize") ~= 0 or read(IsInInstance) ~= false
+        or (match and match.status ~= "available")) then return end
     local faction = E.value(snapshot, "faction")
     local trinket = insignia.factions[faction]
     if not trinket then return end
+    local rank, points, cap = PvPRewards.rankProgress(insignia.requiredRank)
+    local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, insignia.honorCurrency)
+    local honor = field(wallet, "quantity", "number")
+    if not E.integer(honor) then honor = nil end
+    local vendor = trinket.vendor
+    local viewingVendor = PvPRewards.openQuartermaster(context, vendor)
+    if mixed and (not rank or rank < insignia.requiredRank or not honor
+        or (not viewingVendor and honor < insignia.honorTarget)) then return end
+    snapshot.facts.pvpHonor = E.observed(honor, "Honor currency", snapshot.revision)
     local count = F.itemCount(trinket.item)
     local equipped = read(C_Item and C_Item.IsEquippedItem, trinket.item)
     local banked = snapshot.bankedInsignia == trinket.item
@@ -304,16 +319,10 @@ function PvPRewards.observe(state, snapshot, context)
             or app.Character.insigniaEquivalent(trinket.item, snapshot, context)
     end
     local owned = exact or equivalent ~= nil
-    local rank, points, cap = PvPRewards.rankProgress(insignia.requiredRank)
-    local wallet = read(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, insignia.honorCurrency)
-    local honor = field(wallet, "quantity", "number")
-    if not E.integer(honor) then honor = nil end
-    snapshot.facts.pvpHonor = E.observed(honor, "Honor currency", snapshot.revision)
     local target
     if not owned and count == 0 and equipped == false then
         target = { gear = insignia, profile = trinket, explicit = explicit, checkStorage = not E.integer(total) }
     end
-    local vendor = trinket.vendor
     snapshot.insigniaAcquisition = {
         key = "pvp-insignia:" .. trinket.item, item = trinket.item, title = trinket.name, goal = "gear", content = "pvp",
         label = "Review PvP trinket", destination = vendor.name .. " · " .. trinket.city,
@@ -326,14 +335,13 @@ function PvPRewards.observe(state, snapshot, context)
             or (stored and "The game reports a matching stored copy.") or "The matching item is equipped or carried.")
             or "Breaks movement impairments and effects that cause loss of control. Review your carried trinkets and unobserved storage.",
     }
-    if owned and not explicit then
+    if owned and not (explicit or mixed) then
         target = cloakTarget(state, snapshot, faction, trinket.vendor) or necklaceTarget(state, snapshot, faction, trinket.vendor)
     end
     if not target then return end
     local gear, profile = target.gear, target.profile
     if gear ~= insignia then rank, points, cap = PvPRewards.rankProgress(gear.requiredRank) end
-    target.viewingVendor = context.merchant and MerchantFrame and read(MerchantFrame.IsVisible, MerchantFrame) == true
-        and F.creatureID("npc") == profile.vendor.id
+    target.viewingVendor = viewingVendor
     local offer = target.viewingVendor and merchantOffer(profile.item, gear.mark)
     target.offer, target.rank, target.honor = offer, rank, honor
     target.honorCost = offer and offer.honor or gear.honorTarget
@@ -352,7 +360,6 @@ function PvPRewards.observe(state, snapshot, context)
         snapshot.facts[target.markResource] = E.observed(target.marks, "Available carried " .. mark.name, snapshot.revision)
     end
     target.note = milestone(target, points, cap)
-    snapshot.pvpMilestone = target.note
     if gear == insignia then
         local row = snapshot.insigniaAcquisition
         row.reason = target.note .. "\nCheck the effects of any trinkets in unopened storage."
@@ -375,7 +382,15 @@ function PvPRewards.observe(state, snapshot, context)
             or (honor == nil and "Check Honor balance")
             or row.status == "Check ownership" and "Check ownership"
             or row.status == "Ready" and "Buy PvP trinket" or "Check trinket price"
+        if mixed and row.status ~= "Ready" then
+            local position = E.value(snapshot, "position")
+            if not (target.tripReady and position and row.point) then return end
+            if state.prefs.sessionSeconds and (app.Routes.distance(position, row.point) or math.huge) > app.Routes.arrivalRange then
+                return
+            end
+        end
     end
+    snapshot.pvpMilestone = target.note
     return target
 end
 
