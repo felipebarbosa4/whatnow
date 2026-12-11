@@ -26379,6 +26379,27 @@ do
         and namedFrame("WhatNowReagentQuantity1").text == "24 / 6"
         and namedFrame("WhatNowReagentShortage1").text == "Batch 24",
         "A successful craft reduces the batch requirement and its material counts")
+    local baseline = C_TradeSkillUI.GetRecipeSchematic
+    C_TradeSkillUI.GetRecipeSchematic = function(id)
+        local recipe = baseline(id)
+        if id == orange then recipe.reagentSlotSchematics[1].quantityRequired = 3 end
+        return recipe
+    end
+    listed, stock[8170] = {good, orange}, 4
+    update("TRADE_SKILL_LIST_UPDATE")
+    local otherCraft
+    for _, button in ipairs(frames) do
+        if button.parent == card and button.text == "Next option" then otherCraft = button break end
+    end
+    assert(otherCraft:IsShown() and otherCraft.option.name == "Synthetic alternative"
+        and otherCraft.option.cost == "0g 00s 00c", "The next recipe can have a lower cash requirement")
+    otherCraft.scripts.OnClick()
+    assert(namedFrame("WhatNowRecipeName").text == "Synthetic alternative")
+    otherCraft.scripts.OnClick()
+    assert(namedFrame("WhatNowRecipeName").text == "Tailoring synthetic recipe" and batchCaption.text:find("4 crafts left", 1, true))
+    C_TradeSkillUI.GetRecipeSchematic = baseline
+    listed, stock[8170] = {good}, 24
+    update("TRADE_SKILL_LIST_UPDATE")
     update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-skill-1", good)
     update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-unrelated", orange)
     update("TRADE_SKILL_ITEM_CRAFTED_RESULT", { itemID = sale, quantity = 2 })
@@ -26406,8 +26427,8 @@ do
     opened, current.id, current.rank, current.target = current, 62026, 248, 300
     age, stock, x, y = 0, { [8170] = 100, [14341] = 20 }, 0.41, 0.4
     local known, regularInfo, regularScheme = {}, C_TradeSkillUI.GetRecipeInfo, C_TradeSkillUI.GetRecipeSchematic
-    local outputBySpell = { [19049] = 15083, [19052] = 15084 }
-    local nameBySpell = { [19049] = "Wicked Leather Gauntlets", [19052] = "Wicked Leather Bracers" }
+    local outputBySpell = { [19049] = 15083, [19051] = 15076, [19052] = 15084 }
+    local nameBySpell = { [19049] = "Wicked Leather Gauntlets", [19051] = "Heavy Scorpid Vest", [19052] = "Wicked Leather Bracers" }
     local itemBySpell = { [19049] = 15725, [19052] = 15728 }
     local noSkill = false
     C_TradeSkillUI.GetRecipeInfo = function(id)
@@ -26432,10 +26453,10 @@ do
         end
         return recipe
     end
-    local quotes = { [15725] = 1, [15728] = 500, [15083] = 25000, [15084] = 20000,
+    local quotes = { [15725] = 1, [15727] = 450000, [15728] = 500, [15076] = 150000, [15083] = 25000, [15084] = 20000,
         [8170] = 100, [14341] = 500, [2325] = 100, [sale] = 1000 }
     Auctionator.API.v1.GetAuctionPriceByItemID = function(_, id) return quotes[id] end
-    WhatNowCharacter = nil
+    WhatNowCharacter, cash = nil, 600000
     update = boot()
     SlashCmdList.WHATNOW("goal legacy")
     update("TRADE_SKILL_SHOW")
@@ -26455,6 +26476,14 @@ do
             if control.parent == icon.parent and control.text == label and control:IsShown() then return control end
         end
     end
+    assert(namedFrame("WhatNowLearningValue1").text:find("Est. outlay 0g 10s 00c", 1, true))
+    local nextPattern = assert(learningButton(1, "Next option"))
+    nextPattern.scripts.OnClick()
+    assert(namedFrame("WhatNowLearningName1").text == "Heavy Scorpid Vest"
+        and namedFrame("WhatNowLearningValue1").text:find("Pattern 45g 00s 00c", 1, true)
+        and hud() == "Craft recipe", "Changing the visible pattern does not start its route")
+    nextPattern.scripts.OnClick()
+    assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Bracers")
     assert(learningButton(1, "Auction House")).scripts.OnClick()
     assert(hud() == "Find auction house" and namedFrame("WhatNowDirectionArrow"):IsShown())
     assert(learningButton(2, "Find vendor")).scripts.OnClick()
@@ -26469,7 +26498,7 @@ do
     update("NEW_RECIPE_LEARNED", 19049)
     assert(hud() ~= "Find pattern vendor" and not learningButton(2, "Find vendor"))
     local bracersQuote = quotes[15084]
-    quotes[15084] = nil
+    quotes[15084], quotes[15076] = nil, nil
     update("TRADE_SKILL_LIST_UPDATE")
     assert(not panel:IsShown(), "Missing output price cannot imply a profitable purchase")
     quotes[15084], age = bracersQuote, 2
@@ -26479,6 +26508,7 @@ do
     update("TRADE_SKILL_LIST_UPDATE")
     assert(not panel:IsShown(), "A trivial recipe cannot be offered for skill gains")
     assert(mutations == 0, "Learning routes leave all purchases, learning and crafting to the player")
+    print("PASS lower-upfront learned and unlearned alternatives, explicit sourcing and preserved batch progress")
     print("PASS verified learnable recipes with distinct market and vendor routes, costs, receipts and stale prices")
     restoreBags()
     for _, key in ipairs(names) do _G[key] = saved[key] end

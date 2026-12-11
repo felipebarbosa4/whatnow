@@ -86,6 +86,13 @@ the **Auction House** or **Find vendor** option to direct WhatNow to the
 corresponding source. An eligible pattern already in the bags can take
 the place of the shopping stop. The game handles purchases and learning.
 
+Show **Next option** where a verified alternative is available. For
+learned crafts, offer the lower immediate spending choice first and
+remember each active batch while the player compares. For new recipes,
+include the pattern and missing materials in estimated outlay. Browse
+the options starting with the lowest outlay. Map a source when the
+player picks its route button.
+
 ## Progress, login and interruptions
 
 Restore the character-specific checkpoint, revalidate volatile state and resume the last still-valid step quietly. Preserve completed work, deferrals, resource reservations and manual pause. Reset, logout or a level gain must not fabricate completion or reset unrelated progress.

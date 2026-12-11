@@ -327,8 +327,12 @@ local function dispatch(command, arg, extra)
             app.Professions.selectShopping(step, context, tonumber(arg))
         elseif command == "recipelearning" then
             app.Professions.selectRecipeLearning(step, context, arg, extra)
+        elseif command == "nextlearningoption" then
+            app.Professions.nextLearningOption(step, context, arg, extra)
+        elseif command == "nextskilloption" then
+            app.Professions.nextSkillOption(step, context)
         elseif command == "nextskillbatch" and step and step.skillBatch and step.skillBatch.remaining == 0 then
-            context.skillBatch = nil
+            context.skillBatches[step.skillBatch.recipe] = nil
         elseif command == "pause" then
             app.State.togglePause(state)
         elseif command == "later" and step and not (step.finish or step.realLoot) then

@@ -520,12 +520,10 @@ local function milestoneCost(recipe, state, snapshot, prices, attempts, reagents
     }
 end
 
-local function bestLearningOffer(current, offer, selected)
-    if not current then return offer end
-    if current.pattern == selected then return current end
-    if offer.pattern == selected or offer.spread > current.spread
-        or (offer.spread == current.spread and offer.pattern < current.pattern) then return offer end
-    return current
+local function cheaperOffer(a, b)
+    if a.outlay ~= b.outlay then return a.outlay < b.outlay end
+    if a.spread ~= b.spread then return a.spread > b.spread end
+    return a.pattern < b.pattern
 end
 
 local function learningOffers(step, opportunities, context, snapshot, state, rank, target, remaining, cash, cap, prices)
@@ -535,7 +533,7 @@ local function learningOffers(step, opportunities, context, snapshot, state, ran
     if not ah or ah.faction ~= faction then
         ah = faction == "Alliance" and auctioneers[1453] or (faction == "Horde" and auctioneers[1454])
     end
-    local best = {}
+    local options = { bags = {}, auction = {}, vendor = {} }
     local selected = context.recipeLearning
     if selected and selected.key ~= step.key then selected = nil end
     local spendable = math.min(cash or 0, cap or math.huge)
@@ -564,9 +562,9 @@ local function learningOffers(step, opportunities, context, snapshot, state, ran
                         name = craft.recipe.name, color = craft.color, batch = batch, price = coins(cost),
                         materials = coins(estimate.cost), sale = coins(estimate.sale), spread = estimate.spread - cost,
                         net = "+" .. coins(estimate.spread - cost), source = shop and shop.name, point = point,
+                        outlay = estimate.outlay + cost, upfront = coins(estimate.outlay + cost),
                     }
-                    local chosen = selected and selected.channel == channel and selected.pattern
-                    best[channel] = bestLearningOffer(best[channel], row, chosen)
+                    options[channel][#options[channel] + 1] = row
                     return true
                 end
                 local found
@@ -582,10 +580,37 @@ local function learningOffers(step, opportunities, context, snapshot, state, ran
         end
     end
     local offers = {}
+    local recentlyViewed = context.learningOptions
+    if recentlyViewed and recentlyViewed.key ~= step.key then recentlyViewed = nil end
     for _, channel in ipairs({ "bags", "auction", "vendor" }) do
-        if best[channel] then offers[#offers + 1] = best[channel] end
+        local rows = options[channel]
+        if #rows > 0 then
+            table.sort(rows, cheaperOffer)
+            local wanted = selected and (selected.channel == channel or channel == "bags") and selected.pattern
+                or (recentlyViewed and recentlyViewed[channel])
+            local index = 1
+            for candidate, offer in ipairs(rows) do
+                if offer.pattern == wanted then index = candidate break end
+            end
+            local offer = rows[index]
+            if #rows > 1 then offer.nextPattern = rows[index % #rows + 1].pattern end
+            offers[#offers + 1] = offer
+        end
     end
     if #offers > 0 then step.recipeLearning = offers end
+end
+
+function Professions.nextLearningOption(step, context, channel, pattern)
+    for _, offer in ipairs(step and step.recipeLearning or {}) do
+        if offer.channel == channel and offer.pattern == pattern and offer.nextPattern then
+            local browsed = context.learningOptions
+            if not browsed or browsed.key ~= step.key then browsed = { key = step.key } end
+            browsed[channel] = offer.nextPattern
+            context.learningOptions = browsed
+            if context.recipeLearning and context.recipeLearning.pattern == pattern then context.recipeLearning = nil end
+            return
+        end
+    end
 end
 
 function Professions.selectRecipeLearning(step, context, channel, pattern)
@@ -654,6 +679,7 @@ function Professions.describeRecipe(step, state, snapshot, shopping)
         end
     end
     step.recipeCard = { item = recipe.output, name = recipe.name, reagents = reagents, batch = batch, skillBatch = step.skillBatch ~= nil,
+        alternative = step.craftAlternative,
         color = step.craftColor, rank = step.craftRank, cost = batch > 0 and estimate.cost and coins(estimate.cost),
         spread = batch > 0 and estimate.spread and ((estimate.spread > 0 and "+" or "") .. coins(estimate.spread)),
         outlay = estimate.outlay and estimate.outlay > 0 and coins(estimate.outlay) or nil }
@@ -724,6 +750,18 @@ local function compareSkillRecipes(a, b)
     end
     if a.seconds ~= b.seconds then return (a.seconds or math.huge) < (b.seconds or math.huge) end
     return a.recipe.id < b.recipe.id
+end
+
+local function lowerCostCraft(a, b)
+    if a.estimate.outlay ~= b.estimate.outlay then return a.estimate.outlay < b.estimate.outlay end
+    return compareSkillRecipes(a, b)
+end
+
+function Professions.nextSkillOption(step, context)
+    local option = step and step.craftAlternative
+    if not option then return end
+    context.manualSkillRecipe = { key = step.key, recipe = option.id }
+    context.recipeLearning, context.recipeShopping = nil, nil
 end
 
 local function skillShopping(step, choice, state, snapshot, prices, skillBand, cash, cap, batchLimit)
@@ -864,9 +902,17 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
             priority = priority }
     end
     table.sort(choices, compareSkillRecipes)
+    local affordable = {}
+    local manual = context.manualSkillRecipe
+    if manual and manual.key ~= step.key then manual = nil end
+    local selected
     local current, previous, learned = nil, context.skillRecipeChoice, context.skillRecipeLearned
     for _, choice in ipairs(choices) do
         if choice.color ~= "Green" then
+            if choice.fits and not choice.protected and choice.estimate.outlay ~= nil then
+                affordable[#affordable + 1] = choice
+                if manual and choice.recipe.id == manual.recipe then selected = choice end
+            end
             current = current or choice
             if choice.recipe.id == learned then context.skillRecipeLearned = nil end
             if previous and previous.challenge == milestone.challenge.id and choice.recipe.id == previous.id
@@ -876,6 +922,8 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
             end
         end
     end
+    if manual and not selected and open then context.manualSkillRecipe = nil end
+    current = selected or current
     step.reason = milestone.name .. " " .. rank .. "/" .. target .. ". Reach " .. target .. " for a Legacy Point."
     if not current then
         if open then context.skillRecipeChoice, context.skillBatch = nil, nil end
@@ -893,11 +941,30 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
         return
     end
     local recipe, estimate = current.recipe, current.estimate
-    local batch = context.skillBatch
-    if not batch or batch.challenge ~= milestone.challenge.id or batch.recipe ~= recipe.id then
-        batch = { challenge = milestone.challenge.id, recipe = recipe.id, receipts = {} }
-        context.skillBatch = batch
+    if #affordable > 0 then
+        table.sort(affordable, lowerCostCraft)
+        local index = 1
+        for i, other in ipairs(affordable) do
+            if other.recipe.id == recipe.id then
+                if selected or i == 1 then index = i % #affordable + 1 end
+                break
+            end
+        end
+        local option = affordable[index]
+        if option.recipe.id ~= recipe.id then
+            step.craftAlternative = { id = option.recipe.id, name = option.recipe.name, cost = coins(option.estimate.outlay) }
+        end
     end
+    if context.skillBatchChallenge ~= milestone.challenge.id then
+        context.skillBatchChallenge = milestone.challenge.id
+        context.skillBatches = {}
+    end
+    local batch = context.skillBatches[recipe.id]
+    if not batch then
+        batch = { challenge = milestone.challenge.id, recipe = recipe.id, receipts = {} }
+        context.skillBatches[recipe.id] = batch
+    end
+    context.skillBatch = batch
     local shopping, attempts = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank,
         cash, cap, batch.remaining or 5)
     batch.shown = batch.remaining == 0 and 0 or (attempts or 1)
