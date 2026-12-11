@@ -1070,10 +1070,10 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     elseif not estimate.stockKnown then
         step.label = "Check craft materials"
     elseif #estimate.missing > 0 then
-        step.label = milestone.standalone and current.protected and "Check material cost" or "Gather craft materials"
+        step.label = milestone.primary and current.protected and "Check material cost" or "Gather craft materials"
         if estimate.outlay then
             step.reason = step.reason .. (spendingCheck(cash, cap, estimate.outlay) or "")
-        elseif milestone.standalone then
+        elseif milestone.primary then
             step.reason = step.reason .. " Some missing ingredients do not have current price estimates."
         end
     elseif not current.fits then
@@ -1239,7 +1239,7 @@ local function skillCandidate(state, snapshot, context)
     end
     if target.rank > skill.cap then step.reason = step.reason .. " Train beyond " .. skill.cap .. " after reaching your current cap." end
     guideSkillRecipes(step, { profession = choice.skill, name = choice.name, rank = skill.rank,
-        requestedRank = target.rank, standalone = true,
+        requestedRank = target.rank, standalone = true, primary = choice.primary,
         challenge = { id = target.key, required = math.min(skill.cap, target.rank), skill = choice.skillLine },
     }, state, snapshot, context)
     return step
