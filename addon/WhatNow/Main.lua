@@ -309,6 +309,12 @@ local function dispatch(command, arg, extra)
             .. " | sale invoice=" .. (snapshot.saleInvoice and "observed" or "unknown")
             .. (app.Raids.target(state) and (" | raid entrance=" .. (snapshot.raidApproach
                 and (snapshot.raidApproach.point and "map pin" or "published approach") or "unknown")) or "")
+            .. ((snapshot.raidInstance or app.Raids.target(state)) and
+                (" | raid instance=" .. (snapshot.raidInstance and "confirmed" or "unconfirmed")
+                    .. " | personal raid save=" .. (snapshot.raidSave
+                        and (snapshot.raidSave.active and "active" or "none observed") or "unknown")
+                    .. " | saved encounters=" .. (snapshot.raidSave and snapshot.raidSave.encounters
+                        and "readable" or "unknown")) or "")
             .. (state and state.prefs.goal == "professions" and
                 (" | profession slots=" .. (next(snapshot.professionSlots or {}) and "observed" or "unknown")
                     .. " | trainer step=" .. (snapshot.training and "matching offer" or "unknown")) or "")
@@ -1194,15 +1200,17 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             home = inWorld and app.Forever.boundHome() or nil
             context.hearthTiming = nil
         elseif event == "UPDATE_INSTANCE_INFO" then
-            if not inWorld or not app.Raids.target(state) then return end
-            app.RaidInfo.observe(context)
+            if not inWorld or not app.RaidInfo.observe(context) then return end
         elseif event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then
             local _, difficulty, _, success = ...
             if not inWorld then return end
             local F = app.Forever
-            local measured = app.DungeonTiming.encounter(context, event, F.plain(value), F.plain(difficulty), F.plain(success))
-            local set = app.DungeonSets.observeEncounter(state, context, event, F.plain(value), F.plain(difficulty), F.plain(success))
-            if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success) and not (measured or set) then return end
+            local id, mode, result = F.plain(value), F.plain(difficulty), F.plain(success)
+            local raid = event == "ENCOUNTER_END" and app.RaidInfo.encounterEnded(context, id, mode, result)
+            local measured = app.DungeonTiming.encounter(context, event, id, mode, result)
+            local set = app.DungeonSets.observeEncounter(state, context, event, id, mode, result)
+            if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success)
+                and not (raid or measured or set) then return end
         elseif event == "LOOT_READY" then
             if not app.DungeonSets.observeLoot(state, context, event) and not context.realLoot then return end
         elseif event == "LOOT_OPENED" then
