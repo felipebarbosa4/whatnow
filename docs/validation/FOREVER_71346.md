@@ -2660,6 +2660,35 @@ The automated replay uses synthetic quotes with the interface provided by
 the locally installed Auctionator 359. Native price and craft verification
 remains tracked in [#384](https://github.com/felipebarbosa4/whatnow/issues/384).
 
+### Learned recipes for Legacy crafting milestones
+
+Alpha.197 applies the skill-up recipe comparison to confirmed reachable
+Legacy challenges in Alchemy, Blacksmithing, Enchanting, Engineering,
+Leatherworking and Tailoring. The player's own open profession determines
+the current choice when more than one learned profession has an eligible
+challenge. The comparison checks the exact challenge skill line, native
+skill-up indication, learned status, fixed item yield, current recipe
+requirements and usable bag stock. Closing the window can preserve a
+matching recipe estimate at the same rank. A craft cue still needs the
+player's open recipe view and room for the result.
+
+The reviewed Leatherworking 235–300 pattern route remains available.
+The shared comparison shows short shopping estimates and recent cached
+Auctionator prices when readable. Targeted enchants, variable output,
+and daily or charged recipes fall outside this fixed-item comparison.
+An unknown price leaves skill and material guidance available. All
+crafts and purchases are player actions.
+
+The packaged replay tests each of the six professions, all three Legacy
+thresholds, current-pane selection, stale prices, missing materials,
+spending limits, timers, blocked or incompatible recipes and rollback.
+Authenticated recipe coverage remains in QA.
+[Blizzard's Legacy challenge scope](https://worldofwarcraft.blizzard.com/en-us/news/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system)
+· [Build 71346 skill lines](https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346)
+· [Native skill-up display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua#L285)
+· [Documented recipe-list interface](https://warcraft.wiki.gg/wiki/API_C_TradeSkillUI.GetAllRecipeIDs)
+· [Issue #393](https://github.com/felipebarbosa4/whatnow/issues/393)
+
 ### Permanent enchant changes
 
 Alpha.193 checks the dedicated permanent enchant field of the exact item

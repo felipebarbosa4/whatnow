@@ -304,6 +304,7 @@ local function dispatch(command, arg, extra)
             .. " | bag capacity=" .. (snapshot.smallestBag and "readable" or "unknown")
             .. " | quest equipment=" .. (snapshot.questGear and "observed" or "unknown")
             .. " | recipe view=" .. (snapshot.recipes and "open" or "unknown")
+            .. (snapshot.legacyMilestone and (" | Legacy skill recipes=" .. (snapshot.skillRecipeCoverage or "unknown")) or "")
             .. " | merchant materials=" .. (snapshot.materialMerchant and "observed" or "unknown")
             .. " | " .. marketLabel .. "=" .. (market and (market.rows or market.quote) and "observed" or "unknown")
             .. " | sale invoice=" .. (snapshot.saleInvoice and "observed" or "unknown")
@@ -1296,6 +1297,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRADE_SKILL_DETAILS_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED"
             or event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then
             if event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then context.nativeRecipe = nil end
+            if event ~= "TRADE_SKILL_DETAILS_UPDATE" then context.skillRecipeView = nil end
             local goal = state.prefs.goal
             if not context.trade or (not state.craft and goal and goal ~= "gear" and goal ~= "legacy"
                 and not state.prefs.professionFocus and not view.settingsVisible()) then return end
@@ -1310,7 +1312,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" or event == "TRAIT_NODE_CHANGED" or event == "TRAIT_NODE_CHANGED_PARTIAL" then
             if not view.legacyVisible() then return end
         elseif event == "NEW_RECIPE_LEARNED" then
-            context.leatherworking = nil
+            context.skillRecipeView = nil
             if state.craft and state.craft.cenarion then app.Cenarion.learned(state.craft, context, id) end
             context.nativeRecipe = nil
             if not context.trade and state.prefs.goal and state.prefs.goal ~= "legacy"
@@ -1318,7 +1320,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe, context.retainedProfessionRecipes = nil, nil, nil
             context.cenarionKnowledge = nil
-            context.leatherworking = nil
+            context.skillRecipeView = nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear"
                 and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "gold" and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then
