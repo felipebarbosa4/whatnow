@@ -627,7 +627,7 @@ local function ordinaryPickup(id)
         and not app.Reputation.argentQuests[id] and not app.DungeonWrist.quests[id] and not app.DungeonUpgrades.quests[id]
         and not app.Writs.byQuest[id] and not app.TierSets.quests[id] and id ~= app.Watchers.owlQuest
         and not app.Barkskin.quests[id] and not app.Hyjal.quests[id] and not app.Blasted.quests[id] and not app.Twilight.owns(id)
-        and not app.ClassBooks.quests[id]
+        and not app.ClassBooks.quests[id] and not app.Darkmoon.quests[id]
         and Forever.characterQuestCompletion(id, false) == false
         and read(api.IsQuestDisabledForSession, id) == false
         and read(api.IsQuestTask, id) == false and read(api.IsEliteQuest, id) == false
@@ -1276,6 +1276,30 @@ end
 
 Forever.currentQuestOffer = currentOffer
 Forever.questProgress = setQuestProgress
+
+function Forever.calendarMinute(value)
+    local year, month = field(value, "year", "number"), field(value, "month", "number")
+    local day = field(value, "monthDay", "number")
+    local hour, minute = field(value, "hour", "number"), field(value, "minute", "number")
+    if E.integer(year) and year >= 2000 and E.integer(month) and month >= 1 and month <= 12
+        and E.integer(day) and day >= 1 and day <= 31 and E.integer(hour) and hour < 24
+        and E.integer(minute) and minute < 60 then
+        return year * 10000 + month * 100 + day, hour * 60 + minute, year, month, day
+    end
+end
+
+function Forever.calendarDay()
+    local calendar, clock = C_Calendar, C_DateAndTime
+    if not calendar or not clock then return end
+    local day, minute, year, month, dayOfMonth = Forever.calendarMinute(read(clock.GetCurrentCalendarTime))
+    if not day then return end
+    local view = read(calendar.GetMonthInfo, 0)
+    local viewMonth, viewYear = field(view, "month", "number"), field(view, "year", "number")
+    if not E.integer(viewMonth) or viewMonth < 1 or viewMonth > 12 or not E.integer(viewYear) then return end
+    local offset = (year - viewYear) * 12 + month - viewMonth
+    local count = read(calendar.GetNumDayEvents, offset, dayOfMonth)
+    if E.integer(count) and count <= 64 then return calendar, offset, dayOfMonth, count, day, minute end
+end
 
 local function wristDialogue(snapshot, prefs, progress, gossip, rows, detail)
     if not app.DungeonWrist.selected(prefs) or not snapshot.questDialogue then return end
@@ -2276,6 +2300,8 @@ function Forever.capture(revision, prefs, context, home)
         end
         snapshot.fishingTournament =
             app.FishingTournament.capture(snapshot, prefs, context, gossipVisible, gossipRows, detail, progressVisible)
+        snapshot.darkmoonTrophies =
+            app.Darkmoon.captureDialogue(snapshot, prefs, gossipVisible, gossipRows, detail, progressVisible)
     else
         snapshot.questCoverage = "unknown"
     end

@@ -485,6 +485,20 @@ def compile_pack(interface):
     chain_ids = set()
     has_trade_follow_up = False
     urls = {source["url"] for source in pack["sources"]}
+    faire = pack["darkmoonFaire"]
+    bag = faire["bag"]
+    venues, trophies = faire["venues"], faire["trophies"]
+    if (any(faire[key] not in urls for key in ("holidaySource", "routeSource", "itemSource", "vendorSource"))
+            or not bag["name"].strip() or not valid_item_ids([bag[key] for key in ("item", "slots", "tickets", "vendor")])
+            or not valid_item_ids([faire["currency"], faire["collector"]]) or bag["vendor"] == faire["collector"]
+            or not valid_item_ids([place[key] for place in venues for key in ("map", "holiday")])
+            or not valid_item_ids([texture for place in venues for texture in place["textures"]])
+            or any(place["source"] not in urls or not valid_route_point(
+                place, {"name", "map", "x", "y", "holiday", "textures", "source"}) for place in venues)
+            or not valid_item_ids([row["item"] for row in trophies])
+            or not valid_item_ids([quest for row in trophies for quest in row["quests"]])
+            or any(not row["name"].strip() or type(row["count"]) is not int or row["count"] <= 0 for row in trophies)):
+        raise ValueError("Darkmoon guidance needs sourced venues, distinct calendar art, exact reward and trophy records.")
     books = pack["classBooks"]
     book_classes, keepers = books["classes"], books["keepers"]
     if (set(books) != {"itemSource", "routeSource", "questSource", "rewardName", "classes", "keepers"}

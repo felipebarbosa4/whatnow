@@ -193,7 +193,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if preference or (canImproveRoutine and (step.fillsEmptySlot or step.carriedStatGain)) then return 8 end
         if immediateRewards[step] or (canImproveRoutine
             and (step.merchantGearReview or step.study or step.transmuteReview or step.saltReview or step.argentReward or step.blastedReady
-                or step.fishingTournament or (step.writForDelivery and not step.fallback))) then return 9 end
+                or step.fishingTournament or step.darkmoonReady or (step.writForDelivery and not step.fallback))) then return 9 end
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
         if step.key == state.current and not step.fallback then return 10 end
