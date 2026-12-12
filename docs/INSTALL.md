@@ -476,7 +476,7 @@ available to spend still comes from the current purse.
 | `/whatnow session minutes\|auto` | Set or clear a prospective travel limit. Details identify which travel and activity durations remain unknown. |
 | `/whatnow finish bind\|here\|now\|auto` | Finish at your confirmed bind or current outdoor location, start the chosen return now, or clear it. |
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
-| `/whatnow fare paid\|release` | Reconcile a pending fare when the payment remains uncertain. Check the payment first. A confirmed refusal before departure can release the fare automatically. |
+| `/whatnow fare paid\|release` | Check the payment first, then reconcile an uncertain fare after landing or a failed boarding. WhatNow rechecks the current flight and any confirmed payment before applying your choice. A confirmed refusal before departure can release the fare automatically. |
 | `/whatnow gearbudget copper\|auto`, `/whatnow compare item` | Set a cap for one equipment purchase or Repair All, or compare an item in your bags. Use an item ID for a single readable variant, or shift-click its link. A two-handed comparison shows the effect of replacing both current hands. |
 | `/whatnow rewards` | Open the current quest's comparable equipment rewards and their item tooltips. |
 | `/whatnow seek 17713\|clear` | Track the Blackstone Ring from Maraudon or clear the pending request. |

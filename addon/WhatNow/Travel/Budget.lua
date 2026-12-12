@@ -125,6 +125,7 @@ function Budget.reconcile(state, paid)
         budget.manualPayment = true
     end
     budget.pending = nil
+    return true
 end
 
 function Budget.replace(state, cap)

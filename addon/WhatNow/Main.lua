@@ -600,9 +600,13 @@ local function dispatch(command, arg, extra)
                 line("Use /whatnow farm start, /whatnow farm start 12 5 for a timed target, or /whatnow farm stop."
                     .. " Add a supported item ID after minutes to choose the material.")
             end
-        elseif command == "fare" and (arg == "paid" or arg == "release")
-            and app.Evidence.value(snapshot, "flying") == false then
-            app.Budget.reconcile(state, arg == "paid")
+        elseif command == "fare" and (arg == "paid" or arg == "release") then
+            refresh()
+            if app.Evidence.value(snapshot, "flying") ~= false then
+                line("Wait until WhatNow can confirm you are off the flight.")
+                return
+            end
+            if not app.Budget.reconcile(state, arg == "paid") then return end
         else
             line("Use /whatnow for details or /whatnow settings for controls.")
         end

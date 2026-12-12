@@ -749,6 +749,11 @@ function Guidance.create(dispatch, prefs)
                 renderLegacy(snapshot, step)
             else
                 local text, notes = detailText(step, plan, state and app.Economy.cachedMarketNote(state, snapshot, step), compactJourney)
+                local trip = state and state.flight and state.flight.pending
+                if trip and not trip.paid and app.Evidence.value(snapshot, "flying") == false then
+                    text = text .. "\n\nCheck the pending flight fare. Use /whatnow fare paid if you paid,"
+                        .. " or /whatnow fare release if no charge was made."
+                end
                 body:SetText(text)
                 local height = offset + math.max(1, body:GetStringHeight())
                 extra:SetText(notes and ("|cfff2b85eAdditional details|r\n" .. notes) or "")
