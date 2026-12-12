@@ -32,6 +32,12 @@ the accepted quest, fare history and an independent boat route. The signed-in
 corridor check remains in #11.
 [Route validation #556](https://github.com/felipebarbosa4/whatnow/issues/556)
 
+The alpha.286 replay for WN-P06 and WN-P08 reverses the same native-shaped
+quest log while a PvP invite is pending. It verifies the current daily, the
+weekly Next, the reset explanation, pin priority and fare history through
+refresh and reload. Signed-in mixed planning remains in #11.
+[Planner ordering #558](https://github.com/felipebarbosa4/whatnow/issues/558)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
