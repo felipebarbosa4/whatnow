@@ -259,6 +259,13 @@ Prefer measured character-specific samples when the player opts to record a sess
 
 Samples must separate competing explanations: changed build, path, server population, event, profession rank, item price, loot luck and player technique. A player-reported crowded area is an observation with time/context; absence of nearby visible players does not prove there is no competition elsewhere. Spawn locations are candidates, not promises of currently available mobs or nodes.
 
+Gold Details keeps an observed result from a run shorter than 60 seconds and
+explains the comparison minimum. Two recent comparable solo runs can show
+the local range even when another site has insufficient evidence. The range
+uses active farming time and includes zero yield when observed. Any vendor
+estimate applies to the unreserved gains recorded in those runs. Future drops
+and proceeds vary. [Farm sampling #560](https://github.com/felipebarbosa4/whatnow/issues/560)
+
 ### Economic comparison
 
 Normalize each input before comparing activities. A quote/accounting record must state whether its amount is **gross sale revenue** or **net sale proceeds**, which selling costs it already includes, the quantity, currency, market scope and time horizon. Preserve a stable transaction/cost identity and an allocation reference so the same charge cannot enter two categories.

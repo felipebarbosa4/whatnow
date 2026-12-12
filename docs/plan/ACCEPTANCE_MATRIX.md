@@ -38,6 +38,11 @@ weekly Next, the reset explanation, pin priority and fare history through
 refresh and reload. Signed-in mixed planning remains in #11.
 [Planner ordering #558](https://github.com/felipebarbosa4/whatnow/issues/558)
 
+The alpha.287 WN-G04 replay covers a short Arcane Crystal run, then a wider
+recorded range at the same site that includes zero-yield runs. The local range
+refreshes when a qualifying sample expires. The lucky result alone leaves
+the ordinary local Gold suggestion in place. [Farm sampling #560](https://github.com/felipebarbosa4/whatnow/issues/560)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

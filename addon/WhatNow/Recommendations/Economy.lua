@@ -50,7 +50,9 @@ for _, profile in ipairs(Economy.materials) do
     Economy.byItem[profile.item] = profile
 end
 local sampleFreshness = 7 * 24 * 60 * 60
+local minimumSampleSeconds = 60
 local comparisonPeriod = 10 * 60
+local rangeScope = "\nThese ranges cover active farming. Drops and future returns can vary."
 
 local function searchPoint(area, position)
     if not position or area.map ~= position.map then return end
@@ -298,6 +300,9 @@ local function sampleWalletDetail(sample, material, units)
         detail = detail .. " Vendoring that added " .. units .. " would bring this sample to "
             .. outcome .. " copper after observed wallet decreases."
     end
+    if sample.seconds < minimumSampleSeconds then
+        detail = detail .. "\nThis run was shorter than the " .. minimumSampleSeconds .. "-second comparison minimum."
+    end
     return detail .. " Travel outside the sample and supplies used from stock may add costs."
         .. " Auction proceeds and fees are unknown for this sample."
 end
@@ -416,7 +421,7 @@ local function comparableSample(sample, snapshot, profile, area)
         and E.integer(mode) and sample.mode == mode and (faction == "Alliance" or faction == "Horde")
         and sample.faction == faction and not sample.externalCash
         and E.integer(now) and E.integer(sample.observedAt) and sample.observedAt > 0 and now >= sample.observedAt
-        and now - sample.observedAt < sampleFreshness and E.finite(sample.seconds) and sample.seconds >= 60
+        and now - sample.observedAt < sampleFreshness and E.finite(sample.seconds) and sample.seconds >= minimumSampleSeconds
         and E.finite(sample[profile.deltaField]) and E.integer(sample.cashIn) and E.integer(sample.cashOut)
         and sample.purseDelta == sample.cashIn - sample.cashOut
 end
@@ -516,8 +521,13 @@ local function measuredLocalFarm(state, snapshot, area, profile)
 end
 
 local function describeRange(area, range, material)
-    return string.format("\n%s (%d runs), %.0f to %.0f %s and %.0f to %.0f copper purse change.",
+    local description = string.format("\n%s (%d runs), %.0f to %.0f %s and %.0f to %.0f copper purse change.",
         area.destination, range.count, range.clothLow, range.clothHigh, material, range.cashLow, range.cashHigh)
+    if range.vendorLow then
+        description = description .. string.format(" Estimated net %.0f to %.0f copper with vendoring.",
+            range.vendorLow, range.vendorHigh)
+    end
+    return description
 end
 
 local function sourceCheckLabel(profile)
@@ -554,12 +564,13 @@ local function compareSources(state, snapshot, step, area, history, profile)
     local here = farmRange(history, snapshot, area, profile)
     if not here then return end
     local alternate, there, better = preferFarmArea(snapshot, area, history, profile, here)
-    if not alternate then return end
     step.reason = step.reason .. "\nRecent solo runs scaled to ten minutes each."
-        .. describeRange(area, here, profile.name) .. describeRange(alternate, there, profile.name)
-        .. "\nTravel, supplies from stock and future sale proceeds remain outside these measurements."
-    local expiresAt = math.min(here.expiresAt, there.expiresAt)
+        .. describeRange(area, here, profile.name)
+    if there then step.reason = step.reason .. describeRange(alternate, there, profile.name) end
+    step.reason = step.reason .. rangeScope .. " Travel, supplies from stock and future sale proceeds remain outside these measurements."
+    local expiresAt = there and math.min(here.expiresAt, there.expiresAt) or here.expiresAt
     sampleRecheck(snapshot, expiresAt)
+    if not alternate then return end
     if not profile.herb and better and state.pinned ~= area.id then
         step.farmAlternative = {
             target = alternate.id, expiresAt = expiresAt, localVendorHigh = here.vendorHigh, remoteVendorLow = there.vendorLow,
@@ -775,7 +786,7 @@ function Economy.candidate(state, snapshot)
             .. string.format("\n%s (%d runs)  %.0f to %.0f copper.\n%s (%d runs)  %.0f to %.0f copper.",
                 profile.name, betterRange.count, betterRange.vendorLow, betterRange.vendorHigh,
                 original.name, baseline.count, baseline.vendorLow, baseline.vendorHigh)
-            .. "\nThese ranges include recorded wallet changes. Travel and supplies consumed from stock may add costs."
+            .. rangeScope .. " Travel and supplies consumed from stock may add costs."
         step.evidence = "Current reachable source and recent comparable solo runs"
     end
     if (profile.mining and not (snapshot.miningRoom or {})[profile.item])

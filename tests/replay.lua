@@ -30154,9 +30154,9 @@ do
     local old = {}
     for _, name in ipairs(names) do old[name] = _G[name] end
     local oldCharacter, oldQuests, oldCash = WhatNowCharacter, quests, cash
-    local ore, cloth, pick = 10620, 14047, 2901
+    local ore, cloth, pick, crystal = 10620, 14047, 2901, 12363
     local now, epoch, room, subzone, cachedAge, reads, group = 500, 1900000000, 6, "Winterfall Village", 1, 0, 0
-    local stock = { [pick] = 1, [ore] = 2, [cloth] = 2 }
+    local stock = { [pick] = 1, [ore] = 2, [cloth] = 2, [crystal] = 0 }
     Enum = setmetatable({ BagIndex = { Backpack = 0 } }, { __index = Enum or {} })
     C_Container = {
         GetContainerNumFreeSlots = function(bag) return bag == 0 and room or 0, 0 end,
@@ -30166,8 +30166,8 @@ do
         GetItemCount = function(id) return stock[id] or 0 end,
         GetItemFamily = function() return 0 end,
         GetItemMaxStackSizeByID = function() return 20 end,
-        GetItemInfo = function()
-            return nil, nil, nil, nil, nil, nil, nil, 20, nil, nil, 5
+        GetItemInfo = function(item)
+            return nil, nil, nil, nil, nil, nil, nil, 20, nil, nil, item == crystal and 1000 or 5
         end,
     }, { __index = C_Item or {} })
     C_Map = setmetatable({
@@ -30193,27 +30193,78 @@ do
         GetAuctionPriceByItemID = function(_, item) if item == cloth then return 12500 end end,
     } } }
     local function sample(profession, units, bagValue, purse, at)
-        local localZone = profession == "thoriumOre" and "Winterspring" or "Winterfall Village"
-        local site = profession == "thoriumOre" and "farm:mining:winterspring-rich" or "farm:runecloth:winterfall-village"
+        local localZone = profession == "runecloth" and "Winterfall Village" or "Winterspring"
+        local site = profession == "runecloth" and "farm:runecloth:winterfall-village" or "farm:mining:winterspring-rich"
         return { map = 1452, site = site, subzone = localZone, build = 71346, faction = "Alliance", mode = 123,
             level = 60, seconds = 120, cashIn = purse, cashOut = 0, purseDelta = purse,
             [profession .. "Delta"] = units, unsoldVendorValue = bagValue, observedAt = at }
     end
     WhatNowCharacter, quests, cash = nil, {}, 50000
     local update = boot()
-    local plan
+    local plan, plannedSnapshot
     local function trackPlan()
         local original = app.Planner.plan
-        app.Planner.plan = function(...)
-            plan = original(...)
+        app.Planner.plan = function(currentState, snapshot, ...)
+            plannedSnapshot = snapshot
+            plan = original(currentState, snapshot, ...)
             return plan
         end
     end
     trackPlan()
     SlashCmdList.WHATNOW("goal gold")
     assert(plan.current and plan.current.item == ore, "The ordinary local iteration leads with Thorium Ore")
+    assert(reads == 0, "The default Gold cue leaves cached price reads for Details")
     local state = WhatNowCharacter
     state.thoriumOreSamples = { sample("thoriumOre", 4, 90, 10, epoch), sample("thoriumOre", 4, 100, 20, epoch + 80) }
+    do
+        SlashCmdList.WHATNOW("farm start 1 5 " .. crystal)
+        now, stock[crystal] = now + 20, 1
+        update("BAG_UPDATE_DELAYED")
+        local short = assert(state.arcaneCrystalSamples[1])
+        assert(hud() == "Review farm" and short.arcaneCrystalDelta == 1 and short.unsoldVendorValue == 1000)
+        SlashCmdList.WHATNOW("details")
+        local review = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(review:find("shorter than the 60-second comparison minimum", 1, true)
+            and review:find("1000 copper vendor value", 1, true),
+            "A short lucky run must show why its observed value cannot establish a farm comparison")
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("farm clear")
+
+        local function crystalRun(units, at)
+            local record = sample("arcaneCrystal", units, units > 0 and 1000 or nil, 0, at)
+            record.seconds = 600
+            return record
+        end
+        local first = crystalRun(1, GetServerTime() - 20)
+        local lucky = crystalRun(1, GetServerTime() - 10)
+        state.arcaneCrystalSamples = { short, first, lucky }
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Gather Arcane Crystal" and plan.current.item == crystal)
+        SlashCmdList.WHATNOW("pin")
+        assert(state.pinnedFarm.item == crystal)
+        first.observedAt = GetServerTime() - 7 * 86400 - 1
+        local quiet = crystalRun(0, GetServerTime() - 7 * 86400 + 5)
+        state.arcaneCrystalSamples = { short, first, quiet, crystalRun(0, GetServerTime() - 30), lucky }
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Gather Arcane Crystal" and not detailsShown())
+        SlashCmdList.WHATNOW("details")
+        local range = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(range:find("Winterspring (3 runs), 0 to 1 Arcane Crystal", 1, true)
+            and range:find("0 to 1000 copper with vendoring", 1, true)
+            and range:find("Drops and future returns can vary", 1, true),
+            "A single lucky gain in recent runs must remain visible alongside earlier zero yield")
+        assert(plannedSnapshot.farmComparisonRecheck == now + 5)
+        now = now + 5
+        update("QUEST_LOG_UPDATE")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Winterspring (2 runs)", 1, true))
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("pin")
+        assert(hud() == "Gather thorium ore" and plan.current.item == ore,
+            "One positive run among quiet runs cannot outrank the measured local ore")
+        state.arcaneCrystalSamples = { short }
+        print("PASS Gold Details shows short-run limits, zero-yield samples, a lucky run's range and evidence expiry")
+    end
+    local readsBeforeOrdinaryCue = reads
     state.runeclothSamples = { sample("runecloth", 8, 150, 125, epoch), sample("runecloth", 9, 175, 150, epoch + 100) }
     local function expectMaterial(id)
         assert(plan.current and plan.current.item == id,
@@ -30221,7 +30272,7 @@ do
     end
     update("QUEST_LOG_UPDATE")
     expectMaterial(cloth)
-    assert(hud() == "Gather Runecloth" and not detailsShown() and reads == 0)
+    assert(hud() == "Gather Runecloth" and not detailsShown() and reads == readsBeforeOrdinaryCue)
     assert(plan.current.reason:find("Runecloth (2 runs)  1375 to 1625 copper", 1, true)
         and plan.current.reason:find("Thorium Ore (2 runs)  500 to 600 copper", 1, true))
     SlashCmdList.WHATNOW("details")
@@ -30333,7 +30384,9 @@ do
         and state.runeclothSamples[3].runeclothDelta == 3 and state.runeclothSamples[3].purseDelta == 40)
     if arg[2] then
         boot(arg[2])
-        assert(#WhatNowCharacter.runeclothSamples == 3 and WhatNowCharacter.prefs.goal == "gold")
+        assert(#WhatNowCharacter.runeclothSamples == 3 and WhatNowCharacter.prefs.goal == "gold"
+            and WhatNowCharacter.arcaneCrystalSamples[1].seconds == 20
+            and WhatNowCharacter.arcaneCrystalSamples[1].unsoldVendorValue == 1000)
     end
     for _, name in ipairs(names) do _G[name] = old[name] end
     WhatNowCharacter, quests, cash = oldCharacter, oldQuests, oldCash
