@@ -1,0 +1,46 @@
+# WhatNow project state
+
+**Checkpoint:** 2026-12-12 · **Runtime:** `1b1dfd679fa0da4e4ac72070d91d7e3506dbd033` · **Release:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) · **Pack:** `forever-71346.152`
+
+The scoped M0–M5 candidate is integrated, packaged and installed on the local WoW: Forever 1.60.1 build 71346 (interface 16001). The preceding delivery session left a published candidate and an open release gate. The latest integrated change corrects timed Gold deadline accounting. [PR #520](https://github.com/felipebarbosa4/whatnow/pull/520) · [Alpha.270 acceptance checkpoint](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7647585731)
+
+## Recovered work
+
+- At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).
+- The diagnostic worktree is at integrated commit `e61ec37`. The worktrees for #401 (`5db8633`), #289 (`5aca289`) and #397 (`4ca86ad`) retain patch-equivalent commits integrated through #406, #470 and #400 respectively. Their branches, worktrees and existing ignored artifacts are preserved.
+- The original foundation, all-class design and autonomous delivery contract were integrated under #1, #15 and #21. [Epic #2](https://github.com/felipebarbosa4/whatnow/issues/2) holds roadmap status. [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11) holds acceptance evidence and the next executable check.
+
+## Completed work and remaining gates
+
+| Stage | Integrated in the candidate | Open acceptance |
+| --- | --- | --- |
+| M0 client and data | Build-scoped adapter and redacted diagnostics, reviewed source pack and explicit unknown states | Broader capability and live class coverage [#4](https://github.com/felipebarbosa4/whatnow/issues/4) · [#8](https://github.com/felipebarbosa4/whatnow/issues/8) |
+| M1 planner and UI | Level-60 welcome, quiet resume, one default cue, optional details and next step, Auto policy and saved state | Exact-build welcome, rendering, reload and class/profile observations [#3](https://github.com/felipebarbosa4/whatnow/issues/3) · [#5](https://github.com/felipebarbosa4/whatnow/issues/5) · [#16](https://github.com/felipebarbosa4/whatnow/issues/16) · [#19](https://github.com/felipebarbosa4/whatnow/issues/19) |
+| M2 travel | Covered map legs, flight quotes and reservations, measured routes, Hearthstone and selected class travel | Controlled live corridor with flight, arrival, reload and return [#10](https://github.com/felipebarbosa4/whatnow/issues/10) |
+| M3 quests and unlocks | Covered quest lifecycle, daily and weekly occurrences, group preparation, unlocks and reputation | Native reset, history, readiness and completion checks for the covered activities [#7](https://github.com/felipebarbosa4/whatnow/issues/7) · [#18](https://github.com/felipebarbosa4/whatnow/issues/18) |
+| M4a professions | Covered stock, rank, training, pattern and ingredient routes with spending and capacity checks | Native recipe, storage, vendor, auction and craft checks [#6](https://github.com/felipebarbosa4/whatnow/issues/6) · [#397](https://github.com/felipebarbosa4/whatnow/issues/397) |
+| M4b gear | Covered item comparisons and vendor, quest, craft and drop pursuits | Native ownership, loadout, acquisition and class/role evidence [#17](https://github.com/felipebarbosa4/whatnow/issues/17) · [#518](https://github.com/felipebarbosa4/whatnow/issues/518) |
+| M4c Gold | Covered farm measurement, timing, expense and sale evidence, and alternative review | Signed-in timed Gold run and Details review on alpha.270 [#178](https://github.com/felipebarbosa4/whatnow/issues/178) |
+| M5 release | Versioned deterministic package, provenance checks and compatible upgrade/rollback | Case-level acceptance, signed-in smoke and timing, and release coverage sign-off [#9](https://github.com/felipebarbosa4/whatnow/issues/9) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11) |
+
+The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content and records earlier client observations. The [acceptance matrix](docs/plan/ACCEPTANCE_MATRIX.md) defines the full product scenarios.
+
+## Recovery verification
+
+- Rebuilt alpha.270 byte-for-byte against the published SHA-256. Verified all 70 installed files and all 70 alpha.269 rollback files against their archives.
+- Repeated 353 Lua 5.1 packaged replay groups, manifest and rollback verification, catalog snapshot validation, issue-link self-tests and Chrome layout and keyboard checks of the simulated preview. [Alpha.270 acceptance trace](docs/validation/ALPHA_270_ACCEPTANCE.md)
+- The owner supplied the in-world diagnostic for alpha.270, build 71346 and pack `.152` at level 60. This confirms the exact load and diagnostic export on the tested character. The recovery session lacks direct game-window access. HUD, route, farm, performance and broader class checks require additional observations. [Native smoke and recovery evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7651878653)
+
+## Known bugs and pending checks
+
+- The prior late-credit Gold bug is corrected in alpha.270. Signed-in deadline behavior remains open. [#178](https://github.com/felipebarbosa4/whatnow/issues/178)
+- Gear Journal losing a pinned coin-vendor offer after the merchant closed is corrected in alpha.269. The signed-in pin and possession checks remain open. [#518](https://github.com/felipebarbosa4/whatnow/issues/518)
+- Recipe alternatives without output room and ambiguous taxi offers have integrated fixes. Their native edge cases remain in QA. [#515](https://github.com/felipebarbosa4/whatnow/issues/515) · [#509](https://github.com/felipebarbosa4/whatnow/issues/509)
+- The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
+- [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
+
+## Resume here
+
+1. Reconcile `main`, the current release and the latest [#11](https://github.com/felipebarbosa4/whatnow/issues/11) checkpoint. Keep this file short and update it when the verified runtime or next gate changes.
+2. Verify the current release archive and the prior rollback with the package builder and packaged replay. Verify any installation against the Forever executable's own AddOns directory. [Installation and rollback](docs/INSTALL.md)
+3. Resume live QA from the confirmed alpha.270 diagnostic. Record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.

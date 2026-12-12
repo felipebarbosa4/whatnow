@@ -8,6 +8,8 @@ Download a candidate for WoW: Forever 1.60.1 build 71346 and check its current c
 
 [Roadmap / Epic #2](https://github.com/felipebarbosa4/whatnow/issues/2) · [Issues](https://github.com/felipebarbosa4/whatnow/issues) · [Contributing](CONTRIBUTING.md) · [Development workflow](docs/ISSUE_TRACKING.md)
 
+For the latest verified delivery and next development action, start at [Project state](PROJECT_STATE.md).
+
 ## Minimal guidance and autonomous delivery
 
 After setup, default play shows one direction/current destination and one English benefit or action phrase of at most three words. Auto guidance handles planning and progression. Explanations, settings and Next open on request. The player performs gameplay actions. The simulated preview starts after setup.
