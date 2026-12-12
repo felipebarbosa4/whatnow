@@ -13662,6 +13662,77 @@ do
     print("PASS bounded intermediate crafting, transient market and recipe evidence, and player-only auction actions")
 
     closeMarket()
+    do
+        local saved, savedStock, savedCash = WhatNowCharacter, stock, cash
+        local savedCity, savedTimers, savedAuctionator = city, timers, Auctionator
+        local savedItem, savedRows = selected, rows
+        local baseProfession = C_TradeSkillUI.GetBaseProfessionInfo
+        local linen, bolt, thread, bag = 2589, 2996, 2320, 4238
+        local price = 50000
+        Auctionator = { API = { v1 = {
+            GetAuctionAgeByItemID = function(_, item) if item == bag then return 0 end end,
+            GetAuctionPriceByItemID = function(_, item) if item == bag then return price end end,
+        } } }
+        WhatNowCharacter, stock, cash = nil, { [thread] = 3 }, 64
+        city, timers, selected = true, {}, linen
+        C_TradeSkillUI.GetBaseProfessionInfo = function() return { professionID = 197 } end
+        local restoreSlots = mockFreeOutputSlots()
+        event = boot()
+        planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            currentPlan = planner(...)
+            return currentPlan
+        end
+        SlashCmdList.WHATNOW("reserve 5")
+        SlashCmdList.WHATNOW("materialbudget 60")
+        SlashCmdList.WHATNOW("craft 3755 1")
+        local stockKey = WhatNowCharacter.craft.key
+        run("TRADE_SKILL_SHOW")
+        run("TRADE_SKILL_CLOSE")
+        openMarket()
+        rows = { row(10, 6, 0) }
+        listing()
+        showQuote(6, 60, 60, 6)
+        assert(app.Auction.cachedPrice(bag) == price and price > 60)
+        assert(hud() == "Review linen purchase" and not currentPlan.reservations.cash
+            and not WhatNowCharacter.progress[stockKey], "A profitable final output cannot fund its own intermediate materials")
+        SlashCmdList.WHATNOW("")
+        assert(detailsHave("Current checkout may cost up to 60 copper for 6 linen")
+            and detailsHave("leave too little to buy"), "The exact checkout is blocked by the actual starting purse")
+        SlashCmdList.WHATNOW("")
+
+        price = 100000
+        run("COMMODITY_SEARCH_RESULTS_UPDATED", linen)
+        assert(hud() == "Review linen purchase" and not currentPlan.reservations.cash)
+        cash = 65
+        run("PLAYER_MONEY")
+        assert(hud() == "Buy linen" and currentPlan.reservations.cash == 60)
+        run("COMMODITY_PURCHASE_SUCCEEDED")
+        assert(not WhatNowCharacter.progress[stockKey] and not currentPlan.reservations.cash)
+        closeMarket()
+        run("TRADE_SKILL_SHOW")
+        assert(hud() ~= "Craft materials" and hud() ~= "Craft items" and not WhatNowCharacter.progress[stockKey],
+            "An auction event cannot create carried ingredients")
+        stock[linen], cash = 6, 5
+        run("BAG_UPDATE_DELAYED")
+        assert(hud() == "Craft materials" and currentPlan.reservations["bag:" .. linen] == 6
+            and not WhatNowCharacter.progress[stockKey])
+        stock[linen], stock[bolt] = 0, 3
+        run("BAG_UPDATE_DELAYED")
+        assert(hud() == "Craft items" and currentPlan.reservations["bag:" .. bolt] == 3
+            and currentPlan.reservations["bag:" .. thread] == 3 and not WhatNowCharacter.progress[stockKey])
+        stock[bolt], stock[thread], stock[bag] = 0, 0, 1
+        run("BAG_UPDATE_DELAYED")
+        assert(WhatNowCharacter.progress[stockKey].client and cash == 5 and writes == 0)
+
+        restoreSlots()
+        WhatNowCharacter, stock, cash = saved, savedStock, savedCash
+        city, timers, Auctionator = savedCity, savedTimers, savedAuctionator
+        selected, rows = savedItem, savedRows
+        C_TradeSkillUI.GetBaseProfessionInfo = baseProfession
+        event = boot()
+        print("PASS an expensive final craft cannot fund its own intermediate ingredients")
+    end
     planner = app.Planner.plan
     app.Planner.plan = function(...)
         currentPlan = planner(...)

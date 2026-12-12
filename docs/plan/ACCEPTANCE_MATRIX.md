@@ -10,6 +10,9 @@ The [alpha.270 checkpoint](../validation/ALPHA_270_ACCEPTANCE.md) indexes the
 recovered checks and the remaining release acceptance.
 The [alpha.282 trace](../validation/ALPHA_282_ACCEPTANCE.md) records the result
 and evidence scope for each of the 80 cases against the exact release package.
+The alpha.283 follow-up for WN-A06 verifies the opening cash requirement,
+progress from observed materials and rejection of an indirect recipe cycle.
+[Craft funding evidence #550](https://github.com/felipebarbosa4/whatnow/issues/550)
 
 ## Evidence levels and status
 
