@@ -685,7 +685,7 @@ local function includingApproach(estimate, ground)
     if not (ground and estimate and estimate.count >= 2) then return estimate end
     return {
         minimum = estimate.minimum + ground.minimum, maximum = estimate.maximum + ground.maximum,
-        count = math.min(estimate.count, ground.count), ground = true,
+        count = math.min(estimate.count, ground.count), ground = ground.maximum,
         expiresAt = math.min(estimate.expiresAt, ground.expiresAt),
     }
 end
@@ -968,6 +968,7 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
     step.approachAction, step.routeYards = nil, nil
+    step.handInRide = nil
     if step.npcApproach then
         guideApproach(step, E.value(snapshot, "position"), step.npcApproach)
         return
@@ -1058,9 +1059,14 @@ function Routes.guidance(state, plan, snapshot, home)
     })
     if route and route.seconds and E.finite(snapshot.observedAt) then
         local now = snapshot.observedAt
-        local timing = route.edges[1].mode == "hearth" and hearthEstimate or flightEstimate
+        local byHearth = route.edges[1].mode == "hearth"
+        local timing = byHearth and hearthEstimate or flightEstimate
         if timing and (step.timedVendorTrip or timing.ground) then
             step.travelRecheckAt = earlier(step.travelRecheckAt, now + timing.expiresAt - snapshot.serverTime)
+        end
+        if timing and timing.ground then
+            step.handInRide = byHearth and { point = home.point, bind = home.bind, ground = timing.ground }
+                or { point = taxi.point, landing = taxi.id, ground = timing.ground }
         end
         local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
         if sessionLimit and required > 1 then

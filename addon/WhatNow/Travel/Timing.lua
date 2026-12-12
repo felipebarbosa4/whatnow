@@ -245,12 +245,74 @@ local function handInPoint(step)
 end
 
 local function sameHandIn(point, other)
-    return other and point.npc == other.npc and samePoint(point, other)
+    return type(other) == "table" and point.npc == other.npc and samePoint(point, other)
 end
 
 local function readyHandIn(snapshot, step)
     for _, quest in ipairs(snapshot.quests) do
         if quest.id == step.quest then return quest.ready == true end
+    end
+end
+
+local function arrivedFromHandInRide(snapshot, departed, arrival)
+    local ride = departed and departed.handInRide
+    local distance = ride and app.Routes.distance(E.value(snapshot, "position"), ride.point)
+    if not (ride and ride.landing == arrival.landing and ride.bind == arrival.bind
+        and samePoint(ride.point, arrival.point) and distance and distance <= app.Routes.arrivalRange) then return end
+    return {
+        key = departed.key, point = departed.point, startedAt = snapshot.serverTime, endsAt = snapshot.serverTime + ride.ground,
+        build = arrival.build, mode = arrival.mode, faction = arrival.faction, pack = app.Pack.revision,
+        resetKind = departed.resetKind,
+    }
+end
+
+function Timing.continueHandIn(state, snapshot, candidates, departed, arrival)
+    local now = snapshot.serverTime
+    if not E.integer(now) or now <= 0 or E.value(snapshot, "unsafe") ~= false then return end
+    if arrival then
+        local saved = arrivedFromHandInRide(snapshot, departed, arrival)
+        if saved then saved.goal, saved.content = state.prefs.goal, state.prefs.content end
+        state.handInContinuation = saved
+    end
+    local saved = state.handInContinuation
+    if not saved then return end
+    state.handInContinuation = nil
+    if type(saved) ~= "table" or saved.key ~= state.current or state.later[saved.key]
+        or (state.pinned and state.pinned ~= saved.key) or not E.integer(saved.endsAt)
+        or not E.integer(saved.startedAt) or now < saved.startedAt
+        or saved.build ~= snapshot.build or saved.mode ~= E.value(snapshot, "gameMode")
+        or saved.faction ~= E.value(snapshot, "faction") or saved.pack ~= app.Pack.revision
+        or saved.goal ~= state.prefs.goal or saved.content ~= state.prefs.content
+        or E.value(snapshot, "groupSize") ~= 0 or state.finish then return end
+    if app.State.isPaused(state) or app.Forever.otherWaypoint(state.prefs) then
+        state.handInContinuation = saved
+        return
+    end
+
+    local remaining, unknown = app.State.sessionRemaining(state, now)
+    if unknown or remaining == 0 then return end
+    local position = E.value(snapshot, "position")
+    for _, step in ipairs(candidates) do
+        if step.key == saved.key then
+            local point = handInPoint(step)
+            local yards = point and app.Routes.distance(position, point)
+            if not yards or not sameHandIn(point, saved.point) or not readyHandIn(snapshot, step)
+                or (saved.resetKind and (saved.resetKind ~= step.resetKind or not step.resetIn or step.resetIn <= 0)) then return end
+
+            saved.reached = saved.reached == true or yards <= app.Routes.arrivalRadius(point)
+            local timeLeft = saved.endsAt - now
+            if saved.reached then
+                if yards > app.Routes.arrivalRange then return end
+            elseif yards > app.Routes.serviceRange or timeLeft <= 0 or (remaining and timeLeft > remaining)
+                or (step.resetIn and timeLeft >= step.resetIn) then
+                return
+            else
+                step.handInContinuationUntil = snapshot.observedAt and snapshot.observedAt + timeLeft
+            end
+            state.handInContinuation = saved
+            step.handInContinuation = true
+            return
+        end
     end
 end
 
@@ -261,7 +323,7 @@ function Timing.handInApproachEstimate(state, snapshot, step, landingPoint, node
 
     local estimate = Timing.estimate(state.handInApproachSamples, snapshot, function(sample)
         return sample.quest == step.quest and sample.pack == app.Pack.revision and sample.landing == node
-            and sample.bind == bind and type(sample.target) == "table" and sameHandIn(point, sample.target)
+            and sample.bind == bind and sameHandIn(point, sample.target)
             and samePoint(landingPoint, sample.point)
     end)
     if estimate and estimate.count >= 2 and readyHandIn(snapshot, step) then return estimate end
