@@ -204,6 +204,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local function tier(step)
         if step.finish then return 0 end
         if state.pinned and (step.key == state.pinned or step.realFunding == state.pinned) then return 1 end
+        if step.pendingSale then return 13 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
         if step.matchInvite or step.inDungeon or step.inBattleground or step.autoRaid then return 3 end
         if deadlines[step] then return 3 end
@@ -316,7 +317,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local sameGearSlot = current and (current.gearOffer or step.gearOffer or (current.carriedWeapon and step.carriedWeapon))
             and current.gearSlot
             and current.gearSlot == step.gearSlot
-        if sameUnlock and not (sameMatch or sameVisit or sameGearSlot or sharesSetEntrance(current, step)) and not used[step.key]
+        if sameUnlock and not (current and step.pendingSale) and not (sameMatch or sameVisit or sameGearSlot
+            or sharesSetEntrance(current, step)) and not used[step.key]
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
@@ -491,7 +493,7 @@ function Planner.commit(state, plan, currentRevision)
     local current = plan.current
     local temporary = current and (current.study or current.transmuteReview or current.saltReview or current.argentReward or current.carriedStatGain
         or current.fishingTournament or current.blasted or current.realLoot or current.bankedGear or current.carriedWeapon
-        or current.carriedAccessory or current.autoRaid
+        or current.carriedAccessory or current.autoRaid or current.saleReview
         or (not state.prefs.goal and (current.merchantGearReview or current.pvpPurchase)))
     if current and not current.repair and (not temporary or state.pinned == current.key) then
         if current.key ~= state.current then state.currentQuestDestination = nil end
