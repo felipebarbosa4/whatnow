@@ -39,6 +39,8 @@ Guidance starts at the supported level cap, currently 60 on Forever. Below the c
 
 On the first confirmed cap-level visit, show a brief welcome when the character is ready. Explain the cue, the arrow, Auto and Details. The preferences page offers a default focus and content scope per character, with **Auto** and **Both** selected for a fresh character. **Start WhatNow** saves those choices and starts guidance. **Later** closes the welcome. Use `/whatnow` to resume setup. Once completed, future logins resume quietly according to the character's preferences.
 
+If loading or an unavailable level interrupts a visible welcome, restore the same page and draft when the character is ready. An explicit dismissal stays in effect across loading. [Welcome recovery #543](https://github.com/felipebarbosa4/whatnow/issues/543)
+
 Conservative defaults are:
 
 - Choose a small feasible queue of useful, non-committing progress or verification steps; avoid unrelated daily quotas.

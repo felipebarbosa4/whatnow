@@ -1095,11 +1095,15 @@ local function startRuntime()
     end
 end
 
+local function suspendWelcome()
+    if welcome and welcome.suspend() then welcomeOffered = false end
+end
+
 local function startIfEligible()
     level = app.Forever.playerLevel()
     if not canGuide() then
         scheduled = false
-        if welcome then welcome.hide() end
+        suspendWelcome()
         if view then view.hide() end
         watchMovement()
         watchRecheck(nil)
@@ -1189,7 +1193,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_LEAVING_WORLD" then
         local dungeonVisit = app.DungeonTiming.leave(context)
         inWorld = false
-        if welcome then welcome.hide() end
+        suspendWelcome()
         if view then view.updateDirection() end
         scheduled = false
         playerMoving = false

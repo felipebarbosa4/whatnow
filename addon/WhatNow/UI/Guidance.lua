@@ -225,6 +225,7 @@ function Guidance.createWelcome(onStart)
     text(setup, "These choices apply to this character. Change them or set today's play time in Settings.", 55)
 
     local draft, groups = {}, {}
+    local suspended = false
     local function updateChoices()
         for _, group in ipairs(groups) do
             local selected
@@ -274,12 +275,21 @@ function Guidance.createWelcome(onStart)
 
     return {
         show = function(prefs)
-            draft = { goal = prefs.goal, content = prefs.content }
-            if prefs.goal == "raids" then raidButton:Show() else raidButton:Hide() end
-            updateChoices()
+            if not suspended then
+                draft = { goal = prefs.goal, content = prefs.content }
+                if prefs.goal == "raids" then raidButton:Show() else raidButton:Hide() end
+                updateChoices()
+                page(false)
+            end
+            suspended = false
             frame:SetScale(math.min(1, (UIParent:GetWidth() - 24) / 440, (UIParent:GetHeight() - 24) / 332))
-            page(false)
             frame:Show()
+        end,
+        suspend = function()
+            if not frame:IsShown() then return false end
+            suspended = true
+            frame:Hide()
+            return true
         end,
         hide = function() frame:Hide() end,
         visible = function() return frame:IsShown() end,
