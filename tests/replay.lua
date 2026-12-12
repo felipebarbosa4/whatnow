@@ -4346,6 +4346,52 @@ event = boot()
 assert(hud() == "Needs check" and WhatNowCharacter.untouched)
 print("PASS a future save schema is preserved")
 
+do
+    local previousCharacter = WhatNowCharacter
+    local questID, key = 900701, "quest:900701:1"
+    local function savedQuestAndFlight()
+        local saved = app.State.open(nil)
+        saved.onboardingComplete, saved.serial = true, 1
+        saved.accepted[questID] = { key = key }
+        saved.progress[key] = { client = false }
+        saved.flight = {
+            intent = key, allowance = 100, spent = 75, totalSpent = 175,
+            pending = { fare = 20, cashBefore = 123, point = { map = 90001, x = 0.4, y = 0.5 }, paid = false },
+        }
+        return saved
+    end
+
+    local valid = assert(app.State.open(savedQuestAndFlight()))
+    assert(valid.progress[key].client == false and valid.accepted[questID].rewarded == nil)
+    assert(app.Budget.outstandingFare(valid.flight) == 20, "A saved unpaid flight still protects its fare")
+
+    local fields = {
+        { function(saved) return saved.progress[key] end, "client", "false" },
+        { function(saved) return saved.progress[key] end, "manual", 0 },
+        { function(saved) return saved.progress[key] end, "questFlag", "false" },
+        { function(saved) return saved.accepted[questID] end, "rewarded", "false" },
+        { function(saved) return saved.accepted[questID] end, "removed", 0 },
+        { function(saved) return saved.flight end, "completed", "false" },
+        { function(saved) return saved.flight.pending end, "paid", "false" },
+        { function(saved) return saved.flight.pending end, "departed", 0 },
+        { function(saved) return saved.flight.pending end, "arrived", "false" },
+    }
+    for _, field in ipairs(fields) do
+        local saved = savedQuestAndFlight()
+        local locate, flag, malformed = field[1], field[2], field[3]
+        local record, flight = locate(saved), saved.flight
+        record[flag], WhatNowCharacter = malformed, saved
+        for _ = 1, 2 do
+            boot()
+            assert(hud() == "Needs check", "Malformed saved flag " .. flag .. " must stop planning")
+            assert(WhatNowCharacter == saved and locate(saved) == record and record[flag] == malformed)
+            assert(saved.flight == flight and flight.spent == 75 and flight.totalSpent == 175)
+        end
+    end
+    WhatNowCharacter = previousCharacter
+    print("PASS malformed saved quest and flight evidence stops planning and preserves the save through reload")
+end
+
 local state = app.State.open(nil)
 fresh = {
     revision = 13, compatible = true,
