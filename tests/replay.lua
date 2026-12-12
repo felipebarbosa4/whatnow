@@ -5255,7 +5255,8 @@ do
     assert(app.Economy.close(state, start, localSnapshot()))
     assert(state.samples[2].site == "farm:linen:barrens" and state.samples[2].purseDelta == -500)
     step = app.Economy.candidate(state, localSnapshot())
-    assert(step.label == "Check linen source" and step.destination == "Garren's Haunt" and not step.point)
+    assert(step.label == "Gather linen" and step.destination == "The Merchant Coast" and not step.farmAlternative
+        and step.reason:find("latest local sample", 1, true))
     step = app.Economy.candidate(state, localSnapshot({farm = start}))
     assert(step.label == "Gather linen")
 
@@ -5267,9 +5268,9 @@ do
     assert(app.Planner.plan(state, fresh, options).current.label == "Earn quest gold")
     state.samples[3] = {map = 90032, seconds = 45, linenDelta = -1, purseDelta = 20,
         site = "farm:linen:tirisfal", build = 71346}
-    assert(app.Economy.candidate(state, localSnapshot()).label == "Review farm")
+    assert(app.Economy.candidate(state, localSnapshot()).label == "Gather linen")
     assert(app.State.open(state).samples[1].map == 90031)
-    print("PASS scoped sample fallback, alternate sources and current quest cash priority")
+    print("PASS short and legacy farm history preserves local guidance and confirmed quest cash priority")
 
     WhatNowCharacter, quests, now = nil, {}, 360
     event = boot()
@@ -14971,6 +14972,109 @@ do
         assert(hud() ~= "Use Hearthstone")
         print("PASS timed Gold travel includes verified flight and Hearthstone ground approaches and keeps completion independent")
     end
+    do
+        WhatNowCharacter, stock, rank, skinning, mining = nil, 0, 0, false, false
+        hearth, learned, locked, faction = true, false, false, "Horde"
+        map, x, y, subzone = 1452, 0.671, 0.341, "Winterfall Village"
+        C_Item.GetItemSpell = function(item) if item == 6948 then return "Hearthstone", 8690 end end
+        event = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        event("HEARTHSTONE_BOUND")
+        local winterfall = "farm:runecloth:winterfall-village"
+        local vice = "farm:runecloth:the-vice"
+        local function farmSample(site, delta, epoch)
+            return {
+                site = site, map = site == vice and 1430 or 1452,
+                subzone = site == vice and "The Vice" or "Winterfall Village",
+                runeclothDelta = delta, purseDelta = 0, cashIn = 0, cashOut = 0, seconds = 120,
+                mode = 123, faction = faction, level = 60, build = 71346, observedAt = epoch,
+            }
+        end
+        local now = GetServerTime()
+        local week = 7 * 86400
+        local poor = farmSample(vice, 0, now - week)
+        WhatNowCharacter.runeclothSamples = { poor }
+        map, x, y, subzone = 1430, 0.567, 0.650, "The Vice"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Gather Runecloth" and select(2, hud()) == "The Vice" and not WhatNowCharacter.farmTravel,
+            "An expired poor run must not send the player to another zone")
+        poor.observedAt, poor.seconds = now, 20
+        event("PLAYER_MONEY")
+        assert(hud() == "Gather Runecloth", "A short result stays as local history")
+        poor.seconds, poor.externalCash = 120, true
+        event("PLAYER_MONEY")
+        assert(hud() == "Gather Runecloth", "A run overlapping wallet transactions cannot initiate travel")
+        poor.externalCash, poor.observedAt = nil, now + 1
+        event("PLAYER_MONEY")
+        assert(hud() == "Gather Runecloth", "A future timestamp cannot authorize travel")
+        poor.observedAt = now - week + 1
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.site == winterfall)
+        x, subzone, clock = 0.6, "Deadwind Pass", clock + 1
+        event("PLAYER_MONEY")
+        assert(hud() == "Find Runecloth" and select(2, hud()) == "The Vice" and WhatNowCharacter.runeclothSamples[1] == poor,
+            "The old recommendation cannot keep sending the player away after its evidence expires")
+        x, subzone = 0.567, "The Vice"
+
+        WhatNowCharacter.runeclothSamples = {
+            farmSample(vice, 1, now - 120), farmSample(vice, 2, now - 90),
+            farmSample(winterfall, 12, now - 60), farmSample(winterfall, 14, now - 30),
+        }
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.site == winterfall)
+        SlashCmdList.WHATNOW("session 3")
+        assert(hud() == "Gather Runecloth", "A stronger farm alone does not prove that a timed trip fits")
+        WhatNowCharacter.hearthSamples = {}
+        for _, seconds in ipairs({ 9, 12 }) do
+            WhatNowCharacter.hearthSamples[#WhatNowCharacter.hearthSamples + 1] = {
+                spell = 8690, origin = 1430, bind = "Synthetic farm inn",
+                point = { map = 1452, x = 0.671, y = 0.341, width = 1000, height = 1000 },
+                faction = faction, mode = 123, build = 71346, seconds = seconds, observedAt = now - seconds,
+            }
+        end
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.site == winterfall,
+            "A measured better site may replace the local farm when the observed trip fits")
+        SlashCmdList.WHATNOW("session 1")
+        assert(hud() == "Gather Runecloth")
+        SlashCmdList.WHATNOW("session 3")
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() == "Gather Runecloth")
+        if arg[2] then
+            boot(arg[2])
+            assert(#WhatNowCharacter.runeclothSamples == 4 and WhatNowCharacter.prefs.saveHearth)
+        end
+        WhatNowCharacter, mining, rank = nil, true, 275
+        map, x, y, subzone = 1423, 0.670, 0.490, "Eastern Plaguelands"
+        event = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        event("HEARTHSTONE_BOUND")
+        local function miningSample(site, zone, sampleMap, delta)
+            return {
+                site = "farm:mining:" .. site, map = sampleMap, subzone = zone, thoriumOreDelta = delta,
+                purseDelta = 0, cashIn = 0, cashOut = 0, seconds = 120, observedAt = GetServerTime() - 20,
+                faction = faction, build = 71346, mode = 123, level = 60,
+            }
+        end
+        local history = {
+            miningSample("winterspring-rich", "Winterspring", 1452, 1),
+            miningSample("winterspring-rich", "Winterspring", 1452, 2),
+            miningSample("hyjal-rich", "Mount Hyjal", 2482, 12),
+            miningSample("hyjal-rich", "Mount Hyjal", 2482, 14),
+        }
+        WhatNowCharacter.thoriumOreSamples = history
+        map, x, y, subzone = 1452, 0.676, 0.387, "Winterspring"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Check mining source" and select(2, hud()) == "Mount Hyjal" and not WhatNowCharacter.farmTravel,
+            "A better Mount Hyjal measurement cannot authorize the Hearthstone to the unrelated Plaguelands site")
+        history[5] = miningSample("plaguelands-rich", "Rich Thorium area", 1423, 19)
+        history[6] = miningSample("plaguelands-rich", "Rich Thorium area", 1423, 21)
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone"
+            and WhatNowCharacter.farmTravel.site == "farm:mining:plaguelands-rich",
+            "The available trip may lead to the confirmed stronger site")
+        print("PASS Gold travel requires a current comparable poor run or a specific stronger site with measured transit")
+    end
     WhatNowCharacter, quests, cash, onTaxi = oldCharacter, oldQuests, oldCash, oldTaxi
     for _, name in ipairs(globals) do _G[name] = saved[name] end
     print("PASS Gold farm travel uses scoped discovery, fares, Hearthstone, arrival, measured yield and rollback")
@@ -15168,7 +15272,8 @@ do
     assert(sample.felclothDelta == 2 and sample.purseDelta == -30 and sample.cashOut == 30
         and sample.mode == mode and sample.faction == faction and sample.unsoldVendorValue == 0
         and WhatNowCharacter.samples == linenHistory and #linenHistory == 1)
-    assert(hud() == "Check Felcloth source" and currentPlan.current.destination == "Ruins of Constellas")
+    assert(hud() == "Gather Felcloth" and currentPlan.current.destination == "Legashi Stronghold"
+        and not currentPlan.current.farmAlternative)
     mode = 124
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Gather Felcloth" and not currentPlan.current.reason:find("latest local sample", 1, true))
@@ -16149,7 +16254,7 @@ do
     SlashCmdList.WHATNOW("farm stop")
     local sample = WhatNowCharacter.samples[1]
     assert(sample.purseDelta == -60 and sample.cashIn == 60 and sample.cashOut == 120 and sample.unsoldVendorValue == 30)
-    assert(hud() == "Check linen source" and not detailsShown())
+    assert(hud() == "Gather linen" and not detailsShown())
     SlashCmdList.WHATNOW("")
     assert(detailsHave("60 copper in and 120 copper out"))
     assert(detailsHave("bring this sample to -30 copper"))
