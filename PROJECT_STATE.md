@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.278` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.279` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.278 rechecks flight and Hearthstone guidance when measurements used by the plan expire. QA #11 records the candidate archive, integration head and installation evidence. [Issue #537](https://github.com/felipebarbosa4/whatnow/issues/537) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.279 resumes reaccepted quests from verified log transitions when an acceptance event was missed. QA #11 records the candidate archive, integration head and installation evidence. [Issue #539](https://github.com/felipebarbosa4/whatnow/issues/539) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -43,6 +43,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.274 can read a cosmetic class as the actual player class. Alpha.275 scopes class-specific planning and the class diagnostic to a verified base-class token. Native class observations remain open. [#532](https://github.com/felipebarbosa4/whatnow/issues/532)
 - Alpha.276 can exceed the visible game width at a large cue scale and can truncate long destinations. Alpha.277 reflows the card when the viewport or text changes. Signed-in layout and keyboard checks remain open. [#535](https://github.com/felipebarbosa4/whatnow/issues/535)
 - Alpha.277 can retain a timed travel cue after a supporting observation ages out. Alpha.278 rechecks current and forecast legs at their first relevant expiry. Signed-in corridor and return checks remain open. [#537](https://github.com/felipebarbosa4/whatnow/issues/537)
+- Alpha.278 can keep a reaccepted quest retired if the acceptance event was missed. Alpha.279 uses confirmed active log evidence and the relevant reset scope to establish a fresh occurrence. Signed-in event ordering and reload remain open. [#539](https://github.com/felipebarbosa4/whatnow/issues/539)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 

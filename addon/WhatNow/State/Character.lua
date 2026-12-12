@@ -4,6 +4,7 @@ app.State = State
 local E = app.Evidence
 local DOMAINS_SCHEMA = 1
 local loginHold
+local pendingQuestRemovals = {}
 
 function State.beginSession(state)
     loginHold = state and state.prefs.resume == false and state or nil
@@ -182,6 +183,7 @@ end
 function State.newQuestOccurrence(state, questID, weeklyWindow)
     local previous = state.accepted[questID]
     State.releasePin(state, previous and previous.key)
+    pendingQuestRemovals[questID] = nil
     state.serial = state.serial + 1
     local occurrence = { key = "quest:" .. questID .. ":" .. state.serial, weeklyWindow = weeklyWindow }
     state.accepted[questID] = occurrence
@@ -201,9 +203,20 @@ function State.accept(state, questID, weeklyWindow)
     return previous
 end
 
-function State.syncQuest(state, questID, weeklyWindow)
+function State.canRecoverReacceptedQuest(state, questID)
     local entry = state.accepted[questID]
-    if not entry or (weeklyWindow and entry.weeklyWindow and weeklyWindow > entry.weeklyWindow) then
+    if not (entry and entry.removed and not entry.rewarded and pendingQuestRemovals[questID] ~= entry.key) then return false end
+    local history = state.progress[entry.key]
+    return not (history and history.client)
+end
+
+function State.syncQuest(state, questID, weeklyWindow, ordinary)
+    local entry = state.accepted[questID]
+    local newWeek = entry and weeklyWindow and entry.weeklyWindow and weeklyWindow > entry.weeklyWindow
+        and pendingQuestRemovals[questID] ~= entry.key
+    local reaccepted = entry and (weeklyWindow or (ordinary and not entry.weeklyWindow and not entry.calendar))
+        and State.canRecoverReacceptedQuest(state, questID)
+    if not entry or newWeek or reaccepted then
         return State.accept(state, questID, weeklyWindow)
     end
     if weeklyWindow and not entry.weeklyWindow and not entry.rewarded and not entry.removed then
@@ -212,11 +225,23 @@ function State.syncQuest(state, questID, weeklyWindow)
     return entry
 end
 
-function State.removeQuest(state, questID)
+function State.removeQuest(state, questID, active)
     local occurrence = state.accepted[questID]
     if occurrence then
+        if not occurrence.removed or active == false then
+            pendingQuestRemovals[questID] = active ~= false and occurrence.key or nil
+        end
         occurrence.removed = true
         State.releasePin(state, occurrence.key)
+    end
+end
+
+function State.recheckQuestRemovals(state, activeQuest)
+    for questID, key in pairs(pendingQuestRemovals) do
+        local occurrence = state.accepted[questID]
+        if not occurrence or occurrence.key ~= key or occurrence.rewarded or activeQuest(questID) == false then
+            pendingQuestRemovals[questID] = nil
+        end
     end
 end
 

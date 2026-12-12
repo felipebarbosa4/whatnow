@@ -685,9 +685,13 @@ local function oneTimeFrequency(row)
     return frequency == nil or frequency == ordinary
 end
 
+function Forever.questActive(id)
+    return read(C_QuestLog and C_QuestLog.IsOnQuest, id)
+end
+
 function Forever.characterQuestCompletion(id, active)
     local api = C_QuestLog
-    if not api or read(api.IsOnQuest, id) ~= active or read(api.IsAccountQuest, id) ~= false
+    if not api or Forever.questActive(id) ~= active or read(api.IsAccountQuest, id) ~= false
         or read(api.IsRepeatableQuest, id) ~= false then return end
     local complete = read(api.IsQuestFlaggedCompleted, id)
     if type(complete) == "boolean" then return complete end
@@ -1093,7 +1097,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
         local id = field(info, "questID", "number")
         local title = name(field(info, "title", "string"))
         if E.integer(id) and id > 0 and title and field(info, "isHeader", "boolean") == false
-            and field(info, "isHidden", "boolean") == false and read(api.IsOnQuest, id) == true then
+            and field(info, "isHidden", "boolean") == false and Forever.questActive(id) == true then
             local recurs = field(info, "frequency", "number")
             local weekly = app.Quests.weeklyDungeon[id]
             local window = weekly and frequency and recurs == frequency and week or nil
