@@ -828,7 +828,7 @@ refresh = function()
         end
         if not pendingFinish and not (state.flight and state.flight.pending)
             and not app.Professions.guideRecipeLearning(plan.current, context) then
-            app.Professions.shoppingGuidance(plan.current, context, snapshot, state.prefs.sessionSeconds ~= nil)
+            app.Professions.shoppingGuidance(plan, context, snapshot, state)
         end
         if committed then
             app.Quests.trackCurrentHandIn(state, snapshot, plan.current)
@@ -1438,6 +1438,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             and not (snapshot.tierPursuit and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"
                 or event == "PLAYERBANKSLOTS_CHANGED"))
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
+                or (context.merchant and context.recipeShopping)
                 or context.enchantForm
                 or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then

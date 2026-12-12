@@ -1505,28 +1505,37 @@ function Character.hasGeneralBagSpace(required)
     return free and free >= (required or 1) or nil
 end
 
-function Character.merchantItemQuote(snapshot, vendor, item)
+local function openMerchant(snapshot, vendor)
     if not vendor or snapshot.playerMap ~= vendor.map then return end
     local npc = F.creatureID("npc")
     if not npc then return end
     local matches = vendor.npc == npc
     for _, id in ipairs(vendor.npcs or {}) do if id == npc then matches = true break end end
-    local frame, api = F.plain(MerchantFrame), C_MerchantFrame
-    local visible = field(frame, "IsVisible", "function")
-    if not matches or read(visible, frame) ~= true then return end
+    local frame = F.plain(MerchantFrame)
+    if matches and read(field(frame, "IsVisible", "function"), frame) == true then return npc end
+end
+
+local function merchantSlot(item)
     local count = read(GetMerchantNumItems)
-    if not (api and E.integer(count) and count <= 80) then return nil, "unknown" end
+    if not E.integer(count) or count > 80 then return end
     local match, link
     for index = 1, count do
         local entry = read(GetMerchantItemLink, index)
         local _, id = app.Gear.itemReference(entry)
         if id == item then
-            if match then return nil, "unknown" end
+            if match then return end
             match, link = index, entry
         end
     end
+    return match, link
+end
+
+function Character.merchantItemQuote(snapshot, vendor, item)
+    local npc, api = openMerchant(snapshot, vendor), C_MerchantFrame
+    if not npc then return end
+    local match, link = merchantSlot(item)
     local quote, status
-    if match then
+    if match and api then
         local row = read(api.GetItemInfo, match)
         local price, bundle, stock = coinOffer(row)
         if price and price > 0 and bundle == 1 then
@@ -1538,7 +1547,7 @@ function Character.merchantItemQuote(snapshot, vendor, item)
         end
         if read(GetMerchantItemLink, match) ~= link then quote, status = nil, nil end
     end
-    if F.creatureID("npc") == npc and read(visible, frame) == true then return quote, status or "unknown" end
+    if openMerchant(snapshot, vendor) == npc then return quote, status or "unknown" end
 end
 
 local function farmBagsFull(item, stock, itemFamily)
@@ -1794,6 +1803,7 @@ local function merchantMaterial(index, row, link, reference, price, bundle, stoc
     if bundles < 1 then return end
     local unbound = Enum and Enum.ItemBind and F.plain(Enum.ItemBind.None)
     return { name = title, link = link, price = price, bundle = bundle, bundles = bundles,
+        stock = stock,
         reference = E.integer(unbound) and binding == unbound and reference or nil, stackLimit = stack,
         affordable = read(CanAffordMerchantItem, index) == true }
 end
@@ -1810,6 +1820,29 @@ local function fitMerchantMaterials(materials, emptySlot, partial)
             end
         end
     end
+end
+
+function Character.merchantReagentQuote(snapshot, vendor, item)
+    local npc, api = openMerchant(snapshot, vendor), C_MerchantFrame
+    if not npc then return end
+    local index, link = merchantSlot(item)
+    if not (index and api) then return nil, "unknown" end
+    local row = read(api.GetItemInfo, index)
+    local price, bundle, stock = coinOffer(row)
+    local quote
+    if price then
+        local reference = app.Gear.itemReference(link)
+        quote = merchantMaterial(index, row, link, reference, price, bundle, stock)
+        if quote then
+            local offers = { [item] = { quote } }
+            local empty, partial = Character.reagentBagRoom(offers, { [item] = F.itemCount(item) })
+            fitMerchantMaterials(offers, empty, partial)
+        end
+    end
+    if openMerchant(snapshot, vendor) ~= npc then return end
+    if read(GetMerchantItemLink, index) ~= link then return nil, "unknown" end
+    if quote then return quote, "available" end
+    return nil, field(row, "numAvailable", "number") == 0 and "soldOut" or "unknown"
 end
 
 local function captureMerchant(snapshot, prefs, recipe, undermine)

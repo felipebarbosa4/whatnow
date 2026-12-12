@@ -28398,9 +28398,76 @@ do
     assert(hud() == "Find reagent vendor" and select(2, hud()):find("Kor'geld", 1, true)
         and namedFrame("WhatNowDirectionArrow"):IsShown(),
         "The matching Horde route remains available alongside other Orgrimmar suppliers")
-    stock[3372] = 8
-    update("BAG_UPDATE_DELAYED")
+    do
+        local savedMaximum, savedInfo = GetMerchantItemMaxStack, C_Item.GetItemInfo
+        local shop, restoreShop = mockPatternVendor(3372, 1313)
+        shop.row.name, shop.row.isQuestStartItem = "Leaded Vial", false
+        shop.row.price, shop.row.stackCount, shop.row.numAvailable = 240, 3, 3
+        GetMerchantItemMaxStack = function() return 20 end
+        C_Item.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, 20 end
+        SlashCmdList.WHATNOW("materialbudget 239")
+        update("TRADE_SKILL_CLOSE")
+        update("MERCHANT_SHOW")
+        assert(hud() == "Find reagent vendor", "Another vendor cannot replace the Kor'geld estimate")
+        shop.npc = 3348
+        update("MERCHANT_UPDATE")
+        local label = assert(namedFrame("WhatNowReagentShortage1"))
+        local totals = assert(namedFrame("WhatNowRecipeTotals"))
+        assert(hud() == "Review vendor materials" and not namedFrame("WhatNowDirectionArrow"):IsShown()
+            and label:GetText():find("0g 02s 40c", 1, true) and label:GetText():find("Shop +3", 1, true)
+            and totals:GetText():find("Est. outlay 0g 02s 40c", 1, true),
+            "The exact open vendor replaces both the route estimate and its old bundle, including below the cash cap")
+        SlashCmdList.WHATNOW("materialbudget 240")
+        assert(hud() == "Buy materials" and label:GetText():find("Buy +3", 1, true) and shop.writes == 0)
+        local currentCash = cash
+        cash = 1239
+        SlashCmdList.WHATNOW("reserve 1000")
+        assert(hud() == "Review vendor materials" and label:GetText():find("Shop +3", 1, true),
+            "The open offer cannot consume the protected coin reserve")
+        cash = 1240
+        update("PLAYER_MONEY")
+        assert(hud() == "Buy materials" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        cash = currentCash
+        SlashCmdList.WHATNOW("reserve 0")
+        C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
+        update("ITEM_LOCK_CHANGED", 0, 1)
+        assert(hud() == "Check bag space" and label:GetText():find("Shop +3", 1, true))
+        C_Container.GetContainerNumFreeSlots = slots
+        shop.row.numAvailable = 0
+        update("MERCHANT_UPDATE")
+        assert(hud() == "Reagent sold out" and label:GetText():find("Sold out", 1, true)
+            and not totals:GetText():find("Est. outlay", 1, true) and routeButton(1, "Clear"))
+        shop.row.numAvailable, shop.count = 3, 2
+        update("MERCHANT_UPDATE")
+        assert(hud() == "Check vendor stock" and label:GetText():find("Offer unconfirmed", 1, true))
+        shop.count, shop.row.price = 1, secret
+        update("MERCHANT_UPDATE")
+        assert(hud() == "Check vendor stock" and not totals:GetText():find("Est. outlay", 1, true))
+        shop.row.price, shop.row.stackCount, shop.row.numAvailable = 60, 1, 1
+        update("MERCHANT_FILTER_ITEM_UPDATE", 3372)
+        assert(hud() == "Buy materials" and label:GetText():find("Buy +1", 1, true)
+            and not totals:GetText():find("Est. outlay", 1, true),
+            "Limited stock offers the verified partial quantity, without estimating a complete vendor fill")
+        shop.open = false
+        update("MERCHANT_CLOSED")
+        assert(hud() == "Find reagent vendor" and totals:GetText():find("Est. outlay 0g 02s 00c", 1, true)
+            and shop.writes == 0, "Closing the shop restores estimated guidance without recording a purchase")
+        shop.open = true
+        update("MERCHANT_SHOW")
+        assert(hud() == "Buy materials")
+        stock[3372] = 8
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Open profession" and not routeButton(1) and shop.writes == 0,
+            "The carried receipt clears the reagent route while the merchant is still open")
+        shop.open = false
+        update("MERCHANT_CLOSED")
+        restoreShop()
+        GetMerchantItemMaxStack, C_Item.GetItemInfo = savedMaximum, savedInfo
+        SlashCmdList.WHATNOW("materialbudget auto")
+        update("TRADE_SKILL_SHOW")
+    end
     assert(hud() == "Craft recipe" and not routeButton(1) and mutations == 0)
+    print("PASS exact skill reagent shop, changed live bundles, cash and bag gates, limited stock, stale quotes and receipt")
     print("PASS vendor-only first-craft outlay, honest reagent bundles, cheaper auction shortage and both faction routes")
 
     current, stock = profiles[3], {}
