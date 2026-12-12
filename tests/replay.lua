@@ -32,6 +32,8 @@ function widget:SetRotation(radians) self.rotation = radians end
 function widget:CreateFontString(name) return frame("FontString", name, self) end
 function widget:SetSize(width, height) self.width, self.height = width, height end
 function widget:GetSize() return self.width, self.height end
+function widget:SetScale(scale) self.scale = scale end
+function widget:SetMaxLines(lines) self.maxLines = lines end
 function widget:SetClampRectInsets(...) self.clampInsets = {...} end
 function widget:SetMouseClickEnabled(enabled) self.mouseClicks = enabled end
 function widget:SetMouseMotionEnabled(enabled) self.mouseMotion = enabled end
@@ -531,6 +533,64 @@ do
     event("PLAYER_LEAVING_WORLD")
     WhatNowCharacter, UIParent.GetWidth, UISpecialFrames = priorSave, priorWidth, specialFrames
     print("PASS deliberate Settings controls, durable choices, budget drafts, small layout and diagnostic access")
+end
+
+do
+    local savedCharacter = WhatNowCharacter
+    local savedWidth, savedHeight = UIParent.GetWidth, UIParent.GetHeight
+    local savedInfo, savedPosition = C_Map.GetMapInfo, C_Map.GetPlayerMapPosition
+    local width, height = 320, 540
+    local longDestination = "Synthetic Northern Watchpost Beyond the Eastern Road and the Upper Valley"
+    UIParent.GetWidth = function() return width end
+    UIParent.GetHeight = function() return height end
+    C_Map.GetMapInfo = function(id)
+        return id == 90001 and { name = longDestination } or savedInfo(id)
+    end
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.1, 0.5 end } end
+    WhatNowCharacter = nil
+    local event = boot()
+    local cue = assert(namedFrame("WhatNowGuidance"))
+    local destination, action
+    for _, object in ipairs(frames) do
+        if object.parent == cue and object.kind == "FontString" then
+            if object.text:find(longDestination, 1, true) then destination = object else action = object end
+        end
+    end
+    assert(destination and action and namedFrame("WhatNowDirectionArrow"):IsShown())
+    function destination:GetStringHeight()
+        if self.text == "" then return 0 end
+        return 16 * math.min(4, self.maxLines or 4)
+    end
+    function action:GetStringHeight() return 22 end
+
+    SlashCmdList.WHATNOW("scale 1.6")
+    assert(cue.width * cue.scale <= width, "The configured card scale must fit a 320-unit viewport")
+    assert(cue.height >= 64 + 22 + 20, "A four-line destination and action need separate vertical space")
+    local label, stop = hud()
+    assert(label == "Go to destination" and stop:find(longDestination, 1, true) and not detailsShown())
+
+    local plannerCalls, originalPlan = 0, app.Planner.plan
+    app.Planner.plan = function(...)
+        plannerCalls = plannerCalls + 1
+        return originalPlan(...)
+    end
+    width, height = 960, 600
+    event("DISPLAY_SIZE_CHANGED")
+    assert(cue.scale == 1.6 and WhatNowCharacter.prefs.scale == 1.6)
+    height = 125
+    event("UI_SCALE_CHANGED")
+    assert(cue.scale < 1.6 and cue.height * cue.scale <= height)
+    assert(plannerCalls == 0 and hud() == label and not detailsShown(),
+        "Native viewport changes only reflow the current cue")
+    height = 600
+    event("UI_SCALE_CHANGED")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Paused" and destination:GetText() == "" and cue.height == 38 and cue.scale == 1.6)
+
+    C_Map.GetMapInfo, C_Map.GetPlayerMapPosition = savedInfo, savedPosition
+    UIParent.GetWidth, UIParent.GetHeight = savedWidth, savedHeight
+    WhatNowCharacter = savedCharacter
+    print("PASS one native cue fits the viewport and preserves the full wrapped destination")
 end
 
 do
