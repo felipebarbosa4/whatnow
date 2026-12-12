@@ -8,7 +8,7 @@ FarmTravel.minimumWorkTime = 60
 
 local sites = {}
 for _, profile in ipairs(Economy.materials) do
-    if profile.herb or profile.mining or profile.key == "runecloth" then
+    if profile.gathering or profile.key == "runecloth" then
         for _, area in ipairs(profile.areas) do
             local flights = app.Pack.goldFlightNodes[tostring(area.map)]
             if flights then sites[#sites + 1] = { area = area, profile = profile, flights = flights } end
@@ -78,7 +78,7 @@ local function prefer(choice, best, active)
 end
 
 local function departureCheck(state, snapshot, step, point)
-    local origin = F.checkFarmFlight(snapshot, point, step.giverFlightNode, FarmTravel.approachRange)
+    local origin = F.checkFarmFlight(snapshot, point, step.giverFlightNode, step.farmApproachRange)
     if not origin then return end
     local checked = snapshot.flightCheck
     local fare = checked and checked.origin == origin.id and (checked.fares or {})[step.giverFlightNode]
@@ -115,10 +115,11 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
         if allowed and (continuing or position.map ~= area.map) and materialReady(area, profile, slots, ranks) then
             local point = F.mapPoint(area.map, area.point.x, area.point.y)
             local travel = intent(state, snapshot, area, profile)
+            local range = area.flightApproachRange or FarmTravel.approachRange
             local step = {
                 key = key, goal = "gold", content = "pve", item = profile.item, itemName = profile.name,
                 title = area.destination, destination = area.destination, label = "Find " .. profile.term, priority = -0.5,
-                fallback = true, point = point, flightIntent = travel.intent, farmTravel = travel,
+                fallback = true, point = point, flightIntent = travel.intent, farmTravel = travel, farmApproachRange = range,
                 reason = "Reach " .. area.destination .. " in " .. area.zone .. " to gather " .. profile.name .. "."
                     .. " The current yield and sale proceeds are unknown.",
                 evidence = "Reviewed Gold source and current travel options",
@@ -132,9 +133,9 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
             if point then
                 local distance = Routes.distance(position, point)
                 if distance then
-                    if continuing and not remaining and distance > Routes.arrivalRange and distance <= FarmTravel.approachRange
+                    if continuing and not remaining and distance > Routes.arrivalRange and distance <= range
                         and not Economy.farmSiteReady(snapshot, area) then
-                        step.localRange, step.worldPin, step.travelLabel = FarmTravel.approachRange, point, step.label
+                        step.localRange, step.worldPin, step.travelLabel = range, point, step.label
                         step.travelCost, step.travelDistance = 0, distance
                         step.priority = 0.5
                         step.reason = step.reason .. " Follow the local paths using the bearing to the reviewed area."

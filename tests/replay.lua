@@ -14444,9 +14444,11 @@ do
     local learned, duplicate, wrongMap, unavailable = false, false, false, false
     local hearth, locked = false, false
     local mining, pick, bagFamily = false, 1, 0
+    local skinning, knife = false, 1
     local ore, crystal = 10620, 12363
     local mapNames = { [1454] = "Orgrimmar", [1457] = "Darnassus", [1455] = "Ironforge",
-        [1452] = "Winterspring", [1423] = "Eastern Plaguelands", [1430] = "Deadwind Pass" }
+        [1452] = "Winterspring", [1423] = "Eastern Plaguelands", [1430] = "Deadwind Pass",
+        [1446] = "Tanaris", [1449] = "Un'Goro Crater", [1458] = "Undercity" }
     local function vector(px, py) return { GetXY = function() return px, py end } end
     Enum = setmetatable({
         BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 },
@@ -14457,8 +14459,16 @@ do
     C_Map = setmetatable({
         GetBestMapForUnit = function() return map end,
         GetPlayerMapPosition = function() return vector(x, y) end,
-        GetMapWorldSize = function() return 1000, 1000 end,
+        GetMapWorldSize = function(id)
+            if skinning and id == 1449 then return 3700, 2466.7 end
+            if skinning and id == 1423 then return 4302.1, 2866.7 end
+            return 1000, 1000
+        end,
         GetMapInfo = function(id) if mapNames[id] then return { name = mapNames[id], mapType = 3 } end end,
+        GetAreaInfo = function(id)
+            if id == 542 then return "Fungal Rock" end
+            if id == 2271 then return "Eastwall Tower" end
+        end,
         GetMapInfoAtPosition = function()
             if wrongMap then return { mapID = 1446, mapType = 3 } end
         end,
@@ -14467,7 +14477,8 @@ do
         return { nodeID = id, name = name, faction = side, isUndiscovered = hidden == true, position = vector(px, py) }
     end
     local function offer(slot)
-        return { nodeID = offered, name = targetMap == 1452 and "Everlook" or "Light's Hope Chapel",
+        local name = targetMap == 1452 and "Everlook" or targetMap == 1449 and "Marshal's Refuge" or "Light's Hope Chapel"
+        return { nodeID = offered, name = name,
             state = unavailable and 2 or 1, slotIndex = slot, useSpecialIcon = false, isMapLayerTransition = false,
             position = vector(0.5, 0.5) }
     end
@@ -14481,6 +14492,11 @@ do
             if id == 1454 then return { flightNode(23, "Orgrimmar", 1, 0.55, 0.43) } end
             if id == 1457 then return { flightNode(27, "Rut'theran Village", 2, 0.55, 0.43) } end
             if id == 1455 then return { flightNode(6, "Ironforge", 2, 0.55, 0.43) } end
+            if id == 1458 then return { flightNode(11, "Undercity", 1, 0.6325, 0.4856) } end
+            if id == 1446 then return {
+                flightNode(39, "Gadgetzan", 2, 0.5101, 0.2934), flightNode(40, "Gadgetzan", 1, 0.5160, 0.2544),
+            } end
+            if id == 1449 then return { flightNode(79, "Marshal's Refuge", 0, 0.4523, 0.0583, not learned) } end
             if id == 1452 then return {
                 flightNode(52, "Everlook", 2, landingX, landingY, not learned),
                 flightNode(53, "Everlook", 1, landingX, landingY, not learned),
@@ -14501,6 +14517,10 @@ do
     C_Item = setmetatable({
         GetItemCount = function(id)
             if id == 6948 then return hearth and 1 or 0 end
+            if skinning then
+                if id == 7005 then return knife end
+                return id == 8170 and stock or 0
+            end
             if mining then
                 if id == 2901 then return pick end
                 return id == ore and stock or 0
@@ -14508,8 +14528,9 @@ do
             return id == 14047 and stock or 0
         end,
         GetItemInfo = function(id)
-            if id == 14047 or id == ore then
-                return id == ore and "Thorium Ore" or "Runecloth", nil, nil, nil, nil, nil, nil, nil, nil, nil, 400
+            if id == 14047 or id == ore or id == 8170 then
+                local name = id == ore and "Thorium Ore" or id == 8170 and "Rugged Leather" or "Runecloth"
+                return name, nil, nil, nil, nil, nil, nil, nil, nil, nil, 400
             end
         end,
         GetItemFamily = function(id) return id == ore and 8 or 0 end,
@@ -14530,6 +14551,7 @@ do
     GetLocale = function() return "enUS" end
     GetProfessions = function() return 1 end
     GetProfessionInfo = function()
+        if skinning then return "Skinning", nil, rank, 300, nil, nil, 393 end
         return mining and "Mining" or "Herbalism", nil, rank, 300, nil, nil, mining and 186 or 182
     end
     UnitFactionGroup = function() return faction end
@@ -14753,6 +14775,87 @@ do
         SlashCmdList.WHATNOW("hearth save")
         assert(hud() ~= "Use Hearthstone")
         print("PASS Gold mining approaches, skill and tool gates, exact faction travel, local samples and rollback")
+    end
+
+    do
+        skinning, mining, hearth, bagFamily, rank, stock = true, false, false, 0, 265, 0
+        learned, price = true, 30
+        for _, side in ipairs({"Alliance", "Horde"}) do
+            WhatNowCharacter, cash, faction = nil, 1000, side
+            map, subzone, offered, targetMap = 1446, "Gadgetzan", 79, 1449
+            origin, x, y = side == "Alliance" and 39 or 40, 0.47, 0.27
+            event = boot()
+            SlashCmdList.WHATNOW("goal gold")
+            assert(hud() == "Check flight" and WhatNowCharacter.farmTravel.item == 8170,
+                "Gold Skinning should route to the reviewed Fungal Rock approach through the neutral landing")
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight" and select(2, hud()) == "Marshal's Refuge"
+                and WhatNowCharacter.flight.reservation.id == 79)
+            rank = 264
+            event("SKILL_LINES_CHANGED")
+            assert(hud() ~= "Take flight" and not WhatNowCharacter.flight.reservation)
+            rank, knife = 265, secret
+            event("BAG_UPDATE_DELAYED")
+            assert(hud() ~= "Take flight")
+            knife, room = 1, 0
+            event("BAG_UPDATE_DELAYED")
+            assert(hud() ~= "Take flight")
+            room = 1
+            event("BAG_UPDATE_DELAYED")
+            assert(hud() == "Take flight")
+            SlashCmdList.WHATNOW("session 30")
+            assert(hud() ~= "Take flight", "A fare alone cannot prove that the Skinning trip fits the session")
+            SlashCmdList.WHATNOW("session auto")
+            assert(hud() == "Take flight")
+            local trip = WhatNowCharacter.farmTravel
+            TakeTaxiNode(6)
+            cash, clock, onTaxi = cash - price, clock + 1, true
+            event("TAXIMAP_CLOSED")
+            event("PLAYER_CONTROL_LOST")
+            map, x, y, subzone, clock, onTaxi = 1449, 0.4523, 0.0583, "Marshal's Refuge", clock + 180, false
+            event("PLAYER_CONTROL_GAINED")
+            assert(hud() == "Find rugged leather" and namedFrame("WhatNowDirectionArrow"):IsShown()
+                and WhatNowCharacter.farmTravel.site == trip.site and not WhatNowCharacter.progress[trip.intent])
+            x, y, subzone = 0.658, 0.164, "Fungal Rock"
+            event("PLAYER_STOPPED_MOVING")
+            assert(hud() == "Gather rugged leather" and not WhatNowCharacter.progress[trip.intent])
+            SlashCmdList.WHATNOW("farm start 2 5")
+            stock, clock = 2, clock + 65
+            event("BAG_UPDATE_DELAYED")
+            assert(WhatNowCharacter.ruggedLeatherSamples[1].ruggedLeatherDelta == 2
+                and WhatNowCharacter.progress[trip.intent].client and WhatNowCharacter.flight.totalSpent == price)
+            if arg[2] then
+                boot(arg[2])
+                assert(WhatNowCharacter.progress[trip.intent].client and WhatNowCharacter.flight.totalSpent == price)
+            end
+
+            WhatNowCharacter, rank, stock = nil, 280, 0
+            map, origin, offered = side == "Alliance" and 1455 or 1458, side == "Alliance" and 6 or 11,
+                side == "Alliance" and 67 or 68
+            x, y, subzone, targetMap = 0.58, 0.48, "Capital", 1423
+            landingX, landingY = side == "Alliance" and 0.7181 or 0.7053, side == "Alliance" and 0.4960 or 0.4755
+            event = boot()
+            SlashCmdList.WHATNOW("goal gold")
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight" and select(2, hud()) == "Light's Hope Chapel"
+                and WhatNowCharacter.farmTravel.site == "farm:skinning:eastwall-tower"
+                and WhatNowCharacter.flight.reservation.id == offered)
+            event("TAXIMAP_CLOSED")
+            SlashCmdList.WHATNOW("content pvp")
+            assert(hud() ~= "Check flight")
+            rank = 265
+        end
+        WhatNowCharacter, hearth, learned = nil, true, false
+        map, x, y, subzone = 1449, 0.4523, 0.0583, "Marshal's Refuge"
+        event = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        event("HEARTHSTONE_BOUND")
+        map, x, y, subzone = 1446, 0.5160, 0.2544, "Gadgetzan"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.site == "farm:skinning:fungal-rock")
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() ~= "Use Hearthstone" and hud() ~= "Check flight", "A reserved return and an undiscovered taxi authorize no departure")
+        print("PASS Gold Skinning travel to both reviewed approaches, live faction and neutral nodes, tool and timing gates, and exact measured receipt")
     end
     WhatNowCharacter, quests, cash, onTaxi = oldCharacter, oldQuests, oldCash, oldTaxi
     for _, name in ipairs(globals) do _G[name] = saved[name] end
