@@ -1610,14 +1610,18 @@ local function guideGatheringSkill(step, state, snapshot, choice, catalog, skill
         if skill.rank < candidate.rank then break end
         band = candidate
     end
-    local localArea, suggested
+    local localArea, areas = nil, {}
     for _, area in ipairs(band.areas) do
         if area.faction == "Both" or area.faction == faction then
-            suggested = suggested or area
+            areas[#areas + 1] = area
             if snapshot.playerMap == area.map then localArea = area break end
         end
     end
-    local area = localArea or suggested
+    local area = localArea or areas[1]
+    local site = area.site and gatheringSites[area.site]
+    if not localArea and (not site or state.prefs.sessionSeconds) then
+        step.gatheringTravel = { areas = areas, target = band.target, reason = step.reason }
+    end
     step.destination = area.zone
     step.reason = step.reason .. " Look for " .. (area.target or band.target) .. " in " .. area.zone
         .. ". Availability and skill gains vary."
@@ -1628,7 +1632,6 @@ local function guideGatheringSkill(step, state, snapshot, choice, catalog, skill
         return
     end
     step.label = localArea and choice.action or "Review gathering area"
-    local site = area.site and gatheringSites[area.site]
     if not site then return end
     local point = app.Forever.mapPoint(area.map, site.x, site.y)
     if state.prefs.sessionSeconds and (app.Routes.distance(E.value(snapshot, "position"), point) or math.huge)

@@ -159,9 +159,14 @@ The previous goal resumes when the game confirms the requested rank.
 
 For Herbalism, Mining and Skinning, Details shows a gathering target and
 zone for the current base rank. Check carried tools before mining or skinning.
-Reviewed search approaches have arrows and map pins. A zone with no verified
-approach is shown by name. Short sessions favor the current eligible zone
-with travel time kept explicit. [Gathering rank goals](https://github.com/felipebarbosa4/whatnow/issues/497)
+Reviewed search approaches have arrows and map pins. If only the zone is
+known, guidance can lead to a flight master or suggest a current affordable
+flight or a ready Hearthstone to a confirmed bind in that zone. With a set
+play window, show a departure only when at least two recent matching trips
+leave time after arrival. Details gives the gathering target and explains
+that gathering time is unknown. The zone appears by name when there is no
+verified approach. [Gathering rank goals](https://github.com/felipebarbosa4/whatnow/issues/497)
+· [Gathering travel](https://github.com/felipebarbosa4/whatnow/issues/501)
 
 At a forge, open your own Smelting window during a Mining skill goal. The
 recipe card compares current recipes that can still award skill and favors

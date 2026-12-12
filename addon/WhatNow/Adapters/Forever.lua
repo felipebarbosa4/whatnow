@@ -380,6 +380,30 @@ function Forever.captureDirectFlightOffers(snapshot, map)
     end
 end
 
+function Forever.zoneFlightApproach(snapshot, areas)
+    local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
+    if not position or not faction or snapshot.taxiOpen then return end
+    local network = app.FlightNetwork
+    local origins = observedFlightNodes(snapshot, position.map, faction)
+    local continent = network.continentMap(origins, faction)
+    if not continent then return end
+    local transit = mapFlightNodes(continent, faction, true)
+    local best, destination
+    for _, area in ipairs(areas) do
+        local landings = observedFlightNodes(snapshot, area.map, faction)
+        local route = network.approach(snapshot, nil, origins, landings, transit)
+        if route and network.preferred(route, best) then best, destination = route, area end
+    end
+    return best, destination
+end
+
+function Forever.matchesZoneLanding(snapshot, offer)
+    local faction = E.value(snapshot, "faction")
+    local node = faction and discoveredFlightNode(snapshot, offer.point.map, faction, offer.id)
+    local distance = node and app.Routes.distance(offer.point, node.point)
+    return distance and distance <= app.Routes.arrivalRange
+end
+
 function Forever.checkFarmFlight(snapshot, point, nodeID, range)
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     if not (position and faction) then return end
