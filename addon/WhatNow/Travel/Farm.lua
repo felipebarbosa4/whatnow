@@ -6,12 +6,16 @@ local E, F, Routes, Economy = app.Evidence, app.Forever, app.Routes, app.Economy
 FarmTravel.approachRange = 2 * Routes.serviceRange
 FarmTravel.minimumWorkTime = 60
 
-local sites = {}
+local sites, byArea = {}, {}
 for _, profile in ipairs(Economy.materials) do
     if profile.gathering or profile.key == "runecloth" then
         for _, area in ipairs(profile.areas) do
             local flights = app.Pack.goldFlightNodes[tostring(area.map)]
-            if flights then sites[#sites + 1] = { area = area, profile = profile, flights = flights } end
+            if flights then
+                local site = { area = area, profile = profile, flights = flights }
+                sites[#sites + 1] = site
+                byArea[area.id] = site
+            end
         end
     end
 end
@@ -31,6 +35,67 @@ function FarmTravel.active(state, snapshot)
         and not state.later["farm-route:" .. tostring(travel.site)] then
         return travel
     end
+end
+
+function FarmTravel.approachEstimate(state, snapshot, site, point, landing, bind)
+    local estimate = app.Timing.estimate(state.farmApproachSamples, snapshot, function(sample)
+        if sample.site ~= site or sample.pack ~= app.Pack.revision or sample.landing ~= landing
+            or sample.bind ~= bind or type(sample.point) ~= "table" then return false end
+        local distance = Routes.distance(point, sample.point)
+        return distance and distance <= Routes.arrivalRange
+    end)
+    if estimate and estimate.count >= 2 then return estimate end
+end
+
+function FarmTravel.observeApproach(state, snapshot, context, arrival)
+    if not (arrival or context.farmApproach) then return end
+    local active = FarmTravel.active(state, snapshot)
+    local site = active and byArea[active.site]
+    local position = E.value(snapshot, "position")
+    local now = snapshot.observedAt
+    if not (site and position and position.map == site.area.map and E.finite(now))
+        or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "groupSize") ~= 0 or app.State.isPaused(state)
+        or state.finish or F.otherWaypoint(state.prefs)
+        or (state.pinned and state.pinned ~= "farm-route:" .. active.site) then
+        context.farmApproach = nil
+        return
+    end
+    local area = site.area
+    local target = F.mapPoint(area.map, area.point.x, area.point.y)
+    local distance = Routes.distance(position, target)
+    if not distance or distance > (area.flightApproachRange or FarmTravel.approachRange) then
+        context.farmApproach = nil
+        return
+    end
+    local ready = Economy.farmSiteReady(snapshot, area)
+    if arrival then
+        context.farmApproach = nil
+        if ready or distance <= Routes.arrivalRange
+            or (arrival.landing and arrival.landing ~= site.flights[active.faction]) then return end
+        context.farmApproach = {
+            intent = active.intent, site = active.site, point = arrival.point, landing = arrival.landing,
+            bind = arrival.bind, startedAt = now,
+        }
+    end
+    local approach = context.farmApproach
+    if not approach then return end
+    if approach.intent ~= active.intent or approach.site ~= active.site or now < approach.startedAt
+        or (approach.bind and approach.bind ~= E.value(snapshot, "bind")) then
+        context.farmApproach = nil
+        return
+    end
+    if not ready then
+        snapshot.farmApproach = approach
+        return
+    end
+    context.farmApproach = nil
+    local observedAt = snapshot.serverTime
+    if not E.integer(observedAt) or observedAt <= 0 or now <= approach.startedAt then return end
+    state.farmApproachSamples = app.Timing.append(state.farmApproachSamples, {
+        site = approach.site, point = approach.point, landing = approach.landing, bind = approach.bind,
+        seconds = now - approach.startedAt, observedAt = observedAt, pack = app.Pack.revision,
+        build = active.build, faction = active.faction, mode = active.mode,
+    })
 end
 
 local function intent(state, snapshot, area, profile)
@@ -89,6 +154,18 @@ local function departureCheck(state, snapshot, step, point)
     return origin
 end
 
+local function localApproachFits(state, snapshot, step, remaining)
+    local approach = snapshot.farmApproach
+    if not approach or approach.intent ~= step.flightIntent then return end
+    local estimate = FarmTravel.approachEstimate(state, snapshot, approach.site, approach.point, approach.landing, approach.bind)
+    if not estimate then return end
+    local seconds = approach.startedAt + estimate.maximum - snapshot.observedAt
+    if seconds <= 0 or seconds + FarmTravel.minimumWorkTime >= remaining then return end
+    local recheck = math.min(seconds, remaining - seconds - FarmTravel.minimumWorkTime, estimate.expiresAt - snapshot.serverTime)
+    step.travelRecheckAt = snapshot.observedAt + recheck
+    return true
+end
+
 function FarmTravel.candidate(state, snapshot, home, localFarm)
     if state.prefs.goal ~= "gold" or state.prefs.content == "pvp" or app.State.isPaused(state)
         or snapshot.farmActive or state.finish or (state.flight and state.flight.pending)
@@ -133,8 +210,9 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
             if point then
                 local distance = Routes.distance(position, point)
                 if distance then
-                    if continuing and not remaining and distance > Routes.arrivalRange and distance <= range
-                        and not Economy.farmSiteReady(snapshot, area) then
+                    if continuing and distance > Routes.arrivalRange and distance <= range
+                        and not Economy.farmSiteReady(snapshot, area)
+                        and (not remaining or localApproachFits(state, snapshot, step, remaining)) then
                         step.localRange, step.worldPin, step.travelLabel = range, point, step.label
                         step.travelCost, step.travelDistance = 0, distance
                         step.priority = 0.5

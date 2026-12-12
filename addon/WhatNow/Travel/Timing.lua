@@ -56,10 +56,12 @@ function Timing.observeFlight(state, context, snapshot)
     if not arrived or not timing.trip.paid or seconds <= 0
         or not E.integer(observedAt) or observedAt == 0 then return end
 
-    state.flightSamples = Timing.append(state.flightSamples, {
+    local sample = {
         origin = timing.origin, landing = timing.landing, faction = timing.faction, mode = timing.mode, build = timing.build,
-        seconds = seconds, fare = timing.trip.fare, observedAt = observedAt,
-    })
+        seconds = seconds, fare = timing.trip.fare, observedAt = observedAt, point = timing.trip.point,
+    }
+    state.flightSamples = Timing.append(state.flightSamples, sample)
+    return sample
 end
 
 function Timing.hearthCast(context, snapshot, home, event, castID, spell)
@@ -124,14 +126,16 @@ function Timing.observeHearth(state, context, snapshot, home)
     else
         return
     end
+    local sample
     if E.integer(observedAt) and observedAt > 0 then
-        state.hearthSamples = Timing.append(state.hearthSamples, {
+        sample = {
             spell = timing.spell, origin = timing.origin, bind = bind, point = home.point,
             faction = timing.faction, mode = timing.mode, build = timing.build,
             seconds = clock - timing.startedAt, observedAt = observedAt, cooldownAfterArrival = hearth.remaining,
-        })
+        }
+        state.hearthSamples = Timing.append(state.hearthSamples, sample)
     end
-    return learned
+    return learned, sample
 end
 
 function Timing.currentHearthHome(home, snapshot)

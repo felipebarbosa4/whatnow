@@ -729,17 +729,24 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected)
     local farming = step.farmTravel ~= nil
     local range = farming and step.farmApproachRange or Routes.serviceRange
     local workTime = farming and app.FarmTravel.minimumWorkTime or 0
-    local function fits(distance, estimate)
+    local function fits(point, distance, estimate, landing, bind)
         if not distance or distance > range then return end
         if not remaining then return true end
         local seconds = travelSeconds(estimate, distance)
-        if seconds and seconds + workTime < remaining then return true, seconds end
+        local approach
+        if not seconds and farming and estimate and estimate.count >= 2 then
+            approach = app.FarmTravel.approachEstimate(state, snapshot, step.farmTravel.site, point, landing, bind)
+            if approach then seconds = estimate.maximum + approach.maximum end
+        end
+        if seconds and seconds + workTime < remaining then return true, seconds, approach end
     end
     local position = E.value(snapshot, "position")
     if home and (home.origin == "client" or home.origin == "arrival") then
         local _, label, distance, available, estimate = hearthTravel(state, snapshot, step.point, position, home, false)
-        local usable, seconds = fits(distance, estimate)
-        if available and usable and (not farming or label == "Use Hearthstone") then return label, nil, seconds, estimate end
+        if available and (not farming or label == "Use Hearthstone") then
+            local usable, seconds, approach = fits(home.point, distance, estimate, nil, home.bind)
+            if usable then return label, nil, seconds, estimate, approach end
+        end
     end
     local taxi = snapshot.taxiOpen and snapshot.taxi
     if not taxi or not taxi.origin then return end
@@ -753,8 +760,8 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected)
     if not landing or not landing.slot or app.Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, landing.slot) ~= landing
         or not app.Budget.canReserve(budget, state.prefs, landing.fare, E.value(snapshot, "cash"), protected) then return end
     local estimate = remaining and app.Timing.flightEstimate(state, snapshot, taxi.origin, landing.id)
-    local usable, seconds = fits(Routes.distance(landing.point, step.point), estimate)
-    if usable then return "Take flight", landing, seconds, estimate end
+    local usable, seconds, approach = fits(landing.point, Routes.distance(landing.point, step.point), estimate, landing.id)
+    if usable then return "Take flight", landing, seconds, estimate, approach end
 end
 
 function Routes.serviceTravelOption(state, snapshot, step, home)
@@ -768,7 +775,7 @@ end
 
 local function guideGiverTravel(state, plan, snapshot, home, budget, protected)
     local step = plan.current
-    local label, taxi, seconds, estimate = giverTravelChoice(state, snapshot, step, home, budget, protected)
+    local label, taxi, seconds, estimate, approach = giverTravelChoice(state, snapshot, step, home, budget, protected)
     if not label then
         step.label = step.farmTravel and "Check farm route" or "Check PvP route"
         step.reason = step.reason .. "\nCheck the current flight or bind before leaving."
@@ -784,11 +791,17 @@ local function guideGiverTravel(state, plan, snapshot, home, budget, protected)
             or "Your usable return leads to a confirmed bind near Wizzik. ") .. step.reason
     end
     if seconds then
-        step.reason = step.reason .. " Your longest recent trip took " .. seconds .. " seconds to a nearby landing."
+        if approach then
+            step.reason = step.reason .. " Recent trips suggest allowing " .. seconds .. " seconds to reach the farm, including "
+                .. approach.maximum .. " seconds for the measured ground approach."
+        else
+            step.reason = step.reason .. " Your longest recent trip took " .. seconds .. " seconds to a nearby landing."
+        end
         local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
         if plan.sessionRecheckAt then
             local workTime = step.farmTravel and app.FarmTravel.minimumWorkTime or 0
-            local recheck = math.min(remaining - seconds - workTime, estimate.expiresAt - snapshot.serverTime)
+            local expiresAt = approach and math.min(estimate.expiresAt, approach.expiresAt) or estimate.expiresAt
+            local recheck = math.min(remaining - seconds - workTime, expiresAt - snapshot.serverTime)
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheck)
         end
     else

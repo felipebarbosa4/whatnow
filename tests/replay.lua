@@ -14857,6 +14857,120 @@ do
         assert(hud() ~= "Use Hearthstone" and hud() ~= "Check flight", "A reserved return and an undiscovered taxi authorize no departure")
         print("PASS Gold Skinning travel to both reviewed approaches, live faction and neutral nodes, tool and timing gates, and exact measured receipt")
     end
+    do
+        WhatNowCharacter, cash, stock, rank, hearth, learned = nil, 1400, 0, 265, false, true
+        faction, origin, offered, targetMap = "Horde", 40, 79, 1449
+        local function atDeparture()
+            map, x, y, subzone = 1446, 0.5160, 0.2544, "Gadgetzan"
+            event("ZONE_CHANGED_NEW_AREA")
+            event("TAXIMAP_OPENED")
+        end
+        local function landAtRefuge()
+            TakeTaxiNode(6)
+            cash, onTaxi, clock = cash - price, true, clock + 1
+            event("TAXIMAP_CLOSED")
+            event("PLAYER_CONTROL_LOST")
+            map, x, y, subzone, onTaxi, clock = 1449, 0.4523, 0.0583, "Marshal's Refuge", false, clock + 180
+            event("PLAYER_CONTROL_GAINED")
+        end
+        local function reachFarm(seconds)
+            x, y, subzone, clock = 0.658, 0.164, "Fungal Rock", clock + seconds
+            event("PLAYER_STOPPED_MOVING")
+            assert(hud() == "Gather rugged leather")
+        end
+        event = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        for run = 1, 2 do
+            atDeparture()
+            assert(hud() == "Take flight")
+            landAtRefuge()
+            assert(hud() == "Find rugged leather")
+            reachFarm(run == 1 and 62 or 75)
+        end
+        atDeparture()
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() ~= "Take flight", "The measured flight, ground approach and work time cannot fit five minutes")
+        SlashCmdList.WHATNOW("session 8")
+        assert(hud() == "Take flight",
+            "Repeated paid flights and matching ground arrivals should qualify a longer Gold route in a sufficient play window")
+        local samples = WhatNowCharacter.farmApproachSamples
+        local trip = WhatNowCharacter.farmTravel
+        assert(#samples == 2 and samples[1].seconds == 62 and samples[2].seconds == 75 and samples[2].landing == 79)
+        assert(samples[2].site == trip.site and not WhatNowCharacter.progress[trip.intent])
+        local mode = C_GameRules.GetActiveGameMode
+        C_GameRules.GetActiveGameMode = function() return 124 end
+        event("PLAYER_MONEY")
+        assert(hud() ~= "Take flight", "Another game mode cannot use the original observations")
+        C_GameRules.GetActiveGameMode = mode
+        local savedPoint = samples[2].point
+        samples[2].point = { map = 1423 }
+        event("PLAYER_MONEY")
+        assert(hud() ~= "Take flight", "One matching approach cannot qualify the route")
+        samples[2].point = savedPoint
+        event("PLAYER_MONEY")
+        assert(hud() == "Take flight")
+        landAtRefuge()
+        assert(hud() == "Find rugged leather" and namedFrame("WhatNowDirectionArrow"):IsShown(),
+            "The timed route should keep the farm approach after the confirmed landing")
+        reachFarm(54)
+        assert(#WhatNowCharacter.farmApproachSamples == 3 and WhatNowCharacter.flight.totalSpent == 90
+            and not WhatNowCharacter.progress[trip.intent])
+        atDeparture()
+        SlashCmdList.WHATNOW("session 8")
+        local oldTime = samples[2].observedAt
+        samples[2].observedAt = oldTime - 7 * 86400
+        local third = WhatNowCharacter.farmApproachSamples[3]
+        local thirdTime = third.observedAt
+        third.observedAt = thirdTime - 7 * 86400
+        event("PLAYER_MONEY")
+        assert(hud() ~= "Take flight", "Expired ground observations cannot qualify the timed route")
+        samples[2].observedAt, third.observedAt = oldTime, thirdTime
+        event("PLAYER_MONEY")
+        assert(hud() == "Take flight")
+        landAtRefuge()
+        SlashCmdList.WHATNOW("pause")
+        assert(hud() == "Paused")
+        clock = clock + 10
+        SlashCmdList.WHATNOW("pause")
+        reachFarm(54)
+        assert(#WhatNowCharacter.farmApproachSamples == 3 and WhatNowCharacter.flight.totalSpent == 120,
+            "Pausing invalidates the timed approach measurement")
+        if arg[2] then
+            boot(arg[2])
+            assert(#WhatNowCharacter.farmApproachSamples == 3 and WhatNowCharacter.flight.totalSpent == 120)
+        end
+
+        WhatNowCharacter, hearth, learned, locked = nil, true, false, false
+        map, x, y, subzone = 1449, 0.4523, 0.0583, "Marshal's Refuge"
+        C_Item.GetItemSpell = function(item) if item == 6948 then return "Hearthstone", 8690 end end
+        event = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        event("HEARTHSTONE_BOUND")
+        for run = 1, 2 do
+            locked, map, x, y, subzone = false, 1446, 0.5160, 0.2544, "Gadgetzan"
+            event("ZONE_CHANGED_NEW_AREA")
+            assert(hud() == "Use Hearthstone")
+            local cast = "farm-hearth-" .. run
+            event("UNIT_SPELLCAST_START", "player", cast, 8690)
+            locked, clock = true, clock + 10
+            event("UNIT_SPELLCAST_SUCCEEDED", "player", cast, 8690)
+            event("PLAYER_LEAVING_WORLD")
+            map, x, y, subzone, clock = 1449, 0.4523, 0.0583, "Marshal's Refuge", clock + 4
+            event("PLAYER_ENTERING_WORLD", false, false)
+            reachFarm(68)
+        end
+        locked, map, x, y, subzone = false, 1446, 0.5160, 0.2544, "Gadgetzan"
+        event("ZONE_CHANGED_NEW_AREA")
+        SlashCmdList.WHATNOW("session 2")
+        assert(hud() ~= "Use Hearthstone")
+        SlashCmdList.WHATNOW("session 3")
+        assert(hud() == "Use Hearthstone")
+        assert(#WhatNowCharacter.farmApproachSamples == 2
+            and WhatNowCharacter.farmApproachSamples[2].bind == "Synthetic farm inn")
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() ~= "Use Hearthstone")
+        print("PASS timed Gold travel includes verified flight and Hearthstone ground approaches and keeps completion independent")
+    end
     WhatNowCharacter, quests, cash, onTaxi = oldCharacter, oldQuests, oldCash, oldTaxi
     for _, name in ipairs(globals) do _G[name] = saved[name] end
     print("PASS Gold farm travel uses scoped discovery, fares, Hearthstone, arrival, measured yield and rollback")
