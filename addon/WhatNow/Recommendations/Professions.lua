@@ -483,9 +483,9 @@ local function checkCraftRoom(step, recipe)
     return step
 end
 
-local function fitCraftBatch(observed, possible, outputPerCraft)
-    if not E.integer(observed.outputRoom) then return end
-    local fit = math.min(possible, math.floor(observed.outputRoom / (outputPerCraft or 1)))
+local function fitCraftBatch(outputRoom, possible, outputPerCraft)
+    if not E.integer(outputRoom) then return end
+    local fit = math.min(possible, math.floor(outputRoom / (outputPerCraft or 1)))
     if fit > 0 then return fit end
 end
 
@@ -923,6 +923,7 @@ function Professions.describeRecipe(step, state, snapshot, shopping)
     end
     step.recipeCard = { item = recipe.output, spell = step.spell, texture = step.spellTexture,
         name = recipe.name, reagents = reagents, batch = batch, skillBatch = step.skillBatch ~= nil,
+        spaceBlocked = step.craftSpaceBlocked,
         enchantTarget = step.enchantTarget, enchantReplace = step.enchantReplace,
         alternative = step.craftAlternative,
         color = step.craftColor, rank = step.craftRank, cost = batch > 0 and estimate.cost and coins(estimate.cost),
@@ -1396,12 +1397,18 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         context.skillBatches[recipe.id] = batch
     end
     context.skillBatch = batch
-    local shopping, attempts
-    if not current.blocked and not recipe.equipmentEnchant then
-        shopping, attempts = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank,
-            cash, cap, batch.remaining or 5)
+    local limit = batch.remaining or 5
+    if limit > 0 and not recipe.equipmentEnchant then
+        local perCraft = recipe.outputPerCraft or 1
+        limit = fitCraftBatch(app.Character.skillOutputRoom(recipe, limit * perCraft), limit, perCraft) or 0
+        step.craftSpaceBlocked = limit == 0
     end
-    batch.shown = batch.remaining == 0 and 0 or (attempts or 1)
+    local shopping, attempts
+    if limit > 0 and not current.blocked and not recipe.equipmentEnchant then
+        shopping, attempts = skillShopping(step, current, state, snapshot, prices, (stage and stage.stop or target) - rank,
+            cash, cap, limit)
+    end
+    batch.shown = limit == 0 and 0 or (attempts or 1)
     step.skillBatch = batch
     if open then context.skillRecipeChoice = { challenge = milestone.challenge.id, id = recipe.id } end
     step.craftRecipe, step.craftBatch, step.craftColor = recipe, batch.shown, current.color
@@ -1418,6 +1425,9 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         step.label = "Check craft requirements"
         step.reason = step.reason .. (current.requirement and (" The current recipe requires " .. current.requirement .. ".")
             or " Check the tools and station for this recipe.")
+    elseif step.craftSpaceBlocked then
+        step.label = "Check bag space"
+        step.reason = step.reason .. " Check room in your regular bags for the full output of one craft."
     elseif not current.fits and not stage then
         step.label = "Check play time"
     elseif not estimate.stockKnown then
@@ -1442,8 +1452,6 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         end
     elseif not current.ready then
         step.label = "Review recipe"
-    elseif not app.Character.hasGeneralBagSpace() then
-        step.label = "Check bag space"
     else
         fitCraftWindow(step, state, snapshot, current.seconds, 1)
         step.label, step.costs, step.priority = "Craft recipe", estimate.costs, 3
@@ -1662,7 +1670,7 @@ local function prepareIntermediate(step, state, snapshot, deficit, retained)
             local costs, inputs, possible = Professions.stockCosts(state, snapshot, source, batch, retained)
             local observed = live[source.id]
             if costs and possible > 0 and observed and observed.ready then
-                local fit = fitCraftBatch(observed, possible, source.outputPerCraft)
+                local fit = fitCraftBatch(observed.outputRoom, possible, source.outputPerCraft)
                 if fit then
                     local seconds = source == refinedSalt and shaker.castSeconds or source.castSeconds
                     fit = fitCraftWindow(step, state, snapshot, seconds, fit)
@@ -1975,7 +1983,7 @@ function Professions.candidate(state, snapshot, context)
     goal.craftBatch = quantity
     local costs, deficit, possible = Professions.stockCosts(state, snapshot, recipe, quantity)
     local readyBatch = costs and possible > 0 and observed and observed.ready
-    local fit = readyBatch and (wanted.gear and 1 or fitCraftBatch(observed, possible, recipe.outputPerCraft))
+    local fit = readyBatch and (wanted.gear and 1 or fitCraftBatch(observed.outputRoom, possible, recipe.outputPerCraft))
     local bankBlocked
     if deficit and not fit then
         local retrieve

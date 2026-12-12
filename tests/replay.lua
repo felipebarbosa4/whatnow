@@ -28884,6 +28884,62 @@ do
     SlashCmdList.WHATNOW("keep 983001 1")
     assert(hud() == "Gather craft materials")
     SlashCmdList.WHATNOW("keep 983001 0")
+    do
+        local oldCount, oldMaximum, oldInfo = C_Item.GetItemCount, C_Item.GetItemMaxStackSizeByID, C_Item.GetItemInfo
+        local oldOutput, oldBinding = C_TradeSkillUI.GetRecipeOutputItemData, Enum.ItemBind
+        local oldSlots, oldSlotInfo = C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo
+        local free, outputCount, locked, bound = 1, 0, false, false
+        local outputLink = "item:" .. sale .. ":0"
+        local stackLink = outputLink
+        C_Item.GetItemCount = function(id, ...)
+            if id == sale then return outputCount end
+            return oldCount(id, ...)
+        end
+        C_Item.GetItemMaxStackSizeByID = function() return 5 end
+        C_Item.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, 5, nil, nil, nil, nil, nil, 0 end
+        C_TradeSkillUI.GetRecipeOutputItemData = function(id)
+            if id == good then return { itemID = sale, hyperlink = outputLink } end
+        end
+        Enum.ItemBind = { None = 0 }
+        C_Container.GetContainerNumFreeSlots = function() return free, 0 end
+        C_Container.GetContainerNumSlots = function() return 1 end
+        C_Container.GetContainerItemInfo = function()
+            if outputCount > 0 then return { itemID = sale, hyperlink = stackLink,
+                stackCount = outputCount, isLocked = locked, isBound = bound } end
+        end
+        local batch = assert(namedFrame("WhatNowRecipeBatch"))
+        local shortage = assert(namedFrame("WhatNowReagentShortage1"))
+        carried = 0
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Gather craft materials" and batch.text:find("2 crafts left", 1, true)
+            and shortage.text:find("Buy +4", 1, true) and extra.text:find("Materials for 2 attempts", 1, true),
+            "A bag slot for five outputs supports only two two-item crafts and four inputs")
+        free, outputCount, carried = 0, 3, 2
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Craft recipe" and batch.text:find("1 craft left", 1, true),
+            "An exact partial stack can hold the full output without an empty bag slot")
+        locked, carried = true, 0
+        update("ITEM_LOCK_CHANGED", 0, 1)
+        assert(hud() == "Check bag space" and batch.text:find("Check bag space", 1, true) and shortage.text == "",
+            "A locked output stack cannot authorize buying ingredients")
+        locked, bound, carried = false, true, 2
+        update("ITEM_LOCK_CHANGED", 0, 1)
+        assert(hud() == "Check bag space")
+        bound, stackLink = false, "item:" .. sale .. ":4"
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check bag space")
+        stackLink, outputCount = outputLink, 4
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check bag space", "One item of room cannot hold a two-item craft")
+        outputCount = 3
+        update("ITEM_DATA_LOAD_RESULT", sale, true)
+        assert(hud() == "Craft recipe" and not WhatNowCharacter.progress["legacy:62030"] and mutations == 0)
+        C_Item.GetItemCount, C_Item.GetItemMaxStackSizeByID, C_Item.GetItemInfo = oldCount, oldMaximum, oldInfo
+        C_TradeSkillUI.GetRecipeOutputItemData, Enum.ItemBind = oldOutput, oldBinding
+        C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo = oldSlots, oldSlotInfo
+        C_Container.GetContainerNumFreeSlots = slots
+        print("PASS skill output room sizes multi-item craft shopping and accepts only exact unlocked stacks")
+    end
     C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Check bag space")
@@ -28979,6 +29035,13 @@ do
         and namedFrame("WhatNowReagentQuantity1").text == "24 / 6"
         and namedFrame("WhatNowReagentShortage1").text == "Batch 24",
         "A successful craft reduces the batch requirement and its material counts")
+    C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check bag space" and not routeButton(1))
+    C_Container.GetContainerNumFreeSlots = slots
+    update("BAG_UPDATE_DELAYED")
+    assert(batchCaption.text:find("4 crafts left", 1, true),
+        "Recovering space keeps the remaining attempts of the active batch")
     local baseline = C_TradeSkillUI.GetRecipeSchematic
     C_TradeSkillUI.GetRecipeSchematic = function(id)
         local recipe = baseline(id)
@@ -29450,7 +29513,24 @@ do
     assert(hud() == "Learn pattern" and potionVendor.writes == 0)
 
     known[potionRecipe], listed = true, {potionRecipe}
-    stock = { [3372] = 3, [4402] = 10, [6371] = 10 }
+    stock = { [3372] = 3, [4402] = 10, [6371] = 10, [potion] = 9 }
+    -- Keep room for the finished potions while the ingredient transfer has its own capacity check.
+    local potionLink = "item:" .. potion .. ":0"
+    Enum.ItemBind = { None = 0 }
+    C_TradeSkillUI.GetRecipeOutputItemData = function(id)
+        if id == potionRecipe then return { itemID = potion, hyperlink = potionLink } end
+    end
+    C_Item.GetItemMaxStackSizeByID = function(id)
+        if id == potion or id == potionLink then return 20 end
+    end
+    C_Item.GetItemInfo = function(link)
+        if link == potionLink then return nil, nil, nil, nil, nil, nil, nil, 20, nil, nil, nil, nil, nil, 0 end
+    end
+    C_Container.GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end
+    C_Container.GetContainerItemInfo = function(bag, slot)
+        if bag == 0 and slot == 2 then return { itemID = potion, hyperlink = potionLink,
+            stackCount = stock[potion], isLocked = false, isBound = false } end
+    end
     craftingFaction, city, x, y = "Alliance", 1453, 0.56, 0.83
     WhatNowCharacter = nil
     update = boot()
@@ -29605,7 +29685,7 @@ do
             end
         end
         C_Container.PickupContainerItem = function() writes = writes + 1 end
-        C_Item.GetItemMaxStackSizeByID = function() return 4 end
+        C_Item.GetItemMaxStackSizeByID = function(id) return savedLimit(id) or 4 end
         local short = assert(namedFrame("WhatNowReagentShortage1"))
         local totals = assert(namedFrame("WhatNowRecipeTotals"))
         update("TRADE_SKILL_CLOSE")
@@ -29671,7 +29751,10 @@ do
         shop.row.name, shop.row.isQuestStartItem = "Leaded Vial", false
         shop.row.price, shop.row.stackCount, shop.row.numAvailable = 240, 3, 3
         GetMerchantItemMaxStack = function() return 20 end
-        C_Item.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, 20 end
+        C_Item.GetItemInfo = function(link)
+            if link == potionLink then return savedInfo(link) end
+            return nil, nil, nil, nil, nil, nil, nil, 20
+        end
         SlashCmdList.WHATNOW("materialbudget 239")
         update("TRADE_SKILL_CLOSE")
         update("MERCHANT_SHOW")

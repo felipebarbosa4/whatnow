@@ -131,7 +131,7 @@ function RecipeCard.render(card, recipe)
     Icon.render(card.icon, { item = recipe.item, itemName = recipe.name, spell = recipe.spell, texture = recipe.texture,
         title = recipe.name })
     card.title:SetText(recipe.name)
-    local batchText = recipe.batch == 0 and "Batch complete"
+    local batchText = recipe.spaceBlocked and "Check bag space" or recipe.batch == 0 and "Batch complete"
         or (recipe.batch .. (recipe.batch == 1 and " craft" or " crafts") .. (recipe.skillBatch and " left" or ""))
     card.caption:SetText((recipe.rank and (recipe.rank .. "  ·  ") or "") .. batchText .. "  ·  Bags / 1 craft")
     local color = skillColors[recipe.color]
@@ -219,7 +219,7 @@ function RecipeCard.render(card, recipe)
     else
         card.totals:SetText("")
     end
-    if recipe.batch == 0 then
+    if recipe.batch == 0 and not recipe.spaceBlocked then
         card.nextBatch:SetPoint("TOPLEFT", 10, -height)
         card.nextBatch:Show()
         height = height + 34

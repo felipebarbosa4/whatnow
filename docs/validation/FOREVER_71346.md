@@ -3049,6 +3049,15 @@ replay covers partial withdrawals, bag space, material reserves, closing
 and reopening the bank, and independent market routes. Native acceptance
 remains in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+Alpha.255 limits a skill-up recipe's batch and reagent estimates to the
+fixed output that fits in normal bags. A matching unlocked partial stack
+can qualify even when there is no empty slot. If the space cannot hold
+one craft, Details retain the recipe and per-craft ingredients while the
+cue checks bag space. The batch resumes from current observations when
+room is verified. The replay covers multi-item output, bag and item-lock
+updates, and exact stack matching. Signed-in validation remains in #11.
+[Issue #492](https://github.com/felipebarbosa4/whatnow/issues/492)
+
 ### Recipe learning, batch quantities and panel placement
 
 Alpha.199 pairs exact pattern, recipe and fixed item output across the six
