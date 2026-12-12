@@ -149,13 +149,19 @@ For a recipe with a fixed yield and verified ingredients, the planner checks
 whole batches against material reserves, available bag space and current craft
 requirements. Use **Details** to see the next batch and remaining target.
 
-Under **Settings → Goals → Skill goal**, choose a learned primary craft,
+Under **Settings → Goals → Skill goal**, choose a learned primary profession,
 **Cooking**, **First Aid** or **Fishing**. New goals target 300.
 Use `/whatnow skill tailoring 225` to request a different rank. The
 player's own profession window supplies current recipe and skill-up
 evidence. Use **Next option** to compare another recipe. Trainer or
 Artisan quest steps appear when the current cap blocks the target.
 The previous goal resumes when the game confirms the requested rank.
+
+For Herbalism, Mining and Skinning, Details shows a gathering target and
+zone for the current base rank. Check carried tools before mining or skinning.
+Reviewed search approaches have arrows and map pins. A zone with no verified
+approach is shown by name. Short sessions favor the current eligible zone
+with travel time kept explicit. [Gathering rank goals](https://github.com/felipebarbosa4/whatnow/issues/497)
 
 The six primary crafting goals use learned recipes with verifiable
 results. For a direct enchant, select the recipe and your item in the

@@ -185,10 +185,11 @@ local function professionSlot(index)
     if type(index) == "nil" then return false end
     index = F.plain(index)
     if not E.integer(index) or index < 1 then return end
-    local title, _, rank, cap, _, _, lineID, modifier, _, _, baseName = read(GetProfessionInfo, index)
+    local title, texture, rank, cap, _, _, lineID, modifier, _, _, baseName = read(GetProfessionInfo, index)
     title = F.name(title)
     if title and E.integer(lineID) and lineID > 0 and E.integer(rank) and E.integer(cap) and cap > 0 and rank <= cap then
         return { title = title, name = F.name(baseName) or title, rank = rank, cap = cap, id = lineID,
+            texture = E.integer(texture) and texture > 0 and texture or nil,
             modifier = E.integer(modifier) and modifier or nil }
     end
 end
@@ -207,16 +208,23 @@ function Character.professionSlots()
     if type(GetProfessions) == "function" then return professionSlots(pcall(GetProfessions)) end
 end
 
-function Character.gatheringRank(slots, catalog)
-    local rank
-    for _, skill in pairs(slots) do
-        if skill and skill.id == catalog.skill then rank = skill.rank break end
-    end
-    if not rank then return end
-    if not catalog.tools then return rank end
+function Character.gatheringTool(catalog)
+    if not catalog.tools then return true end
+    local readable = true
     for _, tool in ipairs(catalog.tools) do
         local count = bagCount(tool)
-        if E.integer(count) and count > 0 then return rank end
+        if E.integer(count) then
+            if count > 0 then return true end
+        else
+            readable = false
+        end
+    end
+    if readable then return false end
+end
+
+function Character.gatheringRank(slots, catalog)
+    for _, skill in pairs(slots) do
+        if skill and skill.id == catalog.skill and Character.gatheringTool(catalog) then return skill.rank end
     end
 end
 

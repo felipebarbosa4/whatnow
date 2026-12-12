@@ -31077,6 +31077,136 @@ do
 end
 
 do
+    local keys = { "GetProfessions", "GetProfessionInfo", "GetLocale", "GetServerTime", "UnitFactionGroup", "C_Map",
+        "C_Item", "C_Trainer", "Enum", "GetTrainerServiceStepIndex", "GetNumTrainerServices", "GetTrainerServiceInfo",
+        "GetTrainerServiceSkillLine", "GetTrainerServiceCost" }
+    local saved = {}
+    for _, key in ipairs(keys) do saved[key] = _G[key] end
+    local previous, previousQuests, previousCash = WhatNowCharacter, quests, cash
+    local profiles = {
+        { option = "herbalism", name = "Herbalism", base = 182, line = 2944, action = "Gather herbs",
+            trainer = { "Tannysa", "Jandi" }, high = { 270, 1447, 0.526, 0.302, "Northern Azshara" } },
+        { option = "mining", name = "Mining", base = 186, line = 2946, action = "Mine ore", tool = 2901,
+            toolAction = "Check mining pick", trainer = { "Gelman Stonehand", "Makaru" },
+            high = { 275, 1423, 0.670, 0.490, "Rich Thorium area" } },
+        { option = "skinning", name = "Skinning", base = 393, line = 2947, action = "Skin local beasts", tool = 7005,
+            toolAction = "Check skinning knife", trainer = { "Maris Granger", "Thuwd" },
+            high = { 280, 1423, 0.578, 0.416, "Eastwall Tower" } },
+    }
+    local profile, rank, cap, lineID, second, faction, area, x, y, tool, serviceLine, canTrain, opensPrimary
+    GetProfessions = function() if second then return nil, 7 end return 7, nil end
+    GetProfessionInfo = function() return profile.name, 136245, rank, cap, 0, 0, lineID, 20 end
+    GetLocale = function() return "enUS" end
+    GetServerTime = function() return 1900000000 end
+    UnitFactionGroup = function() return faction end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return area end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 2000, 2000 end }, { __index = saved.C_Map })
+    C_Item = setmetatable({ GetItemCount = function(id) if id == profile.tool then return tool end return 0 end },
+        { __index = saved.C_Item or {} })
+    Enum = setmetatable({ TrainerType = { Pet = 2 } }, { __index = saved.Enum })
+    C_Trainer = { GetTrainerType = function() return 1 end }
+    GetTrainerServiceStepIndex = function() return 1 end
+    GetNumTrainerServices = function() return 1 end
+    GetTrainerServiceInfo = function() return "Synthetic gathering rank", canTrain and "available" or "unavailable" end
+    GetTrainerServiceSkillLine = function() return serviceLine end
+    GetTrainerServiceCost = function() return 500, opensPrimary end
+    local function expect(action, destination)
+        local label, place = hud()
+        assert(label == action and (not destination or (place and place:sub(-#destination) == destination)),
+            profile.name .. " expected " .. action .. " at " .. tostring(destination) .. ", got " .. label .. " at " .. tostring(place))
+    end
+    for index, selected in ipairs(profiles) do
+        profile, rank, cap, second = selected, 40, 75, index % 2 == 1
+        lineID, x, y, tool = second and profile.line or profile.base, 0.45, 0.50, 1
+        faction, area = "Alliance", 1429
+        WhatNowCharacter, quests, cash = nil, {}, 10000
+        local update = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        local stock = { id = 3275, target = 40, output = 1251, key = "stock:gathering-fixture" }
+        WhatNowCharacter.craft = stock
+        SlashCmdList.WHATNOW("settings")
+        local button
+        for _, control in ipairs(frames) do
+            if control.command == "skill" and control.value == profile.option then button = control break end
+        end
+        assert(button and button.enabled, "Settings must expose the learned gathering profession")
+        SlashCmdList.WHATNOW("settings")
+        SlashCmdList.WHATNOW("skill " .. profile.option .. " 300")
+        local target = assert(WhatNowCharacter.skillTarget)
+        local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+        local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+        expect(profile.action, "Elwynn Forest")
+        assert(icon.target.texture == 136245 and not arrow:IsShown(), "A zone suggestion uses the native profession icon and no invented spawn")
+        lineID = secret
+        update("SKILL_LINES_CHANGED")
+        expect("Check profession skill", profile.name)
+        lineID = second and profile.line or profile.base
+        if profile.tool then
+            tool = 0
+            update("BAG_UPDATE_DELAYED")
+            expect(profile.toolAction, profile.name)
+            assert(icon.target.item == profile.tool, "The tool cue identifies the exact item")
+            tool = secret
+            update("BAG_UPDATE_DELAYED")
+            expect(profile.toolAction, profile.name)
+            tool = 1
+        end
+        SlashCmdList.WHATNOW("session 30")
+        faction = "Horde"
+        update("PLAYER_STOPPED_MOVING")
+        expect("Check play time", "Durotar")
+        assert(not arrow:IsShown() and not WhatNowCharacter.progress[target.key])
+        area = 1411
+        update("ZONE_CHANGED_NEW_AREA")
+        expect(profile.action, "Durotar")
+        SlashCmdList.WHATNOW("session auto")
+        for side, name in ipairs(profile.trainer) do
+            faction, area = side == 1 and "Alliance" or "Horde", side == 1 and 1453 or 1454
+            rank = 75
+            update("ZONE_CHANGED_NEW_AREA")
+            expect("Find rank trainer", name)
+            assert(arrow:IsShown() and not WhatNowCharacter.progress[target.key])
+        end
+        canTrain, serviceLine, opensPrimary = true, "Different trade", false
+        update("TRAINER_SHOW")
+        expect("Find rank trainer", profile.trainer[2])
+        serviceLine, opensPrimary = profile.name, true
+        update("TRAINER_UPDATE")
+        expect("Find rank trainer", profile.trainer[2])
+        opensPrimary = false
+        update("TRAINER_UPDATE")
+        expect("Review training", profile.name)
+        SlashCmdList.WHATNOW("trainingbudget 500")
+        expect("Train " .. profile.name, profile.name)
+        assert(not WhatNowCharacter.progress[target.key])
+        update("TRAINER_CLOSED")
+        local high = profile.high
+        rank, cap, area, x, y = high[1], 300, high[2], high[3] - 0.02, high[4]
+        update("ZONE_CHANGED_NEW_AREA")
+        expect("Reach gathering area", high[5])
+        assert(arrow:IsShown() and WhatNowCharacter.skillTarget.key == target.key)
+        update = boot()
+        expect("Reach gathering area", high[5])
+        x = high[3]
+        update("PLAYER_STOPPED_MOVING")
+        expect(profile.action, high[5])
+        assert(not WhatNowCharacter.progress[target.key], "Reaching a gathering area is not a skill-up")
+        rank = 300
+        update("SKILL_LINES_CHANGED")
+        assert(WhatNowCharacter.progress[target.key].client and not WhatNowCharacter.skillTarget
+            and WhatNowCharacter.prefs.goal == "gold" and WhatNowCharacter.craft == stock)
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.progress[target.key].client and WhatNowCharacter.craft == stock)
+        end
+    end
+    for _, key in ipairs(keys) do _G[key] = saved[key] end
+    WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
+    print("PASS all three gathering rank goals, both faction trainers, carried tools, timed local work, base rank completion and rollback")
+end
+
+do
     local keys = { "C_GameRules", "C_MajorFactions", "C_CurrencyInfo", "C_Item", "C_SpecializationInfo", "C_Traits",
         "GetInventorySlotInfo", "GetInventoryItemLink", "C_Map", "GetNumGroupMembers", "GetServerTime", "GetTime", "C_Timer" }
     local old = {}
