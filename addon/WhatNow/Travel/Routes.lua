@@ -676,18 +676,34 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
 end
 
 local function travelSeconds(estimate, distance)
-    if estimate and estimate.count >= 2 and distance and distance <= Routes.arrivalRange then return estimate.maximum end
+    if estimate and estimate.count >= 2 and distance and (distance <= Routes.arrivalRange or estimate.ground) then
+        return estimate.maximum
+    end
 end
 
-local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding)
+local function includingApproach(estimate, ground)
+    if not (ground and estimate and estimate.count >= 2) then return estimate end
+    return {
+        minimum = estimate.minimum + ground.minimum, maximum = estimate.maximum + ground.maximum,
+        count = math.min(estimate.count, ground.count), ground = true,
+        expiresAt = math.min(estimate.expiresAt, ground.expiresAt),
+    }
+end
+
+local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, handIn)
     local offers = snapshot.taxi
     if not offers or not offers.origin then return end
     local cash = E.value(snapshot, "cash")
+    local function timingFor(node)
+        local ground = handIn and app.Timing.handInApproachEstimate(state, snapshot, handIn, node.point, node.id)
+        local trip = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id, ground and node.point)
+        return includingApproach(trip, ground)
+    end
     if limit and limit > 0 then
         local timing, seconds
         local function fits(node, distance)
-            if distance > Routes.arrivalRange or (acceptLanding and not acceptLanding(node)) then return false end
-            local estimate = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id)
+            if (distance > Routes.arrivalRange and not handIn) or (acceptLanding and not acceptLanding(node)) then return false end
+            local estimate = timingFor(node)
             local duration = travelSeconds(estimate, distance)
             if duration and duration <= limit then
                 timing, seconds = estimate, duration
@@ -698,11 +714,11 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
         if taxi then return taxi, timing, seconds end
     end
     local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected, acceptLanding)
-    local estimate = taxi and app.Timing.flightEstimate(state, snapshot, offers.origin, taxi.id)
+    local estimate = taxi and timingFor(taxi)
     return taxi, estimate, travelSeconds(estimate, taxi and Routes.distance(taxi.point, point))
 end
 
-local function hearthTravel(state, snapshot, point, position, home, reserved)
+local function hearthTravel(state, snapshot, point, position, home, reserved, handIn)
     local hearth = E.value(snapshot, "hearth")
     local recall = E.value(snapshot, "astralRecall")
     local label
@@ -713,9 +729,11 @@ local function hearthTravel(state, snapshot, point, position, home, reserved)
     end
     local distance = home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, point)
     local available = label and distance and position and not state.prefs.saveHearth
+    local ground = available and not reserved and label == "Use Hearthstone" and handIn
+        and app.Timing.handInApproachEstimate(state, snapshot, handIn, home.point, nil, home.bind)
     local estimate = available and not reserved and label == "Use Hearthstone"
-        and app.Timing.hearthEstimate(state, snapshot, home)
-    return hearth, label, distance, available, estimate
+        and app.Timing.hearthEstimate(state, snapshot, home, nil, ground)
+    return hearth, label, distance, available, includingApproach(estimate, ground)
 end
 
 function Routes.canReachHyjal(state, snapshot, step, home)
@@ -817,13 +835,13 @@ end
 
 function Routes.measuredApproach(state, snapshot, step, position, home, limit)
     if limit <= 0 then return end
-    local _, _, distance, _, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false)
+    local _, _, distance, _, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false, step)
     local seconds = travelSeconds(hearthEstimate, distance)
     if seconds and seconds <= limit then return hearthEstimate end
     if not snapshot.taxi then return end
     local protected = (step.costs and step.costs.cash or 0) + (step.destinationCash or 0)
     local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
-    local _, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit)
+    local _, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit, nil, step)
     if flightSeconds and flightSeconds <= limit then return flightEstimate end
 end
 
@@ -918,7 +936,10 @@ local function timingDetails(estimate, seconds, cap, singular, plural)
     if not estimate then return "" end
     local count, minimum, maximum = estimate.count, estimate.minimum, estimate.maximum
     local line
-    if count == 1 then
+    if estimate.ground then
+        line = "\nThe measured " .. singular .. " and final approach took up to " .. maximum
+            .. " seconds in total. Allow time to interact."
+    elseif count == 1 then
         line = "\nYour last matching " .. singular .. " took about " .. maximum .. " seconds."
     else
         local duration = minimum == maximum and tostring(maximum) or (minimum .. "–" .. maximum)
@@ -987,6 +1008,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local handInLimit = earlier(plan.handInTravelLimit, resetLimit)
     local secondLimit = plan.itinerary and plan.itinerary.secondResetLimit
     local cap = earlier(outboundLimit, handInLimit)
+    local handIn = cap and not plan.itinerary and step.phase == "turnIn" and step or nil
     local acceptLanding
     if ferryTarget then
         plan.ferryOrigin = ferryOrigin
@@ -995,12 +1017,12 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     local taxi, flightEstimate, flightSeconds
     if not access then
-        taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding)
+        taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, handIn)
     end
     local directHome = home
     if access and home and not atMoteSite(access, home.point, home.subzone) then directHome = nil end
     local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
-        hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary)
+        hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary, handIn)
     local chosen
     if plan.itinerary and not unknownLimit then
         chosen = app.Itinerary.choose(state, plan, snapshot, home, taxi, flightEstimate, hearthEstimate, {
@@ -1036,8 +1058,8 @@ function Routes.guidance(state, plan, snapshot, home)
     })
     if route and route.seconds and E.finite(snapshot.observedAt) then
         local now = snapshot.observedAt
-        if step.timedVendorTrip then
-            local timing = route.edges[1].mode == "hearth" and hearthEstimate or flightEstimate
+        local timing = route.edges[1].mode == "hearth" and hearthEstimate or flightEstimate
+        if timing and (step.timedVendorTrip or timing.ground) then
             step.travelRecheckAt = earlier(step.travelRecheckAt, now + timing.expiresAt - snapshot.serverTime)
         end
         local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
@@ -1078,9 +1100,11 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         if plan.returnReadyIn and flightSeconds then
             local total = math.max(flightSeconds, plan.returnReadyIn) + plan.returnSeconds
-            plan.finishNote = plan.finishNote .. "\nAllow about " .. total .. " seconds for the flight, any wait and the return."
+            local outbound = flightEstimate.ground and "flight and final approach" or "flight"
+            plan.finishNote = plan.finishNote .. "\nAllow about " .. total .. " seconds for the " .. outbound
+                .. ", any wait and the return."
             if plan.returnReadyIn > 0 and flightEstimate.minimum >= plan.returnReadyIn then
-                plan.finishNote = plan.finishNote .. " Hearthstone is expected to be ready after the flight."
+                plan.finishNote = plan.finishNote .. " Hearthstone is expected to be ready after the " .. outbound .. "."
             end
         end
         reserveTaxi(budget, taxi)
@@ -1108,7 +1132,11 @@ function Routes.guidance(state, plan, snapshot, home)
     if flightEstimate or hearthEstimate then
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
             .. timingDetails(hearthEstimate, hearthSeconds, cap, "Hearthstone trip", "Hearthstone trips")
-            .. "\nTravel conditions can change. Time beyond the landing is unknown."
+        if (flightEstimate and flightEstimate.ground) or (hearthEstimate and hearthEstimate.ground) then
+            step.reason = step.reason .. "\nTravel conditions can change."
+        else
+            step.reason = step.reason .. "\nTravel conditions can change. Time beyond the landing is unknown."
+        end
     end
     if returnMissesLimit then
         step.reason = step.reason .. "\nThe measured Hearthstone return and its cooldown exceed your travel limit."

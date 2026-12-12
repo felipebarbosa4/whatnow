@@ -330,6 +330,30 @@ map from the open offer prevents recovery even if its position is unreadable.
 The live reachable slot and fare within the active allowance remain required.
 [Pinned flight map API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua) · [Map node provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedMapDataProviders/FlightPointDataProvider.lua) · [Open flight map provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua)
 
+### Final approach to a timed quest hand-in
+
+Alpha.265 measures the ground approach when a confirmed flight or
+Hearthstone trip lands on the hand-in map and guidance still follows the
+same ready quest. It records arrival at the current hand-in point, within
+one yard when the NPC is known. Leaving the route, a combat interruption
+or losing the ready state discards the unfinished measurement. A
+measurement is separate from interacting with the NPC or receiving a reward.
+
+Two fresh matching samples of each leg can qualify a direct trip where
+the landing is 30 to 250 yards from the hand-in. The planner adds the
+longest observed times for transit and the final approach. The play
+window, reset, current transport and remaining flight allowance still
+apply. The estimate leaves interaction time to the player and expires
+when either part loses the required evidence. No new waypoints or
+transport links are added.
+
+The packaged replay exercises paid flight arrival, Hearthstone arrival,
+approach interruption, matching points and quest, time limits, expiry,
+reload and separate rewards. Signed-in checks are in
+[QA #11](https://github.com/felipebarbosa4/whatnow/issues/11).
+[Native quest readiness](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1113)
+[Issue #511](https://github.com/felipebarbosa4/whatnow/issues/511)
+
 ### First-time flight checks
 
 Pack `forever-71346.93` contains 65 public flight stops and 286 directed

@@ -8806,6 +8806,150 @@ do
         C_QuestLog.GetRequiredMoney = coinRequired
         print("PASS timed hand-ins within the chosen goal protect coin and usable transport evidence")
 
+        do
+            local taxiCall, hookAPI = TakeTaxiNode, hooksecurefunc
+            local selectTaxi
+            TakeTaxiNode = function(slot) selectTaxi(slot) end
+            hooksecurefunc = function(method, callback)
+                assert(method == "TakeTaxiNode")
+                selectTaxi = callback
+            end
+            C_QuestLog.GetNextWaypoint = function(id) return handInMap, known[id].x, 0.5 end
+            map, x, cash, quests, WhatNowCharacter = originMap, 0.35, 10000, {selected}, nil
+            landingX, hearthReady = town.x + 0.075, false
+            event = boot()
+            local character = WhatNowCharacter
+            local key = character.accepted[selected.id].key
+            local function advance(seconds)
+                uptime, epoch = uptime + seconds, epoch + seconds
+            end
+            local function flight()
+                map, x = originMap, 0.35
+                event("ZONE_CHANGED_NEW_AREA")
+                event("TAXIMAP_OPENED")
+                assert(hud() == "Take flight")
+                TakeTaxiNode(2)
+                cash, onTaxi = cash - fare, true
+                event("PLAYER_CONTROL_LOST")
+                event("TAXIMAP_CLOSED")
+                advance(75)
+                map, x, onTaxi = handInMap, landingX, false
+                event("PLAYER_CONTROL_GAINED")
+                assert(hud() == "Go to destination" and namedFrame("WhatNowDirectionArrow"):IsShown())
+            end
+            local function arrive(seconds)
+                advance(seconds)
+                x = town.x
+                event("PLAYER_STOPPED_MOVING")
+                assert(hud() == "Turn in quest" and not character.progress[key])
+            end
+            flight()
+            combat = true
+            event("PLAYER_REGEN_DISABLED")
+            combat = false
+            arrive(40)
+            assert(not character.handInApproachSamples, "Combat cancels an unfinished approach observation")
+            flight()
+            arrive(40)
+            local approaches = assert(character.handInApproachSamples, "A confirmed flight and walk should record a ground approach")
+            assert(#approaches == 1 and approaches[1].seconds == 40
+                and approaches[1].quest == selected.id and approaches[1].landing == landing)
+            map, x = originMap, 0.35
+            event("ZONE_CHANGED_NEW_AREA")
+            SlashCmdList.WHATNOW("session 3")
+            event("TAXIMAP_OPENED")
+            assert(hud() ~= "Take flight" and not character.flight.reservation, "One walk is insufficient")
+            event("TAXIMAP_CLOSED")
+            SlashCmdList.WHATNOW("session auto")
+            flight()
+            arrive(50)
+            assert(#character.handInApproachSamples == 2 and character.handInApproachSamples[2].seconds == 50)
+
+            map, x = originMap, 0.35
+            event("ZONE_CHANGED_NEW_AREA")
+            SlashCmdList.WHATNOW("session 2")
+            event("TAXIMAP_OPENED")
+            assert(hud() ~= "Take flight", "The flight and approach take up to 125 seconds")
+            SlashCmdList.WHATNOW("session 3")
+            assert(hud() == "Take flight" and character.flight.reservation.fare == 48)
+            SlashCmdList.WHATNOW("details")
+            assert(detailsShown() and noteContains("final approach took up to 125 seconds"))
+            SlashCmdList.WHATNOW("details")
+            local spent = character.flight.totalSpent
+            landingX = landingX + 0.004
+            event("TAXI_NODE_STATUS_CHANGED")
+            assert(hud() ~= "Take flight", "A changed landing cannot reuse the approach")
+            landingX = landingX - 0.004
+            selected.x = town.x - 0.004
+            event("QUEST_POI_UPDATE")
+            assert(hud() ~= "Take flight", "A changed hand-in point cannot reuse the approach")
+            selected.x = town.x
+            event = boot()
+            character = WhatNowCharacter
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight" and character.flight.totalSpent == spent and not character.progress[key],
+                "A reload preserves timing independently of spending and quest progress")
+            quests = {weekly}
+            nextWeek, weekStart = epoch + 125, epoch + 125 - 604800
+            event("QUEST_LOG_UPDATE")
+            assert(hud() ~= "Take flight", "Measurements for a different quest do not transfer to the same endpoint")
+            for _, sample in ipairs(character.handInApproachSamples) do sample.quest = weekly.id end
+            event("QUEST_LOG_UPDATE")
+            assert(hud() ~= "Take flight", "The route reaches this hand-in at the reset, even with time left to play")
+            nextWeek, weekStart = epoch + 145, epoch + 145 - 604800
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Take flight")
+            for _, sample in ipairs(character.handInApproachSamples) do sample.quest = selected.id end
+            quests = {selected}
+            local oldest = character.handInApproachSamples[1]
+            oldest.observedAt = epoch - 7 * 86400 + 4
+            event("TAXI_NODE_STATUS_CHANGED")
+            assert(wake.at == uptime + 4)
+            advance(4)
+            wake.run()
+            assert(hud() ~= "Take flight" and not character.flight.reservation, "Replan when a matching walk ages out")
+            event("TAXIMAP_CLOSED")
+
+            SlashCmdList.WHATNOW("session auto")
+            map, x, hearthReady = handInMap, landingX, true
+            event("ZONE_CHANGED_NEW_AREA")
+            SlashCmdList.WHATNOW("bind")
+            local cooldown
+            C_Item.GetItemCooldown = function()
+                if cooldown then return cooldown, 3600, true end
+                return 0, 0, true
+            end
+            for index = 1, 2 do
+                cooldown = nil
+                map, x = originMap, 0.35
+                event("ZONE_CHANGED_NEW_AREA")
+                assert(hud() == "Use Hearthstone")
+                local cast = "synthetic-hand-in-" .. index
+                event("UNIT_SPELLCAST_START", "player", cast, 8690)
+                advance(10)
+                cooldown = uptime
+                event("UNIT_SPELLCAST_SUCCEEDED", "player", cast, 8690)
+                event("PLAYER_LEAVING_WORLD")
+                advance(10)
+                map, x = handInMap, landingX
+                event("PLAYER_ENTERING_WORLD", false, false)
+                assert(hud() == "Go to destination")
+                arrive(48)
+            end
+            assert(#character.handInApproachSamples == 4 and character.hearthSamples and #character.hearthSamples == 2,
+                "Both Hearthstone arrivals should record the approach: " .. #character.handInApproachSamples
+                    .. " approaches, " .. #(character.hearthSamples or {}) .. " Hearthstone trips")
+            cooldown = nil
+            map, x = originMap, 0.35
+            event("ZONE_CHANGED_NEW_AREA")
+            SlashCmdList.WHATNOW("session 1")
+            assert(hud() ~= "Use Hearthstone")
+            SlashCmdList.WHATNOW("session 2")
+            assert(hud() == "Use Hearthstone" and not character.progress[key] and character.flight.totalSpent == spent)
+            TakeTaxiNode, hooksecurefunc = taxiCall, hookAPI
+            print("PASS measured final approaches gate quest travel by exact landing, hand-in, total time, scope and expiry")
+        end
+
         GetTime, C_Timer, UnitFactionGroup, C_QuestLog.GetNextWaypoint = clock, timer, faction, waypoint
         C_Item, C_TaxiMap, GetTaxiMapID, TaxiNodeCost = savedItem, savedTaxi, savedMapID, savedPrice
         C_Map.GetMapWorldSize, C_Map.GetMapInfoAtPosition = worldSize, atPosition
