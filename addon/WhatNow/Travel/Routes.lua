@@ -857,7 +857,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local protected = plan.reservations.cash or 0
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
-    if not step.point then return end
+    if not step.point or step.interacting then return end
     if guideTramInterior(step, snapshot) then return end
     if step.indoor then
         Routes.localGuidance(step, step.indoor.position)

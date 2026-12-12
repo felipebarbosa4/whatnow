@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.146",
-  "predecessor": "forever-71346.145",
+  "revision": "forever-71346.147",
+  "predecessor": "forever-71346.146",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -638,6 +638,8 @@
     "giver": {
       "id": 267525, "name": "Wizzik Dustfizz", "site": "Gadgetzan", "map": 1446, "x": 0.519, "y": 0.272,
       "quests": [96912, 96913, 96914, 96915, 96916, 96917, 96918, 96919, 96920, 96921],
+      "offerCheckThrough": 6,
+      "offerCheckSource": "https://wowforeverclasses.com/articles/field-of-honor-pvp-quests-wow-forever",
       "flightNodes": {"Alliance": 39, "Horde": 40},
       "flightNodeSource": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71346",
       "source": "https://azeroth.wiki/forever/creatures/wizzik-dustfizz",
@@ -5638,6 +5640,12 @@
       "reviewed": "2026-12-10",
       "scope": "Wizzik Dustfizz's current start and end relationships for the first six Field of Honor stages, including quest IDs 96916 and 96917",
       "reuse": "Individual quest and NPC relationships. Current offer, count, receipt and availability come from native observations."
+    },
+    {
+      "url": "https://wowforeverclasses.com/articles/field-of-honor-pvp-quests-wow-forever",
+      "reviewed": "2026-12-11",
+      "scope": "Forever Field of Honor Week 6 opening on the December 8 Americas and December 9 Europe resets, with earlier stages available for catch-up",
+      "reuse": "Reported release facts only. Later quest records alone do not establish an offer."
     },
     {
       "url": "https://forever-tool.com/de/quests/96918/", "reviewed": "2026-12-10",

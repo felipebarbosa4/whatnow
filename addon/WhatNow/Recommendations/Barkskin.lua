@@ -37,7 +37,7 @@ local function activeQuest(state, snapshot, id)
 end
 
 local function stopAt(state, snapshot, step, place, travel)
-    local point = app.Forever.mapPoint(place.map, place.x, place.y)
+    local point = app.Forever.mapPoint(place.map, place.x, place.y, place.id)
     local distance = app.Routes.distance(E.value(snapshot, "position"), point)
     if not distance then return end
     if state.prefs.sessionSeconds and distance > app.Quests.pickupRange then return end

@@ -655,12 +655,14 @@ def compile_pack(interface):
             or any(outdoor["quest"] in match["quests"] or outdoor["map"] == match["map"] for match in journey["battlegrounds"])):
         raise ValueError("The outdoor PvP approach needs a reviewed map and a distinct journey stage.")
     giver = journey["giver"]
-    if (any(giver[key] not in urls for key in ("source", "questSource", "flightNodeSource"))
+    if (any(giver[key] not in urls for key in ("source", "questSource", "flightNodeSource", "offerCheckSource"))
             or not valid_route_point(giver, {"id", "name", "site", "map", "x", "y", "quests", "source", "questSource",
-                                             "flightNodes", "flightNodeSource"})
+                                             "flightNodes", "flightNodeSource", "offerCheckThrough", "offerCheckSource"})
             or set(giver["flightNodes"]) != set(factions) or not valid_item_ids(list(giver["flightNodes"].values()))
             or not valid_item_ids([giver["id"]]) or not isinstance(giver["site"], str) or not giver["site"].strip()
             or not valid_item_ids(giver["quests"]) or not set(giver["quests"]).issubset(journey["quests"])
+            or type(giver["offerCheckThrough"]) is not int or not 0 <= giver["offerCheckThrough"] <= len(giver["quests"])
+            or giver["quests"] != [quest for quest in journey["quests"] if quest in giver["quests"]]
             or journey["duelSource"] not in urls or journey["duelQuest"] not in giver["quests"]):
         raise ValueError("Reviewed PvP quest giver guidance needs a sourced destination and exact quest associations.")
     mark_groups = pack["pvpMarkQuests"]

@@ -1069,7 +1069,7 @@ function Gear.followPinnedReal(state, snapshot, candidates)
         step.gearStatus = "Check balance"
     elseif balance >= target.price then
         local stop = vendor.giverApproach
-        step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y)
+        step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id)
         step.label, step.destination, step.travelLabel = "Review Real offer", vendor.giver, "Find Pix Xizzix"
         step.gearStatus = "Return to Pix"
         step.flightIntent = step.point and receiptKey or nil

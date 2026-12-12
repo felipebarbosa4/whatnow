@@ -24,7 +24,7 @@ function Hyjal.select(state, enabled)
 end
 
 local function point(stop)
-    return app.Forever.mapPoint(stop.map, stop.x, stop.y)
+    return app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id)
 end
 
 local function near(position, stop)
@@ -72,6 +72,7 @@ local function preparation(step, state, snapshot, seen)
     local id = completed and data.repeatQuest or data.firstQuest
     local exchange = seen.quests[id]
     if not exchange then return step end
+    step.interacting = exchange.offer or exchange.progress
     step.quest = id
     local progress = seen.progress and seen.progress.id == id and seen.progress or nil
     local accepted = seen.accepted[id]

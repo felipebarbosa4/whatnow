@@ -79,10 +79,10 @@ local function afterIntro(state, seen)
     return seen.firstComplete == true or (receipt and receipt.client)
 end
 
-local function place(step, stop, label, travel)
-    step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y)
+local function place(step, stop, label, travel, interacting)
+    step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id)
     step.worldPin, step.destination = step.point, stop.name
-    step.label, step.travelLabel = label, travel
+    step.label, step.travelLabel, step.interacting = label, travel, interacting
     return step
 end
 
@@ -162,9 +162,9 @@ function Blasted.candidate(state, snapshot)
         if progress and progress.ready then
             step.phase, step.costs, step.blastedReward, step.blastedReady = "turnIn", costs, option.item, true
             step.priority, step.fallback = 4, nil
-            return place(step, giver, "Trade for buff", "Return for buff")
+            return place(step, giver, "Trade for buff", "Return for buff", true)
         end
-        return place(step, giver, "Check buff exchange", "Return for buff")
+        return place(step, giver, "Check buff exchange", "Return for buff", progress ~= nil)
     end
     if accepted and missing and accepted.ready == false and accepted.complete == false then
         local part = missing.part
@@ -180,7 +180,7 @@ function Blasted.candidate(state, snapshot)
         if exchange.acceptReady then
             step.phase, step.costs, step.blastedReady = "pickup", { questSlots = 1 }, true
         end
-        return place(step, giver, exchange.acceptReady and "Accept buff quest" or "Review buff offer", "Find Bloodmage")
+        return place(step, giver, exchange.acceptReady and "Accept buff quest" or "Review buff offer", "Find Bloodmage", true)
     end
     if explicit or accepted then return place(step, giver, "Check buff quest", "Find Bloodmage") end
 end

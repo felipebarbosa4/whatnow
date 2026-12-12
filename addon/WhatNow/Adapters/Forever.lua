@@ -127,6 +127,16 @@ local function mapPoint(map, x, y, npc)
 end
 Forever.mapPoint = mapPoint
 
+local function identifyJourneyGiver(point)
+    local giver = app.Pack.pvpJourney.giver
+    if not point or point.map ~= giver.map then return end
+    local offset = app.Routes.distance(point, mapPoint(giver.map, giver.x, giver.y))
+    if offset and offset <= app.Routes.arrivalRange then
+        point.npc = giver.id
+        return giver.name
+    end
+end
+
 function Forever.publicDungeonApproach(instanceMap)
     local approach = weeklyApproaches[instanceMap]
     if approach then return mapPoint(approach.map, approach.x, approach.y), approach.name end
@@ -1141,7 +1151,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 if eligible or ordinary then
                     local title = name(read(api.GetTitleForQuestID, id))
                     if title then
-                        snapshot.ordinaryStarts[id] = { name = label, point = point, distance = distance, title = title,
+                        local giverName = eligible and identifyJourneyGiver(point)
+                        snapshot.ordinaryStarts[id] = { name = giverName or label, point = point, distance = distance, title = title,
                             daily = start.daily or nil }
                     end
                 end
@@ -2171,13 +2182,18 @@ local function battlemasterSnapshot(snapshot, groups, travelGoals, home, openBat
     return stops, nearest, travel
 end
 
-local function noWeeklyOffer(rows)
-    if type(rows) ~= "table" or #rows > 50 then return false end
+local function noQuestOffer(rows, known)
+    if type(rows) ~= "table" or #rows > 50 then return end
+    local unreadable
     for index = 1, #rows do
         local id = field(plain(rows[index]), "questID", "number")
-        if not E.integer(id) or id == 0 or app.Quests.weeklyDungeon[id] then return false end
+        if not E.integer(id) or id == 0 then
+            unreadable = true
+        elseif known[id] then
+            return false
+        end
     end
-    return true
+    if not unreadable then return true end
 end
 
 local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)
@@ -2214,7 +2230,7 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
     local window = period.boundary
     if not window or window ~= snapshot.weeklyWindow then return end
     if gossipVisible and creatureID("npc") == giver.id then
-        context.emptyWeeklyGiver = noWeeklyOffer(rows) and window or nil
+        context.emptyWeeklyGiver = noQuestOffer(rows, app.Quests.weeklyDungeon) and window or nil
     end
     if snapshot.questDialogue or context.emptyWeeklyGiver == window then return end
     return { point = point }
@@ -2222,11 +2238,6 @@ end
 
 local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows, home)
     local giver = app.Pack.pvpJourney.giver
-    local empty = context.pvpGiverEmpty
-    if empty then
-        if snapshot.playerMap ~= giver.map then empty.left = true
-        elseif empty.left then context.pvpGiverEmpty = nil end
-    end
     local match = snapshot.battleground
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     if prefs.content == "pve" or (faction ~= "Alliance" and faction ~= "Horde")
@@ -2238,11 +2249,7 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
             accepted = true
             if app.Quests.journeyReturn(quest) then
                 local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
-                local waypoint = quest.location and quest.location.point
-                local offset = app.Routes.distance(waypoint, point)
-                if quest.ready == true and offset and offset <= app.Routes.arrivalRange then
-                    waypoint.npc = giver.id
-                end
+                if quest.ready == true then identifyJourneyGiver(quest.location and quest.location.point) end
                 return point and { point = point }
             end
         end
@@ -2260,20 +2267,26 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     end
     local week = snapshot.weeklyWindow
     if context.pvpGiverEmpty and week and context.pvpGiverEmpty.week ~= week then context.pvpGiverEmpty = nil end
-    if gossipVisible and creatureID("npc") == giver.id and type(rows) == "table" then
-        context.pvpGiverEmpty = #rows == 0 and { week = week } or nil
+    if gossipVisible and creatureID("npc") == giver.id then
+        local empty = noQuestOffer(rows, app.Quests.pvpJourney)
+        if empty ~= nil then context.pvpGiverEmpty = empty and { week = week } or nil end
     end
-    if snapshot.questDialogue or context.pvpGiverEmpty then return end
+    if context.pvpGiverEmpty then
+        snapshot.pvpGiverRecheck = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"),
+            snapshot.observedAt).recheckAt
+        return
+    end
+    if snapshot.questDialogue then return end
 
     local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = localVisit and app.Routes.distance(position, point) or nil
     if not point or (localVisit and not distance) then return end
     local unfinished, completed = {}, {}
-    for _, id in ipairs(giver.quests) do
+    for index, id in ipairs(giver.quests) do
         local complete = Forever.characterQuestCompletion(id, false)
         if complete == true then
             completed[id] = true
-        elseif complete == false
+        elseif index <= giver.offerCheckThrough and complete == false
             and read(C_QuestLog.IsQuestDisabledForSession, id) == false and read(C_QuestLog.IsQuestTask, id) == false then
             unfinished[id] = true
         end
