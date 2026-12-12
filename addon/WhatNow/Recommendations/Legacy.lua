@@ -6,6 +6,8 @@ local Dungeons = app.LegacyDungeons
 local read, field = F.read, F.field
 local data, pvp = app.Pack.legacy, app.Pack.legacy.pvp
 local profiles, matchByMap, dungeonSetAchievements = {}, {}, {}
+local professionProfiles = {}
+for _, profile in pairs(app.Pack.primarySkillGoals.profiles) do professionProfiles[profile.skillLine] = profile end
 for _, id in ipairs(data.dungeonSetAchievements) do dungeonSetAchievements[id] = true end
 for _, rows in ipairs({ pvp.ranks, pvp.reputations }) do
     for _, profile in ipairs(rows) do
@@ -152,20 +154,43 @@ local function balances()
     return E.integer(total) and total or nil, E.integer(available) and available or nil
 end
 
-local function professionMilestone(challenge, slots)
+local function professionMilestone(challenge, slots, faction)
     local api = C_TradeSkillUI
     local info = read(api and api.GetProfessionInfoBySkillLineID, challenge.skill)
     if field(info, "professionID", "number") ~= challenge.skill
         or field(info, "isPrimaryProfession", "boolean") ~= true then return end
     local parent = field(info, "parentProfessionID", "number")
     local rank, cap = field(info, "skillLevel", "number"), field(info, "maxSkillLevel", "number")
-    if not E.integer(rank) or not E.integer(cap) or rank < 1 or rank >= challenge.required or cap < challenge.required then return end
+    if not E.integer(rank) or not E.integer(cap) or rank < 1 or rank > cap or rank >= challenge.required then return end
+    local profile = professionProfiles[challenge.skill]
+    if profile and parent ~= profile.skill then profile = nil end
+    local training
+    if cap < challenge.required then
+        local trainers = profile and profile.trainers[tostring(cap)]
+        if not trainers or (faction ~= "Alliance" and faction ~= "Horde") or not (trainers[faction] or trainers.Both) then return end
+        training = profile
+    end
     for index = 1, 2 do
         local slot = slots[index]
-        if slot and (slot.id == challenge.skill or slot.id == parent) then
-            return { challenge = challenge, profession = slot.id, name = slot.name, rank = rank, need = challenge.required - rank }
+        if slot and (slot.id == challenge.skill or slot.id == parent)
+            and (not training or (slot.rank == rank and slot.cap == cap)) then
+            return { challenge = challenge, profession = profile and profile.skill or slot.id, name = slot.name,
+                rank = rank, cap = cap, training = training, need = challenge.required - rank, key = "legacy:" .. challenge.id }
         end
     end
+end
+
+local function ownProfession(milestone, opened)
+    return milestone.profession == opened or milestone.challenge.skill == opened
+end
+
+local function preferProfession(skill, best, opened, pin)
+    if not best or skill.key == pin then return true end
+    if best.key == pin then return false end
+    if (skill.training ~= nil) ~= (best.training ~= nil) then return skill.training == nil end
+    local own, otherOwn = ownProfession(skill, opened), ownProfession(best, opened)
+    if own ~= otherOwn then return own end
+    return skill.need < best.need or (skill.need == best.need and skill.challenge.id < best.challenge.id)
 end
 
 function Legacy.observe(snapshot, context, reviewing)
@@ -292,19 +317,14 @@ function Legacy.candidates(state, snapshot, candidates, reviewing, context)
     local questRewards, best = snapshot.legacy.quests, nil
     local wantsSkill = state.prefs.content ~= "pvp" and (not state.prefs.goal or state.prefs.goal == "legacy" or reviewing)
     local slots = wantsSkill and (snapshot.professionSlots or app.Character.professionSlots()) or nil
+    local opened
     if slots then
-        local opened = app.Character.openProfession(context)
+        opened = app.Character.openProfession(context)
+        local faction = E.value(snapshot, "faction")
         for _, challenge in ipairs(snapshot.legacy.rows) do
             if challenge.skill then
-                local skill = professionMilestone(challenge, slots)
-                if skill then
-                    local ownView = skill.profession == opened
-                    if not best or (ownView and best.profession ~= opened)
-                        or (ownView == (best.profession == opened)
-                            and (skill.need < best.need or (skill.need == best.need and challenge.id < best.challenge.id))) then
-                        best = skill
-                    end
-                end
+                local skill = professionMilestone(challenge, slots, faction)
+                if skill and preferProfession(skill, best, opened, state.pinned) then best = skill end
             end
         end
     end
@@ -322,17 +342,20 @@ function Legacy.candidates(state, snapshot, candidates, reviewing, context)
     end
     if best then
         snapshot.legacyMilestone = best
-        if not state.prefs.goal or state.prefs.goal == "legacy" then
+        local goal = state.prefs.goal
+        local planned = not best.training or goal == "legacy" or state.pinned == best.key
+        local currentCraft = best.training and best.rank < best.cap and ownProfession(best, opened)
+        if (not goal or goal == "legacy") and (planned or currentCraft or context.trainer) then
             local challenge = best.challenge
             local step = {
-                key = "legacy:" .. challenge.id, goal = "legacy", content = "pve", legacyPoint = challenge,
+                key = best.key, goal = "legacy", content = "pve", legacyPoint = challenge,
                 label = "Review skill gains", destination = best.name, title = challenge.title,
-                priority = 1, fallback = true, evidence = "Current profession and Legacy challenge",
+                priority = best.training and 0 or 1, fallback = true, evidence = "Current profession and Legacy challenge",
                 reason = "Your " .. best.name .. " skill is " .. best.rank .. "/" .. challenge.required
-                    .. ". This milestone can earn a Legacy Point. Review your learned recipes for skill gains.",
+                    .. ". This milestone can earn a Legacy Point.",
             }
-            app.Professions.guideSkillMilestone(step, best, state, snapshot, context)
-            candidates[#candidates + 1] = step
+            local matchedOffer = app.Professions.guideSkillMilestone(step, best, state, snapshot, context)
+            if planned or currentCraft or matchedOffer then candidates[#candidates + 1] = step end
         end
     end
 end

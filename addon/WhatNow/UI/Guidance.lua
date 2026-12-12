@@ -534,7 +534,9 @@ function Guidance.create(dispatch, prefs)
             end
             if snapshot.legacyMilestone then
                 local milestone = snapshot.legacyMilestone
-                text = text .. "\n\nReachable skill milestone  " .. milestone.name .. " " .. milestone.rank .. "/" .. milestone.challenge.required
+                local title = milestone.training and "Training prerequisite" or "Reachable skill milestone"
+                local cap = milestone.training and ("  ·  Current cap " .. milestone.cap) or ""
+                text = text .. "\n\n" .. title .. "  " .. milestone.name .. " " .. milestone.rank .. "/" .. milestone.challenge.required .. cap
             end
         end
         local challenges = snapshot.legacy

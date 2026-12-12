@@ -1429,7 +1429,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.trainer = true
         elseif event == "TRAINER_CLOSED" then
             context.trainer = false
-        elseif event == "TRAINER_UPDATE" and state.prefs.goal ~= "professions" and state.prefs.goal ~= "skill" then
+        elseif event == "TRAINER_UPDATE" and state.prefs.goal and state.prefs.goal ~= "professions"
+            and state.prefs.goal ~= "skill" and state.prefs.goal ~= "legacy" then
             return
         elseif event == "ACHIEVEMENT_EARNED" or event == "CRITERIA_UPDATE" or event == "RECEIVED_ACHIEVEMENT_LIST" then
             context.legacy = nil
