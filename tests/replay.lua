@@ -10337,6 +10337,7 @@ do
         "CanAffordMerchantItem", "BuyMerchantItem", "GetNumGroupMembers", "GetServerTime", "C_QuestLog", "GetQuestLogRewardMoney",
         "IsInInstance", "GetNumLootItems", "GetLootSlotType", "GetLootSlotInfo", "GetPlayerFacing", "C_SpecializationInfo", "C_Traits",
         "GetNumQuestLogRewards", "GetQuestLogRewardInfo", "GetNumQuestLogChoices", "GetQuestLogChoiceInfo",
+        "BankFrame", "C_Bank", "hooksecurefunc",
     }
     local old, savedState, savedQuests, savedClass = {}, WhatNowCharacter, quests, class
     for _, name in ipairs(globals) do old[name] = _G[name] end
@@ -10760,6 +10761,88 @@ do
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() ~= "Earn Undermine Reals" and WhatNowCharacter.pinned == pin)
     SlashCmdList.WHATNOW("content pve")
+
+    do
+        local open, bankType, bankTab, row, tabChanged = false, 0, 6, itemLink(item), nil
+        local locked, bankWrites = false, 0
+        Enum.BankType = { Character = 0, Account = 2 }
+        BankFrame = {
+            IsVisible = function() return open end,
+            GetActiveBankType = function() return bankType end,
+            SetTab = function(_, kind) bankType = kind if tabChanged then tabChanged() end end,
+        }
+        hooksecurefunc = function(frame, method, fn)
+            if frame == BankFrame and method == "SetTab" then tabChanged = fn end
+        end
+        C_Bank = {
+            CanUseBank = function(kind) assert(kind == 0) return true end,
+            FetchPurchasedBankTabData = function(kind)
+                assert(open and kind == 0 and bankType == 0)
+                return {{ ID = bankTab, bankType = 0, name = "Raid gear" }}
+            end,
+        }
+        local originalSlots, originalRow = C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo
+        local originalPickup = C_Container.PickupContainerItem
+        C_Container.GetContainerNumSlots = function(bag)
+            if bag == bankTab then return 5 end
+            return originalSlots(bag)
+        end
+        C_Container.GetContainerItemInfo = function(bag, index)
+            if bag ~= bankTab then return originalRow(bag, index) end
+            assert(open and bankType == 0)
+            if index == 3 then return { itemID = item, hyperlink = row, stackCount = 1, isLocked = locked } end
+        end
+        C_Container.PickupContainerItem = function() bankWrites = bankWrites + 1 end
+
+        bankCopy, balance = true, 120
+        event("CURRENCY_DISPLAY_UPDATE", currency)
+        assert(hud() == "Check personal bank" and not namedFrame("WhatNowDirectionArrow"):IsShown()
+            and not WhatNowCharacter.progress[receipt], "A bank count must suspend the funded visit without proving the exact variant")
+        open = true
+        event("BANKFRAME_OPENED")
+        assert(hud() == "Withdraw equipment" and select(2, hud()) == "Personal bank"
+            and not plan.reservations.undermineReals and not WhatNowCharacter.progress[receipt])
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary").text:find("Raid gear, slot 3", 1, true))
+        SlashCmdList.WHATNOW("details")
+        space = 0
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check bag space" and not WhatNowCharacter.progress[receipt])
+        space, locked = 1, true
+        event("ITEM_LOCK_CHANGED", bankTab, 3)
+        assert(hud() == "Check personal bank", "A locked bank row cannot authorize a withdrawal")
+        locked, row = false, itemLink(item, 8)
+        event("PLAYERBANKSLOTS_CHANGED", 3)
+        assert(hud() == "Find Pix Xizzix" and not WhatNowCharacter.progress[receipt],
+            "A fully read different variant cannot satisfy the selected target")
+        row = itemLink(item)
+        event("PLAYERBANKSLOTS_CHANGED", 3)
+        BankFrame:SetTab(2)
+        assert(hud() == "Check personal bank")
+        BankFrame:SetTab(0)
+        assert(hud() == "Withdraw equipment")
+        bankCopy = false
+        event("PLAYERBANKSLOTS_CHANGED", 3)
+        assert(hud() == "Withdraw equipment", "The exact readable row is sufficient without a cached bank count")
+        bankCopy = true
+        open = false
+        event("BANKFRAME_CLOSED")
+        assert(hud() == "Check personal bank" and WhatNowCharacter.pinned == pin and bankWrites == 0)
+        x, visible = 0.284, true
+        event("MERCHANT_SHOW")
+        assert(hud() == "Check personal bank" and not plan.reservations.undermineReals and sales == 0,
+            "A possible stored copy keeps the native merchant quote from becoming a purchase cue")
+        x, visible = 0.55, false
+        event("MERCHANT_CLOSED")
+
+        BankFrame, C_Bank, hooksecurefunc = old.BankFrame, old.C_Bank, old.hooksecurefunc
+        C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo = originalSlots, originalRow
+        C_Container.PickupContainerItem = originalPickup
+        bankCopy, balance = false, 20
+        event("CURRENCY_DISPLAY_UPDATE", currency)
+        assert(hud() == "Earn Undermine Reals" and WhatNowCharacter.pinned == pin and not WhatNowCharacter.progress[receipt])
+        print("PASS pinned Real gear checks the exact personal bank variant without reserving currency or completing acquisition")
+    end
 
     SlashCmdList.WHATNOW("session 30")
     local flag, accountWide, dailyRemaining = false, false, 3600

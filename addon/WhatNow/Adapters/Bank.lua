@@ -48,7 +48,8 @@ function Bank.opened(event, value)
 end
 
 function Bank.relevantEvent(state, snapshot, event, value)
-    if not (stockGoal(state) or gearGoal(state) or app.PvPRewards.insigniaScope(state, snapshot)) then return false end
+    if not (stockGoal(state) or gearGoal(state) or (snapshot and snapshot.pinnedReal)
+        or app.PvPRewards.insigniaScope(state, snapshot)) then return false end
     if event == "ITEM_LOCK_CHANGED" then return Bank.isOpen() end
     if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
         return bankerInteraction(value)
@@ -113,18 +114,23 @@ end
 
 function Bank.capture(snapshot, state, context, refresh)
     local craft = stockGoal(state)
-    local equipment = gearGoal(state) and snapshot.compatible and E.value(snapshot, "unsafe") == false
+    local safe = snapshot.compatible and E.value(snapshot, "unsafe") == false
+    local equipment = safe and gearGoal(state)
+    local selected = snapshot.pinnedReal
+    local target = safe and not app.State.isPaused(state) and selected and not (selected.equipped or selected.carried)
+        and app.Gear.pinnedReal(state, snapshot)
     local recipes = context.materialRecipes
     local recipe = craft and recipes and recipes[craft.id] and app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
     local amount = recipe and snapshot.carried and snapshot.carried[recipe.output]
-    local insignia = app.PvPRewards.insigniaScope(state, snapshot) and snapshot.compatible and E.value(snapshot, "unsafe") == false
+    local insignia = safe and app.PvPRewards.insigniaScope(state, snapshot)
         and app.Pack.pvpInsignia.factions[E.value(snapshot, "faction")]
-    if not (equipment or insignia) and (not E.integer(amount) or amount >= craft.target) then return end
+    if not (equipment or insignia or target) and (not E.integer(amount) or amount >= craft.target) then return end
     local container, tabs, bankType = characterTabs(refresh)
     if not container then return end
 
-    if equipment or insignia then
+    if equipment or insignia or target then
         local items, seen, slots = {}, {}, {}
+        local otherCopies = 0
         local _, insigniaSpell
         if insignia then _, insigniaSpell = read(C_Item and C_Item.GetItemSpell, insignia.item) end
         visitBankSlots(container, tabs, bankType, function(row, id, quantity, tab, slot)
@@ -140,11 +146,18 @@ function Bank.capture(snapshot, state, context, refresh)
                     end
                 end
             end
-            if not equipment then return end
-            if quantity ~= 1 then return end
+            if not (equipment or (target and id == target.id)) or quantity ~= 1 then return end
             local link = field(row, "hyperlink", "string")
             local reference, linkedID = app.Gear.itemReference(link)
-            if linkedID ~= id or seen[reference] then return end
+            if linkedID ~= id then return end
+            if target and id == target.id then
+                if reference == target.reference then
+                    selected.banked = selected.banked or { link = link, slot = slot, tab = F.name(field(tab, "name", "string")) }
+                else
+                    otherCopies = otherCopies + 1
+                end
+            end
+            if not equipment or seen[reference] then return end
             seen[reference] = true
             local item = app.Character.compareBankEquipment(id, link, snapshot, slots)
             if item then
@@ -153,9 +166,16 @@ function Bank.capture(snapshot, state, context, refresh)
                 items[#items + 1] = item
             end
         end)
+        local banked = target and selected.banked
+        if target and not banked and otherCopies == selected.bankCopies then
+            selected.bankCopies = nil
+        end
+        local room
+        if banked or #items > 0 then room = app.Character.hasGeneralBagSpace() end
+        if banked then banked.room = room end
         if #items > 0 then
             snapshot.bankedEquipment = items
-            snapshot.bankGearRoom = app.Character.hasGeneralBagSpace()
+            snapshot.bankGearRoom = room
             app.Character.captureSavedGear(snapshot)
         end
         return

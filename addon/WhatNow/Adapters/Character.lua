@@ -2049,11 +2049,13 @@ local function captureUndermineGear(snapshot, state, context, loot)
 
     local target = app.Gear.pinnedReal(state, snapshot)
     if target then
-        snapshot.pinnedReal = {
-            equipped = equippedLoot(target.id, target.slot, target.reference),
-            carried = carriedLink(target.id, target.reference),
-            loot = snapshot.visibleReals,
-        }
+        local observed = { equipped = equippedLoot(target.id, target.slot, target.reference),
+            carried = carriedLink(target.id, target.reference), loot = snapshot.visibleReals }
+        if not (observed.equipped or observed.carried) then
+            local carried, total = bagCount(target.id), F.itemCount(target.id, true)
+            if carried and total and total > carried then observed.bankCopies = total - carried end
+        end
+        snapshot.pinnedReal = observed
     end
     local position = E.value(snapshot, "position")
     local point = position and position.map == giver.map and F.mapPoint(giver.map, giver.x, giver.y, giver.id)

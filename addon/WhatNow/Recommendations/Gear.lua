@@ -941,6 +941,8 @@ end
 local function undermineEquipment(state, snapshot, covered, candidates, showAlternatives, reviewing)
     local best, bestGain, empty
     local pinned = Gear.pinnedReal(state, snapshot)
+    local selected = snapshot.pinnedReal
+    if pinned and selected and (selected.banked or selected.bankCopies) then return end
     if not pinned then
         for _, item in ipairs(snapshot.undermineOwned or {}) do
             local gain, fillsSlot = Gear.merchantStatGain(item, snapshot, state.prefs)
@@ -1060,6 +1062,18 @@ function Gear.followPinnedReal(state, snapshot, candidates)
         step.label, step.reason, step.itemLink = "Review carried gear", "You carry the exact upgrade you selected.", observed.carried
         step.gearStatus, step.gearOwned = "Carried", true
         step.evidence = "Exact carried item variant"
+    elseif observed.banked then
+        local bank = observed.banked
+        local location = bank.tab and (bank.tab .. ", slot " .. bank.slot .. ".") or "your open personal bank."
+        step.label, step.destination = bank.room and "Withdraw equipment" or "Check bag space", "Personal bank"
+        step.gearStatus, step.gearOwned, step.itemLink = "In bank", true, bank.link
+        step.reason = "Your selected item is in " .. location
+            .. (bank.room and " Move it to your bags in the bank window." or " Make room in a general bag to withdraw it.")
+        step.evidence = "Current personal bank and exact item variant"
+    elseif observed.bankCopies then
+        step.label, step.destination, step.gearStatus = "Check personal bank", "Personal bank", "Check bank"
+        step.reason = "The game counts a copy of this item in your personal bank. Check its exact version in the bank window."
+        step.evidence = "Character item count including personal bank"
     elseif snapshot.undermineGear and snapshot.undermineGear.open then
         step.label, step.destination = "Check Real offer", vendor.giver
         step.gearStatus = "Check live offer"
