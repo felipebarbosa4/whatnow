@@ -16345,11 +16345,79 @@ do
     event = boot()
     assert(#WhatNowCharacter.samples == 1 and not detailsShown(), "Reload keeps samples and drops the old clock watch")
 
+    map, zone, stock[felcloth], cash = 1447, "Legashi Stronghold", 20, 1000
+    event("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("farm start 5 1")
+    local closes = wake
+    clock, stock[felcloth], cash = clock + 40, 21, 1011
+    event("BAG_UPDATE_DELAYED")
+    event("PLAYER_MONEY")
+    assert(wake == closes and hud() == "Gather Felcloth")
+    clock, stock[felcloth], cash = closes.at + 2, 26, 1061
+    closes.callback()
+    local partial = WhatNowCharacter.felclothSamples[6]
+    assert(partial and partial.felclothDelta == 1 and partial.seconds == 40 and partial.purseDelta == 11,
+        "A late closing read cannot credit the target or add stock and coin seen after the deadline")
+    assert(hud() == "Review farm")
+    expectDetail("The final target result is unconfirmed.")
+    expectDetail("The last in-window check observed 1 of 5 additional cloth")
+
+    SlashCmdList.WHATNOW("farm start 5 1")
+    closes = wake
+    clock, stock[felcloth] = closes.at + 1, 31
+    closes.callback()
+    assert(WhatNowCharacter.felclothSamples[6] == partial, "A late first observation cannot create a sample")
+    expectDetail("no comparable closing measurement")
+
+    SlashCmdList.WHATNOW("farm start 5 1")
+    closes = wake
+    clock, stock[felcloth] = closes.at, 36
+    closes.callback()
+    expectDetail("You reached your carried stock target.")
+    assert(WhatNowCharacter.felclothSamples[6].felclothDelta == 5)
+
+    SlashCmdList.WHATNOW("session 1")
+    SlashCmdList.WHATNOW("farm start 5 5")
+    closes = wake
+    clock, stock[felcloth] = clock + 35, 38
+    event("BAG_UPDATE_DELAYED")
+    clock, stock[felcloth] = closes.at + 4, 42
+    SlashCmdList.WHATNOW("session auto")
+    assert(closes.cancelled and WhatNowCharacter.felclothSamples[6].felclothDelta == 2
+        and WhatNowCharacter.felclothSamples[6].seconds == 35,
+        "Changing the window cannot reopen the expired run or award late stock")
+    expectDetail("Your play window ended.")
+
+    SlashCmdList.WHATNOW("session 1")
+    local getFarmServer = GetServerTime
+    GetServerTime = function() end
+    -- Use a different selected goal to detect an invalid attempt starting Gold.
+    SlashCmdList.WHATNOW("goal quests")
+    local priorSample = WhatNowCharacter.felclothSamples[6]
+    SlashCmdList.WHATNOW("farm start 3 1")
+    assert(WhatNowCharacter.prefs.goal == "quests")
+    GetServerTime = getFarmServer
+    clock, stock[felcloth] = clock + 10, 45
+    event("BAG_UPDATE_DELAYED")
+    assert(WhatNowCharacter.felclothSamples[6] == priorSample, "An unreadable play window cannot start a timed farm")
+
+    SlashCmdList.WHATNOW("farm start 5 2")
+    clock, stock[felcloth] = clock + 10, 47
+    event("BAG_UPDATE_DELAYED")
+    GetServerTime = function() end
+    clock, stock[felcloth] = clock + 5, 50
+    event("BAG_UPDATE_DELAYED")
+    GetServerTime = getFarmServer
+    assert(WhatNowCharacter.felclothSamples[6].felclothDelta == 2
+        and WhatNowCharacter.felclothSamples[6].seconds == 10)
+    expectDetail("Your remaining play time could not be confirmed.")
+
     C_Map, C_Item, C_Container, Enum.BagIndex = oldMap, oldItem, oldContainer, oldBags
     GetTime, GetServerTime, C_Timer, GetLocale = getClock, getServer, timers, locale
     UnitFactionGroup, UnitLevel, GetSubZoneText, GetNumGroupMembers = getFaction, getLevel, getZone, getGroup
     WhatNowCharacter, quests, cash, combat = oldState, oldQuests, oldCash, oldCombat
     print("PASS timed farms review actual targets, deadline, bag room, reserve, scope and current alternatives")
+    print("PASS late farm callbacks preserve timely stock, wallet and separate play deadlines")
 end
 
 do

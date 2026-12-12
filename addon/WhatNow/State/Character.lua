@@ -57,9 +57,10 @@ function State.sessionRemaining(state, now)
     if not state.prefs.sessionSeconds then return end
     if not window or not serverClock(window.start) or not serverClock(window.latest)
         or window.latest < window.start then return nil, true end
-    if window.latest - window.start >= window.seconds then return 0 end
+    local deadline = window.start + window.seconds
+    if window.latest >= deadline then return 0, nil, deadline end
     if not serverClock(now) or now < window.latest then return nil, true end
-    return math.max(0, window.seconds - (now - window.start))
+    return math.max(0, deadline - now), nil, deadline
 end
 
 local function count(value)

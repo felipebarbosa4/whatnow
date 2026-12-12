@@ -212,7 +212,7 @@ local function sameSite(start, finish)
         and start.faction == finish.faction and start.site == finish.site and start.subzone == finish.subzone))
 end
 
-function Economy.close(state, start, snapshot, finish)
+local function observedSample(state, start, snapshot, finish)
     if not start or start.interrupted then return end
     local profile = Economy.byItem[start.item]
     if not profile then return end
@@ -225,8 +225,6 @@ function Economy.close(state, start, snapshot, finish)
     if E.integer(quote) and delta > 0 then
         vendor = math.min(delta, unreservedStock(state, snapshot, finish.stock, start.item)) * quote
     end
-    local samples = sampleHistory(state, profile)
-    if #samples >= 6 then table.remove(samples, 1) end
     local purseDelta = finish.cash - start.cash
     local tracked = start.lastCash == finish.cash and E.integer(start.cashIn) and E.integer(start.cashOut)
         and start.cashIn - start.cashOut == purseDelta
@@ -235,7 +233,7 @@ function Economy.close(state, start, snapshot, finish)
         and tracked and not (start.externalCash or start.comparisonBlocked)
         and E.integer(start.serverTime) and start.serverTime > 0 and E.integer(finish.serverTime)
         and finish.serverTime >= start.serverTime
-    local sample = {
+    return {
         map = start.map, seconds = seconds, purseDelta = purseDelta,
         cashIn = tracked and start.cashIn or nil, cashOut = tracked and start.cashOut or nil,
         externalCash = start.externalCash,
@@ -249,10 +247,21 @@ function Economy.close(state, start, snapshot, finish)
         observedAt = comparable and finish.serverTime or nil, level = comparable and finish.level or nil,
         target = start.target,
     }
+end
+
+local function saveSample(state, item, sample)
+    local profile = Economy.byItem[item]
+    local samples = sampleHistory(state, profile)
+    if #samples >= 6 then table.remove(samples, 1) end
     samples[#samples + 1] = sample
     state[profile.sampleField] = samples
-    app.FarmTravel.measured(state, sample, profile.item, delta)
+    app.FarmTravel.measured(state, sample, item, sample[profile.deltaField])
     return sample
+end
+
+function Economy.close(state, start, snapshot)
+    local sample = observedSample(state, start, snapshot)
+    if sample then return saveSample(state, start.item, sample) end
 end
 
 local farmEnd = {
@@ -262,12 +271,15 @@ local farmEnd = {
     bags = "The current bags and matching stacks are full for the tracked item.",
     reserve = "Your purse fell below the protected coin amount.",
     changed = "Conditions changed during the measurement. Start a fresh run for a comparable result.",
+    clock = "Your remaining play time could not be confirmed.",
 }
 
 function Economy.checkFarm(state, snapshot, start)
     local time = snapshot.observedAt
     local due = E.finite(time) and time >= start.endsAt
-    local expired = app.State.sessionRemaining(state, snapshot.serverTime) == 0
+    local remaining, unknownTime, sessionEnd = app.State.sessionRemaining(state, snapshot.serverTime)
+    local expired = remaining == 0
+    local partial = unknownTime or (expired and snapshot.serverTime ~= sessionEnd) or (due and time > start.endsAt)
     local interrupted = start.interrupted or start.comparisonBlocked or start.externalCash or app.State.isPaused(state)
     local finish = not interrupted and Economy.readSample(snapshot, start.item)
     if finish and (not sameSite(start, finish) or finish.groupSize ~= 0 or finish.level ~= start.level
@@ -278,9 +290,11 @@ function Economy.checkFarm(state, snapshot, start)
     local reason
     if interrupted then
         reason = "changed"
+    elseif unknownTime then
+        reason = "clock"
     elseif expired then
         reason = "session"
-    elseif gain and gain >= start.target then
+    elseif not partial and gain and gain >= start.target then
         reason = "target"
     elseif due then
         reason = "deadline"
@@ -289,21 +303,34 @@ function Economy.checkFarm(state, snapshot, start)
     elseif finish and finish.cash < (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight) then
         reason = "reserve"
     end
-    if not reason then return nil, gain end
-    local record = finish and Economy.close(state, start, snapshot, finish)
+    local record
+    if not interrupted then
+        if partial then
+            record = start.lastInWindow
+        elseif finish then
+            record = observedSample(state, start, snapshot, finish)
+        end
+    end
+    if not reason then
+        if record then start.lastInWindow = record end
+        return nil, gain
+    end
+    if record then saveSample(state, start.item, record) end
     local profile = Economy.byItem[start.item]
     local units = profile.gathering and profile.term or "cloth"
     local detail = farmEnd[reason]
+    if partial and not interrupted then detail = detail .. " The final target result is unconfirmed." end
     if record then
-        detail = detail .. " The run observed " .. gain .. " of " .. start.target .. " additional " .. units .. " over "
-            .. math.floor(record.seconds) .. " seconds. The purse changed by " .. record.purseDelta .. " copper."
+        local observation = partial and " The last in-window check observed " or " The run observed "
+        detail = detail .. observation .. record[profile.deltaField] .. " of " .. start.target .. " additional " .. units
+            .. " over " .. math.floor(record.seconds) .. " seconds. The purse changed by " .. record.purseDelta .. " copper."
     else
         detail = detail .. " The run has no comparable closing measurement."
     end
     return {
         site = start.site, item = start.item, reason = detail,
         bagLimited = reason == "bags",
-        shortfall = reason == "deadline" and record and record.observedAt ~= nil and gain < start.target,
+        shortfall = reason == "deadline" and not partial and record and record.observedAt ~= nil and gain < start.target,
         label = reason == "bags" and "Review bag room" or reason == "reserve" and "Review coin reserve" or "Review farm",
     }
 end
