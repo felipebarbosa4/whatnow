@@ -8823,7 +8823,7 @@ do
             local function advance(seconds)
                 uptime, epoch = uptime + seconds, epoch + seconds
             end
-            local function flight()
+            local function flight(sideQuest, offset)
                 map, x = originMap, 0.35
                 event("ZONE_CHANGED_NEW_AREA")
                 event("TAXIMAP_OPENED")
@@ -8833,9 +8833,12 @@ do
                 event("PLAYER_CONTROL_LOST")
                 event("TAXIMAP_CLOSED")
                 advance(75)
-                map, x, onTaxi = handInMap, landingX, false
+                map, x, onTaxi = handInMap, landingX + (offset or 0), false
+                if sideQuest then quests = {selected, sideQuest} end
                 event("PLAYER_CONTROL_GAINED")
-                assert(hud() == "Go to destination" and namedFrame("WhatNowDirectionArrow"):IsShown())
+                if not sideQuest then
+                    assert(hud() == "Go to destination" and namedFrame("WhatNowDirectionArrow"):IsShown())
+                end
             end
             local function arrive(seconds)
                 advance(seconds)
@@ -8902,12 +8905,14 @@ do
             for _, sample in ipairs(character.handInApproachSamples) do sample.quest = selected.id end
             quests = {selected}
             local oldest = character.handInApproachSamples[1]
+            local observedAt = oldest.observedAt
             oldest.observedAt = epoch - 7 * 86400 + 4
             event("TAXI_NODE_STATUS_CHANGED")
             assert(wake.at == uptime + 4)
             advance(4)
             wake.run()
             assert(hud() ~= "Take flight" and not character.flight.reservation, "Replan when a matching walk ages out")
+            oldest.observedAt = observedAt
             event("TAXIMAP_CLOSED")
 
             SlashCmdList.WHATNOW("session auto")
@@ -8919,7 +8924,7 @@ do
                 if cooldown then return cooldown, 3600, true end
                 return 0, 0, true
             end
-            for index = 1, 2 do
+            local function hearth(index, sideQuest)
                 cooldown = nil
                 map, x = originMap, 0.35
                 event("ZONE_CHANGED_NEW_AREA")
@@ -8932,7 +8937,11 @@ do
                 event("PLAYER_LEAVING_WORLD")
                 advance(10)
                 map, x = handInMap, landingX
+                if sideQuest then quests = {selected, sideQuest} end
                 event("PLAYER_ENTERING_WORLD", false, false)
+            end
+            for index = 1, 2 do
+                hearth(index)
                 assert(hud() == "Go to destination")
                 arrive(48)
             end
@@ -8946,8 +8955,72 @@ do
             assert(hud() ~= "Use Hearthstone")
             SlashCmdList.WHATNOW("session 2")
             assert(hud() == "Use Hearthstone" and not character.progress[key] and character.flight.totalSpent == spent)
+
+            local side = { id = 900566, title = "Synthetic quest near the landing", x = landingX,
+                frequency = 0, account = false, repeatable = false, complete = false, ready = true }
+            known[side.id] = side
+            hearth(3, side)
+            local function assertApproach()
+                assert(character.current == key and hud() == "Go to destination" and namedFrame("WhatNowDirectionArrow"):IsShown(),
+                    "A nearby ready quest cannot interrupt the hand-in that qualified the measured trip")
+                assert(character.handInContinuation and not character.progress[key])
+            end
+            assertApproach()
+            advance(5)
+            x = landingX - 0.01
+            event("PLAYER_STOPPED_MOVING")
+            assertApproach()
+            event = boot()
+            character = WhatNowCharacter
+            assertApproach()
+            assert(wake.at == uptime + 43, "Recheck at the end of the measured approach")
+            advance(43)
+            x = landingX
+            wake.run()
+            local sideKey = character.accepted[side.id].key
+            assert(character.current == sideKey and not character.handInContinuation and not character.progress[key],
+                "The nearby ready quest can take over when the measured continuation expires")
+
+            quests, hearthReady = {selected}, false
+            SlashCmdList.WHATNOW("session 3")
+            side.x = landingX + 0.04
+            flight(side, 0.04)
+            assert(character.current == sideKey and not character.handInContinuation,
+                "A displaced arrival near the other quest must not pin the hand-in")
+
+            quests, side.x = {selected}, landingX
+            SlashCmdList.WHATNOW("session 3")
+            flight(side)
+            assertApproach()
+            selected.x = town.x - 0.004
+            event("QUEST_POI_UPDATE")
+            assert(character.current == sideKey and not character.handInContinuation and not character.progress[key],
+                "A moved endpoint invalidates the continuation")
+
+            quests, selected.x = {selected}, town.x
+            SlashCmdList.WHATNOW("session 3")
+            flight(side)
+            assertApproach()
+            character.pinned = sideKey
+            event("QUEST_LOG_UPDATE")
+            assert(character.current == sideKey and not character.handInContinuation,
+                "An explicit quest pin overrides the continued hand-in")
+
+            quests, character.pinned = {selected}, nil
+            SlashCmdList.WHATNOW("session 3")
+            flight(side)
+            assertApproach()
+            arrive(21)
+            assert(character.current == key and character.handInContinuation.reached
+                and not namedFrame("WhatNowDirectionArrow"):IsShown())
+            quests = {side}
+            event("QUEST_TURNED_IN", selected.id)
+            assert(character.progress[key].client and not character.handInContinuation
+                and character.flight.totalSpent == spent + 4 * fare,
+                "Only the native turn-in completes the held quest, independently of its fares")
             TakeTaxiNode, hooksecurefunc = taxiCall, hookAPI
             print("PASS measured final approaches gate quest travel by exact landing, hand-in, total time, scope and expiry")
+            print("PASS measured flight and Hearthstone arrivals retain the hand-in over nearby work through reload, expiry and receipt")
         end
 
         GetTime, C_Timer, UnitFactionGroup, C_QuestLog.GetNextWaypoint = clock, timer, faction, waypoint

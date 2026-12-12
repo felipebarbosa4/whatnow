@@ -354,6 +354,18 @@ reload and separate rewards. Signed-in checks are in
 [Native quest readiness](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1113)
 [Issue #511](https://github.com/felipebarbosa4/whatnow/issues/511)
 
+Alpha.266 keeps the ready hand-in in focus when the player takes the
+matching measured flight or Hearthstone trip. The current arrival point
+must agree with the planned landing. A nearby incidental quest waits
+while the final approach is still within its measured duration and the
+current deadline. After reaching the NPC, the hand-in remains selected
+while the character is nearby and the game still reports it ready.
+Settings, explicit pins, more urgent resets and current match activity
+retain their priority. The verified approach can resume across reload.
+The Lua replay verifies both transport types, an additional nearby quest,
+movement, an offset landing, a changed endpoint, expiry and the separate
+turn-in receipt. [Issue #513](https://github.com/felipebarbosa4/whatnow/issues/513)
+
 ### First-time flight checks
 
 Pack `forever-71346.93` contains 65 public flight stops and 286 directed

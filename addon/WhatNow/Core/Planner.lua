@@ -201,14 +201,18 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local position = Evidence.value(snapshot, "position")
     local waitingHandIn = app.Finish.waitingHandIn(state, pendingFinish)
     local companion = resumeAtQuestStop(previous, state, snapshot, candidates)
+    local continuingHandIn
+    local function activeActivity(step)
+        if step.matchInvite or step.inDungeon or step.inBattleground or step.autoRaid then return true end
+    end
     local function tier(step)
         if step.finish then return 0 end
         if state.pinned and (step.key == state.pinned or step.realFunding == state.pinned) then return 1 end
         if step.pendingSale then return 13 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
-        if step.matchInvite or step.inDungeon or step.inBattleground or step.autoRaid then return 3 end
+        if activeActivity(step) then return 3 end
         if deadlines[step] then return 3 end
-        if step.key == companion then return 4 end
+        if step.handInContinuation or step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
         if step.gearPlanPinned and not committedTravel then return 6 end
         if step.insigniaPriority and not committedTravel then return 6 end
@@ -231,8 +235,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local function ahead(col, other)
         local first, second = tier(col), tier(other)
         if first ~= second then return first < second end
+        if continuingHandIn and first == 3 then
+            local active, otherActive = activeActivity(col), activeActivity(other)
+            if active ~= otherActive then return active == true end
+        end
         local expiry, otherExpiry = deadlines[col], deadlines[other]
         if expiry and otherExpiry and expiry ~= otherExpiry then return expiry < otherExpiry end
+        if col.handInContinuation ~= other.handInContinuation then return col.handInContinuation == true end
         if immediateRewards[col] ~= immediateRewards[other] then return immediateRewards[col] == true end
         local firstPriority = col.priority + (col.gearRoleWeight or 0) * 0.1
         local secondPriority = other.priority + (other.gearRoleWeight or 0) * 0.1
@@ -287,6 +296,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     if not deferred or ahead(step, deferred) then deferred = step end
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
                     eligible[#eligible + 1] = step
+                    continuingHandIn = continuingHandIn or step.handInContinuation
                     if close then
                         nearby[step], immediateRewards[step] = true, reward or nil
                     elseif timedTravel and step.point and position and step.point.map ~= position.map
@@ -295,7 +305,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         handInLimits[step] = limit
                         measured[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
                     end
-                    if (nearby[step] or measured[step]) and step.resetIn
+                    if (nearby[step] or measured[step] or step.handInContinuation) and step.resetIn
                         and (not limited or (remaining and step.resetIn <= remaining)) then deadlines[step] = step.resetIn end
                 end
             end
@@ -382,6 +392,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         local reset = deadlines[current]
         plan.handInTravelLimit = handInLimits[current]
+        if current.handInContinuationUntil then
+            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, current.handInContinuationUntil)
+        end
         if current.matchTiming then
             plan.priorityNote = matchTimeNote(current)
             if limited and current.matchBudget then
@@ -398,6 +411,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 .. " left on the current game calendar."
         elseif current.timedVendorTrip then
             plan.priorityNote = "Your measured travel fits the remaining play window. Allow time to check the live offer."
+        elseif current.handInContinuation then
+            plan.priorityNote = "This is the hand-in you traveled here for."
         elseif measured[current] and measured[current].ground then
             plan.priorityNote = "Your measured travel to the hand-in fits the remaining play window."
             if current.resetIn then

@@ -610,6 +610,7 @@ refresh = function()
     revision = revision + 1
     context.flightHistory = state and type(state.flightSamples) == "table" and #state.flightSamples > 0
     context.hearthHistory = state and state.hearthSamples and home ~= nil
+    context.handInContinuation = state and state.handInContinuation ~= nil
     context.battlegroundHistory = state and type(state.battlegroundSamples) == "table" and #state.battlegroundSamples > 0
     context.dungeonHistory = state and type(state.dungeonSamples) == "table" and #state.dungeonSamples > 0
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
@@ -838,6 +839,7 @@ refresh = function()
     end
     if state and app.Evidence.value(snapshot, "unsafe") == false then
         candidates = app.GearPlan.prepare(state, snapshot, candidates, view.gearPlanVisible())
+        app.Timing.continueHandIn(state, snapshot, candidates, departed, transitArrival)
     end
     plan = app.Planner.plan(state, snapshot, candidates, plan, pendingFinish, currentHome)
     if app.Finish.arrive(state, snapshot, plan.current) then
