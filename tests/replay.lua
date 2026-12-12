@@ -13643,6 +13643,23 @@ do
     carriedRows[1], carriedRows[2] = stack(2996, 2), stack(2996, 2)
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Craft materials" and current.reservations["bag:2589"] == 10)
+    do
+        local savedSpell, savedClock = C_Spell, GetServerTime
+        local milliseconds
+        GetServerTime = function() return 1800000000 end
+        C_Spell = setmetatable({ GetSpellInfo = function(id)
+            if id == 2963 then return { spellID = id, castTime = milliseconds } end
+        end }, { __index = savedSpell })
+        SlashCmdList.WHATNOW("session 1")
+        assert(hud() == "Check play time" and not next(current.reservations))
+        milliseconds = 28000
+        event("TRADE_SKILL_DETAILS_UPDATE")
+        assert(hud() == "Craft materials" and current.current.craftBatch == 2 and current.reservations["bag:2589"] == 4)
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Craft materials" and current.reservations["bag:2589"] == 10)
+        C_Spell, GetServerTime = savedSpell, savedClock
+        print("PASS timed stock intermediates reserve only the confirmed craft count")
+    end
     bags[2320] = 0
     carriedRows[1].isLocked, carriedRows[2].isLocked = true, true
     event("ITEM_LOCK_CHANGED", 0, 1)
@@ -14446,6 +14463,61 @@ do
     slots = 2
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Craft items" and plan.reservations["bag:" .. materialID] == 4)
+
+    do
+        local savedSpell, savedClock, savedUptime, savedTimer = C_Spell, GetServerTime, GetTime, C_Timer
+        local now, uptime, milliseconds, spellID = 1800000000, 1000, 70000, recipeID
+        local wake
+        GetServerTime = function() return now end
+        GetTime = function() return uptime end
+        C_Timer = { NewTimer = function(seconds, callback)
+            wake = { at = uptime + seconds, callback = callback, Cancel = function() end }
+            return wake
+        end }
+        C_Spell = setmetatable({ GetSpellInfo = function(id)
+            if id == recipeID then return { spellID = spellID, castTime = milliseconds } end
+        end }, { __index = savedSpell })
+
+        local function blocked()
+            assert(hud() == "Check play time" and not next(plan.reservations) and not plan.current.craftBatch,
+                "An unverified or too-long stock cast must not reserve materials. Got " .. tostring(hud()))
+        end
+        local function fits(count)
+            assert(hud() == "Craft items" and plan.current.craftBatch == count
+                and plan.reservations["bag:" .. materialID] == 2 * count)
+        end
+        SlashCmdList.WHATNOW("session 1")
+        blocked()
+        milliseconds = 35000
+        update("TRADE_SKILL_DETAILS_UPDATE")
+        fits(1)
+        assert(wake and wake.at == uptime + 24, "The proposed stock count must expire without player input")
+        now, uptime = now + 24, uptime + 24
+        wake.callback()
+        blocked()
+
+        SlashCmdList.WHATNOW("session 1")
+        milliseconds = nil
+        update("TRADE_SKILL_DETAILS_UPDATE")
+        blocked()
+        spellID, milliseconds = recipeID + 1, 1000
+        update("TRADE_SKILL_DETAILS_UPDATE")
+        blocked()
+        spellID, milliseconds = recipeID, 0
+        update("TRADE_SKILL_DETAILS_UPDATE")
+        fits(1)
+        milliseconds = 1000
+        update("TRADE_SKILL_DETAILS_UPDATE")
+        fits(2)
+        now = nil
+        update("TRADE_SKILL_DETAILS_UPDATE")
+        blocked()
+        SlashCmdList.WHATNOW("session auto")
+        fits(2)
+        C_Spell, GetServerTime, GetTime, C_Timer = savedSpell, savedClock, savedUptime, savedTimer
+        print("PASS stock craft timing, reservations, exact spell identity and automatic expiry")
+    end
+
     slots, maximum = 1, 2
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Check bag space" and not next(plan.reservations))
