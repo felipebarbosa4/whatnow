@@ -1169,10 +1169,14 @@ local function compareEquipment(link, snapshot, slotCache, useOffHand, allowTrin
         worn[#worn + 1] = observedEquipmentSlot(api, native, slotCache)
     end
     if #worn == 2 and category then
-        worn[1].limitConflict = sharesItemLimit(api, category, worn[2])
-        worn[2].limitConflict = sharesItemLimit(api, category, worn[1])
-        worn[1].limitUnknown = not worn[2].empty and not worn[2].link
-        worn[2].limitUnknown = not worn[1].empty and not worn[1].link
+        for index, slot in ipairs(worn) do
+            local retained = worn[3 - index]
+            local comparison = {}
+            for key, value in pairs(slot) do comparison[key] = value end
+            comparison.limitConflict = sharesItemLimit(api, category, retained)
+            comparison.limitUnknown = not retained.empty and not retained.link
+            worn[index] = comparison
+        end
     end
     item.worn = worn
     return observeArmorSets(api, item, snapshot)

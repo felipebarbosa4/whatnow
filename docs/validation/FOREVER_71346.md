@@ -1,5 +1,14 @@
 # Forever 1.60.1 (71346) source and runtime evidence
 
+### Paired equipment comparisons
+
+Alpha.272 keeps a candidate's one-item-category checks on that comparison.
+An unrelated usable ring can still appear for its own eligible slot when
+both rings are in carried bags. The packaged replay reverses their bag
+order, opens the limited ring's deliberate comparison, and removes the
+ordinary ring to confirm the restricted setup stays out of Auto.
+[Issue #526](https://github.com/felipebarbosa4/whatnow/issues/526)
+
 ### Timed flight landing evidence
 
 Alpha.271 uses flight observations for a timed recommendation only when they
