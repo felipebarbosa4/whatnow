@@ -949,6 +949,73 @@ do
     print("PASS live ordinary offers keep Auto useful while its saved quest lacks a route")
 
     do
+        local capacity, fee = 2, 0
+        local originalRequiredMoney = C_QuestLog.GetRequiredMoney
+        C_QuestLog.GetMaxNumQuestsCanAccept = function() return capacity end
+        C_QuestLog.GetRequiredMoney = function() return fee end
+        local handIn = { id = alternate, title = otherTitle, map = 90001, ready = true }
+        capacity, quests, WhatNowCharacter = 1, { handIn }, nil
+        x, mapRows = 0.4, { nearest, farther }
+        event = boot()
+        assert(hud() == "Turn in quest", "A full log leaves the accepted turn-in ahead of incidental pickup markers")
+        capacity, quests, WhatNowCharacter = 2, {}, nil
+        event = boot()
+        assert(hud() == "Go to destination")
+        SlashCmdList.WHATNOW("pin")
+        local pinned = "quest-offer:" .. marker
+        assert(WhatNowCharacter.pinned == pinned)
+        local function hasReason(fragment)
+            local content = namedFrame("WhatNowDetailsText").child
+            for _, frame in ipairs(frames) do
+                if frame.parent == content and frame.text and frame.text:find(fragment, 1, true) then return true end
+            end
+            return false
+        end
+        local function checkSpace()
+            assert(hud() == "Check quest space" and not namedFrame("WhatNowDirectionArrow"):IsShown()
+                and WhatNowCharacter.pinned == pinned and not WhatNowCharacter.accepted[marker],
+                "A pinned pickup with no confirmed space needs its own check without a route")
+        end
+        capacity = secret
+        event("QUEST_LOG_UPDATE")
+        checkSpace()
+        SlashCmdList.WHATNOW("details")
+        assert(hasReason("A free quest log slot could not be confirmed."))
+        capacity, quests = 1, { handIn }
+        event("QUEST_LOG_UPDATE")
+        checkSpace()
+        local occurrence = assert(WhatNowCharacter.accepted[alternate])
+        local hint = "You can turn in " .. otherTitle
+        assert(hasReason("Your quest log is full.") and hasReason(hint) and not WhatNowCharacter.progress[occurrence.key])
+        fee = 1
+        event("QUEST_LOG_UPDATE")
+        assert(not hasReason(hint), "A paid hand-in must not be suggested as the cost-free recovery")
+        fee = secret
+        event("QUEST_LOG_UPDATE")
+        assert(not hasReason(hint))
+        fee, mapRows = 0, {}
+        event("QUEST_POI_UPDATE")
+        assert(hud() == "Turn in quest", "A removed offer withdraws its pin check and permits verified progress")
+        mapRows = { nearest, farther }
+        event("QUEST_POI_UPDATE")
+        checkSpace()
+        assert(hasReason(hint))
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.pinned == pinned and not WhatNowCharacter.accepted[marker])
+        end
+        event = boot()
+        checkSpace()
+        assert(not detailsShown())
+        quests = {}
+        event("QUEST_TURNED_IN", alternate)
+        assert(hud() == "Go to destination" and WhatNowCharacter.pinned == pinned
+            and WhatNowCharacter.progress[occurrence.key].client and not WhatNowCharacter.accepted[marker] and writes == 0)
+        C_QuestLog.GetMaxNumQuestsCanAccept, C_QuestLog.GetRequiredMoney = nil, originalRequiredMoney
+        print("PASS a pinned quest offer waits for native quest space, identifies a safe nearby hand-in and resumes on receipt")
+    end
+
+    do
         local oldClock, oldServer, oldCalendar, oldDaily = GetTime, GetServerTime, C_DateAndTime, QuestIsDaily
         local now, clock, wake = 1800110000, 100, nil
         local reset, groupSize = now + 60, 1
@@ -999,6 +1066,17 @@ do
         assert(hud() ~= "Check daily giver")
         SlashCmdList.WHATNOW("content pve")
         assert(hud() == "Check daily giver")
+        SlashCmdList.WHATNOW("pin")
+        C_QuestLog.GetMaxNumQuestsCanAccept = function() return 1 end
+        local filler = { id = 900995, title = "Synthetic occupied quest slot", map = 90001, ready = false }
+        quests = { filler }
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest space" and wake.at == clock + 58
+            and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        quests, C_QuestLog.GetMaxNumQuestsCanAccept = {}, nil
+        update("QUEST_REMOVED", filler.id)
+        assert(hud() == "Check daily giver" and WhatNowCharacter.pinned == "quest-offer:" .. marker)
+        SlashCmdList.WHATNOW("pin")
 
         GossipFrame.shown = true
         update("GOSSIP_SHOW")

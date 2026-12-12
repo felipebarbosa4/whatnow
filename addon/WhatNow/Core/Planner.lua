@@ -51,6 +51,23 @@ local function sharesSetEntrance(first, other)
         and app.Routes.distance(first.point, other.point) == 0
 end
 
+local function questSpaceRecovery(snapshot, eligible, position)
+    local ready = {}
+    for _, quest in ipairs(snapshot.quests) do
+        if quest.ready == true and quest.requiredMoney == 0 then ready[quest.id] = true end
+    end
+    local best, nearest
+    for _, step in ipairs(eligible) do
+        if ready[step.quest] and step.phase == "turnIn" and not (step.fallback or step.conflict or step.costs) then
+            local distance = app.Routes.distance(position, step.point)
+            if distance and distance <= app.Quests.pickupRange and (not nearest or distance < nearest) then
+                best, nearest = step, distance
+            end
+        end
+    end
+    return best
+end
+
 local function resumeAtQuestStop(previous, state, snapshot, candidates)
     if not previous or not previous.sharedQuestStop or state.current ~= previous.current.key then return end
     local current, companion = previous.current, previous.next
@@ -354,6 +371,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     if current then
+        if current.questSpace then
+            local handIn = questSpaceRecovery(snapshot, eligible, position)
+            if handIn then
+                current.reason = current.reason .. " You can turn in " .. handIn.title
+                    .. (handIn.destination and (" at " .. handIn.destination) or " nearby") .. "."
+            end
+        end
         local reset = deadlines[current]
         plan.handInTravelLimit = handInLimits[current]
         if current.matchTiming then
