@@ -68,6 +68,10 @@ local function count(value)
     return value == nil or E.integer(value)
 end
 
+local function optionalBoolean(value)
+    return value == nil or type(value) == "boolean"
+end
+
 local function preferences(prefs)
     if not count(prefs.flightBudget) or not count(prefs.cashReserve) or not count(prefs.gearBudget)
         or not count(prefs.trainingBudget) or not count(prefs.materialBudget)
@@ -93,10 +97,11 @@ local function travel(ledger)
     if ledger == nil then return true end
     if type(ledger) ~= "table" or type(ledger.intent) ~= "string" or not E.integer(ledger.spent)
         or not E.integer(ledger.totalSpent) or not count(ledger.allowance) or not count(ledger.automaticAllowance) then return false end
-    if ledger.completed ~= nil and type(ledger.completed) ~= "boolean" then return false end
+    if not optionalBoolean(ledger.completed) then return false end
     local trip = ledger.pending
     return trip == nil or (type(trip) == "table" and E.integer(trip.fare) and E.integer(trip.cashBefore)
-        and type(trip.point) == "table" and E.point(trip.point.map, trip.point.x, trip.point.y) ~= nil)
+        and type(trip.point) == "table" and E.point(trip.point.map, trip.point.x, trip.point.y) ~= nil
+        and optionalBoolean(trip.paid) and optionalBoolean(trip.departed) and optionalBoolean(trip.arrived))
 end
 
 local function domains(saved)
@@ -161,12 +166,16 @@ function State.open(saved)
     end
     for id, occurrence in pairs(saved.accepted) do
         if not E.integer(id) or type(occurrence) ~= "table" or type(occurrence.key) ~= "string"
-            or not count(occurrence.weeklyWindow) then
+            or not count(occurrence.weeklyWindow) or not optionalBoolean(occurrence.rewarded)
+            or not optionalBoolean(occurrence.removed) then
             return nil, false
         end
     end
     for key, record in pairs(saved.progress) do
-        if type(key) ~= "string" or type(record) ~= "table" then return nil, false end
+        if type(key) ~= "string" or type(record) ~= "table" or not optionalBoolean(record.client)
+            or not optionalBoolean(record.manual) or not optionalBoolean(record.questFlag) then
+            return nil, false
+        end
     end
     -- Older candidates understand the character envelope and preserve newer, additive fields.
     local migrated = copy(saved)
