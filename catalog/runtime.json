@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.147",
-  "predecessor": "forever-71346.146",
+  "revision": "forever-71346.148",
+  "predecessor": "forever-71346.147",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2648,6 +2648,20 @@
     "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
     "auctionSource": "https://wow.gg/guides/wow-forever-auction-house-locations",
     "locationSource": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/data/Forever/foreverNpcDB.lua",
+    "priceSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
+    "vendorPrices": {
+      "2320": {"price": 10, "quantity": 1}, "2321": {"price": 100, "quantity": 1},
+      "2325": {"price": 1000, "quantity": 1}, "6261": {"price": 1000, "quantity": 1},
+      "4291": {"price": 500, "quantity": 1}, "8343": {"price": 2000, "quantity": 1},
+      "14341": {"price": 5000, "quantity": 1},
+      "3371": {"price": 20, "quantity": 5}, "3372": {"price": 200, "quantity": 5},
+      "8925": {"price": 2500, "quantity": 5}, "18256": {"price": 30000, "quantity": 5},
+      "2678": {"price": 10, "quantity": 5}, "2692": {"price": 40, "quantity": 1},
+      "3713": {"price": 160, "quantity": 1}, "4470": {"price": 38, "quantity": 1},
+      "2880": {"price": 100, "quantity": 1}, "3466": {"price": 2000, "quantity": 1},
+      "3857": {"price": 500, "quantity": 1}, "4399": {"price": 200, "quantity": 1},
+      "4400": {"price": 2000, "quantity": 1}
+    },
     "auctioneers": [
       {"npc":8719,"name":"Stormwind Auction House","faction":"Alliance","map":1453,"x":0.6118,"y":0.7128},
       {"npc":9859,"name":"Ironforge Auction House","faction":"Alliance","map":1455,"x":0.2581,"y":0.7555},
@@ -2664,7 +2678,23 @@
       {"npc":5817,"name":"Shimra","faction":"Horde","map":1454,"x":0.4791,"y":0.8035,
         "items":[2320,2321,4291,8343,2880,3466],"source":"https://zephras.com/forever/enUS/npc/5817/"},
       {"npc":3005,"name":"Mahu","faction":"Horde","map":1456,"x":0.438,"y":0.45,
-        "items":[2320,2321,2325,6261,4291,8343,14341],"source":"https://zephras.com/forever/enUS/npc/3005/"}
+        "items":[2320,2321,2325,6261,4291,8343,14341],"source":"https://zephras.com/forever/enUS/npc/3005/"},
+      {"npc":1313,"name":"Maria Lumere","faction":"Alliance","map":1453,"x":0.559,"y":0.8564,
+        "items":[3371,3372,8925,18256],"source":"https://foreverdb.net/npc/1313-maria-lumere"},
+      {"npc":3348,"name":"Kor'geld","faction":"Horde","map":1454,"x":0.5605,"y":0.3412,
+        "items":[3371,3372,8925,18256],"source":"https://foreverdb.net/npc/3348-korgeld"},
+      {"npc":5483,"name":"Erika Tate","faction":"Alliance","map":1453,"x":0.7853,"y":0.5288,
+        "items":[2678,2692,3713,4470],"source":"https://zephras.com/forever/enUS/npc/5483/"},
+      {"npc":3400,"name":"Xen'to","faction":"Horde","map":1454,"x":0.5757,"y":0.529,
+        "items":[2678,2692,3713,4470],"source":"https://wowcampfire.com/npcs/xento-3400"},
+      {"npc":5512,"name":"Kaita Deepforge","faction":"Alliance","map":1453,"x":0.6326,"y":0.3774,
+        "items":[2880,3466,3857],"source":"https://guide.wow4ever.se/en/npc/5512"},
+      {"npc":3356,"name":"Sumi","faction":"Horde","map":1454,"x":0.826,"y":0.2396,
+        "items":[2880,3466,3857],"source":"https://guide.wow4ever.se/en/npc/3356"},
+      {"npc":5519,"name":"Billibub Cogspinner","faction":"Alliance","map":1453,"x":0.6243,"y":0.299,
+        "items":[2880,3466,4399,4400],"source":"https://guide.wow4ever.se/en/npc/5519"},
+      {"npc":3413,"name":"Sovik","faction":"Horde","map":1454,"x":0.7549,"y":0.2536,
+        "items":[2880,3466,4399,4400],"source":"https://guide.wow4ever.se/en/npc/3413"}
     ]
   },
   "leatherworkingSkill": {
@@ -2676,7 +2706,6 @@
       "6261": "Orange Dye", "4304": "Thick Leather", "8167": "Turtle Scale",
       "4291": "Silken Thread", "8343": "Heavy Silken Thread"
     },
-    "vendorBase": {"2325": 1000, "14341": 5000, "6261": 1000, "4291": 500, "8343": 2000},
     "materialSource": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
     "comparisonRecipes": [10556, 10552, 10558],
     "stages": [
@@ -5151,6 +5180,14 @@
     {"url": "https://zephras.com/forever/enUS/npc/1347/","reviewed":"2026-12-11","scope":"Observed thread and dye supplies from Alexandra Bolero","reuse":"Vendor and item relationships only."},
     {"url": "https://zephras.com/forever/enUS/npc/5817/","reviewed":"2026-12-11","scope":"Observed local thread and flux for Shimra","reuse":"Vendor and item relationships only."},
     {"url": "https://zephras.com/forever/enUS/npc/3005/","reviewed":"2026-12-11","scope":"Observed thread and dye stock for Mahu","reuse":"Vendor and item relationships only."},
+    {"url": "https://foreverdb.net/npc/1313-maria-lumere","reviewed":"2026-12-11","scope":"Forever vial listings for Maria Lumere in Stormwind","reuse":"Vendor and item relationships only. Current stock can differ."},
+    {"url": "https://foreverdb.net/npc/3348-korgeld","reviewed":"2026-12-11","scope":"Forever vial listings for Kor'geld in Orgrimmar","reuse":"Vendor and item relationships only. Current stock can differ."},
+    {"url": "https://zephras.com/forever/enUS/npc/5483/","reviewed":"2026-12-11","scope":"Forever three cooking spices and Simple Wood listings for Erika Tate","reuse":"Vendor and item relationships only."},
+    {"url": "https://wowcampfire.com/npcs/xento-3400","reviewed":"2026-12-11","scope":"Forever three cooking spices and Simple Wood listings for Xen'to","reuse":"Vendor and item relationships only."},
+    {"url": "https://guide.wow4ever.se/en/npc/5512","reviewed":"2026-12-11","scope":"Forever Weak Flux, Strong Flux and Coal observations for Kaita Deepforge","reuse":"Vendor and item relationships only."},
+    {"url": "https://guide.wow4ever.se/en/npc/3356","reviewed":"2026-12-11","scope":"Forever Weak Flux, Strong Flux and Coal observations for Sumi","reuse":"Vendor and item relationships only."},
+    {"url": "https://guide.wow4ever.se/en/npc/5519","reviewed":"2026-12-11","scope":"Forever Wooden Stock, Heavy Stock and flux observations for Billibub Cogspinner","reuse":"Vendor and item relationships only."},
+    {"url": "https://guide.wow4ever.se/en/npc/3413","reviewed":"2026-12-11","scope":"Forever Wooden Stock, Heavy Stock and flux observations for Sovik","reuse":"Vendor and item relationships only."},
     {
       "url": "https://github.com/Questie/QuestieDB/blob/cfa65cc5606b00f8f407e8b70feede901771b7b5/src/corrections/Forever/foreverQuestFixes.lua#L9353-L9366",
       "reviewed": "2026-12-10",
@@ -5477,8 +5514,8 @@
     },
     {
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346",
-      "reviewed": "2026-12-10",
-      "scope": "Build 71346 reviewed item identities and requirements, Forever Craftsman's Writ and Watchers quest starters, Barrow Deeps shards and Filigree Watchers rank 5",
+      "reviewed": "2026-12-11",
+      "scope": "Build 71346 reviewed item identities and requirements, Forever Craftsman's Writ and Watchers quest starters, Barrow Deeps shards and Filigree Watchers rank 5, and BuyPrice and VendorStackCount for scoped ordinary recipe supplies",
       "reuse": "Item identities, names and factual item relationships. No source table or quest text redistributed."
     },
     {

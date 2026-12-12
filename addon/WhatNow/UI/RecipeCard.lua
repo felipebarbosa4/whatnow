@@ -165,6 +165,7 @@ function RecipeCard.render(card, recipe)
         row.frame.item = reagent.item
         Icon.render(row.icon, { item = reagent.item, itemName = reagent.name,
             description = reagent.each .. " per craft" .. (recipe.batch > 1 and (" · " .. reagent.required .. " for this batch") or "")
+                .. (reagent.bundle and reagent.bundle > 1 and (" · Vendor bundle " .. reagent.bundle) or "")
                 .. (reagent.stop and (" · " .. reagent.stop.name) or "") })
         row.title:SetText(reagent.name)
         row.quantity:SetText((reagent.available or "?") .. " / " .. reagent.each)
@@ -172,7 +173,8 @@ function RecipeCard.render(card, recipe)
         local shortage = recipe.batch > 1 and ("Batch " .. reagent.required) or ""
         if missing and missing > 0 then
             local source = reagent.stop and reagent.stop.vendor and reagent.stop.name or reagent.channel
-            shortage = (shortage ~= "" and (shortage .. "  ·  ") or "") .. (reagent.channel and "Buy +" or "Need +") .. missing
+            shortage = (shortage ~= "" and (shortage .. "  ·  ") or "") .. (reagent.channel and "Buy +" or "Need +")
+                .. (reagent.buyQuantity or missing)
                 .. (source and ("  ·  " .. source) or "")
         end
         row.shortage:SetText(shortage)

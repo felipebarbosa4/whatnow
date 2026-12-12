@@ -28323,6 +28323,7 @@ do
     for _, inputs in pairs(materials) do
         for _, pair in ipairs(inputs) do quotes[pair[1]] = 100 end
     end
+    quotes[3372], quotes[8925] = nil, nil
     C_TradeSkillUI.GetRecipeSchematic = function(id)
         local recipe = professionSchematic(id)
         for index, pair in ipairs(materials[id] or {}) do
@@ -28343,7 +28344,16 @@ do
     update("TRADE_SKILL_SHOW")
     SlashCmdList.WHATNOW("details")
     assert(namedFrame("WhatNowLearningName1").text == "Fire Protection Potion" and learningButton(1, "Find vendor")
-        and not learningButton(1, "Auction House"), "Bound Alchemy recipe appears only through its reviewed vendor")
+        and not learningButton(1, "Auction House")
+        and namedFrame("WhatNowLearningValue1").text:find("First craft 0g 19s 00c incl. pattern", 1, true),
+        "A missing vial auction quote uses the verified five-vial bundle in first-craft cash")
+    SlashCmdList.WHATNOW("materialbudget 1899")
+    assert(learningButton(1, "Compare only")
+        and namedFrame("WhatNowLearningSource1").text == "Check spending limits",
+        "The material limit rejects a first recipe attempt one copper below the bundle and pattern")
+    SlashCmdList.WHATNOW("materialbudget 1900")
+    assert(learningButton(1, "Find vendor"), "A material cap matching exact estimated outlay permits the review route")
+    SlashCmdList.WHATNOW("materialbudget 20000")
     learningButton(1, "Find vendor").scripts.OnClick()
     assert(hud() == "Find pattern vendor" and select(2, hud()):find("Nandar Branson", 1, true))
     craftingFaction, city, x, y = "Horde", 1442, 0.4741, 0.6159
@@ -28361,6 +28371,37 @@ do
     stock[potionPattern] = 1
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Learn pattern" and potionVendor.writes == 0)
+
+    known[potionRecipe], listed = true, {potionRecipe}
+    stock = { [3372] = 3, [4402] = 10, [6371] = 10 }
+    craftingFaction, city, x, y = "Alliance", 1453, 0.56, 0.83
+    WhatNowCharacter = nil
+    update = boot()
+    SlashCmdList.WHATNOW("goal legacy")
+    update("TRADE_SKILL_SHOW")
+    SlashCmdList.WHATNOW("details")
+    assert(routeButton(1)).scripts.OnClick()
+    assert(hud() == "Find reagent vendor" and select(2, hud()):find("Maria Lumere", 1, true)
+        and namedFrame("WhatNowReagentShortage1"):GetText():find("Buy +5", 1, true)
+        and namedFrame("WhatNowRecipeTotals"):GetText():find("Est. outlay 0g 02s 00c", 1, true),
+        "Stormwind guidance uses Maria and rounds the remaining vial shortage to one bundle")
+    quotes[3372] = 50
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(routeButton(1)).scripts.OnClick()
+    assert(hud() == "Find auction house" and namedFrame("WhatNowReagentShortage1"):GetText():find("Buy +2", 1, true)
+        and namedFrame("WhatNowRecipeTotals"):GetText():find("Est. outlay 0g 01s 00c", 1, true),
+        "An auction estimate for two vials can cost less than the complete vendor bundle")
+    quotes[3372] = nil
+    craftingFaction, city, x, y = "Horde", 1454, 0.56, 0.32
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(routeButton(1)).scripts.OnClick()
+    assert(hud() == "Find reagent vendor" and select(2, hud()):find("Kor'geld", 1, true)
+        and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "The matching Horde route remains available alongside other Orgrimmar suppliers")
+    stock[3372] = 8
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Craft recipe" and not routeButton(1) and mutations == 0)
+    print("PASS vendor-only first-craft outlay, honest reagent bundles, cheaper auction shortage and both faction routes")
 
     current, stock = profiles[3], {}
     opened, current.rank, city, x, y = current, 275, 1451, 0.5177, 0.397
