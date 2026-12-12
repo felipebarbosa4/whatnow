@@ -272,20 +272,24 @@ local farmEnd = {
     reserve = "Your purse fell below the protected coin amount.",
     changed = "Conditions changed during the measurement. Start a fresh run for a comparable result.",
     clock = "Your remaining play time could not be confirmed.",
+    timer = "The farm timer could not be confirmed.",
 }
 
 function Economy.checkFarm(state, snapshot, start)
     local time = snapshot.observedAt
-    local due = E.finite(time) and time >= start.endsAt
+    local clockAvailable = E.finite(time)
+    local due = clockAvailable and time >= start.endsAt
     local remaining, unknownTime, sessionEnd = app.State.sessionRemaining(state, snapshot.serverTime)
     local expired = remaining == 0
-    local partial = unknownTime or (expired and snapshot.serverTime ~= sessionEnd) or (due and time > start.endsAt)
     local interrupted = start.interrupted or start.comparisonBlocked or start.externalCash or app.State.isPaused(state)
     local finish = not interrupted and Economy.readSample(snapshot, start.item)
     if finish and (not sameSite(start, finish) or finish.groupSize ~= 0 or finish.level ~= start.level
         or finish.monotonic < start.monotonic) then
         interrupted, finish = true, nil
     end
+    local partial = not clockAvailable or unknownTime
+        or (expired and (not finish or snapshot.serverTime ~= sessionEnd))
+        or (due and (not finish or time > start.endsAt))
     local gain = finish and finish.stock - start.stock
     local reason
     if interrupted then
@@ -294,6 +298,8 @@ function Economy.checkFarm(state, snapshot, start)
         reason = "clock"
     elseif expired then
         reason = "session"
+    elseif not clockAvailable then
+        reason = "timer"
     elseif not partial and gain and gain >= start.target then
         reason = "target"
     elseif due then

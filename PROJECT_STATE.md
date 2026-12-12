@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.275` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.276` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.275 uses the base class for eligible guidance and includes that token in the deliberate diagnostic. QA #11 records the candidate archive, integration head and installation evidence. [Issue #532](https://github.com/felipebarbosa4/whatnow/issues/532) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.276 preserves the last verified timed Gold measurement when the closing read is unavailable. QA #11 records the candidate archive, integration head and installation evidence. [Issue #178](https://github.com/felipebarbosa4/whatnow/issues/178) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -33,7 +33,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 
 ## Known bugs and pending checks
 
-- The prior late-credit Gold bug is corrected in alpha.270. Signed-in deadline behavior remains open. [#178](https://github.com/felipebarbosa4/whatnow/issues/178)
+- Alpha.270 corrects late Gold credit. Alpha.276 also preserves the verified partial sample when an exact closing read is unavailable, with the target outcome unconfirmed. Signed-in deadline behavior remains open. [#178](https://github.com/felipebarbosa4/whatnow/issues/178)
 - Gear Journal losing a pinned coin-vendor offer after the merchant closed is corrected in alpha.269. The signed-in pin and possession checks remain open. [#518](https://github.com/felipebarbosa4/whatnow/issues/518)
 - Recipe alternatives without output room and ambiguous taxi offers have integrated fixes. Their native edge cases remain in QA. [#515](https://github.com/felipebarbosa4/whatnow/issues/515) · [#509](https://github.com/felipebarbosa4/whatnow/issues/509)
 - Alpha.270 can combine timings for different landing frames. Alpha.271 requires the current landing for timed offers and future itinerary legs and preserves untimed departure checks. [#524](https://github.com/felipebarbosa4/whatnow/issues/524)
