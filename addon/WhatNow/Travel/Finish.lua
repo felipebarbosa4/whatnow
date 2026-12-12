@@ -200,6 +200,7 @@ function Finish.update(state, snapshot, plan, pending, home, candidates)
         if estimate and estimate.count >= 2 then
             local wait = math.ceil(hearth.remaining)
             plan.returnSeconds, plan.returnReadyIn = estimate.maximum, wait
+            plan.travelEvidenceExpiresAt = estimate.expiresAt
             plan.finishNote = note .. " Allow " .. estimate.maximum
                 .. " seconds for the measured return itself. The game rechecks the item at departure."
             if wait > 0 then

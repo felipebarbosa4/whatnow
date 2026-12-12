@@ -6785,6 +6785,15 @@ do
         cutoff = { at = clock + delay, callback = callback, Cancel = function() end }
         return cutoff
     end }
+    local firstObservedAt = first.observedAt
+    first.observedAt = epoch + clock - 7 * 86400 + 6
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(cutoff and cutoff.at == clock + 6, "An open flight offer must recheck the first supporting sample's expiry")
+    clock = cutoff.at
+    cutoff.callback()
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation and WhatNowCharacter.flight.totalSpent == 0)
+    first.observedAt = firstObservedAt
+    SlashCmdList.WHATNOW("session 2")
     event("TAXI_NODE_STATUS_CHANGED")
     assert(cutoff and cutoff.at == clock + 37, "An open flight offer must be rechecked before the session ends")
     clock = cutoff.at
@@ -6947,6 +6956,22 @@ do
     SlashCmdList.WHATNOW("hearth auto")
     event("TAXIMAP_CLOSED")
     assert(hud() == "Use Hearthstone")
+    do
+        local savedTimer, observedAt, expiry = C_Timer, firstHearth.observedAt, nil
+        C_Timer = { NewTimer = function(delay, callback)
+            expiry = { at = clock + delay, run = callback, Cancel = function() end }
+            return expiry
+        end }
+        firstHearth.observedAt = epoch + clock - 7 * 86400 + 4
+        event("BAG_UPDATE_COOLDOWN")
+        assert(hud() == "Use Hearthstone" and expiry.at == clock + 4)
+        clock = expiry.at
+        expiry.run()
+        assert(hud() ~= "Use Hearthstone")
+        C_Timer, firstHearth.observedAt = savedTimer, observedAt
+        event("BAG_UPDATE_COOLDOWN")
+        assert(hud() == "Use Hearthstone")
+    end
     hearthStarted("overlapping usable observation", spell)
     hearthSucceeded("overlapping usable observation", spell)
     hearthLanded(80, corridor.toMap)
@@ -7008,6 +7033,22 @@ do
     assert(hud() == "Check route", "An individually affordable flight can exceed the cap with the return")
     SlashCmdList.WHATNOW("session 3")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == fare)
+    do
+        local savedTimer, observedAt, expiry = C_Timer, returnSamples[1].observedAt, nil
+        C_Timer = { NewTimer = function(delay, callback)
+            expiry = { at = clock + delay, run = callback, Cancel = function() end }
+            return expiry
+        end }
+        returnSamples[1].observedAt = epoch + clock - 7 * 86400 + 7
+        event("BAG_UPDATE_COOLDOWN")
+        assert(hud() == "Take flight" and expiry.at == clock + 7, "Return evidence expires before the outbound estimate")
+        clock = expiry.at
+        expiry.run()
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[finishKey])
+        C_Timer, returnSamples[1].observedAt = savedTimer, observedAt
+        SlashCmdList.WHATNOW("session 3")
+        assert(hud() == "Take flight")
+    end
     cooldownStart = clock - 3560
     event("BAG_UPDATE_COOLDOWN")
     assert(hud() == "Take flight", "The overlapping cooldown must not be added to the full flight duration")
@@ -7254,6 +7295,23 @@ do
     SlashCmdList.WHATNOW("")
     assert(detailHas("Use Hearthstone first. 92 to 110") and detailHas("30 copper in fares"))
     SlashCmdList.WHATNOW("")
+    do
+        local savedTimer, observedAt, expiry = C_Timer, forwardA.observedAt, nil
+        C_Timer = { NewTimer = function(delay, callback)
+            expiry = { at = clock + delay, run = callback, Cancel = function() end }
+            return expiry
+        end }
+        forwardA.observedAt = epoch + clock - 7 * 86400 + 5
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone" and expiry.at == clock + 5, "A later leg can expire before the first route")
+        clock = expiry.at
+        expiry.run()
+        assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[sequence.first])
+        C_Timer, forwardA.observedAt = savedTimer, observedAt
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone")
+        print("PASS sample expiry wakes current flight, Hearthstone, measured return and paired route guidance")
+    end
     forwardB.point = hub
     event("PLAYER_MONEY")
     assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation,

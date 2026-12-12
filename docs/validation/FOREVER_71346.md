@@ -353,6 +353,12 @@ and public node IDs survive reload. Matching observations within seven days can
 inform a new flight. The high end of at least two observations can be compared
 with an explicit time cap if the planned destination is near the landing.
 Conditions can change, and the full work or return horizon remains unknown.
+Alpha.278 schedules a fresh plan when an observation used by the current
+estimate reaches its age limit. The check also applies to a separate
+Hearthstone return and measured future legs in a paired itinerary. It can
+withdraw a timed fare reservation without changing the travel history or
+the live offer. The existing reset, play window, and readiness checks
+remain independent. [Travel expiry #537](https://github.com/felipebarbosa4/whatnow/issues/537)
 Starting with alpha.107, a matching recorded trip can also supply a bearing
 to its departure before the player opens the flight map. The exact departure
 and landing must both be currently readable and discovered in their own map
@@ -2935,6 +2941,7 @@ version and scope.
 | Packaged Lua 5.1 replay | WN-Q03 and WN-S01–S03 | An ordinary quest outside the catalog uses the exact revealed item links. Equal-sized objectives and the item variant remain matched through travel and collection. Hidden rows, a replaced pane, an unrelated accepted quest, reacceptance and reload exercise the scope boundaries. |
 | Packaged Lua 5.1 replay | WN-C02–C04, WN-C07, WN-Q03, WN-S01–S03 and WN-S10 | Each manifest base class starts with quiet local guidance under a display-class override, reports its supported token on request, and advances after a quest receipt. Restricted and out-of-pack reads keep generic guidance. The replay covers pause and reload and preserves progress on an incompatible client build. |
 | Packaged Lua 5.1 replay | WN-S01 and WN-S11 | Alpha.277 fits the native cue to a 320-unit wide frame in the widget replay. The replay simulates four destination lines and a larger action, reflows after display and scale events, restores the chosen scale and keeps Details hidden. Native font metrics and input remain in signed-in acceptance. [Issue #535](https://github.com/felipebarbosa4/whatnow/issues/535) |
+| Packaged Lua 5.1 replay | WN-P05, WN-T05–T06, WN-T08 and WN-T16 | Alpha.278 rechecks at the first supporting observation's expiry. Fixtures cover a current flight, Hearthstone, separately measured return and a later itinerary leg expiring before the first. A callback withdraws unsupported timing without adding fare spending or quest completion. [Issue #537](https://github.com/felipebarbosa4/whatnow/issues/537) |
 | Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05, WN-Q07–Q08 | Four weekly offers, log capacity, matched dungeon item counters, a scoped turn-in waypoint, unavailable and changed windows, occurrence-bound group confirmation and rewards |

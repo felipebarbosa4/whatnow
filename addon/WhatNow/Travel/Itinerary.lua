@@ -9,7 +9,8 @@ end
 
 local function trip(estimate, mode, fare, covered)
     if estimate and estimate.count >= 2 and E.integer(fare) then
-        return { minimum = estimate.minimum, maximum = estimate.maximum, mode = mode, fare = fare, covered = covered }
+        return { minimum = estimate.minimum, maximum = estimate.maximum, mode = mode, fare = fare,
+            covered = covered, expiresAt = estimate.expiresAt }
     end
 end
 
@@ -53,8 +54,9 @@ local function option(first, middle, last, wait, limits)
     end
     low, high = low + last.minimum, high + last.maximum
     if limits.cap and (high > limits.cap or not (first.covered and middle.covered and last.covered)) then return end
+    local expiresAt = math.min(first.expiresAt, middle.expiresAt or math.huge, last.expiresAt)
     return { first = first.mode, last = last.mode, minimum = low, maximum = high, fare = fare,
-        fixedSeconds = fixed + last.maximum, secondSeconds = handIns, ready = expectedReady }
+        fixedSeconds = fixed + last.maximum, secondSeconds = handIns, ready = expectedReady, expiresAt = expiresAt }
 end
 
 local function shorter(first, second)
@@ -131,6 +133,8 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
         .. " Later offers and readiness get a fresh check. Hand-ins and unmeasured local travel can add time."
     if choice.ready then plan.finishNote = plan.finishNote .. " Hearthstone is expected to be ready at the last hand-in." end
     plan.itinerarySeconds = choice.fixedSeconds
+    plan.travelEvidenceExpiresAt = math.min(plan.travelEvidenceExpiresAt or math.huge,
+        preserve and preserve.expiresAt or math.huge, use and use.expiresAt or math.huge)
     if limits.secondResetLimit then plan.itinerarySecondSeconds = choice.secondSeconds end
     return choice.first
 end
