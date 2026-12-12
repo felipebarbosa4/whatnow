@@ -930,6 +930,10 @@ refresh = function()
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
     local travelRecheck = current and current.travelRecheckAt
+    if plan.travelEvidenceExpiresAt and app.Evidence.finite(snapshot.observedAt) and app.Evidence.integer(snapshot.serverTime) then
+        local evidenceRecheck = snapshot.observedAt + plan.travelEvidenceExpiresAt - snapshot.serverTime
+        travelRecheck = math.min(travelRecheck or evidenceRecheck, evidenceRecheck)
+    end
     if travelRecheck and (not recheck or travelRecheck < recheck) then recheck = travelRecheck end
     local endOfSession = plan.sessionRecheckAt
     if endOfSession and (not recheck or endOfSession < recheck) then recheck = endOfSession end

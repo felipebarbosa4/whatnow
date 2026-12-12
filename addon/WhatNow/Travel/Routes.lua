@@ -1061,9 +1061,6 @@ function Routes.guidance(state, plan, snapshot, home)
         local now = snapshot.observedAt
         local byHearth = route.edges[1].mode == "hearth"
         local timing = byHearth and hearthEstimate or flightEstimate
-        if timing and (step.timedVendorTrip or timing.ground) then
-            step.travelRecheckAt = earlier(step.travelRecheckAt, now + timing.expiresAt - snapshot.serverTime)
-        end
         if timing and timing.ground then
             step.handInRide = byHearth and { point = home.point, bind = home.bind, ground = timing.ground }
                 or { point = taxi.point, landing = taxi.id, ground = timing.ground }
@@ -1136,6 +1133,8 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     if route and battlemasterReason then step.reason = step.reason .. "\n\n" .. battlemasterReason end
     if flightEstimate or hearthEstimate then
+        local expiresAt = earlier(flightEstimate and flightEstimate.expiresAt, hearthEstimate and hearthEstimate.expiresAt)
+        plan.travelEvidenceExpiresAt = earlier(plan.travelEvidenceExpiresAt, expiresAt)
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
             .. timingDetails(hearthEstimate, hearthSeconds, cap, "Hearthstone trip", "Hearthstone trips")
         if (flightEstimate and flightEstimate.ground) or (hearthEstimate and hearthEstimate.ground) then
