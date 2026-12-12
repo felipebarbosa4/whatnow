@@ -16321,6 +16321,7 @@ end
 do
     quests, WhatNowCharacter, cash = {}, nil, 500
     local now, stock, timers = 640, 0, {}
+    local map = 1436
     local getTime, getFaction, getLevel = GetTime, UnitFactionGroup, UnitLevel
     local getMap, getMapInfo = C_Map.GetBestMapForUnit, C_Map.GetMapInfo
     local getItemCount, getItemInfo = C_Item.GetItemCount, C_Item.GetItemInfo
@@ -16328,8 +16329,8 @@ do
     GetLocale = function() return "enUS" end
     UnitFactionGroup = function() return "Alliance" end
     UnitLevel = function() return 60 end
-    C_Map.GetBestMapForUnit = function() return 1436 end
-    C_Map.GetMapInfo = function() return { name = "Westfall" } end
+    C_Map.GetBestMapForUnit = function() return map end
+    C_Map.GetMapInfo = function(id) return { name = id == 1436 and "Westfall" or "Synthetic unsupported zone" } end
     C_Item.GetItemCount = function(id) return id == 2589 and stock or 0 end
     C_Item.GetItemInfo = function(id)
         if id == 2589 then return "Synthetic linen", nil, nil, nil, nil, nil, nil, nil, nil, nil, 6 end
@@ -16424,13 +16425,42 @@ do
     InboxFrame.openMailID, kind, attached, hasMoney = 2, "seller_temp_invoice", 0, false
     advance(1)
     advance(0)
-    assert(hud() == "Review pending sale" and indexRead == 2)
+    assert(hud() == "Gather linen" and indexRead == 2 and not detailsShown(),
+        "Pending auction mail must not replace a useful Gold activity")
+    assert(not shownPlan.next or not shownPlan.next.pendingSale)
+    local farmKey = WhatNowCharacter.current
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("detailmore")
+    assert(detailsHave("243 copper settlement is pending"))
+    SlashCmdList.WHATNOW("details")
     assert(app.Evidence.value(shownSnapshot, "cash") == 500 and not shownPlan.reservations.cash)
     ingredient = app.Professions.candidate(purchaseState, boltInputs(shownSnapshot))
     assert(ingredient.label == "Review linen purchase" and not ingredient.costs)
+    SlashCmdList.WHATNOW("pin")
+    assert(WhatNowCharacter.pinned == farmKey and hud() == "Gather linen")
+    kind, attached, hasMoney = "seller", 243, true
+    observed("MAIL_INBOX_UPDATE")
+    assert(WhatNowCharacter.pinned == farmKey and hud() == "Gather linen",
+        "The exact attachment remains available without replacing the player's chosen farm")
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "Collect auction mail" and WhatNowCharacter.current == farmKey,
+        "A brief auction collection keeps the Gold checkpoint")
+    kind, attached, hasMoney, map = "seller_temp_invoice", 0, false, 90001
+    observed("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Review pending sale" and WhatNowCharacter.current == farmKey,
+        "Pending mail can fill an idle cue without replacing the saved Gold checkpoint")
+    SlashCmdList.WHATNOW("later")
+    assert(hud() == "No suitable task")
+    kind, attached, hasMoney = "seller", 243, true
+    observed("MAIL_INBOX_UPDATE")
+    assert(hud() == "Collect auction mail" and app.Evidence.value(shownSnapshot, "cash") == 500,
+        "Deferring a review cannot defer a later confirmed money attachment or credit the wallet")
+    SlashCmdList.WHATNOW("restore")
+    map = 1436
     kind, attached, hasMoney = "seller", 244, true
     observed("MAIL_INBOX_UPDATE")
     assert(hud() == "Gather linen", "Invoice math must agree with attached money")
+    assert(not shownPlan.saleNote, "Changing the open invoice removes the old pending note")
     attached, cod = 243, 1
     observed("MAIL_INBOX_UPDATE")
     assert(hud() == "Gather linen")
@@ -16457,6 +16487,7 @@ do
     assert(ingredient.label == "Buy linen" and ingredient.costs.cash == 600)
     assert(not purchaseState.progress[purchaseState.craft.key])
     print("PASS pending and uncollected sale proceeds cannot fund a craft's ingredients")
+    print("PASS pending seller mail stays secondary to current Gold work and becomes actionable on confirmed payment")
     observed("MAIL_CLOSED")
     local finalReads = reads
     advance(1)
@@ -16512,6 +16543,10 @@ do
     advance(5)
     SlashCmdList.WHATNOW("farm stop")
     assert(WhatNowCharacter.samples[4].externalCash)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.prefs.goal == "gold" and WhatNowCharacter.samples[1].cashOut == 120)
+    end
     event = boot()
     assert(hud() == "Gather linen" and WhatNowCharacter.samples[1].cashOut == 120)
     local readsBeforeEnter = reads

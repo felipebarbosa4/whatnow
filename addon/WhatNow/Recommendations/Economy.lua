@@ -321,7 +321,9 @@ function Economy.decorateQuest(step, quest, prefs)
     end
 end
 
-local function saleStep(invoice)
+function Economy.saleReview(state, snapshot)
+    local invoice = snapshot.saleInvoice
+    if not invoice or snapshot.farmActive or state.prefs.goal ~= "gold" or state.prefs.content == "pvp" then return end
     local statement = "This sale was " .. invoice.gross .. " copper with a " .. invoice.fee .. " copper auction cut."
         .. " Net sale proceeds are " .. invoice.net .. " copper."
         .. "\nThe deposit return is " .. invoice.deposit .. " copper."
@@ -331,9 +333,10 @@ local function saleStep(invoice)
         statement = statement .. " The " .. invoice.settlement .. " copper settlement is pending."
     end
     return {
-        key = "market:seller-mail", goal = "gold", destination = "Mailbox",
+        key = invoice.ready and "market:seller-mail" or "market:pending-sale", goal = "gold", destination = "Mailbox",
         label = invoice.ready and "Collect auction mail" or "Review pending sale",
-        priority = invoice.ready and 8 or -1, fallback = not invoice.ready,
+        priority = invoice.ready and 8 or -1, fallback = not invoice.ready, pendingSale = not invoice.ready,
+        saleReview = true,
         reason = statement, evidence = "Open native seller invoice and mail attachment state",
     }
 end
@@ -607,9 +610,6 @@ end
 function Economy.candidate(state, snapshot)
     local goal = state.prefs.goal
     if goal and goal ~= "gold" then return end
-    if goal == "gold" and not snapshot.farmActive and snapshot.saleInvoice then
-        return saleStep(snapshot.saleInvoice)
-    end
     local review = goal == "gold" and not snapshot.farmActive and (bagService(state, snapshot) or vendorReview(state, snapshot))
     if review then return review end
     local run = snapshot.timedFarm

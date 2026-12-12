@@ -1005,9 +1005,11 @@ listings.
 
 In Gold focus, the mailbox can use the native seller invoice currently open.
 The sale amount less the invoice commission gives net sale proceeds. The
-returned deposit increases the mail settlement separately. Pending invoices
-stay at review, and **Collect auction mail** needs matching available attached
-money. The current purse remains the source for spending. The adapter keeps
+returned deposit increases the mail settlement separately. An open pending
+invoice stays in Details while another Gold activity is available. With no
+other verified work, **Review pending sale** can fill the cue. **Collect auction
+mail** needs a matching money attachment and respects a valid pin. The current
+purse remains the source for spending. The adapter keeps
 no seller or buyer identities, message content or invoice records.
 [Native invoice arithmetic](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L790) ·
 [Build-pinned mail declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua)

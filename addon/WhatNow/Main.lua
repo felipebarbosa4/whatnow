@@ -635,7 +635,7 @@ refresh = function()
     local skill = app.Professions.skillChoice(state)
     app.Enchanting.watchForm(context, context.trade and skill and skill.skill == app.Enchanting.skill, schedule)
     local candidates = {}
-    local marketReview, pendingFinish, currentHome
+    local marketReview, saleReview, pendingFinish, currentHome
     if state then
         local legacyStart = app.Finish.hasPair(state) and state.finish.startedAt
         if snapshot.compatible then app.State.observeSessionTime(state, snapshot.serverTime, legacyStart) end
@@ -746,6 +746,8 @@ refresh = function()
         if faire then candidates[#candidates + 1] = faire end
         local economy = app.Economy.candidate(state, snapshot)
         if economy then candidates[#candidates + 1] = economy end
+        saleReview = app.Economy.saleReview(state, snapshot)
+        if saleReview then candidates[#candidates + 1] = saleReview end
         if not (context.merchant or context.auction or context.mail or context.playerTrade or context.trainer
             or snapshot.questDialogue or app.Bank.isOpen()) then
             local farmTravel = app.FarmTravel.candidate(state, snapshot, currentHome, economy)
@@ -839,6 +841,10 @@ refresh = function()
     end
     if marketReview and plan.current and plan.current.goal == "gold" and plan.current ~= marketReview then
         plan.marketComparison = marketReview.reason
+    end
+    if saleReview and saleReview.pendingSale and plan.current and plan.current.goal == "gold"
+        and plan.current ~= saleReview and not state.later[saleReview.key] then
+        plan.saleNote = saleReview.reason
     end
     local committed = app.Planner.commit(state, plan, revision)
     if plan.current then
