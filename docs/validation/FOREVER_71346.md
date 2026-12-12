@@ -1391,6 +1391,19 @@ item variants, carried precedence, protected sets, the account-tab switch,
 general bag space, manual transfer and rollback. Signed-in bank behavior remains
 open. [Issue #365](https://github.com/felipebarbosa4/whatnow/issues/365)
 
+#### Pinned Pix Xizzix gear
+
+Alpha.242 checks the selected offer against the character's equipment,
+carried variants and open personal bank. A current exact bank row replaces
+the funding or merchant cue with the item's bank tab and slot in Details.
+The withdrawal cue requires general bag room. A bank-inclusive item count
+alone prompts a bank check because it does not identify the variant. A
+confirmed carried or equipped match still supplies the acquisition receipt.
+
+The packaged replay distinguishes an exact variant, a different variant, a
+locked row, the account tab, a full bag and a live merchant quote. Native
+client acceptance is tracked separately. [Gear Issue #291](https://github.com/felipebarbosa4/whatnow/issues/291)
+
 A merchant proposal that depends on a carried stack fits whole bundles
 into its observed room, within the current offer, budget and purse. The
 adapter compares the exact offered and carried references and stack limits.
