@@ -655,13 +655,17 @@ local function addLearningOffer(rows, opportunity, channel, cost, shop, estimate
     while batch > 1 do
         local estimate = estimates[batch]
         if estimate.outlay and estimate.outlay + cost <= spendable and estimate.spread
-            and estimate.spread > cost then break end
+            and (estimate.spread > cost or (cost > 0 and estimate.spread == cost)) then break end
         batch = batch - 1
     end
     local estimate = estimates[batch]
     local firstOutlay = cost and estimates[1].outlay and estimates[1].outlay + cost
     local outlay = cost and estimate.outlay and estimate.outlay + cost
     local net = cost and estimate.spread and estimate.spread - cost
+    local perCraft = estimates[1].spread
+    local canEstimateRecovery = cost and cost > 0 and E.finite(perCraft)
+    local recovery = canEstimateRecovery and perCraft > 0 and math.ceil(cost / perCraft) or nil
+    if not E.finite(recovery) then recovery = nil end
     local reason
     if live and live.label and live.label ~= "Buy pattern" then
         reason = live.label
@@ -687,6 +691,8 @@ local function addLearningOffer(rows, opportunity, channel, cost, shop, estimate
         source = shop and shop.name, point = point, review = reason,
         firstOutlay = firstOutlay, firstCash = firstOutlay and coins(firstOutlay),
         upfront = outlay and coins(outlay),
+        recoveryCrafts = recovery, recoveryBeyondBatch = recovery and recovery > attempts,
+        noRecovery = canEstimateRecovery and perCraft <= 0,
     }
 end
 
@@ -1313,6 +1319,25 @@ local function skillOutputFit(recipe, count, output)
     return fitCraftBatch(app.Character.skillOutputRoom(recipe, count * perCraft, output), count, perCraft)
 end
 
+local function compareLearningCash(offers, learned, output)
+    local outlay = learned.estimate.outlay
+    if not (offers and learned.fits and not learned.protected and E.finite(outlay)
+        and skillOutputFit(learned.recipe, 1, output)) then return end
+    for _, offer in ipairs(offers) do
+        for _, option in ipairs({offer, offer.nextPattern}) do
+            if E.finite(option.firstOutlay) then
+                local difference = option.firstOutlay - outlay
+                if difference == 0 then
+                    option.cashComparison = "Same first-craft cash as current"
+                else
+                    local change = (difference > 0 and "+" or "-") .. coins(math.abs(difference))
+                    option.cashComparison = "First craft " .. change .. " vs current"
+                end
+            end
+        end
+    end
+end
+
 local function miningRecipeFits(choice, open, shopping, cap, output)
     if not choice.fits or choice.protected or choice.estimate.outlay == nil then return end
     local carried = open and choice.ready
@@ -1429,6 +1454,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         end
     end
     local recipe, estimate = current.recipe, current.estimate
+    compareLearningCash(step.recipeLearning, current, output)
     if #affordable > 0 then
         table.sort(affordable, lowerCostCraft)
         local index = 1

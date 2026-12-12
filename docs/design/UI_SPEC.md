@@ -222,7 +222,11 @@ refreshes the same recipe if it remains suitable.
 **Learn recipes** in Details jumps to recipes the character can learn.
 Options use a matching skill check and show the estimated pattern price,
 material value, and sale value for the first small batch. The estimated
-spread includes the pattern cost and excludes fees and deposits. Choose
+spread includes the pattern cost and excludes fees and deposits. When
+current estimates are available, show how many crafts would need to sell
+at the estimated price to recover the pattern cost before fees. Indicate
+when this exceeds the current batch window. Show the first-craft cash
+difference from the current learned recipe when both outlays qualify. Choose
 the **Auction House** or **Find vendor** option to direct WhatNow to the
 corresponding source. An eligible pattern already in the bags can take
 the place of the shopping stop. The game handles purchases and learning.
