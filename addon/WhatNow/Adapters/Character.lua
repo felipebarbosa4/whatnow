@@ -13,8 +13,6 @@ local gatheringProfiles = {
 }
 local refinedSalt = app.Professions.recipes[shaker.recipe]
 local rawSalt = tonumber((next(refinedSalt.inputs)))
-local supportedClasses = {}
-for _, token in ipairs(app.Pack.classes) do supportedClasses[token] = true end
 local roles = { tank = "tank", healer = "healer", damage = "damage" }
 
 local function activeLoadout()
@@ -2301,7 +2299,7 @@ function Character.capture(snapshot, state, context)
     end
     local prefs = state.prefs
     local class = E.value(snapshot, "class")
-    local loadout = supportedClasses[class] and activeLoadout() or nil
+    local loadout = class and activeLoadout() or nil
     snapshot.facts.loadout = E.observed(loadout, "Camelot active talent group and combat configuration", snapshot.revision)
     if class == "DRUID" then
         local form = read(GetShapeshiftFormID)

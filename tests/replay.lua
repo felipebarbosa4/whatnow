@@ -88,6 +88,7 @@ InCombatLockdown = function() return combat end
 UnitIsDeadOrGhost = function() return dead end
 UnitOnTaxi = function() return onTaxi end
 UnitClass = function() return "Synthetic class", class end
+UnitClassBase = function() return class end
 UnitLevel = function() return 60 end
 UnitFactionGroup = function() return "Alliance" end
 GetMoney = function() return cash end
@@ -536,12 +537,14 @@ do
     local initialClass, supportedBuild = class, build
     local initialQuests, initialMessages = quests, messages
     local initialPosition = C_Map.GetPlayerMapPosition
+    local displayClass, baseClass = UnitClass, UnitClassBase
     local classes, first, second = app.Pack.classes, quests[1], quests[2]
     local remaining = {
         DRUID = true, HUNTER = true, MAGE = true, PALADIN = true, PRIEST = true,
         ROGUE = true, SHAMAN = true, WARLOCK = true, WARRIOR = true,
     }
 
+    UnitClass = function() return "Synthetic cosmetic class", "MAGE" end
     for _, token in ipairs(classes) do
         assert(remaining[token], "Unexpected or duplicate Forever class " .. token)
         remaining[token] = nil
@@ -554,13 +557,15 @@ do
         assert(phrase == "Go to destination" and bearing and bearing:match("^E  ")
             and not detailsShown() and #messages == 0, token .. " quiet startup and direction")
         local snapshot = app.Forever.capture(11, WhatNowCharacter.prefs, {})
-        assert(app.Evidence.value(snapshot, "class") == token, token .. " class observation")
+        assert(app.Evidence.value(snapshot, "class") == token, token .. " base class must override the cosmetic class")
+        assert(readDiagnostic():find("\nclass=" .. token .. "\n", 1, true), token .. " redacted class evidence")
 
         class = secret
         event("QUEST_LOG_UPDATE")
         snapshot = app.Forever.capture(12, WhatNowCharacter.prefs, {})
         assert(app.Evidence.value(snapshot, "class") == nil and hud() == "Go to destination",
             token .. " unreadable class must retain generic guidance")
+        assert(readDiagnostic():find("\nclass=unknown\n", 1, true), token .. " restricted class diagnosis")
         class = token
 
         SlashCmdList.WHATNOW("settings")
@@ -600,9 +605,19 @@ do
     end
 
     assert(not next(remaining), "The pack must cover all nine Forever classes")
+    class, WhatNowCharacter, quests = "HU|NTER", nil, initialQuests
+    local event = boot()
+    local snapshot = app.Forever.capture(13, WhatNowCharacter.prefs, {})
+    assert(app.Evidence.value(snapshot, "class") == nil and hud() == "Turn in quest")
+    local report = readDiagnostic()
+    assert(report:find("\nclass=outside coverage\n", 1, true) and not report:find(class, 1, true))
+    UnitClassBase = nil
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and readDiagnostic():find("\nclass=unknown\n", 1, true))
+    UnitClass, UnitClassBase = displayClass, baseClass
     class, quests, messages, WhatNowCharacter = initialClass, initialQuests, initialMessages, nil
     C_Map.GetPlayerMapPosition = initialPosition
-    print("PASS all manifest classes through startup, quest progression, reload, restricted reads and incompatible builds")
+    print("PASS all base classes through cosmetic overrides, redacted diagnostics, generic guidance and incompatible builds")
 end
 
 local event = boot()

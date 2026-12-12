@@ -2,6 +2,8 @@ local _, app = ...
 local Forever = {}
 app.Forever = Forever
 local E = app.Evidence
+local supportedClasses = {}
+for _, token in ipairs(app.Pack.classes) do supportedClasses[token] = true end
 local journeyGiver = app.Pack.pvpJourney.giver
 local publishedJourneyQuests = {}
 for index = 1, journeyGiver.offerCheckThrough do
@@ -2480,8 +2482,11 @@ function Forever.capture(revision, prefs, context, home)
     observe("unsafe", unsafe, "combat, life and taxi state")
     observe("flying", taxi, "UnitOnTaxi")
 
-    local _, class = read(UnitClass, "player")
-    observe("class", name(class), "UnitClass")
+    local class = read(UnitClassBase, "player")
+    local readableClass = type(class) == "string" and class ~= ""
+    local supported = readableClass and supportedClasses[class]
+    snapshot.classOutsideCoverage = readableClass and not supported
+    observe("class", supported and class or nil, "UnitClassBase")
     observe("level", Forever.playerLevel(), "UnitLevel")
     observe("faction", name(read(UnitFactionGroup, "player")), "UnitFactionGroup")
     observe("gameMode", read(C_GameRules and C_GameRules.GetActiveGameMode), "C_GameRules.GetActiveGameMode")

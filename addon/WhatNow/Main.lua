@@ -279,6 +279,7 @@ local function dispatch(command, arg, extra)
         local marketLabel = profile and (profile.term .. " market") or (market and "material market" or "linen market")
         local confirmedBind = app.Timing.currentHearthHome(home, snapshot)
         local level = app.Evidence.value(snapshot, "level")
+        local class = app.Evidence.value(snapshot, "class")
         local mapWaypoint = app.Evidence.value(snapshot, "mapWaypoint")
         local owner = state and state.prefs.owner
         local navigation = owner == "whatnow" and "WhatNow" or owner == "other" and "Other guide" or "Auto"
@@ -289,6 +290,7 @@ local function dispatch(command, arg, extra)
             .. " | pack=" .. app.Pack.revision
             .. " | addon=" .. addonVersion()
             .. " | level=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
+            .. " | class=" .. (class or (snapshot.classOutsideCoverage and "outside coverage" or "unknown"))
             .. " | direction=" .. (step and step.bearing and "mapped" or "none")
             .. (state and " | navigation=" .. navigation or "")
             .. " | map waypoint=" .. (mapWaypoint == true and "active" or mapWaypoint == false and "clear" or "unknown")
@@ -308,9 +310,9 @@ local function dispatch(command, arg, extra)
             .. " | hearth=" .. (app.Evidence.value(snapshot, "hearth") and "readable" or "unknown")
             .. (recall and " | Astral Recall=" .. (recall.ready == true and "ready"
                 or recall.ready == false and "unavailable" or "unknown") or "")
-            .. (app.Evidence.value(snapshot, "class") == app.Pack.mageTeleports.class and
+            .. (class == app.Pack.mageTeleports.class and
                 (" | mage travel=" .. (teleport and (teleport.casting and "casting" or "ready") or "unknown")) or "")
-            .. (app.Evidence.value(snapshot, "class") == app.Pack.druidTeleport.class and
+            .. (class == app.Pack.druidTeleport.class and
                 (" | druid travel=" .. (moonglade and (moonglade.casting and "casting" or "ready") or "unknown")) or "")
             .. (snapshot.facts.tradeStanding and " | trade standing="
                 .. (app.Evidence.value(snapshot, "tradeStanding") and "readable" or "unknown")

@@ -250,9 +250,17 @@ account tab, item locks, equipment changes, reload and rollback. Signed-in
 acceptance stays in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 [Issue #518](https://github.com/felipebarbosa4/whatnow/issues/518) · [Pinned item storage API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
 
+Alpha.275 uses the base class for class-dependent guidance. Camelot's
+class spell menu uses the same player API. A missing or restricted class
+read leaves class-neutral guidance available. A readable token outside
+the Forever manifest has the same fallback. The deliberate diagnostic
+shows a supported token, `unknown` or `outside coverage` so a signed-in
+observation can be indexed by class without exporting the character name.
+[Build-pinned class declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L859-L891) · [Camelot class spell menu](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_GamepadActionBars/Camelot/ClassSpellFlyout.lua#L59) · [Acceptance #532](https://github.com/felipebarbosa4/whatnow/issues/532)
+
 | Input | Source and implementation | Availability boundary |
 | --- | --- | --- |
-| Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. Role, specialization and character preferences are independent. |
+| Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClassBase`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. The observed base class must match a token in the pack manifest. Role, specialization and character preferences are independent. |
 | Active talent loadout | Camelot's talent frame reads `C_SpecializationInfo.GetActiveSpecGroup` and `GetCombatConfigIDForSpecGroup`. `C_Traits.GetConfigInfo` confirms the config identity. | A readable group can have an unavailable config. The player's intended role is a separate preference. Active config edits and swaps recheck current group confirmation. |
 | Committed talent points | The Camelot class talent headers pair `C_Traits.GetGroupDisplayInfoByTreeID` with `GetGroupCurrencyInfo`. WhatNow checks the reviewed tree, group, skill line and native order. | Deliberate views only. A staged edit, incomplete group, mismatched identity or unreadable currency leaves the split unavailable. The chosen group role remains independent. |
 | Quest presence and status | `C_QuestLog.GetNumQuestLogEntries`, `GetInfo`, `IsOnQuest`, `IsFailed`, `IsEliteQuest`, `ReadyForTurnIn` in `QuestLogDocumentation.lua` | Partial or collapsed logs do not prove absence. Unreadable hard gates withhold execution. |
@@ -2895,8 +2903,8 @@ stats, with role-specific performance left for the player to assess.
 | Gold and materials | Linen Cloth sites in Westfall and Loch Modan for Alliance and the Barrens and Tirisfal for Horde. Felcloth in Felwood and Azshara. Runecloth in The Vice and Winterfall Village. Dreamfoil in Azshara and Eastern Plaguelands and Icecap in Winterspring for eligible Herbalists of both factions. | Local samples, unsold stock, the open commodity market, seller invoices and confirmed merchant transactions use separate current evidence. |
 | Navigation | Both factions in readable native map frames, ordinary flight connections in both continents, eleven reviewed cross-map passenger services, the Darnassus portal, the Alliance Deeprun Tram and available return abilities. | Current positions select the boarding and transfer approaches. The live flight map, marked finish, confirmed bind, time and preserved fare ledger guide the next action. |
 
-The exact candidate has packaged replay and install verification. Signed-in
-layouts and gameplay are recorded separately by version and scope.
+Packaged replay, installation and signed-in gameplay evidence are recorded by
+version and scope.
 [Live-client evidence](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 | Evidence | Exercised portions of the acceptance matrix | Scope |
@@ -2923,7 +2931,7 @@ layouts and gameplay are recorded separately by version and scope.
 | Packaged Lua 5.1 replay | WN-Q03, WN-S01–S03 | The current ordinary quest shows the exact tracker item during travel and objectives. The fixture changes its variant, reorders the log, removes the native item and reloads. The native completion flag governs the icon during hand-in checks. Hover and click remain informational. |
 | Packaged Lua 5.1 replay | WN-Q03 and WN-S01–S03 | The first missing collection item supplies the icon and tooltip from known identity and matching progress. Equal quantities in a multi-item quest, inconsistent or duplicate rows, supplied items, reload and native turn-in have separate outcomes. |
 | Packaged Lua 5.1 replay | WN-Q03 and WN-S01–S03 | An ordinary quest outside the catalog uses the exact revealed item links. Equal-sized objectives and the item variant remain matched through travel and collection. Hidden rows, a replaced pane, an unrelated accepted quest, reacceptance and reload exercise the scope boundaries. |
-| Packaged Lua 5.1 replay | WN-C02–C03, WN-C07, WN-Q03, WN-S01–S03 | Each manifest class starts with quiet local guidance, opens settings on request and advances after a quest receipt. The replay covers pause and reload, unreadable class reads and preservation of progress on an incompatible client build. |
+| Packaged Lua 5.1 replay | WN-C02–C04, WN-C07, WN-Q03, WN-S01–S03 and WN-S10 | Each manifest base class starts with quiet local guidance under a display-class override, reports its supported token on request, and advances after a quest receipt. Restricted and out-of-pack reads keep generic guidance. The replay covers pause and reload and preserves progress on an incompatible client build. |
 | Packaged Lua 5.1 replay | WN-C03–C07, WN-Q08, WN-T07, WN-T08, WN-T12 | Active or unreadable loadouts, role choice and relevant group recheck, class/form/learned/cooldown gates for Astral Recall, current bind and preserved return choice |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05–Q08 | Current native-shaped offers, preceding completion, group confirmation, weekly occurrence, turn-in receipt and duplicate events |
 | Packaged Lua 5.1 replay | WN-Q01–Q03, WN-Q05, WN-Q07–Q08 | Four weekly offers, log capacity, matched dungeon item counters, a scoped turn-in waypoint, unavailable and changed windows, occurrence-bound group confirmation and rewards |
