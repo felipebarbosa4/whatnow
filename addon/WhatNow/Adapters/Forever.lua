@@ -2,6 +2,11 @@ local _, app = ...
 local Forever = {}
 app.Forever = Forever
 local E = app.Evidence
+local journeyGiver = app.Pack.pvpJourney.giver
+local publishedJourneyQuests = {}
+for index = 1, journeyGiver.offerCheckThrough do
+    publishedJourneyQuests[journeyGiver.quests[index]] = true
+end
 local weeklyApproaches = {}
 for _, approach in ipairs(app.Pack.weeklyDungeons.publicApproaches) do
     weeklyApproaches[approach.instanceMap] = approach
@@ -2236,14 +2241,18 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
     return { point = point }
 end
 
-local function journeyGiverEmpty(snapshot, context, giver, gossipVisible, rows)
+local function journeyGiverAvailability(snapshot, context, giver, gossipVisible, rows)
     local saved, observed = context.savedPvpGiverEmpty, context.pvpGiverEmpty
+    local offered = context.pvpGiverOffers
     local atGiver = snapshot.questDialogue and creatureID("npc") == giver.id
-    if not (saved or observed or atGiver) then return end
+    if not (saved or observed or offered or atGiver) then return end
 
     local mode = E.value(snapshot, "gameMode")
     local period = calendarPeriod("weekly", snapshot.build, mode, snapshot.observedAt)
     local week = period.boundary
+    if offered and (not week or offered.week ~= week or offered.build ~= snapshot.build or offered.mode ~= mode) then
+        context.pvpGiverOffers, offered = nil, nil
+    end
     local sameScope = type(saved) == "table" and saved.build == snapshot.build and saved.giver == giver.id
         and E.integer(mode) and saved.mode == mode and E.integer(saved.week) and saved.week > 0
     local savedEmpty = sameScope and (not week or week <= saved.week)
@@ -2267,6 +2276,7 @@ local function journeyGiverEmpty(snapshot, context, giver, gossipVisible, rows)
         if empty == true then
             local check = { build = snapshot.build, mode = mode, giver = giver.id, week = week }
             context.pvpGiverEmpty = check
+            context.pvpGiverOffers = nil
             -- A partial or still-loading offer list may only affect the current session.
             if week and (not sameScope or week >= saved.week)
                 and read(C_GossipInfo and C_GossipInfo.GetNumAvailableQuests) == #rows then
@@ -2276,22 +2286,30 @@ local function journeyGiverEmpty(snapshot, context, giver, gossipVisible, rows)
         elseif empty == false then
             context.pvpGiverEmpty = nil
             if sameScope then snapshot.pvpGiverEmptyUpdate = false end
-            return false
+            local quests = {}
+            for id in pairs(snapshot.ordinaryOffers or {}) do
+                if app.Quests.pvpJourney[id] and not publishedJourneyQuests[id] then quests[id] = true end
+            end
+            offered = week and next(quests) and { build = snapshot.build, mode = mode, week = week, quests = quests } or nil
+            context.pvpGiverOffers = offered
+            return false, period.recheckAt, offered and offered.quests
         end
     end
-    return savedEmpty or observed ~= nil, period.recheckAt
+    return savedEmpty or observed ~= nil, period.recheckAt, offered and offered.quests
 end
 
 local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows, home)
-    local giver = app.Pack.pvpJourney.giver
-    local empty, recheckAt = journeyGiverEmpty(snapshot, context, giver, gossipVisible, rows)
-    if empty then
-        -- The exact NPC's offer list outweighs a lingering start marker for that NPC.
-        for id, start in pairs(snapshot.ordinaryStarts or {}) do
-            if app.Quests.pvpJourney[id] and start.point.npc == giver.id then snapshot.ordinaryStarts[id] = nil end
+    local giver = journeyGiver
+    local empty, recheckAt, offered = journeyGiverAvailability(snapshot, context, giver, gossipVisible, rows)
+    for id, start in pairs(snapshot.ordinaryStarts or {}) do
+        local atGiver = start.point.npc == giver.id
+        -- A later stage's map pin can exist before the NPC offers the quest.
+        local confirmed = publishedJourneyQuests[id] or (atGiver and offered and offered[id])
+        if app.Quests.pvpJourney[id] and (not confirmed or (atGiver and empty)) then
+            snapshot.ordinaryStarts[id] = nil
         end
-        snapshot.pvpGiverRecheck = recheckAt
     end
+    if empty or offered then snapshot.pvpGiverRecheck = recheckAt end
 
     local match = snapshot.battleground
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
@@ -2326,11 +2344,11 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
     local distance = localVisit and app.Routes.distance(position, point) or nil
     if not point or (localVisit and not distance) then return end
     local unfinished, completed = {}, {}
-    for index, id in ipairs(giver.quests) do
+    for _, id in ipairs(giver.quests) do
         local complete = Forever.characterQuestCompletion(id, false)
         if complete == true then
             completed[id] = true
-        elseif index <= giver.offerCheckThrough and complete == false
+        elseif publishedJourneyQuests[id] and complete == false
             and read(C_QuestLog.IsQuestDisabledForSession, id) == false and read(C_QuestLog.IsQuestTask, id) == false then
             unfinished[id] = true
         end
