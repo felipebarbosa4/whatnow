@@ -635,6 +635,7 @@ refresh = function()
     local skill = app.Professions.skillChoice(state)
     app.Enchanting.watchForm(context, context.trade and skill and skill.skill == app.Enchanting.skill, schedule)
     local candidates = {}
+    local transitArrival, departed
     local marketReview, saleReview, pendingFinish, currentHome
     if state then
         local legacyStart = app.Finish.hasPair(state) and state.finish.startedAt
@@ -672,10 +673,15 @@ refresh = function()
             context.flightTiming = nil
         end
         if not (selected and flight.pending == pending) then context.flightAttempt = nil end
-        local flightArrival = app.Timing.observeFlight(state, context, snapshot)
-        local learnedHome, hearthArrival = app.Timing.observeHearth(state, context, snapshot, home)
+        local flightArrival, flightGoal = app.Timing.observeFlight(state, context, snapshot)
+        local learnedHome, hearthArrival, hearthGoal = app.Timing.observeHearth(state, context, snapshot, home)
         home = learnedHome or home
-        app.FarmTravel.observeApproach(state, snapshot, context, flightArrival or hearthArrival)
+        if flightArrival then
+            transitArrival, departed = flightArrival, flightGoal
+        else
+            transitArrival, departed = hearthArrival, hearthGoal
+        end
+        app.FarmTravel.observeApproach(state, snapshot, context, transitArrival)
         local changed
         currentHome, changed = app.Timing.currentHearthHome(home, snapshot)
         if changed then home = nil end
@@ -898,6 +904,7 @@ refresh = function()
         end
     end
     local current = plan.current
+    if state then app.Timing.observeHandInApproach(state, context, snapshot, current, departed, transitArrival) end
     if plan.status and (plan.status.label == "Check PvP options" or plan.status.label == "Check match time") then
         plan.status.pvpMilestone = snapshot.pvpMilestone
     end
@@ -1059,7 +1066,7 @@ local function startRuntime()
                 return
             end
             local cash = app.Evidence.value(snapshot, "cash")
-            app.Timing.beginFlight(context, snapshot, offer, app.Forever.read(GetTime))
+            app.Timing.beginFlight(context, snapshot, offer, app.Forever.read(GetTime), plan and plan.current)
             if app.Budget.book(flight, offer, cash) then
                 context.flightAttempt = { trip = flight.pending, session = context.taxiSession }
             else
@@ -1396,9 +1403,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 end
             end
             local saltCast = app.Character.saltCast(snapshot, context, event, castID, spell)
-            local tracked = app.Timing.hearthCast(context, snapshot, home, event, castID, spell)
-            local seedCast = event == "UNIT_SPELLCAST_SUCCEEDED" and app.TierSets.observeSeedCast(state, spell)
             local step = plan and plan.current
+            local tracked = app.Timing.hearthCast(context, snapshot, home, event, castID, spell, step)
+            local seedCast = event == "UNIT_SPELLCAST_SUCCEEDED" and app.TierSets.observeSeedCast(state, spell)
             local crafted = context.trade and (app.Enchanting.observeCast(step, context, event, castID, spell)
                 or event == "UNIT_SPELLCAST_SUCCEEDED" and app.Professions.observeSkillCraft(step, context, castID, spell))
             local class = app.Evidence.value(snapshot, "class")

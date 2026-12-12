@@ -22,7 +22,7 @@ function Timing.append(prior, sample)
     return retained
 end
 
-function Timing.beginFlight(context, snapshot, offer, startedAt)
+function Timing.beginFlight(context, snapshot, offer, startedAt, step)
     context.flightTiming = nil
     local faction = E.value(snapshot, "faction")
     local mode = E.value(snapshot, "gameMode")
@@ -32,7 +32,7 @@ function Timing.beginFlight(context, snapshot, offer, startedAt)
         or not E.finite(startedAt) or startedAt < 0 then return end
     context.flightTiming = {
         origin = snapshot.taxi.origin, landing = offer.id, faction = faction, mode = mode, build = snapshot.build,
-        startedAt = startedAt, lastAt = startedAt,
+        startedAt = startedAt, lastAt = startedAt, handIn = step,
         trip = { point = offer.point, fare = offer.fare, cashBefore = cash },
     }
 end
@@ -61,10 +61,10 @@ function Timing.observeFlight(state, context, snapshot)
         seconds = seconds, fare = timing.trip.fare, observedAt = observedAt, point = timing.trip.point,
     }
     state.flightSamples = Timing.append(state.flightSamples, sample)
-    return sample
+    return sample, timing.handIn
 end
 
-function Timing.hearthCast(context, snapshot, home, event, castID, spell)
+function Timing.hearthCast(context, snapshot, home, event, castID, spell, step)
     if event == "UNIT_SPELLCAST_START" then
         context.hearthTiming = nil
         local position = E.value(snapshot, "position")
@@ -80,7 +80,7 @@ function Timing.hearthCast(context, snapshot, home, event, castID, spell)
         if not E.finite(now) or now < 0 then return end
         context.hearthTiming = {
             id = castID, spell = spell, home = home, bind = bind, origin = position.map, startedAt = now, lastAt = now,
-            build = snapshot.build, faction = faction, mode = mode,
+            build = snapshot.build, faction = faction, mode = mode, handIn = step,
         }
         return true
     end
@@ -135,7 +135,7 @@ function Timing.observeHearth(state, context, snapshot, home)
         }
         state.hearthSamples = Timing.append(state.hearthSamples, sample)
     end
-    return learned, sample
+    return learned, sample, timing.handIn
 end
 
 function Timing.currentHearthHome(home, snapshot)
@@ -189,8 +189,15 @@ function Timing.estimate(history, snapshot, matches)
     return result
 end
 
-function Timing.flightEstimate(state, snapshot, origin, landing)
-    return Timing.estimate(state.flightSamples, snapshot, function(sample) return sample.origin == origin and sample.landing == landing end)
+local function samePoint(first, second)
+    local distance = type(second) == "table" and app.Routes.distance(first, second)
+    return distance ~= nil and distance <= 1
+end
+
+function Timing.flightEstimate(state, snapshot, origin, landing, point)
+    return Timing.estimate(state.flightSamples, snapshot, function(sample)
+        return sample.origin == origin and sample.landing == landing and (not point or samePoint(point, sample.point))
+    end)
 end
 
 function Timing.flightConnections(state, snapshot)
@@ -215,7 +222,7 @@ function Timing.flightConnections(state, snapshot)
     return connections
 end
 
-function Timing.hearthEstimate(state, snapshot, home, originMap)
+function Timing.hearthEstimate(state, snapshot, home, originMap, exactLanding)
     if type(state.hearthSamples) ~= "table" then return end
     local position = E.value(snapshot, "position")
     originMap = originMap or (position and position.map)
@@ -224,9 +231,82 @@ function Timing.hearthEstimate(state, snapshot, home, originMap)
     return Timing.estimate(state.hearthSamples, snapshot, function(sample)
         if sample.origin ~= originMap or sample.spell ~= spell or sample.bind ~= home.bind
             or type(sample.point) ~= "table" then return false end
+        if exactLanding then return samePoint(home.point, sample.point) end
         local distance = app.Routes.distance(home.point, sample.point)
         return distance and distance <= app.Routes.arrivalRange
     end)
+end
+
+local function handInPoint(step)
+    if step and step.phase == "turnIn" and E.integer(step.quest) and not (step.fallback or step.conflict
+        or step.indoor or step.npcApproach or step.inDungeon) then
+        return step.point
+    end
+end
+
+local function sameHandIn(point, other)
+    return other and point.npc == other.npc and samePoint(point, other)
+end
+
+local function readyHandIn(snapshot, step)
+    for _, quest in ipairs(snapshot.quests) do
+        if quest.id == step.quest then return quest.ready == true end
+    end
+end
+
+function Timing.handInApproachEstimate(state, snapshot, step, landingPoint, node, bind)
+    local point = handInPoint(step)
+    local distance = point and app.Routes.distance(landingPoint, point)
+    if not distance or distance <= app.Routes.arrivalRange or distance > app.Routes.serviceRange then return end
+
+    local estimate = Timing.estimate(state.handInApproachSamples, snapshot, function(sample)
+        return sample.quest == step.quest and sample.pack == app.Pack.revision and sample.landing == node
+            and sample.bind == bind and type(sample.target) == "table" and sameHandIn(point, sample.target)
+            and samePoint(landingPoint, sample.point)
+    end)
+    if estimate and estimate.count >= 2 and readyHandIn(snapshot, step) then return estimate end
+end
+
+function Timing.observeHandInApproach(state, context, snapshot, step, departed, arrival)
+    if not (arrival or context.handInApproach) then return end
+    local approach = context.handInApproach
+    context.handInApproach = nil
+    local point = handInPoint(step)
+    local distance = point and app.Routes.distance(E.value(snapshot, "position"), point)
+    local now = snapshot.observedAt
+    if not distance or distance > app.Routes.serviceRange or not E.finite(now)
+        or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "groupSize") ~= 0
+        or E.value(snapshot, "flying") ~= false or app.Forever.otherWaypoint(state.prefs) then return end
+
+    if not readyHandIn(snapshot, step) then return end
+
+    if arrival then
+        local length = app.Routes.distance(arrival.point, point)
+        if departed and departed.key == step.key and sameHandIn(point, handInPoint(departed))
+            and length and length > app.Routes.arrivalRange and length <= app.Routes.serviceRange
+            and distance > app.Routes.arrivalRadius(point) then
+            context.handInApproach = { key = step.key, target = point, arrival = arrival, startedAt = now }
+        end
+        return
+    end
+    if approach.key ~= step.key or not sameHandIn(point, approach.target) then return end
+    arrival = approach.arrival
+    local elapsed = now - approach.startedAt
+    if arrival.build ~= snapshot.build or arrival.mode ~= E.value(snapshot, "gameMode")
+        or arrival.faction ~= E.value(snapshot, "faction")
+        or (arrival.bind and arrival.bind ~= E.value(snapshot, "bind"))
+        or elapsed < 0 or elapsed > 600 then return end
+    if distance > app.Routes.arrivalRadius(point) then
+        context.handInApproach = approach
+        return
+    end
+    local observedAt = snapshot.serverTime
+    if not E.integer(observedAt) or observedAt <= 0 or elapsed <= 0 then return end
+    state.handInApproachSamples = Timing.append(state.handInApproachSamples, {
+        quest = step.quest, target = approach.target, pack = app.Pack.revision,
+        point = arrival.point, landing = arrival.landing, bind = arrival.bind, seconds = elapsed, observedAt = observedAt,
+        build = arrival.build, mode = arrival.mode, faction = arrival.faction,
+    })
 end
 
 local function battlegroundScope()

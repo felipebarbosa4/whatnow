@@ -398,6 +398,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 .. " left on the current game calendar."
         elseif current.timedVendorTrip then
             plan.priorityNote = "Your measured travel fits the remaining play window. Allow time to check the live offer."
+        elseif measured[current] and measured[current].ground then
+            plan.priorityNote = "Your measured travel to the hand-in fits the remaining play window."
+            if current.resetIn then
+                plan.priorityNote = plan.priorityNote .. " The " .. current.resetKind .. " reset is in "
+                    .. clockText(current.resetIn) .. "."
+            end
+            plan.priorityNote = plan.priorityNote .. " Allow time to turn it in."
         elseif measured[current] and current.resetIn then
             plan.priorityNote = "This " .. current.resetKind .. " hand-in is ready. Your measured travel to a nearby "
                 .. "landing fits before the reset and the end of your play window. The reset is in "
