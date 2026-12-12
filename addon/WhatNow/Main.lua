@@ -187,6 +187,13 @@ local function startFarm(target, minutes, item)
         line("Choose PvE or Both under Content to start a timed outdoor farm.")
         return
     end
+    if target and state.prefs.sessionSeconds then
+        local remaining = app.State.sessionRemaining(state, app.Forever.read(GetServerTime))
+        if not remaining or remaining == 0 then
+            line("Start or confirm a play window before starting a timed farm.")
+            return
+        end
+    end
     state.prefs.goal = "gold"
     context.farmRequest = item
     refresh()
@@ -466,6 +473,7 @@ local function dispatch(command, arg, extra)
         elseif command == "reserve" and app.Evidence.integer(tonumber(arg)) then
             state.prefs.cashReserve = tonumber(arg)
         elseif command == "session" and (arg == "auto" or within(tonumber(arg), 1, 600)) then
+            if context.farm and context.farm.target then refresh() end
             local seconds = arg ~= "auto" and tonumber(arg) * 60 or nil
             app.State.setSessionTime(state, seconds, seconds and app.Forever.read(GetServerTime))
         elseif command == "role" and (arg == "auto" or arg == "tank" or arg == "healer" or arg == "damage") then
