@@ -79,6 +79,8 @@ The schema separates source publication, review time, source revision, game appl
 
 A successful page retrieval means the source was inspected. It does not mean its claims were tested in the game. A search-index excerpt is recorded as such. This release has no invented webpage checksums, no pinned upstream commit beyond what was actually observed, and no `client_verified` game facts.
 
+An unreachable or unperformed check can be kept as a review attempt or linked as context. Supporting and contradicting verdicts require substantive evidence. Keep prior successful checks attached to the claims they support.
+
 ## 6. Controlled publication pipeline
 
 **Discover → Stage → Compare → Review → Validate → Publish → Apply.**
