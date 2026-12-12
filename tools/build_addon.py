@@ -1610,6 +1610,13 @@ def compile_pack(interface):
                    or not any(auction["map"] == shop["map"] and auction["faction"] == shop["faction"] for auction in auctions)
                    for shop in suppliers)):
         raise ValueError("Invalid recipe supplier or auctioneer.")
+    mailboxes = shopping["mailboxes"]
+    auction_cities = {(shop["map"], shop["faction"]) for shop in auctions}
+    if (not mailboxes or any(not valid_route_point(stop, {"name", "map", "x", "y", "faction", "source"})
+                             or stop["source"] not in urls for stop in mailboxes)
+            or {(stop["map"], stop["faction"]) for stop in mailboxes} != auction_cities
+            or len({(stop["map"], stop["x"], stop["y"]) for stop in mailboxes}) != len(mailboxes)):
+        raise ValueError("Recipe mailboxes need distinct sourced locations for the reviewed auction cities.")
     vendor_prices = shopping["vendorPrices"]
     if (set(vendor_prices) != {str(item) for shop in suppliers for item in shop["items"]}
             or any(set(bundle) != {"price", "quantity"}

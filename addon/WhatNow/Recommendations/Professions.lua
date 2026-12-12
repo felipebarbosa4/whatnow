@@ -757,6 +757,51 @@ local function learningOffers(step, opportunities, context, snapshot, state, ran
     if #offers > 0 then step.recipeLearning = offers end
 end
 
+local function resumePatternDelivery(step, milestone, state, context)
+    local deliveries = state.skillPatternDeliveries
+    if type(deliveries) ~= "table" or not next(deliveries) then return end
+    local selected = context.recipeLearning
+    if selected and selected.key ~= step.key then selected = nil end
+    local manual = context.manualSkillRecipe
+    if not selected and manual and manual.key == step.key then return end
+    local viewed = context.learningOptions
+    local alternate = viewed and viewed.key == step.key and viewed.auction
+    local pending, carried, multiple
+    for _, pattern in ipairs(app.Pack.recipeItems[tostring(milestone.profession)] or {}) do
+        local item = pattern.pattern
+        if pattern.tradable and E.integer(deliveries[item]) and deliveries[item] > 0 then
+            local owned = app.Forever.itemCount(item)
+            if owned and owned > 0 then
+                deliveries[item] = nil
+            elseif (selected and selected.channel == "auction" and selected.pattern == item)
+                or (not selected and (not alternate or alternate == item)) then
+                if pending then multiple = true end
+                pending, carried = pattern, owned
+            end
+        end
+    end
+    if not pending or multiple then return end
+    local offers = step.recipeLearning or {}
+    local index = #offers + 1
+    for i, offer in ipairs(offers) do
+        if offer.pending and offer.pattern == pending.pattern then
+            step.pendingRecipeLearning = offer
+            return
+        end
+        if offer.channel == "auction" then index = i end
+    end
+    local patternName = itemName(pending.pattern)
+    local recipe = recipes[pending.recipe]
+    local label = carried == 0 and "Check auction mail" or "Check pattern bags"
+    local offer = {
+        channel = "auction", pattern = pending.pattern, patternName = patternName, name = recipe and recipe.name or patternName,
+        pending = true, review = label, live = { label = label, note = "The purchase was confirmed. Check mail and bags for the pattern." },
+        nextPattern = offers[index],
+    }
+    offers[index] = offer
+    step.recipeLearning, step.pendingRecipeLearning = offers, offer
+end
+
 function Professions.nextLearningOption(step, context, channel, pattern)
     for _, offer in ipairs(step and step.recipeLearning or {}) do
         if offer.channel == channel and offer.pattern == pattern and offer.nextPattern then
@@ -797,8 +842,13 @@ function Professions.clearPatternDelivery(step, state, context, pattern)
     end
 end
 
-function Professions.guideRecipeLearning(step, context)
+function Professions.guideRecipeLearning(step, context, snapshot, refresh)
     local chosen = context.recipeLearning
+    local pending = step and step.pendingRecipeLearning
+    if pending and (not chosen or chosen.key ~= step.key) then
+        chosen = { key = step.key, channel = "auction", pattern = pending.pattern }
+        context.recipeLearning = chosen
+    end
     if not chosen then return end
     if step and step.key == chosen.key then
         for _, offer in ipairs(step.recipeLearning or {}) do
@@ -812,7 +862,10 @@ function Professions.guideRecipeLearning(step, context)
                     or (offer.channel == "vendor" and "Check pattern stock" or "Check auction listings")
                 step.travelLabel = offer.channel == "vendor" and "Find pattern vendor" or "Find auction house"
                 step.shopping = "Learn " .. offer.name .. " for skill gains. Check price and availability."
-                if offer.live then
+                if offer.pending then
+                    step.label, step.shopping = offer.live.label, offer.live.note
+                    if step.label == "Check auction mail" then app.Mail.guidePattern(step, snapshot, context, refresh) end
+                elseif offer.live then
                     if offer.channel == "auction" then
                         step.destination = offer.patternName
                         step.label = offer.live.label or (offer.review and "Review pattern costs" or "Review pattern offer")
@@ -1260,6 +1313,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
     learningOffers(step, opportunities, context, snapshot, state, rank, target, remaining, cash, cap, prices)
+    resumePatternDelivery(step, milestone, state, context)
     for _, row in ipairs(rows or {}) do
         local estimate = milestoneCost(row.recipe, state, snapshot, prices)
         local fits = state.prefs.sessionSeconds == nil or (row.seconds and remaining and remaining >= row.seconds + 2) or false

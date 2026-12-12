@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.149",
-  "predecessor": "forever-71346.148",
+  "revision": "forever-71346.150",
+  "predecessor": "forever-71346.149",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2671,6 +2671,15 @@
       {"npc":8674,"name":"Thunder Bluff Auction House","faction":"Horde","map":1456,"x":0.4041,"y":0.5177},
       {"npc":8672,"name":"Undercity Auction House","faction":"Horde","map":1458,"x":0.6755,"y":0.5242}
     ],
+    "mailboxes": [
+      {"name":"Trade District Mailbox","faction":"Alliance","map":1453,"x":0.620,"y":0.750,"source":"https://playermanual.com/games/world-of-warcraft/forever/start-here/bank-and-mail/"},
+      {"name":"The Commons Mailbox","faction":"Alliance","map":1455,"x":0.332,"y":0.647,"source":"https://wowforeverinfo.com/guides/where-is-it/"},
+      {"name":"Darnassus Bank Mailbox","faction":"Alliance","map":1457,"x":0.416,"y":0.419,"source":"https://wowforeverinfo.com/guides/where-is-it/"},
+      {"name":"Valley of Strength Mailbox","faction":"Horde","map":1454,"x":0.507,"y":0.704,"source":"https://playermanual.com/games/world-of-warcraft/forever/start-here/bank-and-mail/"},
+      {"name":"The Drag Mailbox","faction":"Horde","map":1454,"x":0.623,"y":0.405,"source":"https://wowforeverinfo.com/guides/where-is-it/"},
+      {"name":"Thunder Bluff Mailbox","faction":"Horde","map":1456,"x":0.442,"y":0.585,"source":"https://zephras.com/forever/enUS/object/143985/"},
+      {"name":"Undercity Mailbox","faction":"Horde","map":1458,"x":0.657,"y":0.490,"source":"https://zephras.com/forever/enUS/object/644441/"}
+    ],
     "suppliers": [
       {"npc":5128,"name":"Bombus Finespindle","faction":"Alliance","map":1455,"x":0.3962,"y":0.3449,
         "items":[2320,2321,2325,6261,4291,8343,14341],"source":"https://everlookdb.com/npc/5128/bombus-finespindle"},
@@ -3537,6 +3546,7 @@
     "active combat talent group and intended role with committed point splits for nine classes and scoped Tier 1 hints",
     "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid, tailoring, Alchemy and Cooking material goals, profession choices and current English trainer steps",
+    "local mailbox approaches in six capitals and exact readable buyer attachments for a confirmed skill pattern purchase",
     "learned Runecloth and Heavy Runecloth Bandage stock goals from the current own profession window",
     "broken equipped weapons and armor, scoped repair approaches near merchants in Tanaris, Stormwind City and Orgrimmar, and current native Repair All price checks",
     "learned Major Healing Potion, Greater Fire Protection Potion and Smoked Desert Dumplings stock goals with current bag and station checks",
@@ -4529,6 +4539,36 @@
       "reviewed": "2026-12-09",
       "scope": "Forever 71346 mailbox events, current command state and attached money observation",
       "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua",
+      "reviewed": "2026-12-11",
+      "scope": "Build 71346 inbox limits, page layout, active letter and item index, buyer invoice and cash-on-delivery checks",
+      "reuse": "Interface facts only. No game UI code redistributed."
+    },
+    {
+      "url": "https://playermanual.com/games/world-of-warcraft/forever/start-here/bank-and-mail/",
+      "reviewed": "2026-12-11",
+      "scope": "Approximate Forever mailboxes in Stormwind's Trade District and Orgrimmar's Valley of Strength",
+      "reuse": "Place and coordinate facts only."
+    },
+    {
+      "url": "https://wowforeverinfo.com/guides/where-is-it/",
+      "reviewed": "2026-12-11",
+      "scope": "Approximate Forever mailbox positions near the banks in Ironforge and Darnassus and in Orgrimmar's Drag",
+      "reuse": "Place and coordinate facts only."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/object/143985/",
+      "reviewed": "2026-12-11",
+      "scope": "Reported approximate Thunder Bluff mailbox near the lower rise at 44.2, 58.5",
+      "reuse": "Place and coordinate facts only."
+    },
+    {
+      "url": "https://zephras.com/forever/enUS/object/644441/",
+      "reviewed": "2026-12-11",
+      "scope": "Reported approximate Undercity mailbox at 65.7, 49.0",
+      "reuse": "Place and coordinate facts only."
     },
     {
       "url": "https://db.icy-veins.com/wow-forever/quests/4742",

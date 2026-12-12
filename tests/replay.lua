@@ -28783,25 +28783,89 @@ do
         rows[3] = nil
         update("ITEM_SEARCH_RESULTS_UPDATED", key)
         update("AUCTION_HOUSE_PURCHASE_COMPLETED", 90082)
-        assert(hud() == "Check auction mail" and WhatNowCharacter.skillPatternDeliveries[pattern] == 90082
-            and not next(WhatNowCharacter.progress), "A matching native purchase waits for actual pattern delivery")
+        assert(WhatNowCharacter.skillPatternDeliveries[pattern] == 90082 and not next(WhatNowCharacter.progress),
+            "A matching native purchase waits for actual pattern delivery")
         update("AUCTION_HOUSE_CLOSED")
-        assert(hud() == "Check auction mail")
+        city, x, y = 1455, 0.2581, 0.7555
+        update("ZONE_CHANGED")
+        assert(hud() == "Find mailbox" and select(2, hud()):find("The Commons Mailbox", 1, true)
+            and namedFrame("WhatNowDirectionArrow"):IsShown() and namedFrame("WhatNowWorldWaypoint"):IsShown()
+            and namedFrame("WhatNowMinimapWaypoint"):IsShown(), "A purchased pattern should point to a reviewed mailbox")
+        do
+            local names = { "C_Mail", "MailFrame", "InboxFrame", "OpenMailFrame", "GetInboxNumItems", "GetInboxHeaderInfo",
+                "GetInboxInvoiceInfo", "HasInboxItem", "GetInboxItem", "TakeInboxItem", "UnitFactionGroup" }
+            local originals = {}
+            for _, name in ipairs(names) do originals[name] = _G[name] end
+            UnitFactionGroup = function() return "Horde" end
+            city, x, y = 1454, 0.5584, 0.6481
+            update("ZONE_CHANGED")
+            assert(hud() == "Find mailbox" and select(2, hud()):find("Valley of Strength Mailbox", 1, true))
+            city, x, y = 1446, 0.4, 0.5
+            update("ZONE_CHANGED")
+            assert(hud() == "Check auction mail" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+                "An unreviewed map cannot supply a mailbox route")
+            UnitFactionGroup = originals.UnitFactionGroup
+            city, x, y = 1455, 0.332, 0.647
+            update("ZONE_CHANGED")
+            assert(hud() == "Check auction mail" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+
+            local letter, inbox, pending = false, true, false
+            MailFrame = { IsVisible = function() return true end }
+            InboxFrame = { IsVisible = function() return inbox end }
+            OpenMailFrame = { IsVisible = function() return letter end }
+            C_Mail = { IsCommandPending = function() return pending end }
+            GetInboxNumItems = function() return 4, 4 end
+            GetInboxHeaderInfo = function(index) return nil, nil, nil, nil, 0, index == 2 and 50 or 0, 1, 1 end
+            GetInboxInvoiceInfo = function(index) return index ~= 3 and "buyer" or nil end
+            HasInboxItem = function(_, slot) return slot == 5 end
+            local delivered = false
+            GetInboxItem = function(index)
+                local id = (index == 2 or index == 3 or (index == 4 and delivered)) and pattern or pattern + 1
+                return "Synthetic attachment", id, 101, 1, 1, true, false
+            end
+            TakeInboxItem = function() mutations = mutations + 1 end
+            update("MAIL_SHOW")
+            assert(hud() == "Check auction mail" and not namedFrame("WhatNowWorldWaypoint"):IsShown(),
+                "A COD attachment, a gift and a different buyer item are insufficient")
+            delivered = true
+            update("MAIL_INBOX_UPDATE")
+            assert(hud() == "Open pattern mail" and WhatNowCharacter.skillPatternDeliveries[pattern] == 90082)
+            letter, InboxFrame.openMailID = true, 4
+            assert(watch)()
+            assert(hud() == "Take pattern" and not next(WhatNowCharacter.progress) and mutations == 0,
+                "An exact open buyer attachment changes the cue while the player controls collection")
+            pending = true
+            update("MAIL_INBOX_UPDATE")
+            assert(hud() == "Check auction mail")
+            pending, inbox = false, false
+            update("MAIL_INBOX_UPDATE")
+            assert(hud() == "Check auction mail")
+            update("MAIL_CLOSED")
+            for _, name in ipairs(names) do _G[name] = originals[name] end
+            x, y = 0.2581, 0.7555
+        end
         C_AuctionHouse, AuctionHouseFrame, GetTime, C_Timer = nativeAuction, nativeFrame, nativeClock, nativeTimer
         if arg[2] then
             boot(arg[2])
             assert(WhatNowCharacter.skillPatternDeliveries[pattern] == 90082)
         end
         update = boot()
+        assert(hud() == "Find mailbox" and select(2, hud()):find("The Commons Mailbox", 1, true),
+            "A sole compatible purchased pattern resumes its mailbox approach after reload")
         update("TRADE_SKILL_SHOW")
         SlashCmdList.WHATNOW("details")
         panel = namedFrame("WhatNowRecipeLearning")
         assert(learningButton(1, "Clear delivery") and WhatNowCharacter.skillPatternDeliveries[pattern] == 90082
             and not learningButton(1, "Auction House"), "Reloaded pending delivery must not offer the same purchase")
+        assert(learningButton(1, "Next option")).scripts.OnClick()
+        assert(hud() ~= "Find mailbox" and WhatNowCharacter.skillPatternDeliveries[pattern] == 90082,
+            "Browsing a different pattern can leave the mailbox route without discarding the purchase")
+        assert(learningButton(1, "Next option")).scripts.OnClick()
+        assert(hud() == "Find mailbox")
         stock[pattern] = 1
         update("BAG_UPDATE_DELAYED")
-        assert(not WhatNowCharacter.skillPatternDeliveries[pattern] and learningButton(1, "Learn pattern")
-            and not next(WhatNowCharacter.progress))
+        assert(not WhatNowCharacter.skillPatternDeliveries[pattern] and hud() == "Learn pattern"
+            and not next(WhatNowCharacter.progress), "Only the carried receipt progresses the route to learning")
         stock[pattern] = nil
         WhatNowCharacter.skillPatternDeliveries[pattern] = 90082
         update("BAG_UPDATE_DELAYED")
@@ -28811,6 +28875,7 @@ do
         update("BAG_UPDATE_DELAYED")
         SlashCmdList.WHATNOW("materialbudget auto")
         print("PASS selected auction pattern uses current exact buyout, budget, purchase ID, reload and bag delivery")
+        print("PASS confirmed pattern mail uses reviewed faction mailboxes and the exact open buyer attachment")
     end
     assert(learningButton(2, "Find vendor")).scripts.OnClick()
     city, x, y = 1422, 0.410, 0.800
