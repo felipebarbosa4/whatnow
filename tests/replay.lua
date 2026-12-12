@@ -31627,9 +31627,68 @@ do
     expect("Check flight", "Doras")
     update("TAXIMAP_OPENED")
     expect("Take flight", "The Crossroads")
+
+    WhatNowCharacter = nil
+    city, zone, rank = 1434, 1418, 125
+    map, x, y = city, 0.259, 0.771
+    origin.nodeID, origin.name, origin.position = 18, "Grom'gol", vector(0.2687, 0.771)
+    local other = { nodeID = 20, name = "Booty Bay", faction = 1, isUndiscovered = false,
+        position = vector(0.3254, 0.2935) }
+    landing.nodeID, landing.name, landing.position = 21, "Kargath", vector(0.0399, 0.4478)
+    offer.nodeID, offer.name, offer.position = landing.nodeID, landing.name, landing.position
+    GetTaxiMapID = function() return 1415 end
+    C_TaxiMap.GetTaxiNodesForMap = function(id)
+        if id == city then return { origin, other } end
+        if id == zone then return { landing } end
+        if id == 1415 then return { origin, other, landing } end
+    end
+    local function flightPane(from, state, price, px, py)
+        current.nodeID, current.name, offer.state, fare, x, y = from.nodeID, from.name, state, price, px, py
+        update("TAXIMAP_OPENED")
+    end
+    update = boot()
+    SlashCmdList.WHATNOW("skill mining 140")
+    expect("Check flight", "Gringer")
+    flightPane(origin, 2, 0, 0.259, 0.771)
+    update("TAXIMAP_CLOSED")
+    expect("Check flight", "Thysta")
+    flightPane(other, 2, 0, 0.319, 0.2935)
+    update("TAXIMAP_CLOSED")
+    assert(hud() == "Review gathering area" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A second taxi conversation must not revive the first refused departure")
+    flightPane(other, 1, 40, 0.319, 0.2935)
+    expect("Take flight", "Kargath")
+    update("TAXIMAP_CLOSED")
+    expect("Check flight", "Thysta")
+
+    update = boot()
+    flightPane(origin, 1, 101, 0.259, 0.771)
+    expect("Review gathering area", "Badlands")
+    update("TAXIMAP_CLOSED")
+    assert(hud() == "Check flight" and select(2, hud()):find("Thysta", 1, true),
+        "A remembered unaffordable fare must not discard a supported alternative departure")
+    local skillKey = WhatNowCharacter.skillTarget.key
+    local flightBudget = WhatNowCharacter.flight
+    SlashCmdList.WHATNOW("flightbudget 200")
+    expect("Check flight", "Gringer")
+    flightPane(other, 1, 130, 0.319, 0.2935)
+    expect("Take flight", "Kargath")
+    update("TAXIMAP_CLOSED")
+    SlashCmdList.WHATNOW("reserve 880")
+    expect("Check flight", "Gringer")
+    assert(not flightBudget.reservation and flightBudget.totalSpent == 0 and not WhatNowCharacter.progress[skillKey])
+    mode = 124
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Check flight", "Thysta")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.skillTarget.key == skillKey and not WhatNowCharacter.progress[skillKey])
+    end
+
     for _, key in ipairs(keys) do _G[key] = saved[key] end
     WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
     print("PASS remote gathering uses verified transport, available coin and matching timed trips without claiming a resource or skill gain")
+    print("PASS per-departure flight refusals, budgeted alternatives, fresh quotes, scope and rollback")
 end
 
 do

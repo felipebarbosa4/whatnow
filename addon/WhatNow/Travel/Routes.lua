@@ -449,11 +449,11 @@ local function guideMoteTravel(state, plan, snapshot, position, access, protecte
             end
         end
     else
-        local master = F.checkFarmFlight(snapshot, landing, flight.node, Routes.arrivalRange)
-        local check = snapshot.flightCheck
-        local fare = master and check and check.origin == master.id and check.fares[flight.node]
-        if master and (not E.integer(fare)
-            or app.Budget.canReserve(state.flight, state.prefs, fare, E.value(snapshot, "cash"), protected)) then
+        local cash = E.value(snapshot, "cash")
+        local master = F.checkFarmFlight(snapshot, landing, flight.node, Routes.arrivalRange, function(fare)
+            return app.Budget.canReserve(state.flight, state.prefs, fare, cash, protected)
+        end)
+        if master then
             flightMasterCue(step, position, master, "Check flight",
                 "Check the current flight to " .. flight.name .. ". " .. note, nil, true)
             return true
@@ -877,6 +877,9 @@ local function guideGatheringTravel(state, plan, snapshot, home, protected)
     local F = app.Forever
     local budget = app.Budget.preview(state, step.key, snapshot, protected)
     local cash = E.value(snapshot, "cash")
+    local function fareFits(fare)
+        return app.Budget.canReserve(budget, state.prefs, fare, cash, protected)
+    end
     if snapshot.taxiOpen then
         local taxi = snapshot.taxi
         if not (taxi and taxi.origin) then return end
@@ -887,7 +890,7 @@ local function guideGatheringTravel(state, plan, snapshot, home, protected)
                 and F.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) == offer
                 and not app.FlightNetwork.unavailable(snapshot, taxi.origin, offer.id)
                 and F.matchesZoneLanding(snapshot, offer)
-                and app.Budget.canReserve(budget, state.prefs, offer.fare, cash, protected) then
+                and fareFits(offer.fare) then
                 local estimate = remaining and app.Timing.flightEstimate(state, snapshot, taxi.origin, offer.id)
                 if gatheringTravelFits(remaining, estimate)
                     and (not best or offer.fare < best.fare or (offer.fare == best.fare and offer.id < best.id)) then
@@ -903,11 +906,8 @@ local function guideGatheringTravel(state, plan, snapshot, home, protected)
             describeGatheringTiming(plan, snapshot, remaining, timing)
         end
     elseif not remaining then
-        local route, area = F.zoneFlightApproach(snapshot, travel.areas)
+        local route, area = F.zoneFlightApproach(snapshot, travel.areas, fareFits)
         if not route then return end
-        local check = snapshot.flightCheck
-        local fare = check and check.origin == route.origin.id and check.fares[route.landing.id]
-        if E.integer(fare) and not app.Budget.canReserve(budget, state.prefs, fare, cash, protected) then return end
         flightMasterCue(step, position, route.origin, route.origin.undiscovered and "Learn flight path" or "Check flight",
             "Check the current connection and fare to " .. route.landing.name .. ". " .. gatheringTravelReason(travel, area),
             route.limit, true)
