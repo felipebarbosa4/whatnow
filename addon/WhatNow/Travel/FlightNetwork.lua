@@ -36,8 +36,8 @@ function Network.continentMap(origins, faction)
 end
 
 function Network.unavailable(snapshot, origin, destination)
-    local check = snapshot.flightCheck
-    local status = check and origin and check.origin == origin and check.states[destination]
+    local check = snapshot.flightChecks and snapshot.flightChecks[origin]
+    local status = check and check.states[destination]
     return status == "unreachable" or status == "ambiguous"
 end
 
@@ -88,7 +88,7 @@ function Network.preferred(choice, best)
     return choice.landing.id < best.landing.id
 end
 
-function Network.approach(snapshot, goal, origins, landings, transit, nearbyOnly, landingID)
+function Network.approach(snapshot, goal, origins, landings, transit, nearbyOnly, landingID, fareFits)
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     if not position or (faction ~= "Alliance" and faction ~= "Horde") then return end
     local departures, arrivals = indexedNodes(origins), indexedNodes(landings)
@@ -120,6 +120,7 @@ function Network.approach(snapshot, goal, origins, landings, transit, nearbyOnly
             local sure = distances(id, faction, discovery, false)
             local possible
             local hadRejection, hasAlternative = false, false
+            local check = snapshot.flightChecks and snapshot.flightChecks[id]
             for _, arrival in ipairs(eligibleArrivals) do
                 local landing = arrival.node
                 local segments = sure[landing.id]
@@ -128,7 +129,8 @@ function Network.approach(snapshot, goal, origins, landings, transit, nearbyOnly
                     segments = possible[landing.id]
                 end
                 if segments and segments > 0 then
-                    if Network.unavailable(snapshot, id, landing.id) then
+                    local fare = check and check.fares[landing.id]
+                    if Network.unavailable(snapshot, id, landing.id) or (fare and fareFits and not fareFits(fare)) then
                         hadRejection = true
                     else
                         hasAlternative = true

@@ -169,6 +169,11 @@ that gathering time is unknown. The zone appears by name when there is no
 verified approach. [Gathering rank goals](https://github.com/felipebarbosa4/whatnow/issues/497)
 · [Gathering travel](https://github.com/felipebarbosa4/whatnow/issues/501)
 
+Flight checks apply to the master consulted. Within the same zone, the guide
+keeps each master's observed availability. Gathering and farm departure checks
+can skip a known fare that exceeds the current allowance and point to another
+supported master. Booking still requires the live fare. [Flight check recovery](https://github.com/felipebarbosa4/whatnow/issues/507)
+
 At a forge, open your own Smelting window during a Mining skill goal. The
 recipe card compares current recipes that can still award skill and favors
 materials you carry. Green recipes suggest one attempt. Choose a missing

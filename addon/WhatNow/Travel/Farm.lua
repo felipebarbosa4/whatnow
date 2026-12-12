@@ -147,15 +147,11 @@ local function prefer(choice, best, active)
 end
 
 local function departureCheck(state, snapshot, step, point)
-    local origin = F.checkFarmFlight(snapshot, point, step.giverFlightNode, step.farmApproachRange)
-    if not origin then return end
-    local checked = snapshot.flightCheck
-    local fare = checked and checked.origin == origin.id and (checked.fares or {})[step.giverFlightNode]
-    if fare then
-        local budget = app.Budget.preview(state, step.flightIntent, snapshot, 0)
-        if not app.Budget.canReserve(budget, state.prefs, fare, E.value(snapshot, "cash"), 0) then return end
-    end
-    return origin
+    local budget = app.Budget.preview(state, step.flightIntent, snapshot, 0)
+    local cash = E.value(snapshot, "cash")
+    return F.checkFarmFlight(snapshot, point, step.giverFlightNode, step.farmApproachRange, function(fare)
+        return app.Budget.canReserve(budget, state.prefs, fare, cash, 0)
+    end)
 end
 
 local function localApproachFits(state, snapshot, step, remaining)

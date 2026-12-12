@@ -286,20 +286,29 @@ end
 local function rememberFlightCheck(snapshot, context)
     local map, faction = snapshot.playerMap, E.value(snapshot, "faction")
     local mode = E.value(snapshot, "gameMode")
-    local check, taxi = context.flightCheck, snapshot.taxi
-    if check and (check.map ~= map or check.faction ~= faction or check.mode ~= mode or check.build ~= snapshot.build) then
-        check = nil
+    local scope, taxi = context.flightChecks, snapshot.taxi
+    if scope and (scope.map ~= map or scope.faction ~= faction or scope.mode ~= mode or scope.build ~= snapshot.build) then
+        scope = nil
     end
     if map and faction and E.integer(mode) and taxi and taxi.origin then
+        scope = scope or { map = map, faction = faction, mode = mode, build = snapshot.build, byOrigin = {}, order = {} }
+        local origin = taxi.origin
+        for index, prior in ipairs(scope.order) do
+            if prior == origin then table.remove(scope.order, index) break end
+        end
+        if #scope.order == 8 then table.remove(scope.order, 1) end
+        local byOrigin = {}
+        for _, remembered in ipairs(scope.order) do byOrigin[remembered] = scope.byOrigin[remembered] end
         local states, fares = {}, {}
         for _, node in ipairs(taxi.nodes) do
             states[node.id] = states[node.id] and "ambiguous" or node.state
             if states[node.id] == "reachable" then fares[node.id] = node.fare else fares[node.id] = nil end
         end
-        check = { map = map, faction = faction, mode = mode, build = snapshot.build, origin = taxi.origin,
-            states = states, fares = fares }
+        byOrigin[origin] = { states = states, fares = fares }
+        scope.byOrigin = byOrigin
+        scope.order[#scope.order + 1] = origin
     end
-    context.flightCheck, snapshot.flightCheck = check, check
+    context.flightChecks, snapshot.flightChecks = scope, scope and scope.byOrigin
 end
 
 local function mapFlightNodes(map, faction, discoveryOnly)
@@ -380,7 +389,7 @@ function Forever.captureDirectFlightOffers(snapshot, map)
     end
 end
 
-function Forever.zoneFlightApproach(snapshot, areas)
+function Forever.zoneFlightApproach(snapshot, areas, fareFits)
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     if not position or not faction or snapshot.taxiOpen then return end
     local network = app.FlightNetwork
@@ -391,7 +400,7 @@ function Forever.zoneFlightApproach(snapshot, areas)
     local best, destination
     for _, area in ipairs(areas) do
         local landings = observedFlightNodes(snapshot, area.map, faction)
-        local route = network.approach(snapshot, nil, origins, landings, transit)
+        local route = network.approach(snapshot, nil, origins, landings, transit, false, nil, fareFits)
         if route and network.preferred(route, best) then best, destination = route, area end
     end
     return best, destination
@@ -404,7 +413,7 @@ function Forever.matchesZoneLanding(snapshot, offer)
     return distance and distance <= app.Routes.arrivalRange
 end
 
-function Forever.checkFarmFlight(snapshot, point, nodeID, range)
+function Forever.checkFarmFlight(snapshot, point, nodeID, range, fareFits)
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     if not (position and faction) then return end
     local landing = discoveredFlightNode(snapshot, point.map, faction, nodeID)
@@ -415,7 +424,7 @@ function Forever.checkFarmFlight(snapshot, point, nodeID, range)
     local continent = network.continentMap(nodes, faction)
     if not continent then return end
     local option = network.approach(snapshot, point, nodes, observedFlightNodes(snapshot, point.map, faction),
-        mapFlightNodes(continent, faction, true), true, nodeID)
+        mapFlightNodes(continent, faction, true), true, nodeID, fareFits)
     if option and option.priority == 3 then return option.origin end
 end
 
@@ -2207,10 +2216,9 @@ local function capitalAccess(snapshot, position, point, faction, home)
     end
     local distance, corridor, legs = app.Routes.reviewedDepartureDistance(position, point.map, faction)
     if distance and corridor then
-        local check = snapshot.flightCheck
         local landing = matchingFlightNode(observedFlightNodes(snapshot, point.map, faction), nil, corridor.toID)
         if (landing and landing.undiscovered == true)
-            or (check and check.origin == corridor.fromID and check.states[corridor.toID] == "unreachable") then return end
+            or app.FlightNetwork.unavailable(snapshot, corridor.fromID, corridor.toID) then return end
     end
     return distance, false, legs
 end
@@ -2488,7 +2496,7 @@ function Forever.capture(revision, prefs, context, home)
     if snapshot.taxiOpen then
         snapshot.taxi, snapshot.taxiSession = taxiSnapshot(), context.taxiSession
     end
-    if snapshot.taxiOpen or context.flightCheck or context.flightHistory then rememberFlightCheck(snapshot, context) end
+    if snapshot.taxiOpen or context.flightChecks then rememberFlightCheck(snapshot, context) end
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
     if app.DungeonWrist.selected(prefs) or prefs.goal == "tier" then
