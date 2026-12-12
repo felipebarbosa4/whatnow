@@ -2,6 +2,7 @@
 """Execute the packaged addon under Lua 5.1 with a synthetic client."""
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -12,25 +13,39 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from build_addon import compare_pack, pack_digest, package, verify
+from build_addon import PACK_SEAL, compare_pack, pack_digest, package, verify
 
 
-def check_pack_manifest(original, stage, manifest):
-    # Field edits with a recomputed pack digest still conflict with the deployed Lua.
-    manifest["pack"]["coverage"].append("Synthetic unsupported coverage")
-    manifest["pack"]["sha256"] = pack_digest(manifest["pack"])
-    changed = stage / "edited-manifest.zip"
+def check_rejected_archive(original, changed, replacements, expected_error):
     with ZipFile(original) as source, ZipFile(changed, "w") as destination:
         for name in source.namelist():
-            data = json.dumps(manifest) if name == "WhatNow/Package.json" else source.read(name)
+            data = replacements[name] if name in replacements else source.read(name)
             destination.writestr(name, data)
     try:
         verify(changed)
     except ValueError as error:
-        if "generated data pack" not in str(error):
+        if expected_error not in str(error):
             raise
     else:
-        raise RuntimeError("Package verification accepted coverage absent from the generated pack.")
+        raise RuntimeError(f"Package verification accepted {changed.name}.")
+
+
+def check_pack_manifest(original, stage, manifest):
+    # Per-file checks alone cannot establish that the two generated files describe the same pack.
+    with ZipFile(original) as archive:
+        seal = archive.read(f"WhatNow/{PACK_SEAL}")
+    mismatched = seal + b"app.PackExpectedChecksum = -1\n"
+    new_files = {**manifest["files"], PACK_SEAL: hashlib.sha256(mismatched).hexdigest()}
+    check_rejected_archive(original, stage / "edited-seal.zip", {
+        f"WhatNow/{PACK_SEAL}": mismatched,
+        "WhatNow/Package.json": json.dumps({**manifest, "files": new_files}),
+    }, "installed data pack check")
+
+    pack = {**manifest["pack"], "coverage": [*manifest["pack"]["coverage"], "Synthetic unsupported coverage"]}
+    pack["sha256"] = pack_digest(pack)
+    check_rejected_archive(original, stage / "edited-manifest.zip", {
+        "WhatNow/Package.json": json.dumps({**manifest, "pack": pack}),
+    }, "generated data pack")
     print("PASS manifest coverage matches the generated pack", flush=True)
 
 

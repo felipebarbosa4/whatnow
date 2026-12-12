@@ -33,6 +33,10 @@ preserves completed work, preferences and confirmed flight expenses across
 compatible package changes. A previously quoted fare is rechecked after load.
 Leave the SavedVariables in place.
 
+If `/whatnow` reports `Needs check` and asks you to reinstall, close the game
+and replace the whole `WhatNow` folder from the verified ZIP. Keep your
+SavedVariables in place.
+
 A stock goal can show **Check craft goal** if its recipe is unavailable
 in the installed data pack. Open details to review it. The request is
 retained for a compatible pack, and you can select a new recipe or use

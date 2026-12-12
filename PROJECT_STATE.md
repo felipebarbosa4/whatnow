@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.282` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.283` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.282 refreshes flight evidence before changing a pending fare and explains unresolved grounded fares in Details. QA #11 records the candidate archive, integration head and installation evidence. [Issue #545](https://github.com/felipebarbosa4/whatnow/issues/545) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.283 checks the installed data before opening character state and gives a recovery message when the pack is missing or mismatched. QA #11 records the candidate archive, integration head and installation evidence. [Issue #548](https://github.com/felipebarbosa4/whatnow/issues/548) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -48,11 +48,12 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.279 can interpret a malformed saved flag as confirmed evidence. Alpha.280 shows `Needs check` and preserves the original save when a quest, progress or flight flag has an invalid type. The packaged replay also covers reload and the reservation for a valid unpaid fare. [#541](https://github.com/felipebarbosa4/whatnow/issues/541)
 - Alpha.280 can hide the unfinished welcome after loading. Alpha.281 restores the same page and choices at a safe cap-level return and respects deliberate dismissal. Signed-in welcome and quiet resume remain open. [#543](https://github.com/felipebarbosa4/whatnow/issues/543) · [#188](https://github.com/felipebarbosa4/whatnow/issues/188)
 - Alpha.281 can reconcile an uncertain fare on a stale taxi reading. Alpha.282 protects the pending fare through boarding, observes confirmed payment first and accepts reconciliation once the character is confirmed off the taxi. Signed-in travel remains open. [#545](https://github.com/felipebarbosa4/whatnow/issues/545)
+- Alpha.282 can open a save with a malformed installed data pack. Alpha.283 checks the entire loaded pack before running the planner. The packaged recovery replay verifies the corrupt-pack part of WN-S06. [#548](https://github.com/felipebarbosa4/whatnow/issues/548)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
 ## Resume here
 
 1. Reconcile `main`, the current release and the latest [#11](https://github.com/felipebarbosa4/whatnow/issues/11) checkpoint. Keep this file short and update it when the verified runtime or next gate changes.
-2. Confirm the installed alpha.282 build and base class in the player-requested diagnostic on a configured level-60 character. Keep the verified alpha.270 rollback available. [Installation and rollback](docs/INSTALL.md)
+2. Confirm the installed build and base class in the player-requested diagnostic on a configured level-60 character. Install the latest verified candidate when Forever is closed and retain the verified rollback. [Installation and rollback](docs/INSTALL.md)
 3. Record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Use the diagnostic class row to index signed-in class observations. Use two matching landings for the timed-flight check. Check stock when the window fits a smaller batch and again when it expires. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.
