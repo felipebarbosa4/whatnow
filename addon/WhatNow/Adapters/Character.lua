@@ -1088,8 +1088,25 @@ local function learnedWeaponSkill(api, link, kind)
     end
 end
 
+local function simpleItemLimit(api, link)
+    return read(function()
+        local unique, name, maximum, category = api.GetItemUniquenessByID(link)
+        if issecretvalue and (issecretvalue(name) or issecretvalue(maximum) or issecretvalue(category)) then return end
+        return type(F.plain(unique)) == "boolean" and name == nil
+            and (maximum == nil or maximum == 0) and (category == nil or category == 0), unique, category
+    end)
+end
+
 local function sharesItemLimit(api, category, retained)
-    return category and retained.link and read(api.GetItemUniqueness, retained.link) == category
+    if retained.empty then return false end
+    if not retained.link then return end
+    local direct = read(api.GetItemUniqueness, retained.link)
+    if E.integer(direct) then return direct == category end
+    local simple, unique, otherCategory = simpleItemLimit(api, retained.link)
+    if type(unique) == "boolean" and E.integer(otherCategory) and otherCategory > 0 then
+        return otherCategory == category
+    end
+    if simple == true then return false end
 end
 
 local function handComparison(api, item, link, kind, mode, category, slots)
@@ -1132,7 +1149,14 @@ local function handComparison(api, item, link, kind, mode, category, slots)
             item.check = "mainHand"
         end
     end
-    if item.retained and sharesItemLimit(api, category, item.retained) then item.check = "itemLimit" end
+    if item.retained and category then
+        local conflict = sharesItemLimit(api, category, item.retained)
+        if conflict == true then
+            item.check = "itemLimit"
+        elseif conflict == nil then
+            item.check = "itemLimitUnknown"
+        end
+    end
     return item
 end
 
@@ -1173,8 +1197,9 @@ local function compareEquipment(link, snapshot, slotCache, useOffHand, allowTrin
             local retained = worn[3 - index]
             local comparison = {}
             for key, value in pairs(slot) do comparison[key] = value end
-            comparison.limitConflict = sharesItemLimit(api, category, retained)
-            comparison.limitUnknown = not retained.empty and not retained.link
+            local conflict = sharesItemLimit(api, category, retained)
+            comparison.limitConflict = conflict == true
+            comparison.limitUnknown = conflict == nil
             worn[index] = comparison
         end
     end
@@ -1187,15 +1212,6 @@ local function carriedComparison(id, wanted, snapshot)
     local link, ambiguous = carriedLink(id, wanted)
     if ambiguous then return { ambiguous = true } end
     if link then return compareEquipment(link, snapshot, nil, false, true) end
-end
-
-local function simpleItemLimit(api, link)
-    return read(function()
-        local unique, name, maximum, category = api.GetItemUniquenessByID(link)
-        if issecretvalue and (issecretvalue(name) or issecretvalue(maximum) or issecretvalue(category)) then return end
-        return type(F.plain(unique)) == "boolean" and name == nil
-            and (maximum == nil or maximum == 0) and (category == nil or category == 0), unique
-    end)
 end
 
 local function carriedAccessory(entry, snapshot, slots)

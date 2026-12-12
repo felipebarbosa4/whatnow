@@ -2,6 +2,13 @@
 
 ### Paired equipment comparisons
 
+Alpha.273 gives a retained-item check when the item link is readable and
+its one-item category is unclear. A confirmed empty companion slot or
+disjoint category keeps the comparison available. The replay covers
+restricted reads, known matching and different categories, recovery
+through the item identity API, and a retained off-hand setup.
+[Issue #528](https://github.com/felipebarbosa4/whatnow/issues/528)
+
 Alpha.272 keeps a candidate's one-item-category checks on that comparison.
 An unrelated usable ring can still appear for its own eligible slot when
 both rings are in carried bags. The packaged replay reverses their bag

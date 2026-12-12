@@ -441,6 +441,7 @@ local equipmentChecks = {
     offHand = { "Check weapon setup", "Confirm a compatible one-handed main weapon and dual wield when the off hand is a weapon." },
     mainHand = { "Check weapon setup", "Check the current off hand and whether it can stay in the new setup." },
     itemLimit = { "Check item limit", "This setup would keep another item in the same one-item category." },
+    itemLimitUnknown = { "Check item limit", "Check the retained item's limit before equipping." },
 }
 
 function Gear.equipmentDetails(item, snapshot, prefs, subject)

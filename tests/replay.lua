@@ -9638,6 +9638,7 @@ do
     C_Item.GetItemStats = function(item) return itemData[item][5] end
     C_Item.GetItemUniqueness = function(item)
         if item == ring or item == otherRing then return 318, 1 end
+        return 0, 0
     end
     ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
     C_Item.DoesItemExist = function(location)
@@ -9775,6 +9776,18 @@ do
     assert(hud() == "Compare weapons")
     ranks[43], worn[17] = 200, off
     selectItem(main)
+    assert(hud() == "Compare weapons" and detailsWith("Retained off hand  Synthetic shield"))
+    local itemLimit, itemLimitByID = C_Item.GetItemUniqueness, C_Item.GetItemUniquenessByID
+    C_Item.GetItemUniqueness = function(item)
+        if item == main then return 319, 1 end
+        if item == off then return secret, 1 end
+        return itemLimit(item)
+    end
+    C_Item.GetItemUniquenessByID = function(item) if item == off then return secret end end
+    event("ITEM_DATA_LOAD_RESULT", id(off), true)
+    assert(hud() == "Check item limit" and detailsWith("Check the retained item's limit before equipping."))
+    C_Item.GetItemUniqueness, C_Item.GetItemUniquenessByID = itemLimit, itemLimitByID
+    event("ITEM_DATA_LOAD_RESULT", id(off), true)
     assert(hud() == "Compare weapons" and detailsWith("Retained off hand  Synthetic shield"))
     selectItem(bow)
     assert(hud() == "Compare weapons" and detailsWith("Ranged slot") and detailsWith("Strength +7"))
@@ -27659,6 +27672,7 @@ do
     local secondCarried
     local locked, usable, knownSets, savedSet = false, true, true, false
     local unknown, unique, sharedLimit, unreadableLimit
+    local retainedCategory, categoryReadable, categoryByIDReadable = 27, true, true
     local writes = 0
     C_Timer = nil
     Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } },
@@ -27709,9 +27723,20 @@ do
             if item and item.spell then return "Reviewed item spell", item.spell end
         end,
         GetItemUniqueness = function(link)
-            if sharedLimit or link == limited or link == retained then return 27, 1 end
+            if link == retained then
+                if categoryReadable then return retainedCategory, 1 end
+                return secret, 1
+            end
+            if sharedLimit or link == limited then return 27, 1 end
         end,
-        GetItemUniquenessByID = function() if not unreadableLimit then return unique == true end end,
+        GetItemUniquenessByID = function(link)
+            if link == retained then
+                if not categoryByIDReadable then return secret end
+                if retainedCategory then return false, "Fixture category", 1, retainedCategory end
+                return false
+            end
+            if not unreadableLimit then return unique == true end
+        end,
         DoesItemExist = function(location)
             if location.index == unknown then return secret end
             return worn[location.index] ~= nil
@@ -27729,10 +27754,11 @@ do
         assert(not detailsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown())
         if link then assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == link) end
     end
-    local function expectSlot(slot, note)
+    local function expectSlot(slot, note, excluded)
         SlashCmdList.WHATNOW("details")
         local summary = assert(namedFrame("WhatNowDetailsSummary"))
         assert(summary.text:find(slot, 1, true) and summary.text:find(note, 1, true), summary.text)
+        if excluded then assert(not summary.text:find(excluded, 1, true), summary.text) end
         SlashCmdList.WHATNOW("details")
     end
     expect("Review carried ring", ring)
@@ -27748,6 +27774,25 @@ do
     SlashCmdList.WHATNOW("compare " .. limited)
     expect("Compare equipment", limited)
     expectSlot("Second ring\nCheck the one-item limit", "retaining the other item")
+    local unknownLimit = "Check the retained item's limit before equipping."
+    categoryReadable, categoryByIDReadable = false, false
+    event("ITEM_DATA_LOAD_RESULT", items[retained].id, true)
+    expectSlot("Second ring", unknownLimit, "Check the one-item limit")
+    categoryByIDReadable, retainedCategory = true, 28
+    event("ITEM_DATA_LOAD_RESULT", items[retained].id, true)
+    expectSlot("Second ring\nThis slot is empty", "Agility 8 carried", unknownLimit)
+    retainedCategory = nil
+    event("ITEM_DATA_LOAD_RESULT", items[retained].id, true)
+    expectSlot("Second ring\nThis slot is empty", "Agility 8 carried", unknownLimit)
+    retainedCategory = 27
+    event("ITEM_DATA_LOAD_RESULT", items[retained].id, true)
+    expectSlot("Second ring\nCheck the one-item limit", "retaining the other item", unknownLimit)
+    worn[11], categoryByIDReadable = nil, false
+    event("PLAYER_EQUIPMENT_CHANGED", 11)
+    expectSlot("Second ring\nThis slot is empty", "Agility 8 carried", unknownLimit)
+    worn[11], categoryReadable, categoryByIDReadable = retained, true, true
+    event("PLAYER_EQUIPMENT_CHANGED", 11)
+    print("PASS a retained equipment limit stays unknown until native comparison evidence is readable")
     SlashCmdList.WHATNOW("compare clear")
     SlashCmdList.WHATNOW("goal auto")
     secondCarried = nil

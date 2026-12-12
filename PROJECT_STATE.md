@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.272` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.273` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.272 keeps paired equipment limits specific to each compared item. QA #11 records the candidate archive, integration head and installation evidence. [Issue #526](https://github.com/felipebarbosa4/whatnow/issues/526) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.273 handles unreadable limits on retained equipment in paired comparisons. QA #11 records the candidate archive, integration head and installation evidence. [Issue #528](https://github.com/felipebarbosa4/whatnow/issues/528) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -20,7 +20,7 @@ The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 1600
 | M3 quests and unlocks | Covered quest lifecycle, daily and weekly occurrences, group preparation, unlocks and reputation | Native reset, history, readiness and completion checks for the covered activities [#7](https://github.com/felipebarbosa4/whatnow/issues/7) · [#18](https://github.com/felipebarbosa4/whatnow/issues/18) |
 | M4a professions | Covered stock, rank, training, pattern and ingredient routes with spending and capacity checks | Native recipe, storage, vendor, auction and craft checks [#6](https://github.com/felipebarbosa4/whatnow/issues/6) · [#397](https://github.com/felipebarbosa4/whatnow/issues/397) |
 | M4b gear | Covered item comparisons and vendor, quest, craft and drop pursuits | Native ownership, loadout, acquisition and class/role evidence [#17](https://github.com/felipebarbosa4/whatnow/issues/17) · [#518](https://github.com/felipebarbosa4/whatnow/issues/518) |
-| M4c Gold | Covered farm measurement, timing, expense and sale evidence, and alternative review | Signed-in timed Gold run and Details review on alpha.270 [#178](https://github.com/felipebarbosa4/whatnow/issues/178) |
+| M4c Gold | Covered farm measurement, timing, expense and sale evidence, and alternative review | Signed-in timed Gold run and Details review on the current candidate [#178](https://github.com/felipebarbosa4/whatnow/issues/178) |
 | M5 release | Versioned deterministic package, provenance checks and compatible upgrade/rollback | Case-level acceptance, signed-in smoke and timing, and release coverage sign-off [#9](https://github.com/felipebarbosa4/whatnow/issues/9) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11) |
 
 The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content and records earlier client observations. The [acceptance matrix](docs/plan/ACCEPTANCE_MATRIX.md) defines the full product scenarios.
