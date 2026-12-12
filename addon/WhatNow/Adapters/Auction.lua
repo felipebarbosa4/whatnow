@@ -27,6 +27,7 @@ Auction.events = {
     COMMODITY_PRICE_UNAVAILABLE = true,
     COMMODITY_PURCHASE_FAILED = true,
     COMMODITY_PURCHASE_SUCCEEDED = true,
+    COMMODITY_PURCHASED = true,
 }
 for event in pairs(listingEvents) do Auction.events[event] = true end
 for event in pairs(itemListingEvents) do Auction.events[event] = true end
@@ -144,6 +145,19 @@ function Auction.observe(context, event, value, extra)
         context.auction = nil
     else
         local market = context.auction
+        if event == "COMMODITY_PURCHASED" then
+            local shopping, item, quantity = context.recipeShopping, F.plain(value), F.plain(extra)
+            if not (market and shopping and shopping.auction and item == shopping.item and item == market.skillItem
+                and E.integer(quantity) and quantity > 0) then return false end
+            local before = shopping.checkoutStock or shopping.carried
+            if E.integer(before) then
+                local target = math.max(shopping.deliveryTarget or 0, before) + quantity
+                if copper(target) then shopping.deliveryTarget = target end
+            end
+            shopping.checkoutStock = nil
+            market.quote, market.listing = nil, nil
+            return
+        end
         if not market then return not itemListingEvents[event] end
         if itemListingEvents[event] then
             if not market.comparisonItem then return false end
@@ -165,6 +179,10 @@ function Auction.observe(context, event, value, extra)
             market.quote = nil
             if E.integer(quantity) and quantity > 0 and copper(total) and E.finite(now) then
                 market.quote = { item = item, dialog = dialog, quantity = quantity, total = total, at = now }
+                local shopping = context.recipeShopping
+                if shopping and shopping.auction and shopping.item == item then
+                    shopping.checkoutStock = F.itemCount(item)
+                end
             end
         elseif event ~= "COMMODITY_SEARCH_RESULTS_RECEIVED" then
             market.quote = nil
@@ -177,7 +195,7 @@ local function current(market)
     local frame, item, display = commodityView()
     if not item or not ((market.gold and app.Economy.byItem[item])
         or (market.recipe and app.Professions.usesMaterial(market.recipe, item))
-        or item == market.comparisonItem) then
+        or item == market.comparisonItem or item == market.skillItem) then
         market.listing, market.quote = nil, nil
         return
     end
@@ -216,10 +234,13 @@ function Auction.capture(snapshot, state, context, refresh)
     local comparisonItem = focus and focus.primary and not focus.minimumUseRank and state.prefs.content ~= "pvp"
         and app.Professions.recipes[focus.recipe].output or nil
     if market.comparisonItem ~= comparisonItem then market.itemListing = nil end
+    local shopping = context.recipeShopping
+    market.skillItem = shopping and shopping.auction and shopping.item or nil
     market.gold, market.recipe = goal == "gold", recipe
     market.comparisonItem = comparisonItem
     market.active = E.value(snapshot, "unsafe") == false and not app.State.isPaused(state)
-        and (market.gold or recipe or market.comparisonItem) and C_Timer and type(C_Timer.After) == "function"
+        and (market.gold or recipe or market.comparisonItem or market.skillItem)
+        and C_Timer and type(C_Timer.After) == "function"
     if not market.active then
         market.listing, market.quote, market.itemListing = nil, nil, nil
         return
@@ -231,9 +252,13 @@ function Auction.capture(snapshot, state, context, refresh)
     if compared then
         snapshot.professionMarket = { item = market.comparisonItem, price = compared }
     end
-    if item and (market.gold or recipe) then
-        snapshot.commodityMarket = { item = item, rows = rows,
-            quote = quote and { quantity = quote.quantity, price = quote.price } }
+    if market.skillItem then
+        snapshot.skillAuctionVisible = visible(F.plain(AuctionHouseFrame))
+    end
+    if item then
+        local sample = { item = item, rows = rows, quote = quote and { quantity = quote.quantity, price = quote.price } }
+        if market.gold or recipe then snapshot.commodityMarket = sample end
+        if item == market.skillItem then snapshot.skillMarket = sample end
     end
     if market.watching then return end
 

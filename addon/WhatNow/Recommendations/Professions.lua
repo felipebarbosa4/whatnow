@@ -804,7 +804,9 @@ function Professions.describeRecipe(step, state, snapshot, shopping)
     local vendors = position and suppliers[position.map]
     for _, row in ipairs(reagents) do
         if row.missing and row.missing > 0 then
-            local choices = row.vendor and vendors and vendors[row.item]
+            local reviewingAuction = selected and selected.auction and selected.item == row.item
+                and auction and auction.npc == selected.npc and (snapshot.skillAuctionVisible or selected.deliveryTarget)
+            local choices = reviewingAuction and { auction } or (row.vendor and vendors and vendors[row.item])
                 or (not row.vendor and row.channel and auction and { auction })
             local closest = math.huge
             for _, stop in ipairs(choices or {}) do
@@ -814,7 +816,7 @@ function Professions.describeRecipe(step, state, snapshot, shopping)
                     if distance then
                         local keep = selected and selected.item == row.item and selected.npc == stop.npc
                         if keep or distance < closest then
-                            row.stop = { name = stop.name, point = point, npc = stop.npc, vendor = row.vendor }
+                            row.stop = { name = stop.name, point = point, npc = stop.npc, vendor = row.vendor and not reviewingAuction }
                             closest = distance
                         end
                         if keep then break end
@@ -842,12 +844,39 @@ function Professions.selectShopping(step, context, item)
                 context.recipeShoppingDeferred = step.craftRecipe.id
             else
                 context.recipeShopping = { key = step.key, recipe = step.craftRecipe.id,
-                    item = item, npc = row.stop.npc, batch = step.recipeCard.batch }
+                    item = item, npc = row.stop.npc, batch = step.recipeCard.batch,
+                    auction = step.skillBatch ~= nil and not row.stop.vendor }
                 context.recipeShoppingDeferred = nil
             end
             return
         end
     end
+end
+
+local function shoppingCash(plan, state, snapshot)
+    local cash = materialCash(state, snapshot)
+    return cash and cash - (plan.reservations.cash or 0)
+end
+
+local function reserveShopping(plan, state, snapshot, price)
+    local protected = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    if not app.Planner.reserve(snapshot, plan.reservations, { cash = price }, protected) then return false end
+    local step = plan.current
+    step.costs = step.costs or {}
+    step.costs.cash = (step.costs.cash or 0) + price
+    return true
+end
+
+local function updateShoppingOutlay(card, chosen, outlay)
+    card.outlay = nil
+    if not outlay then return end
+    for _, row in ipairs(card.reagents) do
+        if row ~= chosen and row.missing ~= 0 then
+            if not row.estimatedOutlay then return end
+            outlay = outlay + row.estimatedOutlay
+        end
+    end
+    if outlay <= 9007199254740991 then card.outlay = coins(outlay) end
 end
 
 local function liveReagentShopping(plan, state, snapshot, chosen, quote, status)
@@ -863,8 +892,7 @@ local function liveReagentShopping(plan, state, snapshot, chosen, quote, status)
         return
     end
 
-    local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
-    if cash then cash = cash - (plan.reservations.cash or 0) end
+    local cash, cap = shoppingCash(plan, state, snapshot), state.prefs.materialBudget
     local spending = cash and E.integer(cap) and math.min(cash, cap)
     local offer = bestMaterialOffer({ quote }, { id = chosen.item, count = chosen.missing }, spending)
     if not offer then
@@ -879,11 +907,7 @@ local function liveReagentShopping(plan, state, snapshot, chosen, quote, status)
     if quote.stock ~= -1 then step.shopping = step.shopping .. " " .. quote.stock .. " in stock." end
     if offer.coverage < chosen.missing then step.shopping = step.shopping .. " This covers part of the shortage." end
 
-    local protected = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
-    local costs = { cash = offer.price }
-    if offer.ready and app.Planner.reserve(snapshot, plan.reservations, costs, protected) then
-        step.costs = step.costs or {}
-        step.costs.cash = (step.costs.cash or 0) + offer.price
+    if offer.ready and reserveShopping(plan, state, snapshot, offer.price) then
         step.label, chosen.shopReady = "Buy materials", true
     elseif not offer.fits then
         step.label = "Check bag space"
@@ -894,15 +918,48 @@ local function liveReagentShopping(plan, state, snapshot, chosen, quote, status)
     end
 
     local bundles = math.ceil(chosen.missing / quote.bundle)
-    if quote.stock ~= -1 and quote.stock < bundles * quote.bundle then return end
-    local outlay = bundles * quote.price
-    for _, row in ipairs(card.reagents) do
-        if row ~= chosen and row.missing ~= 0 then
-            if not row.estimatedOutlay then return end
-            outlay = outlay + row.estimatedOutlay
-        end
+    if quote.stock == -1 or quote.stock >= bundles * quote.bundle then
+        updateShoppingOutlay(card, chosen, bundles * quote.price)
     end
-    if outlay <= 9007199254740991 then card.outlay = coins(outlay) end
+end
+
+local function liveAuctionShopping(plan, state, snapshot, chosen)
+    local step, market = plan.current, snapshot.skillMarket
+    step.interacting, chosen.buyQuantity, chosen.bundle = true, nil, nil
+    if not market or market.item ~= chosen.item then
+        step.recipeCard.outlay = nil
+        chosen.live = "Select reagent"
+        step.shopping = step.shopping .. " Open this reagent's commodity listing."
+        return
+    end
+
+    local ask = app.Economy.commodityAsk(market, chosen.missing)
+    local quote = market.quote
+    local exact = quote and quote.quantity == chosen.missing
+    local outlay = exact and quote.price or ask
+    updateShoppingOutlay(step.recipeCard, chosen, outlay)
+    if ask then
+        chosen.live = "Est. " .. coins(ask)
+        step.label = "Review auction prices"
+        step.shopping = step.shopping .. " Current listings total " .. coins(ask) .. "."
+    else
+        chosen.live = "Listings unconfirmed"
+    end
+    if not exact then
+        if quote then step.label = "Check auction quantity" end
+        step.shopping = step.shopping .. " Review the checkout for exactly " .. chosen.missing .. "."
+        return
+    end
+
+    chosen.live = "Checkout up to " .. coins(quote.price)
+    step.shopping = step.shopping .. " Current checkout may cost up to " .. coins(quote.price) .. "."
+    local blocked = spendingCheck(shoppingCash(plan, state, snapshot), state.prefs.materialBudget, quote.price)
+    if not blocked and reserveShopping(plan, state, snapshot, quote.price) then
+        step.label, chosen.shopReady, chosen.buyQuantity = "Buy materials", true, chosen.missing
+    else
+        step.label = "Review auction price"
+        step.shopping = step.shopping .. (blocked or " Check your available coin.")
+    end
 end
 
 function Professions.shoppingGuidance(plan, context, snapshot, state)
@@ -911,10 +968,13 @@ function Professions.shoppingGuidance(plan, context, snapshot, state)
     local limited = state.prefs.sessionSeconds ~= nil
     local recipe, wanted = step.craftRecipe.id, context.recipeShopping
     if context.recipeShoppingDeferred ~= recipe then context.recipeShoppingDeferred = nil end
-    local chosen
+    local chosen, selected
     if wanted and step.key == wanted.key and recipe == wanted.recipe then
         for _, row in ipairs(step.recipeCard.reagents) do
-            if row.item == wanted.item and row.stop and row.stop.npc == wanted.npc then chosen = row break end
+            if row.item == wanted.item and row.stop and row.stop.npc == wanted.npc then
+                chosen, selected = row, wanted
+                break
+            end
         end
     end
     if not chosen and not limited and not context.recipeShoppingDeferred and step.label == "Gather craft materials" then
@@ -929,14 +989,29 @@ function Professions.shoppingGuidance(plan, context, snapshot, state)
         return
     end
     local stop = chosen.stop
+    local auction = step.skillBatch ~= nil and not stop.vendor
+    local carried = auction and app.Forever.itemCount(chosen.item) or nil
+    local delivery = auction and selected and selected.deliveryTarget
+    if delivery and carried and carried >= delivery then delivery = nil end
     context.recipeShopping = { key = step.key, recipe = recipe, item = chosen.item,
-        npc = stop.npc, batch = step.recipeCard.batch }
+        npc = stop.npc, batch = step.recipeCard.batch, auction = auction, carried = carried,
+        checkoutStock = auction and selected and selected.checkoutStock or nil, deliveryTarget = delivery }
     step.point, step.worldPin, step.destination = stop.point, stop.point, stop.name
     step.label = stop.vendor and "Check vendor stock" or "Check auction listings"
     step.travelLabel = stop.vendor and "Find reagent vendor" or "Find auction house"
     step.item, step.itemName = chosen.item, chosen.name
     step.recipeCard.shoppingItem = chosen.item
     step.shopping = "Need " .. chosen.missing .. " " .. chosen.name .. "."
+    if delivery then
+        step.interacting, step.recipeCard.outlay = true, nil
+        step.label, chosen.live, chosen.buyQuantity = "Check auction delivery", "Delivery pending", nil
+        step.shopping = step.shopping .. " The auction reports a purchase. Check delivery and your bags."
+        return
+    end
+    if auction and snapshot.skillAuctionVisible then
+        liveAuctionShopping(plan, state, snapshot, chosen)
+        return
+    end
     if step.skillBatch and context.merchant and stop.vendor then
         local quote, status = app.Character.merchantReagentQuote(snapshot, stop.point, chosen.item)
         if status then
