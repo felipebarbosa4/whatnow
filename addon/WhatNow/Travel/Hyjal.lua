@@ -63,15 +63,16 @@ function Hyjal.observe(state, snapshot, context)
 end
 
 local function preparation(step, state, snapshot, seen)
-    step.title, step.label, step.destination = data.questName, "Check potion quest", data.giver.name
+    at(step, data.giver, "Find Evie")
+    step.title, step.label = data.questName, "Check potion quest"
     step.reason = "Check Shroud of the Winter Wilds with Evie Whirlbrew in Everlook. Its potion reduces detection in Winterspring."
     local first = state.accepted[data.firstQuest]
     local completed = seen.firstComplete == true or (first and first.rewarded and state.progress[first.key]
         and state.progress[first.key].client)
     local id = completed and data.repeatQuest or data.firstQuest
     local exchange = seen.quests[id]
-    if not (exchange and (exchange.offer or exchange.progress)) then at(step, data.giver, "Find Evie") end
     if not exchange then return step end
+    step.interacting = exchange.offer or exchange.progress
     step.quest = id
     local progress = seen.progress and seen.progress.id == id and seen.progress or nil
     local accepted = seen.accepted[id]

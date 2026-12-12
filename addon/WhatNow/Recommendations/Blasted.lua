@@ -80,9 +80,9 @@ local function afterIntro(state, seen)
 end
 
 local function place(step, stop, label, travel, interacting)
-    if not interacting then step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id) end
+    step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id)
     step.worldPin, step.destination = step.point, stop.name
-    step.label, step.travelLabel = label, travel
+    step.label, step.travelLabel, step.interacting = label, travel, interacting
     return step
 end
 
