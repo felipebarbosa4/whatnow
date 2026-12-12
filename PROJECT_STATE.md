@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.285` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.286` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.285 checks that optional Auctionator caches come from a provider release that includes Forever faction separation. Gold and profession guidance still works when cached prices are unavailable. QA #11 records the archive, integration head and installation evidence. [Provider compatibility #554](https://github.com/felipebarbosa4/whatnow/issues/554) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.286 orders confirmed deadlines consistently within the existing planning tiers. Reordering a quest log with eligible daily and weekly hand-ins and a current PvP invitation preserves the selected quest and its explanation. QA #11 records the archive, integration head and installation evidence. [Planner ordering #558](https://github.com/felipebarbosa4/whatnow/issues/558) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -53,6 +53,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.282 can open a save with a malformed installed data pack. Alpha.283 checks the entire loaded pack before running the planner. The packaged recovery replay verifies the corrupt-pack part of WN-S06. [#548](https://github.com/felipebarbosa4/whatnow/issues/548)
 - Alpha.283 can offer an affordable flight even when its fare and travel time erase a remote farm's measured advantage. Alpha.284 requires a positive net improvement in the same remaining play window and rechecks the cue as time runs down. Timed Details now show observed costs and conditional vendor value. Complete auction-based profit and the signed-in Gold check remain open. [#552](https://github.com/felipebarbosa4/whatnow/issues/552)
 - Alpha.284 accepts cached estimates from Auctionator releases predating separate Forever faction databases. Alpha.285 checks for a readable compatible release before reading those estimates. Imported quote provenance and signed-in provider behavior remain open. [#554](https://github.com/felipebarbosa4/whatnow/issues/554)
+- Alpha.285 can change the current hand-in and Next when the native quest log order changes during a competing PvP invite. Alpha.286 orders confirmed deadlines first within the same tier and keeps existing pinned priorities. Signed-in mixed planning remains open. [#558](https://github.com/felipebarbosa4/whatnow/issues/558)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 

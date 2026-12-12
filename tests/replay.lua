@@ -24660,6 +24660,125 @@ if arg[3] then
 end
 
 do
+    local names = { "Enum", "C_QuestLog", "C_Map", "C_DateAndTime", "C_PvP", "GetServerTime", "GetLocale", "GetNumGroupMembers",
+        "GetQuestLogRewardMoney", "GetMaxBattlefieldID", "GetNumBattlegroundTypes", "GetBattlefieldStatus", "C_Timer" }
+    local original = {}
+    for _, name in ipairs(names) do original[name] = _G[name] end
+    local oldCharacter, oldQuests = WhatNowCharacter, quests
+    local epoch, dailyRemaining = 1900000000, 120
+    local daily = { id = 973481, title = "Synthetic early daily", map = 90001, ready = true, frequency = 1 }
+    local weekly = { id = 973482, title = "Synthetic later weekly", map = 90001, ready = true, frequency = 2 }
+    WhatNowCharacter, quests = nil, { daily, weekly }
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = original.Enum })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = original.C_QuestLog.GetInfo(index)
+            info.frequency = quests[index].frequency
+            return info
+        end,
+        GetQuestTagInfo = function() end,
+        GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
+    }, { __index = original.C_QuestLog })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return daily.map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = original.C_Map })
+    C_DateAndTime = {
+        GetSecondsUntilDailyReset = function() return dailyRemaining end,
+        GetSecondsUntilWeeklyReset = function() return 240 end,
+        GetWeeklyResetStartTime = function() return epoch - 7 * 86400 + 240 end,
+    }
+    C_PvP = {
+        GetBattlegroundInfo = function(index)
+            if index == 1 then
+                return { name = "Synthetic match", battlegroundID = 900001, canEnter = true,
+                    isRandom = false, isTrainingGround = false }
+            end
+        end,
+        IsBattleground = function() return false end,
+    }
+    GetServerTime = function() return epoch end
+    GetLocale = function() return "enUS" end
+    GetNumGroupMembers = function() return 0 end
+    GetQuestLogRewardMoney = function(id) return id == weekly.id and 400 or 0 end
+    GetMaxBattlefieldID = function() return 1 end
+    GetNumBattlegroundTypes = function() return 1 end
+    GetBattlefieldStatus = function() return "confirm", "Synthetic match" end
+    C_Timer = nil
+
+    local event, plan = boot()
+    local function trackPlan()
+        local planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = planner(...)
+            return plan
+        end
+    end
+    trackPlan()
+    local explanation = "This hand-in is ready nearby. The current daily window resets in 2 min."
+    local function checkOrder()
+        assert(hud() == "Turn in quest" and plan.current.quest == daily.id and plan.next.quest == weekly.id
+            and plan.priorityNote == explanation,
+            "The same daily hand-in and Next must win regardless of quest log order when an invite is present")
+    end
+    event("QUEST_LOG_UPDATE")
+    checkOrder()
+    assert(not detailsShown())
+    local ledger = assert(WhatNowCharacter.flight)
+    local intent = ledger.intent
+    ledger.spent, ledger.totalSpent = 3, 17
+    local function checkLedger()
+        local flight = WhatNowCharacter.flight
+        assert(flight.intent == intent and flight.spent == 3 and flight.totalSpent == 17 and not flight.reservation)
+    end
+
+    quests = { weekly, daily }
+    event("QUEST_LOG_UPDATE")
+    checkOrder()
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find(explanation, 1, true))
+    SlashCmdList.WHATNOW("details")
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    checkOrder()
+    checkLedger()
+    event = boot()
+    trackPlan()
+    event("QUEST_LOG_UPDATE")
+    checkOrder()
+    checkLedger()
+    assert(not detailsShown())
+
+    dailyRemaining = nil
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.quest == weekly.id and plan.next.label == "Review match invite",
+        "The unreadable daily reset cannot take a deadline position")
+    SlashCmdList.WHATNOW("pin")
+    dailyRemaining = 120
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.quest == weekly.id and WhatNowCharacter.pinned == plan.current.key)
+    SlashCmdList.WHATNOW("pin")
+    checkOrder()
+    checkLedger()
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.accepted[daily.id].key == intent and WhatNowCharacter.accepted[weekly.id])
+        checkLedger()
+        event = boot()
+        trackPlan()
+        event("QUEST_LOG_UPDATE")
+        checkOrder()
+        checkLedger()
+    end
+    daily.ready, weekly.ready = false, false
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Review match invite" and not detailsShown())
+    WhatNowCharacter, quests = oldCharacter, oldQuests
+    for _, name in ipairs(names) do _G[name] = original[name] end
+    print("PASS deterministic daily and weekly hand-in order and explanation with a live-shaped PvP invite")
+end
+
+do
     local globals = { "C_Map", "C_Item", "C_Container", "C_TradeSkillUI", "C_Timer", "GetTime", "GetServerTime",
         "GetLocale", "GetSubZoneText", "GetNumGroupMembers", "GetPlayerFacing", "UnitFactionGroup",
         "GetProfessions", "GetProfessionInfo", "IsInInstance" }

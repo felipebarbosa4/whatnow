@@ -239,8 +239,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local active, otherActive = activeActivity(col), activeActivity(other)
             if active ~= otherActive then return active == true end
         end
-        local expiry, otherExpiry = deadlines[col], deadlines[other]
-        if expiry and otherExpiry and expiry ~= otherExpiry then return expiry < otherExpiry end
+        -- Within the same tier, untimed options sort after confirmed deadlines.
+        local expiry, otherExpiry = deadlines[col] or math.huge, deadlines[other] or math.huge
+        if expiry ~= otherExpiry then return expiry < otherExpiry end
         if col.handInContinuation ~= other.handInContinuation then return col.handInContinuation == true end
         if immediateRewards[col] ~= immediateRewards[other] then return immediateRewards[col] == true end
         local firstPriority = col.priority + (col.gearRoleWeight or 0) * 0.1
