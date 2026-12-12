@@ -4,13 +4,23 @@ app.Auction = Auction
 local E, F = app.Evidence, app.Forever
 local read, field = F.read, F.field
 local freshnessSeconds, maxRows = 30, 32
+-- Auctionator 348 separated Forever's faction price databases.
+local auctionatorFactionRelease = 348
+
+local function copper(value)
+    return E.integer(value) and value > 0 and value <= 9007199254740991
+end
 
 function Auction.cachedPrice(item)
     local api = field(field(F.plain(Auctionator), "API", "table"), "v1", "table")
+    if not api then return end
+    local version = read(field(C_AddOns, "GetAddOnMetadata", "function"), "Auctionator", "Version")
+    local release = type(version) == "string" and version:match("^%d+$") and tonumber(version)
+    if not E.integer(release) or release < auctionatorFactionRelease then return end
     local age = read(field(api, "GetAuctionAgeByItemID", "function"), "WhatNow", item)
     if not E.integer(age) or age > 1 then return end
     local price = read(field(api, "GetAuctionPriceByItemID", "function"), "WhatNow", item)
-    if E.integer(price) and price > 0 then return price, age end
+    if copper(price) then return price, age end
 end
 
 local listingEvents = {
@@ -62,10 +72,6 @@ end
 
 local function sameKey(first, second)
     return first and second and first.itemID == second.itemID and first.itemLevel == second.itemLevel
-end
-
-local function copper(value)
-    return E.integer(value) and value > 0 and value <= 9007199254740991
 end
 
 local function listingRows(item)

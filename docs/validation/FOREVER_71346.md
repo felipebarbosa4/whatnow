@@ -3556,6 +3556,15 @@ A local Gold pin keeps the selected material and
 site while they remain usable. The ordinary farm-start command follows
 the current local recommendation and still allows an explicit item ID.
 
+Alpha.285 checks the provider's installed version before reading cached
+prices. Auctionator 348 introduced separate Forever faction databases.
+Absent or unreadable version information, older releases and unavailable
+price methods leave the cached estimate unavailable. The provider's v1
+price and age methods do not expose the original scope of individual
+imported quotes. The native auction view retains its own checkout checks.
+[Auctionator 348 changelog](https://www.curseforge.com/wow/addons/auctionator/files/9688385/additional-files)
+· [Issue #554](https://github.com/felipebarbosa4/whatnow/issues/554)
+
 [Auctionator 359](https://www.curseforge.com/wow/addons/auctionator/files/10115300/additional-files)
 · [Issue #388](https://github.com/felipebarbosa4/whatnow/issues/388)
 

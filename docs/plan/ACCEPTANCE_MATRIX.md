@@ -19,6 +19,12 @@ advantage, the net comparison as the play window runs down, and the timed farm
 expense review. Signed-in Gold and complete auction-based profit remain open.
 [Farm comparison evidence #552](https://github.com/felipebarbosa4/whatnow/issues/552)
 
+For WN-G01 and WN-S09, alpha.285 excludes cached quotes from Auctionator
+versions predating Forever faction separation. Gold and profession fixtures
+retain useful guidance without those prices. Individual imported quote
+provenance and signed-in provider checks remain open.
+[Provider compatibility #554](https://github.com/felipebarbosa4/whatnow/issues/554)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
