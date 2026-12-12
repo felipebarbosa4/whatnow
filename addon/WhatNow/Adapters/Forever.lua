@@ -2238,6 +2238,34 @@ end
 
 local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows, home)
     local giver = app.Pack.pvpJourney.giver
+    local week = snapshot.weeklyWindow
+    local previous = context.pvpGiverEmpty
+    if previous and week then
+        if previous.week and week > previous.week then
+            context.pvpGiverEmpty = nil
+        elseif not previous.week then
+            previous.week = week
+        end
+    end
+    if snapshot.questDialogue and creatureID("npc") == giver.id then
+        if gossipVisible then
+            local empty = noQuestOffer(rows, app.Quests.pvpJourney)
+            if empty ~= nil then context.pvpGiverEmpty = empty and { week = week } or nil end
+        else
+            for id in pairs(snapshot.ordinaryOffers or {}) do
+                if app.Quests.pvpJourney[id] then context.pvpGiverEmpty = nil end
+            end
+        end
+    end
+    if context.pvpGiverEmpty then
+        -- The exact NPC's offer list outweighs a lingering start marker for that NPC.
+        for id, start in pairs(snapshot.ordinaryStarts or {}) do
+            if app.Quests.pvpJourney[id] and start.point.npc == giver.id then snapshot.ordinaryStarts[id] = nil end
+        end
+        snapshot.pvpGiverRecheck = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"),
+            snapshot.observedAt).recheckAt
+    end
+
     local match = snapshot.battleground
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
     if prefs.content == "pve" or (faction ~= "Alliance" and faction ~= "Horde")
@@ -2265,18 +2293,7 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
         if E.value(snapshot, "groupSize") ~= 0 or not snapshot.battlegroundOffers
             or not (offeredFlight or nearbyBind) then return end
     end
-    local week = snapshot.weeklyWindow
-    if context.pvpGiverEmpty and week and context.pvpGiverEmpty.week ~= week then context.pvpGiverEmpty = nil end
-    if gossipVisible and creatureID("npc") == giver.id then
-        local empty = noQuestOffer(rows, app.Quests.pvpJourney)
-        if empty ~= nil then context.pvpGiverEmpty = empty and { week = week } or nil end
-    end
-    if context.pvpGiverEmpty then
-        snapshot.pvpGiverRecheck = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"),
-            snapshot.observedAt).recheckAt
-        return
-    end
-    if snapshot.questDialogue then return end
+    if snapshot.questDialogue or context.pvpGiverEmpty then return end
 
     local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = localVisit and app.Routes.distance(position, point) or nil
