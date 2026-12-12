@@ -18394,6 +18394,130 @@ do
         C_TradeSkillUI, UnitLevel = trade, getLevel
     end
 
+    do
+        local bankAPI, bankFrame, bankTypes, hookBank = C_Bank, BankFrame, Enum.BankType, hooksecurefunc
+        local getRows, getCount, getSize = C_Container.GetContainerItemInfo, C_Item.GetItemCount, C_Container.GetContainerNumSlots
+        local getOffer, stockPrice, getMode = GetMerchantItemLink, goods[2].price, C_GameRules.GetActiveGameMode
+        local banked, locked, bankOpen, bankType, variant = nil, false, false, 0, 12
+        local mode = 123
+        local exact, other = gearLink(cheap, 12), gearLink(cheap, 13)
+        local key = "vendor-gear:" .. cheap
+        local receiptKey = key .. ":acquired:item:" .. cheap .. ":12"
+
+        GetMerchantItemLink = function(index)
+            if goods[index].id == cheap then return gearLink(cheap, variant) end
+            return getOffer(index)
+        end
+        C_GameRules.GetActiveGameMode = function() return mode end
+        C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
+            local count = getCount(id, false, uses, reagentBank, accountBank)
+            if bank and id == cheap and banked then return count + 1 end
+            return count
+        end
+        C_Container.GetContainerNumSlots = function(bag)
+            return bag == 6 and 3 or getSize(bag)
+        end
+        C_Container.GetContainerItemInfo = function(bag, slot)
+            local link = bankOpen and bag == 6 and slot == 2 and banked or bag == 0 and slot == 1 and carried
+            if not link then return end
+            local _, id = app.Gear.itemReference(link)
+            return { itemID = id, hyperlink = link, stackCount = 1, isLocked = locked }
+        end
+        Enum.BankType = { Character = 0, Account = 2 }
+        BankFrame = { IsVisible = function() return bankOpen end,
+            GetActiveBankType = function() return bankType end, SetTab = function() end }
+        hooksecurefunc = function() end
+        C_Bank = { CanUseBank = function(kind) return kind == 0 end,
+            FetchPurchasedBankTabData = function() return {{ ID = 6, bankType = 0, name = "Spare gear" }} end }
+
+        WhatNowCharacter, quests, equipped, carried, cash, space = nil, {}, nil, nil, 100, 2
+        event = boot()
+        trackPlan()
+        SlashCmdList.WHATNOW("goal gear")
+        SlashCmdList.WHATNOW("gearbudget 60")
+        event("MERCHANT_SHOW")
+        assert(hud() == "Buy equipment" and currentPlan.current.key == key)
+        app.GearPlan.change(WhatNowCharacter, merchantSnapshot, "pin", key)
+        event("MERCHANT_CLOSED")
+        assert(hud() == "Check vendor offer" and merchantSnapshot.gearPlan.pinned == key,
+            "Closing the coin vendor must preserve the exact pinned quote as a check")
+        assert(not currentPlan.reservations.cash and not WhatNowCharacter.progress[receiptKey])
+        if arg[2] then boot(arg[2]) end
+        event = boot()
+        trackPlan()
+        assert(hud() == "Check vendor offer")
+
+        variant, goods[2].price = 13, 42
+        event("MERCHANT_SHOW")
+        assert(hud() == "Check vendor offer" and not currentPlan.reservations.cash,
+            "Another variant at the merchant cannot replace a pinned purchase")
+        variant, goods[2].price = 12, 65
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Compare vendor gear" and currentPlan.current.gearOffer.status == "Above gear cap"
+            and not currentPlan.reservations.cash)
+        goods[2].price = 50
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Buy equipment" and currentPlan.reservations.cash == 50 and not WhatNowCharacter.vendorGearItem)
+        mode = 124
+        event("MERCHANT_UPDATE")
+        assert(currentPlan.current.key ~= key and not currentPlan.reservations.cash,
+            "A saved coin quote cannot authorize the same keyed offer in another game mode")
+        mode = 123
+        cash = 99
+        event("PLAYER_MONEY")
+        assert(not WhatNowCharacter.progress[receiptKey])
+        event("MERCHANT_CLOSED")
+        assert(currentPlan.current.reason:find("50 copper", 1, true))
+
+        banked = exact
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check personal bank" and not WhatNowCharacter.progress[receiptKey])
+        bankOpen, bankType = true, 2
+        event("BANKFRAME_OPENED")
+        assert(hud() == "Check personal bank", "An account-bank window cannot prove a personal-bank variant")
+        bankType, space = 0, 0
+        event("PLAYERBANKSLOTS_CHANGED")
+        assert(hud() == "Check bag space" and not WhatNowCharacter.progress[receiptKey])
+        space = 2
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Withdraw equipment" and currentPlan.current.reason:find("Spare gear, slot 2", 1, true))
+        banked, bankOpen, carried = nil, false, other
+        event("BANKFRAME_CLOSED")
+        assert(hud() == "Check ownership" and not WhatNowCharacter.progress[receiptKey])
+        carried, locked = exact, true
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check ownership" and not WhatNowCharacter.progress[receiptKey])
+        locked = false
+        event("ITEM_LOCK_CHANGED", 0, 1)
+        local receipt = WhatNowCharacter.progress[receiptKey]
+        assert(hud() == "Review carried gear" and receipt and receipt.client and not currentPlan.reservations.cash)
+        equipped, carried = exact, nil
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(not merchantSnapshot.gearPlan.pinned and WhatNowCharacter.progress[receiptKey] == receipt)
+
+        WhatNowCharacter, equipped = nil, nil
+        event = boot()
+        trackPlan()
+        SlashCmdList.WHATNOW("goal gear")
+        SlashCmdList.WHATNOW("gearbudget 60")
+        event("MERCHANT_SHOW")
+        app.GearPlan.change(WhatNowCharacter, merchantSnapshot, "pin", key)
+        local _, _, saved = app.GearPlan.coinPin(WhatNowCharacter, merchantSnapshot)
+        saved.coinTarget = nil -- A pinned row saved before exact quotes were introduced.
+        event("MERCHANT_UPDATE")
+        assert(hud() == "Check ownership" and not currentPlan.reservations.cash,
+            "An old ID-only pin needs the current quote and a separate ownership check")
+        equipped = exact
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(not merchantSnapshot.gearPlan.pinned and WhatNowCharacter.progress[receiptKey].client,
+            "Equipping the exact selected item directly can confirm possession")
+
+        C_Bank, BankFrame, Enum.BankType, hooksecurefunc = bankAPI, bankFrame, bankTypes, hookBank
+        C_Container.GetContainerItemInfo, C_Item.GetItemCount, C_Container.GetContainerNumSlots = getRows, getCount, getSize
+        GetMerchantItemLink, goods[2].price, C_GameRules.GetActiveGameMode = getOffer, stockPrice, getMode
+        print("PASS pinned coin gear follows the exact quote, personal bank, carried copy and equipment across reload")
+    end
+
     C_Item, C_Container, C_MerchantFrame = itemAPI, containerAPI, merchantAPI
     Enum.BagIndex, ItemLocation = bagIndices, itemLocation
     GetMerchantNumItems, GetMerchantItemLink, CanAffordMerchantItem = merchantCount, merchantLink, merchantAffordable

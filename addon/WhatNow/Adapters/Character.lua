@@ -912,7 +912,7 @@ function Character.vendorStock(materials, ordinaryBags)
     return stock
 end
 
-local function carriedLink(id, wanted)
+local function carriedLink(id, wanted, requireUnlocked)
     local api = C_Container
     local indexes = Enum and Enum.BagIndex
     if not api or not indexes then return end
@@ -927,7 +927,12 @@ local function carriedLink(id, wanted)
                 local link = read(api.GetContainerItemLink, bag, slot)
                 local ref, linkID = app.Gear.itemReference(link)
                 if wanted then
-                    if ref == wanted and linkID == id then return link end
+                    if ref == wanted and linkID == id then
+                        local row = requireUnlocked and read(api.GetContainerItemInfo, bag, slot)
+                        if not requireUnlocked or (field(row, "isLocked", "boolean") == false
+                            and field(row, "itemID", "number") == id and field(row, "stackCount", "number") == 1
+                            and field(row, "hyperlink", "string") == link) then return link end
+                    end
                 else
                     if not ref or linkID ~= id then return end
                     if foundRef and foundRef ~= ref then return nil, true end
@@ -2059,6 +2064,20 @@ local function equippedLoot(item, kind, reference)
     end
 end
 
+local function observeGearPossession(target, requireUnlocked)
+    local observed = {
+        equipped = equippedLoot(target.id, target.slot, target.reference),
+        carried = carriedLink(target.id, target.reference, requireUnlocked),
+    }
+    if not (observed.equipped or observed.carried) then
+        local carried, total = bagCount(target.id), F.itemCount(target.id, true)
+        observed.carriedCount = carried
+        observed.stockReadable = carried ~= nil and total ~= nil and total >= carried
+        if observed.stockReadable and total > carried then observed.bankCopies = total - carried end
+    end
+    return observed
+end
+
 local function visibleRealLoot(open)
     if not open then return end
     local api = Enum and Enum.LootSlotType
@@ -2098,13 +2117,8 @@ local function captureUndermineGear(snapshot, state, context, loot)
 
     local target = app.Gear.pinnedReal(state, snapshot)
     if target then
-        local observed = { equipped = equippedLoot(target.id, target.slot, target.reference),
-            carried = carriedLink(target.id, target.reference), loot = snapshot.visibleReals }
-        if not (observed.equipped or observed.carried) then
-            local carried, total = bagCount(target.id), F.itemCount(target.id, true)
-            if carried and total and total > carried then observed.bankCopies = total - carried end
-        end
-        snapshot.pinnedReal = observed
+        snapshot.pinnedReal = observeGearPossession(target)
+        snapshot.pinnedReal.loot = snapshot.visibleReals
     end
     local position = E.value(snapshot, "position")
     local point = position and position.map == giver.map and F.mapPoint(giver.map, giver.x, giver.y, giver.id)
@@ -2359,6 +2373,8 @@ function Character.capture(snapshot, state, context)
         captureQuestEquipment(snapshot, snapshot.setDialogue.progress)
     end
     captureUndermineGear(snapshot, state, context, loot)
+    local coin = app.Gear.pinnedCoin(state, snapshot)
+    if coin then snapshot.pinnedCoin = observeGearPossession(coin, true) end
     if craft or prefs.goal == "professions" or prefs.goal == "tierpattern" or context.craftRequest or snapshot.reviewTransmute or snapshot.reviewSalt
         or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
         snapshot.carried = {}
