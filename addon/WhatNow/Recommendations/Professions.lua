@@ -1199,7 +1199,7 @@ local function skillShopping(step, choice, state, snapshot, prices, skillBand, c
         local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
         limit = math.min(limit, math.floor((remaining - 2) / choice.seconds))
     end
-    local budget = math.max(0, math.min(cash or math.huge, cap or math.huge))
+    local budget = choice.carriedOnly and 0 or math.max(0, math.min(cash or math.huge, cap or math.huge))
     for attempts = limit, 2, -1 do
         local estimate = milestoneCost(choice.recipe, state, snapshot, prices, attempts)
         if estimate.outlay and estimate.outlay <= budget then
@@ -1307,9 +1307,25 @@ local function leatherRoute(rank)
     return stage, table.concat(route, "\n")
 end
 
+local function miningRecipeFits(choice, open, shopping, cap)
+    if not choice.fits or choice.protected or choice.estimate.outlay == nil then return end
+    local carried = open and choice.ready
+    local shoppingTarget = shopping and shopping.recipe == choice.recipe.id
+    local funded = E.integer(cap) and #choice.estimate.missing > 0 and choice.color ~= "Green"
+        and (open or shoppingTarget)
+    if not (carried or funded) then return end
+    local perCraft = choice.recipe.outputPerCraft or 1
+    choice.carriedOnly = carried
+    return fitCraftBatch(app.Character.skillOutputRoom(choice.recipe, perCraft), 1, perCraft) ~= nil
+end
+
 local function guideSkillRecipes(step, milestone, state, snapshot, context)
     local rank, required = milestone.rank, milestone.challenge.required
     local target = math.min(milestone.cap or required, required)
+    local mining = milestone.mining
+    local shoppingIntent = mining and context.recipeShopping
+    if shoppingIntent and shoppingIntent.key ~= step.key then shoppingIntent = nil end
+    if mining and not (context.trade or shoppingIntent) then return end
     if milestone.profession == app.Enchanting.skill and app.Enchanting.guidePending(step, context) then
         step.craftRank = rank .. "/" .. (milestone.requestedRank or target)
         return
@@ -1322,8 +1338,10 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     local choices, prices = {}, {}
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
-    learningOffers(step, opportunities, context, snapshot, state, rank, target, remaining, cash, cap, prices)
-    resumePatternDelivery(step, milestone, state, context)
+    if not mining then
+        learningOffers(step, opportunities, context, snapshot, state, rank, target, remaining, cash, cap, prices)
+        resumePatternDelivery(step, milestone, state, context)
+    end
     for _, row in ipairs(rows or {}) do
         local estimate = milestoneCost(row.recipe, state, snapshot, prices)
         local fits = state.prefs.sessionSeconds == nil or (row.seconds and remaining and remaining >= row.seconds + 2) or false
@@ -1333,21 +1351,25 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         if priority <= 2 and estimate.spread and estimate.spread > 0 then priority = 0 end
         local uncheckedOutlay = not stage and (not estimate.stockKnown
             or (#estimate.missing > 0 and (not estimate.outlay or not cash)))
-        choices[#choices + 1] = { recipe = row.recipe, color = row.color, seconds = row.seconds, texture = row.texture,
+        local choice = { recipe = row.recipe, color = row.color, seconds = row.seconds, texture = row.texture,
             skillUps = row.skillUps, estimate = estimate,
             fits = fits, protected = overBudget or uncheckedOutlay or row.blocked,
             blocked = row.blocked, requirement = row.requirement,
             ready = row.ready and estimate.stockKnown and #estimate.missing == 0,
             priority = priority }
+        if not mining or miningRecipeFits(choice, open, shoppingIntent, cap) then choices[#choices + 1] = choice end
     end
-    table.sort(choices, compareSkillRecipes)
+    table.sort(choices, function(a, b)
+        if mining and a.ready ~= b.ready then return a.ready end
+        return compareSkillRecipes(a, b)
+    end)
     local affordable = {}
     local manual = context.manualSkillRecipe
     if manual and manual.key ~= step.key then manual = nil end
     local selected
     local current, previous, learned = nil, context.skillRecipeChoice, context.skillRecipeLearned
     for _, choice in ipairs(choices) do
-        if choice.color ~= "Green" then
+        if choice.color ~= "Green" or mining then
             if choice.fits and not choice.protected and choice.estimate.outlay ~= nil then
                 affordable[#affordable + 1] = choice
                 if manual and choice.recipe.id == manual.recipe then selected = choice end
@@ -1368,6 +1390,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         if target < required then step.reason = step.reason .. " Train the next rank after reaching your cap of " .. target .. "." end
     end
     if not current then
+        if mining then return end
         if open then context.skillRecipeChoice, context.skillBatch = nil, nil end
         if stage and (not open or not knowledge or knowledge[stage.recipe] ~= true) then
             local recipe = recipes[stage.recipe]
@@ -1408,6 +1431,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     end
     context.skillBatch = batch
     local limit = batch.remaining or 5
+    if mining and current.color == "Green" then limit = math.min(limit, 1) end
     if limit > 0 and not recipe.equipmentEnchant then
         local perCraft = recipe.outputPerCraft or 1
         limit = fitCraftBatch(app.Character.skillOutputRoom(recipe, limit * perCraft), limit, perCraft) or 0
@@ -1429,6 +1453,9 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     if current.priority == 0 and current.color == "Yellow" then
         step.reason = step.reason .. " The cached sale estimate exceeds the materials cost."
     end
+    if mining and current.color == "Green" then
+        step.reason = step.reason .. " Try one craft with carried materials. A skill gain is uncertain."
+    end
     if batch.remaining == 0 then
         step.label = "Batch complete"
     elseif current.blocked then
@@ -1443,7 +1470,8 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     elseif not estimate.stockKnown then
         step.label = "Check craft materials"
     elseif #estimate.missing > 0 then
-        step.label = milestone.primary and current.protected and "Check material cost" or "Gather craft materials"
+        step.label = mining and "Review smelt costs"
+            or (milestone.primary and current.protected and "Check material cost" or "Gather craft materials")
         if estimate.outlay then
             step.reason = step.reason .. (spendingCheck(cash, cap, estimate.outlay) or "")
         elseif milestone.primary then
@@ -1467,6 +1495,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         step.label, step.costs, step.priority = "Craft recipe", estimate.costs, 3
         step.fallback = false
     end
+    return true
 end
 
 local function guideArtisanRank(step, choice, state, snapshot)
@@ -1670,14 +1699,17 @@ local function skillCandidate(state, snapshot, context)
         return step
     end
     if target.rank > skill.cap then step.reason = step.reason .. " Train beyond " .. skill.cap .. " after reaching your current cap." end
-    if gathering then
-        guideGatheringSkill(step, state, snapshot, choice, app.Pack[target.profession], skill)
-        return step
+    local mining = choice.skill == app.Pack.mining.skill
+    if not gathering or mining then
+        local planned = guideSkillRecipes(step, { profession = choice.skill, name = choice.name, rank = skill.rank,
+            requestedRank = target.rank, standalone = true, primary = choice.primary, mining = mining,
+            challenge = { id = target.key, required = math.min(skill.cap, target.rank), skill = choice.skillLine },
+        }, state, snapshot, context)
+        if not mining or planned then return step end
+        if context.recipeShopping and context.recipeShopping.key == target.key then context.recipeShopping = nil end
+        step.reason = step.reason .. " Open Smelting at a forge to compare learned recipes that can still grant skill."
     end
-    guideSkillRecipes(step, { profession = choice.skill, name = choice.name, rank = skill.rank,
-        requestedRank = target.rank, standalone = true, primary = choice.primary,
-        challenge = { id = target.key, required = math.min(skill.cap, target.rank), skill = choice.skillLine },
-    }, state, snapshot, context)
+    guideGatheringSkill(step, state, snapshot, choice, app.Pack[target.profession], skill)
     return step
 end
 

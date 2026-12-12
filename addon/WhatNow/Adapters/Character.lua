@@ -537,7 +537,7 @@ end
 
 Character.selectedRecipe = selectedRecipeID
 
-local function selectedRecipe(api, profession, id, info, skillLine, unlearned, allowBase, showBlocked, allowEnchant)
+local function selectedRecipe(api, profession, id, info, skillLine, unlearned, allowBase, showBlocked, allowEnchant, requiredKind)
     if read(api.IsRecipeInSkillLine, id, skillLine or profession) ~= true
         and not (allowBase and read(api.IsRecipeInSkillLine, id, profession) == true) then return end
     info = info or read(api.GetRecipeInfo, id)
@@ -560,7 +560,7 @@ local function selectedRecipe(api, profession, id, info, skillLine, unlearned, a
     local inputs = recipeInputs(scheme, true)
     if not inputs or inputs[tostring(output)] then return end
 
-    local requirements, missing = recipeRequirements(api, id)
+    local requirements, missing = recipeRequirements(api, id, requiredKind)
     if disabled and requirements ~= false then return end
     local result = { requirements = requirements, missing = missing, skillColor = recipeSkillColor(info, true) }
     local remaining, daily, charges, maximum = recipeCooldown(api, id)
@@ -630,7 +630,8 @@ function Character.skillRecipes(snapshot, context, milestone, route)
             if observed and recipeRequirements(api, id) ~= true then observed = nil end
         else
             recipe, observed = selectedRecipe(api, profession, id, info, challenge.skill, false,
-                route ~= nil or milestone.standalone, milestone.standalone, allowEnchant)
+                route ~= nil or milestone.standalone, milestone.standalone, allowEnchant,
+                milestone.mining and "SpellFocus" or nil)
             if observed and (observed.cooldown ~= 0 or observed.craftLimit
                 or (observed.requirements ~= true and not (milestone.standalone and observed.requirements == false))) then
                 observed = nil
