@@ -6,6 +6,8 @@ The matrix specifies acceptance through the full delivery sequence. The
 [71346 candidate evidence](../validation/FOREVER_71346.md#candidate-evidence)
 lists the exercised portions and their environments. [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 records the reviewed head and current verification status.
+The [alpha.270 checkpoint](../validation/ALPHA_270_ACCEPTANCE.md) indexes the
+recovered checks and the remaining release acceptance.
 
 ## Evidence levels and status
 

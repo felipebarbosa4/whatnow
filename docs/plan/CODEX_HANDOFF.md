@@ -11,6 +11,8 @@ The current #21 change updates these instructions and specifications only. It do
 
 The initial baseline was the offline catalog, simulated preview, Issue workflow and CI. The [build-specific evidence](../validation/FOREVER_71346.md) records the implemented runtime slices, current package and remaining live gates.
 
+On session recovery, start with [PROJECT_STATE.md](../../PROJECT_STATE.md) and its linked Issue checkpoint. Update the state file when the verified runtime or next delivery gate changes.
+
 Read `AGENTS.md` first. GitHub Issues remain the source of truth. Read their current state rather than assuming this document is a permanently current backlog. Use `Refs #N` until all acceptance for an Issue is met. Integrating a specification does not close the implementation Issues.
 
 ## 2. Required reading
