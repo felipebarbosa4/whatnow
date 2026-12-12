@@ -22876,9 +22876,13 @@ end
 do
     local oldState, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
     local oldFaction, oldSubzone, oldServer, oldTimer = UnitFactionGroup, GetSubZoneText, GetServerTime, C_Timer
-    local oldFacing = GetPlayerFacing
+    local oldFacing, oldGroup, oldCalendar = GetPlayerFacing, GetNumGroupMembers, C_DateAndTime
+    local oldEnum, oldConstants = Enum, Constants
     local map, x, y, faction, area, hidden = 1453, 0.33, 0.60, "Alliance", nil, false
     local objective = { id = 990401, title = "Synthetic overseas quest", map = 1457, ready = true }
+    local localOffer = { questID = 990402, title = "Synthetic local offer", isQuestStart = true,
+        inProgress = false, isDaily = false, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false }
+    local showOffer
     local position = { GetXY = function() return x, y end }
     C_Map = {
         GetBestMapForUnit = function() return map end,
@@ -22888,15 +22892,18 @@ do
         GetAreaInfo = function(id) if id == 702 then return "Povoado de Rut'theran" end end,
     }
     UnitFactionGroup = function() return faction end
+    GetNumGroupMembers = function() return 0 end
     GetSubZoneText = function() return area end
     GetPlayerFacing = function() return 0 end
     GetServerTime = function() return 1900000000 end
     C_Timer = nil
     quests = {objective}
     WhatNowCharacter = nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = oldEnum or {} })
+    Constants = setmetatable({ QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }, { __index = oldConstants or {} })
     C_QuestLog = setmetatable({
         GetInfo = function() return { questID = objective.id, title = objective.title, level = 60,
-            isHeader = false, isTask = false, isHidden = false, suggestedGroup = 0 }
+            isHeader = false, isTask = false, isHidden = false, suggestedGroup = 0, frequency = objective.frequency }
         end,
         IsQuestTrivial = function() return false end,
         GetQuestTagInfo = function() return nil end,
@@ -22905,6 +22912,12 @@ do
         IsOnQuest = function(id) return id == objective.id end,
         IsQuestFlaggedCompleted = function() return false end,
         GetNextWaypoint = function(id) if id == objective.id then return objective.map, 0.4, 0.5 end end,
+        GetQuestsOnMap = function() return showOffer and {localOffer} or {} end,
+        GetTitleForQuestID = function(id) if id == localOffer.questID then return localOffer.title end end,
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestTask = function() return false end,
+        IsQuestDisabledForSession = function() return false end,
     }, { __index = oldLog })
     local update, plan = boot()
     local function inspectPlan()
@@ -23004,10 +23017,52 @@ do
 
     faction, objective.map = "Alliance", 1457
     move(1453, 0.33, 0.60)
-    SlashCmdList.WHATNOW("session 1")
-    assert(hud() ~= "Take flight" and not (WhatNowCharacter.flight or {}).reservation,
-        "An unknown crossing time cannot authorize a timed or paid leg")
+    local ledger = assert(WhatNowCharacter.flight)
+    ledger.spent, ledger.totalSpent = 3, 17
+    local function checkTime(stop)
+        local action, name = hud()
+        assert(action == "Check travel time" and name == stop,
+            "An unmeasured crossing cannot be offered within a time limit: " .. action)
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not plan.current.worldPin and not ledger.reservation)
+        assert(WhatNowCharacter.current == key and ledger.spent == 3 and ledger.totalSpent == 17
+            and not WhatNowCharacter.progress[key])
+    end
+    SlashCmdList.WHATNOW("session 30")
+    checkTime("Stormwind Harbor")
+    details("Auberdine north pier")
+    details("has no confirmed duration")
+    SlashCmdList.WHATNOW("pin")
+    checkTime("Stormwind Harbor")
+    assert(WhatNowCharacter.pinned == key)
+    SlashCmdList.WHATNOW("pin")
+    faction, objective.map = "Horde", 1420
+    move(1434, 0.3117, 0.349)
+    checkTime("Grom'gol zeppelin tower")
+
     SlashCmdList.WHATNOW("session auto")
+    check("Check zeppelin", "Grom'gol zeppelin tower")
+    faction, objective.map, objective.ready = "Alliance", 1457, false
+    move(1453, 0.33, 0.60)
+    SlashCmdList.WHATNOW("goal auto")
+    SlashCmdList.WHATNOW("session 30")
+    checkTime("Stormwind Harbor")
+    localOffer.mapID, localOffer.x, localOffer.y, showOffer = map, x, y, true
+    update("QUEST_POI_UPDATE")
+    assert(hud() == "Check quest giver" and plan.current.quest == localOffer.questID,
+        "Auto can use the verified local offer while the overseas route stays unconfirmed")
+    assert(WhatNowCharacter.current == key and not WhatNowCharacter.accepted[localOffer.questID]
+        and not WhatNowCharacter.progress[key] and ledger.totalSpent == 17 and not ledger.reservation)
+    showOffer = false
+    update("QUEST_POI_UPDATE")
+    checkTime("Stormwind Harbor")
+    objective.ready = true
+    move(1457, 0.40, 0.50)
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == key and not WhatNowCharacter.progress[key],
+        "A manually reached destination resumes the current quest without confirming its turn-in")
+    move(1453, 0.33, 0.60)
+    SlashCmdList.WHATNOW("goal quests")
+    SlashCmdList.WHATNOW("session auto")
+    check("Check boat", "Stormwind Harbor")
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.prefs.goal == "quests" and not (WhatNowCharacter.progress[key] or {}).client)
@@ -23016,10 +23071,18 @@ do
     inspectPlan()
     update("QUEST_LOG_UPDATE")
     check("Check boat", "Stormwind Harbor")
+    ledger = assert(WhatNowCharacter.flight)
+    C_DateAndTime = { GetSecondsUntilDailyReset = function() return 180 end }
+    objective.frequency = Enum.QuestFrequency.Daily
+    update("QUEST_LOG_UPDATE")
+    checkTime("Stormwind Harbor")
+    assert(plan.current.resetKind == "daily" and plan.current.resetIn == 180)
     WhatNowCharacter, quests, C_QuestLog, C_Map = oldState, oldQuests, oldLog, oldMap
     UnitFactionGroup, GetSubZoneText, GetServerTime, C_Timer = oldFaction, oldSubzone, oldServer, oldTimer
-    GetPlayerFacing = oldFacing
+    GetPlayerFacing, GetNumGroupMembers, C_DateAndTime = oldFacing, oldGroup, oldCalendar
+    Enum, Constants = oldEnum, oldConstants
     print("PASS passenger transport transfers, directed loop, scoped docks and rollback")
+    print("PASS timed passenger checks preserve the dock plan, local alternatives, separate arrival and fare history")
 end
 
 do

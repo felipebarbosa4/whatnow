@@ -406,6 +406,16 @@ arrow. The path and trigger records establish approaches and direction.
 Availability, waiting and total travel time require current evidence.
 [Route and transfer issue](https://github.com/felipebarbosa4/whatnow/issues/318) · [Forever stop order](https://www.method.gg/wow-forever/all-travel-routes-in-wow-forever-boats-zeppelins) · [Build-pinned portal triggers](https://wago.tools/db2/AreaTrigger/csv?build=1.60.1.71346)
 
+Alpha.254 shows **Check travel time** when a reviewed passenger crossing
+has unknown duration and a session limit or hand-in deadline applies.
+The berth and onward stops remain in Details. Auto can use a verified
+nearby quest action while the original route is unconfirmed. Without a
+deadline, the reviewed departure still supplies the arrow and map pins.
+The replay covers Alliance and Horde, a daily reset in an open-ended
+session, preserved quest and fare state, and resumption after a confirmed
+position change. Signed-in validation remains in #11.
+[Issue #490](https://github.com/felipebarbosa4/whatnow/issues/490)
+
 Pack `forever-71346.121` covers the Alliance ferry between the reviewed
 parts of Sardor Isle and the Feralas mainland. Both docks use UI map 1444
 and assignment 46754. Path 303 supplies stops 6817 and 6822 at normalized
