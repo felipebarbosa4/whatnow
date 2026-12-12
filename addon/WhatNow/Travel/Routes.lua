@@ -584,6 +584,12 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
     local routes, connections, legCounts = Routes.transportsTo(step.point.map, faction)
     local area = app.Forever.name(app.Forever.read(GetSubZoneText))
     local localCrossing = crossingFrom(routes, position and position.map or snapshot.playerMap, position, legCounts, area)
+    if localCrossing and not canUseUnmeasuredTravel then
+        step.label, step.destination, step.worldPin = "Check travel time", localCrossing.fromStop, nil
+        step.reason = "This route has no confirmed duration for the current deadline.\n"
+            .. crossingDetails(localCrossing, step.point.map, faction, connections) .. "\n\n" .. step.reason
+        return false
+    end
     local localLegs = localCrossing and legCounts[localCrossing]
     local function canShorten(route)
         return not localLegs or (legCounts[route] and legCounts[route] + 1 < localLegs)
