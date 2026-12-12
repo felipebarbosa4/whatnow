@@ -723,7 +723,7 @@ function Quests.decorateCollection(step, snapshot, remembered)
 end
 
 local function roomReason(slots)
-    if slots == 0 then return "Your quest log is full. Review it before accepting more work." end
+    if slots == 0 then return "Your quest log is full. Look for a ready turn-in to make room." end
     return "A free quest log slot could not be confirmed."
 end
 
@@ -751,6 +751,7 @@ local function weeklyOffers(candidates, snapshot, state)
                 title = offer.title, content = "pve", item = weekly.reward.item, itemName = weekly.reward.name,
                 label = label, priority = priority, reason = reason, phase = "offer",
                 costs = costs, evidence = "Current quest offer and weekly window", fallback = not costs,
+                questSpace = slots == 0 and label == "Check quest log",
             }
         end
     end
@@ -821,7 +822,7 @@ local function ordinaryPickups(candidates, snapshot, state)
             local ready = hasSpace and offer.ready and (not cadence or (known and hasTime))
             if not hasSpace then
                 label = "Check quest space"
-                reason = "Check for a free quest log slot before taking this offer."
+                reason = roomReason(slots)
             elseif ready then
                 label = cadence and ("Accept " .. cadence .. " quest") or "Accept quest"
                 reason = "The current quest details show an available acceptance and your log has space."
@@ -847,19 +848,21 @@ local function ordinaryPickups(candidates, snapshot, state)
                 priority = hasSpace and (journey and 4 or ordinaryPickupPriority) or 0,
                 phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
                 reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace, journeyStage = journeyStages[id],
+                questSpace = slots == 0,
                 journeyRewards = offer.journeyRewards,
                 questRecheckAt = (offer.weekly and weeklyRecheck) or (offer.daily and dailyRecheck) or nil,
             }
         end
     end
-    if not hasSpace or snapshot.questDialogue then return end
+    if snapshot.questDialogue then return end
     local best, quest, pinned
     for id, start in pairs(snapshot.ordinaryStarts or {}) do
         local key = pickupKey(id)
         local isPinned = state.pinned == key
         local content = pvpJourney[id] and "pvp" or "pve"
         local preference = state.prefs.content
-        if (not legacyQuests or legacyQuests[id]) and (not preference or preference == "both" or preference == content)
+        if (hasSpace or isPinned) and (not legacyQuests or legacyQuests[id])
+            and (not preference or preference == "both" or preference == content)
             and (not start.daily or (knownDay and hasTime and not rewardedOccurrence(state, id, day)))
             and not state.later[key] and (isPinned or (not pinned and
             (not best or start.distance < best.distance or (start.distance == best.distance and id < quest)))) then
@@ -868,6 +871,15 @@ local function ordinaryPickups(candidates, snapshot, state)
     end
     if best then
         local journey = pvpJourney[quest]
+        if not hasSpace then
+            candidates[#candidates + 1] = {
+                key = pickupKey(quest), quest = quest, goal = journey and "pvp" or "quests", title = best.title,
+                label = "Check quest space", reason = roomReason(slots), evidence = "Current matching quest start marker and quest log",
+                priority = 0, phase = "verify", fallback = true, questSpace = slots == 0,
+                questRecheckAt = best.daily and dailyRecheck or nil,
+            }
+            return
+        end
         local label = journey and "Check PvP giver" or best.daily and "Check daily giver"
         local reason = "Follow the local map bearing to the quest start and check the offer with the quest giver."
         if journey then reason = reason .. " " .. journeyBenefit end
@@ -957,6 +969,7 @@ local function mailOffers(candidates, snapshot)
                 label = ready and "Accept quest" or "Check quest log", priority = ready and 5 or 0,
                 reason = reason, evidence = "Current quest offer and character history", phase = "offer",
                 costs = ready and { questSlots = 1 } or nil, flightIntent = ready and ("offer:" .. id) or nil,
+                questSpace = prerequisite and slots == 0,
             }
         end
     end
@@ -995,6 +1008,7 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
     elseif not slots or slots == 0 then
         step.label, step.priority = "Check quest log", 0
         step.reason = roomReason(slots)
+        step.questSpace = slots == 0
     elseif wardens and offer and not offer.ready then
         step.label, step.priority = "Review quest offer", 4
         step.reason = "Review the current quest window to continue the prison key."

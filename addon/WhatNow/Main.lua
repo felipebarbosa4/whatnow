@@ -618,6 +618,7 @@ refresh = function()
     context.fishingSkill = app.Professions.skillChoice(state) == app.Pack.fishingSkill
     context.skillSettings = view.settingsVisible()
     context.savedPvpGiverEmpty = state and state.pvpGiverEmpty
+    context.pinnedQuestOffer = state and tonumber((state.pinned or ""):match("^quest%-offer:(%d+)$"))
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     if state and snapshot.pvpGiverEmptyUpdate ~= nil then state.pvpGiverEmpty = snapshot.pvpGiverEmptyUpdate or nil end
     if state then app.DungeonTiming.arrive(state, context, snapshot) end

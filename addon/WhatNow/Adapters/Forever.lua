@@ -1004,7 +1004,9 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
     local periods = { daily = snapshot.dailyWindow }
     local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
     local mapPOIs, questStarts, pickupPoints = {}, {}, {}
-    local pickupOrigin = E.integer(limit) and total < limit and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy")
+    local hasRoom = E.integer(limit) and total < limit
+    local pinnedOffer = context.pinnedQuestOffer
+    local pickupOrigin = (hasRoom or pinnedOffer) and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy")
         and not snapshot.questDialogue and E.value(snapshot, "position")
     local dailyScope = prefs.content ~= "pvp" and prefs.goal ~= "legacy"
     local dailyStartAllowed = dailyScope and snapshot.dailyWindow.boundary
@@ -1029,7 +1031,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                     elseif label and point then
                         questStarts[id] = { name = label, point = point }
                     end
-                elseif (pickupOrigin or detailStart or app.Reputation.introductions[id]) and id > 0
+                elseif ((pickupOrigin and (hasRoom or id == pinnedOffer)) or detailStart or app.Reputation.introductions[id]) and id > 0
                     and inProgress == false and isStart == true
                     and not (app.Quests.weeklyDungeon[id] or app.Quests.pvpMarkQuests[id])
                     and (journey or isDaily == false or (isDaily == true and (dailyStartAllowed or detailStart)))
@@ -2550,8 +2552,15 @@ function Forever.capture(revision, prefs, context, home)
                 snapshot.hyjalRaidHandIn = { id = id, giver = name(read(UnitName, "npc")) }
             end
         end
-        local limit = Constants and Constants.QuestLogConsts
-            and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
+        local nativeLimit = C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept
+        local limit
+        if type(nativeLimit) == "function" then
+            limit = read(nativeLimit)
+        else
+            limit = Constants and Constants.QuestLogConsts
+                and plain(Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT)
+        end
+        if not E.integer(limit) or limit == 0 then limit = nil end
         local count
         snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
             questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
