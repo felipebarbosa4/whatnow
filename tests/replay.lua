@@ -29498,23 +29498,29 @@ do
         local oldOutput, oldBinding = C_TradeSkillUI.GetRecipeOutputItemData, Enum.ItemBind
         local oldSlots, oldSlotInfo = C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo
         local free, outputCount, locked, bound = 1, 0, false, false
-        local outputLink = "item:" .. sale .. ":0"
+        local otherCount, otherLocked, bagReads = 0, false, 0
+        local outputLink, otherLink = "item:" .. sale .. ":0", "item:" .. loss .. ":0"
         local stackLink = outputLink
         C_Item.GetItemCount = function(id, ...)
             if id == sale then return outputCount end
+            if id == loss then return otherCount end
             return oldCount(id, ...)
         end
         C_Item.GetItemMaxStackSizeByID = function() return 5 end
         C_Item.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, 5, nil, nil, nil, nil, nil, 0 end
         C_TradeSkillUI.GetRecipeOutputItemData = function(id)
             if id == good then return { itemID = sale, hyperlink = outputLink } end
+            if id == orange then return { itemID = loss, hyperlink = otherLink } end
         end
         Enum.ItemBind = { None = 0 }
-        C_Container.GetContainerNumFreeSlots = function() return free, 0 end
-        C_Container.GetContainerNumSlots = function() return 1 end
-        C_Container.GetContainerItemInfo = function()
-            if outputCount > 0 then return { itemID = sale, hyperlink = stackLink,
+        C_Container.GetContainerNumFreeSlots = function(bag) return bag == 0 and free or 0, 0 end
+        C_Container.GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end
+        C_Container.GetContainerItemInfo = function(_, slot)
+            bagReads = bagReads + 1
+            if slot == 1 and outputCount > 0 then return { itemID = sale, hyperlink = stackLink,
                 stackCount = outputCount, isLocked = locked, isBound = bound } end
+            if slot == 2 and otherCount > 0 then return { itemID = loss, hyperlink = otherLink,
+                stackCount = otherCount, isLocked = otherLocked, isBound = false } end
         end
         local batch = assert(namedFrame("WhatNowRecipeBatch"))
         local shortage = assert(namedFrame("WhatNowReagentShortage1"))
@@ -29543,11 +29549,43 @@ do
         outputCount = 3
         update("ITEM_DATA_LOAD_RESULT", sale, true)
         assert(hud() == "Craft recipe" and not WhatNowCharacter.progress["legacy:62030"] and mutations == 0)
+
+        local recipeCard = assert(namedFrame("WhatNowRecipeCard"))
+        local nextOption
+        for _, button in ipairs(frames) do
+            if button.parent == recipeCard and button.text == "Next option" then nextOption = button break end
+        end
+        assert(nextOption)
+        listed = {good, orange}
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(not nextOption:IsShown(), "An affordable next recipe still needs room for a full output")
+        outputCount, otherCount, bagReads = 4, 3, 0
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Craft recipe" and select(2, hud()) == "Synthetic alternative" and not nextOption:IsShown(),
+            "A ready recipe using an unlocked alternative stack should replace a blocked automatic craft")
+        assert(bagReads == 2, "Comparing two output variants and the selected batch uses one bag scan")
+        otherLocked = true
+        update("ITEM_LOCK_CHANGED", 0, 2)
+        assert(hud() == "Check bag space" and not nextOption:IsShown(), "A locked alternative does not qualify")
+        outputCount, otherLocked = 3, false
+        update("ITEM_LOCK_CHANGED", 0, 2)
+        assert(nextOption:IsShown() and nextOption.option.id == good)
+        nextOption.scripts.OnClick()
+        outputCount = 4
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check bag space" and select(2, hud()) == "Tailoring synthetic recipe"
+            and nextOption:IsShown() and nextOption.option.id == orange, "The explicitly chosen recipe can wait for room")
+        listed, outputCount = {orange}, 3
+        update("TRADE_SKILL_LIST_UPDATE")
+        listed = {good}
+        update("TRADE_SKILL_LIST_UPDATE")
+
         C_Item.GetItemCount, C_Item.GetItemMaxStackSizeByID, C_Item.GetItemInfo = oldCount, oldMaximum, oldInfo
         C_TradeSkillUI.GetRecipeOutputItemData, Enum.ItemBind = oldOutput, oldBinding
         C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo = oldSlots, oldSlotInfo
         C_Container.GetContainerNumFreeSlots = slots
         print("PASS skill output room sizes multi-item craft shopping and accepts only exact unlocked stacks")
+        print("PASS skill recipe ranking and Next option require verified output space and preserve explicit choices")
     end
     C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
     update("BAG_UPDATE_DELAYED")
@@ -32713,6 +32751,7 @@ do
     assert(namedFrame("WhatNowRecipeTotals").text == "Materials 0g 02s 50c"
         and namedFrame("WhatNowEnchantTargetIcon").target.itemLink == link(items.first))
     freeSlots = 10
+    update("BAG_UPDATE_DELAYED")
     SlashCmdList.WHATNOW("nextskilloption")
     expect("Craft recipe")
     SlashCmdList.WHATNOW("nextskilloption")

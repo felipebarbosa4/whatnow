@@ -3107,6 +3107,16 @@ room is verified. The replay covers multi-item output, bag and item-lock
 updates, and exact stack matching. Signed-in validation remains in #11.
 [Issue #492](https://github.com/felipebarbosa4/whatnow/issues/492)
 
+Alpha.267 checks output room when comparing learned skill recipes. The
+**Next option** card requires space for one full output as well as the
+current time and spending checks. If the automatic recipe is blocked
+by bag space, an eligible learned recipe with carried materials and a
+matching unlocked output stack can take its place. Explicit recipe and
+acquisition choices retain their own batch and recheck their current
+requirements. One bag scan supplies the partial stacks for the
+comparison. The Lua replay covers both options, bag changes, locked
+stacks and an explicit choice. [Issue #515](https://github.com/felipebarbosa4/whatnow/issues/515)
+
 ### Recipe learning, batch quantities and panel placement
 
 Alpha.199 pairs exact pattern, recipe and fixed item output across the six

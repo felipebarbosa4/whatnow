@@ -1307,16 +1307,21 @@ local function leatherRoute(rank)
     return stage, table.concat(route, "\n")
 end
 
-local function miningRecipeFits(choice, open, shopping, cap)
+local function skillOutputFit(recipe, count, output)
+    if recipe.equipmentEnchant then return count end
+    local perCraft = recipe.outputPerCraft or 1
+    return fitCraftBatch(app.Character.skillOutputRoom(recipe, count * perCraft, output), count, perCraft)
+end
+
+local function miningRecipeFits(choice, open, shopping, cap, output)
     if not choice.fits or choice.protected or choice.estimate.outlay == nil then return end
     local carried = open and choice.ready
     local shoppingTarget = shopping and shopping.recipe == choice.recipe.id
     local funded = E.integer(cap) and #choice.estimate.missing > 0 and choice.color ~= "Green"
         and (open or shoppingTarget)
     if not (carried or funded) then return end
-    local perCraft = choice.recipe.outputPerCraft or 1
     choice.carriedOnly = carried
-    return fitCraftBatch(app.Character.skillOutputRoom(choice.recipe, perCraft), 1, perCraft) ~= nil
+    return skillOutputFit(choice.recipe, 1, output) ~= nil
 end
 
 local function guideSkillRecipes(step, milestone, state, snapshot, context)
@@ -1335,7 +1340,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         stage, reference = leatherRoute(rank)
     end
     local rows, knowledge, open, opportunities = app.Character.skillRecipes(snapshot, context, milestone, stage and leatherworking)
-    local choices, prices = {}, {}
+    local choices, prices, output = {}, {}, {}
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
     if not mining then
@@ -1357,7 +1362,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
             blocked = row.blocked, requirement = row.requirement,
             ready = row.ready and estimate.stockKnown and #estimate.missing == 0,
             priority = priority }
-        if not mining or miningRecipeFits(choice, open, shoppingIntent, cap) then choices[#choices + 1] = choice end
+        if not mining or miningRecipeFits(choice, open, shoppingIntent, cap, output) then choices[#choices + 1] = choice end
     end
     table.sort(choices, function(a, b)
         if mining and a.ready ~= b.ready then return a.ready end
@@ -1371,7 +1376,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     for _, choice in ipairs(choices) do
         if choice.color ~= "Green" or mining then
             if choice.fits and not choice.protected and choice.estimate.outlay ~= nil then
-                affordable[#affordable + 1] = choice
+                if skillOutputFit(choice.recipe, 1, output) then affordable[#affordable + 1] = choice end
                 if manual and choice.recipe.id == manual.recipe then selected = choice end
             end
             current = current or choice
@@ -1405,6 +1410,24 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         end
         return
     end
+    if context.skillBatchChallenge ~= milestone.challenge.id then
+        context.skillBatchChallenge = milestone.challenge.id
+        context.skillBatches = {}
+    end
+    local activeBatch = context.skillBatches[current.recipe.id]
+    local shoppingChoice, learningChoice = context.recipeShopping, context.recipeLearning
+    local acquiring = step.pendingRecipeLearning or (shoppingChoice and shoppingChoice.key == step.key)
+        or (learningChoice and learningChoice.key == step.key)
+    if open and not selected and not acquiring
+        and not (activeBatch and activeBatch.remaining == 0) and not skillOutputFit(current.recipe, 1, output) then
+        for _, option in ipairs(affordable) do
+            local otherBatch = context.skillBatches[option.recipe.id]
+            if option.ready and not option.recipe.equipmentEnchant and not (otherBatch and otherBatch.remaining == 0) then
+                current = option
+                break
+            end
+        end
+    end
     local recipe, estimate = current.recipe, current.estimate
     if #affordable > 0 then
         table.sort(affordable, lowerCostCraft)
@@ -1420,10 +1443,6 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
             step.craftAlternative = { id = option.recipe.id, name = option.recipe.name, cost = coins(option.estimate.outlay) }
         end
     end
-    if context.skillBatchChallenge ~= milestone.challenge.id then
-        context.skillBatchChallenge = milestone.challenge.id
-        context.skillBatches = {}
-    end
     local batch = context.skillBatches[recipe.id]
     if not batch then
         batch = { challenge = milestone.challenge.id, recipe = recipe.id, receipts = {} }
@@ -1433,8 +1452,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     local limit = batch.remaining or 5
     if mining and current.color == "Green" then limit = math.min(limit, 1) end
     if limit > 0 and not recipe.equipmentEnchant then
-        local perCraft = recipe.outputPerCraft or 1
-        limit = fitCraftBatch(app.Character.skillOutputRoom(recipe, limit * perCraft), limit, perCraft) or 0
+        limit = skillOutputFit(recipe, limit, output) or 0
         step.craftSpaceBlocked = limit == 0
     end
     local shopping, attempts
