@@ -2329,6 +2329,17 @@ function Character.capture(snapshot, state, context)
     if context.trade then
         snapshot.recipes, snapshot.selectedRecipe, openProfession, snapshot.selectedTransmute = activeRecipes()
         local readyTransmute = checkSharedTransmutes(snapshot)
+        if prefs.sessionSeconds ~= nil then
+            for id, recipe in pairs(snapshot.recipes) do
+                if recipe.ready then
+                    local spell = read(C_Spell and C_Spell.GetSpellInfo, id)
+                    local milliseconds = field(spell, "castTime", "number")
+                    if field(spell, "spellID", "number") == id and E.integer(milliseconds) then
+                        recipe.castSeconds = milliseconds / 1000
+                    end
+                end
+            end
+        end
         snapshot.reviewTransmute = readyTransmute and not prefs.goal and prefs.content ~= "pvp" and not activeCraft
         context.materialRecipes = {}
         for id in pairs(snapshot.recipes) do context.materialRecipes[id] = true end

@@ -1592,6 +1592,16 @@ profession, one fixed output and each required item slot with a single fixed
 input. Current requirements and any remaining charges govern craft readiness.
 [Crafting selection](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.lua#L436) · [Recipe form](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua#L419) · [Recipe types and requirements](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua#L243)
 
+Alpha.274 fits stock crafts, intermediate materials and writ goods to a
+bounded play window. The current recipe's matching spell record supplies
+cast time in milliseconds when readable. Covered recipes can use a
+reviewed duration in the pack. The planner reserves inputs only for the
+count that fits with a two-second margin and checks again as the window
+shrinks. A confirmed instant recipe permits one craft under the same
+margin. Missing timing shows `Check play time`. Open-ended planning
+continues to use readiness, cooldown, materials and bag space.
+[Build-pinned SpellInfo record](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellDocumentation.lua#L1102) · [Cast duration units](https://warcraft.wiki.gg/wiki/API_C_Spell.GetSpellInfo) · [Acceptance #530](https://github.com/felipebarbosa4/whatnow/issues/530)
+
 A confirmed same-session material list can support sourcing after the player
 closes the profession window. Readiness requires a current recipe view.
 After reload, reopen and select that recipe to verify sources again. The saved

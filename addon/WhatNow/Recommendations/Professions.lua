@@ -498,10 +498,21 @@ local function fitCraftBatch(outputRoom, possible, outputPerCraft)
 end
 
 local function fitCraftWindow(step, state, snapshot, seconds, batch)
-    if not seconds or state.prefs.sessionSeconds == nil then return batch end
+    if state.prefs.sessionSeconds == nil then return batch end
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
-    if not remaining or remaining < seconds + 2 then return end
-    local fit = math.min(batch, math.floor((remaining - 2) / seconds))
+    local reason
+    if not remaining then
+        reason = "Your remaining play time is unavailable."
+    elseif not E.finite(seconds) or seconds < 0 then
+        reason = "The current recipe's cast duration is unavailable."
+    elseif remaining < seconds + 2 then
+        reason = "Your remaining play time cannot fit this craft."
+    end
+    if reason then
+        step.label, step.reason, step.craftBatch = "Check play time", reason, nil
+        return
+    end
+    local fit = seconds == 0 and 1 or math.min(batch, math.floor((remaining - 2) / seconds))
     if E.finite(snapshot.observedAt) then
         local recheck = snapshot.observedAt + remaining - math.ceil(seconds * fit + 2) + 1
         step.recipeRecheckAt = math.min(step.recipeRecheckAt or recheck, recheck)
@@ -1771,9 +1782,7 @@ function Professions.writCraft(step, state, snapshot, recipe)
     if not costs or #missing > 0 then return end
     if not app.Character.hasGeneralBagSpace() then
         checkCraftRoom(step, recipe)
-    elseif not fitCraftWindow(step, state, snapshot, recipe.castSeconds, 1) then
-        step.label, step.reason = "Check play time", "Your remaining play time cannot fit this craft."
-    else
+    elseif fitCraftWindow(step, state, snapshot, observed.castSeconds or recipe.castSeconds, 1) then
         step.label, step.costs, step.priority = "Craft writ goods", costs, 6
         step.reason = "Your open recipe and available materials cover one " .. recipe.name .. " for this delivery."
         step.evidence = "Active writ, current recipe and accessible bag stock"
@@ -1818,12 +1827,9 @@ local function prepareIntermediate(step, state, snapshot, deficit, retained)
             if costs and possible > 0 and observed and observed.ready then
                 local fit = fitCraftBatch(observed.outputRoom, possible, source.outputPerCraft)
                 if fit then
-                    local seconds = source == refinedSalt and shaker.castSeconds or source.castSeconds
+                    local seconds = source == refinedSalt and shaker.castSeconds or observed.castSeconds or source.castSeconds
                     fit = fitCraftWindow(step, state, snapshot, seconds, fit)
-                    if not fit then
-                        step.label, step.reason = "Check play time", "The remaining play time cannot fit the material craft."
-                        return true
-                    end
+                    if not fit then return true end
                     if fit < batch then costs = Professions.stockCosts(state, snapshot, source, fit, retained) end
                     step.craftRecipe, step.craftBatch, step.craftRetained, step.craftColor = source, fit, retained, observed.skillColor
                     if source == refinedSalt then
@@ -2186,13 +2192,11 @@ function Professions.candidate(state, snapshot, context)
                 goal.label, goal.reason = "Check play time", "The remaining play time could not fit a transmute cast and its margin."
                 return goal
             end
-            local seconds = saltTarget and shaker.castSeconds or recipe.castSeconds
+            local seconds = saltTarget and shaker.castSeconds or observed.castSeconds or recipe.castSeconds
             if wanted.artisan then seconds = app.Pack.tierOne.artisan.castSeconds end
+            if transmute and not seconds then seconds = transmutation.castSeconds end
             fit = fitCraftWindow(goal, state, snapshot, seconds, fit)
-            if not fit then
-                goal.label, goal.reason = "Check play time", "The remaining play time cannot fit this craft."
-                return goal
-            end
+            if not fit then return goal end
             if fit < quantity then costs = Professions.stockCosts(state, snapshot, recipe, fit) end
             goal.craftBatch = fit
             if saltTarget then
