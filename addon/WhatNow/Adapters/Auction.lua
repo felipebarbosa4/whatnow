@@ -22,6 +22,7 @@ local itemListingEvents = { ITEM_SEARCH_RESULTS_ADDED = true, ITEM_SEARCH_RESULT
 Auction.events = {
     AUCTION_HOUSE_SHOW = true,
     AUCTION_HOUSE_CLOSED = true,
+    AUCTION_HOUSE_PURCHASE_COMPLETED = true,
     COMMODITY_SEARCH_RESULTS_RECEIVED = true,
     COMMODITY_PRICE_UPDATED = true,
     COMMODITY_PRICE_UNAVAILABLE = true,
@@ -97,11 +98,11 @@ local function fresh(record, now)
     return record and E.finite(now) and now >= record.at and now - record.at < freshnessSeconds
 end
 
-local function itemListingPrice(market)
-    local listing = market.itemListing
+local function itemListingPrice(market, slot, item, trackPurchases)
+    local listing = market[slot]
     local key = listing and itemView()
-    if not fresh(listing, read(GetTime)) or not sameKey(listing.key, key) or key.itemID ~= market.comparisonItem then
-        market.itemListing = nil
+    if not fresh(listing, read(GetTime)) or not sameKey(listing.key, key) or key.itemID ~= item then
+        market[slot] = nil
         return
     end
     if listing.price ~= nil then return listing.price or nil end
@@ -109,17 +110,36 @@ local function itemListingPrice(market)
     local count = read(api and api.GetNumItemSearchResults, key)
     if not E.integer(count) then return end
     local best
+    local ids = trackPurchases and {} or nil
     for index = 1, math.min(count, maxRows) do
         local row = read(api.GetItemSearchResultInfo, key, index)
         local price = field(row, "buyoutAmount", "number")
+        local id = trackPurchases and field(row, "auctionID", "number")
         if sameKey(itemKey(field(row, "itemKey", "table")), key) and field(row, "quantity", "number") == 1
             and field(row, "containsOwnerItem", "boolean") == false and field(row, "containsAccountItem", "boolean") == false
-            and copper(price) then
+            and copper(price) and (not ids or (E.integer(id) and id > 0)) then
             best = math.min(best or price, price)
+            if ids then ids[id] = true end
         end
     end
-    listing.price = best or false
+    listing.price, listing.auctions = best or false, ids
     return best
+end
+
+local function patternPurchased(state, context, market, id)
+    local selected = context.recipeLearning
+    local item = market and market.patternItem
+    if not (market and market.active and item and selected and selected.channel == "auction" and selected.pattern == item
+        and E.integer(id) and id > 0 and F.itemCount(item) == 0) then return false end
+    local now = read(GetTime)
+    local function observed(listing)
+        return fresh(listing, now) and listing.key.itemID == item and listing.auctions and listing.auctions[id]
+    end
+    if not (observed(market.patternListing) or observed(market.previousPatternListing)) then return false end
+    if type(state.skillPatternDeliveries) ~= "table" then state.skillPatternDeliveries = {} end
+    state.skillPatternDeliveries[item] = id
+    market.patternListing, market.previousPatternListing = nil, nil
+    return true
 end
 
 local function checkout(record, frame, item, now)
@@ -138,13 +158,16 @@ local function checkout(record, frame, item, now)
     return record, math.min(remaining, freshnessSeconds - (now - record.at))
 end
 
-function Auction.observe(context, event, value, extra)
+function Auction.observe(state, context, event, value, extra)
     if event == "AUCTION_HOUSE_SHOW" then
         context.auction = {}
     elseif event == "AUCTION_HOUSE_CLOSED" then
         context.auction = nil
     else
         local market = context.auction
+        if event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
+            return patternPurchased(state, context, market, F.plain(value))
+        end
         if event == "COMMODITY_PURCHASED" then
             local shopping, item, quantity = context.recipeShopping, F.plain(value), F.plain(extra)
             if not (market and shopping and shopping.auction and item == shopping.item and item == market.skillItem
@@ -160,10 +183,17 @@ function Auction.observe(context, event, value, extra)
         end
         if not market then return not itemListingEvents[event] end
         if itemListingEvents[event] then
-            if not market.comparisonItem then return false end
+            if not (market.comparisonItem or market.patternItem) then return false end
             local key, now = itemKey(F.plain(value)), read(GetTime)
-            if key and key.itemID == market.comparisonItem and sameKey(key, itemView()) and E.finite(now) then
-                market.itemListing = { key = key, at = now }
+            if key and (key.itemID == market.comparisonItem or key.itemID == market.patternItem)
+                and sameKey(key, itemView()) and E.finite(now) then
+                if key.itemID == market.comparisonItem then market.itemListing = { key = key, at = now } end
+                if key.itemID == market.patternItem then
+                    if market.patternListing and market.patternListing.auctions then
+                        market.previousPatternListing = market.patternListing
+                    end
+                    market.patternListing = { key = key, at = now }
+                end
             end
         elseif listingEvents[event] then
             local item = F.plain(value)
@@ -217,7 +247,13 @@ end
 local function comparisonPrice(market, item, rows)
     if not market.comparisonItem then return end
     if item == market.comparisonItem then return rows and rows[1] and rows[1].price end
-    return itemListingPrice(market)
+    return itemListingPrice(market, "itemListing", market.comparisonItem)
+end
+
+local function patternPrice(market)
+    local shown = market.patternItem and visible(F.plain(AuctionHouseFrame))
+    if shown then return itemListingPrice(market, "patternListing", market.patternItem, true), true end
+    market.patternListing = nil
 end
 
 function Auction.capture(snapshot, state, context, refresh)
@@ -236,25 +272,33 @@ function Auction.capture(snapshot, state, context, refresh)
     if market.comparisonItem ~= comparisonItem then market.itemListing = nil end
     local shopping = context.recipeShopping
     market.skillItem = shopping and shopping.auction and shopping.item or nil
+    local learning = context.recipeLearning
+    local pattern = learning and learning.channel == "auction" and learning.pattern or nil
+    if market.patternItem ~= pattern then market.patternListing, market.previousPatternListing = nil, nil end
+    market.patternItem = pattern
     market.gold, market.recipe = goal == "gold", recipe
     market.comparisonItem = comparisonItem
     market.active = E.value(snapshot, "unsafe") == false and not app.State.isPaused(state)
-        and (market.gold or recipe or market.comparisonItem or market.skillItem)
+        and (market.gold or recipe or market.comparisonItem or market.skillItem or market.patternItem)
         and C_Timer and type(C_Timer.After) == "function"
     if not market.active then
         market.listing, market.quote, market.itemListing = nil, nil, nil
+        market.patternListing, market.previousPatternListing = nil, nil
         return
     end
     local item, rows, quote, remaining = current(market)
     local compared = comparisonPrice(market, item, rows)
+    local patternQuote, patternVisible = patternPrice(market)
     market.shownItem, market.shownRows, market.shownQuote = item, rows, quote
     market.shownComparisonPrice = compared
+    market.shownPatternPrice, market.shownPatternVisible = patternQuote, patternVisible
     if compared then
         snapshot.professionMarket = { item = market.comparisonItem, price = compared }
     end
     if market.skillItem then
         snapshot.skillAuctionVisible = visible(F.plain(AuctionHouseFrame))
     end
+    if patternVisible then snapshot.patternAuction = { item = market.patternItem, price = patternQuote } end
     if item then
         local sample = { item = item, rows = rows, quote = quote and { quantity = quote.quantity, price = quote.price } }
         if market.gold or recipe then snapshot.commodityMarket = sample end
@@ -271,8 +315,10 @@ function Auction.capture(snapshot, state, context, refresh)
         end
         local visibleItem, visibleRows, liveQuote, quoteTime = current(market)
         local visibleComparison = comparisonPrice(market, visibleItem, visibleRows)
+        local visiblePattern, patternOpen = patternPrice(market)
         if visibleItem ~= market.shownItem or visibleRows ~= market.shownRows or liveQuote ~= market.shownQuote
-            or visibleComparison ~= market.shownComparisonPrice then
+            or visibleComparison ~= market.shownComparisonPrice or visiblePattern ~= market.shownPatternPrice
+            or patternOpen ~= market.shownPatternVisible then
             market.watching = false
             refresh()
         else

@@ -567,6 +567,18 @@ local function currentPatternOffer(context, snapshot, seller, item, cash, cap)
     return offer
 end
 
+local function currentPatternAuction(snapshot, item, cash, cap)
+    local auction = snapshot.patternAuction
+    if not auction or auction.item ~= item then return end
+    local price = auction.price
+    if not price then
+        return { label = "Check auction listings", note = "No current single-pattern buyout was confirmed." }
+    end
+    local spending = spendingCheck(cash, cap, price)
+    return { price = price, label = spending and "Check spending limits" or nil,
+        note = "Observed buyout " .. coins(price) .. "." .. (spending or "") }
+end
+
 local function milestoneCost(recipe, state, snapshot, prices, attempts, reagents, retained)
     attempts = attempts or 1
     local function quote(id)
@@ -621,6 +633,7 @@ local function milestoneCost(recipe, state, snapshot, prices, attempts, reagents
 end
 
 local function cheaperOffer(a, b)
+    if a.pending ~= b.pending then return a.pending == true end
     if a.firstOutlay ~= b.firstOutlay then return (a.firstOutlay or math.huge) < (b.firstOutlay or math.huge) end
     if a.spread ~= b.spread then return (a.spread or -math.huge) > (b.spread or -math.huge) end
     return a.pattern < b.pattern
@@ -642,7 +655,7 @@ local function addLearningOffer(rows, opportunity, channel, cost, shop, estimate
     local outlay = cost and estimate.outlay and estimate.outlay + cost
     local net = cost and estimate.spread and estimate.spread - cost
     local reason
-    if live and live.label ~= "Buy pattern" then
+    if live and live.label and live.label ~= "Buy pattern" then
         reason = live.label
     elseif not outlay then
         reason = "Material estimate incomplete"
@@ -655,10 +668,12 @@ local function addLearningOffer(rows, opportunity, channel, cost, shop, estimate
     end
     local price = cost and coins(cost) or "unknown"
     if channel == "vendor" and cost then price = price .. (live and " (shop)" or " est.") end
+    if channel == "auction" and live and cost then price = price .. " (auction)" end
     local craft, pattern = opportunity.craft, opportunity.pattern
     rows[#rows + 1] = {
         channel = channel, pattern = pattern.pattern, patternName = itemName(pattern.pattern),
         name = craft.recipe.name, color = craft.color, batch = batch, price = price, live = live,
+        pending = live and live.pending,
         materials = estimate.cost and coins(estimate.cost), sale = estimate.sale and coins(estimate.sale),
         spread = net, net = net and ((net > 0 and "+" or "") .. coins(net)),
         source = shop and shop.name, point = point, review = reason,
@@ -678,31 +693,40 @@ local function learningOffers(step, opportunities, context, snapshot, state, ran
     local selected = context.recipeLearning
     if selected and selected.key ~= step.key then selected = nil end
     local spendable = math.min(cash or 0, cap or math.huge)
+    local deliveries = type(state.skillPatternDeliveries) == "table" and state.skillPatternDeliveries or {}
     for _, opportunity in ipairs(opportunities) do
         local craft, pattern = opportunity.craft, opportunity.pattern
+        local item = pattern.pattern
         local boundary = craft.color == "Orange" and pattern.yellow or pattern.gray
         local attempts = math.min(5, math.floor((math.min(boundary, target) - rank) / craft.skillUps))
         if state.prefs.sessionSeconds then
             attempts = craft.seconds and remaining and math.min(attempts, math.floor((remaining - 2) / craft.seconds)) or 0
         end
         if attempts > 0 then
-            local carried = app.Forever.handInStock(snapshot, state.prefs, pattern.pattern)
+            local carried = app.Forever.handInStock(snapshot, state.prefs, item)
             if carried ~= nil then
+                local owned = app.Forever.itemCount(item)
+                if E.integer(owned) and owned > 0 then deliveries[item] = nil end
                 local estimates = {}
                 for batch = 1, attempts do
                     estimates[batch] = milestoneCost(craft.recipe, state, snapshot, prices, batch)
                 end
                 if carried > 0 then
                     addLearningOffer(options.bags, opportunity, "bags", 0, nil, estimates, attempts, spendable)
-                elseif app.Forever.itemCount(pattern.pattern) == 0 then
-                    local stage = patternVendors[pattern.pattern]
+                elseif E.integer(deliveries[item]) and deliveries[item] > 0 then
+                    addLearningOffer(options.auction, opportunity, "auction", nil, nil, estimates, attempts, spendable,
+                        { pending = true, label = "Check auction mail", note = "The game confirmed this purchase. Check your mail and bags for the pattern." })
+                elseif owned == 0 then
+                    local stage = patternVendors[item]
                     local seller = stage and faction and (stage.vendors[faction] or stage.vendors.Both)
                     if pattern.tradable and ah then
-                        addLearningOffer(options.auction, opportunity, "auction", app.Auction.cachedPrice(pattern.pattern),
-                            ah, estimates, attempts, spendable)
+                        local live = currentPatternAuction(snapshot, item, cash, cap)
+                        local price
+                        if live then price = live.price else price = app.Auction.cachedPrice(item) end
+                        addLearningOffer(options.auction, opportunity, "auction", price, ah, estimates, attempts, spendable, live)
                     end
                     if seller then
-                        local live = currentPatternOffer(context, snapshot, seller, pattern.pattern, cash, cap)
+                        local live = currentPatternOffer(context, snapshot, seller, item, cash, cap)
                         local price = stage.basePrice
                         if live then price = live.price end
                         addLearningOffer(options.vendor, opportunity, "vendor", price, seller,
@@ -763,6 +787,16 @@ function Professions.selectRecipeLearning(step, context, channel, pattern)
     end
 end
 
+function Professions.clearPatternDelivery(step, state, context, pattern)
+    for _, offer in ipairs(step and step.recipeLearning or {}) do
+        if offer.pattern == pattern and offer.pending then
+            state.skillPatternDeliveries[pattern] = nil
+            if context.recipeLearning and context.recipeLearning.pattern == pattern then context.recipeLearning = nil end
+            return
+        end
+    end
+end
+
 function Professions.guideRecipeLearning(step, context)
     local chosen = context.recipeLearning
     if not chosen then return end
@@ -779,10 +813,19 @@ function Professions.guideRecipeLearning(step, context)
                 step.travelLabel = offer.channel == "vendor" and "Find pattern vendor" or "Find auction house"
                 step.shopping = "Learn " .. offer.name .. " for skill gains. Check price and availability."
                 if offer.live then
-                    local review = offer.review and offer.live.label == "Buy pattern"
-                    step.itemLink = offer.live.link
-                    step.label = review and "Review pattern costs" or offer.live.label
-                    step.shopping = offer.live.note .. (review and (" " .. offer.review .. ".") or "")
+                    if offer.channel == "auction" then
+                        step.destination = offer.patternName
+                        step.label = offer.live.label or (offer.review and "Review pattern costs" or "Review pattern offer")
+                        step.shopping = offer.live.note
+                        if offer.review and offer.review ~= offer.live.label then
+                            step.shopping = step.shopping .. " " .. offer.review .. "."
+                        end
+                    else
+                        local review = offer.review and offer.live.label == "Buy pattern"
+                        step.itemLink = offer.live.link
+                        step.label = review and "Review pattern costs" or offer.live.label
+                        step.shopping = offer.live.note .. (review and (" " .. offer.review .. ".") or "")
+                    end
                 end
                 return true
             end

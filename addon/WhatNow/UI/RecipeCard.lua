@@ -255,7 +255,9 @@ function RecipeCard.createLearning(parent, button, dispatch)
         source:SetPoint("BOTTOMLEFT", 8, 10)
         source:SetPoint("BOTTOMRIGHT", -121, 10)
         local option = button(row, "Map", 112, function()
-            if row.offer and (not row.offer.review or row.offer.selected) then
+            if row.offer and row.offer.pending then
+                dispatch("clearpatterndelivery", row.offer.pattern)
+            elseif row.offer and (not row.offer.review or row.offer.selected) then
                 dispatch("recipelearning", row.offer.channel, row.offer.pattern)
             end
         end)
@@ -314,7 +316,10 @@ function RecipeCard.renderLearning(card, offers, offset)
             row.spread:SetText(offer.net and ("Est. " .. offer.net .. " after pattern, before fees") or "")
             if offer.review then
                 row.source:SetText(offer.review)
-                if offer.selected then
+                if offer.pending then
+                    row.option:SetText("Clear delivery")
+                    row.option:Enable()
+                elseif offer.selected then
                     row.option:SetText("Clear route")
                     row.option:Enable()
                 else

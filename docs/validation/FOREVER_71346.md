@@ -3076,6 +3076,21 @@ stay in **Compare only**. Browsing those options preserves the learned
 craft and its batch. The prices in the
 replay are fixtures. Signed-in Auctionator and visual checks remain in #11.
 
+Alpha.249 replaces the selected tradable pattern's cached price with
+the lowest readable matching single-item buyout from the current
+Auction House results. The live scan is bounded and excludes the
+character's and account's auctions. The first craft and batch are
+recalculated using the current price. The buyout remains a listing
+observation before the player's own purchase. A confirmed auction ID
+can retain a pending delivery across reload. The pattern must appear in
+usable bags before the guide suggests learning it. The player can clear
+an obsolete delivery reminder from Details. The replay covers expired,
+restricted, wrong and changed item results, wallet limits, an unrelated
+purchase, an exact receipt and carried delivery. Signed-in auction and
+mail verification remain in QA.
+[Pattern auctions #481](https://github.com/felipebarbosa4/whatnow/issues/481) ·
+[Native auction rows and purchase event](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua)
+
 ### Cooking and First Aid skill goals
 
 Alpha.205 adds deliberate Cooking and First Aid rank targets for

@@ -335,6 +335,8 @@ local function dispatch(command, arg, extra)
             app.Professions.selectRecipeLearning(step, context, arg, extra)
         elseif command == "nextlearningoption" then
             app.Professions.nextLearningOption(step, context, arg, extra)
+        elseif command == "clearpatterndelivery" then
+            app.Professions.clearPatternDelivery(step, state, context, tonumber(arg))
         elseif command == "nextskilloption" then
             app.Professions.nextSkillOption(step, context)
         elseif command == "approveenchant" and view.detailsVisible() then
@@ -1443,7 +1445,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event ~= "PLAYER_TARGET_CHANGED" and app.Forever.plain(value) ~= "target" then return end
             if event == "UNIT_HEALTH" and app.Forever.read(UnitIsDeadOrGhost, "target") == false then return end
         elseif app.Auction.events[event] then
-            if app.Auction.observe(context, event, value, ...) == false then return end
+            if app.Auction.observe(state, context, event, value, ...) == false then return end
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)

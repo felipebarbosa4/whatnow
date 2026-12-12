@@ -28694,6 +28694,93 @@ do
     assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Bracers")
     assert(learningButton(1, "Auction House")).scripts.OnClick()
     assert(hud() == "Find auction house" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    do
+        local nativeAuction, nativeFrame, nativeClock, nativeTimer = C_AuctionHouse, AuctionHouseFrame, GetTime, C_Timer
+        local auctionClock, watch = 400, nil
+        GetTime = function() return auctionClock end
+        C_Timer = { After = function(delay, callback)
+            if delay == 0 then callback() else watch = callback end
+        end }
+        local buyFrame = frame("Frame")
+        AuctionHouseFrame = frame("Frame")
+        function buyFrame:IsVisible() return self:IsShown() end
+        function AuctionHouseFrame:IsVisible() return self:IsShown() end
+        AuctionHouseFrame.ItemBuyFrame = buyFrame
+        local pattern = itemBySpell[19052]
+        local key = { itemID = pattern, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+        buyFrame.itemKey = key
+        local row = { auctionID = 90082, itemKey = key, buyoutAmount = 450000, quantity = 1,
+            containsOwnerItem = false, containsAccountItem = false }
+        local rows = {
+            { auctionID = 90083, itemKey = key, buyoutAmount = 8, quantity = 1, containsOwnerItem = false, containsAccountItem = true },
+            { auctionID = 90084, itemKey = key, buyoutAmount = 9, quantity = 2, containsOwnerItem = false, containsAccountItem = false },
+            row,
+        }
+        C_AuctionHouse = {
+            GetNumItemSearchResults = function() return #rows end,
+            GetItemSearchResultInfo = function(_, index) return rows[index] end,
+            PlaceBid = function() mutations = mutations + 1 end,
+        }
+        SlashCmdList.WHATNOW("materialbudget 10000")
+        update("TRADE_SKILL_CLOSE")
+        update("AUCTION_HOUSE_SHOW")
+        update("ITEM_SEARCH_RESULTS_UPDATED", key)
+        assert(hud() == "Check spending limits"
+            and namedFrame("WhatNowLearningValue1").text:find("Pattern 45g 00s 00c (auction)", 1, true)
+            and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+            "The selected pattern must replace the stale cached estimate with its exact current buyout and recheck the budget")
+        assert(not namedFrame("WhatNowLearningSpread1").text:find("Est. +", 1, true))
+        buyFrame.itemKey = { itemID = pattern, itemLevel = 1, itemSuffix = 0, battlePetSpeciesID = 0 }
+        assert(watch)()
+        assert(hud() == "Check auction listings"
+            and not namedFrame("WhatNowLearningValue1").text:find("45g 00s", 1, true))
+        buyFrame.itemKey = key
+        row.buyoutAmount = secret
+        update("ITEM_SEARCH_RESULTS_UPDATED", key)
+        assert(hud() == "Check auction listings")
+        row.buyoutAmount = 2000
+        update("ITEM_SEARCH_RESULTS_UPDATED", key)
+        assert(hud() == "Review pattern offer"
+            and namedFrame("WhatNowLearningValue1").text:find("Pattern 0g 20s 00c (auction)", 1, true)
+            and namedFrame("WhatNowLearningSpread1").text:find("Est. +", 1, true))
+        auctionClock = auctionClock + 31
+        assert(watch)()
+        assert(hud() == "Check auction listings" and not namedFrame("WhatNowLearningValue1").text:find("(auction)", 1, true))
+        update("ITEM_SEARCH_RESULTS_UPDATED", key)
+        update("AUCTION_HOUSE_PURCHASE_COMPLETED", 90083)
+        assert(not WhatNowCharacter.skillPatternDeliveries and hud() == "Review pattern offer")
+        rows[3] = nil
+        update("ITEM_SEARCH_RESULTS_UPDATED", key)
+        update("AUCTION_HOUSE_PURCHASE_COMPLETED", 90082)
+        assert(hud() == "Check auction mail" and WhatNowCharacter.skillPatternDeliveries[pattern] == 90082
+            and not next(WhatNowCharacter.progress), "A matching native purchase waits for actual pattern delivery")
+        update("AUCTION_HOUSE_CLOSED")
+        assert(hud() == "Check auction mail")
+        C_AuctionHouse, AuctionHouseFrame, GetTime, C_Timer = nativeAuction, nativeFrame, nativeClock, nativeTimer
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.skillPatternDeliveries[pattern] == 90082)
+        end
+        update = boot()
+        update("TRADE_SKILL_SHOW")
+        SlashCmdList.WHATNOW("details")
+        panel = namedFrame("WhatNowRecipeLearning")
+        assert(learningButton(1, "Clear delivery") and WhatNowCharacter.skillPatternDeliveries[pattern] == 90082
+            and not learningButton(1, "Auction House"), "Reloaded pending delivery must not offer the same purchase")
+        stock[pattern] = 1
+        update("BAG_UPDATE_DELAYED")
+        assert(not WhatNowCharacter.skillPatternDeliveries[pattern] and learningButton(1, "Learn pattern")
+            and not next(WhatNowCharacter.progress))
+        stock[pattern] = nil
+        WhatNowCharacter.skillPatternDeliveries[pattern] = 90082
+        update("BAG_UPDATE_DELAYED")
+        assert(learningButton(1, "Clear delivery")).scripts.OnClick()
+        assert(not WhatNowCharacter.skillPatternDeliveries[pattern] and mutations == 0,
+            "An explicit dismissal clears only the guide's delivery reminder")
+        update("BAG_UPDATE_DELAYED")
+        SlashCmdList.WHATNOW("materialbudget auto")
+        print("PASS selected auction pattern uses current exact buyout, budget, purchase ID, reload and bag delivery")
+    end
     assert(learningButton(2, "Find vendor")).scripts.OnClick()
     city, x, y = 1422, 0.410, 0.800
     update("ZONE_CHANGED")
