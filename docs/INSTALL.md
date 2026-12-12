@@ -17,7 +17,8 @@ interface 16001. The release notes identify the exact archive and test scope.
    quest and run `/whatnow diagnose`. The diagnostic
    window selects the complete report. Press Ctrl+C (Command+C on macOS) to
    copy it. The report contains the addon version, client build and capability
-   status. Character names, coordinates, quest IDs and balances stay private.
+   status. Alpha.275 also reports the verified base class token when available.
+   Character names, coordinates, quest IDs and balances stay private.
 
 For a performance smoke check, use `/whatnow diagnose performance`. Close
 the window and play normally for 30 seconds. Open `/whatnow diagnose` again

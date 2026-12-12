@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.274` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.275` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.274 fits stock crafts and their reservations to the remaining play window. QA #11 records the candidate archive, integration head and installation evidence. [Issue #530](https://github.com/felipebarbosa4/whatnow/issues/530) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.275 uses the base class for eligible guidance and includes that token in the deliberate diagnostic. QA #11 records the candidate archive, integration head and installation evidence. [Issue #532](https://github.com/felipebarbosa4/whatnow/issues/532) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -21,7 +21,7 @@ The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 1600
 | M4a professions | Covered stock, rank, training, pattern and ingredient routes with spending and capacity checks | Native recipe, storage, vendor, auction and craft checks [#6](https://github.com/felipebarbosa4/whatnow/issues/6) · [#397](https://github.com/felipebarbosa4/whatnow/issues/397) |
 | M4b gear | Covered item comparisons and vendor, quest, craft and drop pursuits | Native ownership, loadout, acquisition and class/role evidence [#17](https://github.com/felipebarbosa4/whatnow/issues/17) · [#518](https://github.com/felipebarbosa4/whatnow/issues/518) |
 | M4c Gold | Covered farm measurement, timing, expense and sale evidence, and alternative review | Signed-in timed Gold run and Details review on the current candidate [#178](https://github.com/felipebarbosa4/whatnow/issues/178) |
-| M5 release | Versioned deterministic package, provenance checks and compatible upgrade/rollback | Case-level acceptance, signed-in smoke and timing, and release coverage sign-off [#9](https://github.com/felipebarbosa4/whatnow/issues/9) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11) |
+| M5 release | Versioned deterministic package, provenance checks and compatible upgrade/rollback [#9](https://github.com/felipebarbosa4/whatnow/issues/9) | Case-level acceptance, signed-in smoke and timing, and release coverage sign-off [#11](https://github.com/felipebarbosa4/whatnow/issues/11) |
 
 The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content and records earlier client observations. The [acceptance matrix](docs/plan/ACCEPTANCE_MATRIX.md) defines the full product scenarios.
 
@@ -40,6 +40,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.271 can suppress a usable ring when a competing item adds its own equipment limit to the shared slot observation. Alpha.272 keeps those flags local to each comparison. [#526](https://github.com/felipebarbosa4/whatnow/issues/526)
 - Alpha.272 can recommend a unique ring alongside an equipped ring whose limit is unreadable. Alpha.273 keeps that pairing at review. [#528](https://github.com/felipebarbosa4/whatnow/issues/528)
 - Alpha.273 can offer a full stock craft batch in a short session when a pack duration is missing. Alpha.274 uses the matching live cast duration or a covered pack duration and withholds the craft when timing is unknown. Signed-in timing remains open. [#530](https://github.com/felipebarbosa4/whatnow/issues/530)
+- Alpha.274 can read a cosmetic class as the actual player class. Alpha.275 scopes class-specific planning and the class diagnostic to a verified base-class token. Native class observations remain open. [#532](https://github.com/felipebarbosa4/whatnow/issues/532)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
@@ -47,4 +48,4 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 
 1. Reconcile `main`, the current release and the latest [#11](https://github.com/felipebarbosa4/whatnow/issues/11) checkpoint. Keep this file short and update it when the verified runtime or next gate changes.
 2. Verify the current release archive and the prior rollback with the package builder and packaged replay. Verify any installation against the Forever executable's own AddOns directory. [Installation and rollback](docs/INSTALL.md)
-3. After verifying the current candidate's installation and in-world version, record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Use two matching landings for the timed-flight check. Check stock when the window fits a smaller batch and again when it expires. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.
+3. After verifying the current candidate's installation and in-world version, record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Use the diagnostic class row to index signed-in class observations. Use two matching landings for the timed-flight check. Check stock when the window fits a smaller batch and again when it expires. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.
