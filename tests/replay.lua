@@ -126,16 +126,22 @@ C_QuestLog = {
     GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
 }
 
-local function boot(addonPath, editPack, firstUse)
+local function boot(addonPath, editPack, firstUse, damagePack)
     addonPath = addonPath or root
     frames, app = {}, {}
-    for path in io.lines(addonPath .. "/WhatNow.toc") do
+    local tocFile = assert(io.open(addonPath .. "/WhatNow.toc"))
+    local toc = tocFile:read("*a")
+    tocFile:close()
+    local editAfter = toc:find("Core/PackGuard.lua", 1, true) and "Core/PackGuard.lua" or "Data/Pack.lua"
+    local damageAfter = toc:find("Data/PackSeal.lua", 1, true) and "Data/PackSeal.lua" or "Data/Pack.lua"
+    for path in toc:gmatch("[^\r\n]+") do
         if path:match("%.lua$") then
             assert(loadfile(addonPath .. "/" .. path))("WhatNow", app)
-            if editPack and path == "Data/Pack.lua" then editPack(app.Pack) end
+            if damagePack and path == damageAfter then damagePack(app) end
+            if editPack and path == editAfter then editPack(app.Pack) end
         end
     end
-    if not firstUse and app.Guidance.createWelcome and app.Forever.compatibility() then
+    if not firstUse and app.Guidance and app.Guidance.createWelcome and app.Forever.compatibility() then
         local saved = app.State.open(WhatNowCharacter)
         if saved then
             WhatNowCharacter = WhatNowCharacter or saved
@@ -4345,6 +4351,38 @@ WhatNowCharacter = { schema = 99, untouched = true }
 event = boot()
 assert(hud() == "Needs check" and WhatNowCharacter.untouched)
 print("PASS a future save schema is preserved")
+
+do
+    local previousCharacter, previousApp, previousFrames = WhatNowCharacter, app, frames
+    local previousSlash, previousMessages = SlashCmdList.WHATNOW, messages
+    local original = app.State.open(nil)
+    local revision = original.packRevision
+    original.onboardingComplete = true
+    original.progress.keep = { client = true }
+    original.flight = { intent = "keep", allowance = 100, spent = 17, totalSpent = 17 }
+    local progress, flight = original.progress, original.flight
+    local cases = {
+        function(namespace) namespace.Pack.revision = nil end,
+        function(namespace) namespace.Pack = nil end,
+        function(namespace) namespace.PackExpectedChecksum = nil end,
+        function(namespace) namespace.Pack.pvpJourney.giver.offerCheckThrough = 1 end,
+        function(namespace) namespace.Pack.dungeonSets = nil end,
+    }
+    for _, damage in ipairs(cases) do
+        WhatNowCharacter, messages = original, {}
+        local update = boot(nil, nil, true, damage)
+        assert(WhatNowCharacter == original and original.packRevision == revision,
+            "An invalid installed pack must leave the original save untouched")
+        assert(original.progress == progress and progress.keep.client and original.flight == flight and flight.spent == 17)
+        assert(not app.Planner and not namedFrame("WhatNowGuidance") and not namedFrame("WhatNowWelcome"))
+        update("PLAYER_LEVEL_UP", 60)
+        SlashCmdList.WHATNOW("diagnose")
+        assert(#messages == 1 and messages[1]:find("Reinstall WhatNow", 1, true))
+    end
+    WhatNowCharacter, app, frames = previousCharacter, previousApp, previousFrames
+    SlashCmdList.WHATNOW, messages = previousSlash, previousMessages
+    print("PASS missing or altered installed pack data keeps the original save and stops startup")
+end
 
 do
     local previousCharacter = WhatNowCharacter
