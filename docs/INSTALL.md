@@ -429,7 +429,9 @@ same farms from level 55 when they apply to your current map.
 `/whatnow farm start` measures Felcloth inside the matching named area.
 Details keep the change in your purse separate from cloth you still hold.
 Leaving the area, changing game mode or opening a character or account
-bank interrupts the measurement.
+bank interrupts the measurement. Pausing WhatNow ends a manual run and
+records it when the closing data is readable. Resume guidance before
+starting a new run.
 
 Gold focus can also compare Linen Cloth at Jangolode Mine and Stonesplinter
 Valley for Alliance, or The Merchant Coast and Garren's Haunt for Horde.

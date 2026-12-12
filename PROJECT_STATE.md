@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.287` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.288` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.287 shows the local Gold farm range from recent comparable runs, including recorded zero-yield runs. Short reviews explain the comparison minimum. QA #11 records the archive, integration head and installation evidence. [Farm sampling #560](https://github.com/felipebarbosa4/whatnow/issues/560) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.288 ends a manual Gold measurement when the player pauses and saves the readable result up to that point. QA #11 records the archive, integration head and installation evidence. [Farm pause #562](https://github.com/felipebarbosa4/whatnow/issues/562) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -30,7 +30,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Rebuilt alpha.270 byte-for-byte against the published SHA-256. Verified all 70 installed files and all 70 alpha.269 rollback files against their archives.
 - Repeated 353 Lua 5.1 packaged replay groups, manifest and rollback verification, catalog snapshot validation, issue-link self-tests and Chrome layout and keyboard checks of the simulated preview. [Alpha.270 acceptance trace](docs/validation/ALPHA_270_ACCEPTANCE.md)
 - The owner supplied the in-world diagnostic for alpha.270, build 71346 and pack `.152` at level 60. This confirms the exact load and diagnostic export on the tested character. The recovery session lacks direct game-window access. HUD, route, farm, performance and broader class checks require additional observations. [Native smoke and recovery evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7651878653)
-- Installed alpha.286 after Forever exited. All 72 installed files and all 72 files in the alpha.285 rollback matched their public archives. [Alpha.286 installation verification](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7659592248)
+- Installed alpha.287 after Forever exited. All 72 installed files and all 72 files in the alpha.286 rollback matched their public archives. [Alpha.287 installation verification](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7659832927)
 - Verified WN-A06 on alpha.283. A high estimate for the final craft cannot fund the first ingredient checkout. Current coin and observed bag materials let the two crafts advance. The compiler rejects an indirect cycle in a synthetic copy of the recipe inputs. [Craft funding #550](https://github.com/felipebarbosa4/whatnow/issues/550)
 - Verified the WN-T18 route update boundary. The compiler rejects stale flight references and mismatched map assignments. A synthetic update removes an affected departure bearing and preserves the quest and fare history through rollback. The published alpha.285 ZIP rebuilds byte for byte. [Route validation #556](https://github.com/felipebarbosa4/whatnow/issues/556)
 
@@ -55,6 +55,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.284 accepts cached estimates from Auctionator releases predating separate Forever faction databases. Alpha.285 checks for a readable compatible release before reading those estimates. Imported quote provenance and signed-in provider behavior remain open. [#554](https://github.com/felipebarbosa4/whatnow/issues/554)
 - Alpha.285 can change the current hand-in and Next when the native quest log order changes during a competing PvP invite. Alpha.286 orders confirmed deadlines first within the same tier and keeps existing pinned priorities. Signed-in mixed planning remains open. [#558](https://github.com/felipebarbosa4/whatnow/issues/558)
 - Alpha.286 can hide the local farm range when another site has too little evidence and omit the duration limit in a short-run review. Alpha.287 explains those limits in Details. Signed-in Gold and complete market-profit acceptance remain open. [#560](https://github.com/felipebarbosa4/whatnow/issues/560)
+- Alpha.287 can keep a manual Gold measurement open during an explicit pause. Alpha.288 closes it at the pause, preserves earlier samples and requires a new measurement after resuming. Signed-in pause and Gold checks remain open. [#562](https://github.com/felipebarbosa4/whatnow/issues/562)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
