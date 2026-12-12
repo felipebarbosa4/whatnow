@@ -252,35 +252,56 @@ local function taxiSnapshot()
     local map = read(GetTaxiMapID)
     if not types or not E.integer(map) or map == 0 then return end
     local rows = read(C_TaxiMap and C_TaxiMap.GetAllTaxiNodes, map)
-    if type(rows) ~= "table" then return end
+    if type(rows) ~= "table" or #rows > 240 then return end
     local nodes, origin, ambiguous = {}, nil, false
-    for index = 1, math.min(#rows, 240) do
+    local ids, slots, bySlot, positions = {}, {}, {}, {}
+    for index = 1, #rows do
         local row = plain(rows[index])
         local id = field(row, "nodeID", "number")
         local label = name(field(row, "name", "string"))
         local code = field(row, "state", "number")
-        if E.integer(id) and id > 0 and label then
+        local slot = field(row, "slotIndex", "number")
+        local validID = E.integer(id) and id > 0
+        local validSlot = E.integer(slot) and slot > 0
+        -- A restricted row can still conflict with a readable destination or slot.
+        if validID then ids[id] = (ids[id] or 0) + 1 end
+        if validSlot then slots[slot] = (slots[slot] or 0) + 1 end
+        if code == types.Current then
+            if origin or not (validID and label) then ambiguous = true end
+            if validID and label then origin = id end
+        end
+        if validID and label then
             local node = { id = id, name = label, state = "unknown" }
             if code == types.Current then
-                if origin then ambiguous = true end
-                origin, node.state = id, "current"
+                node.state = "current"
             elseif code == types.Unreachable then
                 node.state = "unreachable"
             elseif code == types.Reachable then
                 node.state = "reachable"
-                local slot = field(row, "slotIndex", "number")
-                if E.integer(slot) and slot > 0 and field(row, "isMapLayerTransition", "boolean") == false
+                if validSlot and field(row, "isMapLayerTransition", "boolean") == false
                     and field(row, "useSpecialIcon", "boolean") == false then
-                    local fare = read(TaxiNodeCost, slot)
-                    node.fare = E.integer(fare) and fare or nil
                     node.slot = slot
-                    node.point, node.landingMap = taxiDestination(map, plain(row.position))
+                    positions[node] = plain(row.position)
                 end
             end
             nodes[#nodes + 1] = node
         end
     end
-    return { map = map, nodes = nodes, origin = not ambiguous and origin or nil, coverage = "open flight map" }
+    if ambiguous or ids[origin] ~= 1 then origin = nil end
+    for _, node in ipairs(nodes) do
+        local slot = node.slot
+        if ids[node.id] ~= 1 or (slot and slots[slot] ~= 1) then
+            node.state, node.slot = "ambiguous", nil
+        elseif slot and origin then
+            local fare = read(TaxiNodeCost, slot)
+            node.fare = E.integer(fare) and fare or nil
+            node.point, node.landingMap = taxiDestination(map, positions[node])
+            bySlot[slot] = node
+        else
+            node.slot = nil
+        end
+    end
+    return { map = map, nodes = nodes, origin = origin, bySlot = bySlot, coverage = "open flight map" }
 end
 
 local function rememberFlightCheck(snapshot, context)
@@ -2644,13 +2665,7 @@ end
 function Forever.selectedTaxiOffer(snapshot, session, slot)
     local taxi = snapshot and snapshot.taxi
     if not taxi or not taxi.origin or not session or snapshot.taxiSession ~= session then return end
-    local selected
-    for _, node in ipairs(taxi.nodes) do
-        if node.slot == slot then
-            if selected then return end
-            selected = node
-        end
-    end
+    local selected = taxi.bySlot and taxi.bySlot[slot]
     if selected and selected.state == "reachable" and selected.id ~= taxi.origin
         and selected.point and E.integer(selected.fare) then return selected end
 end

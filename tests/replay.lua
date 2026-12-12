@@ -6406,14 +6406,20 @@ do
             }
         end
     end
+    local repeatedLanding
     C_TaxiMap.GetAllTaxiNodes = function()
-        return {
+        local nodes = {
             { nodeID = liveOrigin, name = corridor.fromNode, state = 0 },
             { nodeID = listedLanding, name = corridor.toNode, state = 1, slotIndex = 3,
                 position = vectorAt(0.6), useSpecialIcon = false, isMapLayerTransition = false },
         }
+        if repeatedLanding then
+            nodes[3] = { nodeID = listedLanding, name = corridor.toNode, state = 1, slotIndex = 5,
+                position = vectorAt(0.6), useSpecialIcon = false, isMapLayerTransition = false }
+        end
+        return nodes
     end
-    TaxiNodeCost = function(slot) if slot == 3 then return fare end end
+    TaxiNodeCost = function(slot) if slot == 3 or slot == 5 then return fare end end
     TakeTaxiNode = function(slot) hook(slot) end
     hooksecurefunc = function(method, callback)
         assert(method == "TakeTaxiNode")
@@ -6500,6 +6506,14 @@ do
     fare = 126
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 126)
+    repeatedLanding = true
+    event("TAXI_NODE_STATUS_CHANGED")
+    TakeTaxiNode(3)
+    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation and not WhatNowCharacter.flight.pending,
+        "An ambiguous destination must lose both the suggested fare and the native selection")
+    repeatedLanding = false
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.slot == 3)
     local originalTimer, refreshTaxi = C_Timer, nil
     C_Timer = { After = function(delay, callback)
         assert(delay == 0 and not refreshTaxi)
@@ -8553,7 +8567,8 @@ do
         local uiTypes, states = Enum.UIMapType, Enum.FlightPathState
         local worldSize, atPosition = C_Map.GetMapWorldSize, C_Map.GetMapInfoAtPosition
         local uptime, wake, hearthReady, fare = 420, nil, true, 48
-        local landingX, extraOffer = first.x, false
+        local landingX, extraOffer, conflict, alternate = first.x, false, nil, false
+        local fareReads = {}
         local source, landing = 940020, 940021
         local town = { map = handInMap, x = first.x, y = 0.5, width = 1000, height = 1000 }
         local weekly = { id = 900559, title = "Synthetic remote weekly", x = first.x, frequency = 2,
@@ -8572,16 +8587,29 @@ do
                     useSpecialIcon = false, isMapLayerTransition = false,
                     position = { GetXY = function() return landingX, 0.5 end } },
             }
-            if extraOffer then
-                nodes[3] = { nodeID = landing + 1, name = "Synthetic unmeasured landing", state = 1, slotIndex = 3,
+            if conflict then
+                local id = conflict == "origin" and source or (conflict == "id" and landing or landing + 1)
+                nodes[#nodes + 1] = { nodeID = id, name = conflict ~= "restricted" and "Synthetic competing row" or secret,
+                    state = 1, slotIndex = (conflict == "slot" or conflict == "restricted") and 2 or 3,
                     useSpecialIcon = false, isMapLayerTransition = false,
                     position = { GetXY = function() return first.x, 0.5 end } }
+            elseif extraOffer then
+                nodes[#nodes + 1] = { nodeID = landing + 1, name = "Synthetic unmeasured landing", state = 1, slotIndex = 3,
+                    useSpecialIcon = false, isMapLayerTransition = false,
+                    position = { GetXY = function() return first.x, 0.5 end } }
+            end
+            if alternate then
+                nodes[#nodes + 1] = { nodeID = landing + 3, name = "Synthetic usable landing", state = 1, slotIndex = 4,
+                    useSpecialIcon = false, isMapLayerTransition = false,
+                    position = { GetXY = function() return first.x - 0.020, 0.5 end } }
             end
             return nodes
         end }
         GetTaxiMapID, TaxiNodeCost = function() return handInMap end, function(slot)
+            fareReads[slot] = (fareReads[slot] or 0) + 1
             if slot == 2 then return fare end
             if slot == 3 then return 30 end
+            if slot == 4 then return 50 end
         end
         C_Item = setmetatable({
             GetItemCount = function(id) return id == 6948 and 1 or 0 end,
@@ -8655,6 +8683,27 @@ do
         event("TAXIMAP_OPENED")
         assert(hud() == "Take flight" and saved.current == weeklyKey and saved.flight.reservation.fare == 48)
         assert(saved.flight == ledger and ledger.intent == dailyKey and ledger.spent == 20 and ledger.allowance == allowance)
+        for _, kind in ipairs({ "id", "slot", "restricted", "origin" }) do
+            conflict = kind
+            local priorReads = fareReads[2]
+            event("TAXI_NODE_STATUS_CHANGED")
+            assert(hud() == "Turn in quest" and not ledger.reservation and fareReads[2] == priorReads,
+                "An ambiguous flight pane must not qualify a timed hand-in: " .. kind)
+        end
+        conflict, alternate = "id", true
+        for index, duration in ipairs({ 74, 78 }) do
+            local sample = flightSample(duration, 60 + index)
+            sample.landing, sample.fare = landing + 3, 50
+            saved.flightSamples[index + 2] = sample
+        end
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and ledger.reservation.id == landing + 3 and ledger.reservation.slot == 4,
+            "A unique measured alternative can still reach the hand-in before its reset")
+        saved.flightSamples[3], saved.flightSamples[4] = nil, nil
+        conflict, alternate = nil, false
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and ledger.reservation.id == landing and not saved.progress[weeklyKey])
+        print("PASS current offer uniqueness gates timed hand-ins and preserves a measured alternative")
         landingX, extraOffer = town.x - 0.015, true
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Take flight" and ledger.reservation.id == landing,

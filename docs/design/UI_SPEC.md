@@ -54,6 +54,10 @@ Conservative defaults are:
 
 The budget belongs to a finite goal intent, not to each rolling queue or UI session. Use the [renewal and accounting contract](../plan/TRAVEL_AND_MAPS.md#flight-allowance-lifetime): completion evidence or an explicit budget replacement governs renewal; skipping, deferring, substituting a goal or reopening the addon does not replenish it. Do not display this ledger on the normal HUD.
 
+**Take flight** requires one current departure and an unambiguous destination
+and slot in the open flight map. A conflict can leave another eligible route
+or a route check. [Live flight offer checks](https://github.com/felipebarbosa4/whatnow/issues/509)
+
 Open Settings from Details or `/whatnow settings`. Goals, Travel and Spending provide controls for the available preferences. Commands includes advanced options and the diagnostic. Values use visible units. Apply or Enter saves an edit. Keep drafts during ordinary refreshes and discard unapplied drafts when the view closes. The login preference and manual pause remain independent. A missing hard requirement can lead to a qualified alternative or a bounded verification step with an optional explanation.
 
 **Travel** shows the committed talent points next to the chosen group role.
