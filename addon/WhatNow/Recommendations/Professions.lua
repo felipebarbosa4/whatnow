@@ -381,9 +381,9 @@ local function betterMaterialOffer(candidate, previous)
     return candidate.quantity < previous.quantity
 end
 
-local function bestMaterialOffer(merchant, missing, spending)
+local function bestMaterialOffer(offers, missing, spending)
     local best
-    for _, offer in ipairs(merchant.offers[missing.id] or {}) do
+    for _, offer in ipairs(offers or {}) do
         local fits = offer.fittingBundles ~= nil
         local wanted = math.min(offer.fittingBundles or offer.bundles, math.ceil(missing.count / offer.bundle))
         local affordable = 0
@@ -411,7 +411,7 @@ local function merchantMaterialOffer(state, snapshot, deficits)
     local spending = cash and E.integer(cap) and math.min(cash, cap)
     local offer
     for _, missing in ipairs(deficits) do
-        local candidate = bestMaterialOffer(merchant, missing, spending)
+        local candidate = bestMaterialOffer(merchant.offers[missing.id], missing, spending)
         if candidate and candidate.ready then return candidate end
         if candidate and (not offer or (candidate.fits and not offer.fits)) then offer = candidate end
     end
@@ -606,6 +606,7 @@ local function milestoneCost(recipe, state, snapshot, prices, attempts, reagents
                 each = recipe.inputs[id], required = count, missing = need,
                 vendor = viaVendor, bundle = viaVendor and bundle.quantity or nil,
                 buyQuantity = viaVendor and vendorBundles * bundle.quantity or need,
+                estimatedOutlay = purchase,
                 channel = viaVendor and "Vendor est." or (auctionOutlay and "AH estimate" or nil) }
         end
         cost = cost and price and cost + count * price
@@ -849,8 +850,65 @@ function Professions.selectShopping(step, context, item)
     end
 end
 
-function Professions.shoppingGuidance(step, context, snapshot, limited)
+local function liveReagentShopping(plan, state, snapshot, chosen, quote, status)
+    local step, card = plan.current, plan.current.recipeCard
+    step.interacting, card.outlay = true, nil
+    chosen.buyQuantity, chosen.bundle = nil, nil
+    if not quote then
+        local soldOut = status == "soldOut"
+        chosen.live = soldOut and "Sold out" or "Offer unconfirmed"
+        step.label = soldOut and "Reagent sold out" or "Check vendor stock"
+        step.shopping = step.shopping .. (soldOut and " The shop shows zero in stock."
+            or " The current coin offer could not be confirmed.")
+        return
+    end
+
+    local cash, cap = materialCash(state, snapshot), state.prefs.materialBudget
+    if cash then cash = cash - (plan.reservations.cash or 0) end
+    local spending = cash and E.integer(cap) and math.min(cash, cap)
+    local offer = bestMaterialOffer({ quote }, { id = chosen.item, count = chosen.missing }, spending)
+    if not offer then
+        chosen.live = "Offer unconfirmed"
+        step.shopping = step.shopping .. " The current purchase amount could not be confirmed."
+        return
+    end
+    chosen.live, chosen.bundle, chosen.buyQuantity = coins(offer.price), quote.bundle, offer.quantity
+    step.itemLink = offer.itemLink
+    step.shopping = step.shopping .. " Shop offers " .. offer.quantity .. " for " .. chosen.live .. "."
+    if quote.bundle > 1 then step.shopping = step.shopping .. " Bundles of " .. quote.bundle .. "." end
+    if quote.stock ~= -1 then step.shopping = step.shopping .. " " .. quote.stock .. " in stock." end
+    if offer.coverage < chosen.missing then step.shopping = step.shopping .. " This covers part of the shortage." end
+
+    local protected = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
+    local costs = { cash = offer.price }
+    if offer.ready and app.Planner.reserve(snapshot, plan.reservations, costs, protected) then
+        step.costs = step.costs or {}
+        step.costs.cash = (step.costs.cash or 0) + offer.price
+        step.label, chosen.shopReady = "Buy materials", true
+    elseif not offer.fits then
+        step.label = "Check bag space"
+        step.shopping = step.shopping .. " Make room for a complete bundle."
+    else
+        step.label = "Review vendor materials"
+        step.shopping = step.shopping .. (spendingCheck(cash, cap, offer.price) or " Check whether the shop allows the purchase.")
+    end
+
+    local bundles = math.ceil(chosen.missing / quote.bundle)
+    if quote.stock ~= -1 and quote.stock < bundles * quote.bundle then return end
+    local outlay = bundles * quote.price
+    for _, row in ipairs(card.reagents) do
+        if row ~= chosen and row.missing ~= 0 then
+            if not row.estimatedOutlay then return end
+            outlay = outlay + row.estimatedOutlay
+        end
+    end
+    if outlay <= 9007199254740991 then card.outlay = coins(outlay) end
+end
+
+function Professions.shoppingGuidance(plan, context, snapshot, state)
+    local step = plan.current
     if not (step and step.recipeCard) then return end
+    local limited = state.prefs.sessionSeconds ~= nil
     local recipe, wanted = step.craftRecipe.id, context.recipeShopping
     if context.recipeShoppingDeferred ~= recipe then context.recipeShoppingDeferred = nil end
     local chosen
@@ -879,6 +937,13 @@ function Professions.shoppingGuidance(step, context, snapshot, limited)
     step.item, step.itemName = chosen.item, chosen.name
     step.recipeCard.shoppingItem = chosen.item
     step.shopping = "Need " .. chosen.missing .. " " .. chosen.name .. "."
+    if step.skillBatch and context.merchant and stop.vendor then
+        local quote, status = app.Character.merchantReagentQuote(snapshot, stop.point, chosen.item)
+        if status then
+            liveReagentShopping(plan, state, snapshot, chosen, quote, status)
+            return
+        end
+    end
     if chosen.bundle and chosen.bundle > 1 then
         step.shopping = step.shopping .. " Allow " .. chosen.buyQuantity .. " in bundles of " .. chosen.bundle .. "."
     end
@@ -973,7 +1038,7 @@ local function skillRecipeComparison(choices, route, shopping)
         rows[#rows + 1] = choice.recipe.name .. "  -  " .. choice.color .. "  -  " .. price
     end
     rows[#rows + 1] = ""
-    rows[#rows + 1] = "Auctionator prices are cached from today or yesterday. Thread and dye may use undiscounted vendor prices."
+    rows[#rows + 1] = "Auctionator prices are cached from today or yesterday. Reviewed supplies may use undiscounted vendor prices."
     rows[#rows + 1] = "Sale estimates are before fees and deposits. An item may take time to sell."
     return table.concat(rows, "\n")
 end

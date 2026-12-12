@@ -172,8 +172,10 @@ function RecipeCard.render(card, recipe)
         local missing = reagent.missing
         local shortage = recipe.batch > 1 and ("Batch " .. reagent.required) or ""
         if missing and missing > 0 then
-            local source = reagent.stop and reagent.stop.vendor and reagent.stop.name or reagent.channel
-            shortage = (shortage ~= "" and (shortage .. "  ·  ") or "") .. (reagent.channel and "Buy +" or "Need +")
+            local source = reagent.live or (reagent.stop and reagent.stop.vendor and reagent.stop.name) or reagent.channel
+            local action = reagent.channel and "Buy +" or "Need +"
+            if reagent.live then action = reagent.shopReady and "Buy +" or (reagent.buyQuantity and "Shop +" or "Need +") end
+            shortage = (shortage ~= "" and (shortage .. "  ·  ") or "") .. action
                 .. (reagent.buyQuantity or missing)
                 .. (source and ("  ·  " .. source) or "")
         end
