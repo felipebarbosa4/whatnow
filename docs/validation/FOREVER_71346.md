@@ -1565,7 +1565,7 @@ account has earned each point.
 
 The mirror's Tanaris start and end markers for Weeks 7–10 match the
 published campaign giver's position. These stages stay in the preview
-until the game supplies a current start marker or offer. The native quest
+until the game supplies a current offer or accepted quest. The native quest
 pane, accepted quest progress and actual quest reward receipt determine
 what can advance. Current reward rows use the exact quest and currency IDs.
 Rank Points display requires
@@ -1594,6 +1594,16 @@ leaves quest acceptance and receipts independent. The replay covers a
 lingering marker, a partial list, a reload, an unavailable reset, a game
 mode change and later offer. The signed-in check stays in
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
+Alpha.250 keeps map-only pickups outside the reviewed release range off the
+route. Auto can select an eligible battleground after the last available
+stage. An exact offer at Wizzik permits the matching local map marker for
+the current session and observed weekly window. A readable empty menu or
+a changed scope withdraws it. Existing hand-ins and reward receipts retain
+their own evidence. The Week 7 screenshot reports the unwanted trip and
+the packaged replay isolates a map marker with no native offer. Signed-in
+verification of the new cue and fallback is tracked in #11.
+[Issue #289](https://github.com/felipebarbosa4/whatnow/issues/289) · [Blizzard's weekly journey](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works) · [Reviewed release through Week 6](https://wowforeverclasses.com/articles/field-of-honor-pvp-quests-wow-forever)
 
 Pack `forever-71346.90` can route an accepted, readable battleground objective
 to a matching faction Battlemaster. From Tanaris, the Alliance can check

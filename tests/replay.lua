@@ -20142,8 +20142,33 @@ do
     journey.id, journey.title = 96918, "Field of Honor: Week 7"
     marker, markerX, markerY, x, y = true, 0.519, 0.272, 0.517, 0.272
     event("QUEST_LOG_UPDATE")
+    assert(select(2, hud()) ~= "Wizzik Dustfizz" and not arrow:IsShown() and WhatNowCharacter.progress[lateKey].client,
+        "A Week 7 map-only pickup cannot send the player to Wizzik before the offer")
+    assert(hud() == "Review battleground" and select(2, hud()) == "Arathi Basin",
+        "PvP Auto uses an eligible battleground while the next weekly quest is unconfirmed")
+    faction = "Horde"
+    event("QUEST_LOG_UPDATE")
+    assert(select(2, hud()) ~= "Wizzik Dustfizz" and not arrow:IsShown() and not WhatNowCharacter.accepted[96918])
+    faction = "Alliance"
+    open, npc, chosenOffer = "gossip", 8131, journey
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(select(2, hud()) ~= "Wizzik Dustfizz", "A different NPC cannot confirm the Wizzik route")
+    open, npc, chosenOffer = "gossip", 267525, { id = 96919, title = "Field of Honor: Week 8" }
+    stages[96919] = false
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(select(2, hud()) ~= "Wizzik Dustfizz", "An offer for a different stage cannot confirm the Week 7 marker")
+    stages[96919], chosenOffer = nil, journey
+    open, npc = "gossip", 267525
+    event("GOSSIP_SHOW")
+    assert(hud() == "Review PvP quest" and not WhatNowCharacter.accepted[96918])
+    open = "none"
+    event("GOSSIP_CLOSED")
     assert(hud() == "Check PvP giver" and select(2, hud()) == "Wizzik Dustfizz" and arrow:IsShown(),
-        "A live Week 7 marker keeps the arrow through the last yards to the exact giver")
+        "An exact live Week 7 offer confirms the marker and its final yards for this session")
     local oldPlates, npcGUID = C_NamePlate, UnitGUID
     local plate, shownNPC = {}, 8131
     function plate:GetUnit() return "nameplate8" end
@@ -20177,7 +20202,7 @@ do
     event("GOSSIP_CLOSED")
     event = boot()
     arrow, highlight = namedFrame("WhatNowDirectionArrow"), namedFrame("WhatNowNpcMarker")
-    assert(hud() == "Check PvP giver" and arrow:IsShown(), "Mismatched offer counts cannot persist an empty check")
+    assert(not WhatNowCharacter.pvpGiverEmpty, "Mismatched offer counts cannot persist an empty check")
     reportedOffers = nil
     open, npc = "gossip", 267525
     event("GOSSIP_SHOW")
@@ -20203,13 +20228,15 @@ do
         "A future boundary does not establish rollover")
     week, journeyMode = weekBefore, 124
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check PvP giver" and arrow:IsShown(), "The saved conversation is scoped to the game mode")
+    assert(select(2, hud()) ~= "Wizzik Dustfizz" and not arrow:IsShown(),
+        "A different game mode still needs evidence for an unpublished marker")
     journeyMode = 123
     event("QUEST_LOG_UPDATE")
     assert(hud() ~= "Check PvP giver")
     week, serverNow = week + 604800, serverNow + 604800
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check PvP giver" and arrow:IsShown(), "A fresh weekly window can show the live marker again")
+    assert(select(2, hud()) ~= "Wizzik Dustfizz" and not arrow:IsShown() and not WhatNowCharacter.pvpGiverEmpty,
+        "A fresh weekly window clears the old check while the unconfirmed marker stays hidden")
     open, noOffer, chosenOffer = "gossip", false, incidentalPvP
     event("GOSSIP_SHOW")
     open = "none"
@@ -20221,9 +20248,13 @@ do
     open = "none"
     event("GOSSIP_CLOSED")
     assert(hud() == "Check PvP giver" and arrow:IsShown(), "An exact native offer supersedes the previous empty menu")
+    week, serverNow = week + 604800, serverNow + 604800
+    event("QUEST_LOG_UPDATE")
+    assert(select(2, hud()) ~= "Wizzik Dustfizz" and not arrow:IsShown(),
+        "A stored offer for an unpublished stage expires at the next weekly boundary")
     event = boot()
-    assert(hud() == "Check PvP giver" and not WhatNowCharacter.pvpGiverEmpty,
-        "An exact live offer keeps the saved absence cleared after reload")
+    assert(select(2, hud()) ~= "Wizzik Dustfizz" and not WhatNowCharacter.pvpGiverEmpty,
+        "Reload preserves cleared absence while requiring fresh evidence for an unpublished pickup")
     open = "detail"
     event("QUEST_DETAIL")
     assert(hud() == "Accept PvP quest" and not WhatNowCharacter.accepted[96918])
@@ -20234,8 +20265,8 @@ do
     stages[96916] = false
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Find Wizzik", "The reviewed Week 5 giver relationship is independent of Week 6")
-    print("PASS unpublished Week 7 keeps its preview and waits for a live marker or offer, with exact Wizzik guidance")
-    print("PASS an exact empty Wizzik menu withdraws the stale marker until the weekly reset or a current offer")
+    print("PASS a map-only Week 7 stays off the route for both factions until Wizzik offers the exact quest")
+    print("PASS an empty menu, fresh weekly boundary and reload preserve independent Wizzik availability evidence")
     print("PASS a confirmed Wizzik check survives reload without claiming Week 7 completion")
     print("PASS current Week 5 and 6 Wizzik relationships, timely accepted quest goals and exact evidence")
 
