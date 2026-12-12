@@ -183,6 +183,21 @@ def validate_flight_network(network, urls):
                 raise ValueError("An ordinary flight connection requires same-continent, faction-compatible stops.")
     if not valid_item_ids(masters):
         raise ValueError("Scoped flight nodes must identify distinct flight masters.")
+    return by_id
+
+
+def has_flight_path(nodes, origin, landing, faction):
+    visited = {origin}
+    pending = [origin]
+    while pending:
+        current = pending.pop()
+        if current == landing:
+            return True
+        for next_stop in nodes[current]["outbound"]:
+            if next_stop not in visited and nodes[next_stop]["faction"] in (faction, "Neutral"):
+                visited.add(next_stop)
+                pending.append(next_stop)
+    return False
 
 
 def validate_dungeon_wrist(data, classes, urls):
@@ -926,9 +941,13 @@ def compile_pack(interface):
     if (weapons.get("formSource") not in urls or weapons.get("formMechanicsSource") not in urls
             or weapons.get("feralForms") != {"1": "Cat Form", "5": "Bear Form", "8": "Dire Bear Form"}):
         raise ValueError("Feral weapon comparisons need sourced Forever form identities and attack mechanics.")
-    validate_flight_network(pack["flightNetwork"], urls)
-    flight_nodes = {node["id"]: node for node in pack["flightNetwork"]["nodes"]}
+    flight_nodes = validate_flight_network(pack["flightNetwork"], urls)
     flight_factions = {node_id: node["faction"] for node_id, node in flight_nodes.items()}
+    assignment_maps = {}
+    for node in flight_nodes.values():
+        master = node["master"]
+        if assignment_maps.setdefault(master["assignment"], master["map"]) != master["map"]:
+            raise ValueError("A flight master assignment must belong to one UI map.")
     farm_maps = {str(area["map"]) for area in pack["runecloth"]["areas"]}
     farm_maps.update(str(site["map"]) for herb in pack["herbalism"]["herbs"] for site in herb["sites"])
     farm_maps.update(str(area["map"]) for area in pack["mining"]["areas"])
@@ -940,20 +959,6 @@ def compile_pack(interface):
                    or flight_nodes[node]["master"]["map"] != int(map_id) for faction, node in nodes.items())
             for map_id, nodes in gold_nodes.items())):
         raise ValueError("Gold travel needs reviewed farm maps and known flight nodes for both factions.")
-    directions = set()
-    for corridor in pack["flightCorridors"]:
-        route = corridor["faction"], corridor["fromMap"], corridor["toMap"]
-        faction, start, end = route
-        if (faction not in {"Alliance", "Horde"} or type(start) is not int or type(end) is not int
-                or min(start, end) < 1 or start == end or route in directions or corridor["source"] not in urls
-                or any(not isinstance(corridor[name], str) or not corridor[name].strip()
-                       for name in ("fromNode", "toNode"))):
-            raise ValueError("A flight corridor needs distinct map frames, named ends and a sourced direction.")
-        if corridor.get("onward") and (corridor["onward"] is not True
-                or not valid_item_ids([corridor.get("fromID"), corridor.get("toID")])
-                or not valid_transport_point(corridor.get("fromPoint")) or pack["transportMapSource"] not in urls):
-            raise ValueError("An onward flight needs exact node identities and a sourced local departure point.")
-        directions.add(route)
     transport_directions = set()
     transport_stops = set()
     for transport in pack["transportRoutes"]:
@@ -978,17 +983,50 @@ def compile_pack(interface):
             raise ValueError("A transfer-only link must explicitly require an onward connection.")
         if not valid_transport_point(transport.get("fromPoint")) or pack["transportMapSource"] not in urls:
             raise ValueError("A boarding bearing needs a sourced map assignment and normalized departure coordinates.")
+        assignment = transport["fromPoint"]["assignment"]
+        if assignment_maps.setdefault(assignment, start) != start:
+            raise ValueError("A boarding point uses an assignment belonging to a different UI map.")
         factions = ("Alliance", "Horde") if faction == "Neutral" else (faction,)
-        flight_nodes = transport.get("fromFlightNodes")
-        if "fromFlightNodes" in transport and (not isinstance(flight_nodes, dict) or not flight_nodes
-                or set(flight_nodes) - set(factions) or transport.get("flightNodeSource") not in urls
-                or any(type(node) is not int or node < 1 for node in flight_nodes.values())):
-            raise ValueError("A crossing flight connection needs sourced node identities in its faction scope.")
+        feeders = transport.get("fromFlightNodes")
+        if "fromFlightNodes" in transport and (not isinstance(feeders, dict) or not feeders
+                or set(feeders) - set(factions) or transport.get("flightNodeSource") not in urls
+                or any(type(node) is not int or flight_factions.get(node) not in (side, "Neutral")
+                       or flight_nodes[node]["master"]["map"] != start for side, node in feeders.items())):
+            raise ValueError("A crossing flight connection needs a current node in its departure map and faction.")
         scoped_directions = {(side, start, end) for side in factions}
         if scoped_directions & transport_directions:
             raise ValueError("More than one passenger service matches the same directed maps and faction.")
         transport_directions.update(scoped_directions)
         transport_stops.update(zip((start, end), stops))
+    directions = set()
+    for corridor in pack["flightCorridors"]:
+        route = corridor["faction"], corridor["fromMap"], corridor["toMap"]
+        faction, start, end = route
+        if (faction not in {"Alliance", "Horde"} or type(start) is not int or type(end) is not int
+                or min(start, end) < 1 or start == end or route in directions or corridor["source"] not in urls
+                or any(not isinstance(corridor[name], str) or not corridor[name].strip()
+                       for name in ("fromNode", "toNode"))):
+            raise ValueError("A flight corridor needs distinct map frames, named ends and a sourced direction.")
+        directions.add(route)
+        if not corridor.get("onward"):
+            continue
+        origin, landing = corridor.get("fromID"), corridor.get("toID")
+        point = corridor.get("fromPoint")
+        if (corridor["onward"] is not True or not valid_item_ids([origin, landing])
+                or not valid_transport_point(point) or pack["transportMapSource"] not in urls):
+            raise ValueError("An onward flight needs exact node identities and a sourced local departure point.")
+        if (flight_factions.get(origin) not in (faction, "Neutral")
+                or flight_factions.get(landing) not in (faction, "Neutral")
+                or flight_nodes[landing]["master"]["map"] != end):
+            raise ValueError("An onward flight needs current faction-compatible nodes in the reviewed flight graph.")
+        approach = corridor.get("approach")
+        master = flight_nodes[origin]["master"]
+        # The Durotar road approach is authored in a different map from its flight master.
+        if (assignment_maps.get(point["assignment"]) != start
+                or (master["map"] != start and not (isinstance(approach, str) and approach.strip()))):
+            raise ValueError("An onward flight uses an unverified departure map assignment.")
+        if not has_flight_path(flight_nodes, origin, landing, faction):
+            raise ValueError("An onward flight needs a current directed path to its landing.")
     assigned_stops = set()
     for transfer in pack["transportTransfers"]:
         if (set(transfer) != {"map", "stops", "source"} or transfer["source"] not in urls

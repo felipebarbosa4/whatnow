@@ -1,5 +1,6 @@
 -- Synthetic interfaces. The production modules and TOC are loaded from the tested ZIP.
 local root = assert(arg[1])
+if arg[2] == "" then arg[2] = nil end
 local app, frames, messages = {}, {}, {}
 local combat, onTaxi, dead, waypoint = false, false, false, false
 local class, build, cash = "MAGE", "71346", 123
@@ -24593,6 +24594,69 @@ do
     Enum, Constants = oldEnum, oldConstants
     print("PASS passenger transport transfers, directed loop, scoped docks and rollback")
     print("PASS timed passenger checks preserve the dock plan, local alternatives, separate arrival and fare history")
+end
+
+if arg[3] then
+    local oldState, oldQuests, oldMap, oldTaxiMap = WhatNowCharacter, quests, C_Map, C_TaxiMap
+    local oldFaction, oldParty, oldTimer = UnitFactionGroup, GetNumGroupMembers, C_Timer
+    local map, x, y = 1437, 0.31, 0.53
+    local quest = { id = 991734, title = "Synthetic Ironforge hand-in", ready = true, map = 1455 }
+    WhatNowCharacter, quests, C_TaxiMap, C_Timer = nil, { quest }, nil, nil
+    UnitFactionGroup = function() return "Alliance" end
+    GetNumGroupMembers = function() return 0 end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = oldMap })
+    local function hasArrow()
+        local arrow = namedFrame("WhatNowDirectionArrow")
+        return arrow and arrow:IsShown()
+    end
+
+    local event = boot()
+    SlashCmdList.WHATNOW("goal quests")
+    assert(hud() == "Check flight" and hasArrow(), "The predecessor must guide the reviewed Menethil departure")
+    SlashCmdList.WHATNOW("pin")
+    local saved = WhatNowCharacter
+    local key = assert(saved.accepted[quest.id]).key
+    local ledger = assert(saved.flight)
+    ledger.spent, ledger.totalSpent = 3, 17
+    saved.progress["synthetic:completed"] = { client = true }
+    local function checkProgress()
+        assert(WhatNowCharacter.current == key and WhatNowCharacter.pinned == key
+            and not WhatNowCharacter.progress[key] and WhatNowCharacter.progress["synthetic:completed"].client)
+        assert(WhatNowCharacter.flight.intent == ledger.intent
+            and WhatNowCharacter.flight.spent == 3 and WhatNowCharacter.flight.totalSpent == 17
+            and not WhatNowCharacter.flight.reservation)
+    end
+
+    local previous = app.Pack.revision
+    event = boot(arg[3])
+    assert(app.PackReady and app.Pack.predecessor == previous and app.Pack.revision ~= previous)
+    assert(hud() == "Check route" and not hasArrow(),
+        "A valid pack retirement must remove the earlier departure bearing")
+    checkProgress()
+    map, x, y = 1455, 0.4, 0.5
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in quest" and not hasArrow(), "The hand-in remains possible after an observed arrival")
+    checkProgress()
+    map, x, y, quest.map = 1437, 0.31, 0.53, 1445
+    event("ZONE_CHANGED_NEW_AREA")
+    local action, destination = hud()
+    assert(action == "Check boat" and destination:match("Menethil Harbor$") and hasArrow(),
+        "The same updated pack retains the independent Menethil to Theramore service")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("boat to Theramore docks", 1, true))
+    checkProgress()
+
+    quest.map = 1455
+    boot()
+    assert(app.Pack.revision == previous and hud() == "Check flight" and hasArrow())
+    checkProgress()
+    WhatNowCharacter, quests, C_Map, C_TaxiMap = oldState, oldQuests, oldMap, oldTaxiMap
+    UnitFactionGroup, GetNumGroupMembers, C_Timer = oldFaction, oldParty, oldTimer
+    print("PASS verified pack upgrade retires a flight bearing and preserves quest progress, other routes and rollback")
 end
 
 do

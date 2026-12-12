@@ -25,6 +25,13 @@ retain useful guidance without those prices. Individual imported quote
 provenance and signed-in provider checks remain open.
 [Provider compatibility #554](https://github.com/felipebarbosa4/whatnow/issues/554)
 
+The WN-T18 pack update check rejects an orphan flight corridor, a disconnected
+graph, a departure in the wrong map frame and a mismatched passenger feeder.
+A valid synthetic successor removes the retired flight arrow while preserving
+the accepted quest, fare history and an independent boat route. The signed-in
+corridor check remains in #11.
+[Route validation #556](https://github.com/felipebarbosa4/whatnow/issues/556)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
