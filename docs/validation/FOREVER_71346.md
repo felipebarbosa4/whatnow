@@ -2058,6 +2058,20 @@ Signed-in route and yield checks remain in QA.
 [Skinning sites #320](https://github.com/felipebarbosa4/whatnow/issues/320) ·
 [Pinned map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346)
 
+Alpha.246 measures the longer local leg from a confirmed paid flight or
+Hearthstone landing to the reviewed Gold work area. A finite play window
+requires two current transit observations and two matching ground
+observations. The forecast uses the longer measured time of each leg and
+reserves a minute for work. Grounds for a sample include the matching
+landing, eventual arrival within the work area, and unchanged character,
+client, map and farm scope. Pausing, leaving the scoped area or reloading
+breaks the current approach measurement. Arrival records elapsed time and
+the measured farm gain remains the evidence of progress. The packaged
+replay covers the observed arrival, insufficient time, stale and
+wrong-scope evidence, continuation after landing, and retained evidence
+through rollback. Signed-in approach timing remains in QA.
+[Track approach timing #475](https://github.com/felipebarbosa4/whatnow/issues/475)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy

@@ -658,8 +658,10 @@ refresh = function()
             context.flightTiming = nil
         end
         if not (selected and flight.pending == pending) then context.flightAttempt = nil end
-        app.Timing.observeFlight(state, context, snapshot)
-        home = app.Timing.observeHearth(state, context, snapshot, home) or home
+        local flightArrival = app.Timing.observeFlight(state, context, snapshot)
+        local learnedHome, hearthArrival = app.Timing.observeHearth(state, context, snapshot, home)
+        home = learnedHome or home
+        app.FarmTravel.observeApproach(state, snapshot, context, flightArrival or hearthArrival)
         local changed
         currentHome, changed = app.Timing.currentHearthHome(home, snapshot)
         if changed then home = nil end
