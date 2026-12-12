@@ -1757,6 +1757,44 @@ def compile_pack(interface):
                     valid_npc_route(trainer, route_fields, urls) for trainer in sides.values())
             if not valid:
                 raise ValueError(f"Invalid faction or rank trainer route for {key} at cap {cap}.")
+    gathering = pack["gatheringSkill"]
+    gathering_profiles = gathering["profiles"]
+    if (set(gathering) != {"profiles", "skillSource", "mapSource"}
+            or any(gathering[field] not in urls for field in ("skillSource", "mapSource"))
+            or set(gathering_profiles) != {"herbalism", "mining", "skinning"}
+            or not valid_item_ids([profile["skillLine"] for profile in [*goal_profiles.values(), *gathering_profiles.values()]])):
+        raise ValueError("Gathering skill goals need three sourced, distinct skill identities.")
+    for key, profile in gathering_profiles.items():
+        catalog = pack[key]
+        required = {"name", "primary", "skill", "skillLine", "action", "source", "trainerSource", "trainer", "bands"}
+        labels = [profile["name"], profile["action"]]
+        if catalog.get("tools"):
+            required.update(("toolName", "toolAction"))
+            labels.append(profile["toolAction"])
+        if (set(profile) != required or profile["primary"] is not True or profile["skill"] != catalog["skill"]
+                or not all(0 < len(label.split()) <= 3 for label in labels)
+                or any(profile[field] not in urls for field in ("source", "trainerSource"))
+                or set(profile["trainer"]) != factions
+                or not all(valid_npc_route(trainer, route_fields, urls) for trainer in profile["trainer"].values())):
+            raise ValueError(f"Invalid gathering skill goal or rank trainer for {key}.")
+        sites = {site["id"]: (site["map"], site["minimumSkill"]) for site in catalog.get("areas", []) if "point" in site}
+        for herb in catalog.get("herbs", []):
+            sites.update({site["id"]: (site["map"], herb["minimumSkill"]) for site in herb["sites"]})
+        ranks = [band["rank"] for band in profile["bands"]]
+        if not valid_item_ids(ranks) or ranks != sorted(ranks) or ranks[0] != 1 or ranks[-1] >= 300:
+            raise ValueError(f"Invalid gathering rank bands for {key}.")
+        for band in profile["bands"]:
+            areas = band["areas"]
+            if (set(band) - {"rank", "target", "areas"} or not valid_item_ids([area["map"] for area in areas])
+                    or not all(any(area["faction"] in {side, "Both"} for area in areas) for side in factions)):
+                raise ValueError(f"Gathering band {key} {band['rank']} needs a valid area for each faction.")
+            for area in areas:
+                target = area.get("target", band.get("target"))
+                site = sites.get(area.get("site"))
+                if (set(area) - {"map", "zone", "faction", "target", "site"} or not area["zone"].strip()
+                        or area["faction"] not in factions | {"Both"} or not target or not target.strip()
+                        or ("site" in area and (not site or site[0] != area["map"] or site[1] > band["rank"]))):
+                    raise ValueError(f"Invalid gathering area for {key} at rank {band['rank']}.")
     recipes_by_id = {recipe["id"]: recipe for recipe in pack["recipes"]}
     for key, choice in pack["professionChoices"].items():
         if (not re.fullmatch(r"[a-z]+", key) or choice["source"] not in urls

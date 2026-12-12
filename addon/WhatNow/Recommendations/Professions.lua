@@ -15,16 +15,25 @@ for _, id in ipairs(transmutation.recipes) do Professions.transmutes[id] = recip
 local shaker = app.Pack.saltShaker
 local refinedSalt = recipes[shaker.recipe]
 local primarySkillGoals = app.Pack.primarySkillGoals.profiles
+local gatheringSkillGoals = app.Pack.gatheringSkill.profiles
+local gatheringSites = {}
+for _, herb in ipairs(app.Pack.herbalism.herbs) do
+    for _, site in ipairs(herb.sites) do gatheringSites[site.id] = site end
+end
+for _, catalog in ipairs({ app.Pack.mining, app.Pack.skinning }) do
+    for _, site in ipairs(catalog.areas) do gatheringSites[site.id] = site.point end
+end
 local choiceNames, primarySkills = {}, {}
 for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name end
 for _, skill in ipairs(app.Pack.professionReview.primarySkills) do primarySkills[skill] = true end
 for _, profile in pairs(primarySkillGoals) do primarySkills[profile.skillLine] = true end
+for _, profile in pairs(gatheringSkillGoals) do primarySkills[profile.skillLine] = true end
 table.sort(choiceNames)
 
 local function skillProfile(option)
     if option == "fishing" then return app.Pack.fishingSkill end
     local choice = Professions.choices[option]
-    return primarySkillGoals[option] or (choice and choice.artisan and choice)
+    return primarySkillGoals[option] or gatheringSkillGoals[option] or (choice and choice.artisan and choice)
 end
 
 function Professions.skillChoice(state)
@@ -166,7 +175,7 @@ end
 function Professions.skillGoalAvailable(state, snapshot, option)
     if option == "clear" then return true end
     if state.prefs.content == "pvp" then return false end
-    local profile = primarySkillGoals[option]
+    local profile = primarySkillGoals[option] or gatheringSkillGoals[option]
     if not profile or not snapshot.professionSlots then return true end
     return skillForChoice(profile, snapshot.professionSlots, false) ~= false
 end
@@ -1509,7 +1518,8 @@ local function guideRankTraining(step, state, snapshot, choice, cap, offer)
         return true
     end
 
-    local trainers = choice.trainers[tostring(cap)]
+    local trainers = choice.trainers and choice.trainers[tostring(cap)]
+        or (cap == 75 or cap == 150 or cap == 225) and choice.trainer
     local faction = E.value(snapshot, "faction")
     if not trainers or (faction ~= "Alliance" and faction ~= "Horde") then return end
     local trainer = trainers[faction] or trainers.Both
@@ -1555,6 +1565,51 @@ function Professions.guideSkillMilestone(step, milestone, state, snapshot, conte
     guideSkillRecipes(step, milestone, state, snapshot, context)
 end
 
+local function guideGatheringSkill(step, state, snapshot, choice, catalog, skill)
+    local faction = E.value(snapshot, "faction")
+    step.label, step.evidence = "Check gathering area", "Current profession rank and reviewed gathering areas"
+    if faction ~= "Alliance" and faction ~= "Horde" then return end
+    local tool = app.Character.gatheringTool(catalog)
+    if tool ~= true then
+        step.item, step.itemName = catalog.tools[1], choice.toolName
+        step.label = choice.toolAction
+        step.reason = step.reason .. " " .. (tool == false and "Bring a " or "Confirm you carry a ") .. choice.toolName .. "."
+        return
+    end
+    local band
+    for _, candidate in ipairs(choice.bands) do
+        if skill.rank < candidate.rank then break end
+        band = candidate
+    end
+    local localArea, suggested
+    for _, area in ipairs(band.areas) do
+        if area.faction == "Both" or area.faction == faction then
+            suggested = suggested or area
+            if snapshot.playerMap == area.map then localArea = area break end
+        end
+    end
+    local area = localArea or suggested
+    step.destination = area.zone
+    step.reason = step.reason .. " Look for " .. (area.target or band.target) .. " in " .. area.zone
+        .. ". Availability and skill gains vary."
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    if state.prefs.sessionSeconds and (not localArea or not remaining or remaining <= 0) then
+        step.label = "Check play time"
+        step.reason = step.reason .. " Travel or gathering time here is unconfirmed."
+        return
+    end
+    step.label = localArea and choice.action or "Review gathering area"
+    local site = area.site and gatheringSites[area.site]
+    if not site then return end
+    local point = app.Forever.mapPoint(area.map, site.x, site.y)
+    if state.prefs.sessionSeconds and (app.Routes.distance(E.value(snapshot, "position"), point) or math.huge)
+        > app.Routes.arrivalRange then return end
+    if point then
+        step.point, step.worldPin, step.flightIntent = point, point, step.key
+        step.destination, step.travelLabel, step.label = site.name, "Reach gathering area", choice.action
+    end
+end
+
 local function skillCandidate(state, snapshot, context)
     local choice, target = Professions.skillChoice(state)
     if not choice or state.prefs.content == "pvp" then return end
@@ -1590,6 +1645,8 @@ local function skillCandidate(state, snapshot, context)
         return
     end
     step.reason = choice.name .. " " .. skill.rank .. "/" .. target.rank .. "."
+    local gathering = gatheringSkillGoals[target.profession]
+    if gathering then step.objectiveTexture = skill.texture end
     if fishing then
         if skill.rank == skill.cap and skill.cap == 75 and snapshot.training and not snapshot.training.unavailable then
             step.label = "Review training"
@@ -1613,6 +1670,10 @@ local function skillCandidate(state, snapshot, context)
         return step
     end
     if target.rank > skill.cap then step.reason = step.reason .. " Train beyond " .. skill.cap .. " after reaching your current cap." end
+    if gathering then
+        guideGatheringSkill(step, state, snapshot, choice, app.Pack[target.profession], skill)
+        return step
+    end
     guideSkillRecipes(step, { profession = choice.skill, name = choice.name, rank = skill.rank,
         requestedRank = target.rank, standalone = true, primary = choice.primary,
         challenge = { id = target.key, required = math.min(skill.cap, target.rank), skill = choice.skillLine },

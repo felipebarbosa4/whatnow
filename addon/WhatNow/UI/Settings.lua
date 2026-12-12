@@ -207,6 +207,7 @@ function Settings.create(parent, dispatch, makeButton)
     choices(goals, "Skill goal", "skill",
         { { "Alchemy", "alchemy" }, { "Blacksmithing", "blacksmithing" }, { "Enchanting", "enchanting" },
             { "Engineering", "engineering" }, { "Leatherworking", "leatherworking" }, { "Tailoring", "tailoring" },
+            { "Herbalism", "herbalism" }, { "Mining", "mining" }, { "Skinning", "skinning" },
             { "Cooking", "cooking" }, { "First Aid", "firstaid" }, { "Fishing", "fishing" }, { "Off", "clear" } },
         function(state)
             local _, target = app.Professions.skillChoice(state)

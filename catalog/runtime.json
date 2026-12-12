@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.151",
-  "predecessor": "forever-71346.150",
+  "revision": "forever-71346.152",
+  "predecessor": "forever-71346.151",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -3080,6 +3080,70 @@
       }}
     }
   },
+  "gatheringSkill": {
+    "skillSource": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71346",
+    "mapSource": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346",
+    "profiles": {
+      "herbalism": {"name": "Herbalism", "skill": 182, "skillLine": 2944, "primary": true, "action": "Gather herbs",
+        "source": "https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling",
+        "trainerSource": "https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling",
+        "trainer": {
+          "Alliance": {"map": 1453, "x": 0.448, "y": 0.770, "name": "Tannysa", "npc": 5566,
+            "npcSource": "https://www.wowhead.com/forever/npc=5566/tannysa"},
+          "Horde": {"map": 1454, "x": 0.556, "y": 0.396, "name": "Jandi", "npc": 3404,
+            "npcSource": "https://www.wowhead.com/forever/npc=3404/jandi"}
+        },
+        "bands": [
+          {"rank": 1, "target": "Silverleaf or Peacebloom", "areas": [{"map": 1429, "zone": "Elwynn Forest", "faction": "Alliance"}, {"map": 1411, "zone": "Durotar", "faction": "Horde"}]},
+          {"rank": 70, "target": "Briarthorn", "areas": [{"map": 1439, "zone": "Darkshore", "faction": "Alliance"}, {"map": 1421, "zone": "Silverpine Forest", "faction": "Horde"}]},
+          {"rank": 115, "target": "Wild Steelbloom", "areas": [{"map": 1437, "zone": "Wetlands", "faction": "Alliance"}, {"map": 1424, "zone": "Hillsbrad Foothills", "faction": "Horde"}]},
+          {"rank": 170, "target": "Goldthorn", "areas": [{"map": 1417, "zone": "Arathi Highlands", "faction": "Both"}, {"map": 1434, "zone": "Stranglethorn Vale", "faction": "Both"}]},
+          {"rank": 205, "target": "Firebloom", "areas": [{"map": 1446, "zone": "Tanaris", "faction": "Both"}]},
+          {"rank": 230, "target": "Sungrass", "areas": [{"map": 1425, "zone": "The Hinterlands", "faction": "Both"}, {"map": 1444, "zone": "Feralas", "faction": "Both"}]},
+          {"rank": 270, "target": "Dreamfoil", "areas": [{"map": 1447, "zone": "Azshara", "faction": "Both", "site": "farm:dreamfoil:azshara"}, {"map": 1423, "zone": "Eastern Plaguelands", "faction": "Both", "site": "farm:dreamfoil:eastern-plaguelands"}, {"map": 1449, "zone": "Un'Goro Crater", "faction": "Both"}]},
+          {"rank": 290, "target": "Icecap", "areas": [{"map": 1452, "zone": "Winterspring", "faction": "Both", "site": "farm:icecap:everlook"}, {"map": 1447, "zone": "Azshara", "faction": "Both", "target": "Dreamfoil", "site": "farm:dreamfoil:azshara"}, {"map": 1423, "zone": "Eastern Plaguelands", "faction": "Both", "target": "Dreamfoil", "site": "farm:dreamfoil:eastern-plaguelands"}]}
+        ]},
+      "mining": {"name": "Mining", "skill": 186, "skillLine": 2946, "primary": true, "action": "Mine ore",
+        "toolName": "Mining Pick", "toolAction": "Check mining pick",
+        "source": "https://www.method.gg/wow-forever/mining-in-wow-forever-leveling-guide-mining-items-enchants-trainers",
+        "trainerSource": "https://www.wowhead.com/forever/guide/professions/mining/overview-leveling",
+        "trainer": {
+          "Alliance": {"map": 1453, "x": 0.590, "y": 0.376, "name": "Gelman Stonehand", "npc": 5513,
+            "npcSource": "https://www.wowhead.com/forever/npc=5513/gelman-stonehand"},
+          "Horde": {"map": 1454, "x": 0.730, "y": 0.264, "name": "Makaru", "npc": 3357,
+            "npcSource": "https://www.wowhead.com/forever/npc=3357/makaru"}
+        },
+        "bands": [
+          {"rank": 1, "target": "Copper Veins", "areas": [{"map": 1429, "zone": "Elwynn Forest", "faction": "Alliance"}, {"map": 1426, "zone": "Dun Morogh", "faction": "Alliance"}, {"map": 1411, "zone": "Durotar", "faction": "Horde"}]},
+          {"rank": 65, "target": "Tin Veins", "areas": [{"map": 1433, "zone": "Redridge Mountains", "faction": "Alliance"}, {"map": 1413, "zone": "The Barrens", "faction": "Horde"}, {"map": 1424, "zone": "Hillsbrad Foothills", "faction": "Both"}]},
+          {"rank": 125, "target": "Iron Deposits", "areas": [{"map": 1418, "zone": "Badlands", "faction": "Both"}, {"map": 1441, "zone": "Thousand Needles", "faction": "Both"}]},
+          {"rank": 175, "target": "Mithril Deposits", "areas": [{"map": 1425, "zone": "The Hinterlands", "faction": "Both"}, {"map": 1418, "zone": "Badlands", "faction": "Both"}]},
+          {"rank": 245, "target": "Small Thorium Veins", "areas": [{"map": 1449, "zone": "Un'Goro Crater", "faction": "Both"}, {"map": 1428, "zone": "Burning Steppes", "faction": "Both"}]},
+          {"rank": 275, "target": "Rich Thorium Veins", "areas": [{"map": 1423, "zone": "Eastern Plaguelands", "faction": "Both", "site": "farm:mining:plaguelands-rich"}, {"map": 1452, "zone": "Winterspring", "faction": "Both", "site": "farm:mining:winterspring-rich"}, {"map": 1428, "zone": "Burning Steppes", "faction": "Both"}]}
+        ]},
+      "skinning": {"name": "Skinning", "skill": 393, "skillLine": 2947, "primary": true, "action": "Skin local beasts",
+        "toolName": "Skinning Knife", "toolAction": "Check skinning knife",
+        "source": "https://www.wow-professions.com/forever/skinning-leveling-guide",
+        "trainerSource": "https://www.wowhead.com/forever/de/guide/professions/skinning/overview-leveling",
+        "trainer": {
+          "Alliance": {"map": 1453, "x": 0.678, "y": 0.490, "name": "Maris Granger", "npc": 1292,
+            "npcSource": "https://www.wowhead.com/forever/npc=1292/maris-granger"},
+          "Horde": {"map": 1454, "x": 0.632, "y": 0.452, "name": "Thuwd", "npc": 7088,
+            "npcSource": "https://www.wowhead.com/forever/npc=7088/thuwd"}
+        },
+        "bands": [
+          {"rank": 1, "areas": [{"map": 1429, "zone": "Elwynn Forest", "faction": "Alliance", "target": "Young Wolves around Northshire"}, {"map": 1411, "zone": "Durotar", "faction": "Horde", "target": "Mottled Boars around the Valley of Trials"}]},
+          {"rank": 75, "areas": [{"map": 1432, "zone": "Loch Modan", "faction": "Alliance", "target": "Elder Mountain Boars and Black Bear Patriarchs"}, {"map": 1413, "zone": "The Barrens", "faction": "Horde", "target": "level 16–17 skinnable beasts west of Northwatch Hold"}]},
+          {"rank": 130, "areas": [{"map": 1437, "zone": "Wetlands", "faction": "Alliance", "target": "Mottled Scytheclaws around Whelgar's Excavation Site"}, {"map": 1413, "zone": "The Barrens", "faction": "Horde", "target": "Sunscale Scytheclaws west of Northwatch Hold"}]},
+          {"rank": 150, "target": "gray bears and mountain lions outside the Foothill Caverns", "areas": [{"map": 1424, "zone": "Hillsbrad Foothills", "faction": "Both"}]},
+          {"rank": 160, "target": "Cave Yetis and Ferocious Yetis in the Foothill Caverns", "areas": [{"map": 1424, "zone": "Hillsbrad Foothills", "faction": "Both"}]},
+          {"rank": 225, "target": "Feral Scar Yetis around Feral Scar Vale", "areas": [{"map": 1444, "zone": "Feralas", "faction": "Both"}]},
+          {"rank": 250, "target": "level 48–50 Ravasaurs in the eastern crater", "areas": [{"map": 1449, "zone": "Un'Goro Crater", "faction": "Both"}]},
+          {"rank": 265, "target": "Un'Goro Stompers around Fungal Rock", "areas": [{"map": 1449, "zone": "Un'Goro Crater", "faction": "Both", "site": "farm:skinning:fungal-rock"}]},
+          {"rank": 280, "target": "Noxious Plaguebats near Eastwall Tower", "areas": [{"map": 1423, "zone": "Eastern Plaguelands", "faction": "Both", "site": "farm:skinning:eastwall-tower"}, {"map": 1449, "zone": "Un'Goro Crater", "faction": "Both", "target": "Elder Diemetradons near the northwestern edge"}]}
+        ]}
+    }
+  },
   "professionChoices": {
     "tailoring": {"name": "Tailoring", "primary": true, "skill": 197, "recipe": 3755,
       "source": "https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever"},
@@ -3472,6 +3536,7 @@
         "source": "https://wowfah.com/npc/dala-fairmaw-256629"}}
   },
   "coverage": [
+    "learned Herbalism, Mining and Skinning rank goals for both factions, reviewed gathering zones and named rank trainers",
     "shared carried-item reservations for exact quest turn-ins and craft inputs",
     "current coin and Undermine Real merchant gear alternatives, safe occupied-slot reviews in Gear focus and one purchase reservation per competing slot",
     "Gear Journal Pix Xizzix goals retain the exact quote per talent loadout and role through funding, return and possession checks",
@@ -3600,6 +3665,15 @@
     "Barrow Deeps inner-prison preparation with five carried shards, the two Secret of the Barrow Deeps quests and the Watchers statuette"
   ],
   "sources": [
+    {"url": "https://www.method.gg/wow-forever/mining-in-wow-forever-leveling-guide-mining-items-enchants-trainers", "reviewed": "2026-12-12", "scope": "Forever level bands for copper, tin, iron, mithril and small and rich thorium deposits, with examples of gathering zones.", "reuse": "Individual gathering thresholds and zone names only. No maps, itineraries, farming times, service prices or yields copied."},
+    {"url": "https://www.wow-professions.com/forever/skinning-leveling-guide", "reviewed": "2026-12-12", "scope": "Forever skinning rank brackets and eligible outdoor creatures through Un'Goro. The player checks individual corpse eligibility.", "reuse": "Selected creature and zone identities only. No images, routes, coordinates or spawn claims copied."},
+    {"url": "https://www.wowhead.com/forever/de/guide/professions/skinning/overview-leveling", "reviewed": "2026-12-12", "scope": "Maris Granger and Thuwd teach progression ranks in their faction capitals. Waypoints identify trainer approaches.", "reuse": "Two trainer roles and rounded map positions. Prices and service availability are read from the game."},
+    {"url": "https://www.wowhead.com/forever/npc=5566/tannysa", "reviewed": "2026-12-12", "scope": "Tannysa, NPC 5566, Stormwind herbalism trainer.", "reuse": "Identity and location only."},
+    {"url": "https://www.wowhead.com/forever/npc=3404/jandi", "reviewed": "2026-12-12", "scope": "Jandi, NPC 3404, Orgrimmar herbalism trainer.", "reuse": "Identity and location only."},
+    {"url": "https://www.wowhead.com/forever/npc=5513/gelman-stonehand", "reviewed": "2026-12-12", "scope": "Gelman Stonehand, NPC 5513, Stormwind mining trainer.", "reuse": "Identity and location only."},
+    {"url": "https://www.wowhead.com/forever/npc=3357/makaru", "reviewed": "2026-12-12", "scope": "Makaru, NPC 3357, Orgrimmar mining trainer.", "reuse": "Identity and location only."},
+    {"url": "https://www.wowhead.com/forever/npc=1292/maris-granger", "reviewed": "2026-12-12", "scope": "Maris Granger, NPC 1292, Stormwind skinning trainer.", "reuse": "Identity and location only."},
+    {"url": "https://www.wowhead.com/forever/npc=7088/thuwd", "reviewed": "2026-12-12", "scope": "Thuwd, NPC 7088, Orgrimmar skinning trainer.", "reuse": "Identity and location only."},
     {"url": "https://foreverdb.net/npc/2380-nandar-branson","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Nandar Branson","reuse": "NPC and item relationships only. Current terms are read in game."},
     {"url": "https://foreverdb.net/npc/2481-bliztik","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Bliztik","reuse": "NPC and item relationships only. Current terms are read in game."},
     {"url": "https://foreverdb.net/npc/2482-zarena-cromwind","reviewed": "2026-12-11","scope": "Reported Forever vendor inventory for Zarena Cromwind","reuse": "NPC and item relationships only. Current terms are read in game."},
@@ -3724,7 +3798,7 @@
     {"url": "https://guide.wow4ever.se/en/objects/175404", "reviewed": "2026-12-11", "scope": "Player-reported Forever Rich Thorium Vein for object 175404 near 67,49 in the Eastern Plaguelands, cross-checked with region coverage and nearby map points. Used as a rounded search approach.", "reuse": "One factual observed location and object identity. No map imagery, tracking data, live spawn or yield estimate reused."},
     {"url": "https://github.com/ATTWoWAddon/AllTheThings/blob/c12d641/.contrib/.db/forever/expansion%20features/undermine%20trader.lua", "reviewed": "2026-12-11", "scope": "Forever daily hidden flag associations, matched to reviewed DungeonEncounter identities and build 71346 QuestV2 records. Available quest completion effects were checked separately.", "reuse": "Individual factual encounter and flag associations only. No tracker code or reward quantities reused."},
     {"url": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.71346", "reviewed": "2026-12-11", "scope": "Build 71346 quest records and flag identities for the thirty covered dungeon Real triggers", "reuse": "Quest and flag identity facts only."},
-    {"url": "https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling", "reviewed": "2026-12-11", "scope": "Forever Dreamfoil and Icecap gathering skill thresholds, cross-checked against the existing source observations", "reuse": "Gathering requirements only. No live nodes, routes, prices or yield estimates copied."},
+    {"url": "https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling", "reviewed": "2026-12-12", "scope": "Forever herbalism collection thresholds, suitable outdoor zones and the Tannysa and Jandi next-rank trainer approaches.", "reuse": "Selected thresholds and area identities, plus the two trainer positions. No live nodes, route times, prices or yields copied."},
     {"url": "https://azeroth.wiki/forever/map/winterspring/wixxrak", "reviewed": "2026-12-11", "scope": "Wixxrak's Forever Everlook approach, cross-checked with the Out of Games merchant listing and the Wowhead Everlook faction assignment", "reuse": "Merchant identity, service and approximate point facts only."},
     {"url": "https://kovarel.com/wow-forever/npcs/16256-jessica-chambers", "reviewed": "2026-12-11", "scope": "Jessica Chambers's NPC identity, vendor role, Argent Dawn faction and approach at Light's Hope Chapel, cross-checked with the Azeroth map", "reuse": "Merchant identity, service and approximate point facts only."},
     {"url": "https://azeroth.wiki/forever/creatures/mishta", "reviewed": "2026-12-11", "scope": "Mishta at Cenarion Hold and her six Forever Venomspew and Swarmtender patterns", "reuse": "Factual identities, checked associations and location only. Live availability and prices remain in-game observations."},
