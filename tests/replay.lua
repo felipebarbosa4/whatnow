@@ -18666,6 +18666,7 @@ do
     local queue, inside, npc, visible, writes = "none", false, 12781, false, 0
     local slots, terms, currency, usesLink = 1, 1, 1792, false
     local quotedHonor = 5400
+    local serverNow = 1800020000
     local offers = {}
     local token = { price = 15000, stackCount = 1, numAvailable = -1, hasExtendedCost = true,
         isPurchasable = true, isUsable = true }
@@ -18701,7 +18702,7 @@ do
     UnitFactionGroup = function() return faction end
     UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
     GetPlayerFacing, GetNumGroupMembers = function() return 0 end, function() return 0 end
-    GetServerTime = function() return 1800020000 end
+    GetServerTime = function() return serverNow end
     GetMaxBattlefieldID, GetNumBattlegroundTypes = function() return 1 end, function() return #offers end
     GetBattlefieldStatus = function() return queue, "Warsong Gulch" end
     MerchantFrame = { IsVisible = function() return visible end }
@@ -18783,9 +18784,95 @@ do
         SlashCmdList.WHATNOW("content both")
         SlashCmdList.WHATNOW("session 30")
         assert(not selected(), "A finite play window does not assume travel time to the vendor")
+
+        do
+            local taxiAPI, taxiMapID, taxiPrice = C_TaxiMap, GetTaxiMapID, TaxiNodeCost
+            local mapInfo, flightStates, mapTypes = C_Map.GetMapInfoAtPosition, Enum.FlightPathState, Enum.UIMapType
+            local originMap, origin, landing, fare = 94001, 940020, 940021, 48
+            Enum.FlightPathState, Enum.UIMapType = { Current = 0, Reachable = 1 }, { Zone = 3, Micro = 5 }
+            C_Map.GetMapInfoAtPosition = function() return { mapID = 1453, mapType = 3 } end
+            C_TaxiMap = { GetAllTaxiNodes = function()
+                return {
+                    { nodeID = origin, name = "Synthetic origin", state = 0 },
+                    { nodeID = landing, name = "Synthetic landing near the vendor", state = 1, slotIndex = 2,
+                        useSpecialIcon = false, isMapLayerTransition = false,
+                        position = { GetXY = function() return 0.751, 0.674 end } },
+                }
+            end }
+            GetTaxiMapID, TaxiNodeCost = function() return 1453 end, function() return fare end
+            local function sample(seconds)
+                return { origin = origin, landing = landing, observedAt = serverNow - 30, seconds = seconds,
+                    build = 71346, faction = faction, mode = 123 }
+            end
+            local saved = WhatNowCharacter
+            saved.flightSamples = { sample(68) }
+            map = originMap
+            update("ZONE_CHANGED_NEW_AREA")
+            SlashCmdList.WHATNOW("reserve 100")
+            update("TAXIMAP_OPENED")
+            assert(not selected(), "One measured ride is not enough for a timed vendor route")
+            saved.flightSamples[2] = sample(75)
+            update("TAXI_NODE_STATUS_CHANGED")
+            assert(hud() == "Take flight" and selected() == 274445 and saved.flight.reservation.fare == fare,
+                "Mixed Auto should surface the exact affordable vendor when two matching live-flight observations fit")
+            cash = 15147
+            update("PLAYER_MONEY")
+            assert(not selected() and not saved.flight.reservation, "The fare cannot consume the item price or coin reserve")
+            SlashCmdList.WHATNOW("session auto")
+            assert(hud() ~= "Take flight" and not saved.flight.reservation,
+                "The same live fare must preserve the item's coin in open-ended planning")
+            cash = 20000
+            SlashCmdList.WHATNOW("session 30")
+            assert(hud() == "Take flight" and saved.flight.reservation.fare == fare)
+            serverNow = serverNow + 1726
+            update("PLAYER_MONEY")
+            assert(not selected() and not saved.flight.reservation and not next(saved.progress),
+                "The vendor route must drop after the measured ride stops fitting")
+            SlashCmdList.WHATNOW("session 30")
+            update("TAXIMAP_CLOSED")
+            assert(not selected() and not saved.flight.reservation, "Historical rides alone cannot recommend a paid flight")
+            C_TaxiMap, GetTaxiMapID, TaxiNodeCost = taxiAPI, taxiMapID, taxiPrice
+            C_Map.GetMapInfoAtPosition, Enum.FlightPathState, Enum.UIMapType = mapInfo, flightStates, mapTypes
+            SlashCmdList.WHATNOW("reserve 0")
+            map = 1453
+            print("PASS timed mixed Auto uses current measured PvP vendor travel and preserves trinket coin and reserve")
+        end
+
         x = 0.73
         update("PLAYER_STOPPED_MOVING")
         assert(selected() == 274445 and arrow:IsShown())
+
+        do
+            local items = C_Item
+            C_Item = setmetatable({
+                GetItemCount = function(id, includeBank)
+                    if id == 6948 then return 1 end
+                    return items.GetItemCount(id, includeBank)
+                end,
+                GetItemCooldown = function() return 0, 0, true end,
+                IsUsableItem = function() return true end,
+                GetItemSpell = function() return "Hearthstone", 8690 end,
+            }, { __index = items })
+            x = 0.751
+            update("PLAYER_STOPPED_MOVING")
+            SlashCmdList.WHATNOW("bind")
+            local point = { map = map, x = x, y = y, width = 1000, height = 1000 }
+            local origin = 94001
+            local function sample(seconds)
+                return { origin = origin, spell = 8690, bind = GetBindLocation(), point = point,
+                    observedAt = serverNow - 30, seconds = seconds, build = 71346, faction = faction, mode = 123 }
+            end
+            WhatNowCharacter.hearthSamples = { sample(12), sample(15) }
+            map = origin
+            update("ZONE_CHANGED_NEW_AREA")
+            assert(hud() == "Use Hearthstone" and selected() == 274445 and not WhatNowCharacter.flight.reservation,
+                "A matching measured Hearthstone can qualify without a fare or an open flight map")
+            SlashCmdList.WHATNOW("hearth save")
+            assert(not selected(), "A reserved Hearthstone cannot qualify the timed vendor trip")
+            SlashCmdList.WHATNOW("hearth auto")
+            assert(hud() == "Use Hearthstone")
+            C_Item = items
+        end
 
         faction, map, npc, x, y = "Horde", 1454, 12793, 0.366, 0.659
         update("ZONE_CHANGED_NEW_AREA")
@@ -18823,7 +18910,8 @@ do
             update = boot()
             local budget = assert(WhatNowCharacter.flight)
             local intent = "pvp-insignia:" .. factionItem()
-            assert(budget.intent == intent and budget.allowance == 2000 and not budget.completed)
+            assert(budget.intent == intent and budget.allowance == 500 and not budget.completed,
+                "The initial 10% flight allowance excludes the 15000 copper item price")
             budget.spent, budget.totalSpent = 35, 85
             x, visible = vendor.x, true
             SlashCmdList.WHATNOW("gearbudget 15000")
@@ -20201,7 +20289,7 @@ do
             return assert(namedFrame("WhatNowPvPPurchaseSummary")):GetText():find(phrase, 1, true)
         end
         assert(detailsShown() and get("Master Sergeant Biggins") and get("Stormwind") and get("5250 Honor + 1g 50s")
-            and get("193 left") and get("Ready at base price") and not next(lastPlan.reservations)
+            and get("193 left") and get("Ready at base price") and selected().destinationCash == 15000 and not next(lastPlan.reservations)
             and not WhatNowCharacter.progress[key] and not WhatNowCharacter.progress[selected().key])
         local badge = assert(namedFrame("WhatNowFieldHonorActionIcon"))
         assert(badge.target.item == vendorID and badge.target.description:find("crowd control", 1, true))

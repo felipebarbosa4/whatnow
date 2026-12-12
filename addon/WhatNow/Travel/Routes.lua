@@ -815,16 +815,16 @@ local function guideGiverTravel(state, plan, snapshot, home, budget, protected)
     end
 end
 
-function Routes.measuredHandIn(state, snapshot, step, position, home, limit)
-    if limit <= 0 then return false end
+function Routes.measuredApproach(state, snapshot, step, position, home, limit)
+    if limit <= 0 then return end
     local _, _, distance, _, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false)
     local seconds = travelSeconds(hearthEstimate, distance)
-    if seconds and seconds <= limit then return true end
-    if not snapshot.taxi then return false end
-    local protected = step.costs and step.costs.cash or 0
+    if seconds and seconds <= limit then return hearthEstimate end
+    if not snapshot.taxi then return end
+    local protected = (step.costs and step.costs.cash or 0) + (step.destinationCash or 0)
     local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
-    local _, _, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit)
-    return flightSeconds and flightSeconds <= limit
+    local _, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit)
+    if flightSeconds and flightSeconds <= limit then return flightEstimate end
 end
 
 function Routes.resetLimit(step)
@@ -873,7 +873,7 @@ function Routes.guidance(state, plan, snapshot, home)
         guideApproach(step, E.value(snapshot, "position"), step.npcApproach)
         return
     end
-    local protected = plan.reservations.cash or 0
+    local protected = (plan.reservations.cash or 0) + (step.destinationCash or 0)
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
     if not step.point or step.interacting then return end
@@ -957,6 +957,10 @@ function Routes.guidance(state, plan, snapshot, home)
     })
     if route and route.seconds and E.finite(snapshot.observedAt) then
         local now = snapshot.observedAt
+        if step.timedVendorTrip then
+            local timing = route.edges[1].mode == "hearth" and hearthEstimate or flightEstimate
+            step.travelRecheckAt = earlier(step.travelRecheckAt, now + timing.expiresAt - snapshot.serverTime)
+        end
         local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
         if sessionLimit and required > 1 then
             plan.sessionRecheckAt = earlier(plan.sessionRecheckAt, now + sessionLimit - required + 1)
