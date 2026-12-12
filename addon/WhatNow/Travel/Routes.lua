@@ -727,7 +727,7 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected)
     local remaining, unknownTime = app.State.sessionRemaining(state, snapshot.serverTime)
     if unknownTime or remaining == 0 or state.finish or (state.flight and state.flight.pending) then return end
     local farming = step.farmTravel ~= nil
-    local range = farming and app.FarmTravel.approachRange or Routes.serviceRange
+    local range = farming and step.farmApproachRange or Routes.serviceRange
     local workTime = farming and app.FarmTravel.minimumWorkTime or 0
     local function fits(distance, estimate)
         if not distance or distance > range then return end

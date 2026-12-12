@@ -883,14 +883,17 @@ def compile_pack(interface):
             or weapons.get("feralForms") != {"1": "Cat Form", "5": "Bear Form", "8": "Dire Bear Form"}):
         raise ValueError("Feral weapon comparisons need sourced Forever form identities and attack mechanics.")
     validate_flight_network(pack["flightNetwork"], urls)
-    flight_factions = {node["id"]: node["faction"] for node in pack["flightNetwork"]["nodes"]}
+    flight_nodes = {node["id"]: node for node in pack["flightNetwork"]["nodes"]}
+    flight_factions = {node_id: node["faction"] for node_id, node in flight_nodes.items()}
     farm_maps = {str(area["map"]) for area in pack["runecloth"]["areas"]}
     farm_maps.update(str(site["map"]) for herb in pack["herbalism"]["herbs"] for site in herb["sites"])
     farm_maps.update(str(area["map"]) for area in pack["mining"]["areas"])
+    farm_maps.update(str(area["map"]) for area in pack["skinning"]["areas"])
     gold_nodes = pack["goldFlightNodes"]
     if (not gold_nodes or any(map_id not in farm_maps
             or set(nodes) != {"Alliance", "Horde"}
-            or any(type(node) is not int or flight_factions.get(node) != faction for faction, node in nodes.items())
+            or any(type(node) is not int or flight_factions.get(node) not in (faction, "Neutral")
+                   or flight_nodes[node]["master"]["map"] != int(map_id) for faction, node in nodes.items())
             for map_id, nodes in gold_nodes.items())):
         raise ValueError("Gold travel needs reviewed farm maps and known flight nodes for both factions.")
     directions = set()
@@ -1402,6 +1405,7 @@ def compile_pack(interface):
                 or ("supportingSource" in area and area["supportingSource"] not in urls)
                 or area["faction"] != "Neutral" or area["minimumLevel"] != pack["levelCap"]
                 or not valid_item_ids([area["minimumSkill"]])
+                or type(area["flightApproachRange"]) is not int or area["flightApproachRange"] <= 0
                 or any(not isinstance(area[key], str) or not area[key].strip() for key in ("zone", "destination", "targets"))
                 or not valid_route_point(point, {"map", "x", "y", "name"})
                 or point["map"] != area["map"] or point["name"] != area["destination"]):

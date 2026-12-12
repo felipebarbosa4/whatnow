@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.148",
-  "predecessor": "forever-71346.147",
+  "revision": "forever-71346.149",
+  "predecessor": "forever-71346.148",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -735,6 +735,7 @@
   },
   "goldFlightNodes": {
     "1423": {"Alliance": 67, "Horde": 68},
+    "1449": {"Alliance": 79, "Horde": 79},
     "1452": {"Alliance": 52, "Horde": 53}
   },
   "goldVendors": {
@@ -3209,6 +3210,7 @@
     "areas": [
       {"id": "farm:skinning:fungal-rock", "map": 1449, "areaID": 542, "zone": "Un'Goro Crater",
         "destination": "Fungal Rock", "faction": "Neutral", "minimumLevel": 60, "minimumSkill": 265,
+        "flightApproachRange": 1000,
         "targets": "Un'Goro Stompers and Thunderers",
         "point": {"map": 1449, "x": 0.658, "y": 0.164, "name": "Fungal Rock"},
         "source": "https://wowfah.com/npc/ungoro-thunderer-6516",
@@ -3217,6 +3219,7 @@
         "approachSource": "https://wowfah.com/npc/ungoro-thunderer-6516"},
       {"id": "farm:skinning:eastwall-tower", "map": 1423, "areaID": 2271, "zone": "Eastern Plaguelands",
         "destination": "Eastwall Tower", "faction": "Neutral", "minimumLevel": 60, "minimumSkill": 280,
+        "flightApproachRange": 1000,
         "targets": "Noxious Plaguebats",
         "point": {"map": 1423, "x": 0.578, "y": 0.416, "name": "Eastwall Tower"},
         "source": "https://wowfah.com/npc/noxious-plaguebat-8601",
@@ -3544,6 +3547,7 @@
     "Engineering choice and learned Field Repair Bot 74A stock, with current anvil and tool requirements, a bounded craft window and a separate stock receipt",
     "Thorium Ore and Arcane Crystal in Mount Hyjal, Winterspring and a bounded Eastern Plaguelands search area, Heavy Thorium Ore in Mount Hyjal, separate measured runs and confirmed Molten Foundry smelting",
     "Gold travel to Rich Thorium approaches near the reviewed faction landings in Winterspring and Eastern Plaguelands",
+    "Gold Skinning travel to Fungal Rock via Marshal's Refuge and to Eastwall Tower via Light's Hope Chapel with current flight or bind evidence",
     "Mount Hyjal Barkskin introduction, short follow-up and repeatable bead exchange with a protected reserve for the current Barkskin Satchel offer",
     "Mount Hyjal access through current flight and bind evidence or the Winterspring shrouding quests and reviewed Darkwhisper Gorge checkpoints",
     "Woolen Cape acquisition for a confirmed empty back slot from a current learned tailoring recipe and accessible materials",

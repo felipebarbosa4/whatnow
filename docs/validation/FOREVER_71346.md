@@ -2035,6 +2035,19 @@ retains its existing local checks. Signed-in mining travel remains in QA.
 [Forever approach report](https://guide.wow4ever.se/en/objects/175404) ·
 [Mining requirements](https://www.wowhead.com/forever/guide/professions/mining/overview-leveling)
 
+Pack `forever-71346.149` adds Gold travel for Skinning to Fungal Rock via
+Marshal's Refuge and Eastwall Tower via Light's Hope Chapel. The reviewed
+landings are roughly 574 to 805 yards from the named farm approaches using
+the pinned map assignments. The guide allows a bounded 1,000-yard bearing
+for these two sites with current skill, tool and material room. The bearing
+gives the direction to the area. An unmeasured route does not qualify for a
+finite play window. The existing fare ledger and a confirmed usable bind
+apply. A matching measured gain confirms the farm separately from arrival.
+Signed-in route and yield checks remain in QA.
+[Gold travel #352](https://github.com/felipebarbosa4/whatnow/issues/352) ·
+[Skinning sites #320](https://github.com/felipebarbosa4/whatnow/issues/320) ·
+[Pinned map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy
