@@ -266,6 +266,10 @@ uses active farming time and includes zero yield when observed. Any vendor
 estimate applies to the unreserved gains recorded in those runs. Future drops
 and proceeds vary. [Farm sampling #560](https://github.com/felipebarbosa4/whatnow/issues/560)
 
+Pause ends a manual farm measurement and saves the result when the closing
+data is readable. Resume restores guidance. Start a new measurement to
+include any later changes in stock and purse. [Farm pause #562](https://github.com/felipebarbosa4/whatnow/issues/562)
+
 ### Economic comparison
 
 Normalize each input before comparing activities. A quote/accounting record must state whether its amount is **gross sale revenue** or **net sale proceeds**, which selling costs it already includes, the quantity, currency, market scope and time horizon. Preserve a stable transaction/cost identity and an allocation reference so the same charge cannot enter two categories.

@@ -174,6 +174,9 @@ local function startFarm(target, minutes, item)
     if context.farm then
         line("A local farm measurement is already running.")
         return
+    elseif app.State.isPaused(state) then
+        line("Resume WhatNow before starting a farm measurement.")
+        return
     elseif app.Bank.isOpen() then
         line("Close the bank before measuring local stock.")
         return
@@ -228,6 +231,13 @@ local function startFarm(target, minutes, item)
     end
     context.farm, context.farmReview = sample, nil
     line("Started a local " .. profile.term .. " and purse measurement.")
+end
+
+local function closeFarm()
+    refresh()
+    local finished = app.Economy.close(state, context.farm, snapshot)
+    context.farm = nil
+    return finished
 end
 
 local function dispatch(command, arg, extra)
@@ -353,6 +363,11 @@ local function dispatch(command, arg, extra)
         elseif command == "nextskillbatch" and step and step.skillBatch and step.skillBatch.remaining == 0 then
             context.skillBatches[step.skillBatch.recipe] = nil
         elseif command == "pause" then
+            if context.farm and not context.farm.target and not app.State.isPaused(state) then
+                local finished = closeFarm()
+                line(finished and "Recorded the local sample at pause."
+                    or "Farm measurement ended at pause. The closing data was unavailable.")
+            end
             app.State.togglePause(state)
         elseif command == "later" and step and not (step.finish or step.realLoot or step.gearPlanPinned) then
             state.later[step.key] = true
@@ -591,9 +606,7 @@ local function dispatch(command, arg, extra)
             elseif arg == "clear" then
                 context.farmReview = nil
             elseif arg == "stop" then
-                refresh()
-                local finished = app.Economy.close(state, context.farm, snapshot)
-                context.farm = nil
+                local finished = closeFarm()
                 line(finished and "Recorded the local sample."
                     or context.farmReview and "The timed run has ended." or "The sample could not be compared.")
             else

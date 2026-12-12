@@ -17096,6 +17096,7 @@ do
     local old, saved, previousQuests, previousCash = {}, WhatNowCharacter, quests, cash
     for _, name in ipairs(globals) do old[name] = _G[name] end
     local item, clock, stock = 14047, 200, 0
+    local stockReadable = true
     local map, subzone, x, y = 1430, "Deadwind Pass", 0.467, 0.650
     local faction, wake = "Alliance", nil
     C_Map = setmetatable({
@@ -17105,7 +17106,10 @@ do
         GetMapInfo = function() return { name = map == 1430 and "Deadwind Pass" or "Winterspring" } end,
     }, { __index = old.C_Map })
     C_Item = setmetatable({
-        GetItemCount = function(id) return id == item and stock or 0 end,
+        GetItemCount = function(id)
+            if id == item then return stockReadable and stock or secret end
+            return 0
+        end,
         GetItemInfo = function(id)
             if id == item then return "Runecloth", nil, nil, nil, nil, nil, nil, 20, nil, nil, 400 end
         end,
@@ -17195,6 +17199,55 @@ do
     end
     event = boot()
     assert(WhatNowCharacter.runeclothSamples == history and hud() == "Gather Runecloth")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("farm start")
+    clock, stock, cash = clock + 75, stock + 2, cash + 20
+    event("PLAYER_MONEY")
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("pause")
+    local beforePause = history[5]
+    assert(hud() == "Paused" and #history == 5 and beforePause.seconds == 75
+        and beforePause.runeclothDelta == 2 and beforePause.purseDelta == 20 and beforePause.observedAt == GetServerTime(),
+        "Pausing must close a manual measurement at the last readable boundary")
+    assert(messages[#messages]:find("Recorded the local sample at pause", 1, true))
+    SlashCmdList.WHATNOW("farm start")
+    assert(messages[#messages]:find("Resume WhatNow before starting", 1, true))
+    clock, stock, cash = clock + 600, stock + 5, cash + 60
+    event("PLAYER_MONEY")
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("pause")
+    SlashCmdList.WHATNOW("farm stop")
+    assert(#history == 5 and history[5] == beforePause, "Resuming guidance must keep the completed farm closed")
+
+    SlashCmdList.WHATNOW("farm start")
+    clock, stock = clock + 65, stock + 1
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("farm stop")
+    local afterPause = history[6]
+    assert(#history == 6 and afterPause.seconds == 65 and afterPause.runeclothDelta == 1 and afterPause.purseDelta == 0)
+    SlashCmdList.WHATNOW("farm start")
+    clock, stockReadable = clock + 40, false
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Paused" and history[1] == first and history[6] == afterPause
+        and messages[#messages]:find("Farm measurement ended at pause", 1, true),
+        "An unreadable closing count must preserve the prior samples")
+    stockReadable = true
+    SlashCmdList.WHATNOW("pause")
+    SlashCmdList.WHATNOW("farm start 4 5")
+    clock, stock = clock + 70, stock + 1
+    event("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Paused" and history[1] == first and history[6] == afterPause,
+        "Timed farms retain their interruption behavior when paused")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Review farm" and history[6] == afterPause)
+    if arg[2] then
+        boot(arg[2])
+        assert(history[5] == beforePause and history[6] == afterPause and #WhatNowCharacter.runeclothSamples == 6
+            and not WhatNowCharacter.prefs.paused)
+        event = boot()
+    end
+    print("PASS a manual Gold sample ends at pause, excludes the break, preserves history and supports an explicit restart")
     event("PLAYER_LEAVING_WORLD")
     for _, name in ipairs(globals) do _G[name] = old[name] end
     WhatNowCharacter, quests, cash = saved, previousQuests, previousCash

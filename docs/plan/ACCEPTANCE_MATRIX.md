@@ -43,6 +43,11 @@ recorded range at the same site that includes zero-yield runs. The local range
 refreshes when a qualifying sample expires. The lucky result alone leaves
 the ordinary local Gold suggestion in place. [Farm sampling #560](https://github.com/felipebarbosa4/whatnow/issues/560)
 
+The alpha.288 replay for WN-G03, WN-G04 and WN-S02 closes a manual sample at
+Pause and excludes the subsequent changes in bags and purse. It also covers
+an unreadable closing count, an explicit fresh sample and the timed-target
+interruption. Signed-in coverage remains in #11. [Farm pause #562](https://github.com/felipebarbosa4/whatnow/issues/562)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
