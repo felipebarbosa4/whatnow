@@ -108,6 +108,13 @@ Before loading the planner or opening a character save, the addon compares the l
 
 For a stock goal, the spell and output item identify the request. A label change keeps that identity. An input change requires current recipe evidence and revalidation of reservations. A recipe withdrawal or output replacement leaves the former request and its history available for a compatible pack. Use the scoped rollback and schematic-change replays when reviewing a recipe update. [Saved stock goal case](https://github.com/felipebarbosa4/whatnow/issues/88)
 
+For an onward flight, validate both endpoints and a directed connection in the
+reviewed graph. Preserve the UI map assignment of the departure approach and
+the faction and map of any passenger feeder. When a node is retired, remove
+its dependent corridors and feeder links in the same update. The packaged
+retirement replay preserves the accepted quest and fare ledger through the
+update and rollback. [Route validation #556](https://github.com/felipebarbosa4/whatnow/issues/556)
+
 Publish the archive from the reviewed integration commit with its coverage, source/reuse record, schema revisions and predecessor. Install or restore it with the client closed and keep the character's SavedVariables. The pack is checked against the client's current build, and activity decisions depend on current readable prerequisites and offers. A superseded rule should be retired through a reviewed data correction. [Installation and rollback](../INSTALL.md)
 
 ## 7. Important integration limits

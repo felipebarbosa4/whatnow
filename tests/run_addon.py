@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -73,6 +74,65 @@ def check_recipe_cycle(stage, interface):
     print("PASS the pack compiler rejects a cyclic intermediate recipe", flush=True)
 
 
+def check_route_pack_update(stage, manifest):
+    pack = json.loads(PACK.read_text(encoding="utf-8"))
+    fixture = stage / "route-update" / PACK.name
+    fixture.parent.mkdir()
+    recipe_items = PACK.with_name("recipe_items.json")
+    shutil.copyfile(recipe_items, fixture.with_name(recipe_items.name))
+
+    def menethil_flight(candidate):
+        return next(route for route in candidate["flightCorridors"] if route.get("fromID") == 7 and route.get("toID") == 6)
+
+    retired = deepcopy(pack)
+    nodes = retired["flightNetwork"]["nodes"]
+    nodes[:] = [node for node in nodes if node["id"] != 6]
+    for node in nodes:
+        node["outbound"] = [landing for landing in node["outbound"] if landing != 6]
+
+    disconnected = deepcopy(pack)
+    for node in disconnected["flightNetwork"]["nodes"]:
+        if 6 in node["outbound"]:
+            node["outbound"] = [landing for landing in node["outbound"] if landing != 6]
+    wrong_assignment = deepcopy(pack)
+    menethil_flight(wrong_assignment)["fromPoint"]["assignment"] = 46763
+    wrong_feeder = deepcopy(pack)
+    boat = next(route for route in wrong_feeder["transportRoutes"] if route["fromMap"] == 1437 and route.get("fromFlightNodes"))
+    boat["fromFlightNodes"]["Alliance"] = 2
+
+    with patch("build_addon.PACK", fixture):
+        for invalid, expected in (
+            (retired, "current faction-compatible nodes"),
+            (disconnected, "current directed path"),
+            (wrong_assignment, "unverified departure map assignment"),
+            (wrong_feeder, "current node in its departure map and faction"),
+        ):
+            fixture.write_text(json.dumps(invalid), encoding="utf-8")
+            try:
+                compile_pack(manifest["interface"])
+            except ValueError as error:
+                if expected not in str(error):
+                    raise
+            else:
+                raise RuntimeError(f"Pack compilation accepted a route without {expected}.")
+
+        # A clean retirement removes the dependent corridors while retaining unrelated routes.
+        retired["flightCorridors"] = [
+            corridor for corridor in retired["flightCorridors"]
+            if 6 not in (corridor.get("fromID"), corridor.get("toID"))
+        ]
+        prefix, number = retired["revision"].rsplit(".", 1)
+        retired["predecessor"] = retired["revision"]
+        retired["revision"] = f"{prefix}.{int(number) + 1}"
+        fixture.write_text(json.dumps(retired), encoding="utf-8")
+        archive = package(fixture.parent)
+    compare_pack(manifest["pack"], verify(archive)["pack"])
+    with ZipFile(archive) as validated:
+        validated.extractall(fixture.parent)
+    print("PASS the pack compiler rejects retired flight links, disconnected paths and wrong map references", flush=True)
+    return fixture.parent / "WhatNow"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -91,16 +151,18 @@ def main():
         manifest = verify(original)
         with ZipFile(original) as archive:
             archive.extractall(stage)
-        fixture_args = [str(stage / "WhatNow")]
+        predecessor_path = ""
         if arguments.previous:
             previous = verify(arguments.previous)
             compare_pack(previous["pack"], manifest["pack"])
             previous_folder = stage / "previous"
             with ZipFile(arguments.previous) as archive:
                 archive.extractall(previous_folder)
-            fixture_args.append(str(previous_folder / "WhatNow"))
+            predecessor_path = str(previous_folder / "WhatNow")
         check_pack_manifest(original, stage, manifest)
         check_recipe_cycle(stage, manifest["interface"])
+        retired_path = check_route_pack_update(stage, manifest)
+        fixture_args = [str(stage / "WhatNow"), predecessor_path, str(retired_path)]
         fixture = ROOT / "tests" / "replay.lua"
         interpreter = shutil.which("lua5.1")
         if interpreter:
