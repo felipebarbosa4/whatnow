@@ -452,7 +452,9 @@ bags and purse, with any unsold vendor estimate recorded separately.
 The measurement also ends at the current play window, when carried bags
 and matching stacks are full, or when the purse crosses your configured
 coin reserve. Details shows the observed result and the reason for the
-review. When the run falls short, WhatNow can keep a ready cash reward
+review. If the closing read is unavailable, Details keeps the last confirmed
+measurement and leaves the target result unconfirmed. When a confirmed run
+falls short, WhatNow can keep a ready cash reward
 or suggest checking a supported alternative source. Start another run or
 use `/whatnow farm clear` to dismiss the review.
 

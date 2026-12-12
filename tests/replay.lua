@@ -16527,12 +16527,61 @@ do
         and WhatNowCharacter.felclothSamples[6].seconds == 10)
     expectDetail("Your remaining play time could not be confirmed.")
 
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("farm start 8 1")
+    closes = wake
+    clock, stock[felcloth], cash = clock + 10, 52, 1068
+    event("PLAYER_MONEY")
+    clock, stock[felcloth] = clock + 5, secret
+    event("BAG_UPDATE_DELAYED")
+    assert(wake == closes and hud() == "Check farm inputs")
+    clock, stock[felcloth] = clock + 5, 54
+    event("BAG_UPDATE_DELAYED")
+    assert(wake == closes and hud() == "Gather Felcloth")
+    clock, stock[felcloth] = closes.at, secret
+    closes.callback()
+    local missingStock = WhatNowCharacter.felclothSamples[6]
+    assert(missingStock.felclothDelta == 4 and missingStock.seconds == 20 and missingStock.purseDelta == 7,
+        "Unavailable stock at the exact deadline must preserve the last confirmed in-window sample")
+    assert(hud() == "Review farm")
+    expectDetail("The final target result is unconfirmed.")
+    closes.callback()
+    assert(WhatNowCharacter.felclothSamples[6] == missingStock, "Closing callbacks must not save the sample twice")
+
+    stock[felcloth] = 54
+    SlashCmdList.WHATNOW("session 1")
+    SlashCmdList.WHATNOW("farm start 8 2")
+    closes = wake
+    clock, stock[felcloth], cash = clock + 25, 56, 1076
+    event("PLAYER_MONEY")
+    clock, cash = closes.at, secret
+    closes.callback()
+    local missingPurse = WhatNowCharacter.felclothSamples[6]
+    assert(missingPurse.felclothDelta == 2 and missingPurse.seconds == 25 and missingPurse.purseDelta == 8)
+    assert(hud() == "Session time elapsed")
+    expectDetail("The final target result is unconfirmed.")
+
+    cash = 1076
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("farm start 8 2")
+    closes = wake
+    clock, stock[felcloth] = clock + 15, 59
+    event("BAG_UPDATE_DELAYED")
+    local getFarmClock = GetTime
+    GetTime = function() return secret end
+    event("BAG_UPDATE_DELAYED")
+    GetTime = getFarmClock
+    assert(closes.cancelled and WhatNowCharacter.felclothSamples[6].felclothDelta == 3
+        and WhatNowCharacter.felclothSamples[6].seconds == 15 and hud() == "Review farm")
+    expectDetail("The farm timer could not be confirmed.")
+
     C_Map, C_Item, C_Container, Enum.BagIndex = oldMap, oldItem, oldContainer, oldBags
     GetTime, GetServerTime, C_Timer, GetLocale = getClock, getServer, timers, locale
     UnitFactionGroup, UnitLevel, GetSubZoneText, GetNumGroupMembers = getFaction, getLevel, getZone, getGroup
     WhatNowCharacter, quests, cash, combat = oldState, oldQuests, oldCash, oldCombat
     print("PASS timed farms review actual targets, deadline, bag room, reserve, scope and current alternatives")
     print("PASS late farm callbacks preserve timely stock, wallet and separate play deadlines")
+    print("PASS missing closing inputs preserve the last in-window timed farm observation")
 end
 
 do

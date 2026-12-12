@@ -1067,13 +1067,15 @@ observed vendor estimate can prompt a check of another eligible source.
 Older map-only samples remain available as history. A confirmed Auction
 House purchase interrupts the farm sample.
 
-Alpha.270 keeps the last verified stock and purse measurement within the
-farm timer and the active server play window. A delayed or unavailable
-closing read leaves the final target result unknown. It gives no evidence
-for a missed-target reroute. Changing the play window checks the existing
-run before applying the new setting. The packaged replay exercises both
-clocks, stock and purse changes after expiry, an exact boundary, a missing
-checkpoint, and an unreadable play window. Signed-in coverage stays in
+Alpha.270 keeps the last verified stock and purse measurement when the
+closing callback is late. Alpha.276 also retains that measurement when a
+required input is unreadable at the deadline or the farm timer becomes
+unavailable. Details leaves the final target result unconfirmed, so the
+sample cannot trigger a missed-target reroute. Changing the play window
+checks the existing run before applying the new setting. The packaged
+replay covers each clock, exact and delayed deadlines, transient and
+terminal unreadable inputs, and confirmed scope changes. Signed-in coverage
+stays in
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 [Issue #178](https://github.com/felipebarbosa4/whatnow/issues/178)
 
