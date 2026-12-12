@@ -114,9 +114,15 @@ def validate_connection(connection: sqlite3.Connection, expect_empty_runtime=Fal
     for evidence in connection.execute("SELECT * FROM fact_evidence"):
         row = dict(evidence)
         evidence_by_fact.setdefault(row["fact_id"], []).append(row)
-        if row["source_check_id"] and row["source_check_id"] in checks:
-            if checks[row["source_check_id"]]["source_id"] != row["source_id"]:
+        check = checks.get(row["source_check_id"])
+        if check:
+            if check["source_id"] != row["source_id"]:
                 errors.append(f"Evidence for {row['fact_id']}: source check belongs to another source.")
+            if row["verdict"] != "context" and check["result"] in ("unreachable", "not_checked"):
+                errors.append(
+                    f"Evidence for {row['fact_id']}: source check {check['id']} "
+                    f"with result {check['result']} cannot substantiate verdict {row['verdict']!r}."
+                )
     for fact in facts.values():
         evidence = evidence_by_fact.get(fact["id"], [])
         supporting = [row for row in evidence if row["verdict"] == "supports"
@@ -300,6 +306,29 @@ def run_self_tests() -> dict:
     c.execute("DELETE FROM fact_evidence")
     assert any("supporting evidence" in e for e in validate_connection(c)["errors"])
     passed.append("Unsupported sourced fact rejected")
+    c.close()
+    c = fresh()
+    c.execute("INSERT INTO source_checks(id,source_id,checked_on,result) VALUES('review','s','2026-12-08','verified')")
+    c.execute("UPDATE fact_evidence SET source_check_id='review' WHERE fact_id='f'")
+    for result in ("unreachable", "not_checked"):
+        c.execute("INSERT INTO source_checks(id,source_id,checked_on,result) VALUES(?, 's','2026-12-09',?)",
+                  (result, result))
+        c.execute("INSERT INTO fact_evidence VALUES('f','s','context','Later review attempt',?)", (result,))
+        assert not validate_connection(c)["errors"]
+        c.execute("UPDATE fact_evidence SET source_check_id=? WHERE fact_id='f' AND verdict='supports'", (result,))
+        assert any(f"result {result}" in error for error in validate_connection(c)["errors"])
+        c.execute("UPDATE fact_evidence SET source_check_id='review' WHERE fact_id='f' AND verdict='supports'")
+        c.execute("UPDATE fact_evidence SET verdict='contradicts' WHERE fact_id='f' AND verdict='context'")
+        c.execute("UPDATE facts SET status='conflicted' WHERE id='f'")
+        assert any(f"result {result}" in error for error in validate_connection(c)["errors"])
+        c.execute("DELETE FROM fact_evidence WHERE fact_id='f' AND verdict='contradicts'")
+        c.execute("UPDATE facts SET status='source_supported' WHERE id='f'")
+    c.execute("INSERT INTO source_checks(id,source_id,checked_on,result) VALUES('conflict','s','2026-12-09','conflict')")
+    c.execute("INSERT INTO fact_evidence VALUES('f','s','contradicts','Reviewed conflict','conflict')")
+    assert any("unresolved contradiction" in error for error in validate_connection(c)["errors"])
+    c.execute("UPDATE facts SET status='conflicted' WHERE id='f'")
+    assert not validate_connection(c)["errors"]
+    passed.append("Failed source checks retain context without substantiating claims or conflicts")
     c.close()
     c = fresh()
     c.execute("INSERT INTO activities SELECT 'b',release_id,'B',summary,category,recurrence_id,readiness,status,min_level,max_level,group_min,group_max,duration_min_minutes,duration_max_minutes,location_id,update_policy_id,goals_json,applicability_json,completion_mode,notes FROM activities WHERE id='a'")
