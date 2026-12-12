@@ -1029,6 +1029,7 @@ local function startRuntime()
         "PLAYER_MAP_CHANGED", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
         "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
         "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
+        "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED",
         "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
         "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
         "UI_ERROR_MESSAGE",
@@ -1229,7 +1230,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
         if view and canGuide() then view.nameplateChanged(app.Forever.plain(value), event == "NAME_PLATE_UNIT_REMOVED") end
     elseif view and state and canGuide() then
-        if event == "UNIT_AURA" then
+        if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
+            view.reflowCue()
+            return
+        elseif event == "UNIT_AURA" then
             local position = snapshot.playerMap
             local hyjal = context.hyjalTrip and position == app.Pack.hyjalAccess.giver.map
             local blasted = snapshot.blastedBuff and position == snapshot.blastedBuff.giver.map

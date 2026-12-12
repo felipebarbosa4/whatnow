@@ -336,7 +336,6 @@ function Guidance.create(dispatch, prefs)
     destination:SetPoint("TOPRIGHT", -12, -8)
     destination:SetJustifyH("LEFT")
     destination:SetWordWrap(true)
-    destination:SetMaxLines(2)
     local arrow = CreateFrame("Frame", "WhatNowDirectionArrow", UIParent)
     arrow:SetSize(64, 64)
     arrow:SetClampedToScreen(true)
@@ -387,12 +386,32 @@ function Guidance.create(dispatch, prefs)
     end)
     arrow:SetScript("OnHide", stopArrow)
     placeArrow(prefs.arrowX, prefs.arrowY)
+    local label = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    label:SetPoint("BOTTOMRIGHT", -12, 8)
+    label:SetJustifyH("LEFT")
+    label:SetWordWrap(true)
+    label:SetTextColor(unpack(Theme.cream))
+
     local directedStep, drawnAngle, displayedDestination
+    local preferredScale, minimumCueHeight = 1, 38
+    function view.reflowCue()
+        local width = hud:GetSize()
+        local hasDestination = displayedDestination and displayedDestination ~= ""
+        local textHeight = label:GetStringHeight() + 16
+        if hasDestination then textHeight = textHeight + destination:GetStringHeight() + 4 end
+        local height = math.max(hasDestination and 63 or minimumCueHeight, math.ceil(textHeight))
+        local availableWidth = math.max(1, UIParent:GetWidth() - 16)
+        local availableHeight = math.max(1, UIParent:GetHeight() - 16)
+        hud:SetHeight(height)
+        hud:SetScale(math.min(preferredScale, availableWidth / width, availableHeight / height))
+    end
+
     local function showDestination(step, playerRelative)
         local text = destinationText(step, playerRelative) or ""
         if text ~= displayedDestination then
             destination:SetText(text)
             displayedDestination = text
+            view.reflowCue()
         end
     end
     local function orientArrow()
@@ -413,10 +432,6 @@ function Guidance.create(dispatch, prefs)
         facingElapsed = 0
         if directedStep then orientArrow() end
     end)
-    local label = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    label:SetPoint("BOTTOMRIGHT", -12, 8)
-    label:SetJustifyH("LEFT")
-    label:SetTextColor(unpack(Theme.cream))
 
     local details = CreateFrame("Frame", "WhatNowDetails", UIParent)
     details:SetSize(394, 365)
@@ -629,15 +644,17 @@ function Guidance.create(dispatch, prefs)
         local model = Guidance.model(plan)
         hud:Show()
         local size = state and state.prefs.scale
-        hud:SetScale(type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1)
-        hud:SetSize(model.icon and 258 or 232, model.destination and 63 or (model.icon and 48 or 38))
+        preferredScale = type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1
+        minimumCueHeight = model.icon and 48 or 38
+        hud:SetWidth(model.icon and 258 or 232)
         local inset = model.icon and 54 or 12
         label:SetPoint("BOTTOMLEFT", inset, 8)
+        label:SetText(model.label)
         destination:SetPoint("TOPLEFT", inset, -8)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         local indoor = plan.current and plan.current.indoor
         view.updateDirection(plan.current or plan.status, indoor and indoor.position or app.Evidence.value(snapshot, "position"))
-        label:SetText(model.label)
+        view.reflowCue()
         Icon.render(objective, model.icon)
         if timeline and timeline.visible() then
             local tracks, notice = app.Quests.attunements(state, snapshot)
