@@ -672,7 +672,7 @@ local function questFlagClear(fn, ...)
     return observed == true and (result == nil or result == false)
 end
 
-local function dailyPickup(id)
+local function recurringPickup(id)
     local api = C_QuestLog
     if app.Quests.pvpJourney[id] or not genericPickup(id) or read(api.IsOnQuest, id) ~= false
         or read(api.IsAccountQuest, id) ~= false or not questFlagClear(api.GetQuestTagInfo, id) then return end
@@ -1151,7 +1151,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 local eligible = journey and prefs.content ~= "pve" and currentJourneyOffer(id)
                     and read(api.IsQuestFlaggedCompleted, id) == false
                 local ordinary = not journey and read(api.IsQuestTrivial, id) == false
-                    and ((start.daily and dailyPickup(id))
+                    and ((start.daily and recurringPickup(id))
                         or (not start.daily and ordinaryPickup(id) and questFlagClear(api.GetQuestTagInfo, id)))
                 if eligible or ordinary then
                     local title = name(read(api.GetTitleForQuestID, id))
@@ -1210,23 +1210,68 @@ local function acceptReady()
         and read(field(button, "IsEnabled", "function"), button) == true
 end
 
-local function ordinaryOffers(visible, rows, detail, allowDaily)
+local function weeklyMenu(snapshot, context, visible, rows)
+    local menu = context.weeklyMenu
+    local npc = read(UnitGUID, "npc")
+    local mode = E.value(snapshot, "gameMode")
+    if not visible then return menu end
+    if not menu then
+        menu = { npc = npc, map = snapshot.playerMap, mode = mode, week = snapshot.weeklyWindow, rows = {} }
+        context.weeklyMenu = menu
+    end
+    if menu.npc ~= npc or menu.map ~= snapshot.playerMap or menu.mode ~= mode or menu.week ~= snapshot.weeklyWindow then
+        return menu
+    end
+    local frequency = weeklyFrequency()
+    local seen, offers = {}, {}
+    if frequency and type(rows) == "table" then
+        local count = read(C_GossipInfo and C_GossipInfo.GetNumAvailableQuests)
+        local complete = count == #rows and count <= 50
+        for index = 1, math.min(#rows, 50) do
+            local row = plain(rows[index])
+            local id = Forever.eventQuestID(field(row, "questID", "number"))
+            if id then
+                if field(row, "frequency", "number") == frequency then
+                    local eligible = complete and not seen[id] and field(row, "isTrivial", "boolean") == false
+                        and field(row, "isIgnored", "boolean") == false and field(row, "isLegendary", "boolean") == false
+                        and field(row, "isMeta", "boolean") == false and field(row, "isComplete", "boolean") ~= true
+                    offers[id] = eligible and name(field(row, "title", "string")) or false
+                elseif offers[id] ~= nil then
+                    offers[id] = false
+                end
+                seen[id] = true
+            end
+        end
+    end
+    menu.rows = offers
+    return menu
+end
+
+local function ordinaryOffers(snapshot, context, visible, rows, detail, allowRecurring)
     local offers = {}
     local giver = name(read(UnitName, "npc"))
-    local frequency = allowDaily and dailyFrequency()
+    local frequency = allowRecurring and dailyFrequency()
+    local menu = weeklyMenu(snapshot, context, visible, rows)
+    local currentMenu = menu and type(menu.npc) == "string" and menu.npc == read(UnitGUID, "npc") and menu.map
+        and menu.map == snapshot.playerMap and E.integer(menu.mode) and menu.mode == E.value(snapshot, "gameMode")
+        and menu.week == snapshot.weeklyWindow
     if detail then
         local title = name(detail.title)
         local journey = app.Quests.pvpJourney[detail.id]
         local eligible = journey and currentJourneyOffer(detail.id) and read(GetQuestID) == detail.id
         local isDaily, observed = questFlag(QuestIsDaily)
         local dailyFlag = isDaily == true or isDaily == 1
-        local daily = allowDaily and (dailyFlag or (not observed and detail.daily))
-            and dailyPickup(detail.id) and read(GetQuestID) == detail.id and questFlagClear(QuestFlagsPVP)
-        if title and (eligible or daily or (not journey and not (dailyFlag or detail.daily) and ordinaryPickup(detail.id))) then
+        local listedWeekly = menu and menu.rows[detail.id]
+        local weekly = allowRecurring and currentMenu and not dailyFlag and title and listedWeekly == title and recurringPickup(detail.id)
+            and read(GetQuestID) == detail.id and questFlagClear(QuestFlagsPVP)
+        local daily = allowRecurring and listedWeekly == nil and (dailyFlag or (not observed and detail.daily))
+            and recurringPickup(detail.id) and read(GetQuestID) == detail.id and questFlagClear(QuestFlagsPVP)
+        if title and (eligible or daily or weekly
+            or (not journey and listedWeekly == nil and not (dailyFlag or detail.daily) and ordinaryPickup(detail.id))) then
             local ready = (journey or (questFlagClear(C_QuestLog.GetQuestTagInfo, detail.id) and questFlagClear(QuestFlagsPVP)))
                 and acceptReady()
             offers[detail.id] = {
-                title = title, giver = giver, ready = ready, daily = daily or nil,
+                title = title, giver = giver, ready = ready, daily = daily or nil, weekly = weekly or nil,
                 journeyRewards = eligible and currentJourneyRewards(detail.id) or nil,
             }
         end
@@ -1248,9 +1293,10 @@ local function ordinaryOffers(visible, rows, detail, allowDaily)
                         and (not issecretvalue or not issecretvalue(repeatable)) and repeatable ~= true and oneTimeFrequency(row)
                         and ordinaryPickup(id)
                     local daily = frequency and field(row, "frequency", "number") == frequency
-                        and field(row, "isTrivial", "boolean") == false and dailyPickup(id)
-                    if ordinary or daily or (journey and currentJourneyOffer(id)) then
-                        offers[id] = { title = title, giver = giver, daily = daily or nil }
+                        and field(row, "isTrivial", "boolean") == false and recurringPickup(id)
+                    local weekly = allowRecurring and currentMenu and menu.rows[id] == title and recurringPickup(id)
+                    if ordinary or daily or weekly or (journey and currentJourneyOffer(id)) then
+                        offers[id] = { title = title, giver = giver, daily = daily or nil, weekly = weekly or nil }
                     end
                 end
             end
@@ -2486,8 +2532,17 @@ function Forever.capture(revision, prefs, context, home)
         snapshot.quests, snapshot.questCoverage, count, snapshot.questStarts =
             questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
         if snapshot.questDialogue and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy") then
-            local allowDaily = prefs.content ~= "pvp" and prefs.goal ~= "legacy"
-            snapshot.ordinaryOffers = ordinaryOffers(gossipVisible, gossipRows, detail, allowDaily)
+            local allowRecurring = prefs.content ~= "pvp" and prefs.goal ~= "legacy"
+            snapshot.ordinaryOffers = ordinaryOffers(snapshot, context, gossipVisible, gossipRows, detail, allowRecurring)
+            for _, offer in pairs(snapshot.ordinaryOffers) do
+                if offer.weekly then
+                    local period = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"), clock)
+                    if not period.boundary or period.boundary == snapshot.weeklyWindow then
+                        snapshot.weeklyOfferWindow = period
+                    end
+                    break
+                end
+            end
         end
         if progressVisible then snapshot.collectionRequirements = collectionRequirements(snapshot, progress) end
         snapshot.questStarts = snapshot.questStarts or {}

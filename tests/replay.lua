@@ -1064,6 +1064,147 @@ do
         print("PASS native solo daily marker, offer, reset timer, pin handoff, reward and exact rollback")
     end
 
+    do
+        local oldClock, oldServer, oldCalendar, oldGUID = GetTime, GetServerTime, C_DateAndTime, UnitGUID
+        local now, clock, wake = 1800210000, 250, nil
+        local week, boundary, groupSize, count = now - 60, now + 60, 1, 1
+        local giverGUID = "Creature-0-0-0-0-7947-0000000001"
+        local npc = giverGUID
+        GetTime, GetServerTime = function() return clock end, function() return now end
+        UnitGUID = function(unit)
+            if unit == "npc" then return npc end
+            if oldGUID then return oldGUID(unit) end
+        end
+        C_DateAndTime = {
+            GetWeeklyResetStartTime = function() return week end,
+            GetSecondsUntilWeeklyReset = function() return boundary and boundary - now end,
+        }
+        C_Timer.NewTimer = function(delay, callback)
+            local timer = { at = clock + delay, fire = callback }
+            function timer:Cancel() if wake == self then wake = nil end end
+            wake = timer
+            return timer
+        end
+        local function advance(seconds)
+            now, clock = now + seconds, clock + seconds
+            local timer = assert(wake)
+            assert(timer.at == clock)
+            wake = nil
+            timer.fire()
+        end
+        local info = C_QuestLog.GetInfo
+        C_QuestLog.GetInfo = function(index)
+            local row = info(index)
+            if row.questID == marker then row.frequency = Enum.QuestFrequency.Weekly end
+            return row
+        end
+        C_QuestLog.GetSuggestedGroupSize = function() return groupSize end
+        C_GossipInfo.GetNumAvailableQuests = function() return count end
+        title, questID, repeatable, completed = "Synthetic solo weekly", marker, true, false
+        local weekly = { questID = marker, title = title, frequency = Enum.QuestFrequency.Weekly, repeatable = true,
+            isIgnored = false, isTrivial = false, isLegendary = false, isMeta = false }
+        mapRows, gossipRows, quests, WhatNowCharacter = {pin(marker, 0.5)}, {weekly}, {}, nil
+        x, total, disabled, scope, tag, flagsPVP, autoAccept = 0.4, nil, false, false, nil, nil, false
+        GossipFrame.shown, QuestFrameDetailPanel.shown, button.enabled = false, false, true
+        local update = boot()
+        local function show()
+            GossipFrame.shown, QuestFrameDetailPanel.shown = true, false
+            update("GOSSIP_SHOW")
+        end
+        local function open(continuing)
+            GossipFrame.shown, QuestFrameDetailPanel.shown = false, true
+            update("GOSSIP_CLOSED", continuing)
+            update("QUEST_DETAIL")
+        end
+        assert(hud() == "No verified task", "A start marker alone cannot identify a weekly offer")
+        show()
+        assert(hud() == "Review weekly quest" and not detailsShown(), "The unique native weekly offer should be reviewable")
+        assert(not WhatNowCharacter.accepted[marker] and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() ~= "Review weekly quest")
+        SlashCmdList.WHATNOW("content both")
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Review weekly quest")
+        groupSize = 3
+        update("GOSSIP_OPTIONS_REFRESHED")
+        assert(hud() ~= "Review weekly quest")
+        groupSize, tag = 1, { tagID = Enum.QuestTag and Enum.QuestTag.PvP or 41 }
+        update("GOSSIP_OPTIONS_REFRESHED")
+        assert(hud() ~= "Review weekly quest")
+        tag, count = nil, 2
+        update("GOSSIP_OPTIONS_REFRESHED")
+        assert(hud() ~= "Review weekly quest", "An incomplete gossip list cannot qualify a weekly")
+        gossipRows[2] = ordinary
+        update("GOSSIP_OPTIONS_REFRESHED")
+        repeatable = false
+        open(true)
+        assert(hud() == "No verified task", "Conflicting rows cannot qualify as an ordinary offer either")
+        repeatable = true
+        gossipRows[2], count = nil, 1
+        show()
+        npc = "Creature-0-0-0-0-7947-0000000002"
+        open(true)
+        assert(hud() == "No verified task", "The same creature ID at a different interaction cannot authorize acceptance")
+        npc = giverGUID
+        show()
+        open(false)
+        assert(hud() == "No verified task", "A closed interaction cannot identify an unrelated direct detail")
+        show()
+        button.enabled = false
+        open(true)
+        assert(hud() == "Review weekly quest")
+        button:Enable()
+        assert(hud() == "Accept weekly quest" and not WhatNowCharacter.accepted[marker])
+        total = 25
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest space")
+        total, flagsPVP = nil, true
+        update("QUEST_DETAIL")
+        assert(hud() ~= "Accept weekly quest")
+        flagsPVP = nil
+        update("QUEST_DETAIL")
+        assert(hud() == "Accept weekly quest")
+        advance(58)
+        assert(hud() == "Review weekly quest", "Acceptance becomes unverified as the weekly boundary approaches")
+        week, boundary = boundary, boundary + 604800
+        advance(5)
+        assert(hud() == "No verified task", "A stale detail cannot authorize a pickup for a new week")
+        show()
+        open(true)
+        assert(hud() == "Accept weekly quest")
+
+        SlashCmdList.WHATNOW("pin")
+        quests = {{ id = marker, title = title, map = 90001, ready = false }}
+        QuestFrameDetailPanel.shown = false
+        update("QUEST_ACCEPTED", marker)
+        local occurrence = assert(WhatNowCharacter.accepted[marker])
+        assert(hud() == "Do quest objectives" and WhatNowCharacter.pinned == occurrence.key
+            and occurrence.calendar.kind == "weekly" and not WhatNowCharacter.progress[occurrence.key])
+        quests[1].ready = true
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[occurrence.key])
+        quests = {}
+        update("QUEST_TURNED_IN", marker, 0, 35)
+        show()
+        assert(hud() == "No verified task" and not WhatNowCharacter.pinned)
+        local receipt = assert(WhatNowCharacter.progress[occurrence.key])
+        assert(receipt.client and receipt.cashAward == 35 and writes == 0)
+        update("PLAYER_LEAVING_WORLD")
+        update = boot()
+        show()
+        assert(hud() == "No verified task" and WhatNowCharacter.progress[occurrence.key].client,
+            "Reload retains the receipt for the same occurrence")
+        now, week, boundary = boundary + 3, boundary, boundary + 604800
+        SlashCmdList.WHATNOW("session 30")
+        show()
+        open(true)
+        assert(hud() == "Accept weekly quest" and WhatNowCharacter.accepted[marker].key == occurrence.key,
+            "A fresh offer for a new week leaves the previous receipt intact")
+        update("PLAYER_LEAVING_WORLD")
+        GetTime, GetServerTime, C_DateAndTime, UnitGUID = oldClock, oldServer, oldCalendar, oldGUID
+        print("PASS native solo weekly offer, exact gossip detail, reset expiry, accepted pin and reward")
+    end
+
     C_QuestLog, quests, WhatNowCharacter = oldQuestLog, oldQuests, oldSave
     Enum, Constants = oldEnum, oldConstants
     C_Map.GetPlayerMapPosition, C_Timer, hooksecurefunc = oldPosition, oldTimer, oldHook

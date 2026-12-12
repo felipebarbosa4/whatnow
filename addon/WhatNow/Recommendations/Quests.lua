@@ -781,9 +781,16 @@ local function pickupKey(id)
     return "quest-offer:" .. id
 end
 
-local function rewardedDaily(state, id, day)
+local function rewardedOccurrence(state, id, period)
     local occurrence = state.accepted[id]
-    return occurrence and occurrence.rewarded and app.QuestCalendar.matches(occurrence, day)
+    return occurrence and occurrence.rewarded and app.QuestCalendar.matches(occurrence, period)
+end
+
+local function offerWindow(period, observedAt)
+    if period and E.integer(period.resetIn) and period.boundary and E.finite(observedAt) then
+        return observedAt + period.resetIn - app.QuestCalendar.dailyClockMargin
+    end
+    return period and period.recheckAt
 end
 
 local function ordinaryPickups(candidates, snapshot, state)
@@ -798,31 +805,36 @@ local function ordinaryPickups(candidates, snapshot, state)
     local hasSpace = E.integer(slots) and slots > 0
     local day = snapshot.dailyWindow
     local knownDay = day and E.integer(day.resetIn) and day.boundary
-    local recheck = knownDay and E.finite(snapshot.observedAt)
-        and snapshot.observedAt + day.resetIn - app.QuestCalendar.dailyClockMargin or nil
+    local week = snapshot.weeklyOfferWindow
+    local knownWeek = week and E.integer(week.resetIn) and week.boundary
+    local dailyRecheck = offerWindow(day, snapshot.observedAt)
+    local weeklyRecheck = offerWindow(week, snapshot.observedAt)
     local limited = state.prefs.sessionSeconds ~= nil
     local remaining = limited and app.State.sessionRemaining(state, snapshot.serverTime)
     local hasTime = not limited or (remaining and remaining > 0)
     for id, offer in pairs(snapshot.ordinaryOffers or {}) do
-        if not (offer.daily and rewardedDaily(state, id, day)) then
+        local cadence = offer.weekly and "weekly" or offer.daily and "daily"
+        local period = offer.weekly and week or (offer.daily and day)
+        local known = (offer.weekly and knownWeek) or (offer.daily and knownDay)
+        if not (cadence and rewardedOccurrence(state, id, period)) then
             local label, reason = "Review quest offer", "The open quest pane offers this quest. Check the requirements there."
-            local ready = hasSpace and offer.ready and (not offer.daily or (knownDay and hasTime))
+            local ready = hasSpace and offer.ready and (not cadence or (known and hasTime))
             if not hasSpace then
                 label = "Check quest space"
                 reason = "Check for a free quest log slot before taking this offer."
             elseif ready then
-                label = offer.daily and "Accept daily quest" or "Accept quest"
+                label = cadence and ("Accept " .. cadence .. " quest") or "Accept quest"
                 reason = "The current quest details show an available acceptance and your log has space."
-            elseif offer.daily then
-                label = "Review daily quest"
-                if not knownDay then
-                    reason = "The current daily reset window is unavailable."
+            elseif cadence then
+                label = "Review " .. cadence .. " quest"
+                if not known then
+                    reason = "The current " .. cadence .. " reset window is unavailable."
                 elseif not hasTime then
                     reason = "Check your remaining play time before starting this quest."
                 end
             end
-            if offer.daily and knownDay and hasSpace then
-                reason = reason .. " The game confirms the current daily window. Time to finish the quest is unknown."
+            if cadence and known and hasSpace then
+                reason = reason .. " The game confirms the current " .. cadence .. " window. Time to finish the quest is unknown."
             end
             local journey = pvpJourney[id]
             if journey then
@@ -835,7 +847,8 @@ local function ordinaryPickups(candidates, snapshot, state)
                 priority = hasSpace and (journey and 4 or ordinaryPickupPriority) or 0,
                 phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
                 reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace, journeyStage = journeyStages[id],
-                journeyRewards = offer.journeyRewards, questRecheckAt = offer.daily and recheck or nil,
+                journeyRewards = offer.journeyRewards,
+                questRecheckAt = (offer.weekly and weeklyRecheck) or (offer.daily and dailyRecheck) or nil,
             }
         end
     end
@@ -847,7 +860,7 @@ local function ordinaryPickups(candidates, snapshot, state)
         local content = pvpJourney[id] and "pvp" or "pve"
         local preference = state.prefs.content
         if (not legacyQuests or legacyQuests[id]) and (not preference or preference == "both" or preference == content)
-            and (not start.daily or (knownDay and hasTime and not rewardedDaily(state, id, day)))
+            and (not start.daily or (knownDay and hasTime and not rewardedOccurrence(state, id, day)))
             and not state.later[key] and (isPinned or (not pinned and
             (not best or start.distance < best.distance or (start.distance == best.distance and id < quest)))) then
             best, quest, pinned = start, id, isPinned
@@ -865,7 +878,7 @@ local function ordinaryPickups(candidates, snapshot, state)
             destination = best.name, point = best.point, localRange = Quests.pickupRange,
             priority = journey and 4 or ordinaryPickupPriority, phase = "verify", fallback = true, ordinaryPickup = true,
             reason = reason, evidence = "Current matching quest start marker", journeyStage = journeyStages[quest],
-            dailyPickup = best.daily, questRecheckAt = best.daily and recheck or nil,
+            dailyPickup = best.daily, questRecheckAt = best.daily and dailyRecheck or nil,
         }
     end
 end
@@ -1521,8 +1534,8 @@ function Quests.candidates(state, snapshot, home)
             end
         end
         if step then
-            local daily = observed and observed.kind == "daily" and app.QuestCalendar.matches(occurrence, observed)
-            if (quest.ordinaryFrequency or ((daily or pvpJourney[quest.id]) and step.key == occurrence.key)) and step.quest == quest.id
+            local recurring = observed and app.QuestCalendar.matches(occurrence, observed)
+            if (quest.ordinaryFrequency or ((recurring or pvpJourney[quest.id]) and step.key == occurrence.key)) and step.quest == quest.id
                 and state.pinned == pickupKey(quest.id) then
                 state.pinned = step.key
             end

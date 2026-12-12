@@ -127,6 +127,21 @@ Signed-in validation remains in [#11](https://github.com/felipebarbosa4/whatnow/
 [Solo eligibility](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua) ·
 [Daily detail flag](https://warcraft.wiki.gg/wiki/API_QuestIsDaily).
 
+### Local solo weekly offers
+
+Alpha.253 can review a solo PvE weekly from a readable native gossip list.
+The offer needs explicit weekly frequency and a unique quest ID. Acceptance
+guidance checks the matching detail from the same NPC and conversation, the
+current weekly window, the native Accept button, quest-log space and remaining
+session time. The duration of the quest stays unknown without separate evidence.
+An old menu cannot qualify a new week. Acceptance, objectives and rewards retain
+their separate native observations. This coverage starts with opening the NPC's
+gossip list. The packaged replay and pending signed-in validation are tracked in
+[#488](https://github.com/felipebarbosa4/whatnow/issues/488) and
+[#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+[Gossip frequency and interaction-close event](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua) ·
+[Weekly reset evidence](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/DateAndTimeDocumentation.lua).
+
 ### Gear acquisition planner
 
 Journal > Gear uses the existing verified candidate sources. The two faction Insignia
