@@ -23127,8 +23127,37 @@ do
     welcomeButton("Continue").scripts.OnClick()
     assert(not welcomeButton("Auto").enabled and not welcomeButton("PvP").enabled
         and WhatNowCharacter.prefs.goal == "quests" and WhatNowCharacter.prefs.content == "pve")
+    event("PLAYER_LEAVING_WORLD")
+    assert(not welcome:IsShown() and not namedFrame("WhatNowGuidance"), "Loading suspends the visible welcome")
+    event("PLAYER_ENTERING_WORLD", false, false)
+    assert(welcome:IsShown(), "The unfinished welcome must return after loading")
+    assert(not welcomeButton("Auto").enabled and not welcomeButton("PvP").enabled,
+        "Returning to the same page keeps the uncommitted choices")
+    level = secret
+    event("UNIT_LEVEL", "player")
+    assert(not welcome:IsShown())
+    level = 60
+    event("UNIT_LEVEL", "player")
+    assert(welcome:IsShown() and not welcomeButton("Auto").enabled and not welcomeButton("PvP").enabled)
+    event("PLAYER_LEAVING_WORLD")
+    combat = true
+    event("PLAYER_ENTERING_WORLD", false, false)
+    assert(not welcome:IsShown(), "An interrupted welcome still waits for a safe return")
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    assert(welcome:IsShown() and not welcomeButton("Auto").enabled and not welcomeButton("PvP").enabled)
+    assert(WhatNowCharacter.prefs.goal == "quests" and WhatNowCharacter.prefs.content == "pve"
+        and not WhatNowCharacter.onboardingComplete and not namedFrame("WhatNowGuidance") and observed == 0)
     welcomeButton("Later").scripts.OnClick()
+    event("PLAYER_LEAVING_WORLD")
+    event("PLAYER_ENTERING_WORLD", false, false)
     event("PLAYER_CONTROL_GAINED")
+    assert(not welcome:IsShown() and not WhatNowCharacter.onboardingComplete and observed == 0)
+    SlashCmdList.WHATNOW("")
+    assert(welcome:IsShown() and greeting.parent:IsShown(), "A deliberate reopen starts from the saved preferences")
+    welcome:Hide() -- The client hides registered special frames on Escape.
+    event("PLAYER_LEAVING_WORLD")
+    event("PLAYER_ENTERING_WORLD", false, false)
     assert(not welcome:IsShown() and not WhatNowCharacter.onboardingComplete and observed == 0)
     SlashCmdList.WHATNOW("")
     welcomeButton("Continue").scripts.OnClick()
@@ -23159,7 +23188,7 @@ do
 
     WhatNowCharacter, quests, C_QuestLog, C_Map = savedState, savedQuests, savedLog, savedMap
     UnitLevel, combat, C_Timer = savedLevel, savedCombat, savedTimer
-    print("PASS cap-only activation, delayed first-use welcome, persistent choices, quiet reload and untouched progress")
+    print("PASS cap-only welcome, restored setup after loading, deliberate dismissal, quiet reload and untouched progress")
 end
 
 do

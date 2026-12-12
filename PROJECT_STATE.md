@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.280` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.281` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.280 preserves saves with malformed quest or flight evidence and stops planning until the state is checked. QA #11 records the candidate archive, integration head and installation evidence. [Issue #541](https://github.com/felipebarbosa4/whatnow/issues/541) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.281 restores a visible unfinished welcome and its draft when loading or an unreadable level interrupts setup. QA #11 records the candidate archive, integration head and installation evidence. [Issue #543](https://github.com/felipebarbosa4/whatnow/issues/543) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -45,6 +45,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.277 can retain a timed travel cue after a supporting observation ages out. Alpha.278 rechecks current and forecast legs at their first relevant expiry. Signed-in corridor and return checks remain open. [#537](https://github.com/felipebarbosa4/whatnow/issues/537)
 - Alpha.278 can keep a reaccepted quest retired if the acceptance event was missed. Alpha.279 uses confirmed active log evidence and the relevant reset scope to establish a fresh occurrence. Signed-in event ordering and reload remain open. [#539](https://github.com/felipebarbosa4/whatnow/issues/539)
 - Alpha.279 can interpret a malformed saved flag as confirmed evidence. Alpha.280 shows `Needs check` and preserves the original save when a quest, progress or flight flag has an invalid type. The packaged replay also covers reload and the reservation for a valid unpaid fare. [#541](https://github.com/felipebarbosa4/whatnow/issues/541)
+- Alpha.280 can hide the unfinished welcome after loading. Alpha.281 restores the same page and choices at a safe cap-level return and respects deliberate dismissal. Signed-in welcome and quiet resume remain open. [#543](https://github.com/felipebarbosa4/whatnow/issues/543) · [#188](https://github.com/felipebarbosa4/whatnow/issues/188)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
