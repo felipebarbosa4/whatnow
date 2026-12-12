@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.271` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.272` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.271 checks that timed flight observations match the offered or discovered landing. QA #11 records the candidate archive, integration head and installation evidence. [Issue #524](https://github.com/felipebarbosa4/whatnow/issues/524) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.272 keeps paired equipment limits specific to each compared item. QA #11 records the candidate archive, integration head and installation evidence. [Issue #526](https://github.com/felipebarbosa4/whatnow/issues/526) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -37,6 +37,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Gear Journal losing a pinned coin-vendor offer after the merchant closed is corrected in alpha.269. The signed-in pin and possession checks remain open. [#518](https://github.com/felipebarbosa4/whatnow/issues/518)
 - Recipe alternatives without output room and ambiguous taxi offers have integrated fixes. Their native edge cases remain in QA. [#515](https://github.com/felipebarbosa4/whatnow/issues/515) · [#509](https://github.com/felipebarbosa4/whatnow/issues/509)
 - Alpha.270 can combine timings for different landing frames. Alpha.271 requires the current landing for timed offers and future itinerary legs and preserves untimed departure checks. [#524](https://github.com/felipebarbosa4/whatnow/issues/524)
+- Alpha.271 can suppress a usable ring when a competing item adds its own equipment limit to the shared slot observation. Alpha.272 keeps those flags local to each comparison. [#526](https://github.com/felipebarbosa4/whatnow/issues/526)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 

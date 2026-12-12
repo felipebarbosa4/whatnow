@@ -27643,37 +27643,53 @@ do
     local ring = "|Hitem:89002:7|h[Bag band]|h"
     local stronger = "|Hitem:89002:4|h[Worn variant]|h"
     local trinket = "|Hitem:89003:0|h[Bag trinket]|h"
+    local limited = "|Hitem:89004:0|h[Limited bag band]|h"
+    local retained = "|Hitem:89005:0|h[Limited worn band]|h"
     local seal = "|Hitem:12219:0|h[Test quest ring]|h"
     local items = {
         [weaker] = { id = 89001, title = "Worn band", kind = "INVTYPE_FINGER", agility = 3 },
         [ring] = { id = 89002, title = "Bag band", kind = "INVTYPE_FINGER", agility = 6 },
         [stronger] = { id = 89002, title = "Worn variant", kind = "INVTYPE_FINGER", agility = 9 },
         [trinket] = { id = 89003, title = "Bag trinket", kind = "INVTYPE_TRINKET", spell = 97531 },
+        [limited] = { id = 89004, title = "Limited bag band", kind = "INVTYPE_FINGER", agility = 8 },
+        [retained] = { id = 89005, title = "Limited worn band", kind = "INVTYPE_FINGER", agility = 9 },
         [seal] = { id = 12219, title = "Test quest ring", kind = "INVTYPE_FINGER", agility = 12 },
     }
     local carried, worn = ring, { [11] = stronger }
+    local secondCarried
     local locked, usable, knownSets, savedSet = false, true, true, false
     local unknown, unique, sharedLimit, unreadableLimit
     local writes = 0
     C_Timer = nil
-    Enum = setmetatable({ BagIndex = { Backpack = 0 } }, { __index = old.Enum })
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } },
+        { __index = old.Enum })
     ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
     GetInventorySlotInfo = function(key)
         return ({ Finger0Slot = 11, Finger1Slot = 12, Trinket0Slot = 13, Trinket1Slot = 14 })[key]
     end
     GetInventoryItemLink = function(_, index) if index ~= unknown then return worn[index] end end
     EquipItemByName = function() writes = writes + 1 end
+    local function bagLink(index, slot)
+        if index ~= 0 then return end
+        if slot == 1 then return carried elseif slot == 2 then return secondCarried end
+    end
     C_Container = {
-        GetContainerNumSlots = function(index) if index == 0 then return 2 end end,
-        GetContainerItemInfo = function(index, slot)
-            if index == 0 and slot == 1 and carried then
-                return { hyperlink = carried, itemID = items[carried].id, stackCount = 1, isLocked = locked }
-            end
+        GetContainerNumSlots = function(index) return index == 0 and 2 or 0 end,
+        GetContainerItemID = function(index, slot)
+            local link = bagLink(index, slot)
+            if link then return items[link].id end
         end,
-        GetContainerItemLink = function(index, slot) if index == 0 and slot == 1 then return carried end end,
+        GetContainerItemInfo = function(index, slot)
+            local link = bagLink(index, slot)
+            if link then return { hyperlink = link, itemID = items[link].id, stackCount = 1, isLocked = locked } end
+        end,
+        GetContainerItemLink = bagLink,
     }
     C_Item = {
-        GetItemCount = function(id) return carried and items[carried].id == id and 1 or 0 end,
+        GetItemCount = function(id)
+            return (carried and items[carried].id == id and 1 or 0)
+                + (secondCarried and items[secondCarried].id == id and 1 or 0)
+        end,
         GetItemInfoInstant = function(link)
             local item = items[link]
             if item then return item.id, nil, nil, item.kind end
@@ -27692,7 +27708,9 @@ do
             local item = items[link]
             if item and item.spell then return "Reviewed item spell", item.spell end
         end,
-        GetItemUniqueness = function() if sharedLimit then return 27, 1 end end,
+        GetItemUniqueness = function(link)
+            if sharedLimit or link == limited or link == retained then return 27, 1 end
+        end,
         GetItemUniquenessByID = function() if not unreadableLimit then return unique == true end end,
         DoesItemExist = function(location)
             if location.index == unknown then return secret end
@@ -27720,6 +27738,25 @@ do
     expect("Review carried ring", ring)
     expectSlot("Second ring", "This slot is empty")
     assert(not WhatNowCharacter.current and not WhatNowCharacter.flight)
+    secondCarried, worn[11] = limited, retained
+    event("BAG_UPDATE_DELAYED")
+    expect("Review carried ring", ring)
+    expectSlot("Second ring", "This slot is empty")
+    carried, secondCarried = limited, ring
+    event("BAG_UPDATE_DELAYED")
+    expect("Review carried ring", ring)
+    SlashCmdList.WHATNOW("compare " .. limited)
+    expect("Compare equipment", limited)
+    expectSlot("Second ring\nCheck the one-item limit", "retaining the other item")
+    SlashCmdList.WHATNOW("compare clear")
+    SlashCmdList.WHATNOW("goal auto")
+    secondCarried = nil
+    event("BAG_UPDATE_DELAYED")
+    expect("No verified task")
+    carried, worn[11] = ring, stronger
+    event("BAG_UPDATE_DELAYED")
+    expect("Review carried ring", ring)
+    print("PASS a limited ring cannot change the review of another carried ring in either bag order")
     unique = true
     event("ITEM_DATA_LOAD_RESULT", items[ring].id, true)
     expect("No verified task")
