@@ -836,6 +836,84 @@ local function earlier(first, second)
     return first or second
 end
 
+local function gatheringTravelFits(remaining, estimate)
+    return not remaining or (estimate and estimate.count >= 2 and estimate.maximum < remaining)
+end
+
+local function gatheringTravelReason(travel, area)
+    return travel.reason .. " Look for " .. (area.target or travel.target) .. " in " .. area.zone
+        .. " after arrival. Time to find resources and gain skill is unknown."
+end
+
+local function describeGatheringTiming(plan, snapshot, remaining, estimate)
+    if not (remaining and estimate) then return end
+    plan.current.reason = plan.current.reason .. " Your longest recent matching trip took " .. estimate.maximum .. " seconds."
+    if not plan.sessionRecheckAt then return end
+    local untilChange = math.min(remaining - estimate.maximum, estimate.expiresAt - snapshot.serverTime)
+    plan.sessionRecheckAt = earlier(plan.sessionRecheckAt, snapshot.observedAt + untilChange)
+end
+
+local function guideGatheringTravel(state, plan, snapshot, home, protected)
+    local step = plan.current
+    local travel = step.gatheringTravel
+    local remaining, unknown = app.State.sessionRemaining(state, snapshot.serverTime)
+    local position = E.value(snapshot, "position")
+    if not position or not E.integer(E.value(snapshot, "gameMode")) or unknown or remaining == 0
+        or state.finish or (state.flight and state.flight.pending) then return end
+
+    local destinations = {}
+    for _, area in ipairs(travel.areas) do destinations[area.map] = area end
+    local bindArea = home and home.point and destinations[home.point.map]
+    if bindArea and (home.origin == "client" or home.origin == "arrival") and E.value(snapshot, "groupSize") == 0 then
+        local _, label, _, available, estimate = hearthTravel(state, snapshot, home.point, position, home, plan.reserveHearth)
+        if available and not plan.reserveHearth and label == "Use Hearthstone" and gatheringTravelFits(remaining, estimate) then
+            step.label, step.destination = label, home.bind
+            step.reason = "Your ready Hearthstone returns to a confirmed bind. " .. gatheringTravelReason(travel, bindArea)
+            describeGatheringTiming(plan, snapshot, remaining, estimate)
+            return
+        end
+    end
+
+    local F = app.Forever
+    local budget = app.Budget.preview(state, step.key, snapshot, protected)
+    local cash = E.value(snapshot, "cash")
+    if snapshot.taxiOpen then
+        local taxi = snapshot.taxi
+        if not (taxi and taxi.origin) then return end
+        for _, area in ipairs(travel.areas) do F.captureDirectFlightOffers(snapshot, area.map) end
+        local best, timing
+        for _, offer in ipairs(taxi.nodes) do
+            if offer.point and destinations[offer.point.map] and offer.slot
+                and F.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) == offer
+                and not app.FlightNetwork.unavailable(snapshot, taxi.origin, offer.id)
+                and F.matchesZoneLanding(snapshot, offer)
+                and app.Budget.canReserve(budget, state.prefs, offer.fare, cash, protected) then
+                local estimate = remaining and app.Timing.flightEstimate(state, snapshot, taxi.origin, offer.id)
+                if gatheringTravelFits(remaining, estimate)
+                    and (not best or offer.fare < best.fare or (offer.fare == best.fare and offer.id < best.id)) then
+                    best, timing = offer, estimate
+                end
+            end
+        end
+        if best then
+            reserveTaxi(app.Budget.open(state, step.key, snapshot, protected), best)
+            step.label, step.destination = "Take flight", best.name
+            step.reason = "The current " .. best.fare .. " copper fare fits your travel allowance. "
+                .. gatheringTravelReason(travel, destinations[best.point.map])
+            describeGatheringTiming(plan, snapshot, remaining, timing)
+        end
+    elseif not remaining then
+        local route, area = F.zoneFlightApproach(snapshot, travel.areas)
+        if not route then return end
+        local check = snapshot.flightCheck
+        local fare = check and check.origin == route.origin.id and check.fares[route.landing.id]
+        if E.integer(fare) and not app.Budget.canReserve(budget, state.prefs, fare, cash, protected) then return end
+        flightMasterCue(step, position, route.origin, route.origin.undiscovered and "Learn flight path" or "Check flight",
+            "Check the current connection and fare to " .. route.landing.name .. ". " .. gatheringTravelReason(travel, area),
+            route.limit, true)
+    end
+end
+
 local function timingDetails(estimate, seconds, cap, singular, plural)
     if not estimate then return "" end
     local count, minimum, maximum = estimate.count, estimate.minimum, estimate.maximum
@@ -874,6 +952,7 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
     local protected = (plan.reservations.cash or 0) + (step.destinationCash or 0)
+    if step.gatheringTravel then return guideGatheringTravel(state, plan, snapshot, home, protected) end
     if step.fallback and step.phase == "verify" and not step.point then return end
     budget = app.Budget.open(state, plan.budgetIntent or step.flightIntent, snapshot, protected)
     if not step.point or step.interacting then return end

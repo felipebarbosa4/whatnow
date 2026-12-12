@@ -31359,6 +31359,167 @@ do
 end
 
 do
+    local keys = { "GetProfessions", "GetProfessionInfo", "GetServerTime", "GetNumGroupMembers", "GetBindLocation",
+        "UnitFactionGroup", "C_GameRules", "C_Map", "C_TaxiMap", "C_Item", "TaxiNodeCost", "GetTaxiMapID", "Enum" }
+    local saved = {}
+    for _, key in ipairs(keys) do saved[key] = _G[key] end
+    local previous, previousQuests, previousCash = WhatNowCharacter, quests, cash
+    WhatNowCharacter, quests, cash = nil, {}, 1000
+    local city, zone, originID, landingID = 1453, 1433, 2, 5
+    local map, x, y, rank, now, mode = city, 0.698, 0.7251, 65, 1900000000, 123
+    local side, bind = "Alliance", "Lakeshire"
+    local function vector(u, v) return { GetXY = function() return u, v end } end
+    local origin = { nodeID = originID, name = "Stormwind", faction = 2, isUndiscovered = false,
+        position = vector(0.7095, 0.7251) }
+    local landing = { nodeID = landingID, name = bind, faction = 2, isUndiscovered = false,
+        position = vector(0.255, 0.5941) }
+    local current = { nodeID = originID, name = origin.name, state = 0 }
+    local offer = { nodeID = landingID, name = bind, state = 1, slotIndex = 2,
+        position = landing.position, useSpecialIcon = false, isMapLayerTransition = false }
+    local duplicate, fare = false, 40
+    GetProfessions = function() return 7, nil end
+    GetProfessionInfo = function() return "Mining", 1, rank, 150, 0, 0, 2946 end
+    GetServerTime = function() return now end
+    GetNumGroupMembers = function() return 0 end
+    GetBindLocation = function() return bind end
+    UnitFactionGroup = function() return side end
+    C_GameRules = setmetatable({ GetActiveGameMode = function() return mode end }, { __index = saved.C_GameRules })
+    Enum = setmetatable({ FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 },
+        FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 }, UIMapType = { Zone = 3, Micro = 5 } },
+        { __index = saved.Enum })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return vector(x, y) end,
+        GetMapWorldSize = function() return 2000, 2000 end,
+        GetMapInfoAtPosition = function() return { mapID = zone, mapType = 3 } end,
+        GetWorldPosFromMapPos = function(_, point) return 1, point end,
+        GetMapPosFromWorldPos = function(_, point, targetMap) return targetMap, point end,
+    }, { __index = saved.C_Map })
+    GetTaxiMapID = function() return 1415 end
+    TaxiNodeCost = function(slot) if slot == 2 or slot == 3 then return fare end end
+    C_TaxiMap = {
+        GetAllTaxiNodes = function()
+            if not duplicate then return { current, offer } end
+            local otherSlot = setmetatable({ slotIndex = 3 }, { __index = offer })
+            return { current, offer, otherSlot }
+        end,
+        GetTaxiNodesForMap = function(id)
+            if id == city then return { origin } end
+            if id == zone then return { landing } end
+            if id == 1415 then return { origin, landing } end
+        end,
+    }
+    C_Item = setmetatable({
+        GetItemCount = function(item) return (item == 2901 or item == 6948) and 1 or 0 end,
+        GetItemCooldown = function() return 0, 0, true end,
+        IsUsableItem = function() return true end,
+        GetItemSpell = function() return "Hearthstone", 8690 end,
+    }, { __index = saved.C_Item })
+    local function expect(action, destination)
+        local label, place = hud()
+        assert(label == action and (not destination or (place and place:sub(-#destination) == destination)),
+            "Gathering travel expected " .. action .. " at " .. tostring(destination) .. ", got " .. label .. " at " .. tostring(place))
+    end
+    local update = boot()
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    SlashCmdList.WHATNOW("skill mining 100")
+    local target = assert(WhatNowCharacter.skillTarget)
+    expect("Check flight", "Dungar Longdrink")
+    assert(arrow:IsShown(), "A reviewed flight master supplies the bearing for a zone-level gathering goal")
+    update("TAXIMAP_OPENED")
+    expect("Take flight", bind)
+    local ledger = assert(WhatNowCharacter.flight)
+    assert(ledger.reservation.fare == 40 and ledger.totalSpent == 0 and not arrow:IsShown())
+    SlashCmdList.WHATNOW("reserve 970")
+    expect("Review gathering area")
+    assert(not ledger.reservation)
+    SlashCmdList.WHATNOW("reserve 0")
+    fare = 101
+    update("TAXI_NODE_STATUS_CHANGED")
+    expect("Review gathering area", "Redridge Mountains")
+    assert(not ledger.reservation)
+    fare, duplicate = 40, true
+    update("TAXI_NODE_STATUS_CHANGED")
+    expect("Review gathering area")
+    duplicate, landing.faction = false, 1
+    update("TAXI_NODE_STATUS_CHANGED")
+    expect("Review gathering area")
+    landing.faction = 2
+    update("TAXI_NODE_STATUS_CHANGED")
+    expect("Take flight", bind)
+
+    SlashCmdList.WHATNOW("session 2")
+    local function flight(seconds, elapsed, from)
+        return { origin = from, landing = landingID, build = app.Pack.builds[1], faction = "Alliance", mode = mode,
+            observedAt = now - elapsed, seconds = seconds, fare = fare }
+    end
+    WhatNowCharacter.flightSamples = { flight(75, 90, originID), flight(68, 70, 6) }
+    update("PLAYER_MONEY")
+    expect("Check play time")
+    WhatNowCharacter.flightSamples[2] = flight(68, 70, originID)
+    update("PLAYER_MONEY")
+    expect("Take flight", bind)
+    now = now + 45
+    update("PLAYER_MONEY")
+    expect("Check play time")
+    assert(not ledger.reservation and ledger.totalSpent == 0)
+    update("TAXIMAP_CLOSED")
+
+    SlashCmdList.WHATNOW("session auto")
+    map, x, y = zone, 0.3, 0.4
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Mine ore", "Redridge Mountains")
+    assert(not arrow:IsShown() and not WhatNowCharacter.progress[target.key])
+    SlashCmdList.WHATNOW("bind")
+    map, x, y = city, 0.698, 0.7251
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Check flight", "Dungar Longdrink")
+    map, x, y = zone, 0.3, 0.4
+    update("HEARTHSTONE_BOUND")
+    map, x, y = city, 0.698, 0.7251
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Use Hearthstone", bind)
+    SlashCmdList.WHATNOW("hearth save")
+    expect("Check flight", "Dungar Longdrink")
+    SlashCmdList.WHATNOW("hearth auto")
+    SlashCmdList.WHATNOW("session 1")
+    expect("Check play time")
+    local function hearth(seconds, elapsed)
+        return { bind = bind, origin = city, spell = 8690, build = app.Pack.builds[1], faction = "Alliance", mode = mode,
+            point = { map = zone, x = 0.3, y = 0.4, width = 2000, height = 2000 },
+            observedAt = now - elapsed, seconds = seconds }
+    end
+    WhatNowCharacter.hearthSamples = { hearth(16, 110), hearth(20, 80) }
+    update("PLAYER_MONEY")
+    expect("Use Hearthstone", bind)
+    map, x, y = zone, 0.3, 0.4
+    update("ZONE_CHANGED_NEW_AREA")
+    expect("Mine ore", "Redridge Mountains")
+    assert(not arrow:IsShown() and not WhatNowCharacter.progress[target.key])
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.skillTarget.key == target.key and not WhatNowCharacter.progress[target.key])
+    end
+
+    WhatNowCharacter = nil
+    side, city, zone, originID, landingID = "Horde", 1454, 1413, 23, 25
+    map, x, y = city, 0.447, 0.6389
+    origin.nodeID, origin.name, origin.faction, origin.position = originID, "Orgrimmar", 1, vector(0.4512, 0.6389)
+    current.nodeID, current.name = originID, origin.name
+    landing.nodeID, landing.name, landing.faction, landing.position = landingID, "The Crossroads", 1, vector(0.515, 0.3034)
+    offer.nodeID, offer.name, offer.position = landingID, landing.name, landing.position
+    GetTaxiMapID = function() return 1414 end
+    update = boot()
+    SlashCmdList.WHATNOW("skill mining 100")
+    expect("Check flight", "Doras")
+    update("TAXIMAP_OPENED")
+    expect("Take flight", "The Crossroads")
+    for _, key in ipairs(keys) do _G[key] = saved[key] end
+    WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
+    print("PASS remote gathering uses verified transport, available coin and matching timed trips without claiming a resource or skill gain")
+end
+
+do
     local keys = { "C_GameRules", "C_MajorFactions", "C_CurrencyInfo", "C_Item", "C_SpecializationInfo", "C_Traits",
         "GetInventorySlotInfo", "GetInventoryItemLink", "C_Map", "GetNumGroupMembers", "GetServerTime", "GetTime", "C_Timer" }
     local old = {}

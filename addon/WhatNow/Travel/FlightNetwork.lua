@@ -101,7 +101,8 @@ function Network.approach(snapshot, goal, origins, landings, transit, nearbyOnly
     for id, node in pairs(arrivals) do
         if node and node.undiscovered == false and (not landingID or landingID == id)
             and discovery[id] == "learned" and eligibleStop(id, faction) then
-            local walk = Routes.distance(node.point, goal)
+            -- A zone-level goal ends at the observed landing itself.
+            local walk = Routes.distance(node.point, goal or node.point)
             if walk then eligibleArrivals[#eligibleArrivals + 1] = { node = node, walk = walk } end
         end
     end
