@@ -6732,12 +6732,12 @@ do
     assert(hud() == "Check route", "Stale flights cannot establish a time budget")
     epoch = epoch - 7 * 86400
     local crossing = app.Forever.capture(500, WhatNowCharacter.prefs, { taxi = true })
-    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, listedLanding, liveOrigin))
+    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, listedLanding, liveOrigin, first.point))
     crossing.build = 71345
-    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, liveOrigin, listedLanding))
+    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, liveOrigin, listedLanding, first.point))
     crossing.build = 71346
     crossing.facts.faction = app.Evidence.observed(wrongFaction, "fixture", crossing.revision)
-    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, liveOrigin, listedLanding))
+    assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, liveOrigin, listedLanding, first.point))
     SlashCmdList.WHATNOW("session auto")
     assert(hud() == "Take flight")
     print("PASS observed directed taxi timing, manual flights, recent range, reload and time decisions")
@@ -7123,9 +7123,11 @@ do
     SlashCmdList.WHATNOW("bind")
     SlashCmdList.WHATNOW("flightbudget 180")
     local hub = app.Evidence.value(app.Forever.capture(700, WhatNowCharacter.prefs, {}), "position")
+    local fieldLanding = app.Forever.mapPoint(field, 0.52, 0.5)
     local function flightSample(origin, landing, seconds, cost)
         return { origin = origin, landing = landing, seconds = seconds, fare = cost,
-            mode = mode, faction = side, build = 71346, observedAt = epoch + clock }
+            mode = mode, faction = side, build = 71346, observedAt = epoch + clock,
+            point = landing == 7102 and hub or fieldLanding }
     end
     local function hearthSample(origin, seconds, cooldown)
         return { origin = origin, bind = bindName, point = hub, spell = spell, seconds = seconds,
@@ -7177,6 +7179,13 @@ do
     SlashCmdList.WHATNOW("")
     assert(detailHas("Use Hearthstone first. 92 to 110") and detailHas("30 copper in fares"))
     SlashCmdList.WHATNOW("")
+    forwardB.point = hub
+    event("PLAYER_MONEY")
+    assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+        "The onward forecast needs both fare and timing samples for its current landing frame")
+    forwardB.point = fieldLanding
+    event("PLAYER_MONEY")
+    assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("hearth save")
     assert(hud() ~= "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("hearth auto")
@@ -8674,7 +8683,8 @@ do
         weekStart = nextWeek - 604800
         local function flightSample(seconds, ago)
             return { origin = source, landing = landing, fare = fare, seconds = seconds,
-                observedAt = epoch - ago, build = 71346, mode = mode, faction = "Alliance" }
+                observedAt = epoch - ago, build = 71346, mode = mode, faction = "Alliance",
+                point = app.Forever.mapPoint(handInMap, landingX, 0.5) }
         end
         saved.flightSamples = { flightSample(68, 110), flightSample(75, 55) }
         event("QUEST_LOG_UPDATE")
@@ -8694,6 +8704,7 @@ do
         for index, duration in ipairs({ 74, 78 }) do
             local sample = flightSample(duration, 60 + index)
             sample.landing, sample.fare = landing + 3, 50
+            sample.point = app.Forever.mapPoint(handInMap, first.x - 0.020, 0.5)
             saved.flightSamples[index + 2] = sample
         end
         event("TAXI_NODE_STATUS_CHANGED")
@@ -8705,10 +8716,12 @@ do
         assert(hud() == "Take flight" and ledger.reservation.id == landing and not saved.progress[weeklyKey])
         print("PASS current offer uniqueness gates timed hand-ins and preserves a measured alternative")
         landingX, extraOffer = town.x - 0.015, true
+        saved.flightSamples = { flightSample(68, 110), flightSample(75, 55) }
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Take flight" and ledger.reservation.id == landing,
             "A nearer unmeasured landing cannot displace a measured route that fits")
         landingX, extraOffer = town.x, false
+        saved.flightSamples = { flightSample(68, 110), flightSample(75, 55) }
         source = source + 2
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Turn in quest" and not ledger.reservation, "A different live departure cannot reuse the timing")
@@ -15133,12 +15146,14 @@ do
     assert(hud() ~= "Take flight")
     local function flightRun(seconds)
         return { origin = 6, landing = 67, faction = "Alliance", mode = 123, build = 71346,
-            observedAt = GetServerTime() - 100, seconds = seconds, fare = 30 }
+            observedAt = GetServerTime() - 100, seconds = seconds, fare = 30,
+            point = app.Forever.mapPoint(targetMap, landingX, landingY) }
     end
     WhatNowCharacter.flightSamples = { flightRun(180), flightRun(200) }
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() ~= "Take flight", "Flight time alone cannot qualify an unmeasured walk within a play window")
     landingY = 0.583
+    WhatNowCharacter.flightSamples = { flightRun(180), flightRun(200) }
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and WhatNowCharacter.farmTravel.item == 13463)
     clock = clock + 1545
@@ -19373,7 +19388,7 @@ do
             GetTaxiMapID, TaxiNodeCost = function() return 1453 end, function() return fare end
             local function sample(seconds)
                 return { origin = origin, landing = landing, observedAt = serverNow - 30, seconds = seconds,
-                    build = 71346, faction = faction, mode = 123 }
+                    build = 71346, faction = faction, mode = 123, point = app.Forever.mapPoint(1453, 0.751, 0.674) }
             end
             local saved = WhatNowCharacter
             saved.flightSamples = { sample(68) }
@@ -21167,12 +21182,14 @@ do
         assert(hud() == "Check match time" and not ledger.reservation)
         local function flightRun(seconds)
             return { origin = 80, landing = 40, faction = "Horde", mode = 123, build = 71346,
-                observedAt = serverNow - 100, seconds = seconds, fare = 30 }
+                observedAt = serverNow - 100, seconds = seconds, fare = 30,
+                point = app.Forever.mapPoint(1446, 0.51, landingY) }
         end
         WhatNowCharacter.flightSamples = { flightRun(180), flightRun(200) }
         event("QUEST_LOG_UPDATE")
         assert(hud() == "Check match time", "A flight measurement does not bound a farther walk to the giver")
         landingY = 0.272
+        WhatNowCharacter.flightSamples = { flightRun(180), flightRun(200) }
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Take flight" and ledger.reservation.id == 40)
         serverNow, clock = serverNow + 1650, clock + 1650
@@ -32079,14 +32096,23 @@ do
     expect("Take flight", bind)
 
     SlashCmdList.WHATNOW("session 2")
-    local function flight(seconds, elapsed, from)
+    local landingPoint = app.Forever.mapPoint(zone, 0.255, 0.5941)
+    local function flight(seconds, elapsed, from, point)
         return { origin = from, landing = landingID, build = app.Pack.builds[1], faction = "Alliance", mode = mode,
-            observedAt = now - elapsed, seconds = seconds, fare = fare }
+            observedAt = now - elapsed, seconds = seconds, fare = fare, point = point }
     end
-    WhatNowCharacter.flightSamples = { flight(75, 90, originID), flight(68, 70, 6) }
+    WhatNowCharacter.flightSamples = { flight(75, 90, originID, landingPoint), flight(68, 70, 6, landingPoint) }
     update("PLAYER_MONEY")
     expect("Check play time")
+    WhatNowCharacter.flightSamples[2] = flight(68, 70, originID, app.Forever.mapPoint(city, 0.255, 0.5941))
+    update("PLAYER_MONEY")
+    expect("Check play time")
+    assert(not ledger.reservation, "A different landing frame cannot supply a second measurement")
     WhatNowCharacter.flightSamples[2] = flight(68, 70, originID)
+    update("PLAYER_MONEY")
+    expect("Check play time")
+    assert(not ledger.reservation, "An endpoint-less legacy sample cannot supply a second measurement")
+    WhatNowCharacter.flightSamples[2] = flight(68, 70, originID, landingPoint)
     update("PLAYER_MONEY")
     expect("Take flight", bind)
     now = now + 45

@@ -696,7 +696,7 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
     local cash = E.value(snapshot, "cash")
     local function timingFor(node)
         local ground = handIn and app.Timing.handInApproachEstimate(state, snapshot, handIn, node.point, node.id)
-        local trip = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id, ground and node.point)
+        local trip = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id, node.point)
         return includingApproach(trip, ground)
     end
     if limit and limit > 0 then
@@ -783,7 +783,7 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected)
     end
     if not landing or not landing.slot or app.Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, landing.slot) ~= landing
         or not app.Budget.canReserve(budget, state.prefs, landing.fare, E.value(snapshot, "cash"), protected) then return end
-    local estimate = remaining and app.Timing.flightEstimate(state, snapshot, taxi.origin, landing.id)
+    local estimate = remaining and app.Timing.flightEstimate(state, snapshot, taxi.origin, landing.id, landing.point)
     local usable, seconds, approach = fits(landing.point, Routes.distance(landing.point, step.point), estimate, landing.id)
     if usable then return "Take flight", landing, seconds, estimate, approach end
 end
@@ -909,7 +909,7 @@ local function guideGatheringTravel(state, plan, snapshot, home, protected)
                 and not app.FlightNetwork.unavailable(snapshot, taxi.origin, offer.id)
                 and F.matchesZoneLanding(snapshot, offer)
                 and fareFits(offer.fare) then
-                local estimate = remaining and app.Timing.flightEstimate(state, snapshot, taxi.origin, offer.id)
+                local estimate = remaining and app.Timing.flightEstimate(state, snapshot, taxi.origin, offer.id, offer.point)
                 if gatheringTravelFits(remaining, estimate)
                     and (not best or offer.fare < best.fare or (offer.fare == best.fare and offer.id < best.id)) then
                     best, timing = offer, estimate

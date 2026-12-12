@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Runtime:** `1b1dfd679fa0da4e4ac72070d91d7e3506dbd033` · **Release:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) · **Pack:** `forever-71346.152`
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.271` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 candidate is integrated, packaged and installed on the local WoW: Forever 1.60.1 build 71346 (interface 16001). The preceding delivery session left a published candidate and an open release gate. The latest integrated change corrects timed Gold deadline accounting. [PR #520](https://github.com/felipebarbosa4/whatnow/pull/520) · [Alpha.270 acceptance checkpoint](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7647585731)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.271 checks that timed flight observations match the offered or discovered landing. QA #11 records the candidate archive, integration head and installation evidence. [Issue #524](https://github.com/felipebarbosa4/whatnow/issues/524) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -36,6 +36,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - The prior late-credit Gold bug is corrected in alpha.270. Signed-in deadline behavior remains open. [#178](https://github.com/felipebarbosa4/whatnow/issues/178)
 - Gear Journal losing a pinned coin-vendor offer after the merchant closed is corrected in alpha.269. The signed-in pin and possession checks remain open. [#518](https://github.com/felipebarbosa4/whatnow/issues/518)
 - Recipe alternatives without output room and ambiguous taxi offers have integrated fixes. Their native edge cases remain in QA. [#515](https://github.com/felipebarbosa4/whatnow/issues/515) · [#509](https://github.com/felipebarbosa4/whatnow/issues/509)
+- Alpha.270 can combine timings for different landing frames. Alpha.271 requires the current landing for timed offers and future itinerary legs and preserves untimed departure checks. [#524](https://github.com/felipebarbosa4/whatnow/issues/524)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
@@ -43,4 +44,4 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 
 1. Reconcile `main`, the current release and the latest [#11](https://github.com/felipebarbosa4/whatnow/issues/11) checkpoint. Keep this file short and update it when the verified runtime or next gate changes.
 2. Verify the current release archive and the prior rollback with the package builder and packaged replay. Verify any installation against the Forever executable's own AddOns directory. [Installation and rollback](docs/INSTALL.md)
-3. Resume live QA from the confirmed alpha.270 diagnostic. Record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.
+3. After verifying the current candidate's installation and in-world version, record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Use two matching landings for the timed-flight check. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.

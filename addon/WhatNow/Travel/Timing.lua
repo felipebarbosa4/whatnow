@@ -191,12 +191,13 @@ end
 
 local function samePoint(first, second)
     local distance = type(second) == "table" and app.Routes.distance(first, second)
-    return distance ~= nil and distance <= 1
+    return distance and distance <= 1
 end
 
 function Timing.flightEstimate(state, snapshot, origin, landing, point)
+    if type(point) ~= "table" then return end
     return Timing.estimate(state.flightSamples, snapshot, function(sample)
-        return sample.origin == origin and sample.landing == landing and (not point or samePoint(point, sample.point))
+        return sample.origin == origin and sample.landing == landing and samePoint(point, sample.point)
     end)
 end
 
@@ -211,9 +212,11 @@ function Timing.flightConnections(state, snapshot)
                 local key = origin .. ":" .. landing
                 if not seen[key] then
                     seen[key] = true
-                    local timing = Timing.flightEstimate(state, snapshot, origin, landing)
-                    if timing then
-                        connections[#connections + 1] = { origin = origin, landing = landing, timing = timing }
+                    -- A past ride can identify a connection to check even when its old landing is unknown.
+                    if Timing.estimate(history, snapshot, function(record)
+                        return record.origin == origin and record.landing == landing
+                    end) then
+                        connections[#connections + 1] = { origin = origin, landing = landing }
                     end
                 end
             end
