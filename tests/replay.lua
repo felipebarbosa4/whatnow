@@ -9214,9 +9214,9 @@ do
     SlashCmdList.WHATNOW("finish now")
     local finishWake = created
     readsBefore = reads
-    assert(hud() == "Check boat")
+    assert(hud() == "Check travel time" and not namedFrame("WhatNowDirectionArrow"):IsShown())
     advance(5)
-    assert(created == finishWake and reads > readsBefore and hud() == "Check boat",
+    assert(created == finishWake and reads > readsBefore and hud() == "Check travel time",
         "A capped finish rechecks readiness without assigning a duration to an unmeasured return")
     SlashCmdList.WHATNOW("finish auto")
     print("PASS automatic Hearthstone recheck, withheld readiness, rescheduled and cancelled cooldown watches")
