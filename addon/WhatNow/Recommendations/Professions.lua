@@ -505,10 +505,16 @@ local leatherworking = app.Pack.leatherworkingSkill
 local legacyCrafts = { [164] = true, [165] = true, [171] = true, [197] = true, [202] = true, [333] = true }
 local colorPriority = { Orange = 1, Yellow = 2, Green = 3 }
 local auctioneers, suppliers = {}, {}
-for _, shop in ipairs(app.Pack.recipeShopping.auctioneers) do auctioneers[shop.map] = shop end
-for _, shop in ipairs(app.Pack.recipeShopping.suppliers) do
-    suppliers[shop.map] = {}
-    for _, item in ipairs(shop.items) do suppliers[shop.map][item] = shop end
+local recipeShopping = app.Pack.recipeShopping
+for _, shop in ipairs(recipeShopping.auctioneers) do auctioneers[shop.map] = shop end
+for _, shop in ipairs(recipeShopping.suppliers) do
+    local city = suppliers[shop.map] or {}
+    suppliers[shop.map] = city
+    for _, item in ipairs(shop.items) do
+        local choices = city[item] or {}
+        city[item] = choices
+        choices[#choices + 1] = shop
+    end
 end
 local patternVendors = {}
 for _, stage in ipairs(leatherworking.stages) do
@@ -587,14 +593,23 @@ local function milestoneCost(recipe, state, snapshot, prices, attempts, reagents
         stockKnown = stockKnown and need ~= nil
         costs[resource] = count
         if need and need > 0 then missing[#missing + 1] = need .. " " .. name end
-        local auction, vendor = quote(id), leatherworking.vendorBase[id]
+        local auction, bundle = quote(id), recipeShopping.vendorPrices[id]
+        local vendor = bundle and bundle.price / bundle.quantity
         local price = auction and vendor and math.min(auction, vendor) or auction or vendor
+        local vendorBundles = bundle and need and math.ceil(need / bundle.quantity)
+        local vendorOutlay = vendorBundles and vendorBundles * bundle.price
+        local auctionOutlay = auction and need and auction * need
+        local viaVendor = vendorOutlay and (not auctionOutlay or vendorOutlay <= auctionOutlay)
+        local purchase = viaVendor and vendorOutlay or auctionOutlay
         if reagents then
             reagents[#reagents + 1] = { item = item, name = name, available = usable,
-                each = recipe.inputs[id], required = count, missing = need, auction = auction, vendor = vendor }
+                each = recipe.inputs[id], required = count, missing = need,
+                vendor = viaVendor, bundle = viaVendor and bundle.quantity or nil,
+                buyQuantity = viaVendor and vendorBundles * bundle.quantity or need,
+                channel = viaVendor and "Vendor est." or (auctionOutlay and "AH estimate" or nil) }
         end
         cost = cost and price and cost + count * price
-        if need ~= 0 then outlay = outlay and need and price and outlay + need * price end
+        if need ~= 0 then outlay = outlay and purchase and outlay + purchase end
     end
     local sale = recipe.output and quote(tostring(recipe.output))
     if sale then sale = sale * (recipe.outputPerCraft or 1) * attempts end
@@ -779,9 +794,8 @@ function Professions.describeRecipe(step, state, snapshot, shopping)
     local recipe = step and step.craftRecipe
     if not recipe then return end
     local batch = step.craftBatch or 1
-    if shopping and shopping.key == step.key and shopping.recipe == recipe.id then
-        batch = math.min(batch, shopping.batch)
-    end
+    local selected = shopping and shopping.key == step.key and shopping.recipe == recipe.id and shopping
+    if selected then batch = math.min(batch, selected.batch) end
     local reagents = {}
     local estimate = milestoneCost(recipe, state, snapshot, {}, batch, reagents, step.craftRetained)
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
@@ -789,15 +803,21 @@ function Professions.describeRecipe(step, state, snapshot, shopping)
     local vendors = position and suppliers[position.map]
     for _, row in ipairs(reagents) do
         if row.missing and row.missing > 0 then
-            local vendor = vendors and vendors[row.item]
-            if vendor and vendor.faction ~= faction then vendor = nil end
-            local viaVendor = (vendor or row.vendor) and (not row.auction or not row.vendor or row.vendor <= row.auction)
-            local stop = viaVendor and vendor or (not viaVendor and row.auction and auction)
-            row.channel = viaVendor and "Vendor" or (row.auction and "AH estimate" or nil)
-            if stop and stop.faction == faction then
-                local point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.npc)
-                if app.Routes.distance(position, point) then
-                    row.stop = { name = stop.name, point = point, npc = stop.npc, vendor = viaVendor and true or nil }
+            local choices = row.vendor and vendors and vendors[row.item]
+                or (not row.vendor and row.channel and auction and { auction })
+            local closest = math.huge
+            for _, stop in ipairs(choices or {}) do
+                if stop.faction == faction then
+                    local point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.npc)
+                    local distance = app.Routes.distance(position, point)
+                    if distance then
+                        local keep = selected and selected.item == row.item and selected.npc == stop.npc
+                        if keep or distance < closest then
+                            row.stop = { name = stop.name, point = point, npc = stop.npc, vendor = row.vendor }
+                            closest = distance
+                        end
+                        if keep then break end
+                    end
                 end
             end
         end
@@ -858,7 +878,11 @@ function Professions.shoppingGuidance(step, context, snapshot, limited)
     step.travelLabel = stop.vendor and "Find reagent vendor" or "Find auction house"
     step.item, step.itemName = chosen.item, chosen.name
     step.recipeCard.shoppingItem = chosen.item
-    step.shopping = "Need " .. chosen.missing .. " " .. chosen.name .. ". Check current price and stock."
+    step.shopping = "Need " .. chosen.missing .. " " .. chosen.name .. "."
+    if chosen.bundle and chosen.bundle > 1 then
+        step.shopping = step.shopping .. " Allow " .. chosen.buyQuantity .. " in bundles of " .. chosen.bundle .. "."
+    end
+    step.shopping = step.shopping .. " Check current price and stock."
 end
 
 local function compareSkillRecipes(a, b)

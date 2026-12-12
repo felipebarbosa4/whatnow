@@ -1592,7 +1592,7 @@ def compile_pack(interface):
         recipe_ids.add(recipe["id"])
         recipe_names.add(name.lower())
     shopping = pack["recipeShopping"]
-    if any(shopping[key] not in urls for key in ("mapSource", "auctionSource", "locationSource")):
+    if any(shopping[key] not in urls for key in ("mapSource", "auctionSource", "locationSource", "priceSource")):
         raise ValueError("Recipe shopping needs verified service and map sources.")
     city_fields = {"name", "map", "x", "y", "faction", "npc"}
     auctions, suppliers = shopping["auctioneers"], shopping["suppliers"]
@@ -1606,6 +1606,12 @@ def compile_pack(interface):
                    or not any(auction["map"] == shop["map"] and auction["faction"] == shop["faction"] for auction in auctions)
                    for shop in suppliers)):
         raise ValueError("Invalid recipe supplier or auctioneer.")
+    vendor_prices = shopping["vendorPrices"]
+    if (set(vendor_prices) != {str(item) for shop in suppliers for item in shop["items"]}
+            or any(set(bundle) != {"price", "quantity"}
+                   or any(type(bundle[key]) is not int or bundle[key] <= 0 for key in ("price", "quantity"))
+                   or bundle["price"] % bundle["quantity"] != 0 for bundle in vendor_prices.values())):
+        raise ValueError("Recipe shopping needs a whole-copper base unit value and bundle price for each reviewed supply.")
     leather = pack["leatherworkingSkill"]
     leather_recipes = {recipe["id"]: recipe for recipe in pack["recipes"] if recipe.get("profession") == leather["skill"]}
     comparisons = leather["comparisonRecipes"]
@@ -1623,10 +1629,7 @@ def compile_pack(interface):
             or not valid_item_ids(skill_recipes)
             or not set(skill_recipes) <= leather_recipes.keys()
             or any(not set(recipe["inputs"]) <= leather["materials"].keys() or not recipe.get("castSeconds")
-                   for recipe in (leather_recipes[id] for id in skill_recipes))
-            or not leather["vendorBase"].keys() <= leather["materials"].keys()
-            or not leather["vendorBase"]
-            or any(type(price) is not int or price <= 0 for price in leather["vendorBase"].values())):
+                   for recipe in (leather_recipes[id] for id in skill_recipes))):
         raise ValueError("Leatherworking progression needs sourced recipes, prices and contiguous reviewed milestones.")
     for row in rows:
         vendors = row.get("vendors", {})
