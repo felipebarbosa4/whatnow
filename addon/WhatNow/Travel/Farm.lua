@@ -33,6 +33,10 @@ function FarmTravel.active(state, snapshot)
     local travel = scoped(state, snapshot)
     if travel and state.prefs.goal == "gold" and state.prefs.content ~= "pvp"
         and not state.later["farm-route:" .. tostring(travel.site)] then
+        local position = E.value(snapshot, "position")
+        if E.integer(travel.evidenceUntil) and position and position.map == travel.sourceMap
+            and state.pinned ~= "farm-route:" .. travel.site
+            and (not E.integer(snapshot.serverTime) or snapshot.serverTime >= travel.evidenceUntil) then return end
         return travel
     end
 end
@@ -187,11 +191,20 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
         local area, profile = site.area, site.profile
         local continuing = active and active.site == area.id and active.item == profile.item
         local key = "farm-route:" .. area.id
+        local alternate = alternative and localFarm.item == profile.item
+            and (alternative.target == area.id or (alternative.excluded and not alternative.excluded[area.id]))
+        local resume = continuing and (not localFarm or not localFarm.farmAtSite or position.map == area.map
+            or state.pinned == key)
         local allowed = not state.later[key] and (not state.pinned or state.pinned == key)
-            and (continuing or (not localFarm or (alternative and localFarm.item == profile.item and alternative ~= area.id)))
+            and (resume or not localFarm or alternate)
         if allowed and (continuing or position.map ~= area.map) and materialReady(area, profile, slots, ranks) then
             local point = F.mapPoint(area.map, area.point.x, area.point.y)
             local travel = intent(state, snapshot, area, profile)
+            if alternate then
+                travel.sourceMap, travel.evidenceUntil = position.map, alternative.expiresAt
+            elseif continuing then
+                travel.sourceMap, travel.evidenceUntil = active.sourceMap, active.evidenceUntil
+            end
             local range = area.flightApproachRange or FarmTravel.approachRange
             local step = {
                 key = key, goal = "gold", content = "pve", item = profile.item, itemName = profile.name,
@@ -201,8 +214,13 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                     .. " The current yield and sale proceeds are unknown.",
                 evidence = "Reviewed Gold source and current travel options",
             }
-            if alternative and alternative ~= area.id then
-                step.reason = "Your local measurement supports checking another source. " .. step.reason
+            if alternate then
+                if alternative.target then
+                    step.priority = 0.25
+                    step.reason = "Your comparable local runs found a stronger source for this material. " .. step.reason
+                else
+                    step.reason = "Your recent local run supports checking another source. " .. step.reason
+                end
             end
             if profile.mining then
                 step.reason = step.reason .. " Search around the reported vein approach. Current deposits are unknown."
@@ -240,6 +258,10 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                             step.reason = step.reason .. " Ask this discovered flight master for the current offer and fare."
                         end
                     end
+                end
+                if travel.sourceMap == position.map and E.integer(travel.evidenceUntil)
+                    and E.integer(snapshot.serverTime) and E.finite(snapshot.observedAt) and state.pinned ~= key then
+                    step.travelRecheckAt = snapshot.observedAt + travel.evidenceUntil - snapshot.serverTime
                 end
                 if step.travelCost and prefer(step, best, active) then best = step end
             end

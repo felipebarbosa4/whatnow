@@ -2072,6 +2072,19 @@ wrong-scope evidence, continuation after landing, and retained evidence
 through rollback. Signed-in approach timing remains in QA.
 [Track approach timing #475](https://github.com/felipebarbosa4/whatnow/issues/475)
 
+Alpha.247 keeps readable old, short and incompletely scoped samples in the
+farm history. A sample needs a recent timestamp, at
+least one minute, the exact current site and scope, and reconciled wallet
+movement before a poor result can guide a different trip. Repeated
+comparisons can direct travel only to the stronger measured destination.
+Within a play window the local activity stays available until a qualified
+trip fits. Turning off Hearthstone use, going over budget or losing a live
+offer removes that option. The replay covers expiry, restoring a local
+suggestion while still near the origin, a better site with an unrelated
+reachable bind, and fits for two different play windows. Live checks
+remain in QA.
+[Gold comparison #477](https://github.com/felipebarbosa4/whatnow/issues/477)
+
 ## Legacy Points
 
 Pack `forever-71346.56` checks the current non-Hardcore client's Legacy
