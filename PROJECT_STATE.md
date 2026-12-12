@@ -33,6 +33,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Installed alpha.287 after Forever exited. All 72 installed files and all 72 files in the alpha.286 rollback matched their public archives. [Alpha.287 installation verification](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7659832927)
 - Verified WN-A06 on alpha.283. A high estimate for the final craft cannot fund the first ingredient checkout. Current coin and observed bag materials let the two crafts advance. The compiler rejects an indirect cycle in a synthetic copy of the recipe inputs. [Craft funding #550](https://github.com/felipebarbosa4/whatnow/issues/550)
 - Verified the WN-T18 route update boundary. The compiler rejects stale flight references and mismatched map assignments. A synthetic update removes an affected departure bearing and preserves the quest and fare history through rollback. The published alpha.285 ZIP rebuilds byte for byte. [Route validation #556](https://github.com/felipebarbosa4/whatnow/issues/556)
+- Verified WN-C01. The authoring catalog rejects an imported quest from another edition with the same native ID and name, and rejects borrowing evidence from a different content release. The alpha.288 runtime replay rejects the incompatible client project. [Catalog identity #564](https://github.com/felipebarbosa4/whatnow/issues/564)
 
 ## Known bugs and pending checks
 
