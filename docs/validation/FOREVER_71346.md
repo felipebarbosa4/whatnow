@@ -1554,10 +1554,11 @@ challenges are shown as opportunities. The game tracks whether the
 account has earned each point.
 
 The mirror's Tanaris start and end markers for Weeks 7–10 match the
-published campaign giver's position. A forecast directs the player to
-check for the offer. The native quest pane, accepted quest progress and
-actual quest reward receipt determine what can advance. Current reward
-rows use the exact quest and currency IDs. Rank Points display requires
+published campaign giver's position. These stages stay in the preview
+until the game supplies a current start marker or offer. The native quest
+pane, accepted quest progress and actual quest reward receipt determine
+what can advance. Current reward rows use the exact quest and currency IDs.
+Rank Points display requires
 a native display amount, since the source mirror reports raw values.
 
 [Issue #342](https://github.com/felipebarbosa4/whatnow/issues/342) ·
@@ -1574,6 +1575,15 @@ the offer and its Accept control is ready. The visit requires a verified
 approach and quest log space. Timed guidance uses the nearby or measured
 travel rules. A readable empty offer stops repeat checks during that visit.
 Current invites, matches and explicit pins take priority.
+
+Alpha.244 remembers a confirmed Wizzik check across reload. A readable list
+and matching native offer count, current game mode and weekly boundary bind
+the observation to the character, client build and NPC. A current offer or
+a confirmed later reset restores the normal pickup checks. The conversation
+leaves quest acceptance and receipts independent. The replay covers a
+lingering marker, a partial list, a reload, an unavailable reset, a game
+mode change and later offer. The signed-in check stays in
+[#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
 Pack `forever-71346.90` can route an accepted, readable battleground objective
 to a matching faction Battlemaster. From Tanaris, the Alliance can check
