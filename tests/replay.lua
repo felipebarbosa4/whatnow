@@ -28391,6 +28391,108 @@ do
     assert(hud() == "Find auction house" and namedFrame("WhatNowReagentShortage1"):GetText():find("Buy +2", 1, true)
         and namedFrame("WhatNowRecipeTotals"):GetText():find("Est. outlay 0g 01s 00c", 1, true),
         "An auction estimate for two vials can cost less than the complete vendor bundle")
+    do
+        local untilNow, savedTimer, savedAuction, savedFrame = GetTime, C_Timer, C_AuctionHouse, AuctionHouseFrame
+        local clock, callbacks, selected, open = 500, {}, 3372, true
+        local shown, expires, confirm, writes = 170, 500, false, 0
+        GetTime = function() return clock end
+        C_Timer = { After = function(delay, callback) callbacks[#callbacks + 1] = { at = clock + delay, run = callback } end }
+        local function advance(seconds)
+            local target = clock + seconds
+            while true do
+                local nextTimer
+                for index, timer in ipairs(callbacks) do
+                    if timer.at <= target and (not nextTimer or timer.at < callbacks[nextTimer].at) then nextTimer = index end
+                end
+                if not nextTimer then break end
+                local timer = table.remove(callbacks, nextTimer)
+                clock = timer.at
+                timer.run()
+            end
+            clock = target
+        end
+        local function observe(name, ...)
+            update(name, ...)
+            advance(0)
+        end
+        local dialog = { itemID = selected, quantity = 2, IsVisible = function() return open and confirm end,
+            BuyNowButton = { IsVisible = function() return open and confirm end, IsEnabled = function() return true end },
+            PriceFrame = { GetAmount = function() return shown end } }
+        AuctionHouseFrame = {
+            IsVisible = function() return open end, BuyDialog = dialog,
+            CommoditiesBuyFrame = { IsVisible = function() return open end,
+                GetItemID = function() return selected end, BuyDisplay = { resultsLoaded = true } },
+        }
+        local function write() writes = writes + 1 end
+        C_AuctionHouse = {
+            GetNumCommoditySearchResults = function() return 1 end,
+            GetCommoditySearchResultInfo = function(id)
+                return { itemID = id, unitPrice = 70, quantity = 8, numOwnerItems = 1,
+                    containsOwnerItem = true, containsAccountItem = false }
+            end,
+            GetQuoteDurationRemaining = function() return math.max(0, expires - clock) end,
+            SendSearchQuery = write, StartCommoditiesPurchase = write, ConfirmCommoditiesPurchase = write,
+        }
+        local function quote(quantity, seconds)
+            confirm, dialog.itemID, dialog.quantity, expires = true, selected, quantity, clock + seconds
+            observe("COMMODITY_PRICE_UPDATED", math.ceil(shown / quantity), shown)
+        end
+        SlashCmdList.WHATNOW("materialbudget 169")
+        advance(0)
+        observe("AUCTION_HOUSE_SHOW")
+        observe("COMMODITY_SEARCH_RESULTS_UPDATED", selected)
+        local line = assert(namedFrame("WhatNowReagentShortage1"))
+        local totals = assert(namedFrame("WhatNowRecipeTotals"))
+        assert(hud() == "Review auction prices" and not namedFrame("WhatNowDirectionArrow"):IsShown()
+            and line:GetText():find("Est. 0g 01s 40c", 1, true),
+            "The matching open commodity lists the shortage with a live ask, not the cached trip estimate")
+        quote(3, 15)
+        assert(hud() == "Check auction quantity" and not line:GetText():find("Buy +", 1, true))
+        quote(2, 15)
+        assert(hud() == "Review auction price" and totals:GetText():find("Est. outlay 0g 01s 70c", 1, true)
+            and not line:GetText():find("Buy +", 1, true))
+        SlashCmdList.WHATNOW("materialbudget 170")
+        advance(0)
+        assert(hud() == "Buy materials" and line:GetText():find("Buy +2", 1, true))
+        selected = 4402
+        quote(2, 10)
+        assert(hud() == "Check auction listings" and not line:GetText():find("0g 01s 70c", 1, true))
+        selected = 3372
+        quote(2, 2)
+        assert(hud() == "Buy materials")
+        advance(3)
+        assert(hud() ~= "Buy materials" and not line:GetText():find("Checkout", 1, true),
+            "The exact checkout expires without a new event")
+        quote(2, 10)
+        observe("COMMODITY_PURCHASED", 4402, 2)
+        assert(hud() ~= "Check auction delivery", "An unrelated commodity purchase cannot advance the reagent route")
+        quote(2, 10)
+        observe("COMMODITY_PURCHASED", 3372, 1)
+        assert(hud() == "Check auction delivery" and not line:GetText():find("Buy +", 1, true)
+            and not totals:GetText():find("Est. outlay", 1, true),
+            "A matching purchase holds the shopping cue until carried stock arrives")
+        open = false
+        observe("AUCTION_HOUSE_CLOSED")
+        assert(hud() == "Check auction delivery")
+        stock[3372] = 4
+        observe("BAG_UPDATE_DELAYED")
+        assert(hud() == "Find auction house" and line:GetText():find("Buy +1", 1, true) and writes == 0,
+            "Carried stock retires the delivery check, leaving the remaining verified shortage")
+        stock[3372], open = 3, true
+        observe("AUCTION_HOUSE_SHOW")
+        quote(2, 10)
+        stock[3372] = 4
+        observe("BAG_UPDATE_DELAYED")
+        observe("COMMODITY_PURCHASED", 3372, 1)
+        assert(hud() ~= "Check auction delivery" and not line:GetText():find("Delivery pending", 1, true),
+            "A bag update arriving before the purchase event cannot create a second delivery to wait for")
+        open = false
+        observe("AUCTION_HOUSE_CLOSED")
+        GetTime, C_Timer, C_AuctionHouse, AuctionHouseFrame = untilNow, savedTimer, savedAuction, savedFrame
+        stock[3372] = 3
+        SlashCmdList.WHATNOW("materialbudget auto")
+    end
+    print("PASS skill recipe auction asks, exact checkout, expiry, item and quantity, and separate delivery receipt")
     quotes[3372] = nil
     craftingFaction, city, x, y = "Horde", 1454, 0.56, 0.32
     update("ZONE_CHANGED_NEW_AREA")
