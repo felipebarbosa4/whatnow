@@ -1,5 +1,17 @@
 # Forever 1.60.1 (71346) source and runtime evidence
 
+### Timed flight landing evidence
+
+Alpha.271 uses flight observations for a timed recommendation only when they
+match the ordered node pair and the current landing's map frame and position.
+For an onward leg in a paired itinerary, the discovered landing supplies that
+point. The current offer still supplies the fare before travel. A saved ride
+without matching landing coordinates can help identify an untimed connection to
+check. It does not contribute to the time range or a forecast fare. The
+packaged replay covers the mismatched gathering route, missing coordinates, and
+the later leg of a paired itinerary. [Issue #524](https://github.com/felipebarbosa4/whatnow/issues/524) ·
+[Build 71346 taxi map declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua#L10)
+
 ### Profession pattern purchase offers
 
 Pack `.146` adds 26 coin-priced learning items at 12 reviewed suppliers for

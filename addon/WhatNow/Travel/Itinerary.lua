@@ -13,18 +13,19 @@ local function trip(estimate, mode, fare, covered)
     end
 end
 
-local function forecastFlights(snapshot, flights, from, to)
+local function forecastFlights(state, snapshot, flights, from, to)
     local options = {}
     local radius = app.Routes.arrivalRange
     local range = app.Routes.flightMasterRange
     for _, flight in ipairs(flights) do
-        if flight.timing.fare then
-            local origin, landing = app.Forever.flightConnection(snapshot, from, to, flight.origin, flight.landing)
-            if origin and landing then
-                local approach = app.Routes.distance(from, origin.point)
-                local arrival = app.Routes.distance(to, landing.point)
-                if near(approach, range) and near(arrival, range) then
-                    options[#options + 1] = trip(flight.timing, "taxi", flight.timing.fare,
+        local origin, landing = app.Forever.flightConnection(snapshot, from, to, flight.origin, flight.landing)
+        if origin and landing then
+            local approach = app.Routes.distance(from, origin.point)
+            local arrival = app.Routes.distance(to, landing.point)
+            if near(approach, range) and near(arrival, range) then
+                local timing = app.Timing.flightEstimate(state, snapshot, flight.origin, flight.landing, landing.point)
+                if timing and timing.fare then
+                    options[#options + 1] = trip(timing, "taxi", timing.fare,
                         near(approach, radius) and near(arrival, radius))
                 end
             end
@@ -97,7 +98,7 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
     local flights = app.Timing.flightConnections(state, snapshot)
     local onward = { { minimum = 0, maximum = 0, fare = 0, covered = true } }
     if path.second then
-        onward = forecastFlights(snapshot, flights, step.point, path.second)
+        onward = forecastFlights(state, snapshot, flights, step.point, path.second)
         if #onward == 0 then return end
     end
     local backHearth, currentWait
@@ -105,7 +106,7 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
         backHearth = trip(app.Timing.hearthEstimate(state, snapshot, home, from.map), "hearth", 0, true)
         currentWait = { minimum = math.floor(hearth.remaining), maximum = math.ceil(hearth.remaining) }
     end
-    local backFlights = forecastFlights(snapshot, flights, from, path.finish)
+    local backFlights = forecastFlights(state, snapshot, flights, from, path.finish)
     local cooldown = firstHearth and hearthTimes.cooldown
     local nextWait = cooldown and { minimum = cooldown.minimum, maximum = cooldown.maximum, afterFirst = true }
     local preserve, use
