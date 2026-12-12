@@ -4392,6 +4392,51 @@ do
     print("PASS malformed saved quest and flight evidence stops planning and preserves the save through reload")
 end
 
+do
+    local saved, taxiAPI = WhatNowCharacter, UnitOnTaxi
+    local flying = false
+    UnitOnTaxi = function() return flying end
+    WhatNowCharacter = app.State.open(nil)
+    WhatNowCharacter.flight = {
+        intent = "quest:900701:1", allowance = 100, spent = 75, totalSpent = 175,
+        pending = { point = { map = 90001, x = 0.4, y = 0.5 }, fare = 20, cashBefore = 123 },
+    }
+    local update = boot()
+    local ledger = WhatNowCharacter.flight
+    local pending, progress = ledger.pending, WhatNowCharacter.progress
+    assert(not detailsShown())
+    flying = true
+    SlashCmdList.WHATNOW("fare release")
+    assert(ledger.pending == pending and ledger.spent == 75,
+        "A stale grounded snapshot cannot release a fare during a current taxi ride")
+    flying = false
+    update("PLAYER_CONTROL_GAINED")
+    SlashCmdList.WHATNOW("")
+    local function fareNoteVisible()
+        for _, control in ipairs(frames) do
+            if control.kind == "FontString" and control.text
+                and control.text:find("/whatnow fare release", 1, true) then return true end
+        end
+        return false
+    end
+    assert(detailsShown() and fareNoteVisible(), "Grounded Details explains the pending fare")
+
+    flying = secret
+    SlashCmdList.WHATNOW("fare release")
+    assert(ledger.pending == pending and ledger.spent == 75 and not fareNoteVisible())
+    flying = true
+    update("PLAYER_CONTROL_LOST")
+    flying = false
+    SlashCmdList.WHATNOW("fare paid")
+    assert(not ledger.pending and ledger.manualPayment and ledger.spent == 95 and ledger.totalSpent == 195)
+    assert(ledger.intent == "quest:900701:1" and ledger.allowance == 100 and WhatNowCharacter.progress == progress)
+    assert(not fareNoteVisible())
+    SlashCmdList.WHATNOW("fare paid")
+    assert(ledger.spent == 95 and ledger.totalSpent == 195)
+    WhatNowCharacter, UnitOnTaxi = saved, taxiAPI
+    print("PASS current taxi evidence protects pending fares, explains recovery and reconciles once after landing")
+end
+
 local state = app.State.open(nil)
 fresh = {
     revision = 13, compatible = true,
@@ -6682,6 +6727,9 @@ do
     assert(ledger.pending and ledger.pending.id == 7102 and ledger.spent == 0)
     cash, onTaxi = cash - fare, true
     event("PLAYER_CONTROL_LOST")
+    SlashCmdList.WHATNOW("fare release")
+    assert(ledger.pending and ledger.pending.paid and ledger.spent == 126 and not ledger.manualPayment,
+        "A command before the deferred departure refresh must preserve the confirmed charge")
     refreshOffer()
     C_Timer = originalTimer
     assert(hud() == "In transit" and WhatNowCharacter.flight.spent == 126)
