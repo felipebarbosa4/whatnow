@@ -951,8 +951,8 @@ local function liveAuctionShopping(plan, state, snapshot, chosen)
         return
     end
 
-    chosen.live = "Checkout " .. coins(quote.price)
-    step.shopping = step.shopping .. " Current checkout totals " .. coins(quote.price) .. "."
+    chosen.live = "Checkout up to " .. coins(quote.price)
+    step.shopping = step.shopping .. " Current checkout may cost up to " .. coins(quote.price) .. "."
     local blocked = spendingCheck(shoppingCash(plan, state, snapshot), state.prefs.materialBudget, quote.price)
     if not blocked and reserveShopping(plan, state, snapshot, quote.price) then
         step.label, chosen.shopReady, chosen.buyQuantity = "Buy materials", true, chosen.missing
