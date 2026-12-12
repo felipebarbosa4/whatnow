@@ -3114,9 +3114,9 @@ buyer details are unreadable before opening the letter, the generic mail
 cue remains until the exact attachment can be confirmed. Inbox evidence
 does not establish bag receipt or award profession progress.
 
-The replay covers both factions, browsing past a pending option, a mailbox
-outside the reviewed area, unpaid mail, unrelated and paid-on-collection
-attachments, an open matching letter and carried receipt. Signed-in
+The replay covers both factions, browsing past a pending option, a location
+outside the reviewed area, a pending mail command, unrelated and paid-on-collection
+attachments, a match on the second inbox page and carried receipt. Signed-in
 navigation and native invoice visibility remain in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 [Issue #484](https://github.com/felipebarbosa4/whatnow/issues/484) · [Native mailbox UI](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L658-L747) ·
 [Stormwind and Orgrimmar](https://playermanual.com/games/world-of-warcraft/forever/start-here/bank-and-mail/) ·

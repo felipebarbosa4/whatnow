@@ -28814,13 +28814,13 @@ do
             InboxFrame = { IsVisible = function() return inbox end }
             OpenMailFrame = { IsVisible = function() return letter end }
             C_Mail = { IsCommandPending = function() return pending end }
-            GetInboxNumItems = function() return 4, 4 end
+            GetInboxNumItems = function() return 9, 9 end
             GetInboxHeaderInfo = function(index) return nil, nil, nil, nil, 0, index == 2 and 50 or 0, 1, 1 end
             GetInboxInvoiceInfo = function(index) return index ~= 3 and "buyer" or nil end
             HasInboxItem = function(_, slot) return slot == 5 end
             local delivered = false
             GetInboxItem = function(index)
-                local id = (index == 2 or index == 3 or (index == 4 and delivered)) and pattern or pattern + 1
+                local id = (index == 2 or index == 3 or (index == 9 and delivered)) and pattern or pattern + 1
                 return "Synthetic attachment", id, 101, 1, 1, true, false
             end
             TakeInboxItem = function() mutations = mutations + 1 end
@@ -28830,7 +28830,9 @@ do
             delivered = true
             update("MAIL_INBOX_UPDATE")
             assert(hud() == "Open pattern mail" and WhatNowCharacter.skillPatternDeliveries[pattern] == 90082)
-            letter, InboxFrame.openMailID = true, 4
+            assert(namedFrame("WhatNowDetailsSummary").text:find("Inbox page 2, row 2", 1, true),
+                "The optional details locate the exact match on the second loaded inbox page")
+            letter, InboxFrame.openMailID = true, 9
             assert(watch)()
             assert(hud() == "Take pattern" and not next(WhatNowCharacter.progress) and mutations == 0,
                 "An exact open buyer attachment changes the cue while the player controls collection")
