@@ -10,6 +10,7 @@ for _, stop in ipairs(data.passage) do road[#road + 1] = stop end
 
 function Hyjal.enabled(state)
     return state and (state.hyjalAccess == true or (state.prefs.goal == "seedpod" and state.prefs.content ~= "pvp")
+        or (state.prefs.goal == "tierpattern" and state.prefs.content ~= "pvp")
         or (state.hyjalAccess ~= false
         and state.prefs.content ~= "pvp" and state.prefs.goal == "raids" and state.prefs.raid == "hyjal"))
 end
@@ -160,8 +161,10 @@ function Hyjal.candidate(state, snapshot, home)
     if not Hyjal.enabled(state) or not seen or not position or position.map == data.arrival.map then return end
     local seedTrip = app.TierSets.seedTravelReady(state, snapshot)
     local seedGoal = state.prefs.goal == "seedpod"
-    if seedGoal and not seedTrip then return end
-    local explicit = seedTrip or state.hyjalAccess == true
+    local patternGoal = state.prefs.goal == "tierpattern"
+    local patternTrip = patternGoal and app.TierSets.patternTravelReady(snapshot)
+    if (seedGoal and not seedTrip) or (patternGoal and not patternTrip) then return end
+    local explicit = seedTrip or patternTrip or state.hyjalAccess == true
     local group = E.value(snapshot, "groupSize")
     if not explicit and (snapshot.inRaid ~= true or not E.integer(group) or group < 2
         or group > app.Pack.raidRelease.raids.hyjal.size or not snapshot.raidSave or snapshot.raidSave.active) then return end
@@ -173,6 +176,11 @@ function Hyjal.candidate(state, snapshot, home)
         hyjalTravel = true, explicitHyjal = explicit, point = point(data.arrival),
         raidRecheckAt = not explicit and snapshot.raidSaveRecheckAt or nil,
     }
+    if patternTrip then
+        local craft = snapshot.tierPattern.target.piece.crafted
+        step.item, step.itemName = craft.pattern, craft.patternName
+        step.shopping = "Check " .. craft.patternName .. " with Aisarra Nightmeadow."
+    end
     if position.map ~= data.giver.map then return step end
     if app.Routes.canReachHyjal(state, snapshot, step, home) then return step end
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)

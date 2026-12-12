@@ -24267,6 +24267,168 @@ do
         assert(WhatNowCharacter.progress[wanted.key].client and WhatNowCharacter.craft.output == craftedShoulder)
     end
 
+    do
+        local patternGlobals = { "GetProfessions", "GetProfessionInfo", "UnitGUID", "UnitFactionGroup", "C_Map",
+            "MerchantFrame", "C_MerchantFrame", "GetMerchantNumItems", "GetMerchantItemLink", "GetMerchantItemCostInfo",
+            "GetMerchantItemCostItem", "CanAffordMerchantItem", "BuyMerchantItem", "C_Reputation", "GetPlayerFacing" }
+        local original = {}
+        for _, name in ipairs(patternGlobals) do original[name] = _G[name] end
+        local rank, standing, vendor = 300, 5, 264797
+        local map, x, y, faction = 2482, 0.54, 0.60, "Alliance"
+        local npc, visible, duplicate, payable = vendor, false, false, true
+        local costItem, amount, patternID, shownID = essence, 6
+        GetProfessions = function() return 1 end
+        GetProfessionInfo = function()
+            return "Synthetic artisan profession", nil, rank, 300, nil, nil, skill
+        end
+        C_Reputation = { GetFactionDataByID = function(id)
+            return { factionID = id, isAccountWide = false, reaction = standing }
+        end }
+        UnitFactionGroup = function() return faction end
+        UnitGUID = function(unit)
+            if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-1" end
+            if original.UnitGUID then return original.UnitGUID(unit) end
+        end
+        GetPlayerFacing = function() return 0 end
+        C_Map = setmetatable({
+            GetBestMapForUnit = function() return map end,
+            GetMapInfo = function() return { name = map == 2482 and "Mount Hyjal" or "Winterspring" } end,
+            GetMapWorldSize = function() return 1000, 1000 end,
+            GetPlayerMapPosition = function() return { GetXY = function() return x, y end } end,
+        }, { __index = original.C_Map })
+        MerchantFrame = { IsVisible = function() return visible end }
+        GetMerchantNumItems = function() return duplicate and 2 or 1 end
+        GetMerchantItemLink = function() return "item:" .. shownID end
+        GetMerchantItemCostInfo = function() return 1 end
+        GetMerchantItemCostItem = function() return 1, amount, "item:" .. costItem end
+        CanAffordMerchantItem = function() return payable end
+        BuyMerchantItem = function() writes = writes + 1 end
+        C_MerchantFrame = { GetItemInfo = function()
+            return { price = 0, stackCount = 1, hasExtendedCost = true, numAvailable = -1, isUsable = true, isPurchasable = true }
+        end }
+        C_Item.IsUsableItem = function(id) return id == patternID and (stock[id] or 0) > 0 end
+        local function expect(label)
+            assert(hud() == label, "Expected " .. label .. "; saw " .. tostring(hud()))
+        end
+        local function choice(className, slot)
+            local entry = app.Pack.tierOne.classes[className].variants[1].pieces[slot].crafted
+            class, selected, output, skill = className, entry.spell, entry.item, entry.profession
+            patternID, shownID = entry.pattern, entry.pattern
+            return entry
+        end
+
+        worn, bank, learned, WhatNowCharacter = raidShoulder, craftedBoots, false, nil
+        local hunter = choice("HUNTER", 2)
+        update = boot()
+        SlashCmdList.WHATNOW("goal quests")
+        SlashCmdList.WHATNOW("tier")
+        panel = assert(namedFrame("WhatNowJournal"))
+        switch = assert(namedFrame("WhatNowJournalTierCraft"))
+        follow = assert(namedFrame("WhatNowJournalFollowSet"))
+        switch.scripts.OnClick(switch)
+        local unlearned = assert(icon(hunter.item))
+        assert(unlearned.parent.select, "A matching Artisan profession can follow an unlearned Tier 1 pattern from the Journal")
+        unlearned.scripts.OnClick(unlearned)
+        assert(follow.enabled and follow.text == "Follow pattern")
+        follow.scripts.OnClick(follow)
+        assert(WhatNowCharacter.tierPattern.item == hunter.item and WhatNowCharacter.tierPattern.priorGoal == "quests")
+        expect("Open profession")
+        linked = true
+        update("TRADE_SKILL_SHOW")
+        expect("Open profession")
+        linked = false
+        update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+        expect("Find Aisarra")
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+        local priorCraft = { id = hunter.spell, output = hunter.item, target = 1, key = "stock:preserved", profession = skill }
+        WhatNowCharacter.craft = priorCraft
+        update("BAG_UPDATE_DELAYED")
+        expect("Review existing craft")
+        assert(WhatNowCharacter.craft == priorCraft and not next(WhatNowCharacter.progress))
+        WhatNowCharacter.craft = nil
+        map, x, y = 1452, 0.40, 0.37
+        update("ZONE_CHANGED_NEW_AREA")
+        expect("Find Evie")
+        map, x, y = 2482, 0.54, 0.60
+        update("ZONE_CHANGED_NEW_AREA")
+        expect("Find Aisarra")
+        SlashCmdList.WHATNOW("session 30")
+        expect("Check play time")
+        SlashCmdList.WHATNOW("session auto")
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.tierPattern.item == hunter.item and not WhatNowCharacter.craft)
+        end
+        update = boot()
+        expect("Open profession")
+        assert(WhatNowCharacter.tierPattern.item == hunter.item)
+        update("TRADE_SKILL_SHOW")
+        update("TRADE_SKILL_CLOSE")
+        x, y, visible, npc = 0.709, 0.512, true, vendor + 1
+        update("MERCHANT_SHOW")
+        expect("Check pattern stock")
+        npc, shownID = vendor, patternID + 1
+        update("MERCHANT_UPDATE")
+        expect("Check pattern stock")
+        shownID, stock[essence] = patternID, 6
+        update("MERCHANT_UPDATE")
+        expect("Buy tier pattern")
+        assert(not next(WhatNowCharacter.progress) and writes == 0)
+        SlashCmdList.WHATNOW("keep " .. essence .. " 1")
+        expect("Gather more essence")
+        SlashCmdList.WHATNOW("keep " .. essence .. " 0")
+        payable = false
+        update("MERCHANT_UPDATE")
+        expect("Check pattern requirements")
+        payable, costItem = true, 14341
+        update("MERCHANT_UPDATE")
+        expect("Check pattern stock")
+        costItem, duplicate = essence, true
+        update("MERCHANT_UPDATE")
+        expect("Check pattern stock")
+        duplicate, room = false, 0
+        update("MERCHANT_UPDATE")
+        expect("Check bag space")
+        room, bank = 1, patternID
+        update("BAG_UPDATE_DELAYED")
+        expect("Retrieve tier pattern")
+        bank, stock[patternID], stock[essence] = nil, 1, 3
+        update("BAG_UPDATE_DELAYED")
+        expect("Learn tier recipe")
+        assert(not WhatNowCharacter.craft and not next(WhatNowCharacter.progress))
+        stock[patternID], learned = nil, true
+        update("NEW_RECIPE_LEARNED", hunter.spell)
+        expect("Select tier recipe")
+        assert(not WhatNowCharacter.craft)
+        visible = false
+        update("MERCHANT_CLOSED")
+        update("TRADE_SKILL_SHOW")
+        expect("Craft equipment")
+        local carriedGoal = assert(WhatNowCharacter.craft)
+        assert(carriedGoal.artisan and carriedGoal.output == hunter.item and not WhatNowCharacter.tierPattern)
+        assert(not WhatNowCharacter.progress[carriedGoal.key])
+        stock[hunter.item] = 1
+        update("BAG_UPDATE_DELAYED")
+        assert(WhatNowCharacter.progress[carriedGoal.key].client and WhatNowCharacter.prefs.goal == "quests" and writes == 0)
+
+        for _, className in ipairs({ "MAGE", "WARRIOR" }) do
+            local exact = choice(className, 5)
+            faction = className == "MAGE" and "Alliance" or "Horde"
+            standing, learned, visible, WhatNowCharacter = 4, false, false, nil
+            update = boot()
+            SlashCmdList.WHATNOW("goal quests")
+            SlashCmdList.WHATNOW("followpattern " .. exact.item)
+            update("TRADE_SKILL_SHOW")
+            expect("Check Hyjal standing")
+            standing = 5
+            update("UPDATE_FACTION")
+            expect("Check pattern stock")
+            SlashCmdList.WHATNOW("followpattern clear")
+            assert(WhatNowCharacter.prefs.goal == "quests" and not WhatNowCharacter.tierPattern and not WhatNowCharacter.craft)
+        end
+        for _, name in ipairs(patternGlobals) do _G[name] = original[name] end
+        print("PASS Artisan Tier pattern selection across the three professions, exact vendor, protected stock, learning and craft handoff")
+    end
     for _, name in ipairs(globals) do _G[name] = saved[name] end
     WhatNowCharacter, quests, class = storedState, storedQuests, storedClass
     print("PASS crafted Tier 1 Journal, exact learned recipe, stock protections, acquisition, reload and rollback")

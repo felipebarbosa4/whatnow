@@ -369,12 +369,14 @@ local function dispatch(command, arg, extra)
             or arg == "reputation" or arg == "professions" or arg == "gear" or arg == "gold" or arg == "legacy") then
             if state.prefs.goal == "tier" then app.TierSets.clear(state) end
             if state.prefs.goal == "seedpod" then app.TierSets.selectSeed(state, snapshot, "clear") end
+            if state.prefs.goal == "tierpattern" then app.TierSets.selectPattern(state, snapshot, "clear") end
             if state.prefs.goal == "skill" then app.Professions.chooseSkill(state, "clear") end
             state.prefs.goal = arg ~= "auto" and arg or nil
             if app.Finish.completed(state) then state.finish = nil end
         elseif command == "content" and (arg == "both" or arg == "pve" or arg == "pvp") then
             if arg == "pvp" and state.prefs.goal == "tier" then app.TierSets.clear(state) end
             if arg == "pvp" and state.prefs.goal == "seedpod" then app.TierSets.selectSeed(state, snapshot, "clear") end
+            if arg == "pvp" and state.prefs.goal == "tierpattern" then app.TierSets.selectPattern(state, snapshot, "clear") end
             if arg == "pvp" and state.prefs.goal == "skill" then app.Professions.chooseSkill(state, "clear") end
             state.prefs.content = arg ~= "both" and arg or nil
         elseif command == "raid" then
@@ -530,6 +532,12 @@ local function dispatch(command, arg, extra)
             else
                 line("Choose a missing crafted piece in /whatnow tier and select its learned recipe in your own profession window.")
             end
+        elseif command == "followpattern" then
+            if app.TierSets.selectPattern(state, snapshot, arg) then
+                if arg ~= "clear" and app.Finish.completed(state) then state.finish = nil end
+            else
+                line("Choose a missing piece in the Crafted Tier 1 Journal and confirm the required profession at 300.")
+            end
         elseif command == "cenarion" then
             if app.Cenarion.request(state, snapshot, arg) then
                 if app.Finish.completed(state) then state.finish = nil end
@@ -537,6 +545,9 @@ local function dispatch(command, arg, extra)
                 line("Choose a Cenarion gear recipe for a learned profession in Settings under Stock. Use PvE or Both.")
             end
         elseif command == "craft" and arg == "clear" then
+            if state.prefs.goal == "professions" and state.craft and state.craft.artisanReturn ~= nil then
+                state.prefs.goal = state.craft.artisanReturn or nil
+            end
             state.craft = nil
         elseif command == "craft" then
             local input, quantity = arg:match("^(.-)%s+(%d+)$")
@@ -750,11 +761,13 @@ refresh = function()
         if raidGear then app.TierSets.gearCandidates(state, snapshot, candidates) end
         local legacyDungeon = app.LegacyDungeons.candidate(state, snapshot, context)
         if legacyDungeon then candidates[#candidates + 1] = legacyDungeon end
-        if state.prefs.content or state.prefs.sessionSeconds or state.prefs.goal == "seedpod" then
+        if state.prefs.content or state.prefs.sessionSeconds or state.prefs.goal == "seedpod" or state.prefs.goal == "tierpattern" then
             app.Forever.captureQuestContent(candidates)
         end
         local seed = app.TierSets.seedCandidate(state, snapshot, candidates)
         if seed then candidates[#candidates + 1] = seed end
+        local pattern = app.TierSets.patternCandidate(state, snapshot, candidates)
+        if pattern then candidates[#candidates + 1] = pattern end
         for _, step in ipairs(candidates) do
             if step.pvpJourney and (step.battleground or step.battlegroundMap) then
                 app.Timing.describeBattleground(state, snapshot, context, step)
@@ -1405,6 +1418,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event ~= "TRADE_SKILL_DETAILS_UPDATE" then context.skillRecipeView = nil end
             local goal = state.prefs.goal
             if not context.trade or (not state.craft and goal and goal ~= "gear" and goal ~= "legacy" and goal ~= "skill"
+                and goal ~= "tierpattern"
                 and not state.prefs.professionFocus and not view.settingsVisible()) then return end
         elseif event == "TRAINER_SHOW" then
             context.trainer = true
@@ -1420,15 +1434,18 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.skillRecipeView = nil
             context.skillRecipeLearned = id
             if state.craft and state.craft.cenarion then app.Cenarion.learned(state.craft, context, id) end
+            app.TierSets.patternLearned(state, context, id)
             context.nativeRecipe = nil
             if not context.trade and state.prefs.goal and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "skill"
-                and not (state.craft and state.craft.cenarion) then return end
+                and state.prefs.goal ~= "tierpattern" and not (state.craft and state.craft.cenarion) then return end
         elseif event == "SKILL_LINES_CHANGED" then
             context.materialRecipes, context.nativeRecipe, context.retainedProfessionRecipes = nil, nil, nil
             context.cenarionKnowledge = nil
             context.skillRecipeView = nil
+            context.tierPatternKnowledge = nil
             if state.prefs.goal and state.prefs.goal ~= "professions" and state.prefs.goal ~= "gear" and state.prefs.goal ~= "skill"
-                and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "gold" and not view.legacyVisible() then return end
+                and state.prefs.goal ~= "legacy" and state.prefs.goal ~= "gold" and state.prefs.goal ~= "tierpattern"
+                and not view.legacyVisible() then return end
         elseif event == "MERCHANT_SHOW" then
             context.merchant, context.merchantBaseline = true, nil
         elseif event == "MERCHANT_CLOSED" then
@@ -1451,7 +1468,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.Mail.observe(context, event)
         elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, snapshot, event, value, plan and plan.current)
             and not (state.prefs.goal == "gold" and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"))
-            and not (snapshot.tierPursuit and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"
+            and not ((snapshot.tierPursuit or snapshot.tierPattern) and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"
                 or event == "PLAYERBANKSLOTS_CHANGED"))
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
                 or (context.merchant and context.recipeShopping)

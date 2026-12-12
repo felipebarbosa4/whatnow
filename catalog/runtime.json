@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.150",
-  "predecessor": "forever-71346.149",
+  "revision": "forever-71346.151",
+  "predecessor": "forever-71346.150",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -922,6 +922,10 @@
     "artisan": {
       "vendor": "Aisarra Nightmeadow",
       "zone": "Mount Hyjal",
+      "patternVendor": {"id":264797,"name":"Aisarra Nightmeadow","map":2482,"x":0.709,"y":0.512,
+        "source":"https://foreverdb.net/npc/264797-aisarra-nightmeadow"},
+      "patternCostItem": 274030,
+      "legPatternStanding": {"rank":5,"name":"Friendly","source":"https://www.method.gg/wow-forever/guardians-of-hyjal-reputation-guide-and-all-item-rewards-in-wow-forever"},
       "skill": 300,
       "castSeconds": 3,
       "professions": {"164": "Blacksmithing", "165": "Leatherworking", "197": "Tailoring"},
@@ -3547,6 +3551,7 @@
     "learned Shaman Astral Recall as a same-bind travel option",
     "First Aid, tailoring, Alchemy and Cooking material goals, profession choices and current English trainer steps",
     "local mailbox approaches in six capitals and exact readable buyer attachments for a confirmed skill pattern purchase",
+    "all-class Artisan Tier pattern guidance through the reviewed Mount Hyjal vendor and current item-cost and recipe checks",
     "learned Runecloth and Heavy Runecloth Bandage stock goals from the current own profession window",
     "broken equipped weapons and armor, scoped repair approaches near merchants in Tanaris, Stormwind City and Orgrimmar, and current native Repair All price checks",
     "learned Major Healing Potion, Greater Fire Protection Potion and Smoked Desert Dumplings stock goals with current bag and station checks",
@@ -4569,6 +4574,18 @@
       "reviewed": "2026-12-11",
       "scope": "Reported approximate Undercity mailbox at 65.7, 49.0",
       "reuse": "Place and coordinate facts only."
+    },
+    {
+      "url": "https://foreverdb.net/npc/264797-aisarra-nightmeadow",
+      "reviewed": "2026-12-11",
+      "scope": "Forever observation of the Summit of Eternity pattern vendor, the three professions' stock and the Malleable Essence of Nature item cost",
+      "reuse": "NPC identity, position, vendor stock and cost item facts only."
+    },
+    {
+      "url": "https://www.method.gg/wow-forever/guardians-of-hyjal-reputation-guide-and-all-item-rewards-in-wow-forever",
+      "reviewed": "2026-12-11",
+      "scope": "Friendly Guardians of Hyjal for Artisan Tier leg patterns across the reviewed classes and professions; other pattern standing requirements remain unknown",
+      "reuse": "Progression requirement facts only."
     },
     {
       "url": "https://db.icy-veins.com/wow-forever/quests/4742",

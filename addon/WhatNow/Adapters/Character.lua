@@ -575,6 +575,13 @@ local function ownTradeSkillAPI()
         and read(api.IsNPCCrafting) == false then return api end
 end
 
+function Character.ownRecipeKnowledge(profession, id)
+    local api = ownTradeSkillAPI()
+    if not api or field(read(api.GetBaseProfessionInfo), "professionID", "number") ~= profession then return end
+    local recipe = read(api.GetRecipeInfo, id)
+    if field(recipe, "recipeID", "number") == id then return field(recipe, "learned", "boolean") end
+end
+
 function Character.openProfession(context)
     local api = context.trade and ownTradeSkillAPI()
     return api and field(read(api.GetBaseProfessionInfo), "professionID", "number") or nil
@@ -1764,7 +1771,7 @@ local function craftOutputRoom(recipe, carried, free, bags, wanted)
     return math.min(wanted, room + headroom)
 end
 
-local function captureCraftOutputRoom(snapshot, craft)
+function Character.captureCraftOutputRoom(snapshot, craft)
     local selected = app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
     local carried, live = snapshot.carried, snapshot.recipes
     local amount = selected and carried and carried[selected.output]
@@ -2310,7 +2317,7 @@ function Character.capture(snapshot, state, context)
         captureQuestEquipment(snapshot, snapshot.setDialogue.progress)
     end
     captureUndermineGear(snapshot, state, context, loot)
-    if craft or prefs.goal == "professions" or context.craftRequest or snapshot.reviewTransmute or snapshot.reviewSalt
+    if craft or prefs.goal == "professions" or prefs.goal == "tierpattern" or context.craftRequest or snapshot.reviewTransmute or snapshot.reviewSalt
         or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
         snapshot.carried = {}
         snapshot.itemNames = {}
@@ -2343,7 +2350,7 @@ function Character.capture(snapshot, state, context)
     end
     if craft then captureHerbGathering(snapshot, state, context) end
     if activeCraft or snapshot.reviewTransmute or snapshot.reviewSalt then
-        captureCraftOutputRoom(snapshot, craft)
+        Character.captureCraftOutputRoom(snapshot, craft)
     end
     if context.merchant then
         local recipe
