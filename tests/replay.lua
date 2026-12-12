@@ -27749,6 +27749,7 @@ do
     expect("Compare equipment", limited)
     expectSlot("Second ring\nCheck the one-item limit", "retaining the other item")
     SlashCmdList.WHATNOW("compare clear")
+    SlashCmdList.WHATNOW("goal auto")
     secondCarried = nil
     event("BAG_UPDATE_DELAYED")
     expect("No verified task")
