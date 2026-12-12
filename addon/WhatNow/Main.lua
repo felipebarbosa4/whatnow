@@ -1349,14 +1349,19 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true
             context.questDetail = false
+            context.weeklyMenu = nil
+        elseif event == "GOSSIP_OPTIONS_REFRESHED" then
+            if context.gossip then context.weeklyMenu = nil end
         elseif event == "GOSSIP_CLOSED" then
             context.gossip = false
+            if app.Forever.plain(value) ~= true then context.weeklyMenu = nil end
         elseif event == "QUEST_DETAIL" then
             context.questDetail = true
             context.gossip = false
         elseif event == "QUEST_FINISHED" or event == "QUEST_GREETING"
             or event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" then
             context.questDetail = false
+            context.weeklyMenu = nil
         elseif event == "GROUP_ROSTER_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
             context.groupQuest, context.setGroup = nil, nil
             context.spelunkerGroup = nil
@@ -1478,6 +1483,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             return
         elseif event == "ZONE_CHANGED_NEW_AREA" then
             context.realLoot = nil
+            context.weeklyMenu = nil
             if context.farm then context.farm.interrupted = true end
         end
         schedule()
