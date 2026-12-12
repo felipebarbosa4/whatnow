@@ -2236,34 +2236,61 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
     return { point = point }
 end
 
-local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows, home)
-    local giver = app.Pack.pvpJourney.giver
-    local week = snapshot.weeklyWindow
-    local previous = context.pvpGiverEmpty
-    if previous and week then
-        if previous.week and week > previous.week then
-            context.pvpGiverEmpty = nil
-        elseif not previous.week then
-            previous.week = week
-        end
+local function journeyGiverEmpty(snapshot, context, giver, gossipVisible, rows)
+    local saved, observed = context.savedPvpGiverEmpty, context.pvpGiverEmpty
+    local atGiver = snapshot.questDialogue and creatureID("npc") == giver.id
+    if not (saved or observed or atGiver) then return end
+
+    local mode = E.value(snapshot, "gameMode")
+    local period = calendarPeriod("weekly", snapshot.build, mode, snapshot.observedAt)
+    local week = period.boundary
+    local sameScope = type(saved) == "table" and saved.build == snapshot.build and saved.giver == giver.id
+        and E.integer(mode) and saved.mode == mode and E.integer(saved.week) and saved.week > 0
+    local savedEmpty = sameScope and (not week or week <= saved.week)
+    if sameScope and not savedEmpty then snapshot.pvpGiverEmptyUpdate = false end
+    if observed and (observed.build ~= snapshot.build or observed.mode ~= mode
+        or (week and observed.week and week > observed.week)) then
+        observed = nil
+        context.pvpGiverEmpty = nil
     end
-    if snapshot.questDialogue and creatureID("npc") == giver.id then
+    if observed and not observed.week and week then observed.week = week end
+
+    if atGiver then
+        local empty
         if gossipVisible then
-            local empty = noQuestOffer(rows, app.Quests.pvpJourney)
-            if empty ~= nil then context.pvpGiverEmpty = empty and { week = week } or nil end
+            empty = noQuestOffer(rows, app.Quests.pvpJourney)
         else
             for id in pairs(snapshot.ordinaryOffers or {}) do
-                if app.Quests.pvpJourney[id] then context.pvpGiverEmpty = nil end
+                if app.Quests.pvpJourney[id] then empty = false break end
             end
         end
+        if empty == true then
+            local check = { build = snapshot.build, mode = mode, giver = giver.id, week = week }
+            context.pvpGiverEmpty = check
+            -- A partial or still-loading offer list may only affect the current session.
+            if week and (not sameScope or week >= saved.week)
+                and read(C_GossipInfo and C_GossipInfo.GetNumAvailableQuests) == #rows then
+                snapshot.pvpGiverEmptyUpdate = check
+            end
+            return true, period.recheckAt
+        elseif empty == false then
+            context.pvpGiverEmpty = nil
+            if sameScope then snapshot.pvpGiverEmptyUpdate = false end
+            return false
+        end
     end
-    if context.pvpGiverEmpty then
+    return savedEmpty or observed ~= nil, period.recheckAt
+end
+
+local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows, home)
+    local giver = app.Pack.pvpJourney.giver
+    local empty, recheckAt = journeyGiverEmpty(snapshot, context, giver, gossipVisible, rows)
+    if empty then
         -- The exact NPC's offer list outweighs a lingering start marker for that NPC.
         for id, start in pairs(snapshot.ordinaryStarts or {}) do
             if app.Quests.pvpJourney[id] and start.point.npc == giver.id then snapshot.ordinaryStarts[id] = nil end
         end
-        snapshot.pvpGiverRecheck = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"),
-            snapshot.observedAt).recheckAt
+        snapshot.pvpGiverRecheck = recheckAt
     end
 
     local match = snapshot.battleground
@@ -2293,7 +2320,7 @@ local function journeyGiverSnapshot(snapshot, prefs, context, gossipVisible, row
         if E.value(snapshot, "groupSize") ~= 0 or not snapshot.battlegroundOffers
             or not (offeredFlight or nearbyBind) then return end
     end
-    if snapshot.questDialogue or context.pvpGiverEmpty then return end
+    if snapshot.questDialogue or empty then return end
 
     local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = localVisit and app.Routes.distance(position, point) or nil

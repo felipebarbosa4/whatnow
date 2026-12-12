@@ -604,7 +604,9 @@ refresh = function()
     context.blastedChoice = state and state.blastedBuff
     context.fishingSkill = app.Professions.skillChoice(state) == app.Pack.fishingSkill
     context.skillSettings = view.settingsVisible()
+    context.savedPvpGiverEmpty = state and state.pvpGiverEmpty
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
+    if state and snapshot.pvpGiverEmptyUpdate ~= nil then state.pvpGiverEmpty = snapshot.pvpGiverEmptyUpdate or nil end
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.hyjalRaidOffer or snapshot.hyjalRaidHandIn
         or snapshot.writOffer or snapshot.watchersQuestPane or snapshot.collectionRequirements

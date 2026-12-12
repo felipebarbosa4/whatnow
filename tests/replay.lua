@@ -19052,6 +19052,7 @@ do
     local open, map, x, zone = "none", 1446, 0.4, "Tanaris"
     local y, npc, faction, noOffer, otherStagesDone, staleMatchPoint = 0.5, nil, "Alliance", false, false, false
     local week, duelHistory = 1799000000, false
+    local journeyMode, reportedOffers = 123, nil
     local serverNow, stages, conflicting = 1800000000, {}, false
     local eligible, inside, queue, matchActive = true, false, "none", true
     local indoorPositionReads = 0
@@ -19068,7 +19069,7 @@ do
     C_DateAndTime = setmetatable({ GetWeeklyResetStartTime = function() return week end }, { __index = oldDate })
     GetNumGroupMembers = function() return 0 end
     IsInInstance = function() return inside, inside and "pvp" or "none" end
-    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end, GetActiveGameMode = function() return 123 end },
+    C_GameRules = setmetatable({ IsHardcoreActive = function() return false end, GetActiveGameMode = function() return journeyMode end },
         { __index = oldRules })
     UnitFactionGroup = function() return faction end
     UnitGUID = function(unit)
@@ -19144,7 +19145,7 @@ do
         local offered = chosenOffer or (gameReward and nextWeek or journey)
         return {{ questID = offered.id, title = offered.title, frequency = 0, isIgnored = false, isTrivial = false,
             isLegendary = false, isMeta = false }}
-    end }
+    end, GetNumAvailableQuests = function() return reportedOffers or (noOffer and 0 or 1) end }
     QuestFrameDetailPanel = { IsVisible = function() return open == "detail" end }
     QuestFrameAcceptButton = { IsVisible = function() return true end, IsEnabled = function() return true end,
         Click = function() writes = writes + 1 end }
@@ -19891,14 +19892,43 @@ do
     open = "none"
     event("GOSSIP_CLOSED")
     assert(hud() == "Check PvP giver" and arrow:IsShown(), "An unrelated empty menu cannot reject the Wizzik marker")
+    open, npc, reportedOffers = "gossip", 267525, 1
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    event = boot()
+    arrow, highlight = namedFrame("WhatNowDirectionArrow"), namedFrame("WhatNowNpcMarker")
+    assert(hud() == "Check PvP giver" and arrow:IsShown(), "Mismatched offer counts cannot persist an empty check")
+    reportedOffers = nil
     open, npc = "gossip", 267525
     event("GOSSIP_SHOW")
     open = "none"
     event("GOSSIP_CLOSED")
     assert(hud() ~= "Check PvP giver" and not arrow:IsShown() and not highlight:IsShown()
         and not WhatNowCharacter.accepted[96918], "An exact empty Wizzik menu overrides the stale Week 7 start marker")
-    local weekBefore = week
-    week = week + 604800
+    if arg[2] then boot(arg[2]) end
+    event = boot()
+    arrow, highlight = namedFrame("WhatNowDirectionArrow"), namedFrame("WhatNowNpcMarker")
+    assert(hud() ~= "Check PvP giver" and not arrow:IsShown() and not WhatNowCharacter.accepted[96918],
+        "A verified empty Wizzik menu should still supersede the stale marker after reload")
+    local savedCheck = assert(WhatNowCharacter.pvpGiverEmpty)
+    assert(savedCheck.week == week and savedCheck.giver == 267525 and savedCheck.mode == journeyMode
+        and WhatNowCharacter.progress[lateKey].client)
+    local weekBefore, timeBefore = week, serverNow
+    week = nil
+    event("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Check PvP giver", "An unreadable reset does not override the saved conversation")
+    week = serverNow + 1
+    event("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Check PvP giver" and WhatNowCharacter.pvpGiverEmpty == savedCheck,
+        "A future boundary does not establish rollover")
+    week, journeyMode = weekBefore, 124
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check PvP giver" and arrow:IsShown(), "The saved conversation is scoped to the game mode")
+    journeyMode = 123
+    event("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Check PvP giver")
+    week, serverNow = week + 604800, serverNow + 604800
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check PvP giver" and arrow:IsShown(), "A fresh weekly window can show the live marker again")
     open, noOffer, chosenOffer = "gossip", false, incidentalPvP
@@ -19912,10 +19942,13 @@ do
     open = "none"
     event("GOSSIP_CLOSED")
     assert(hud() == "Check PvP giver" and arrow:IsShown(), "An exact native offer supersedes the previous empty menu")
+    event = boot()
+    assert(hud() == "Check PvP giver" and not WhatNowCharacter.pvpGiverEmpty,
+        "An exact live offer keeps the saved absence cleared after reload")
     open = "detail"
     event("QUEST_DETAIL")
     assert(hud() == "Accept PvP quest" and not WhatNowCharacter.accepted[96918])
-    marker, week = false, weekBefore
+    marker, week, serverNow = false, weekBefore, timeBefore
     open, x, journey.id, journey.title, chosenOffer = "none", 0.40, oldID, oldTitle, nil
     C_NamePlate, UnitGUID = oldPlates, npcGUID
     event("QUEST_FINISHED")
@@ -19924,6 +19957,7 @@ do
     assert(hud() == "Find Wizzik", "The reviewed Week 5 giver relationship is independent of Week 6")
     print("PASS unpublished Week 7 keeps its preview and waits for a live marker or offer, with exact Wizzik guidance")
     print("PASS an exact empty Wizzik menu withdraws the stale marker until the weekly reset or a current offer")
+    print("PASS a confirmed Wizzik check survives reload without claiming Week 7 completion")
     print("PASS current Week 5 and 6 Wizzik relationships, timely accepted quest goals and exact evidence")
 
     do
