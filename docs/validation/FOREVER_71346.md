@@ -3250,6 +3250,34 @@ signed-in QA.
 · [Generated trait API and currency fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L281)
 · [Issue #403](https://github.com/felipebarbosa4/whatnow/issues/403)
 
+### Artisan Tier pattern acquisition
+
+Alpha.252 connects the Crafted Tier 1 Journal to the unlearned recipes for
+its 72 pieces across 18 variants. A missing piece can be followed when the
+character has its own relevant profession at 300. The track keeps the
+previous goal across reload. An active stock target keeps its materials and
+its place. The player's own recipe window confirms the exact spell before
+travel can start, and a stored pattern offers retrieval.
+
+A reviewed waypoint leads to Aisarra Nightmeadow at the Summit of Eternity.
+From supported departures the same Mount Hyjal access planner supplies the
+next leg. Aisarra's published leg patterns require Friendly with Guardians
+of Hyjal. Other patterns use the current merchant pane for availability.
+The native quote must match the chosen pattern and use one exact Malleable
+Essence of Nature cost. Current bag room, available stock and reserves
+govern the purchase cue. The player buys and learns the recipe. The exact
+verified spell, output and ingredients advance the existing craft planner,
+and acquired equipment restores the previous goal.
+
+The packaged replay exercises Leatherworking, Tailoring and Blacksmithing
+with Alliance and Horde characters, Hyjal access from the reviewed
+Winterspring approach, a different vendor and pattern, changed purchase
+eligibility, protected materials, carried and stored patterns, reload,
+cancellation, learning and the separate crafted piece receipt.
+Signed-in vendor availability, access and craft acceptance remain in
+[#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+[Issue #486](https://github.com/felipebarbosa4/whatnow/issues/486) · [Aisarra's observed inventory and location](https://foreverdb.net/npc/264797-aisarra-nightmeadow) · [Reviewed Guardians of Hyjal requirements](https://www.method.gg/wow-forever/guardians-of-hyjal-reputation-guide-and-all-item-rewards-in-wow-forever) · [Build 71346 recipe event](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L1182-L1190)
+
 ### Artisan Tier second-piece unlock
 
 Alpha.203 connects the Tier 1 Crafted Journal to the Rousing Seed Pod.

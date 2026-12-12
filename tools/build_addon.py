@@ -353,6 +353,14 @@ def validate_tier_sets(data, classes, set_ids, raids, weekly, urls):
         raise ValueError("The Shaper's Terrace needs a reviewed outdoor approach.")
     artisan = data["artisan"]
     professions, materials, limit = artisan["professions"], artisan["materials"], artisan["limit"]
+    pattern_vendor, leg_standing = artisan["patternVendor"], artisan["legPatternStanding"]
+    if (not valid_route_point(pattern_vendor, {"id", "name", "map", "x", "y", "source"})
+            or not valid_item_ids([pattern_vendor["id"], artisan["patternCostItem"]])
+            or pattern_vendor["name"] != artisan["vendor"] or pattern_vendor["source"] not in urls
+            or str(artisan["patternCostItem"]) not in materials
+            or set(leg_standing) != {"rank", "name", "source"} or leg_standing["rank"] != 5
+            or leg_standing["name"] != "Friendly" or leg_standing["source"] not in urls):
+        raise ValueError("Artisan Tier pattern guidance needs a sourced vendor, item cost and leg-pattern standing.")
     artisan_sources = {"pattern", "vendor", "itemEffects", "spells", "outputs", "reagents", "skills", "spellMisc", "casts", "cap", "seed"}
     if (set(artisan["sources"]) != artisan_sources or not set(artisan["sources"].values()) <= urls
             or not artisan["vendor"].strip() or not artisan["zone"].strip() or artisan["skill"] != 300

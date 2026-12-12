@@ -82,7 +82,7 @@ function JournalView.create(openDetails, dispatch)
     local tabLabels = { { "Today", "today" }, { "History", "history" }, { "Reals", "reals" },
         { "Sets", "sets" }, { "Tier 1", "tier" }, { "Writs", "writs" }, { "Gear", "gearplan" } }
     local mode, page = "today", 1
-    local selected, craftedView
+    local selected, craftedView, selectedPattern
     local gearSelection
     local seedItem = app.Pack.tierOne.artisan.limit.item
     local currentPlan, character, currentSnapshot, width
@@ -104,9 +104,11 @@ function JournalView.create(openDetails, dispatch)
                 if selected == seedItem then
                     dispatch("followseed")
                 elseif selected then
-                    dispatch("followartisan", tostring(selected))
+                    dispatch(selectedPattern and "followpattern" or "followartisan", tostring(selected))
                 elseif character.prefs.goal == "seedpod" then
                     dispatch("followseed", "clear")
+                elseif character.prefs.goal == "tierpattern" then
+                    dispatch("followpattern", "clear")
                 else
                     dispatch("craft", "clear")
                 end
@@ -332,10 +334,13 @@ function JournalView.create(openDetails, dispatch)
             following:Hide()
             local set = currentSnapshot.tierSet
             local active
+            selectedPattern = nil
             if craftedView then
                 local craft = character.craft
                 if character.prefs.goal == "seedpod" then
                     active = seedItem
+                elseif character.prefs.goal == "tierpattern" and character.tierPattern then
+                    active = character.tierPattern.item
                 elseif craft and craft.artisan and character.prefs.goal == "professions" and character.prefs.content ~= "pvp"
                     and not (character.progress[craft.key] or {}).client then active = craft.output end
             else
@@ -361,6 +366,7 @@ function JournalView.create(openDetails, dispatch)
                     hasTarget = hasTarget or selectable
                     if selectable and selected == piece.item then
                         selectionAvailable, selectedExchange = true, entry.counts
+                        selectedPattern = entry.pattern
                     end
                     data[#data + 1] = {
                         title = reward.name, detail = detail, status = active == piece.item and "Following" or entry.status,
@@ -391,7 +397,8 @@ function JournalView.create(openDetails, dispatch)
             if not selectionAvailable then selected = nil end
             if selected or active or hasTarget then
                 follow:SetText(selected and (selected == seedItem and "Follow unlock"
-                    or craftedView and "Follow craft" or selectedExchange and "Follow exchange" or "Follow token")
+                    or selectedPattern and "Follow pattern" or craftedView and "Follow craft"
+                    or selectedExchange and "Follow exchange" or "Follow token")
                     or active and "Stop following" or "Select a piece")
                 if not (selected or active) then follow:Disable() end
                 follow:Show()

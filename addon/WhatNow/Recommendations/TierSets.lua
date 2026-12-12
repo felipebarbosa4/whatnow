@@ -6,6 +6,7 @@ local Quests, Anthion = app.Quests, app.DungeonAnthion
 local catalog = app.Pack.tierOne
 local giver, artisan = catalog.giver, catalog.artisan
 local seed = artisan.limit
+local patternVendor, essence = artisan.patternVendor, artisan.patternCostItem
 local seedKey = "artisan:seed-pod"
 local raidRoles = { Tank = "tank", Healer = "healer", Melee = "damage", Ranged = "damage", Caster = "damage" }
 local seedQuests = {}
@@ -147,6 +148,17 @@ local function readyCraft(snapshot, item)
         and TierSets.matchesCraft(recipe) then return recipe end
 end
 
+local function promoteHyjalQuests(candidates, goal, detail)
+    for _, quest in ipairs(candidates) do
+        if seedQuests[quest.quest] and quest.content ~= "pvp" and not quest.fallback and not quest.conflict
+            and quest.point and quest.point.map == seed.vendor.map
+            and (quest.phase == "objectives" or quest.phase == "turnIn" or quest.ordinaryPickup) then
+            quest.progressionGoal, quest.content = goal, "pve"
+            quest.reason = quest.reason .. "\n" .. detail
+        end
+    end
+end
+
 function TierSets.requestCraft(state, snapshot, option)
     local item = tonumber(option)
     local target = byCraft[item]
@@ -159,7 +171,8 @@ function TierSets.requestCraft(state, snapshot, option)
     if wanted and wanted.artisan and wanted.id == recipe.id and wanted.output == item
         and state.prefs.goal == "professions" and not (state.progress[wanted.key] or {}).client then return true end
     if not app.Professions.request(state, snapshot, recipe.id, 1) then return false end
-    state.craft.artisan = true
+    state.craft.artisan, state.craft.gear = true, nil
+    state.prefs.goal = "professions"
     return true
 end
 
@@ -171,7 +184,206 @@ local function reconcileCraft(state, snapshot, class, wanted)
         app.State.record(state, wanted.key, "client",
             app.Journal.entry({ title = target.piece.name, item = wanted.output, label = "Crafted piece acquired" },
                 snapshot.serverTime, snapshot.dailyWindow))
+        if wanted.artisanReturn ~= nil then state.prefs.goal = wanted.artisanReturn or nil end
     end
+end
+
+local function artisanRank(slots, profession)
+    for _, skill in pairs(slots or {}) do
+        if skill and skill.id == profession then return skill.rank end
+    end
+end
+
+function TierSets.selectPattern(state, snapshot, option)
+    if option == "clear" then
+        local wanted = state.tierPattern
+        if state.prefs.goal == "tierpattern" then state.prefs.goal = wanted and wanted.priorGoal end
+        state.tierPattern = nil
+        return true
+    end
+    local item = tonumber(option)
+    local target = byCraft[item]
+    if not (target and snapshot.compatible and E.value(snapshot, "unsafe") == false
+        and target.class == E.value(snapshot, "class") and state.prefs.content ~= "pvp") then return end
+    local _, owned = app.Character.itemOwnership(target.slot.slot, item)
+    local rank = artisanRank(app.Character.professionSlots(), target.piece.crafted.profession)
+    if owned ~= false or not rank or rank < artisan.skill then return end
+    local prior = state.prefs.goal
+    if prior == "tierpattern" then prior = state.tierPattern and state.tierPattern.priorGoal end
+    state.tierPattern = { item = item, priorGoal = prior }
+    state.prefs.goal, state.later["tierpattern:" .. item] = "tierpattern", nil
+    return true
+end
+
+local function patternQuote(id)
+    local F = app.Forever
+    local read, field = F.read, F.field
+    local merchant = F.plain(MerchantFrame)
+    if F.creatureID("npc") ~= patternVendor.id
+        or read(field(merchant, "IsVisible", "function"), merchant) ~= true then return end
+    local count, offer = read(GetMerchantNumItems)
+    if not E.integer(count) or count > 120 then return false end
+    for index = 1, count do
+        local link = read(GetMerchantItemLink, index)
+        local _, item = app.Gear.itemReference(link)
+        if item == id then
+            local row = F.plain(read(C_MerchantFrame and C_MerchantFrame.GetItemInfo, index))
+            if offer or type(row) ~= "table" or type(row.currencyID) ~= "nil" or type(row.spellID) ~= "nil"
+                or field(row, "price", "number") ~= 0 or field(row, "stackCount", "number") ~= 1
+                or field(row, "hasExtendedCost", "boolean") ~= true or read(GetMerchantItemCostInfo, index) ~= 1 then return false end
+            local kind, reagent, amount = F.merchantCostTerm(index, 1)
+            if kind ~= "Item" or reagent ~= essence or read(GetMerchantItemLink, index) ~= link then return false end
+            local stock = field(row, "numAvailable", "number")
+            offer = { link = link, cost = amount,
+                purchasable = (stock == -1 or (E.integer(stock) and stock > 0))
+                    and field(row, "isPurchasable", "boolean") == true and field(row, "isUsable", "boolean") == true,
+                affordable = read(CanAffordMerchantItem, index) == true }
+        end
+    end
+    return offer or false
+end
+
+local function capturePattern(state, snapshot, context, class, slots)
+    if state.prefs.goal ~= "tierpattern" or state.prefs.content == "pvp" then
+        context.tierPatternKnowledge = nil
+        return
+    end
+    local wanted = state.tierPattern
+    local target = type(wanted) == "table" and byCraft[wanted.item]
+    if not target or target.class ~= class then return end
+    local F, craft = app.Forever, target.piece.crafted
+    local _, owned = app.Character.itemOwnership(target.slot.slot, craft.item)
+    if owned then TierSets.selectPattern(state, snapshot, "clear") return end
+    local current = { target = target, rank = artisanRank(slots, craft.profession), owned = owned }
+    snapshot.tierPattern = current
+    if owned ~= false or not current.rank or current.rank < artisan.skill then return end
+
+    if context.trade then
+        local known = app.Character.ownRecipeKnowledge(craft.profession, craft.spell)
+        local previous = context.tierPatternKnowledge
+        if known == true or not (previous and previous.target == wanted and previous.learned) then
+            context.tierPatternKnowledge = known ~= nil and { target = wanted, learned = known } or nil
+        end
+    end
+    local known = context.tierPatternKnowledge
+    if known and known.target == wanted then current.learned = known.learned end
+    local stock = state.craft
+    current.existing = stock and not (state.progress[stock.key] or {}).client
+    local recipe = readyCraft(snapshot, craft.item)
+    if recipe then
+        current.learned = true
+        if not current.existing and not app.State.isPaused(state) and TierSets.requestCraft(state, snapshot, craft.item) then
+            state.craft.artisanReturn = wanted.priorGoal or false
+            snapshot.nativeRecipe = recipe
+            app.Character.captureCraftOutputRoom(snapshot, state.craft)
+            state.tierPattern, snapshot.tierPattern = nil, nil
+            return
+        end
+    end
+    if current.learned == true then return end
+    current.carried = F.itemCount(craft.pattern)
+    if current.carried and current.carried > 0 then
+        current.usable = F.read(C_Item and C_Item.IsUsableItem, craft.pattern) == true
+        return
+    end
+    if current.carried == 0 then current.stored = F.itemCount(craft.pattern, true) end
+    if current.learned ~= false or current.stored ~= 0 or current.existing then return end
+    if target.slot.slot == "LegsSlot" then
+        current.standing = F.reputationStanding(seed.factionID)
+        current.standingRequired = artisan.legPatternStanding
+    end
+    if context.merchant then current.offer = patternQuote(craft.pattern) end
+end
+
+function TierSets.patternLearned(state, context, spell)
+    local wanted = state.prefs.goal == "tierpattern" and state.tierPattern
+    local target = type(wanted) == "table" and byCraft[wanted.item]
+    if target and spell == target.piece.crafted.spell then
+        context.tierPatternKnowledge = { target = wanted, learned = true }
+    end
+end
+
+function TierSets.patternTravelReady(snapshot)
+    local found = snapshot.tierPattern
+    return found and found.learned == false and found.carried == 0 and found.stored == 0 and not found.existing
+        and (not found.standingRequired or (found.standing and found.standing >= found.standingRequired.rank))
+end
+
+function TierSets.patternCandidate(state, snapshot, candidates)
+    local found = snapshot.tierPattern
+    if not found or state.prefs.goal ~= "tierpattern" then return end
+    local target, craft = found.target, found.target.piece.crafted
+    local profession = artisan.professions[tostring(craft.profession)]
+    local step = { key = "tierpattern:" .. craft.item, goal = "tierpattern", content = "pve", priority = 3,
+        title = craft.patternName, item = craft.pattern, itemName = craft.patternName,
+        label = "Check tier pattern", destination = craft.patternName, reason = "Find the recipe for " .. target.piece.name .. ".",
+        evidence = "Reviewed Artisan pattern and current character or merchant state" }
+    if found.owned ~= false then
+        step.reason = "Confirm whether the selected crafted piece is already equipped or stored."
+    elseif not found.rank or found.rank < artisan.skill then
+        step.label, step.destination = "Check profession rank", profession
+        step.reason = "This recipe requires " .. profession .. " " .. artisan.skill .. "."
+    elseif found.learned == true then
+        step.label = found.existing and "Review existing craft" or "Select tier recipe"
+        step.reason = found.existing and "The recipe is learned. Your existing stock goal is still active."
+            or ("Select the learned recipe for " .. target.piece.name .. " in your own " .. profession .. " window.")
+    elseif found.carried and found.carried > 0 then
+        step.label = found.usable and "Learn tier recipe" or "Check tier pattern"
+        step.reason = "The selected recipe item is in your bags. Learning and crafting are separate steps."
+    elseif found.carried == nil or found.stored ~= 0 then
+        step.label = found.stored and found.stored > 0 and "Retrieve tier pattern" or "Check pattern storage"
+        step.reason = "Check your bags and bank for the exact recipe item."
+    elseif found.learned ~= false then
+        step.label, step.destination = "Open profession", profession
+        step.reason = "Open your own profession window to confirm whether you know this recipe."
+    elseif found.existing then
+        step.label = "Review existing craft"
+        step.reason = "Your existing stock goal remains active and may need these materials."
+    elseif not TierSets.patternTravelReady(snapshot) then
+        step.label, step.destination = "Check Hyjal standing", seed.faction
+        step.reason = "Aisarra's published leg patterns require " .. found.standingRequired.name .. "."
+        step.priority = 0
+        if found.standing then
+            promoteHyjalQuests(candidates, "tierpattern", "This quest contributes toward the pattern's Guardians of Hyjal standing.")
+        end
+    elseif type(found.offer) == "table" then
+        local offer = found.offer
+        local available, resource = app.Forever.handInStock(snapshot, state.prefs, essence)
+        local reagentName = artisan.materials[tostring(essence)]
+        step.itemLink = offer.link
+        step.reason = "Aisarra asks for " .. offer.cost .. " " .. reagentName .. " for the recipe."
+        if E.integer(available) then step.reason = step.reason .. " You have " .. available .. " available after reserves." end
+        if not offer.purchasable then
+            step.label = "Check pattern requirements"
+        elseif not available then
+            step.label = "Check carried essence"
+        elseif available < offer.cost then
+            step.label = "Gather more essence"
+        elseif not offer.affordable then
+            step.label = "Check pattern requirements"
+        elseif not app.Character.hasGeneralBagSpace() then
+            step.label = "Check bag space"
+        else
+            step.label, step.costs = "Buy tier pattern", { [resource] = offer.cost }
+        end
+    else
+        step.label, step.destination = "Check pattern stock", patternVendor.name
+        step.reason = "Check the selected pattern with Aisarra at the Summit of Eternity. The current merchant offer confirms access and cost."
+        local position = E.value(snapshot, "position")
+        if position and position.map ~= patternVendor.map then
+            step.label, step.destination = "Reach Mount Hyjal", artisan.zone
+        elseif found.offer == nil and position then
+            local point = app.Forever.mapPoint(patternVendor.map, patternVendor.x, patternVendor.y, patternVendor.id)
+            step.worldPin = point
+            local distance = app.Routes.distance(position, point)
+            if state.prefs.sessionSeconds and (not distance or distance > app.Routes.arrivalRange) then
+                step.label = "Check play time"
+            else
+                step.point, step.travelLabel = point, "Find Aisarra"
+            end
+        end
+    end
+    return step
 end
 
 local function stopSeed(state)
@@ -273,14 +485,7 @@ function TierSets.seedCandidate(state, snapshot, candidates)
         step.priority = 0
         step.reason = "Reach Revered with the Guardians of Hyjal to buy the Seed Pod."
         if found.remaining then step.reason = step.reason .. " Next standing in " .. found.remaining .. " reputation." end
-        for _, quest in ipairs(candidates) do
-            if seedQuests[quest.quest] and quest.content ~= "pvp" and not quest.fallback and not quest.conflict
-                and quest.point and quest.point.map == seed.vendor.map
-                and (quest.phase == "objectives" or quest.phase == "turnIn" or quest.ordinaryPickup) then
-                quest.progressionGoal, quest.content = "seedpod", "pve"
-                quest.reason = quest.reason .. "\nThis quest contributes toward the Seed Pod's Guardians of Hyjal standing."
-            end
-        end
+        promoteHyjalQuests(candidates, "seedpod", "This quest contributes toward the Seed Pod's Guardians of Hyjal standing.")
         return step
     elseif found.offer then
         local offer = found.offer
@@ -353,11 +558,14 @@ function TierSets.capture(state, snapshot, context, reviewing, gearReview)
     local wanted = state.craft
     local activeCraft = wanted and wanted.artisan and state.prefs.goal == "professions" and state.prefs.content ~= "pvp"
         and not (state.progress[wanted.key] or {}).client
-    if not (reviewing or state.prefs.goal == "tier" or activeCraft) or not snapshot.compatible
+    local followingPattern = state.prefs.goal == "tierpattern"
+    if not (reviewing or state.prefs.goal == "tier" or activeCraft or followingPattern) or not snapshot.compatible
         or E.value(snapshot, "unsafe") ~= false then return end
     local class = E.value(snapshot, "class")
     local entry = catalog.classes[class]
     if not entry then return end
+    local slots = (reviewing or followingPattern) and app.Character.professionSlots()
+    capturePattern(state, snapshot, context, class, slots)
     if activeCraft then reconcileCraft(state, snapshot, class, wanted) end
     if not (reviewing or state.prefs.goal == "tier") then return end
     local accepted = acceptedExchanges(snapshot)
@@ -429,8 +637,11 @@ function TierSets.capture(state, snapshot, context, reviewing, gearReview)
         if craft then
             local status, owned = app.Character.itemOwnership(target.slot.slot, craft.item)
             if owned then set.craftedCount = set.craftedCount + 1 end
-            set.crafted[#set.crafted + 1] = { target = target, status = status,
-                selectable = owned == false and state.prefs.content ~= "pvp" and readyCraft(snapshot, craft.item) ~= nil }
+            local eligible = owned == false and state.prefs.content ~= "pvp"
+            local learned = eligible and readyCraft(snapshot, craft.item) ~= nil
+            local rank = eligible and artisanRank(slots, craft.profession)
+            local pattern = eligible and not learned and rank and rank >= artisan.skill
+            set.crafted[#set.crafted + 1] = { target = target, status = status, selectable = learned or pattern, pattern = pattern }
         end
     end
     snapshot.tierSet = set
