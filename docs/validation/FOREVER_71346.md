@@ -2149,6 +2149,17 @@ challenge progress and point award remain tracked in
 [#219](https://github.com/felipebarbosa4/whatnow/issues/219).
 [Build-pinned point sources](https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.71346) · [Profession rank fields](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua#L361)
 
+Alpha.256 lets a confirmed unfinished primary-profession challenge use a
+reviewed training prerequisite when the learned cap is below the point
+threshold. Recipe batches stop at the current cap. Legacy focus can show
+the matching trainer approach and current offer, including the training
+limit and coin reserve. Auto uses the prerequisite when the player's own
+profession is open below its cap or the matching trainer offer is visible.
+A directly reachable point has priority over an unpinned prerequisite.
+The native rank change resumes the same challenge, and an award is read
+separately. Signed-in validation remains in #11.
+[Issue #494](https://github.com/felipebarbosa4/whatnow/issues/494)
+
 Pack `forever-71346.67` adds the Rank 3, 7, 10, 13 and 14 challenges and the
 four battleground reputation challenges. Current achievement validity and
 eligible criteria identify the reward. The character's native PvP rank and

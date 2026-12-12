@@ -20863,6 +20863,148 @@ do
     update("SKILL_LINES_CHANGED")
     assert(hud() == "Check Legacy points", "An owned profession with an insufficient cap cannot authorize the next skill milestone")
 
+    do
+        local keys = { "UnitFactionGroup", "GetLocale", "C_Trainer", "GetTrainerServiceStepIndex", "GetNumTrainerServices",
+            "GetTrainerServiceInfo", "GetTrainerServiceSkillLine", "GetTrainerServiceCost", "C_Item", "C_Spell", "C_Container" }
+        local originals, oldCash = {}, cash
+        for _, name in ipairs(keys) do originals[name] = _G[name] end
+        local faction, service = "Alliance", "Unrelated profession"
+        local rankOffer, opensPrimary = "available", false
+        UnitFactionGroup = function() return faction end
+        GetLocale = function() return "enUS" end
+        Enum.TrainerType = { Pet = 2 }
+        C_Trainer = { GetTrainerType = function() return 1 end }
+        GetTrainerServiceStepIndex = function() return 1 end
+        GetNumTrainerServices = function() return 1 end
+        GetTrainerServiceInfo = function() return "Synthetic next rank", rankOffer end
+        GetTrainerServiceSkillLine = function() return service end
+        GetTrainerServiceCost = function() return 30, opensPrimary end
+        rank, cap, map, cash = 75, 75, 1453, 1000
+        update("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Find rank trainer" and select(2, hud()):find("Lilyssia Nightbreeze", 1, true),
+            "An explicit Legacy goal can guide a reviewed prerequisite for the learned profession")
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+        local key = WhatNowCharacter.current
+        assert(key == "legacy:" .. profile.id and not WhatNowCharacter.progress[key] and not WhatNowCharacter.skillTarget)
+        do
+            local owned, roster, skillInfo = GetProfessions, GetProfessionInfo, C_TradeSkillUI.GetProfessionInfoBySkillLineID
+            SlashCmdList.WHATNOW("pin")
+            GetProfessions = function() return 7, 8 end
+            GetProfessionInfo = function(slot)
+                if slot == 8 then return "Blacksmithing", nil, 140, 150, nil, nil, 164 end
+                return roster(slot)
+            end
+            C_TradeSkillUI.GetProfessionInfoBySkillLineID = function(skill)
+                if skill == unavailable.asset then return { professionID = skill, parentProfessionID = 164,
+                    skillLevel = 140, maxSkillLevel = 150, isPrimaryProfession = true } end
+                return skillInfo(skill)
+            end
+            update("SKILL_LINES_CHANGED")
+            assert(hud() == "Find rank trainer" and WhatNowCharacter.pinned == key)
+            SlashCmdList.WHATNOW("pin")
+            assert(hud() == "Review skill gains" and select(2, hud()) == "Blacksmithing",
+                "A directly reachable point takes priority over an unpinned training prerequisite")
+            GetProfessions, GetProfessionInfo = owned, roster
+            C_TradeSkillUI.GetProfessionInfoBySkillLineID = skillInfo
+            update("SKILL_LINES_CHANGED")
+        end
+        do
+            local oldView, oldViewEnum = C_TradeSkillUI, Enum
+            local recipe, material = 990494, 990495
+            Enum = setmetatable({ BagIndex = { Backpack = 0 }, TradeskillRelativeDifficulty = { Optimal = 0 },
+                TradeskillRecipeType = { Item = 1 }, TradeskillSlotDataType = { Reagent = 1 },
+                CraftingReagentType = { Basic = 1 } }, { __index = oldViewEnum })
+            C_Container = { GetContainerNumFreeSlots = function() return 10, 0 end }
+            C_Item = { GetItemCount = function(id) return id == material and 20 or 0 end }
+            C_Spell = { GetSpellInfo = function() return { castTime = 1000 } end }
+            C_TradeSkillUI = setmetatable({
+                IsTradeSkillLinked = function() return false end,
+                IsTradeSkillGuild = function() return false end,
+                IsNPCCrafting = function() return false end,
+                GetBaseProfessionInfo = function() return { professionID = 171 } end,
+                GetAllRecipeIDs = function() return {recipe} end,
+                IsRecipeInSkillLine = function(id, line) return id == recipe and line == profile.asset end,
+                GetRecipeInfo = function(id)
+                    return { recipeID = id, name = "Synthetic training approach craft",
+                        learned = true, canSkillUp = true, relativeDifficulty = 0, numSkillUps = 1,
+                        disabled = false, craftable = true, supportsQualities = false, supportsCraftingStats = false }
+                end,
+                GetRecipeCooldown = function() return nil, false end,
+                GetRecipeRequirements = function() return {} end,
+                GetRecipeSchematic = function(id)
+                    return { recipeID = id, recipeType = 1, isRecraft = false, outputItemID = 990496,
+                        quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {{ required = true,
+                            quantityRequired = 1, hiddenInCraftingForm = false, reagentType = 1,
+                            dataSlotType = 1, variableQuantities = {}, reagents = {{ itemID = material }} }} }
+                end,
+            }, { __index = oldView })
+            rank = 74
+            update("SKILL_LINES_CHANGED")
+            SlashCmdList.WHATNOW("goal auto")
+            update("TRADE_SKILL_SHOW")
+            assert(hud() == "Craft recipe", "The player's own profession can advance to its current cap in Auto")
+            SlashCmdList.WHATNOW("details")
+            assert(namedFrame("WhatNowRecipeBatch").text:find("74/150", 1, true)
+                and namedFrame("WhatNowRecipeBatch").text:find("1 craft left", 1, true),
+                "The batch is limited by the immediate skill cap while displaying the point threshold")
+            SlashCmdList.WHATNOW("details")
+            update("TRADE_SKILL_CLOSE")
+            C_TradeSkillUI, Enum = oldView, oldViewEnum
+            C_Item, C_Spell, C_Container = originals.C_Item, originals.C_Spell, originals.C_Container
+            rank = 75
+            update("SKILL_LINES_CHANGED")
+            SlashCmdList.WHATNOW("goal legacy")
+        end
+        faction, map = "Horde", 1454
+        update("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Find rank trainer" and select(2, hud()):find("Yelmak", 1, true))
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check play time" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("session auto")
+        SlashCmdList.WHATNOW("goal auto")
+        update("TRAINER_SHOW")
+        assert(hud() ~= "Train Alchemy" and hud() ~= "Find rank trainer")
+        service = "Alchemy"
+        update("TRAINER_UPDATE")
+        assert(hud() == "Review training", "Auto can review the exact currently offered prerequisite")
+        SlashCmdList.WHATNOW("trainingbudget 29")
+        assert(hud() == "Review training")
+        SlashCmdList.WHATNOW("trainingbudget 30")
+        assert(hud() == "Train Alchemy" and not WhatNowCharacter.progress[key])
+        opensPrimary = true
+        update("TRAINER_UPDATE")
+        assert(hud() ~= "Train Alchemy", "An Apprentice offer cannot satisfy this point's prerequisite")
+        opensPrimary, rankOffer = false, "unavailable"
+        update("TRAINER_UPDATE")
+        assert(hud() ~= "Train Alchemy")
+        rankOffer = "available"
+        update("TRAINER_UPDATE")
+        assert(hud() == "Train Alchemy")
+        SlashCmdList.WHATNOW("content pvp")
+        assert(hud() ~= "Train Alchemy")
+        SlashCmdList.WHATNOW("content both")
+        SlashCmdList.WHATNOW("goal legacy")
+        SlashCmdList.WHATNOW("pin")
+        cap, rank = 150, 76
+        update("SKILL_LINES_CHANGED")
+        assert(hud() == "Review skill gains" and WhatNowCharacter.pinned == key and not WhatNowCharacter.progress[key],
+            "Native training resumes the same saved Legacy challenge")
+        update("TRAINER_CLOSED")
+        SlashCmdList.WHATNOW("pin")
+        rank = 150
+        update("SKILL_LINES_CHANGED")
+        assert(hud() == "Check Legacy points" and not WhatNowCharacter.progress[key]
+            and not WhatNowCharacter.skillTarget, "Reaching a rank is not an account award")
+        profile.complete = true
+        update("ACHIEVEMENT_EARNED", profile.id)
+        SlashCmdList.WHATNOW("legacy")
+        assert(not visibleText(profile.title))
+        SlashCmdList.WHATNOW("legacy")
+        profile.complete, rank, cap, map, cash = false, 149, 149, 1446, oldCash
+        for _, name in ipairs(keys) do _G[name] = originals[name] end
+        update("CRITERIA_UPDATE")
+        print("PASS Legacy skill challenges follow verified training, time and spending gates, and a separate native award")
+    end
     marker = true
     update("QUEST_LOG_UPDATE")
     assert(hud() == "Check PvP giver", "An unrelated closer marker cannot hide the available Legacy start")

@@ -383,7 +383,7 @@ local function captureStudy(snapshot, state, context)
     snapshot.study = outcome
 end
 
-local function trainerOffer(choice)
+function Character.trainerOffer(choice)
     local pet = Enum and Enum.TrainerType and F.plain(Enum.TrainerType.Pet)
     local kind = read(C_Trainer and C_Trainer.GetTrainerType)
     if not E.integer(pet) or not E.integer(kind) or kind == pet then return end
@@ -406,7 +406,7 @@ local function professionContext(snapshot, state, context)
     snapshot.englishProfessionNames = locale == "enUS" or locale == "enGB"
     local choice = app.Professions.skillChoice(state) or (prefs.professionFocus and app.Pack.professionChoices[prefs.professionFocus])
     if choice and context.trainer and snapshot.englishProfessionNames then
-        snapshot.training = trainerOffer(choice)
+        snapshot.training = Character.trainerOffer(choice)
     end
 end
 
