@@ -65,6 +65,11 @@ function GearPlan.realPin(state, snapshot)
     if type(saved.realTarget) == "table" then return saved.realTarget, saved.pin, saved end
 end
 
+function GearPlan.coinPin(state, snapshot)
+    local saved = profile(state, snapshot)
+    if type(saved.coinTarget) == "table" then return saved.coinTarget, saved.pin, saved end
+end
+
 function GearPlan.tierPin(state, snapshot)
     if state.prefs.goal ~= "gear" or GearPlan.focus(state, snapshot) ~= "raid" then return end
     local saved = profile(state, snapshot)
@@ -420,9 +425,18 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         local key = step.gearAcquisition or step.key
         local funding = active and saved.pin ~= nil and step.gearProfileFunding == saved.pin
         local pinnedAcquisition = active and step.gearProfileTarget and key == saved.pin
+        local needsCoinCheck = active and step.key == saved.pin and saved.coinTarget and not pinnedAcquisition
         local allowed = (not gear and not funding) or pinnedAcquisition
-            or (matches(step, focus, content) and not suppressed(key, active or review))
+            or (not needsCoinCheck and matches(step, focus, content) and not suppressed(key, active or review))
         local auto = not active and not (step.pvpPurchase and suppressed(key, true))
+        if active and allowed and saved.pin == key and step.coinQuote and saved.coinTarget == nil
+            and not step.gearPlanReviewOnly then
+            saved.coinTarget = step.coinQuote
+            step.costs, step.vendorGearItem = nil, nil
+            step.label, step.phase, step.fallback = "Check ownership", "verify", true
+            step.gearOffer.status, step.gearOffer.ready = "Check ownership", false
+            step.reason = "Check your bags and personal bank before buying this item."
+        end
         if not step.gearPlanReviewOnly and (allowed or auto or step.key == state.pinned) then
             result[#result + 1] = step
         end
@@ -555,10 +569,12 @@ function GearPlan.change(state, snapshot, action, key)
             if row.key == key then
                 if action == "pin" then
                     if saved.pin == key then
-                        saved.pin, saved.realTarget = nil, nil
+                        saved.pin, saved.realTarget, saved.coinTarget = nil, nil, nil
                         saved.tierExchange = nil
                     elseif not row.owned and row.pinnable ~= false then
-                        saved.pin, saved.realTarget = key, row.action and row.action.undermineQuote
+                        saved.pin = key
+                        saved.realTarget = row.action and row.action.undermineQuote
+                        saved.coinTarget = row.action and row.action.coinQuote
                         saved.tierExchange = nil
                     end
                 elseif action == "ignore" or action == "later" then

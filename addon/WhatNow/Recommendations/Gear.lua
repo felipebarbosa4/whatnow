@@ -23,6 +23,18 @@ function Gear.itemReference(link)
     end
 end
 
+local function equipmentQuote(item, price, snapshot, source)
+    local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
+    local reference, id = Gear.itemReference(item.link)
+    if id == item.id and reference and E.integer(snapshot.build) and E.integer(mode)
+        and (faction == "Alliance" or faction == "Horde") then
+        return {
+            id = id, reference = reference, link = item.link, name = item.title, slot = item.slot, source = source,
+            price = price, build = snapshot.build, mode = mode, faction = faction,
+        }
+    end
+end
+
 local function decorateQuestBag(step, quest, snapshot)
     if not snapshot.smallestBag then return end
     for _, bag in ipairs(app.Pack.bagOptions) do
@@ -656,6 +668,7 @@ local function vendorEquipment(state, snapshot, reservedSlot, covered, candidate
             if benefit and (not alreadyCovered or showAlternatives) then
                 local status, blocker = coinBlocker(offer, snapshot, cap, cash, protected, alreadyCovered)
                 local ready = active and not blocker and not effectReview
+                local quote = equipmentQuote(item, offer.price, snapshot, snapshot.gearMerchant)
                 local reason = "The open merchant offers this item for " .. offer.price .. " copper. " .. benefit
                     .. (blocker and (" " .. blocker) or (ready and " This fits your gear budget and reserve." or ""))
                 choices[#choices + 1] = {
@@ -667,7 +680,8 @@ local function vendorEquipment(state, snapshot, reservedSlot, covered, candidate
                     gearOffer = { resource = "cash", amount = offer.price, status = ready and "Within budget" or status,
                         ready = ready, fillsSlot = empty, comparison = item },
                     costs = ready and { cash = offer.price } or nil, fallback = not ready,
-                    gearPlanReviewOnly = effectReview, gearPinnable = not effectReview,
+                    gearPlanReviewOnly = effectReview, gearPinnable = not effectReview and quote ~= nil,
+                    coinQuote = quote,
                     vendorGearItem = ready and empty and id or nil,
                     reason = reason .. " Review other effects in the game." .. setChanges(item, item.worn, snapshot),
                     evidence = "Current merchant offer, usable item and observed equipment slot",
@@ -908,9 +922,9 @@ function Gear.pvpWeaponGain(item, snapshot, prefs, role)
     end
 end
 
-local function exactRealQuote(target, key, snapshot)
+local function exactEquipmentQuote(target, key, snapshot, prefix)
     if type(target) ~= "table" or not E.integer(target.id) or target.id == 0
-        or key ~= "undermine-real:" .. target.id or not E.integer(target.price) or target.price == 0
+        or key ~= prefix .. target.id or not E.integer(target.price) or target.price == 0
         or type(target.slot) ~= "string" or type(target.name) ~= "string"
         or target.build ~= snapshot.build or not E.integer(target.mode) or target.mode ~= E.value(snapshot, "gameMode")
         or (target.faction ~= "Alliance" and target.faction ~= "Horde")
@@ -923,19 +937,15 @@ function Gear.pinnedReal(state, snapshot)
     local prefs = state.prefs
     if prefs.content == "pvp" or prefs.compareItem or (prefs.goal and prefs.goal ~= "gear") then return end
     local target, key, profile = state.undermineTarget, state.pinned
-    if exactRealQuote(target, key, snapshot) then return target, key end
+    if exactEquipmentQuote(target, key, snapshot, "undermine-real:") then return target, key end
     target, key, profile = app.GearPlan.realPin(state, snapshot)
-    if exactRealQuote(target, key, snapshot) then return target, key, profile end
+    if exactEquipmentQuote(target, key, snapshot, "undermine-real:") then return target, key, profile end
 end
 
-local function undermineQuote(item, price, snapshot)
-    local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
-    if E.integer(snapshot.build) and E.integer(mode) and (faction == "Alliance" or faction == "Horde") then
-        return {
-            id = item.id, reference = Gear.itemReference(item.link), link = item.link, name = item.title, slot = item.slot,
-            price = price, build = snapshot.build, mode = mode, faction = faction,
-        }
-    end
+function Gear.pinnedCoin(state, snapshot)
+    if state.prefs.goal ~= "gear" or state.prefs.compareItem then return end
+    local target, key, profile = app.GearPlan.coinPin(state, snapshot)
+    if exactEquipmentQuote(target, key, snapshot, "vendor-gear:") then return target, key, profile end
 end
 
 local function undermineEquipment(state, snapshot, covered, candidates, showAlternatives, reviewing)
@@ -1009,7 +1019,7 @@ local function undermineEquipment(state, snapshot, covered, candidates, showAlte
                     label = effectReview and "Review item effects" or "Compare Real gear",
                     priority = ready and 4 or 1, phase = ready and "buy" or "verify",
                     fallback = not ready, merchantGearReview = ready, undermineGearOffer = ready and item or nil,
-                    undermineQuote = undermineQuote(item, offer.price, snapshot),
+                    undermineQuote = equipmentQuote(item, offer.price, snapshot),
                     gearPlanReviewOnly = effectReview and not pinned,
                     gearOffer = { resource = "undermineReals", amount = offer.price, status = ready and "Within balance" or status,
                         ready = ready, fillsSlot = fillsSlot, comparison = item },
@@ -1024,6 +1034,36 @@ local function undermineEquipment(state, snapshot, covered, candidates, showAlte
         end
     end
     appendMerchantChoices(candidates, choices, showAlternatives, active)
+end
+
+local function bankedSelection(step, observed)
+    if observed.banked then
+        local bank = observed.banked
+        local location = bank.tab and (bank.tab .. ", slot " .. bank.slot .. ".") or "your open personal bank."
+        step.label, step.destination = bank.room and "Withdraw equipment" or "Check bag space", "Personal bank"
+        step.gearStatus, step.gearOwned, step.itemLink = "In bank", true, bank.link
+        step.reason = "Your selected item is in " .. location
+            .. (bank.room and " Move it to your bags in the bank window." or " Make room in a general bag to withdraw it.")
+        step.evidence = "Current personal bank and exact item variant"
+    elseif observed.bankCopies then
+        step.label, step.destination, step.gearStatus = "Check personal bank", "Personal bank", "Check bank"
+        step.reason = "The game counts a copy of this item in your personal bank. Check its exact version in the bank window."
+        step.evidence = "Character item count including personal bank"
+    else
+        return
+    end
+    return true
+end
+
+local function ownedSelection(step, state, snapshot, target, observed)
+    local journal = app.Journal.entry({ title = target.name, item = target.id, label = "Acquire gear" },
+        snapshot.serverTime, snapshot.dailyWindow)
+    app.State.record(state, step.key .. ":acquired:" .. target.reference, "client", journal)
+    if observed.carried then
+        step.label, step.reason, step.itemLink = "Review carried gear", "You carry the exact upgrade you selected.", observed.carried
+        step.gearStatus, step.gearOwned = "Carried", true
+        step.evidence = "Exact carried item variant"
+    end
 end
 
 function Gear.followPinnedReal(state, snapshot, candidates)
@@ -1051,29 +1091,15 @@ function Gear.followPinnedReal(state, snapshot, candidates)
     local receiptKey = step.key .. ":acquired:" .. target.reference
     local vendor, balance = app.Pack.weeklyDungeons, E.value(snapshot, "undermineReals")
     if observed.carried or observed.equipped then
-        local journal = app.Journal.entry({ title = target.name, item = target.id, label = "Acquire gear" },
-            snapshot.serverTime, snapshot.dailyWindow)
-        app.State.record(state, receiptKey, "client", journal)
+        ownedSelection(step, state, snapshot, target, observed)
         if observed.equipped then
             if profile then profile.pin, profile.realTarget = nil, nil
             else state.pinned, state.undermineTarget = nil, nil end
             return
         end
-        step.label, step.reason, step.itemLink = "Review carried gear", "You carry the exact upgrade you selected.", observed.carried
-        step.gearStatus, step.gearOwned = "Carried", true
-        step.evidence = "Exact carried item variant"
-    elseif observed.banked then
-        local bank = observed.banked
-        local location = bank.tab and (bank.tab .. ", slot " .. bank.slot .. ".") or "your open personal bank."
-        step.label, step.destination = bank.room and "Withdraw equipment" or "Check bag space", "Personal bank"
-        step.gearStatus, step.gearOwned, step.itemLink = "In bank", true, bank.link
-        step.reason = "Your selected item is in " .. location
-            .. (bank.room and " Move it to your bags in the bank window." or " Make room in a general bag to withdraw it.")
-        step.evidence = "Current personal bank and exact item variant"
-    elseif observed.bankCopies then
-        step.label, step.destination, step.gearStatus = "Check personal bank", "Personal bank", "Check bank"
-        step.reason = "The game counts a copy of this item in your personal bank. Check its exact version in the bank window."
-        step.evidence = "Character item count including personal bank"
+    elseif bankedSelection(step, observed) then
+        candidates[#candidates + 1] = step
+        return
     elseif snapshot.undermineGear and snapshot.undermineGear.open then
         step.label, step.destination = "Check Real offer", vendor.giver
         step.gearStatus = "Check live offer"
@@ -1109,6 +1135,50 @@ function Gear.followPinnedReal(state, snapshot, candidates)
                 work.reason = work.reason .. "\n\n" .. source .. " Your last quote was " .. target.price
                     .. " Reals for " .. target.name .. "."
             end
+        end
+    end
+    candidates[#candidates + 1] = step
+end
+
+function Gear.followPinnedCoin(state, snapshot, candidates)
+    local target, key, profile = Gear.pinnedCoin(state, snapshot)
+    local observed = snapshot.pinnedCoin
+    if not (target and observed) then return end
+    if state.vendorGearItem == target.id then state.vendorGearItem = nil end
+    local missing = observed.stockReadable and observed.carriedCount == 0 and not (observed.carried
+        or observed.equipped or observed.banked or observed.bankCopies)
+    for index = #candidates, 1, -1 do
+        local candidate = candidates[index]
+        if candidate.key == key then
+            if missing and not candidate.gearPlanReviewOnly and candidate.coinQuote
+                and candidate.coinQuote.reference == target.reference then
+                profile.coinTarget = candidate.coinQuote
+                candidate.gearProfileTarget, candidate.vendorGearItem = true, nil
+                return
+            end
+            table.remove(candidates, index)
+        end
+    end
+
+    local step = {
+        key = key, goal = "gear", title = target.name, item = target.id, itemName = target.name, itemLink = target.link,
+        phase = "verify", priority = -2, fallback = true, gearProfileTarget = true, evidence = "Chosen coin offer",
+    }
+    if observed.carried or observed.equipped then
+        ownedSelection(step, state, snapshot, target, observed)
+        if observed.equipped then
+            profile.pin, profile.coinTarget = nil, nil
+            return
+        end
+    elseif not bankedSelection(step, observed) then
+        if missing then
+            step.label, step.gearStatus = "Check vendor offer", "Check live offer"
+            step.destination = app.Forever.name(target.source)
+            step.reason = "The last quote for this item was " .. target.price
+                .. " copper. Check the matching version and current terms at the vendor."
+        else
+            step.label, step.gearStatus = "Check ownership", "Check ownership"
+            step.reason = "Confirm whether you already have the exact version of " .. target.name .. "."
         end
     end
     candidates[#candidates + 1] = step

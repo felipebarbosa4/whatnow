@@ -212,6 +212,16 @@ Only the exact carried or equipped variant records acquisition. Legacy Details p
 retain their original character-wide scope. A Journal pin saved without a quote in an
 earlier version can be set again at the open merchant. [Currency event contract](https://raw.githubusercontent.com/Gethe/wow-ui-source/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/CurrencyInfoDocumentation.lua)
 
+Alpha.269 retains the exact coin offer and last quote for a Gear Journal pin.
+Each new buy recommendation uses the current offer and the spending gates.
+Character-bank counts prompt a check. The visible personal bank supplies the
+matching item version and tab. An exact unlocked bag row or matching worn
+item confirms possession. The replay covers a closed and reopened shop, a
+different version with the same ID, changed prices, old pins, personal bank,
+account tab, item locks, equipment changes, reload and rollback. Signed-in
+acceptance stays in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+[Issue #518](https://github.com/felipebarbosa4/whatnow/issues/518) · [Pinned item storage API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
+
 | Input | Source and implementation | Availability boundary |
 | --- | --- | --- |
 | Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. Role, specialization and character preferences are independent. |

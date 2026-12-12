@@ -115,6 +115,14 @@ purchase available for a deliberate pin. The comparison uses current
 quest requirements, bag room and observed equipment. The player selects
 and claims rewards in the game's quest window.
 
+A pinned coin offer keeps the selected item version and last quote for the
+active loadout and role. Away from the shop, **Check vendor offer** keeps the
+target in view. A current matching offer and the usual spending checks are
+required for a buy cue. Personal bank counts can prompt **Check personal
+bank**. A readable matching bank slot gives withdrawal guidance. The cue
+changes to **Review carried gear** when the exact item is in the bags and
+retires the pin when the item is equipped.
+
 In **Journal → Gear → Group dungeons**, the original class set follows the
 confirmed encounter and loot check in the current visit. A checked drop
 can give way to another eligible boss in that wing. A pinned piece stays
