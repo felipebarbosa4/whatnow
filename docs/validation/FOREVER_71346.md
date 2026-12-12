@@ -30,6 +30,16 @@ remain part of [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
 ### NPC approach and nearby highlight
 
+Alpha.248 remembers a native nameplate removal until the unit token is
+added again. A movement update or a deferred lookup cannot restore the
+marker on a frame that is still being recycled. Ambient nameplate events
+share a single deferred scan, and an unchanged match keeps its existing
+anchor. The packaged replay includes a sparse plate list, delayed setup,
+token reuse, visibility, restricted and duplicate matches, pause, and the
+one-yard NPC approach. The arrow and actual interaction remain separate.
+Live placement remains in QA. [Nameplate lifecycle #479](https://github.com/felipebarbosa4/whatnow/issues/479) ·
+[Native removal and creation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_NamePlates/Blizzard_NamePlates.lua#L154-L165)
+
 Pack `.145` associates the 65 departure nodes in the scoped ordinary-flight
 network with flight-master creature IDs and local points. For 61 nodes, the
 single flight-master spawn of the right faction was matched to the native

@@ -16,24 +16,28 @@ local function matches(ids, id)
     return false
 end
 
-local function matchingPlate(ids, excluded)
+local function plateToken(unit)
+    return type(unit) == "string" and unit:match("^nameplate%d+$") ~= nil
+end
+
+local function matchingPlate(ids, removed)
     local api = C_NamePlate
     local plates = F.read(api and api.GetNamePlates)
     if type(plates) ~= "table" then return end
-    local match
-    for _, frame in ipairs(plates) do
+    local match, matchUnit
+    for _, frame in pairs(plates) do
         local plate = F.plain(frame)
         if F.read(F.field(plate, "IsForbidden", "function"), plate) == false
             and F.read(F.field(plate, "IsVisible", "function"), plate) == true then
             local unit = F.read(F.field(plate, "GetUnit", "function"), plate)
-            if type(unit) == "string" and unit ~= excluded and unit:match("^nameplate%d+$")
+            if plateToken(unit) and not removed[unit]
                 and matches(ids, F.creatureID(unit)) and F.read(api.GetNamePlateForUnit, unit) == plate then
                 if match then return end
-                match = plate
+                match, matchUnit = plate, unit
             end
         end
     end
-    return match
+    return match, matchUnit
 end
 
 function NpcMarker.create()
@@ -45,14 +49,22 @@ function NpcMarker.create()
     local art = marker:CreateTexture(nil, "OVERLAY")
     art:SetAllPoints()
     local loaded = art:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Destination.tga")
-    local ids
+    local ids, attached, attachedUnit
+    local removed, retryQueued = {}, false
 
-    local function refresh(excluded)
+    local function refresh()
+        local plate, unit
+        if loaded and ids and F.travelState() == false then
+            plate, unit = matchingPlate(ids, removed)
+        end
+        if plate == attached and unit == attachedUnit then return end
         marker:Hide()
         marker:ClearAllPoints()
-        if not loaded or not ids or F.travelState() ~= false then return end
-        local plate = matchingPlate(ids, excluded)
-        if plate and pcall(marker.SetPoint, marker, "BOTTOM", plate, "TOP", 0, 5) then marker:Show() end
+        attached, attachedUnit = nil, nil
+        if plate and pcall(marker.SetPoint, marker, "BOTTOM", plate, "TOP", 0, 5) then
+            attached, attachedUnit = plate, unit
+            marker:Show()
+        end
     end
 
     return {
@@ -61,11 +73,25 @@ function NpcMarker.create()
             ids = distance and distance <= highlightRange and point.npc or nil
             refresh()
         end,
-        changed = function(unit, removed)
+        changed = function(unit, leaving)
+            if not plateToken(unit) then return end
+            -- The native list can still contain the old unit while its frame is being released.
+            removed[unit] = leaving and true or nil
             if not ids then return end
-            refresh(removed and unit or nil)
-            -- Blizzard can populate the unit on a new plate after our event handler runs.
-            if not removed and C_Timer and type(C_Timer.After) == "function" then C_Timer.After(0, refresh) end
+            local after = C_Timer and C_Timer.After
+            if type(after) ~= "function" then
+                refresh()
+                return
+            end
+            if unit == attachedUnit or (not leaving and matches(ids, F.creatureID(unit))) then refresh() end
+            if not retryQueued then
+                retryQueued = true
+                -- Retry once after the client finishes assigning frames for this event batch.
+                after(0, function()
+                    retryQueued = false
+                    refresh()
+                end)
+            end
         end,
     }
 end
