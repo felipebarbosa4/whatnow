@@ -23,13 +23,14 @@ The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 1600
 | M4c Gold | Covered farm measurement, timing, expense and sale evidence, and alternative review | Signed-in timed Gold run and Details review on the current candidate [#178](https://github.com/felipebarbosa4/whatnow/issues/178) |
 | M5 release | Versioned deterministic package, provenance checks and compatible upgrade/rollback [#9](https://github.com/felipebarbosa4/whatnow/issues/9) | Case-level acceptance, signed-in smoke and timing, and release coverage sign-off [#11](https://github.com/felipebarbosa4/whatnow/issues/11) |
 
-The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content and records earlier client observations. The [acceptance matrix](docs/plan/ACCEPTANCE_MATRIX.md) defines the full product scenarios.
+The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content. The [alpha.282 acceptance trace](docs/validation/ALPHA_282_ACCEPTANCE.md) maps all 80 [product scenarios](docs/plan/ACCEPTANCE_MATRIX.md) to the exact package and records the missing offline and signed-in evidence.
 
 ## Recovery verification
 
 - Rebuilt alpha.270 byte-for-byte against the published SHA-256. Verified all 70 installed files and all 70 alpha.269 rollback files against their archives.
 - Repeated 353 Lua 5.1 packaged replay groups, manifest and rollback verification, catalog snapshot validation, issue-link self-tests and Chrome layout and keyboard checks of the simulated preview. [Alpha.270 acceptance trace](docs/validation/ALPHA_270_ACCEPTANCE.md)
 - The owner supplied the in-world diagnostic for alpha.270, build 71346 and pack `.152` at level 60. This confirms the exact load and diagnostic export on the tested character. The recovery session lacks direct game-window access. HUD, route, farm, performance and broader class checks require additional observations. [Native smoke and recovery evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7651878653)
+- Installed alpha.282 after Forever exited. The installation and the alpha.270 rollback each match all 70 public archive files. In-world verification of alpha.282 is pending. [Installation verification](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7653957815)
 
 ## Known bugs and pending checks
 
@@ -53,5 +54,5 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 ## Resume here
 
 1. Reconcile `main`, the current release and the latest [#11](https://github.com/felipebarbosa4/whatnow/issues/11) checkpoint. Keep this file short and update it when the verified runtime or next gate changes.
-2. Verify the current release archive and the prior rollback with the package builder and packaged replay. Verify any installation against the Forever executable's own AddOns directory. [Installation and rollback](docs/INSTALL.md)
-3. After verifying the current candidate's installation and in-world version, record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Use the diagnostic class row to index signed-in class observations. Use two matching landings for the timed-flight check. Check stock when the window fits a smaller batch and again when it expires. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.
+2. Confirm the installed alpha.282 build and base class in the player-requested diagnostic on a configured level-60 character. Keep the verified alpha.270 rollback available. [Installation and rollback](docs/INSTALL.md)
+3. Record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Use the diagnostic class row to index signed-in class observations. Use two matching landings for the timed-flight check. Check stock when the window fits a smaller batch and again when it expires. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.

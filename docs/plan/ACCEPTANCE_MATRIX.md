@@ -8,6 +8,8 @@ lists the exercised portions and their environments. [#11](https://github.com/fe
 records the reviewed head and current verification status.
 The [alpha.270 checkpoint](../validation/ALPHA_270_ACCEPTANCE.md) indexes the
 recovered checks and the remaining release acceptance.
+The [alpha.282 trace](../validation/ALPHA_282_ACCEPTANCE.md) records the result
+and evidence scope for each of the 80 cases against the exact release package.
 
 ## Evidence levels and status
 
