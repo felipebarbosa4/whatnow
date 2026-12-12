@@ -14,6 +14,11 @@ The alpha.283 follow-up for WN-A06 verifies the opening cash requirement,
 progress from observed materials and rejection of an indirect recipe cycle.
 [Craft funding evidence #550](https://github.com/felipebarbosa4/whatnow/issues/550)
 
+The alpha.284 follow-up for WN-G03 covers an affordable fare that erases a farm
+advantage, the net comparison as the play window runs down, and the timed farm
+expense review. Signed-in Gold and complete auction-based profit remain open.
+[Farm comparison evidence #552](https://github.com/felipebarbosa4/whatnow/issues/552)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

@@ -16093,6 +16093,91 @@ do
             "The available trip may lead to the confirmed stronger site")
         print("PASS Gold travel requires a current comparable poor run or a specific stronger site with measured transit")
     end
+    do
+        WhatNowCharacter, cash, learned, hearth, mining = nil, 1000, true, false, false
+        map, x, y, subzone, faction = 1430, 0.567, 0.650, "The Vice", "Horde"
+        origin, offered, targetMap, price = 23, 53, 1452, 30
+        landingX, landingY = 0.671, 0.341
+        local wake
+        C_Timer = { NewTimer = function(wait, callback)
+            wake = { at = clock + wait, callback = callback, Cancel = function(self) self.cancelled = true end }
+            return wake
+        end }
+        local readNodes = C_TaxiMap.GetTaxiNodesForMap
+        -- The fixture supplies an origin on the local farm map to isolate the comparison.
+        C_TaxiMap.GetTaxiNodesForMap = function(id)
+            if id == map then return { flightNode(origin, "Synthetic departure", 1, x, y) } end
+            return readNodes(id)
+        end
+        event = boot()
+        local plan, makePlan = nil, app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = makePlan(...)
+            return plan
+        end
+        SlashCmdList.WHATNOW("goal gold")
+        SlashCmdList.WHATNOW("session 5")
+        local now = GetServerTime()
+        local function run(localRun, units, value)
+            return {
+                site = localRun and "farm:runecloth:the-vice" or "farm:runecloth:winterfall-village",
+                map = localRun and 1430 or 1452, subzone = localRun and "The Vice" or "Winterfall Village",
+                runeclothDelta = units, unsoldVendorValue = value, purseDelta = 0, cashIn = 5, cashOut = 5,
+                seconds = 120, mode = 123, faction = faction, level = 60, build = 71346, observedAt = now - 60,
+            }
+        end
+        local runs = { run(true, 2, 4), run(true, 3, 6), run(false, 12, 24), run(false, 14, 28) }
+        WhatNowCharacter.runeclothSamples = runs
+        local function flight(seconds)
+            return { origin = origin, landing = offered, faction = faction, mode = 123, build = 71346,
+                observedAt = now - 120, seconds = seconds, fare = 5,
+                point = app.Forever.mapPoint(targetMap, landingX, landingY) }
+        end
+        local flights = { flight(100), flight(110) }
+        WhatNowCharacter.flightSamples = flights
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Gather Runecloth" and not (WhatNowCharacter.flight or {}).reservation,
+            "An affordable fare that erases the measured farm advantage must not reserve a flight")
+        local reason = plan.current.reason
+        assert(reason:find("15 copper", 1, true) and reason:find("8 copper", 1, true)
+            and reason:find("30 copper fare", 1, true))
+
+        price = 10
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 10
+            and plan.current.reason:find("28 copper", 1, true) and not detailsShown())
+        assert(wake.at == clock + 81)
+        clock = wake.at
+        wake.callback()
+        assert(hud() == "Gather Runecloth" and not WhatNowCharacter.flight.reservation,
+            "The paid alternative must expire when the measured advantage drops below one copper")
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() == "Take flight")
+        price = 23
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Gather Runecloth" and not WhatNowCharacter.flight.reservation,
+            "A fresh offer that only matches the local outcome must release the old recommendation")
+        price, flights[2].seconds = 10, 185
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Gather Runecloth", "Sufficient time to farm does not guarantee a better net outcome")
+        flights[2].seconds, runs[3].unsoldVendorValue = 110, nil
+        event("PLAYER_MONEY")
+        assert(hud() == "Gather Runecloth" and plan.current.reason:find("missing", 1, true))
+        runs[3].unsoldVendorValue = 24
+        event("PLAYER_MONEY")
+        assert(hud() == "Take flight")
+        SlashCmdList.WHATNOW("pin")
+        price = 30
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 30,
+            "The forecast must respect an explicitly pinned trip inside the regular allowance")
+        SlashCmdList.WHATNOW("pin")
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Check Runecloth source" and not WhatNowCharacter.flight.reservation)
+        C_TaxiMap.GetTaxiNodesForMap = readNodes
+        C_Timer = nil
+        print("PASS Gold farm comparison uses the offered fare and measured work time before recommending a paid change")
+    end
     WhatNowCharacter, quests, cash, onTaxi = oldCharacter, oldQuests, oldCash, oldTaxi
     for _, name in ipairs(globals) do _G[name] = saved[name] end
     print("PASS Gold farm travel uses scoped discovery, fares, Hearthstone, arrival, measured yield and rollback")
@@ -17056,16 +17141,23 @@ do
     SlashCmdList.WHATNOW("farm start 5 2")
     assert(wake and wake.at == 320)
     local timer = wake
-    clock, cash = 225, 990
+    clock, cash = 225, 940
     event("PLAYER_MONEY")
-    clock, stock, cash = 265, 5, 1020
+    clock, cash = 230, 910
+    event("PLAYER_MONEY")
+    clock, stock, cash = 265, 5, 940
     event("PLAYER_MONEY")
     event("BAG_UPDATE_DELAYED")
     local history = assert(WhatNowCharacter.runeclothSamples)
     local first = assert(history[1])
     assert(hud() == "Review farm" and timer.cancelled and first.runeclothDelta == 5 and first.target == 5
         and first.site == "farm:runecloth:the-vice" and first.subzone == "The Vice" and first.seconds == 65
-        and first.cashIn == 30 and first.cashOut == 10 and first.purseDelta == 20 and first.unsoldVendorValue == 800)
+        and first.cashIn == 30 and first.cashOut == 90 and first.purseDelta == -60 and first.unsoldVendorValue == 800)
+    assert(plan.current.reason:find("30 copper in and 90 copper out", 1, true)
+        and plan.current.reason:find("bring this sample to 740 copper", 1, true)
+        and plan.current.reason:find("outside the sample and supplies used from stock may add costs", 1, true)
+        and plan.current.reason:find("Auction proceeds and fees are unknown", 1, true) and not detailsShown(),
+        "The timed farm review must show the observed expenses and a separate vendor scenario")
     timer.callback()
     assert(#history == 1 and not WhatNowCharacter.felclothSamples)
 

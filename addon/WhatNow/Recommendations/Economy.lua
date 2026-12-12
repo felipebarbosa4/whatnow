@@ -275,6 +275,33 @@ local farmEnd = {
     timer = "The farm timer could not be confirmed.",
 }
 
+local function vendorOutcome(sample)
+    if not sample.externalCash and E.integer(sample.unsoldVendorValue) then
+        return sample.purseDelta + sample.unsoldVendorValue
+    end
+end
+
+local function sampleWalletDetail(sample, material, units)
+    local detail
+    if E.integer(sample.cashIn) and E.integer(sample.cashOut) and sample.cashIn - sample.cashOut == sample.purseDelta then
+        detail = "\nWallet movements seen were " .. sample.cashIn .. " copper in and " .. sample.cashOut
+            .. " copper out. The purse change already includes those decreases."
+    else
+        detail = "\nSeparate wallet movements were unavailable."
+    end
+    if sample.externalCash then detail = detail .. " Mail or quest activity overlapped this sample." end
+    if E.integer(sample.unsoldVendorValue) then
+        detail = detail .. " Unreserved unsold " .. material .. " had " .. sample.unsoldVendorValue .. " copper vendor value."
+    end
+    local outcome = vendorOutcome(sample)
+    if outcome then
+        detail = detail .. " Vendoring that added " .. units .. " would bring this sample to "
+            .. outcome .. " copper after observed wallet decreases."
+    end
+    return detail .. " Travel outside the sample and supplies used from stock may add costs."
+        .. " Auction proceeds and fees are unknown for this sample."
+end
+
 function Economy.checkFarm(state, snapshot, start)
     local time = snapshot.observedAt
     local clockAvailable = E.finite(time)
@@ -330,6 +357,7 @@ function Economy.checkFarm(state, snapshot, start)
         local observation = partial and " The last in-window check observed " or " The run observed "
         detail = detail .. observation .. record[profile.deltaField] .. " of " .. start.target .. " additional " .. units
             .. " over " .. math.floor(record.seconds) .. " seconds. The purse changed by " .. record.purseDelta .. " copper."
+            .. sampleWalletDetail(record, profile.term, units)
     else
         detail = detail .. " The run has no comparable closing measurement."
     end
@@ -372,12 +400,6 @@ function Economy.saleReview(state, snapshot)
         saleReview = true,
         reason = statement, evidence = "Open native seller invoice and mail attachment state",
     }
-end
-
-local function vendorOutcome(sample)
-    if not sample.externalCash and E.integer(sample.unsoldVendorValue) then
-        return sample.purseDelta + sample.unsoldVendorValue
-    end
 end
 
 local function weakSample(sample, deltaKey)
@@ -503,6 +525,27 @@ local function sourceCheckLabel(profile)
     return profile.gathering and "Check Skinning source" or ("Check " .. profile.term .. " source")
 end
 
+function Economy.paidFarmComparison(alternative, fare, remaining, seconds)
+    if not (remaining and seconds) then
+        return false, "A net comparison after the " .. fare .. " copper fare needs a measured trip and a set play window."
+    end
+    if not (alternative.localVendorHigh and alternative.remoteVendorLow) then
+        return false, "A net comparison after the " .. fare .. " copper fare is missing a farm vendor estimate."
+    end
+    local localTotal = alternative.localVendorHigh * remaining
+    local remoteTotal = alternative.remoteVendorLow * (remaining - seconds) - fare * comparisonPeriod
+    local advantage = remoteTotal - math.max(0, localTotal)
+    local detail = string.format(
+        "For the remaining play window, the local vendor estimate is up to %d copper."
+            .. " The alternative estimates at least %d copper after %d seconds of travel and a %d copper fare."
+            .. " These estimates include observed wallet changes. Return costs, supplies from stock and auction proceeds and fees are unknown.",
+        math.floor(localTotal / comparisonPeriod), math.floor(remoteTotal / comparisonPeriod), seconds, fare)
+    if advantage < comparisonPeriod then return false, detail end
+    -- The advantage shrinks as the play window runs down. Recheck at the first second it falls below one copper.
+    local gainPerSecond = alternative.remoteVendorLow - math.max(0, alternative.localVendorHigh)
+    return true, detail, math.floor((advantage - comparisonPeriod) / gainPerSecond) + 1
+end
+
 local function compareSources(state, snapshot, step, area, history, profile)
     if state.prefs.goal ~= "gold" or snapshot.farmActive
         or not atMeasurementSite(snapshot, area, E.value(snapshot, "position"))
@@ -518,7 +561,9 @@ local function compareSources(state, snapshot, step, area, history, profile)
     local expiresAt = math.min(here.expiresAt, there.expiresAt)
     sampleRecheck(snapshot, expiresAt)
     if not profile.herb and better and state.pinned ~= area.id then
-        step.farmAlternative = { target = alternate.id, expiresAt = expiresAt }
+        step.farmAlternative = {
+            target = alternate.id, expiresAt = expiresAt, localVendorHigh = here.vendorHigh, remoteVendorLow = there.vendorLow,
+        }
         if not state.prefs.sessionSeconds then
             step.key, step.label, step.destination = "review:" .. area.id, sourceCheckLabel(profile), alternate.destination
             step.priority = -1
@@ -749,23 +794,7 @@ function Economy.candidate(state, snapshot)
         step.reason = step.reason .. "\n" .. lead .. " recorded " .. sample[deltaKey] .. " net " .. material .. " and "
             .. sample.purseDelta .. " copper purse change over " .. math.floor(sample.seconds) .. " seconds."
         if count > 0 then step.reason = step.reason .. " Local sample count is " .. count .. "." end
-        if E.integer(sample.cashIn) and E.integer(sample.cashOut) and sample.cashIn - sample.cashOut == sample.purseDelta then
-            step.reason = step.reason .. "\nWallet movements seen were " .. sample.cashIn .. " copper in and "
-                .. sample.cashOut .. " copper out. The purse change already includes those decreases."
-        else
-            step.reason = step.reason .. " Separate wallet movements were unavailable."
-        end
-        if sample.externalCash then
-            step.reason = step.reason .. " Mail or quest activity overlapped this sample."
-        end
-        if E.integer(sample.unsoldVendorValue) then
-            step.reason = step.reason .. " Unreserved unsold " .. material .. " had " .. sample.unsoldVendorValue .. " copper vendor value."
-            local outcome = vendorOutcome(sample)
-            if outcome then
-                step.reason = step.reason .. " Vendoring that added " .. units .. " would bring this sample to "
-                    .. outcome .. " copper after observed wallet decreases. Travel outside the sample and supplies used from stock may add costs."
-            end
-        end
+        step.reason = step.reason .. sampleWalletDetail(sample, material, units)
     end
     local compared = betterRange or compareSources(state, snapshot, step, area, history, profile)
     local poor = step.farmAtSite and E.value(snapshot, "groupSize") == 0 and comparableSample(latest, snapshot, profile, area)

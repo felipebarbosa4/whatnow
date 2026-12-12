@@ -285,6 +285,17 @@ Use a separate label for a cash-surplus rate. The denominator includes travel an
 
 For projected sales, keep expected sale quantity, realized price evidence, market scope, fee basis, sale horizon and confidence explicit. A region-wide sale-rate statistic is not automatically the probability this character's auction sells within one hour. Do not multiply arbitrary listing value by a provider sale rate without a validated interpretation. Missing fees, price, gross/net semantics or liquidity makes confident profit ranking unavailable; quantity-based material planning remains useful.
 
+For an automatic paid change between measured sources of the same material,
+compare the upper local vendor estimate with the lower remote vendor estimate
+over the same remaining play window. The remote calculation deducts the
+current fare and allows for the measured time to reach the farm. It must
+improve the local estimate by at least one copper, or improve on zero when the
+local estimate is negative. The estimates include observed wallet changes
+and unreserved stock gained in the samples. Unverified return costs, supplies
+from stock and auction proceeds and fees remain outside this comparison. The
+current fare still needs available coin and a valid allowance. Without the
+inputs for comparison, Details retains the source and fare information.
+
 ### Cash reserves and safe alternatives
 
 Reserve player-selected gold for repairs, required travel, training and planned purchases before a recommended spend. Currency reservations and money reservations use separate units. A forecast sale cannot finance an immediate action; a bank/alt balance does not count as accessible funds without a verified transfer path.

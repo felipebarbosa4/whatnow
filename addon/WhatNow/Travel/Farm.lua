@@ -238,7 +238,17 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                         F.captureDirectFlightOffers(snapshot, area.map)
                         checkedMaps[area.map] = true
                     end
-                    local action, offer = Routes.serviceTravelOption(state, snapshot, step, home)
+                    local action, offer, seconds = Routes.serviceTravelOption(state, snapshot, step, home)
+                    if action and offer and offer.fare > 0 and alternate and alternative.target and state.pinned ~= key then
+                        local profitable, detail, recheck = Economy.paidFarmComparison(alternative, offer.fare, remaining, seconds)
+                        if profitable then
+                            step.reason = step.reason .. "\n" .. detail
+                            if E.finite(snapshot.observedAt) then step.travelRecheckAt = snapshot.observedAt + recheck end
+                        else
+                            localFarm.reason = localFarm.reason .. "\n" .. detail
+                            action = nil
+                        end
+                    end
                     if action then
                         step.label, step.travelCost = action, offer and offer.fare or 0
                         step.travelDistance = Routes.distance(offer and offer.point or home.point, point)
@@ -257,7 +267,8 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                 end
                 if travel.sourceMap == position.map and E.integer(travel.evidenceUntil)
                     and E.integer(snapshot.serverTime) and E.finite(snapshot.observedAt) and state.pinned ~= key then
-                    step.travelRecheckAt = snapshot.observedAt + travel.evidenceUntil - snapshot.serverTime
+                    local expires = snapshot.observedAt + travel.evidenceUntil - snapshot.serverTime
+                    step.travelRecheckAt = math.min(step.travelRecheckAt or expires, expires)
                 end
                 if step.travelCost and prefer(step, best, active) then best = step end
             end
