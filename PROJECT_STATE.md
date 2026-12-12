@@ -30,7 +30,8 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Rebuilt alpha.270 byte-for-byte against the published SHA-256. Verified all 70 installed files and all 70 alpha.269 rollback files against their archives.
 - Repeated 353 Lua 5.1 packaged replay groups, manifest and rollback verification, catalog snapshot validation, issue-link self-tests and Chrome layout and keyboard checks of the simulated preview. [Alpha.270 acceptance trace](docs/validation/ALPHA_270_ACCEPTANCE.md)
 - The owner supplied the in-world diagnostic for alpha.270, build 71346 and pack `.152` at level 60. This confirms the exact load and diagnostic export on the tested character. The recovery session lacks direct game-window access. HUD, route, farm, performance and broader class checks require additional observations. [Native smoke and recovery evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7651878653)
-- Installed alpha.282 after Forever exited. The installation and the alpha.270 rollback each match all 70 public archive files. In-world verification of alpha.282 is pending. [Installation verification](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7653957815)
+- Installed alpha.283 after Forever exited. All 72 installed files and all 70 files in the alpha.282 rollback match their public archives. In-world verification of alpha.283 is pending. [Installation verification](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7654320661)
+- Verified WN-A06 on alpha.283. A high estimate for the final craft cannot fund the first ingredient checkout. Current coin and observed bag materials let the two crafts advance. The compiler rejects an indirect cycle in a synthetic copy of the recipe inputs. [Craft funding #550](https://github.com/felipebarbosa4/whatnow/issues/550)
 
 ## Known bugs and pending checks
 

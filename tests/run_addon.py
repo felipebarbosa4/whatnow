@@ -9,11 +9,12 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from build_addon import PACK_SEAL, compare_pack, pack_digest, package, verify
+from build_addon import PACK, PACK_SEAL, compare_pack, compile_pack, pack_digest, package, verify
 
 
 def check_rejected_archive(original, changed, replacements, expected_error):
@@ -49,6 +50,29 @@ def check_pack_manifest(original, stage, manifest):
     print("PASS manifest coverage matches the generated pack", flush=True)
 
 
+def check_recipe_cycle(stage, interface):
+    pack = json.loads(PACK.read_text(encoding="utf-8"))
+    recipes = {recipe["id"]: recipe for recipe in pack["recipes"]}
+    bolt, bag = recipes[2963], recipes[3755]
+    if str(bolt["output"]) not in bag["inputs"]:
+        raise RuntimeError("The synthetic cycle needs a final recipe that consumes the intermediate.")
+    bolt["inputs"][str(bag["output"])] = 1
+    fixture = stage / "cycle" / PACK.name
+    fixture.parent.mkdir()
+    fixture.write_text(json.dumps(pack), encoding="utf-8")
+    recipe_items = PACK.with_name("recipe_items.json")
+    shutil.copyfile(recipe_items, fixture.with_name(recipe_items.name))
+    with patch("build_addon.PACK", fixture):
+        try:
+            compile_pack(interface)
+        except ValueError as error:
+            if str(error) != "Recipe dependency cycle.":
+                raise
+        else:
+            raise RuntimeError("Pack compilation accepted a final output as its own intermediate input.")
+    print("PASS the pack compiler rejects a cyclic intermediate recipe", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -76,6 +100,7 @@ def main():
                 archive.extractall(previous_folder)
             fixture_args.append(str(previous_folder / "WhatNow"))
         check_pack_manifest(original, stage, manifest)
+        check_recipe_cycle(stage, manifest["interface"])
         fixture = ROOT / "tests" / "replay.lua"
         interpreter = shutil.which("lua5.1")
         if interpreter:
