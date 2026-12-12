@@ -299,18 +299,23 @@ function RecipeCard.renderLearning(card, offers, offset)
         if offer then
             row.frame:SetPoint("TOPLEFT", 0, -height)
             row.frame:SetPoint("TOPRIGHT", 0, -height)
-            local batchHeight = offer.batch > 1 and 14 or 0
-            local rowHeight = (offer.review and 130 or 112) + (offer.nextPattern and 16 or 0) + batchHeight
+            local batchHeight = offer.batch and offer.batch > 1 and 14 or 0
+            local rowHeight = (offer.pending and 90 or (offer.review and 130 or 112))
+                + (offer.nextPattern and 16 or 0) + batchHeight
             row.frame:SetHeight(rowHeight)
             height = height + rowHeight + 6
             Icon.render(row.icon, { item = offer.pattern, itemName = offer.patternName, itemLink = offer.live and offer.live.link,
-                description = offer.color .. " skill-up for " .. offer.name .. "." })
-            row.title:SetTextColor(unpack(skillColors[offer.color]))
+                description = offer.color and (offer.color .. " skill-up for " .. offer.name .. ".") or nil })
+            row.title:SetTextColor(unpack(skillColors[offer.color] or { 1, 0.88, 0.67 }))
             row.title:SetText(offer.name)
-            row.summary:SetText(offer.batch .. (offer.batch == 1 and " craft" or " crafts") .. "   Pattern " .. offer.price
-                .. (offer.batch > 1 and ("\nFirst craft " .. (offer.firstCash or "unknown") .. " incl. pattern") or "")
-                .. "\nEst. outlay " .. (offer.upfront or "unknown") .. "\nMaterials " .. (offer.materials or "unknown")
-                .. "   Sale est. " .. (offer.sale or "unknown"))
+            if offer.pending then
+                row.summary:SetText("Purchase confirmed")
+            else
+                row.summary:SetText(offer.batch .. (offer.batch == 1 and " craft" or " crafts") .. "   Pattern " .. offer.price
+                    .. (offer.batch > 1 and ("\nFirst craft " .. (offer.firstCash or "unknown") .. " incl. pattern") or "")
+                    .. "\nEst. outlay " .. (offer.upfront or "unknown") .. "\nMaterials " .. (offer.materials or "unknown")
+                    .. "   Sale est. " .. (offer.sale or "unknown"))
+            end
             row.spread:SetPoint("TOPLEFT", 50, -66 - batchHeight)
             row.spread:SetPoint("TOPRIGHT", -8, -66 - batchHeight)
             row.spread:SetText(offer.net and ("Est. " .. offer.net .. " after pattern, before fees") or "")

@@ -3101,6 +3101,27 @@ mail verification remain in QA.
 [Pattern auctions #481](https://github.com/felipebarbosa4/whatnow/issues/481) ·
 [Native auction rows and purchase event](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua)
 
+Alpha.251 resumes a sole pending pattern purchase in the matching skill
+plan across reload. Its bearing targets a reviewed nearby mailbox on the
+current map in Stormwind, Ironforge, Darnassus, Orgrimmar, Thunder Bluff or
+Undercity. The reported coordinates are approximate. Other locations use
+the mail reminder when a nearby supported waypoint is unavailable.
+The addon guides the player to the letter when its buyer invoice,
+matching item and absence of a collection charge are readable in the open
+inbox. Details shows the page and row, including matches on another loaded
+page. The opening and collection actions stay in the game's UI. When the
+buyer details are unreadable before opening the letter, the generic mail
+cue remains until the exact attachment can be confirmed. Inbox evidence
+does not establish bag receipt or award profession progress.
+
+The replay covers both factions, browsing past a pending option, a location
+outside the reviewed area, a pending mail command, unrelated and paid-on-collection
+attachments, a match on the second inbox page and carried receipt. Signed-in
+navigation and native invoice visibility remain in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+[Issue #484](https://github.com/felipebarbosa4/whatnow/issues/484) · [Native mailbox UI](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L658-L747) ·
+[Stormwind and Orgrimmar](https://playermanual.com/games/world-of-warcraft/forever/start-here/bank-and-mail/) ·
+[Ironforge and Darnassus](https://wowforeverinfo.com/guides/where-is-it/) · [Thunder Bluff](https://zephras.com/forever/enUS/object/143985/) · [Undercity](https://zephras.com/forever/enUS/object/644441/)
+
 ### Cooking and First Aid skill goals
 
 Alpha.205 adds deliberate Cooking and First Aid rank targets for

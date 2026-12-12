@@ -837,7 +837,7 @@ refresh = function()
             app.Professions.describeRecipe(plan.current, state, snapshot, context.recipeShopping)
         end
         if not pendingFinish and not (state.flight and state.flight.pending)
-            and not app.Professions.guideRecipeLearning(plan.current, context) then
+            and not app.Professions.guideRecipeLearning(plan.current, context, snapshot, schedule) then
             local card = skillBank and plan.current.recipeCard
             local bank = card and app.Bank.skillMaterials(card.reagents, schedule)
             if not app.Professions.guideSkillBank(plan.current, bank) then
