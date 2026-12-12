@@ -217,6 +217,7 @@ local function vendorStep(target, state, snapshot)
         destination = viewingVendor and vendor.name or vendor.hall, point = point, flightIntent = point and key,
         phase = ready and "buy" or "verify", priority = 6, fallback = not ready, pvpMilestone = target.note,
         insigniaPriority = target.gear == insignia and (ready or target.tripReady), pvpPurchase = purchase,
+        destinationCash = point and target.tripReady and insignia.coinTarget or nil,
         reason = reason, evidence = offer and "Current offer at the faction PvP vendor"
             or "Current PvP rank and reviewed faction vendor",
         costs = costs,
@@ -299,7 +300,7 @@ local function insigniaTripBlocker(target, state, snapshot)
     if app.Character.hasGeneralBagSpace() ~= true then return "Check general bag space." end
 end
 
-function PvPRewards.observe(state, snapshot, context)
+function PvPRewards.observe(state, snapshot, context, home)
     local scope = PvPRewards.insigniaScope(state, snapshot)
     local level = E.value(snapshot, "level")
     if not scope or E.value(snapshot, "unsafe") ~= false or not (E.integer(level) and level >= app.Pack.levelCap)
@@ -403,7 +404,16 @@ function PvPRewards.observe(state, snapshot, context)
             local position = E.value(snapshot, "position")
             if not (target.tripReady and position and row.point) then return end
             if state.prefs.sessionSeconds and (app.Routes.distance(position, row.point) or math.huge) > app.Routes.arrivalRange then
-                return
+                local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+                -- Same-map guidance walks to the vendor. A trip duration cannot establish that walk.
+                if not remaining or remaining <= 0 or position.map == row.point.map then return end
+                local step = vendorStep(target, state, snapshot)
+                F.captureDirectFlightOffers(snapshot, row.point.map)
+                local timing = app.Routes.measuredApproach(state, snapshot, step, position, home, remaining)
+                if not timing then return end
+                step.timedVendorTrip = true
+                step.travelRecheckAt = snapshot.observedAt and snapshot.observedAt + timing.expiresAt - snapshot.serverTime
+                target.vendorStep = step
             end
         end
     end
@@ -441,7 +451,7 @@ function PvPRewards.candidates(state, snapshot, target, candidates)
     local hasMarks = not target.gear.mark or (target.marks and target.marks >= target.markCost)
     if not busy and rank and rank >= target.gear.requiredRank
         and (target.viewingVendor or (hasMarks and honor and honor >= target.honorCost)) then
-        candidates[#candidates + 1] = vendorStep(target, state, snapshot)
+        candidates[#candidates + 1] = target.vendorStep or vendorStep(target, state, snapshot)
         return
     end
     local advancing = PvPRewards.describeProgress(candidates, target)

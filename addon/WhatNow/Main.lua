@@ -778,7 +778,7 @@ refresh = function()
         local realLoot = app.DailyReals.lootCandidate(state, snapshot)
         if realLoot then candidates[#candidates + 1] = realLoot end
         app.Gear.followPinnedReal(state, snapshot, candidates)
-        local pvpReward = app.PvPRewards.observe(state, snapshot, context)
+        local pvpReward = app.PvPRewards.observe(state, snapshot, context, currentHome)
         local armor, pursuit = app.PvPArmor.candidate(state, snapshot, context)
         local seal, epic
         if not (pvpReward or pursuit) then seal, epic = app.PvPArmor.epicCandidate(state, snapshot, context) end

@@ -275,7 +275,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         and (step.journeyReturn or (handIn and (step.resetIn or step.oneTimeQuest))) then
                         local limit = math.min(remaining, step.resetIn or remaining) - 1
                         handInLimits[step] = limit
-                        measured[step] = app.Routes.measuredHandIn(state, snapshot, step, position, home, limit)
+                        measured[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
                     end
                     if (nearby[step] or measured[step]) and step.resetIn
                         and (not limited or (remaining and step.resetIn <= remaining)) then deadlines[step] = step.resetIn end
@@ -304,7 +304,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
             if step.finish or (pendingFinish and step.flightIntent == pendingFinish)
-                or (not current and (measured[step] or step.giverFlightNode)) then break end
+                or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip)) then break end
             if #plan.queue == 2 then
                 nextIndex = index
                 break
@@ -370,6 +370,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif current.fishingTournament and current.resetIn then
             plan.priorityNote = "The tournament has at least " .. clockText(current.resetIn)
                 .. " left on the current game calendar."
+        elseif current.timedVendorTrip then
+            plan.priorityNote = "Your measured travel fits the remaining play window. Allow time to check the live offer."
         elseif measured[current] and current.resetIn then
             plan.priorityNote = "This " .. current.resetKind .. " hand-in is ready. Your measured travel to a nearby "
                 .. "landing fits before the reset and the end of your play window. The reset is in "
