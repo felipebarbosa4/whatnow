@@ -31207,6 +31207,158 @@ do
 end
 
 do
+    local keys = { "GetProfessions", "GetProfessionInfo", "GetServerTime", "UnitFactionGroup", "C_Map", "C_Item",
+        "C_TradeSkillUI", "C_Spell", "Auctionator", "C_AuctionHouse", "Enum", "C_Container" }
+    local saved = {}
+    for _, key in ipairs(keys) do saved[key] = _G[key] end
+    local previous, previousQuests, previousCash = WhatNowCharacter, quests, cash
+    local copper, bronze, copperOre, copperBar, tinBar, bronzeBar = 2657, 2659, 2770, 2840, 3576, 2841
+    local stock = { [2901] = 1, [copperOre] = 3, [copperBar] = 0, [tinBar] = 0 }
+    local ids = { copper }
+    local rank, now, freeSlots, view = 65, 1900000000, 10, 186
+    local station, linked, copperSkill, bronzeSkill, bought, mutated = true, false, true, true, false, false
+    local function slot(item)
+        return { required = true, quantityRequired = 1, hiddenInCraftingForm = false,
+            reagentType = 1, dataSlotType = 1, variableQuantities = {}, reagents = { { itemID = item } } }
+    end
+    GetProfessions = function() return nil, 7 end
+    GetProfessionInfo = function() return "Mining", 1, rank, 150, 0, 0, 2946 end
+    GetServerTime = function() return now end
+    UnitFactionGroup = function() return "Alliance" end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 1453 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.52, 0.43 end } end }, { __index = saved.C_Map })
+    Enum = setmetatable({ BagIndex = { Backpack = 0 }, TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2 },
+        TradeskillRecipeType = { Item = 1 }, TradeskillSlotDataType = { Reagent = 1 }, CraftingReagentType = { Basic = 1 },
+        RecipeRequirementType = { SpellFocus = 0 } }, { __index = saved.Enum })
+    C_Container = { GetContainerNumFreeSlots = function() return freeSlots, 0 end }
+    C_Item = setmetatable({ GetItemCount = function(id) return stock[id] or 0 end,
+        GetItemInfo = function() return "Synthetic ore or bar", nil, nil, nil, nil, nil, nil, 20 end }, { __index = saved.C_Item })
+    C_TradeSkillUI = {
+        IsTradeSkillLinked = function() return linked end,
+        IsTradeSkillGuild = function() return false end,
+        IsNPCCrafting = function() return false end,
+        GetBaseProfessionInfo = function() return { professionID = view } end,
+        GetAllRecipeIDs = function() return ids end,
+        IsRecipeInSkillLine = function(id, line) return (id == copper or id == bronze) and (line == 186 or line == 2946) end,
+        GetRecipeInfo = function(id)
+            local isCopper = id == copper
+            local materials = isCopper and stock[copperOre] > 0
+                or (not isCopper and (stock[copperBar] or 0) > 0 and (stock[tinBar] or 0) > 0)
+            return { recipeID = id, name = isCopper and "Smelt Copper" or "Smelt Bronze", learned = true,
+                disabled = station == false, craftable = materials and station == true, supportsQualities = false,
+                supportsCraftingStats = false, numSkillUps = 1, relativeDifficulty = isCopper and 2 or 1,
+                canSkillUp = (isCopper and copperSkill) or (not isCopper and bronzeSkill) }
+        end,
+        GetRecipeSchematic = function(id)
+            return { recipeID = id, recipeType = 1, isRecraft = false, outputItemID = id == copper and copperBar or bronzeBar,
+                quantityMin = id == copper and 1 or 2, quantityMax = id == copper and 1 or 2,
+                reagentSlotSchematics = id == copper and { slot(copperOre) } or { slot(copperBar), slot(tinBar) } }
+        end,
+        GetRecipeRequirements = function()
+            if station ~= nil then return { { type = 0, met = station, name = "Forge" } } end
+            return {}
+        end,
+        GetRecipeCooldown = function() return nil, false end,
+        CraftRecipe = function() mutated = true end,
+    }
+    C_Spell = { GetSpellInfo = function() return { castTime = 3000 } end }
+    Auctionator = { API = { v1 = { GetAuctionAgeByItemID = function() return 0 end,
+        GetAuctionPriceByItemID = function(_, id)
+            return ({ [copperOre] = 50, [copperBar] = 100, [tinBar] = 200, [bronzeBar] = 300 })[id]
+        end } } }
+    C_AuctionHouse = { ConfirmCommoditiesPurchase = function() bought = true end }
+    WhatNowCharacter, quests, cash = nil, {}, 10000
+    local update = boot()
+    local function expect(label, place)
+        local current, destination = hud()
+        assert(current == label and (not place or (destination and destination:find(place, 1, true))),
+            "Mining expected " .. label .. " at " .. tostring(place) .. ", got " .. current .. " at " .. tostring(destination))
+    end
+    SlashCmdList.WHATNOW("goal gold")
+    local stockGoal = { id = 3275, target = 40, output = 1251, key = "stock:smelt-fixture" }
+    WhatNowCharacter.craft = stockGoal
+    SlashCmdList.WHATNOW("skill mining 100")
+    local target = assert(WhatNowCharacter.skillTarget)
+    expect("Review gathering area", "Redridge Mountains")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Craft recipe" and select(2, hud()) == "Smelt Copper", "A ready live smelt should replace the ore route")
+    SlashCmdList.WHATNOW("details")
+    local card = assert(namedFrame("WhatNowRecipeCard"))
+    local function batch() return namedFrame("WhatNowRecipeBatch"):GetText() end
+    assert(card:IsShown() and batch():find("1 craft", 1, true) and namedFrame("WhatNowObjectiveIcon").target.item == copperBar)
+    SlashCmdList.WHATNOW("materialbudget 10000")
+    ids = { copper, bronze }
+    update("NEW_RECIPE_LEARNED", bronze)
+    expect("Craft recipe", "Smelt Copper")
+    assert(namedFrame("WhatNowNextRecipeName"):GetText() == "Smelt Bronze",
+        "A newly learned smelt is immediately available without displacing an in-bag attempt")
+    SlashCmdList.WHATNOW("nextskilloption")
+    expect("Review smelt costs", "Smelt Bronze")
+    SlashCmdList.WHATNOW("nextskilloption")
+    expect("Craft recipe", "Smelt Copper")
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-smelt-skill", copper)
+    assert(not WhatNowCharacter.progress[target.key], "A smelt does not prove a Mining skill-up")
+    expect("Batch complete", "Smelt Copper")
+    SlashCmdList.WHATNOW("nextskillbatch")
+    SlashCmdList.WHATNOW("materialbudget auto")
+    WhatNowCharacter.prefs.materialReserve = { [copperOre] = 3 }
+    update("BAG_UPDATE_DELAYED")
+    expect("Review gathering area")
+    SlashCmdList.WHATNOW("materialbudget 10000")
+    expect("Review smelt costs", "Smelt Bronze")
+    local reagent = namedFrame("WhatNowReagentIcon1")
+    local mapButton
+    for _, control in ipairs(frames) do
+        if control.parent == reagent.parent and control.text == "Map" and control:IsShown() then mapButton = control break end
+    end
+    assert(mapButton and not namedFrame("WhatNowDirectionArrow"):IsShown(), "Only the selected shopping option can start a reagent route")
+    mapButton.scripts.OnClick()
+    expect("Find auction house")
+    update("TRADE_SKILL_CLOSE")
+    expect("Find auction house")
+    stock[copperBar], stock[tinBar] = 1, 1
+    update("BAG_UPDATE_DELAYED")
+    expect("Review gathering area")
+    view = 2946
+    update("TRADE_SKILL_SHOW")
+    expect("Craft recipe", "Smelt Bronze")
+    assert(batch():find("1 craft", 1, true) and namedFrame("WhatNowObjectiveIcon").target.item == bronzeBar)
+    station = nil
+    update("TRADE_SKILL_LIST_UPDATE")
+    expect("Review gathering area")
+    station, linked = true, true
+    update("TRADE_SKILL_LIST_UPDATE")
+    expect("Review gathering area")
+    linked, view = false, 164
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    expect("Review gathering area")
+    view, freeSlots = 186, 0
+    update("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    expect("Review gathering area")
+    freeSlots = 10
+    SlashCmdList.WHATNOW("session 1")
+    expect("Craft recipe", "Smelt Bronze")
+    now = now + 58
+    update("PLAYER_MONEY")
+    expect("Check play time")
+    SlashCmdList.WHATNOW("session auto")
+    bronzeSkill, copperSkill = false, false
+    update("TRADE_SKILL_LIST_UPDATE")
+    expect("Review gathering area")
+    rank = 100
+    update("SKILL_LINES_CHANGED")
+    assert(WhatNowCharacter.progress[target.key].client and WhatNowCharacter.prefs.goal == "gold"
+        and WhatNowCharacter.craft == stockGoal and not bought and not mutated)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[target.key].client and WhatNowCharacter.craft == stockGoal)
+    end
+    for _, key in ipairs(keys) do _G[key] = saved[key] end
+    WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
+    print("PASS Mining uses verified smelts, green attempts, deliberate shopping, current forge and bags, time and rollback")
+end
+
+do
     local keys = { "C_GameRules", "C_MajorFactions", "C_CurrencyInfo", "C_Item", "C_SpecializationInfo", "C_Traits",
         "GetInventorySlotInfo", "GetInventoryItemLink", "C_Map", "GetNumGroupMembers", "GetServerTime", "GetTime", "C_Timer" }
     local old = {}

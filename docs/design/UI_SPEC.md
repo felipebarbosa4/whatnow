@@ -163,6 +163,12 @@ Reviewed search approaches have arrows and map pins. A zone with no verified
 approach is shown by name. Short sessions favor the current eligible zone
 with travel time kept explicit. [Gathering rank goals](https://github.com/felipebarbosa4/whatnow/issues/497)
 
+At a forge, open your own Smelting window during a Mining skill goal. The
+recipe card compares current recipes that can still award skill and favors
+materials you carry. Green recipes suggest one attempt. Choose a missing
+reagent's **Map** button to check its price and supply. Return to Smelting
+to confirm the next craft. [Mining recipe guidance](https://github.com/felipebarbosa4/whatnow/issues/499)
+
 The six primary crafting goals use learned recipes with verifiable
 results. For a direct enchant, select the recipe and your item in the
 game's Enchanting window. Details shows the exact item, its tooltip and
