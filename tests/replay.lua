@@ -18813,12 +18813,13 @@ do
         local nativePlates, nativeGUID, nativeTimer = C_NamePlate, UnitGUID, C_Timer
         local startX, startY = x, y
         local plate = frame("Frame")
-        local creature, forbidden = 12345, false
+        local creature, forbidden, reads = 12345, false, 0
+        local visiblePlates = { plate }
         function plate:GetUnit() return "nameplate7" end
         function plate:IsVisible() return self:IsShown() end
         function plate:IsForbidden() return forbidden end
         C_NamePlate = {
-            GetNamePlates = function() return {plate} end,
+            GetNamePlates = function() reads = reads + 1 return visiblePlates end,
             GetNamePlateForUnit = function(unit) if unit == "nameplate7" then return plate end end,
         }
         UnitGUID = function(unit)
@@ -18830,17 +18831,76 @@ do
         assert(arrow:IsShown() and hud() == "Find PvP vendor", "The vendor arrow persists at 27 yards")
         local highlight = assert(namedFrame("WhatNowNpcMarker"))
         assert(not highlight:IsShown(), "A neighboring nameplate cannot stand in for Biggins")
+        local deferred = {}
+        C_Timer = { After = function(_, callback) deferred[#deferred + 1] = callback end }
+        local function finishPlateEvents()
+            local pending = deferred
+            deferred = {}
+            for _, callback in ipairs(pending) do callback() end
+        end
         creature = 12781
         update("NAME_PLATE_UNIT_ADDED", "nameplate7")
         assert(highlight:IsShown() and highlight.points.BOTTOM[1] == plate, "Use the exact vendor's visible native plate")
         update("NAME_PLATE_UNIT_REMOVED", "nameplate7")
         assert(not highlight:IsShown(), "Removal clears the marker even before the native frame is recycled")
+        finishPlateEvents()
+        assert(not highlight:IsShown() and arrow:IsShown(),
+            "An add retry must not revive a removed native plate that still appears in the frame list")
+        update("PLAYER_STOPPED_MOVING")
+        finishPlateEvents()
+        assert(not highlight:IsShown(), "Ordinary movement refresh must also respect a removal before frame recycling")
         creature = 12345
         update("NAME_PLATE_UNIT_ADDED", "nameplate7")
         assert(not highlight:IsShown(), "A recycled plate cannot inherit the old marker")
         creature, forbidden = 12781, true
         update("NAME_PLATE_UNIT_ADDED", "nameplate7")
         assert(not highlight:IsShown() and arrow:IsShown(), "A restricted plate leaves the arrow available")
+        finishPlateEvents()
+
+        forbidden = false
+        visiblePlates = {}
+        update("NAME_PLATE_UNIT_ADDED", "nameplate7")
+        assert(not highlight:IsShown(), "A plate can be added before the frame list is ready")
+        visiblePlates = { [2] = plate }
+        finishPlateEvents()
+        assert(highlight:IsShown(), "The retry can find the exact plate when a sparse native list finishes updating")
+        reads = 0
+        for index = 20, 45 do update("NAME_PLATE_UNIT_ADDED", "nameplate" .. index) end
+        assert(#deferred == 1 and reads == 0, "Ambient nameplate events should coalesce without repeated full scans")
+        finishPlateEvents()
+        assert(reads == 1 and highlight:IsShown())
+
+        local duplicate = frame("Frame")
+        function duplicate:GetUnit() return "nameplate9" end
+        function duplicate:IsVisible() return self:IsShown() end
+        function duplicate:IsForbidden() return false end
+        local currentPlate, currentGUID = C_NamePlate.GetNamePlateForUnit, UnitGUID
+        C_NamePlate.GetNamePlateForUnit = function(unit)
+            if unit == "nameplate9" then return duplicate end
+            return currentPlate(unit)
+        end
+        UnitGUID = function(unit)
+            if unit == "nameplate9" then return "Creature-0-1-2-3-12781-5" end
+            return currentGUID(unit)
+        end
+        visiblePlates = { plate, duplicate }
+        update("NAME_PLATE_UNIT_ADDED", "nameplate9")
+        assert(not highlight:IsShown() and arrow:IsShown(), "Two matching plates must not select one arbitrarily")
+        update("NAME_PLATE_UNIT_REMOVED", "nameplate9")
+        finishPlateEvents()
+        assert(highlight:IsShown() and highlight.points.BOTTOM[1] == plate)
+        plate:Hide()
+        update("PLAYER_STOPPED_MOVING")
+        finishPlateEvents()
+        assert(not highlight:IsShown() and arrow:IsShown())
+        plate:Show()
+        visiblePlates = { plate }
+        update("NAME_PLATE_UNIT_ADDED", "nameplate7")
+        SlashCmdList.WHATNOW("pause")
+        finishPlateEvents()
+        assert(not highlight:IsShown() and not arrow:IsShown(), "A deferred retry cannot restore a paused route")
+        SlashCmdList.WHATNOW("pause")
+        finishPlateEvents()
 
         local movement
         C_Timer = { NewTicker = function(_, tick)
@@ -18874,7 +18934,7 @@ do
         C_NamePlate, UnitGUID, x, y = nativePlates, nativeGUID, startX, startY
         update("PLAYER_STOPPED_MOVING")
         assert(not highlight:IsShown())
-        print("PASS exact NPC nameplate, plate reuse, close bearing, pause and independent vendor progress")
+        print("PASS exact NPC nameplate, delayed lifecycle, coalesced lookup, close bearing and independent vendor progress")
     end
 
     honor = 0
