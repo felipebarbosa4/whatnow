@@ -1477,6 +1477,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 or event == "PLAYERBANKSLOTS_CHANGED"))
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
                 or (context.merchant and context.recipeShopping)
+                or (plan and plan.current and plan.current.skillBatch and plan.current.craftRecipe.output)
                 or context.enchantForm
                 or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then

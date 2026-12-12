@@ -1743,13 +1743,13 @@ local function craftOutputRoom(recipe, carried, free, bags, wanted)
     local room = math.min(wanted, free * maximum)
     if room >= wanted or not E.integer(carried[id]) or carried[id] == 0 then return room end
 
-    local output = read(C_TradeSkillUI.GetRecipeOutputItemData, recipe.id)
+    local output = read(C_TradeSkillUI and C_TradeSkillUI.GetRecipeOutputItemData, recipe.id)
     local link = field(output, "hyperlink", "string")
     local reference, linkedID = app.Gear.itemReference(link)
     local outputID = field(output, "itemID", "number")
     if linkedID ~= id or (outputID and outputID ~= id) then return room end
     local _, binding = read(itemStackAndBinding, link)
-    local unbound = F.plain(Enum.ItemBind and Enum.ItemBind.None)
+    local unbound = F.plain(Enum and Enum.ItemBind and Enum.ItemBind.None)
     if not E.integer(unbound) or binding ~= unbound then return room end
 
     local container, materials = C_Container, { [id] = true }
@@ -1769,6 +1769,12 @@ local function craftOutputRoom(recipe, carried, free, bags, wanted)
     end
     if counted > carried[id] then return room end
     return math.min(wanted, room + headroom)
+end
+
+function Character.skillOutputRoom(recipe, wanted)
+    local free, bags = generalBags()
+    if not bags then return end
+    return craftOutputRoom(recipe, { [recipe.output] = F.itemCount(recipe.output) }, free, bags, wanted)
 end
 
 function Character.captureCraftOutputRoom(snapshot, craft)
