@@ -3215,6 +3215,18 @@ navigation and native invoice visibility remain in [#11](https://github.com/feli
 [Stormwind and Orgrimmar](https://playermanual.com/games/world-of-warcraft/forever/start-here/bank-and-mail/) ·
 [Ironforge and Darnassus](https://wowforeverinfo.com/guides/where-is-it/) · [Thunder Bluff](https://zephras.com/forever/enUS/object/143985/) · [Undercity](https://zephras.com/forever/enUS/object/644441/)
 
+Alpha.268 shows the estimated number of complete crafts that must sell
+at the quoted output price to recover a paid pattern. The margin uses
+the full estimated value of consumed materials, including carried
+reagents, and excludes selling fees. A positive margin that takes more
+attempts than the current skill or play window is marked beyond the batch.
+The cash line separately compares the pattern plus missing ingredients
+against the current eligible learned recipe. Both lines update when
+applicable quotes change. An exactly recovered batch remains a comparison.
+The Lua replay covers a 45g input, exact recovery, a cost beyond the
+available batch, missing quotes and a changed native auction buyout.
+[Recipe comparison #397](https://github.com/felipebarbosa4/whatnow/issues/397)
+
 ### Cooking and First Aid skill goals
 
 Alpha.205 adds deliberate Cooking and First Aid rank targets for

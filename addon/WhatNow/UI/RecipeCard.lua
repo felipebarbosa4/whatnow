@@ -231,6 +231,16 @@ function RecipeCard.render(card, recipe)
     return height
 end
 
+local function recoveryText(offer)
+    local count = offer.recoveryCrafts
+    if count then
+        local window = offer.recoveryBeyondBatch and " · Beyond batch" or ""
+        return "Break-even " .. count .. (count == 1 and " craft sold" or " crafts sold") .. window
+    elseif offer.noRecovery then
+        return "No break-even at estimated prices"
+    end
+end
+
 function RecipeCard.createLearning(parent, button, dispatch)
     local frame = CreateFrame("Frame", "WhatNowRecipeLearning", parent)
     local heading = text(frame, nil, 14, Theme.gold)
@@ -251,6 +261,8 @@ function RecipeCard.createLearning(parent, button, dispatch)
         summary:SetPoint("TOPRIGHT", -8, -26)
         summary:SetMaxLines(4)
         local spread = text(row, "WhatNowLearningSpread" .. index, 12, Theme.gold)
+        local recovery = text(row, "WhatNowLearningRecovery" .. index, 12, Theme.muted)
+        local cash = text(row, "WhatNowLearningCashDiff" .. index, 12, Theme.muted)
         local source = text(row, "WhatNowLearningSource" .. index, 12, Theme.muted)
         source:SetPoint("BOTTOMLEFT", 8, 10)
         source:SetPoint("BOTTOMRIGHT", -121, 10)
@@ -276,6 +288,12 @@ function RecipeCard.createLearning(parent, button, dispatch)
             tip:AddLine("Pattern " .. nextOffer.price, unpack(Theme.cream))
             tip:AddLine("First craft outlay " .. (nextOffer.firstCash or "unknown"), unpack(Theme.cream))
             if nextOffer.batch > 1 then tip:AddLine("Batch outlay " .. nextOffer.upfront, unpack(Theme.cream)) end
+            local breakEven = recoveryText(nextOffer)
+            if breakEven then
+                tip:AddLine(breakEven, unpack(Theme.cream))
+                tip:AddLine("At estimated sale prices, before fees", unpack(Theme.muted))
+            end
+            if nextOffer.cashComparison then tip:AddLine(nextOffer.cashComparison, unpack(Theme.cream)) end
             tip:Show()
         end)
         nextOption:SetScript("OnLeave", Icon.dismiss)
@@ -283,7 +301,8 @@ function RecipeCard.createLearning(parent, button, dispatch)
         local nextName = text(row, "WhatNowNextPatternName" .. index, 12, Theme.cream)
         nextName:SetPoint("BOTTOMLEFT", 8, 31)
         nextName:SetPoint("BOTTOMRIGHT", -8, 31)
-        rows[index] = { frame = row, icon = icon, title = title, summary = summary, spread = spread, source = source,
+        rows[index] = { frame = row, icon = icon, title = title, summary = summary, spread = spread,
+            recovery = recovery, cash = cash, source = source,
             option = option, nextOption = nextOption, nextName = nextName }
     end
     frame:Hide()
@@ -300,8 +319,10 @@ function RecipeCard.renderLearning(card, offers, offset)
             row.frame:SetPoint("TOPLEFT", 0, -height)
             row.frame:SetPoint("TOPRIGHT", 0, -height)
             local batchHeight = offer.batch and offer.batch > 1 and 14 or 0
+            local recovery = recoveryText(offer)
+            local recoveryHeight = recovery and 15 or 0
             local rowHeight = (offer.pending and 90 or (offer.review and 130 or 112))
-                + (offer.nextPattern and 16 or 0) + batchHeight
+                + (offer.nextPattern and 16 or 0) + batchHeight + recoveryHeight + (offer.cashComparison and 15 or 0)
             row.frame:SetHeight(rowHeight)
             height = height + rowHeight + 6
             Icon.render(row.icon, { item = offer.pattern, itemName = offer.patternName, itemLink = offer.live and offer.live.link,
@@ -319,6 +340,12 @@ function RecipeCard.renderLearning(card, offers, offset)
             row.spread:SetPoint("TOPLEFT", 50, -66 - batchHeight)
             row.spread:SetPoint("TOPRIGHT", -8, -66 - batchHeight)
             row.spread:SetText(offer.net and ("Est. " .. offer.net .. " after pattern, before fees") or "")
+            row.recovery:SetPoint("TOPLEFT", 50, -81 - batchHeight)
+            row.recovery:SetPoint("TOPRIGHT", -8, -81 - batchHeight)
+            row.recovery:SetText(recovery or "")
+            row.cash:SetPoint("TOPLEFT", 50, -81 - batchHeight - recoveryHeight)
+            row.cash:SetPoint("TOPRIGHT", -8, -81 - batchHeight - recoveryHeight)
+            row.cash:SetText(offer.cashComparison or "")
             if offer.review then
                 row.source:SetText(offer.review)
                 if offer.pending then

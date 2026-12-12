@@ -29787,6 +29787,8 @@ do
         "The tradable pattern can use the AH and a bound pattern can only use its verified vendor")
     assert(namedFrame("WhatNowLearningValue1").text:find("Pattern 0g 05s 00c", 1, true)
         and namedFrame("WhatNowLearningSpread1").text == "Est. +9g 25s 00c after pattern, before fees")
+    assert(assert(namedFrame("WhatNowLearningRecovery1"), "Learning cards show pattern break-even").text
+        == "Break-even 1 craft sold")
     local function learningButton(index, label)
         local icon = namedFrame("WhatNowLearningPattern" .. index)
         for _, control in ipairs(frames) do
@@ -29839,6 +29841,7 @@ do
             and not namedFrame("WhatNowDirectionArrow"):IsShown(),
             "The selected pattern must replace the stale cached estimate with its exact current buyout and recheck the budget")
         assert(not namedFrame("WhatNowLearningSpread1").text:find("Est. +", 1, true))
+        assert(namedFrame("WhatNowLearningRecovery1").text == "Break-even 25 crafts sold · Beyond batch")
         buyFrame.itemKey = { itemID = pattern, itemLevel = 1, itemSuffix = 0, battlePetSpeciesID = 0 }
         assert(watch)()
         assert(hud() == "Check auction listings"
@@ -29852,6 +29855,7 @@ do
         assert(hud() == "Review pattern offer"
             and namedFrame("WhatNowLearningValue1").text:find("Pattern 0g 20s 00c (auction)", 1, true)
             and namedFrame("WhatNowLearningSpread1").text:find("Est. +", 1, true))
+        assert(namedFrame("WhatNowLearningRecovery1").text == "Break-even 1 craft sold")
         auctionClock = auctionClock + 31
         assert(watch)()
         assert(hud() == "Check auction listings" and not namedFrame("WhatNowLearningValue1").text:find("(auction)", 1, true))
@@ -30054,6 +30058,10 @@ do
     local armorCost = namedFrame("WhatNowLearningValue1").text
     assert(armorCost:find("Pattern 45g 00s 00c", 1, true) and armorCost:find("Est. outlay 62g 04s 00c", 1, true)
         and armorCost:find("Sale est. unknown", 1, true))
+    local recovery = assert(namedFrame("WhatNowLearningRecovery1"))
+    local cashDifference = assert(namedFrame("WhatNowLearningCashDiff1"))
+    assert(recovery.text == "" and cashDifference.text == "First craft +62g 04s 00c vs current",
+        "First-craft cash remains comparable when the product lacks a sale quote")
     local compareOnly = assert(learningButton(1, "Compare only"))
     assert(compareOnly.enabled == false)
     compareOnly.scripts.OnClick()
@@ -30066,10 +30074,23 @@ do
         and namedFrame("WhatNowLearningSource1").text == "Material estimate incomplete"
         and learningButton(1, "Compare only").enabled == false,
         "An eligible pattern with a current price remains comparable when a missing reagent has no quote")
+    assert(recovery.text == "" and cashDifference.text == "")
     quotes[14256] = felcloth
+    cash, quotes[15085] = 3000000, 248400
+    update("PLAYER_MONEY")
+    assert(recovery.text == "Break-even 6 crafts sold · Beyond batch" and learningButton(1, "Compare only"),
+        "A positive per-craft spread cannot repay a 45g pattern within five attempts")
+    quotes[15085] = 263400
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(recovery.text == "Break-even 5 crafts sold"
+        and namedFrame("WhatNowLearningValue1").text:find("5 crafts", 1, true)
+        and namedFrame("WhatNowLearningSpread1").text == "Est. 0g 00s 00c after pattern, before fees"
+        and learningButton(1, "Compare only"), "An exactly recovered pattern remains compare-only")
+    cash = 600000
     quotes[15085] = 5000
     update("TRADE_SKILL_LIST_UPDATE")
     assert(namedFrame("WhatNowLearningSpread1").text:find("Est. -61g", 1, true)
+        and recovery.text == "No break-even at estimated prices"
         and learningButton(1, "Compare only"), "An estimated loss remains a visible comparison")
     SlashCmdList.WHATNOW("materialbudget 20000")
     assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Armor" and learningButton(1, "Compare only"))
