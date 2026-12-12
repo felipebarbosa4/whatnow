@@ -1744,13 +1744,35 @@ local function itemStackAndBinding(link)
     return stack, binding
 end
 
-local function craftOutputRoom(recipe, carried, free, bags, wanted)
+local function craftBagStacks(bags, output)
+    local stacks, api = {}, C_Container
+    for _, bag in ipairs(bags) do
+        local slots = read(api.GetContainerNumSlots, bag)
+        if E.integer(slots) and slots <= 100 then
+            for slot = 1, slots do
+                local row = read(api.GetContainerItemInfo, bag, slot)
+                local id = field(row, "itemID", "number")
+                if E.integer(id) and (not output or output == id) then
+                    local matching = stacks[id] or {}
+                    matching[#matching + 1] = row
+                    stacks[id] = matching
+                end
+            end
+        end
+    end
+    return stacks
+end
+
+local function craftOutputRoom(recipe, carried, free, bags, wanted, observation)
+    if free >= wanted then return wanted end
     local id = recipe.output
     local maximum = read(C_Item and C_Item.GetItemMaxStackSizeByID, id)
     -- A confirmed empty normal slot holds at least one output even before stack metadata loads.
     if not E.integer(maximum) or maximum == 0 then maximum = 1 end
     local room = math.min(wanted, free * maximum)
-    if room >= wanted or not E.integer(carried[id]) or carried[id] == 0 then return room end
+    if room >= wanted then return room end
+    if observation and carried[id] == nil then carried[id] = F.itemCount(id) or false end
+    if not E.integer(carried[id]) or carried[id] == 0 then return room end
 
     local output = read(C_TradeSkillUI and C_TradeSkillUI.GetRecipeOutputItemData, recipe.id)
     local link = field(output, "hyperlink", "string")
@@ -1761,29 +1783,34 @@ local function craftOutputRoom(recipe, carried, free, bags, wanted)
     local unbound = F.plain(Enum and Enum.ItemBind and Enum.ItemBind.None)
     if not E.integer(unbound) or binding ~= unbound then return room end
 
-    local container, materials = C_Container, { [id] = true }
+    local stacks
+    if observation then
+        observation.stacks = observation.stacks or craftBagStacks(bags)
+        stacks = observation.stacks
+    else
+        stacks = craftBagStacks(bags, id)
+    end
+    local materials = { [id] = true }
     local headroom, counted = 0, 0
-    for _, bag in ipairs(bags) do
-        local slots = read(container.GetContainerNumSlots, bag)
-        if E.integer(slots) and slots <= 100 then
-            for slot = 1, slots do
-                local row = read(container.GetContainerItemInfo, bag, slot)
-                local ref, roomInStack, limit = reagentStack(row, materials, carried)
-                if ref == reference then
-                    headroom = headroom + roomInStack
-                    counted = counted + limit - roomInStack
-                end
-            end
+    for _, row in ipairs(stacks[id] or {}) do
+        local ref, roomInStack, limit = reagentStack(row, materials, carried)
+        if ref == reference then
+            headroom = headroom + roomInStack
+            counted = counted + limit - roomInStack
         end
     end
     if counted > carried[id] then return room end
     return math.min(wanted, room + headroom)
 end
 
-function Character.skillOutputRoom(recipe, wanted)
-    local free, bags = generalBags()
-    if not bags then return end
-    return craftOutputRoom(recipe, { [recipe.output] = F.itemCount(recipe.output) }, free, bags, wanted)
+function Character.skillOutputRoom(recipe, wanted, observation)
+    if not observation.scanned then
+        observation.free, observation.bags = generalBags()
+        observation.carried = {}
+        observation.scanned = true
+    end
+    if not observation.bags then return end
+    return craftOutputRoom(recipe, observation.carried, observation.free, observation.bags, wanted, observation)
 end
 
 function Character.captureCraftOutputRoom(snapshot, craft)
