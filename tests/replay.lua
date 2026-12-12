@@ -4,6 +4,7 @@ local app, frames, messages = {}, {}, {}
 local combat, onTaxi, dead, waypoint = false, false, false, false
 local class, build, cash = "MAGE", "71346", 123
 local secret = {}
+local auctionatorVersion = "359"
 local quests = {
     { id = 900001, title = "Synthetic first quest", map = 90001, ready = true },
     { id = 900002, title = "Synthetic next quest", map = 90001, ready = false },
@@ -98,6 +99,9 @@ GetBindLocation = function() return "Synthetic inn" end
 IsInInstance = function() return false end
 issecretvalue = function(value) return value == secret end
 C_GameRules = { GetActiveGameMode = function() return 123 end }
+C_AddOns = { GetAddOnMetadata = function(name, key)
+    if name == "Auctionator" and key == "Version" then return auctionatorVersion end
+end }
 C_Map = {
     GetBestMapForUnit = function() return 90001 end,
     GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
@@ -29671,6 +29675,13 @@ do
         and extra.text:find("Estimated sale spread before fees  2g 10s 00c", 1, true)
         and extra.text:find("Recheck the recipe after each craft", 1, true),
         "The five-attempt estimate must price the total and only buy the missing stock")
+    auctionatorVersion = "347"
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Gather craft materials" and not extra.text:find("Estimated sale spread before fees", 1, true),
+        "A cached quote from before Forever faction separation cannot price a profession batch")
+    auctionatorVersion = "359"
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(extra.text:find("Estimated sale spread before fees  2g 10s 00c", 1, true))
     SlashCmdList.WHATNOW("materialbudget 31000")
     assert(extra.text:find("Materials for 3 attempts", 1, true))
     SlashCmdList.WHATNOW("keep 4304 4")
@@ -30038,6 +30049,41 @@ do
     update("QUEST_LOG_UPDATE")
     expectMaterial(cloth)
     assert(not extra.text:find("Cached Auctionator", 1, true), "Stale cached prices disappear without changing the chosen farm")
+    cachedAge, auctionatorVersion = 1, "347"
+    local readCount = reads
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(cloth)
+    assert(reads == readCount and not extra.text:find("Cached Auctionator", 1, true),
+        "Gold Details must withhold quotes from a provider without the published faction-separation fix")
+    auctionatorVersion = "348"
+    update("QUEST_LOG_UPDATE")
+    assert(extra.text:find("12500 copper each, saved yesterday", 1, true))
+    local provider = Auctionator
+    for _, version in ipairs({ false, secret, "unrecognized" }) do
+        auctionatorVersion = version
+        update("QUEST_LOG_UPDATE")
+        assert(not extra.text:find("Cached Auctionator", 1, true))
+    end
+    auctionatorVersion = nil
+    update("QUEST_LOG_UPDATE")
+    assert(not extra.text:find("Cached Auctionator", 1, true))
+    auctionatorVersion, Auctionator = "359", nil
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(cloth)
+    assert(not extra.text:find("Cached Auctionator", 1, true))
+    Auctionator = provider
+    local quote = provider.API.v1.GetAuctionPriceByItemID
+    provider.API.v1.GetAuctionPriceByItemID = nil
+    update("QUEST_LOG_UPDATE")
+    assert(not extra.text:find("Cached Auctionator", 1, true))
+    provider.API.v1.GetAuctionPriceByItemID = function() return 9007199254740992 end
+    update("QUEST_LOG_UPDATE")
+    assert(not extra.text:find("Cached Auctionator", 1, true))
+    provider.API.v1.GetAuctionPriceByItemID = quote
+    update("QUEST_LOG_UPDATE")
+    expectMaterial(cloth)
+    assert(extra.text:find("12500 copper each, saved yesterday", 1, true))
+    print("PASS Gold Details accepts only compatible, fresh Auctionator quotes and keeps local guidance without the integration")
     SlashCmdList.WHATNOW("details")
 
     local first, second = state.runeclothSamples[1], state.runeclothSamples[2]

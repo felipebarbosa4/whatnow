@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.284` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.285` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.284 compares measured Gold farm alternatives after the offered fare and measured travel time. Its timed farm review shows observed wallet costs, vendor value and remaining uncertainty. QA #11 records the archive, integration head and installation evidence. [Gold comparison #552](https://github.com/felipebarbosa4/whatnow/issues/552) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.285 checks that optional Auctionator caches come from a provider release that includes Forever faction separation. Gold and profession guidance still works when cached prices are unavailable. QA #11 records the archive, integration head and installation evidence. [Provider compatibility #554](https://github.com/felipebarbosa4/whatnow/issues/554) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -30,7 +30,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Rebuilt alpha.270 byte-for-byte against the published SHA-256. Verified all 70 installed files and all 70 alpha.269 rollback files against their archives.
 - Repeated 353 Lua 5.1 packaged replay groups, manifest and rollback verification, catalog snapshot validation, issue-link self-tests and Chrome layout and keyboard checks of the simulated preview. [Alpha.270 acceptance trace](docs/validation/ALPHA_270_ACCEPTANCE.md)
 - The owner supplied the in-world diagnostic for alpha.270, build 71346 and pack `.152` at level 60. This confirms the exact load and diagnostic export on the tested character. The recovery session lacks direct game-window access. HUD, route, farm, performance and broader class checks require additional observations. [Native smoke and recovery evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7651878653)
-- Installed alpha.283 after Forever exited. All 72 installed files and all 70 files in the alpha.282 rollback matched their public archives. [Alpha.283 installation verification](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7654320661)
+- Installed alpha.284 after Forever exited. All 72 installed files and all 72 files in the alpha.283 rollback matched their public archives. [Alpha.284 installation verification](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7659000046)
 - Verified WN-A06 on alpha.283. A high estimate for the final craft cannot fund the first ingredient checkout. Current coin and observed bag materials let the two crafts advance. The compiler rejects an indirect cycle in a synthetic copy of the recipe inputs. [Craft funding #550](https://github.com/felipebarbosa4/whatnow/issues/550)
 
 ## Known bugs and pending checks
@@ -51,6 +51,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.281 can reconcile an uncertain fare on a stale taxi reading. Alpha.282 protects the pending fare through boarding, observes confirmed payment first and accepts reconciliation once the character is confirmed off the taxi. Signed-in travel remains open. [#545](https://github.com/felipebarbosa4/whatnow/issues/545)
 - Alpha.282 can open a save with a malformed installed data pack. Alpha.283 checks the entire loaded pack before running the planner. The packaged recovery replay verifies the corrupt-pack part of WN-S06. [#548](https://github.com/felipebarbosa4/whatnow/issues/548)
 - Alpha.283 can offer an affordable flight even when its fare and travel time erase a remote farm's measured advantage. Alpha.284 requires a positive net improvement in the same remaining play window and rechecks the cue as time runs down. Timed Details now show observed costs and conditional vendor value. Complete auction-based profit and the signed-in Gold check remain open. [#552](https://github.com/felipebarbosa4/whatnow/issues/552)
+- Alpha.284 accepts cached estimates from Auctionator releases predating separate Forever faction databases. Alpha.285 checks for a readable compatible release before reading those estimates. Imported quote provenance and signed-in provider behavior remain open. [#554](https://github.com/felipebarbosa4/whatnow/issues/554)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
