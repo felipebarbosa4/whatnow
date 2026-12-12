@@ -8857,7 +8857,8 @@ do
     SlashCmdList.WHATNOW("hearth save")
     assert(hud() == "Check boat")
     SlashCmdList.WHATNOW("session 10")
-    assert(hud() == "Check boat" and WhatNowCharacter.flight.totalSpent == 12)
+    assert(hud() == "Check travel time" and not namedFrame("WhatNowDirectionArrow"):IsShown()
+        and WhatNowCharacter.flight.totalSpent == 12)
     onTaxi = true
     event("PLAYER_CONTROL_LOST")
     assert(hud() == "In transit" and not WhatNowCharacter.progress[key])
@@ -8866,7 +8867,8 @@ do
     assert(hud() == "Check route" and not WhatNowCharacter.progress[key])
     map = 1413
     event = boot()
-    assert(hud() == "Check boat" and WhatNowCharacter.current == key and WhatNowCharacter.flight.totalSpent == 12)
+    assert(hud() == "Check travel time" and not namedFrame("WhatNowDirectionArrow"):IsShown()
+        and WhatNowCharacter.current == key and WhatNowCharacter.flight.totalSpent == 12)
     map, x = 1434, 0.25
     event("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Go to destination" and not WhatNowCharacter.progress[key])
