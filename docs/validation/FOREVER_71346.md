@@ -2967,6 +2967,16 @@ in QA.
 · [Ironforge vendor](https://everlookdb.com/npc/5128/bombus-finespindle)
 · [Issue #395](https://github.com/felipebarbosa4/whatnow/issues/395)
 
+Alpha.245 uses a readable personal bank as a reagent source for the selected
+skill batch. The bank row shows the quantity that can move into the current
+bags. Details names the tab and slot when readable. The open transfer takes
+priority over the vendor or auction cue. WhatNow recalculates the shortage
+from the carried quantity after the player moves the stack. Locked entries,
+the account bank and closing the bank withdraw their transfer cues. The
+replay covers partial withdrawals, bag space, material reserves, closing
+and reopening the bank, and independent market routes. Native acceptance
+remains in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ### Recipe learning, batch quantities and panel placement
 
 Alpha.199 pairs exact pattern, recipe and fixed item output across the six

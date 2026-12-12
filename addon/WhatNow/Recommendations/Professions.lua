@@ -853,6 +853,38 @@ function Professions.selectShopping(step, context, item)
     end
 end
 
+function Professions.guideSkillBank(step, bank)
+    if not bank then return end
+    local card, ready, blocked = step.recipeCard
+    for _, row in ipairs(card.reagents) do
+        local stack = bank.stacks[row.item]
+        if stack then
+            row.stop = nil
+            row.bank = { quantity = stack.quantity and math.min(row.missing, stack.quantity), tab = stack.tab, slot = stack.slot }
+            if row.bank.quantity then ready = ready or row else blocked = blocked or row end
+        end
+    end
+    local chosen = ready or blocked
+    if not chosen then return end
+    card.outlay = nil
+    step.item, step.itemName, step.destination = chosen.item, chosen.name, "Personal bank"
+    step.spell, step.spellTexture = nil, nil
+    step.evidence = "Open character bank and current bag stock"
+    if ready then
+        local row = ready.bank
+        local source = row.tab and (row.tab .. ", slot " .. row.slot) or "your personal bank"
+        step.label = "Retrieve materials"
+        step.reason = "Move " .. row.quantity .. " " .. chosen.name .. " from " .. source
+            .. " to your bags for " .. step.craftRecipe.name .. "."
+        local remaining = chosen.missing - row.quantity
+        if remaining > 0 then step.reason = step.reason .. " The batch still needs " .. remaining .. " more after this transfer." end
+    else
+        step.label = "Check bag space"
+        step.reason = "Your personal bank has " .. chosen.name .. ". Make room in your bags to withdraw it."
+    end
+    return true
+end
+
 local function shoppingCash(plan, state, snapshot)
     local cash = materialCash(state, snapshot)
     return cash and cash - (plan.reservations.cash or 0)

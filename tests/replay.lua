@@ -28738,6 +28738,94 @@ do
         SlashCmdList.WHATNOW("materialbudget auto")
     end
     print("PASS skill recipe auction asks, exact checkout, expiry, item and quantity, and separate delivery receipt")
+    do
+        local savedBank, savedFrame, savedHook, savedTypes = C_Bank, BankFrame, hooksecurefunc, Enum.BankType
+        local savedSlots, savedRow, savedPickup = C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo,
+            C_Container.PickupContainerItem
+        local savedLimit = C_Item.GetItemMaxStackSizeByID
+        local open, currentTab, changed, count, locked, writes = true, 0, nil, 1, false, 0
+        local itemLink = "|Hitem:3372:0|h[Leaded Vial]|h"
+        BankFrame = { IsVisible = function() return open end, GetActiveBankType = function() return currentTab end,
+            SetTab = function(_, tab) currentTab = tab if changed then changed() end end }
+        hooksecurefunc = function(frame, method, callback)
+            if frame == BankFrame and method == "SetTab" then changed = callback end
+        end
+        Enum.BankType = { Character = 0, Account = 2 }
+        C_Bank = { CanUseBank = function(id) return id == 0 end,
+            FetchPurchasedBankTabData = function(id)
+                assert(id == 0 and open and currentTab == 0)
+                return {{ ID = 6, bankType = 0, name = "Crafting" }}
+            end }
+        C_Container.GetContainerNumSlots = function(bag)
+            if bag == 6 then return 5 end
+            if bag == 0 then return 8 end
+            return savedSlots and savedSlots(bag) or 0
+        end
+        C_Container.GetContainerItemInfo = function(bag, slot)
+            if bag == 6 then
+                if slot == 2 and count > 0 then
+                    return { itemID = 3372, hyperlink = itemLink, stackCount = count, isLocked = locked, isBound = false }
+                end
+            elseif bag == 0 and slot == 1 then
+                return { itemID = 3372, hyperlink = itemLink, stackCount = stock[3372], isLocked = false, isBound = false }
+            elseif savedRow then
+                return savedRow(bag, slot)
+            end
+        end
+        C_Container.PickupContainerItem = function() writes = writes + 1 end
+        C_Item.GetItemMaxStackSizeByID = function() return 4 end
+        local short = assert(namedFrame("WhatNowReagentShortage1"))
+        local totals = assert(namedFrame("WhatNowRecipeTotals"))
+        update("TRADE_SKILL_CLOSE")
+        update("BANKFRAME_OPENED")
+        assert(hud() == "Retrieve materials" and select(2, hud()) == "Personal bank"
+            and not namedFrame("WhatNowDirectionArrow"):IsShown()
+            and short:GetText():find("Take +1", 1, true) and not totals:GetText():find("Est. outlay", 1, true),
+            "The open personal bank replaces the selected buying route with the confirmed partial reagent stack. Got "
+                .. tostring(hud()) .. " / " .. short:GetText() .. " / " .. totals:GetText())
+        assert(namedFrame("WhatNowDetailsSummary").text:find("Crafting, slot 2", 1, true))
+        BankFrame:SetTab(2)
+        assert(hud() ~= "Retrieve materials", "Account bank contents cannot supply this route")
+        BankFrame:SetTab(0)
+        assert(hud() == "Retrieve materials")
+        locked = true
+        update("ITEM_LOCK_CHANGED", 6, 2)
+        assert(hud() ~= "Retrieve materials")
+        locked, count = false, 2
+        C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
+        update("ITEM_LOCK_CHANGED", 6, 2)
+        assert(hud() == "Retrieve materials" and short:GetText():find("Take +1", 1, true),
+            "A full bag can take only what fits its exact existing stack")
+        count, stock[3372] = 1, 4
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check bag space", "A full carried stack cannot authorize another withdrawal")
+        C_Container.GetContainerNumFreeSlots = slots
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Retrieve materials" and short:GetText():find("Take +1", 1, true))
+        open = false
+        update("BANKFRAME_CLOSED")
+        assert(hud() ~= "Retrieve materials" and not short:GetText():find("Take +1", 1, true))
+        open = true
+        update("BANKFRAME_OPENED")
+        assert(hud() == "Retrieve materials")
+        count, stock[3372] = 0, 5
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Open profession" and not routeButton(1) and writes == 0,
+            "Only carried materials advance the guide back to the profession window")
+        count = 1
+        SlashCmdList.WHATNOW("keep 3372 1")
+        assert(hud() == "Retrieve materials" and short:GetText():find("Take +1", 1, true)
+            and WhatNowCharacter.prefs.materialReserve[3372] == 1,
+            "A protected carried reagent still needs a confirmed transfer for the batch")
+        SlashCmdList.WHATNOW("keep 3372 0")
+        open = false
+        update("BANKFRAME_CLOSED")
+        C_Bank, BankFrame, hooksecurefunc, Enum.BankType = savedBank, savedFrame, savedHook, savedTypes
+        C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo, C_Container.PickupContainerItem = savedSlots, savedRow, savedPickup
+        C_Item.GetItemMaxStackSizeByID, stock[3372] = savedLimit, 3
+        update("TRADE_SKILL_SHOW")
+        print("PASS skill batches prefer exact bank transfers, obey bag room and update from carried stock")
+    end
     quotes[3372] = nil
     craftingFaction, city, x, y = "Horde", 1454, 0.56, 0.32
     update("ZONE_CHANGED_NEW_AREA")

@@ -824,13 +824,21 @@ refresh = function()
     end
     local committed = app.Planner.commit(state, plan, revision)
     if plan.current then
-        local needsShopping = plan.current.label == "Gather craft materials" and state.prefs.sessionSeconds == nil
-        if view.detailsVisible() or context.recipeShopping or needsShopping then
+        local label = plan.current.label
+        local needsShopping = label == "Gather craft materials" and state.prefs.sessionSeconds == nil
+        local skillBank = plan.current.skillBatch and (label == "Gather craft materials" or label == "Check material cost"
+            or label == "Open profession" or label == "Open Leatherworking" or label == "Craft recipe")
+            and app.Bank.isOpen()
+        if view.detailsVisible() or context.recipeShopping or needsShopping or skillBank then
             app.Professions.describeRecipe(plan.current, state, snapshot, context.recipeShopping)
         end
         if not pendingFinish and not (state.flight and state.flight.pending)
             and not app.Professions.guideRecipeLearning(plan.current, context) then
-            app.Professions.shoppingGuidance(plan, context, snapshot, state)
+            local card = skillBank and plan.current.recipeCard
+            local bank = card and app.Bank.skillMaterials(card.reagents, schedule)
+            if not app.Professions.guideSkillBank(plan.current, bank) then
+                app.Professions.shoppingGuidance(plan, context, snapshot, state)
+            end
         end
         if committed then
             app.Quests.trackCurrentHandIn(state, snapshot, plan.current)
@@ -1435,7 +1443,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "COMMODITY_PURCHASE_SUCCEEDED" and context.farm then context.farm.interrupted = true end
         elseif app.Mail.events[event] then
             app.Mail.observe(context, event)
-        elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, snapshot, event, value)
+        elseif app.Bank.events[event] and not app.Bank.relevantEvent(state, snapshot, event, value, plan and plan.current)
             and not (state.prefs.goal == "gold" and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"))
             and not (snapshot.tierPursuit and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"
                 or event == "PLAYERBANKSLOTS_CHANGED"))

@@ -47,8 +47,9 @@ function Bank.opened(event, value)
         or (event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and bankerInteraction(value))
 end
 
-function Bank.relevantEvent(state, snapshot, event, value)
+function Bank.relevantEvent(state, snapshot, event, value, step)
     if not (stockGoal(state) or gearGoal(state) or (snapshot and snapshot.pinnedReal)
+        or (step and step.skillBatch and step.craftRecipe)
         or app.PvPRewards.insigniaScope(state, snapshot)) then return false end
     if event == "ITEM_LOCK_CHANGED" then return Bank.isOpen() end
     if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
@@ -110,6 +111,35 @@ local function visitBankSlots(container, tabs, bankType, visit)
             end
         end
     end
+end
+
+local function materialStacks(container, tabs, bankType, materials, carried)
+    local emptySlot, partial = app.Character.reagentBagRoom(materials, carried)
+    local stacks = {}
+    visitBankSlots(container, tabs, bankType, function(item, id, amount, tab, slot)
+        if not materials[id] then return end
+        local stack = stacks[id] or {}
+        local quantity = transferQuantity(item, id, amount, emptySlot, partial)
+        if quantity and (not stack.quantity or quantity > stack.quantity) then
+            stack.quantity, stack.slot = quantity, slot
+            stack.tab = F.name(field(tab, "name", "string"))
+        end
+        stacks[id] = stack
+    end)
+    if next(stacks) then return { stacks = stacks, emptySlot = emptySlot } end
+end
+
+function Bank.skillMaterials(reagents, refresh)
+    local container, tabs, bankType = characterTabs(refresh)
+    if not container then return end
+    local materials, carried = {}, {}
+    for _, reagent in ipairs(reagents) do
+        if E.integer(reagent.missing) and reagent.missing > 0 then
+            local count = F.itemCount(reagent.item)
+            if E.integer(count) then materials[reagent.item], carried[reagent.item] = true, count end
+        end
+    end
+    if next(materials) then return materialStacks(container, tabs, bankType, materials, carried) end
 end
 
 function Bank.capture(snapshot, state, context, refresh)
@@ -185,16 +215,5 @@ function Bank.capture(snapshot, state, context, refresh)
     for id in pairs(snapshot.carried) do
         if app.Professions.usesMaterial(recipe, id) then materials[id] = true end
     end
-    local emptySlot, partial = app.Character.reagentBagRoom(materials, snapshot.carried)
-    local stacks = {}
-    visitBankSlots(container, tabs, bankType, function(item, id, amount)
-        if not materials[id] then return end
-        local stack = stacks[id] or {}
-        local quantity = transferQuantity(item, id, amount, emptySlot, partial)
-        if quantity and (not stack.quantity or quantity > stack.quantity) then stack.quantity = quantity end
-        stacks[id] = stack
-    end)
-    if next(stacks) then
-        snapshot.materialBank = { stacks = stacks, emptySlot = emptySlot }
-    end
+    snapshot.materialBank = materialStacks(container, tabs, bankType, materials, snapshot.carried)
 end
