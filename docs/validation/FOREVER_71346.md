@@ -2720,6 +2720,15 @@ ledger from an incidental journal check does not qualify it. The replay covers
 both factions and failure on the predecessor. Signed-in comparison remains open.
 [Auto acceptance](https://github.com/felipebarbosa4/whatnow/issues/280)
 
+Alpha.279 can resume a reaccepted quest when the planner missed the native
+acceptance event. During the same addon session, the client must first
+confirm that the removed quest is inactive. A visible active row can then
+establish a new occurrence. Reload checks saved removed entries against
+the current active log. Recurring quests still need verified reset scope.
+The earlier occurrence, its history and any attached flight allowance
+retain their identity. A later reward applies to the new occurrence.
+[Reacceptance #539](https://github.com/felipebarbosa4/whatnow/issues/539) · [Native active and removal evidence](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
+
 Reviewed hand-ins and exact required items from an accepted ordinary quest's
 visible progress panel share the carried-stock reservation used by the craft
 planner. The bag count excludes bank, reagent-bank and account-bank items. A

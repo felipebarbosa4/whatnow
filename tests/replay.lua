@@ -8490,6 +8490,91 @@ do
     print("PASS Auto history cannot renew an abandoned occurrence from later character history")
 
     do
+        first.frequency, first.ready, first.complete = 0, true, false
+        active[first.id], quests, WhatNowCharacter = nil, { first }, nil
+        event = boot()
+        local removed = WhatNowCharacter.accepted[first.id]
+        local ledger = WhatNowCharacter.flight
+        ledger.spent, ledger.totalSpent = 16, 36
+        SlashCmdList.WHATNOW("pin")
+        event("QUEST_REMOVED", first.id)
+        assert(removed.removed and WhatNowCharacter.accepted[first.id] == removed and not WhatNowCharacter.pinned,
+            "A still-active log row cannot immediately replace the removed occurrence")
+        active[first.id] = secret
+        event("QUEST_LOG_UPDATE")
+        active[first.id] = true
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.accepted[first.id] == removed, "Restricted membership cannot prove an inactive transition")
+        active[first.id], quests = false, {}
+        event("QUEST_LOG_UPDATE")
+        active[first.id], quests = nil, { first }
+        event("QUEST_LOG_UPDATE")
+        local fresh = WhatNowCharacter.accepted[first.id]
+        assert(fresh.key ~= removed.key and not fresh.removed and WhatNowCharacter.current == fresh.key,
+            "The confirmed inactive-to-active log must resume the quest without QUEST_ACCEPTED")
+        assert(not WhatNowCharacter.progress[removed.key] and not WhatNowCharacter.progress[fresh.key])
+        assert(WhatNowCharacter.flight == ledger and ledger.intent == removed.key and ledger.spent == 16)
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.accepted[first.id] == fresh)
+        quests, first.complete = {}, true
+        event("QUEST_TURNED_IN", first.id, 0, 52)
+        event("QUEST_TURNED_IN", first.id, 0, 73)
+        assert(WhatNowCharacter.progress[fresh.key].cashAward == 52 and not WhatNowCharacter.progress[removed.key])
+        assert(ledger.intent == removed.key and ledger.totalSpent == 36)
+
+        first.complete, quests, WhatNowCharacter = false, { first }, nil
+        event = boot()
+        local beforeReload = WhatNowCharacter.accepted[first.id]
+        event("QUEST_REMOVED", first.id)
+        assert(WhatNowCharacter.accepted[first.id] == beforeReload and beforeReload.removed)
+        event = boot()
+        assert(WhatNowCharacter.accepted[first.id].key ~= beforeReload.key
+            and not WhatNowCharacter.progress[beforeReload.key] and not detailsShown(),
+            "A fresh logged-in snapshot can revalidate a saved removed occurrence")
+        print("PASS an ordinary reacceptance preserves retired history and the earlier fare through missed events and reload")
+    end
+
+    do
+        first.frequency, first.ready, first.complete = 1, true, false
+        quests, WhatNowCharacter = { first }, nil
+        event = boot()
+        local sameDay, removed = dailyBoundary, WhatNowCharacter.accepted[first.id]
+        quests = {}
+        event("QUEST_REMOVED", first.id)
+        dailyBoundary, quests = nil, { first }
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check quest reset" and WhatNowCharacter.accepted[first.id] == removed)
+        dailyBoundary = sameDay
+        event("QUEST_LOG_UPDATE")
+        local fresh = WhatNowCharacter.accepted[first.id]
+        assert(fresh.key ~= removed.key and fresh.calendar.boundary == sameDay
+            and not WhatNowCharacter.progress[removed.key])
+        quests = {}
+        event("QUEST_TURNED_IN", first.id, 0, 45)
+        quests = { first }
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.accepted[first.id] == fresh and WhatNowCharacter.progress[fresh.key].cashAward == 45)
+
+        local beforeReset = epoch
+        WhatNowCharacter = nil
+        event = boot()
+        removed = WhatNowCharacter.accepted[first.id]
+        event("QUEST_REMOVED", first.id)
+        epoch, dailyBoundary = sameDay + 3, sameDay + 200
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.accepted[first.id] == removed and not WhatNowCharacter.progress[removed.key],
+            "A reset cannot revive a still-active row while its removal is unresolved")
+        quests = {}
+        event("QUEST_LOG_UPDATE")
+        quests = { first }
+        event("QUEST_LOG_UPDATE")
+        assert(WhatNowCharacter.accepted[first.id].key ~= removed.key
+            and WhatNowCharacter.accepted[first.id].calendar.boundary == dailyBoundary)
+        epoch, dailyBoundary = beforeReset, sameDay
+        print("PASS a reaccepted daily needs readable reset evidence and retains the independently confirmed receipt")
+    end
+
+    do
         local clock, timerAPI = GetTime, C_Timer
         local uptime, wake = 100, nil
         GetTime = function() return uptime end
@@ -10519,6 +10604,16 @@ do
     event("QUEST_LOG_UPDATE")
     assert(WhatNowCharacter.accepted[offered.id].key == pending.key and pending.weeklyWindow == nextWindow)
     assert(hud() == "Prepare dungeon")
+    local weeklyRows = quests
+    quests = {}
+    event("QUEST_REMOVED", offered.id)
+    quests, week = weeklyRows, secret
+    event("QUEST_LOG_UPDATE")
+    assert(WhatNowCharacter.accepted[offered.id] == pending and hud() == "Check weekly quest")
+    week = nextWindow
+    event("QUEST_LOG_UPDATE")
+    assert(WhatNowCharacter.accepted[offered.id].key ~= pending.key
+        and WhatNowCharacter.accepted[offered.id].weeklyWindow == nextWindow and not WhatNowCharacter.progress[pending.key])
     print("PASS unreadable and changed weekly windows preserve group scope, reward receipts and the flight ledger")
 
     offered, counts = variants[2], {1, 0, 0}

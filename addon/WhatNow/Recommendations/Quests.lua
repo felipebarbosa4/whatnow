@@ -1498,8 +1498,11 @@ function Quests.candidates(state, snapshot, home)
     if not state then return candidates end
     for _, quest in ipairs(snapshot.quests) do
         local observed = quest.calendar
+        local weekly = weeklyDungeon[quest.id]
+        local ordinary = quest.ordinaryFrequency and not weekly
         local occurrence = observed and app.QuestCalendar.observe(state, quest.id, observed)
-            or app.State.syncQuest(state, quest.id, quest.weeklyWindow)
+            or app.State.syncQuest(state, quest.id, quest.weeklyWindow, ordinary)
+        local pendingWeeklyReset = weekly and not quest.weeklyWindow and app.State.canRecoverReacceptedQuest(state, quest.id)
         local step
         local marks = pvpMarkQuests[quest.id]
         local specialized = app.DungeonWrist.quests[quest.id] or app.DungeonUpgrades.quests[quest.id]
@@ -1533,11 +1536,12 @@ function Quests.candidates(state, snapshot, home)
             if snapshot.writs and snapshot.writs.accepted[quest.id] then
                 step = app.Writs.decorate(candidate(quest, occurrence, snapshot, state), quest, snapshot, state)
             end
-        elseif not specialized and not weeklyDungeon[quest.id] and (observed or occurrence.calendar)
-            and not app.QuestCalendar.matches(occurrence, observed) then
+        elseif not specialized and (pendingWeeklyReset or (not weekly and (observed or occurrence.calendar)
+            and not app.QuestCalendar.matches(occurrence, observed))) then
             step = {
                 key = "quest-reset:" .. quest.id, goal = "quests", title = quest.title,
-                label = "Check quest reset", priority = 0, phase = "verify", fallback = true,
+                label = pendingWeeklyReset and "Check weekly quest" or "Check quest reset",
+                priority = 0, phase = "verify", fallback = true,
                 reason = "The game could not confirm the current reset window for this accepted quest.",
             }
             if pvpJourney[quest.id] then step.quest, step.goal = quest.id, "pvp" end

@@ -1295,8 +1295,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 app.State.record(state, "offer:" .. id, "client")
             end
         elseif id and event == "QUEST_REMOVED" then
-            app.State.removeQuest(state, id)
+            app.State.removeQuest(state, id, app.Forever.questActive(id))
             if context.groupQuest == id then context.groupQuest = nil end
+        elseif event == "QUEST_LOG_UPDATE" then
+            app.State.recheckQuestRemovals(state, app.Forever.questActive)
         elseif id and event == "QUEST_TURNED_IN" then
             app.TierSets.observeQuest(state, snapshot, id, true)
             local _, money = ...

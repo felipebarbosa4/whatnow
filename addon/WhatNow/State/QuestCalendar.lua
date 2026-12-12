@@ -46,17 +46,19 @@ function Calendar.observe(state, id, period, accepted)
     local confirmed = known(period)
     if not previous then return attach(app.State.newQuestOccurrence(state, id), period) end
     local older = previous.calendar
+    local reaccepted = confirmed and app.State.canRecoverReacceptedQuest(state, id)
     if older == nil then
         if not previous.weeklyWindow and not previous.rewarded and not previous.removed then
             return attach(previous, period)
         end
-        if accepted and confirmed then return attach(app.State.newQuestOccurrence(state, id), period) end
+        if (accepted and confirmed) or reaccepted then return attach(app.State.newQuestOccurrence(state, id), period) end
         return previous
     end
     if type(older) ~= "table" then return previous end
 
     local relation = order(older, period)
-    if relation == 1 or (accepted and confirmed and changedScope(older, period))
+    local newPeriod = relation == 1 and (not previous.removed or previous.rewarded or accepted or reaccepted)
+    if newPeriod or (relation == 0 and reaccepted) or (accepted and confirmed and changedScope(older, period))
         or (accepted and previous.removed and not previous.rewarded and (relation == 0 or not confirmed)) then
         return attach(app.State.newQuestOccurrence(state, id), period)
     end
