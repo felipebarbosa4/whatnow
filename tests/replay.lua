@@ -19700,12 +19700,36 @@ do
     x = 0.519
     event("PLAYER_STOPPED_MOVING")
     assert(not arrow:IsShown() and highlight:IsShown() and not WhatNowCharacter.accepted[96918])
-    marker, open, chosenOffer, detailID = false, "gossip", journey, journey.id
+    x, open, npc, noOffer = 0.517, "gossip", 8131, true
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(hud() == "Check PvP giver" and arrow:IsShown(), "An unrelated empty menu cannot reject the Wizzik marker")
+    open, npc = "gossip", 267525
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(hud() ~= "Check PvP giver" and not arrow:IsShown() and not highlight:IsShown()
+        and not WhatNowCharacter.accepted[96918], "An exact empty Wizzik menu overrides the stale Week 7 start marker")
+    local weekBefore = week
+    week = week + 604800
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Check PvP giver" and arrow:IsShown(), "A fresh weekly window can show the live marker again")
+    open, noOffer, chosenOffer = "gossip", false, incidentalPvP
+    event("GOSSIP_SHOW")
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(hud() ~= "Check PvP giver" and not arrow:IsShown(), "Unrelated Wizzik offers leave no Field of Honor route")
+    open, chosenOffer, detailID = "gossip", journey, journey.id
     event("GOSSIP_SHOW")
     assert(hud() == "Review PvP quest" and not highlight:IsShown())
+    open = "none"
+    event("GOSSIP_CLOSED")
+    assert(hud() == "Check PvP giver" and arrow:IsShown(), "An exact native offer supersedes the previous empty menu")
     open = "detail"
     event("QUEST_DETAIL")
     assert(hud() == "Accept PvP quest" and not WhatNowCharacter.accepted[96918])
+    marker, week = false, weekBefore
     open, x, journey.id, journey.title, chosenOffer = "none", 0.40, oldID, oldTitle, nil
     C_NamePlate, UnitGUID = oldPlates, npcGUID
     event("QUEST_FINISHED")
@@ -19713,6 +19737,7 @@ do
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Find Wizzik", "The reviewed Week 5 giver relationship is independent of Week 6")
     print("PASS unpublished Week 7 keeps its preview and waits for a live marker or offer, with exact Wizzik guidance")
+    print("PASS an exact empty Wizzik menu withdraws the stale marker until the weekly reset or a current offer")
     print("PASS current Week 5 and 6 Wizzik relationships, timely accepted quest goals and exact evidence")
 
     do
