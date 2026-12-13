@@ -30360,6 +30360,37 @@ do
     assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets",
         "An unscoped sale estimate must not make Auto shop for the weaker skill-up")
     do
+        local materialEstimate = quotes[8170]
+        quotes[8170] = cash * 2
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(select(2, hud()) == "Wicked Leather Gauntlets",
+            "A cached ingredient price above the budget must not select a weaker skill-up")
+        local previousMap, previousX, previousY = map, x, y
+        map, x, y = 1453, 0.30, 0.50
+        update("ZONE_CHANGED")
+        assert(hud() == "Check material cost" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+            "An expensive estimate should trigger review even near a supported auction house")
+        SlashCmdList.WHATNOW("details")
+        local summary = namedFrame("WhatNowDetailsSummary")
+        assert(summary.text:find("estimated outlay exceeds the coin available", 1, true))
+        local totals = namedFrame("WhatNowRecipeTotals").text
+        assert(totals:find("Est. materials", 1, true) and totals:find("Est. spread", 1, true))
+        quotes[8170] = 5000
+        SlashCmdList.WHATNOW("materialbudget 10000")
+        assert(hud() == "Check material cost" and select(2, hud()) == "Wicked Leather Gauntlets"
+            and summary.text:find("estimated outlay exceeds your material budget", 1, true))
+        SlashCmdList.WHATNOW("details")
+        map, x, y = previousMap, previousX, previousY
+        quotes[8170] = nil
+        SlashCmdList.WHATNOW("materialbudget auto")
+        update("ZONE_CHANGED")
+        assert(select(2, hud()) == "Wicked Leather Gauntlets" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        quotes[8170] = materialEstimate
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets")
+        print("PASS cached estimated material affordability cannot rank ordinary learned crafts")
+    end
+    do
         local previousMap, previousX, previousY = map, x, y
         map, x, y = 1453, 0.30, 0.50
         SlashCmdList.WHATNOW("session 10")
@@ -30426,7 +30457,7 @@ do
         and extra.text:find("70 Thick Leather, 140 Turtle Scale, 5 Heavy Silken Thread", 1, true)
         and extra.text:find("Missing  64 Thick Leather, 140 Turtle Scale, 4 Heavy Silken Thread", 1, true)
         and extra.text:find("Estimated outlay  5g 40s 00c", 1, true)
-        and extra.text:find("Full material value  5g 90s 00c", 1, true)
+        and extra.text:find("Est. material value  5g 90s 00c", 1, true)
         and extra.text:find("Estimated sale spread before fees  2g 10s 00c", 1, true)
         and extra.text:find("Recheck the recipe after each craft", 1, true),
         "The five-attempt estimate must price the total and only buy the missing stock")
@@ -31299,7 +31330,7 @@ do
     SlashCmdList.WHATNOW("materialbudget auto")
     costOnly = true
     update("NEW_RECIPE_LEARNED", orange)
-    assert(select(2, hud()) == "Tailoring synthetic recipe" and extra.text:find("Materials 0g 01s 00c", 1, true)
+    assert(select(2, hud()) == "Tailoring synthetic recipe" and extra.text:find("Est. materials 0g 01s 00c", 1, true)
         and not summary.text:find("Estimated sale ", 1, true),
         "Equal skill colors can compare known ingredient costs while preserving the chosen recipe")
     SlashCmdList.WHATNOW("nextskilloption")
@@ -32906,7 +32937,8 @@ do
         SlashCmdList.WHATNOW("keep " .. ingredient .. " 20")
         expect("Gather craft materials")
         SlashCmdList.WHATNOW("materialbudget 0")
-        assert(namedFrame("WhatNowRecipeName").text == "Synthetic lower-cost recipe")
+        assert(namedFrame("WhatNowRecipeName").text == "Synthetic lower-cost recipe",
+            "A confirmed zero budget must favor the eligible craft with usable supplies")
         SlashCmdList.WHATNOW("keep " .. ingredient .. " 0")
         rank = 225
         update("SKILL_LINES_CHANGED")
@@ -34659,7 +34691,7 @@ do
     update("BAG_UPDATE_DELAYED")
     expect("Enchant selected item")
     SlashCmdList.WHATNOW("details")
-    assert(namedFrame("WhatNowRecipeTotals").text == "Materials 0g 02s 50c"
+    assert(namedFrame("WhatNowRecipeTotals").text == "Est. materials 0g 02s 50c"
         and namedFrame("WhatNowEnchantTargetIcon").target.itemLink == link(items.first))
     freeSlots = 10
     update("BAG_UPDATE_DELAYED")
