@@ -657,8 +657,8 @@ local function cheaperOffer(a, b)
     return a.pattern < b.pattern
 end
 
-local function addLearningOffer(rows, opportunity, channel, cost, shop, estimates, attempts, spendable, live)
-    if cost == nil and not live then return end
+local function addLearningOffer(rows, opportunity, channel, cost, shop, estimates, attempts, spendable, live, selectedAuction)
+    if cost == nil and not live and not selectedAuction then return end
     local point = shop and not live and app.Forever.mapPoint(shop.map, shop.x, shop.y, shop.npc) or nil
     if shop and not live and not point then return end
     local batch = cost and attempts or 1
@@ -679,6 +679,8 @@ local function addLearningOffer(rows, opportunity, channel, cost, shop, estimate
     local reason
     if live and live.label and live.label ~= "Buy pattern" then
         reason = live.label
+    elseif cost == nil then
+        reason = "Check auction listings"
     elseif not outlay then
         reason = "Material estimate incomplete"
     elseif outlay > spendable then
@@ -690,7 +692,7 @@ local function addLearningOffer(rows, opportunity, channel, cost, shop, estimate
     end
     local price = cost and coins(cost) or "unknown"
     if channel == "vendor" and cost then price = price .. (live and " (shop)" or " est.") end
-    if channel == "auction" and live and cost then price = price .. " (auction)" end
+    if channel == "auction" and cost then price = price .. (live and " (auction)" or " (cached)") end
     local craft, pattern = opportunity.craft, opportunity.pattern
     rows[#rows + 1] = {
         channel = channel, pattern = pattern.pattern, patternName = itemName(pattern.pattern),
@@ -747,7 +749,9 @@ local function learningOffers(step, opportunities, context, snapshot, state, ran
                         local live = currentPatternAuction(snapshot, item, cash, cap)
                         local price
                         if live then price = live.price else price = app.Auction.cachedPrice(item) end
-                        addLearningOffer(options.auction, opportunity, "auction", price, ah, estimates, attempts, spendable, live)
+                        local selectedAuction = selected and selected.channel == "auction" and selected.pattern == item
+                        addLearningOffer(options.auction, opportunity, "auction", price, ah,
+                            estimates, attempts, spendable, live, selectedAuction)
                     end
                     if seller then
                         local live = currentPatternOffer(context, snapshot, seller, item, cash, cap)
@@ -876,7 +880,8 @@ function Professions.guideRecipeLearning(step, context, snapshot, refresh)
     if not chosen then return end
     if step and step.key == chosen.key then
         for _, offer in ipairs(step.recipeLearning or {}) do
-            if offer.pattern == chosen.pattern and (not offer.review or offer.live)
+            local auctionCheck = offer.channel == "auction" and offer.point
+            if offer.pattern == chosen.pattern and (not offer.review or offer.live or auctionCheck)
                 and (offer.channel == chosen.channel or offer.channel == "bags") then
                 offer.selected = true
                 step.item, step.itemName = offer.pattern, offer.patternName
@@ -1357,10 +1362,10 @@ local function compareLearningCash(offers, learned, output)
             if E.finite(option.firstOutlay) then
                 local difference = option.firstOutlay - outlay
                 if difference == 0 then
-                    option.cashComparison = "Same first-craft cash as current"
+                    option.cashComparison = "Same est. outlay as current"
                 else
                     local change = (difference > 0 and "+" or "-") .. coins(math.abs(difference))
-                    option.cashComparison = "First craft " .. change .. " vs current"
+                    option.cashComparison = "Est. first craft " .. change .. " vs current"
                 end
             end
         end

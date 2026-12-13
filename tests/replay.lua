@@ -31570,7 +31570,7 @@ do
     assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Bracers"
         and namedFrame("WhatNowLearningName2").text == "Wicked Leather Gauntlets",
         "The tradable pattern can use the AH and a bound pattern can only use its verified vendor")
-    assert(namedFrame("WhatNowLearningValue1").text:find("Pattern 0g 05s 00c", 1, true)
+    assert(namedFrame("WhatNowLearningValue1").text:find("Pattern 0g 05s 00c (cached)", 1, true)
         and namedFrame("WhatNowLearningSpread1").text == "Est. +9g 25s 00c after pattern, before fees")
     assert(assert(namedFrame("WhatNowLearningRecovery1"), "Learning cards show pattern break-even").text
         == "Break-even 1 craft sold")
@@ -31581,15 +31581,35 @@ do
         end
     end
     assert(namedFrame("WhatNowLearningValue1").text:find("Est. outlay 0g 10s 00c", 1, true))
+    assert(namedFrame("WhatNowNextPatternName1").text:find("Est.", 1, true))
     local nextPattern = assert(learningButton(1, "Next option"))
     nextPattern.scripts.OnClick()
     assert(namedFrame("WhatNowLearningName1").text == "Heavy Scorpid Vest"
-        and namedFrame("WhatNowLearningValue1").text:find("Pattern 45g 00s 00c", 1, true)
+        and namedFrame("WhatNowLearningValue1").text:find("Pattern 45g 00s 00c (cached)", 1, true)
         and hud() == "Craft recipe", "Changing the visible pattern does not start its route")
     nextPattern.scripts.OnClick()
     assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Bracers")
     assert(learningButton(1, "Auction House")).scripts.OnClick()
     assert(hud() == "Find auction house" and namedFrame("WhatNowDirectionArrow"):IsShown())
+    do
+        local pattern = itemBySpell[19052]
+        local originalPrice = quotes[pattern]
+        quotes[pattern] = cash * 2
+        update("TRADE_SKILL_LIST_UPDATE")
+        local keepsRouteAfterReprice = hud() == "Find auction house" and learningButton(1, "Clear route")
+        quotes[pattern] = nil
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(keepsRouteAfterReprice and hud() == "Find auction house" and learningButton(1, "Clear route")
+            and namedFrame("WhatNowLearningValue1").text:find("Pattern unknown", 1, true),
+            "Keep the exact selected auction route when the cached pattern estimate rises or expires")
+        assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Bracers")
+        assert(learningButton(1, "Clear route")).scripts.OnClick()
+        assert(hud() == "Craft recipe" and not learningButton(1, "Clear route"))
+        quotes[pattern] = originalPrice
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(learningButton(1, "Auction House")).scripts.OnClick()
+        print("PASS cached pattern estimate changes preserve only the deliberate auction check")
+    end
     do
         local nativeAuction, nativeFrame, nativeClock, nativeTimer = C_AuctionHouse, AuctionHouseFrame, GetTime, C_Timer
         local auctionClock, watch = 400, nil
@@ -31643,7 +31663,8 @@ do
         assert(namedFrame("WhatNowLearningRecovery1").text == "Break-even 1 craft sold")
         auctionClock = auctionClock + 31
         assert(watch)()
-        assert(hud() == "Check auction listings" and not namedFrame("WhatNowLearningValue1").text:find("(auction)", 1, true))
+        assert(hud() == "Check auction listings"
+            and namedFrame("WhatNowLearningValue1").text:find("Pattern unknown", 1, true))
         update("ITEM_SEARCH_RESULTS_UPDATED", key)
         update("AUCTION_HOUSE_PURCHASE_COMPLETED", 90083)
         assert(not WhatNowCharacter.skillPatternDeliveries and hud() == "Review pattern offer")
@@ -31845,7 +31866,7 @@ do
         and armorCost:find("Sale est. unknown", 1, true))
     local recovery = assert(namedFrame("WhatNowLearningRecovery1"))
     local cashDifference = assert(namedFrame("WhatNowLearningCashDiff1"))
-    assert(recovery.text == "" and cashDifference.text == "First craft +62g 04s 00c vs current",
+    assert(recovery.text == "" and cashDifference.text == "Est. first craft +62g 04s 00c vs current",
         "First-craft cash remains comparable when the product lacks a sale quote")
     local compareOnly = assert(learningButton(1, "Compare only"))
     assert(compareOnly.enabled == false)
@@ -31892,7 +31913,7 @@ do
     update("TRADE_SKILL_SHOW")
     SlashCmdList.WHATNOW("details")
     assert(namedFrame("WhatNowLearningName1").text == "Wicked Leather Armor"
-        and namedFrame("WhatNowLearningValue1").text:find("First craft 0g 90s 00c incl. pattern", 1, true)
+        and namedFrame("WhatNowLearningValue1").text:find("First craft est. 0g 90s 00c incl. pattern", 1, true)
         and namedFrame("WhatNowLearningValue1").text:find("Est. outlay 4g 10s 00c", 1, true),
         "First-craft cash ranks a recipe ahead even when its planned batch takes more gold")
     assert(namedFrame("WhatNowNextPatternName1").text:find("Runic Leather Pants", 1, true)
@@ -31938,7 +31959,7 @@ do
     SlashCmdList.WHATNOW("details")
     assert(namedFrame("WhatNowLearningName1").text == "Fire Protection Potion" and learningButton(1, "Find vendor")
         and not learningButton(1, "Auction House")
-        and namedFrame("WhatNowLearningValue1").text:find("First craft 0g 19s 00c incl. pattern", 1, true),
+        and namedFrame("WhatNowLearningValue1").text:find("First craft est. 0g 19s 00c incl. pattern", 1, true),
         "A missing vial auction quote uses the verified five-vial bundle in first-craft cash")
     SlashCmdList.WHATNOW("materialbudget 1899")
     assert(learningButton(1, "Compare only")
