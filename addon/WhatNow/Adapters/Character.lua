@@ -914,12 +914,12 @@ local function carriedLink(id, wanted, requireUnlocked)
     local api = C_Container
     local indexes = Enum and Enum.BagIndex
     if not api or not indexes then return end
-    local found, foundRef
+    local found, foundRef, unconfirmed
     for _, key in ipairs(carriedBags) do
         local bag = F.plain(indexes[key])
-        if not E.integer(bag) then return end
+        if not E.integer(bag) then return nil, unconfirmed end
         local slots = read(api.GetContainerNumSlots, bag)
-        if not E.integer(slots) or slots > 100 then return end
+        if not E.integer(slots) or slots > 100 then return nil, unconfirmed end
         for slot = 1, slots do
             if read(api.GetContainerItemID, bag, slot) == id then
                 local link = read(api.GetContainerItemLink, bag, slot)
@@ -930,6 +930,9 @@ local function carriedLink(id, wanted, requireUnlocked)
                         if not requireUnlocked or (field(row, "isLocked", "boolean") == false
                             and field(row, "itemID", "number") == id and field(row, "stackCount", "number") == 1
                             and field(row, "hyperlink", "string") == link) then return link end
+                        unconfirmed = true
+                    elseif requireUnlocked and (not ref or linkID ~= id) then
+                        unconfirmed = true
                     end
                 else
                     if not ref or linkID ~= id then return end
@@ -939,7 +942,7 @@ local function carriedLink(id, wanted, requireUnlocked)
             end
         end
     end
-    return found
+    return found, unconfirmed
 end
 
 function Character.carriedItemLink(id)
@@ -2083,9 +2086,10 @@ local function equippedLoot(item, kind, reference)
 end
 
 local function observeGearPossession(target, requireUnlocked)
+    local carried, unconfirmed = carriedLink(target.id, target.reference, requireUnlocked)
     local observed = {
         equipped = equippedLoot(target.id, target.slot, target.reference),
-        carried = carriedLink(target.id, target.reference, requireUnlocked),
+        carried = carried, carriedUnconfirmed = unconfirmed,
     }
     if not (observed.equipped or observed.carried) then
         local carried, total = bagCount(target.id), F.itemCount(target.id, true)
@@ -2135,7 +2139,7 @@ local function captureUndermineGear(snapshot, state, context, loot)
 
     local target = app.Gear.pinnedReal(state, snapshot)
     if target then
-        snapshot.pinnedReal = observeGearPossession(target)
+        snapshot.pinnedReal = observeGearPossession(target, true)
         snapshot.pinnedReal.loot = snapshot.visibleReals
     end
     local position = E.value(snapshot, "position")

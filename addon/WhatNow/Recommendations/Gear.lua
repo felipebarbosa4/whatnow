@@ -953,7 +953,8 @@ local function undermineEquipment(state, snapshot, covered, candidates, showAlte
     local best, bestGain, empty
     local pinned = Gear.pinnedReal(state, snapshot)
     local selected = snapshot.pinnedReal
-    if pinned and selected and (selected.banked or selected.bankCopies) then return end
+    if pinned and selected and (selected.equipped or selected.carried or selected.carriedUnconfirmed
+        or selected.banked or selected.bankCopies) then return end
     if not pinned then
         for _, item in ipairs(snapshot.undermineOwned or {}) do
             local gain, fillsSlot = Gear.merchantStatGain(item, snapshot, state.prefs)
@@ -1101,6 +1102,9 @@ function Gear.followPinnedReal(state, snapshot, candidates)
     elseif bankedSelection(step, observed) then
         candidates[#candidates + 1] = step
         return
+    elseif observed.carriedUnconfirmed then
+        step.label, step.gearStatus = "Check ownership", "Check ownership"
+        step.reason = "Check the exact item in your bags. Its current slot is locked or could not be verified."
     elseif snapshot.undermineGear and snapshot.undermineGear.open then
         step.label, step.destination = "Check Real offer", vendor.giver
         step.gearStatus = "Check live offer"

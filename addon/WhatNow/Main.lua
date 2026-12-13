@@ -1555,7 +1555,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 or (plan and plan.current and plan.current.skillBatch and plan.current.craftRecipe.output)
                 or context.enchantForm
                 or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))
-                or (snapshot and snapshot.pinnedCoin and app.Character.isCarriedBag(app.Forever.plain(value)))
+                or (snapshot and (snapshot.pinnedCoin or snapshot.pinnedReal)
+                    and app.Character.isCarriedBag(app.Forever.plain(value)))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
             return
         elseif event == "ZONE_CHANGED_NEW_AREA" then

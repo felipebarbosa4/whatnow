@@ -11342,6 +11342,7 @@ do
     local item, current, raw, alternative, questGear = 953501, 953502, 953503, 953505, 953506
     local alternateOffer, coinAlternative = false, false
     local extendedLink, secondSlot, questPower, questX
+    local gearLock, gearRowMissing, gearRowLink = false, false, nil
     local weekly = 96075
     local stamina, required, worn = 7, 60, {}
     local function itemLink(id, variant)
@@ -11732,6 +11733,11 @@ do
     event("PLAYER_EQUIPMENT_CHANGED", 11)
     assert(hud() ~= "Review carried gear" and not WhatNowCharacter.undermineGearItems[item] and sales == 0)
 
+    C_Container.GetContainerItemInfo = function(bag, index)
+        if bag == 0 and index == 1 and owned and not gearRowMissing then
+            return { itemID = linkID(owned), hyperlink = gearRowLink or owned, stackCount = 1, isLocked = gearLock }
+        end
+    end
     worn[11], balance, visible = itemLink(current), 20, true
     SlashCmdList.WHATNOW("goal gear")
     event("MERCHANT_SHOW")
@@ -11929,6 +11935,20 @@ do
     quotedVariant, purse = 0, 90
     event("MERCHANT_UPDATE")
     assert(hud() == "Compare Real gear" and WhatNowCharacter.undermineTarget.price == 90)
+    local acquisitionLedger = WhatNowCharacter.flight
+    owned, gearLock = itemLink(item), true
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check ownership" and WhatNowCharacter.pinned == pin
+        and not WhatNowCharacter.progress[receipt] and not plan.reservations.undermineReals,
+        "An exact bag link in a locked row must not complete the pinned Real upgrade")
+    balance = 120
+    event("CURRENCY_DISPLAY_UPDATE", currency)
+    assert(hud() == "Check ownership" and not plan.reservations.undermineReals
+        and WhatNowCharacter.flight == acquisitionLedger and not WhatNowCharacter.progress[receipt])
+    owned, gearLock, balance = nil, false, 75
+    event("ITEM_LOCK_CHANGED", 0, 1)
+    assert(hud() == "Compare Real gear" and not WhatNowCharacter.progress[receipt],
+        "A vanished pending row returns to the verified quote without confirming ownership")
     visible = false
     event("MERCHANT_CLOSED")
     assert(hud() == "Earn Undermine Reals")
@@ -11938,8 +11958,12 @@ do
     owned = itemLink(item, 8)
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Review Real offer" and not WhatNowCharacter.progress[receipt])
-    owned = itemLink(item)
+    owned, gearRowLink = itemLink(item), itemLink(item, 8)
     event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check ownership" and not WhatNowCharacter.progress[receipt],
+        "The detailed bag row must agree with the selected link")
+    gearRowLink = nil
+    event("ITEM_LOCK_CHANGED", 0, 1)
     assert(hud() == "Review carried gear" and WhatNowCharacter.progress[receipt].client)
     worn[11], owned = owned, nil
     event("PLAYER_EQUIPMENT_CHANGED", 11)
@@ -12087,8 +12111,16 @@ do
     event("BAG_UPDATE_DELAYED")
     local profileReceipt = "undermine-real:" .. item .. ":acquired:item:" .. item .. ":0"
     assert(hud() == "Earn Undermine Reals" and not WhatNowCharacter.progress[profileReceipt])
-    owned = itemLink(item)
+    owned, gearRowMissing = itemLink(item), true
     event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Check ownership" and not WhatNowCharacter.progress[profileReceipt]
+        and WhatNowCharacter.gearProfiles["1:201"].Unassigned.realTarget.price == 90,
+        "The profile pin survives an unreadable matching row")
+    gearRowMissing, gearLock = false, secret
+    event("ITEM_LOCK_CHANGED", 0, 1)
+    assert(hud() == "Check ownership" and not WhatNowCharacter.progress[profileReceipt])
+    gearLock = false
+    event("ITEM_LOCK_CHANGED", 0, 1)
     assert(hud() == "Review carried gear" and WhatNowCharacter.progress[profileReceipt].client)
     worn[15], owned = owned, nil
     event("PLAYER_EQUIPMENT_CHANGED", 15)
@@ -12100,6 +12132,12 @@ do
     SlashCmdList.WHATNOW("pin")
     assert(hud() ~= "Earn Undermine Reals" and not WhatNowCharacter.pinned
         and not WhatNowCharacter.gearProfiles["2:202"].Unassigned.realTarget)
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[profileReceipt].client
+            and not WhatNowCharacter.gearProfiles["1:201"].Unassigned.realTarget)
+    end
+    print("PASS pinned Real gear waits for a confirmed exact unlocked bag row")
     print("PASS Gear Journal Real pins follow scoped roles and loadouts through funding, reload, new quotes, and exact acquisition")
 
     WhatNowCharacter, quests, class = savedState, savedQuests, savedClass

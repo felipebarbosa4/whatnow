@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.295` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.296` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.295 is published and installed. It compares the measured Hearthstone and flight options to the same Gold farm and guides the trip with the stronger vendor outcome after travel. [Measured route choice #581](https://github.com/felipebarbosa4/whatnow/issues/581) · [Release](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.295) · [QA and installation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7664056803)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.296 waits for an exact unlocked bag row or equipped item before completing a pinned Undermine Real acquisition. QA #11 records the current archive and installation. [Pinned Real ownership #584](https://github.com/felipebarbosa4/whatnow/issues/584) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -65,6 +65,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.292 can favor a weaker learned skill craft based on an unscoped cached asking estimate. Alpha.293 ranks ready crafts by observed skill tiers, with the explicit choice preserved. Imported quote provenance and signed-in acceptance remain open. [#576](https://github.com/felipebarbosa4/whatnow/issues/576)
 - Alpha.293 can favor a free Hearthstone trip even when travel time erases a remote farm's measured vendor advantage. Alpha.294 checks both outcomes in the same remaining play window and rechecks the advantage as the window shrinks. Live travel and Gold acceptance remain open. [#578](https://github.com/felipebarbosa4/whatnow/issues/578)
 - Alpha.294 can skip a measured flight when a ready Hearthstone leads to the same farm. Alpha.295 compares both options after travel and fare, and rechecks when either route's evidence expires. Signed-in comparison remains open. [#581](https://github.com/felipebarbosa4/whatnow/issues/581)
+- Alpha.295 can credit a pinned Real upgrade from a locked or unreadable bag row. Alpha.296 waits for confirmed possession, and the pin presents an ownership check while the row needs verification. Signed-in acceptance remains open. [#584](https://github.com/felipebarbosa4/whatnow/issues/584)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 

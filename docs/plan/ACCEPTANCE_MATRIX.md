@@ -101,6 +101,11 @@ same farm. The WN-G03 replay exercises each winner, an equal vendor outcome,
 the flight allowance, and a route change when a competing timing expires.
 [Measured route choice #581](https://github.com/felipebarbosa4/whatnow/issues/581)
 
+Alpha.296 applies the WN-A12 exact ownership rule to a pinned Undermine Real
+upgrade. The replay covers a locked, unreadable, inconsistent, or gone bag row,
+rechecking an unlock, and clearing only the active loadout pin after equipping.
+[Pinned Real ownership #584](https://github.com/felipebarbosa4/whatnow/issues/584)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
