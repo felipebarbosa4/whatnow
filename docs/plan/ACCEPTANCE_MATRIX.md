@@ -181,7 +181,7 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 
 | ID | Scenario | Required outcome | Minimum evidence |
 | --- | --- | --- | --- |
-| WN-P01 | First use at the cap with no selected goal, play window or profession data | Offer the one-time welcome with Auto and Both defaults. Start safe guidance after confirmation. Preserve unknown inputs and spending gates. Keep settings available on request and resume quietly after reload. | Core + UI + live |
+| WN-P01 | First use at the cap with no selected goal, play window or profession data | Offer the one-time welcome with Auto and Both defaults. Start safe guidance after confirmation. Preserve unknown inputs and spending gates. Offer play time once at a safe character login and use its confirmed minutes. Keep settings available on request and resume quietly after reload. | Core + UI + live |
 | WN-P02 | Character below the supported cap or with an unreadable level | Leave the planner and HUD inactive. Preserve saved state. Offer setup once the cap is confirmed and the character is ready. | Core + UI + live |
 | WN-P03 | Missing AND term, satisfied OR branch and unknown negation | Correct three-valued results with evidence reasons | Core |
 | WN-P04 | Dependency cycle or incompatible exclusive branch | Reject affected path; keep other valid goals available | Catalog + core |

@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-13 · **Current candidate:** `0.1.0-alpha.301` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.301 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682468773)
+**Checkpoint:** 2026-12-13 · **Current candidate:** `0.1.0-alpha.302` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.301 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682468773)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.301 keeps ordinary learned-recipe selection on observed eligibility and skill tiers when cached ingredient costs change. Alpha.301 is installed and matched to the public package. The level-60 Hunter diagnostics confirm the signed-in load after `/reload` and the return of world reads after landing. [Advisory affordability #588](https://github.com/felipebarbosa4/whatnow/issues/588) · [Release](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.301) · [QA and installation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682417734)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.301 keeps ordinary learned-recipe selection on observed eligibility and skill tiers when cached ingredient costs change. Alpha.301 is installed and matched to the public package. The level-60 Hunter diagnostics confirm the signed-in load after `/reload` and the return of world reads after landing. Alpha.302 adds a dismissible login play-time prompt. Work on average activity durations is tracked in [#608](https://github.com/felipebarbosa4/whatnow/issues/608). [Login prompt #607](https://github.com/felipebarbosa4/whatnow/issues/607) [Advisory affordability #588](https://github.com/felipebarbosa4/whatnow/issues/588) · [Release](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.301) · [QA and installation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682417734)
 
 ## Recovered work
 
@@ -81,5 +81,5 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 ## Resume here
 
 1. Reconcile `main`, the current release and the latest [#11](https://github.com/felipebarbosa4/whatnow/issues/11) checkpoint. Keep this file short and update it when the verified runtime or next gate changes.
-2. Record the bounded `/whatnow diagnose performance` sample and visible HUD cue on the confirmed level-60 Hunter. The verified alpha.298 rollback is available. [Installation and rollback](docs/INSTALL.md)
+2. Verify the play-time prompt on a genuine level-60 login and keep the confirmed deadline through reload. Record the completed `/whatnow diagnose performance` sample and visible cue. The verified alpha.298 rollback is available. [Installation and rollback](docs/INSTALL.md)
 3. Record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Use the diagnostic class row to index signed-in class observations. Use two matching landings for the timed-flight check. Check stock when the window fits a smaller batch and again when it expires. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.

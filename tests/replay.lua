@@ -8975,8 +8975,20 @@ do
             "Expected open-ended Auto dungeon preparation, got " .. hud())
         local weeklyKey = WhatNowCharacter.current
         WhatNowCharacter.flight.spent, WhatNowCharacter.flight.totalSpent = 17, 27
-        SlashCmdList.WHATNOW("session 1")
+        event("PLAYER_ENTERING_WORLD", true, false)
+        local timePrompt = assert(namedFrame("WhatNowPlayTime"), "A character login should ask for play time")
+        local minutes = assert(namedFrame("WhatNowPlayTimeMinutes"))
+        assert(timePrompt:IsShown() and not WhatNowCharacter.playWindow and not detailsShown())
+        minutes:SetText("601")
+        minutes.scripts.OnEnterPressed()
+        assert(timePrompt:IsShown() and not WhatNowCharacter.playWindow)
+        minutes:SetText("1")
+        minutes.scripts.OnEnterPressed()
+        assert(not timePrompt:IsShown() and WhatNowCharacter.playWindow.start == epoch
+            and WhatNowCharacter.playWindow.seconds == 60)
         assert(hud() == "Check dungeon time" and WhatNowCharacter.current == weeklyKey)
+        event("PLAYER_ENTERING_WORLD", false, false)
+        assert(not timePrompt:IsShown() and WhatNowCharacter.playWindow.start == epoch)
         quests = { weekly, first, second }
         event("QUEST_LOG_UPDATE")
         local dailyKey = WhatNowCharacter.accepted[first.id].key
@@ -9008,7 +9020,8 @@ do
 
         epoch, uptime = epoch + 29, uptime + 29
         event = boot()
-        assert(wake.at == 448 and hud() == "Turn in quest")
+        event("PLAYER_ENTERING_WORLD", false, true)
+        assert(not namedFrame("WhatNowPlayTime") and wake.at == 448 and hud() == "Turn in quest")
         SlashCmdList.WHATNOW("details")
         assert(detailContains("31 sec remaining"))
         epoch = epoch - 1
@@ -23921,16 +23934,80 @@ do
 
     WhatNowCharacter = nil
     event = boot(nil, nil, true)
+    event("PLAYER_ENTERING_WORLD", true, false)
     welcome = assert(namedFrame("WhatNowWelcome"))
+    assert(not namedFrame("WhatNowPlayTime"), "Finish the welcome before choosing a play window")
     welcomeButton("Continue").scripts.OnClick()
     assert(not welcomeButton("Auto").enabled and not welcomeButton("Both").enabled)
     welcomeButton("Start WhatNow").scripts.OnClick()
     assert(WhatNowCharacter.onboardingComplete and not WhatNowCharacter.prefs.goal and not WhatNowCharacter.prefs.content)
     assert(hud() == "Turn in quest" and not detailsShown())
+    local timePrompt = assert(namedFrame("WhatNowPlayTime"))
+    assert(timePrompt:IsShown() and not WhatNowCharacter.playWindow)
+    timePrompt:Hide()
+    event("ZONE_CHANGED")
+    assert(not timePrompt:IsShown() and not WhatNowCharacter.playWindow)
 
     WhatNowCharacter, quests, C_QuestLog, C_Map = savedState, savedQuests, savedLog, savedMap
     UnitLevel, combat, C_Timer = savedLevel, savedCombat, savedTimer
     print("PASS cap-only welcome, restored setup after loading, deliberate dismissal, quiet reload and untouched progress")
+end
+
+do
+    local savedState, savedCombat, savedTaxi = WhatNowCharacter, combat, onTaxi
+    WhatNowCharacter = nil
+    local event = boot()
+    local state = WhatNowCharacter
+    local function option(label)
+        local prompt = assert(namedFrame("WhatNowPlayTime"))
+        for _, control in ipairs(frames) do
+            if control.parent == prompt and control.text == label and control.scripts.OnClick and control:IsShown() then
+                return control
+            end
+        end
+        error("Play time option missing: " .. label)
+    end
+
+    onTaxi = true
+    event("PLAYER_ENTERING_WORLD", true, false)
+    assert(not namedFrame("WhatNowPlayTime"), "Wait until the character is safe after login")
+    onTaxi = false
+    event("PLAYER_CONTROL_GAINED")
+    local prompt = assert(namedFrame("WhatNowPlayTime"), "A safe login needs the play-time prompt")
+    assert(prompt:IsShown() and not state.playWindow)
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    assert(not prompt:IsShown())
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    assert(prompt:IsShown(), "Resume the interrupted time choice out of combat")
+    event("PLAYER_LEAVING_WORLD")
+    assert(not prompt:IsShown())
+    event("PLAYER_ENTERING_WORLD", false, false)
+    assert(prompt:IsShown(), "Restore a visible prompt after changing instance")
+    option("30 min").scripts.OnClick()
+    local window = assert(state.playWindow)
+    assert(not prompt:IsShown() and window.seconds == 1800 and not detailsShown())
+    event("ZONE_CHANGED")
+    assert(not prompt:IsShown() and state.playWindow == window)
+
+    event = boot()
+    state = WhatNowCharacter
+    event("PLAYER_ENTERING_WORLD", false, true)
+    assert(not namedFrame("WhatNowPlayTime") and state.playWindow.start == window.start
+        and state.playWindow.seconds == window.seconds, "Reload preserves the current window and stays quiet")
+    event("PLAYER_ENTERING_WORLD", true, false)
+    prompt = assert(namedFrame("WhatNowPlayTime"))
+    option("Keep window").scripts.OnClick()
+    assert(not prompt:IsShown() and state.playWindow.start == window.start and state.playWindow.seconds == window.seconds)
+    SlashCmdList.WHATNOW("pause")
+    SlashCmdList.WHATNOW("session")
+    assert(prompt:IsShown())
+    option("No time limit").scripts.OnClick()
+    assert(not state.playWindow and not prompt:IsShown() and app.State.isPaused(state))
+
+    WhatNowCharacter, combat, onTaxi = savedState, savedCombat, savedTaxi
+    print("PASS the login play-time prompt waits for safety, keeps the play window on reload and preserves manual pause")
 end
 
 do
