@@ -145,10 +145,18 @@ function Planner.battleground(snapshot, content, preferred, checkBattlemaster)
 end
 
 local function clockText(seconds)
+    seconds = math.floor(seconds + 0.5)
     local minutes = math.floor(seconds / 60)
     if minutes == 0 then return seconds .. " sec" end
     if seconds % 60 == 0 then return minutes .. " min" end
     return minutes .. " min " .. (seconds % 60) .. " sec"
+end
+
+function Planner.timingSummary(timing)
+    local range = clockText(timing.minimum)
+    if timing.maximum ~= timing.minimum then range = range .. " to " .. clockText(timing.maximum) end
+    local samples = timing.count == 1 and "1 recent visit" or (timing.count .. " recent visits")
+    return "Average " .. clockText(timing.mean) .. " (" .. range .. ", " .. samples .. ")."
 end
 
 local function matchTimeNote(step)
@@ -158,7 +166,12 @@ local function matchTimeNote(step)
     if timing.maximum ~= timing.minimum then range = range .. " to " .. clockText(timing.maximum) end
     local subject = timing.count == 1 and "Your recent solo run took "
         or ("Your " .. timing.count .. " recent solo runs took ")
-    return subject .. range .. " from queue to match completion."
+    local average = " Average " .. clockText(timing.mean) .. " including the queue."
+    if timing.matchMean then
+        average = average .. " Match time averaged " .. clockText(timing.matchMean) .. " across "
+            .. timing.matchCount .. (timing.matchCount == 1 and " recorded match." or " recorded matches.")
+    end
+    return subject .. range .. " from queue to match completion." .. average
 end
 
 local function dungeonTimeNote(step)
@@ -167,7 +180,29 @@ local function dungeonTimeNote(step)
     local duration = clockText(timing.minimum)
     if timing.maximum ~= timing.minimum then duration = duration .. " to " .. clockText(timing.maximum) end
     local past = timing.count == 1 and "Your last visit to " or ("Your " .. timing.count .. " recent visits to ")
-    return past .. step.dungeonVisit.boss .. " took " .. duration .. " from this gate and back."
+    return past .. step.dungeonVisit.boss .. " took " .. duration .. " from this gate and back. Average "
+        .. clockText(timing.mean) .. "."
+end
+
+local function questTimeNote(step)
+    if not step.questTiming then
+        if step.timingOffer then return "Time to finish the quest is unknown." end
+        return
+    end
+    local duration = Planner.timingSummary(step.questTiming) .. " From solo acceptance through turn-in."
+    if not step.timingOffer then
+        return duration .. " Time left on the current quest is unknown."
+    elseif step.phase == "pickup" and not step.questBudget then
+        return duration .. " Time to finish under current conditions is unconfirmed."
+    end
+    return duration
+end
+
+local function plannedTime(step)
+    if step.matchBudget then return step.matchTiming.mean end
+    if step.dungeonBudget then return step.dungeonTiming.mean end
+    if step.questBudget then return step.questTiming.mean end
+    return math.huge
 end
 
 function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home)
@@ -250,6 +285,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local firstPriority = col.priority + (col.gearRoleWeight or 0) * 0.1
         local secondPriority = other.priority + (other.gearRoleWeight or 0) * 0.1
         if firstPriority ~= secondPriority then return firstPriority > secondPriority end
+        if limited and first >= 8 and first ~= 10 then
+            local firstTime, secondTime = plannedTime(col), plannedTime(other)
+            if firstTime ~= secondTime then return firstTime < secondTime end
+        end
         if (col.gearRoleDominated == true) ~= (other.gearRoleDominated == true) then return not col.gearRoleDominated end
         local firstSetPin = col.setDungeon ~= nil and col.gearPlanPinned == true
         local secondSetPin = other.setDungeon ~= nil and other.gearPlanPinned == true
@@ -298,9 +337,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
             if not incidental then
-                local workBudget = step.matchBudget or step.dungeonBudget
-                local resetFits = not step.dungeonVisit or not step.weekly
-                    or (step.resetIn and workBudget and step.resetIn > workBudget)
+                local workBudget = step.matchBudget or step.dungeonBudget or step.questBudget
+                local resetIn = step.dungeonVisit and step.weekly and (step.resetIn or 0) or step.timingResetIn
+                local resetFits = not resetIn or (workBudget and resetIn > workBudget)
                 local workFits = limited and workBudget and remaining and remaining > workBudget and resetFits
                     and not (state.finish or committedTravel)
                 if limited and step.sessionWork and not workFits then
@@ -390,6 +429,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 local recheckIn = math.min(remaining, step.resetIn or remaining) - step.dungeonBudget
                 recheckIn = math.min(recheckIn, step.dungeonTiming.expiresAt - snapshot.serverTime)
                 plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
+            elseif step.questBudget then
+                local recheckIn = math.min(remaining, step.timingResetIn or remaining) - step.questBudget
+                recheckIn = math.min(recheckIn, step.questTiming.expiresAt - snapshot.serverTime)
+                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
             end
         end
     end
@@ -454,6 +497,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif limited and nearby[current] then
             plan.priorityNote = "This hand-in is ready nearby. You can turn it in before committing to longer work."
         end
+        local timing = questTimeNote(current)
+        if timing then
+            if limited and current.questBudget then
+                timing = timing .. " The longest visit plus two minutes fits the time and reset windows."
+            end
+            plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. timing) or timing
+        end
+        if current.attunement and limited then
+            local note = "Time to finish the full attunement is unconfirmed."
+            plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. note) or note
+        end
         if immediateRewards[current] and current.coinReward then
             local reward = "The quest log shows a reward of " .. current.coinReward .. " copper."
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. reward) or reward
@@ -486,6 +540,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 else
                     reason = budget .. " Your remaining time is unavailable."
                 end
+            elseif deferred.questBudget then
+                reason = "Allow " .. clockText(deferred.questBudget) .. " for acceptance through turn-in with the planning margin."
+                if deferred.timingResetIn and deferred.timingResetIn <= deferred.questBudget then
+                    reason = reason .. " The current reset leaves insufficient confirmed time."
+                elseif state.finish or committedTravel then
+                    reason = reason .. " Keep time for your current finish or travel."
+                elseif remaining then
+                    reason = reason .. " Your remaining window is too short."
+                else
+                    reason = reason .. " Your remaining time is unavailable."
+                end
             elseif deferred.matchConfirmation then
                 reason = "Open " .. deferred.matchConfirmation .. "'s " .. activity
                     .. " queue to compare your recent runs with your play window."
@@ -498,7 +563,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath
             plan.status.pvpObjective = deferred.pvpObjective
-            plan.priorityNote = matchTimeNote(deferred) or dungeonTimeNote(deferred)
+            plan.priorityNote = matchTimeNote(deferred) or dungeonTimeNote(deferred) or questTimeNote(deferred)
             if work == "dungeon" and (deferred.weekly or deferred.dungeonVisit or deferred.goal == "tier") then
                 plan.deferredDungeon = deferred
             end
@@ -588,7 +653,7 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
         if not step.dailyPickup then step.travelLabel = "Find quest giver" end
     end
     step.reason = step.reason .. "\n\n" .. alternative .. reason
-    if timed and step.phase ~= "turnIn" then
+    if timed and step.phase ~= "turnIn" and not step.timingKind then
         step.reason = step.reason .. "\nTime to finish the quest is unknown."
     end
     app.Routes.localGuidance(step, position)

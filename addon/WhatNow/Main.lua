@@ -370,6 +370,7 @@ local function dispatch(command, arg, extra)
                     or "Farm measurement ended at pause. The closing data was unavailable.")
             end
             app.State.togglePause(state)
+            if app.State.isPaused(state) then context.questTiming = nil end
         elseif command == "later" and step and not (step.finish or step.realLoot or step.gearPlanPinned) then
             state.later[step.key] = true
             app.State.releasePin(state, step.key)
@@ -675,6 +676,7 @@ refresh = function()
     context.handInContinuation = state and state.handInContinuation ~= nil
     context.battlegroundHistory = state and type(state.battlegroundSamples) == "table" and #state.battlegroundSamples > 0
     context.dungeonHistory = state and type(state.dungeonSamples) == "table" and #state.dungeonSamples > 0
+    context.questTimingHistory = state and type(state.questTimingSamples) == "table" and #state.questTimingSamples > 0
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     context.hyjalTrip = app.Hyjal.enabled(state)
     context.blastedChoice = state and state.blastedBuff
@@ -845,6 +847,7 @@ refresh = function()
                 app.Timing.describeBattleground(state, snapshot, context, step)
             end
             if step.dungeonVisit then app.DungeonTiming.describe(state, snapshot, step) end
+            if context.questTimingHistory and step.timingKind then app.Timing.describeQuest(state, snapshot, step) end
         end
         app.DailyReals.describeSetRoutes(snapshot, candidates)
         local realLoot = app.DailyReals.lootCandidate(state, snapshot)
@@ -1090,7 +1093,7 @@ local function startRuntime()
         "QUEST_ITEM_UPDATE", "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CHANGED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED",
         "CALENDAR_UPDATE_EVENT_LIST",
         "PLAYER_MAP_CHANGED", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_MONEY",
-        "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
+        "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_FLAGS_CHANGED",
         "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "USER_WAYPOINT_UPDATED",
         "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED",
         "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "TAXI_NODE_STATUS_CHANGED",
@@ -1246,6 +1249,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.hearthTiming = nil
             context.battlegroundTiming = nil
             context.dungeonVisit = nil
+            context.questTiming = nil
             if home and home.origin == "arrival" then home = nil end
         end
         if initialLogin == true and app.Finish.completed(state) then state.finish = nil end
@@ -1314,6 +1318,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if app.Forever.plain(value) ~= "player" or not (hyjal or blasted or app.Forever.moteAuraChanged(snapshot)) then return end
         elseif event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
             observeBattlefieldQueue()
+        elseif event == "PLAYER_FLAGS_CHANGED" then
+            if context.questTiming and app.Forever.plain(value) == "player"
+                and app.Forever.read(UnitIsAFK, "player") ~= false then context.questTiming = nil end
+            return
         elseif event == "BATTLEFIELDS_SHOW" then
             app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))
         elseif event == "BATTLEFIELDS_CLOSED" then
@@ -1347,11 +1355,12 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             app.TierSets.observeQuest(state, snapshot, id, false)
             local weekly = app.Quests.weeklyDungeon[id]
             local prior = state.accepted[id]
+            local period, ordinary
             if weekly then
                 local week = app.Forever.weeklyWindow()
                 if week or not (prior and prior.rewarded) then app.State.accept(state, id, week) end
             else
-                local period, ordinary = app.Forever.eventQuestCalendar(id, prior, true)
+                period, ordinary = app.Forever.eventQuestCalendar(id, prior, true)
                 if period then
                     app.QuestCalendar.observe(state, id, period, true)
                 elseif ordinary and prior and prior.calendar then
@@ -1360,12 +1369,14 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                     app.State.accept(state, id)
                 end
             end
+            if not weekly then app.Timing.beginQuest(state, context, snapshot, id, period, ordinary) end
             local entry = app.Quests.chainByID[id]
             if entry and not entry.chain.rewardItem and not entry.chain.reputation then
                 app.State.record(state, "offer:" .. id, "client")
             end
         elseif id and event == "QUEST_REMOVED" then
             app.State.removeQuest(state, id, app.Forever.questActive(id))
+            app.Timing.removeQuest(context, id)
             if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "QUEST_LOG_UPDATE" then
             app.State.recheckQuestRemovals(state, app.Forever.questActive)
@@ -1392,6 +1403,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
                 app.Writs.record(state, id, occurrence)
             end
+            app.Timing.completeQuest(state, context, id, rewarded)
             app.FishingTournament.reward(state, snapshot, context, id, cashAward, rewarded)
             app.Darkmoon.reward(state, snapshot, context, id, rewarded)
             if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
@@ -1475,6 +1487,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "GROUP_ROSTER_UPDATE" then
                 context.gearGroupAccess = nil
                 app.DungeonTiming.rosterChanged(context)
+                if context.questTiming and app.Forever.read(GetNumGroupMembers) ~= 0 then context.questTiming = nil end
             else
                 context.dungeonVisit = nil
             end

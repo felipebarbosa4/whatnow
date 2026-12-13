@@ -740,6 +740,14 @@ local function recurringPickup(id)
     return group == 0 or group == 1
 end
 
+function Forever.questTimingEligible(id)
+    local api = C_QuestLog
+    local group = read(api and api.GetSuggestedGroupSize, id)
+    return (group == 0 or group == 1) and not app.Quests.pvpJourney[id] and not app.Quests.pvpMarkQuests[id]
+        and questFlagClear(api.GetQuestTagInfo, id) and read(api.IsQuestTask, id) == false
+        and read(api.IsEliteQuest, id) == false and read(api.IsAccountQuest, id) == false
+end
+
 local function dungeonTag(tag)
     local tags = Enum and Enum.QuestTag
     return tag and tags and (tag == plain(tags.Dungeon) or tag == plain(tags.Heroic))
@@ -2477,7 +2485,8 @@ function Forever.capture(revision, prefs, context, home)
     local clock = read(GetTime)
     snapshot.observedAt = E.finite(clock) and clock or nil
     if context.taxi or context.flightTiming or context.flightHistory or context.hearthTiming or context.hearthHistory
-        or context.battlegroundHistory or context.dungeonHistory or context.dungeonVisit or context.handInContinuation
+        or context.battlegroundHistory or context.dungeonHistory or context.dungeonVisit or context.questTimingHistory
+        or context.handInContinuation
         or context.finishTiming or context.farm or context.hyjalTrip or prefs.sessionSeconds
         or prefs.goal == "raids" or prefs.goal == "gold" or prefs.goal == "skill" then
         local serverTime = read(GetServerTime)

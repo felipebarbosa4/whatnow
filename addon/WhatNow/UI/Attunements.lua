@@ -17,6 +17,7 @@ local function stepTooltip(entry)
     if entry.handIn then lines[#lines + 1] = "Turn in at " .. entry.handIn end
     if groupNotes[entry.group] then lines[#lines + 1] = groupNotes[entry.group] end
     if entry.tip then lines[#lines + 1] = entry.tip end
+    if entry.timingNote then lines[#lines + 1] = entry.timingNote end
     return table.concat(lines, "\n")
 end
 
@@ -162,7 +163,7 @@ function Attunements.create(dispatch)
         local tabsHeight = math.max(1, math.ceil(#tracks / columns)) * 52
         summary:SetPoint("TOPLEFT", 18, -48 - tabsHeight)
         summary:SetPoint("TOPRIGHT", -18, -48 - tabsHeight)
-        scroll:SetPoint("TOPLEFT", 18, -85 - tabsHeight)
+        scroll:SetPoint("TOPLEFT", 18, (chosen and chosen.timingNote and -112 or -85) - tabsHeight)
         for i, track in ipairs(tracks) do
             local tab = tabs[i] or addTab()
             tabs[i], tab.track = tab, track.id
@@ -178,7 +179,9 @@ function Attunements.create(dispatch)
             Icon.render(tabs[i].icon, nil)
             tabs[i]:Hide()
         end
-        summary:SetText(chosen and chosen.summary or notice)
+        local summaryText = chosen and chosen.summary or notice
+        if chosen and chosen.timingNote then summaryText = summaryText .. "\n" .. chosen.timingNote end
+        summary:SetText(summaryText)
         local height, rowCount, headingCount = 0, 0, 0
         rowByQuest = {}
         for _, stage in ipairs(chosen and chosen.stages or {}) do

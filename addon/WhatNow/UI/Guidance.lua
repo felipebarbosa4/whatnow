@@ -747,7 +747,7 @@ function Guidance.create(dispatch, prefs)
         view.reflowCue()
         Icon.render(objective, model.icon)
         if timeline and timeline.visible() then
-            local tracks, notice = app.Quests.attunements(state, snapshot)
+            local tracks, notice = app.Quests.attunements(state, snapshot, plan.current or plan.deferredDungeon)
             timeline.render(tracks, notice, plan.current and plan.current.quest)
         end
         if journal and journal.visible() then journal.render(plan, state, snapshot) end

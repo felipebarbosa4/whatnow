@@ -4,6 +4,7 @@ app.Timing = Timing
 local E = app.Evidence
 
 local historyLimit = 24
+local questHistoryLimit, questVisitLimit = 96, 6 * 60 * 60
 local freshness = 7 * 24 * 60 * 60
 local hearthArrivalWindow = 120
 local matchSampleMinimum, matchMargin = 3, 120
@@ -12,10 +13,10 @@ for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     battlegroundMaps[battleground.id] = battleground.map
 end
 
-function Timing.append(prior, sample)
+function Timing.append(prior, sample, limit)
     local history = type(prior) == "table" and prior or {}
     local retained = {}
-    for index = math.max(1, #history - historyLimit + 2), #history do
+    for index = math.max(1, #history - (limit or historyLimit) + 2), #history do
         retained[#retained + 1] = history[index]
     end
     retained[#retained + 1] = sample
@@ -151,15 +152,16 @@ function Timing.currentHearthHome(home, snapshot)
     if bind == home.bind and mode == home.mode and faction == home.faction then return home end
 end
 
-function Timing.estimate(history, snapshot, matches)
+function Timing.estimate(history, snapshot, matches, limit)
     local now, faction = snapshot.serverTime, E.value(snapshot, "faction")
     local mode = E.value(snapshot, "gameMode")
     if type(history) ~= "table" or not E.integer(now) or now == 0 or not E.integer(mode)
         or (faction ~= "Alliance" and faction ~= "Horde") then return end
     local result = { count = 0, minimum = math.huge, maximum = 0 }
+    local total, matchTotal, matchCount = 0, 0, 0
     local fareCount, highFare = 0, 0
     local cooldownCount, lowCooldown, highCooldown = 0, math.huge, 0
-    for index = math.max(1, #history - historyLimit + 1), #history do
+    for index = math.max(1, #history - (limit or historyLimit) + 1), #history do
         local sample = history[index]
         if type(sample) == "table" and sample.build == snapshot.build and sample.faction == faction and sample.mode == mode
             and E.integer(sample.observedAt) and sample.observedAt > 0 and now >= sample.observedAt
@@ -168,6 +170,10 @@ function Timing.estimate(history, snapshot, matches)
             result.count = result.count + 1
             result.minimum = math.min(result.minimum, sample.seconds)
             result.maximum = math.max(result.maximum, sample.seconds)
+            total = total + sample.seconds
+            if E.integer(sample.matchSeconds) and sample.matchSeconds > 0 and sample.matchSeconds <= sample.seconds then
+                matchCount, matchTotal = matchCount + 1, matchTotal + sample.matchSeconds
+            end
             local expiresAt = sample.observedAt + freshness
             result.expiresAt = math.min(result.expiresAt or expiresAt, expiresAt)
             if E.integer(sample.fare) then
@@ -181,6 +187,8 @@ function Timing.estimate(history, snapshot, matches)
         end
     end
     if result.count == 0 then return end
+    result.mean = total / result.count
+    if matchCount > 0 then result.matchMean, result.matchCount = matchTotal / matchCount, matchCount end
     result.minimum, result.maximum = math.floor(result.minimum), math.ceil(result.maximum)
     if fareCount >= 2 then result.fare = highFare end
     if cooldownCount >= 2 then
@@ -374,14 +382,100 @@ function Timing.observeHandInApproach(state, context, snapshot, step, departed, 
     })
 end
 
-local function battlegroundScope()
+local function activityScope()
     local F = app.Forever
-    local _, build = F.compatibility()
+    local compatible, build = F.compatibility()
     local faction = F.read(UnitFactionGroup, "player")
     local mode = F.read(C_GameRules and C_GameRules.GetActiveGameMode)
     local now = F.read(GetTime)
-    if build and (faction == "Alliance" or faction == "Horde") and E.integer(mode) and E.finite(now) and now >= 0 then
+    if compatible and (faction == "Alliance" or faction == "Horde") and E.integer(mode) and E.finite(now) and now >= 0 then
         return build, faction, mode, now
+    end
+end
+
+local function questClock()
+    local F = app.Forever
+    local build, faction, mode, now = activityScope()
+    if not build or F.read(GetNumGroupMembers) ~= 0 or F.read(UnitIsAFK, "player") ~= false
+        or F.read(IsInInstance) ~= false then return end
+    local at = F.read(GetServerTime)
+    if E.integer(at) and at > 0 then return build, faction, mode, now, at end
+end
+
+function Timing.beginQuest(state, context, snapshot, id, period, ordinary)
+    local occurrence = state.accepted[id]
+    if not occurrence or occurrence.rewarded or occurrence.removed or app.State.isPaused(state) then return end
+    local entry = app.Quests.chainByID[id]
+    local window = app.QuestCalendar.matches(occurrence, period) and period or nil
+    local kind = window and window.kind
+        or (ordinary and entry and entry.chain.rewardItem and app.Quests.applies(entry.chain, snapshot) and "attunement")
+    if not kind and not ordinary then
+        -- Acceptance can precede the updated log. Use the exact visible offer and its confirmed reset.
+        local offer = (snapshot.ordinaryOffers or {})[id]
+        window = offer and offer.ready and (offer.daily and snapshot.dailyWindow or offer.weekly and snapshot.weeklyOfferWindow)
+        if window and window.resetIn and window.boundary then kind = window.kind end
+    end
+    if not kind or not app.Forever.questTimingEligible(id) then return end
+    local build, faction, mode, now, at = questClock()
+    if not build then return end
+    local F = app.Forever
+    local point = F.playerPosition(F.playerMap())
+    if not point then return end
+    local attempts = context.questTiming or {}
+    for quest, attempt in pairs(attempts) do
+        if now < attempt.startedAt or now - attempt.startedAt > questVisitLimit
+            or (attempt.removedAt and now - attempt.removedAt > 5) then attempts[quest] = nil end
+    end
+    local prior = attempts[id]
+    if prior and prior.key == occurrence.key then return end
+    attempts[id] = { key = occurrence.key, kind = kind, point = point, calendar = window or nil,
+        build = build, faction = faction, mode = mode, startedAt = now, serverStart = at }
+    context.questTiming = attempts
+end
+
+function Timing.removeQuest(context, id)
+    local attempt = context.questTiming and context.questTiming[id]
+    if not attempt then return end
+    -- A native reward may remove the log entry immediately before reporting turn-in.
+    local now = app.Forever.read(GetTime)
+    if not E.finite(now) or now < attempt.startedAt then context.questTiming[id] = nil return end
+    attempt.removedAt = attempt.removedAt or now
+end
+
+function Timing.completeQuest(state, context, id, rewarded)
+    local attempt = context.questTiming and context.questTiming[id]
+    if not attempt then return end
+    context.questTiming[id] = nil
+    if not rewarded or state.accepted[id].key ~= attempt.key or app.State.isPaused(state) then return end
+    if attempt.calendar and not app.QuestCalendar.matches(attempt, state.accepted[id].calendar) then return end
+    local build, faction, mode, now, at = questClock()
+    if not build or build ~= attempt.build or faction ~= attempt.faction or mode ~= attempt.mode then return end
+    local seconds = now - attempt.startedAt
+    if seconds <= 0 or seconds > questVisitLimit or math.abs(at - attempt.serverStart - seconds) > 3
+        or (attempt.removedAt and (now < attempt.removedAt or now - attempt.removedAt > 5)) then return end
+    state.questTimingSamples = Timing.append(state.questTimingSamples, {
+        quest = id, kind = attempt.kind, point = attempt.point, build = build, faction = faction,
+        mode = mode, seconds = seconds, observedAt = at,
+    }, questHistoryLimit)
+end
+
+function Timing.questEstimate(state, snapshot, id, kind, position)
+    return Timing.estimate(state.questTimingSamples, snapshot, function(sample)
+        local distance = position and type(sample.point) == "table" and app.Routes.distance(position, sample.point)
+        return sample.quest == id and sample.kind == kind and (not position or (distance and distance <= app.Routes.arrivalRange))
+    end, questHistoryLimit)
+end
+
+function Timing.describeQuest(state, snapshot, step)
+    if not step.timingKind or step.conflict then return end
+    local position = step.timingOffer and E.value(snapshot, "position")
+    if step.timingOffer and not position then return end
+    local estimate = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, position or nil)
+    if not estimate then return end
+    step.questTiming = estimate
+    if step.phase == "pickup" and estimate.count >= matchSampleMinimum and E.value(snapshot, "groupSize") == 0 then
+        step.sessionWork = "quest"
+        step.questBudget = estimate.maximum + matchMargin
     end
 end
 
@@ -402,7 +496,7 @@ function Timing.observeBattlegroundQueue(context)
 
     local id = F.battlegroundQueueID(queue.name)
     local map = battlegroundMaps[id]
-    local build, faction, mode, now = battlegroundScope()
+    local build, faction, mode, now = activityScope()
     if not map or not build then
         context.battlegroundTiming = nil
         return
@@ -440,7 +534,7 @@ function Timing.observeBattlegroundEntry(context, worldEntry)
     end
 
     local map = F.read(C_Map and C_Map.GetBestMapForUnit, "player")
-    local build, faction, mode, now = battlegroundScope()
+    local build, faction, mode, now = activityScope()
     if (map and map ~= attempt.map) or not sameBattlegroundScope(attempt, build, faction, mode, now) then
         context.battlegroundTiming = nil
         return
@@ -463,7 +557,7 @@ function Timing.completeBattleground(state, context, duration)
     if not attempt or not attempt.engaged or not E.integer(duration) or duration == 0 then return end
     local F = app.Forever
     local api = C_PvP
-    local build, faction, mode, now = battlegroundScope()
+    local build, faction, mode, now = activityScope()
     if not sameBattlegroundScope(attempt, build, faction, mode, now) or F.read(IsInInstance) ~= true
         or F.read(api and api.IsBattleground) ~= true
         or F.read(C_Map and C_Map.GetBestMapForUnit, "player") ~= attempt.map then return end
@@ -472,6 +566,7 @@ function Timing.completeBattleground(state, context, duration)
     if duration > seconds or not E.integer(observedAt) or observedAt == 0 then return end
     state.battlegroundSamples = Timing.append(state.battlegroundSamples, {
         map = attempt.map, faction = faction, mode = mode, build = build, seconds = seconds, observedAt = observedAt,
+        matchSeconds = duration,
     })
 end
 
