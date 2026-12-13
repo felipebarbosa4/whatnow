@@ -32646,6 +32646,10 @@ do
         SlashCmdList.WHATNOW("details")
         local caption = assert(namedFrame("WhatNowRecipeBatch"))
         assert(caption.text:find("220/300", 1, true) and caption.text:find("5 crafts", 1, true))
+        assert(namedFrame("WhatNowRecipeName").text == "Synthetic lower-cost recipe",
+            "The ready orange recipe leads before any explicit choice")
+        SlashCmdList.WHATNOW("nextskilloption")
+        assert(namedFrame("WhatNowRecipeName").text == "Synthetic profitable recipe")
         update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-secondary", recipe)
         rank = 221
         update("SKILL_LINES_CHANGED")

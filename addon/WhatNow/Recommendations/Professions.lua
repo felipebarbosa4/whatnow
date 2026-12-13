@@ -967,7 +967,7 @@ function Professions.selectShopping(step, context, item)
             else
                 context.recipeShopping = { key = step.key, recipe = step.craftRecipe.id,
                     item = item, npc = row.stop.npc, batch = step.recipeCard.batch,
-                    auction = step.skillBatch ~= nil and not row.stop.vendor }
+                    auction = step.skillBatch ~= nil and not row.stop.vendor, requested = true }
                 context.recipeShoppingDeferred = nil
             end
             return
@@ -1149,6 +1149,7 @@ function Professions.shoppingGuidance(plan, context, snapshot, state)
     if delivery and carried and carried >= delivery then delivery = nil end
     context.recipeShopping = { key = step.key, recipe = recipe, item = chosen.item,
         npc = stop.npc, batch = step.recipeCard.batch, auction = auction, carried = carried,
+        requested = selected and selected.requested,
         checkoutStock = auction and selected and selected.checkoutStock or nil, deliveryTarget = delivery }
     step.point, step.worldPin, step.destination = stop.point, stop.point, stop.name
     step.label = stop.vendor and "Check vendor stock" or "Check auction listings"
@@ -1413,6 +1414,11 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     if manual and manual.key ~= step.key then manual = nil end
     local selected
     local current, previous, learned = nil, context.skillRecipeChoice, context.skillRecipeLearned
+    local previousBatch = previous and context.skillBatches and context.skillBatches[previous.id]
+    local shopping = context.recipeShopping
+    local committed = (previousBatch and previousBatch.challenge == milestone.challenge.id and previousBatch.remaining ~= nil)
+        or (previous and shopping and shopping.key == step.key and shopping.recipe == previous.id
+            and (shopping.requested or shopping.deliveryTarget))
     for _, choice in ipairs(choices) do
         if choice.color ~= "Green" or mining then
             if choice.fits and not choice.protected and choice.estimate.outlay ~= nil then
@@ -1423,6 +1429,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
             if choice.recipe.id == learned then context.skillRecipeLearned = nil end
             if previous and previous.challenge == milestone.challenge.id and choice.recipe.id == previous.id
                 and (choice.fits or not current.fits) and (not choice.protected or current.protected)
+                and (not current.ready or (previous.ready and choice.ready) or committed)
                 and (current.recipe.id ~= learned or choice == current) then
                 current = choice
             end
@@ -1503,7 +1510,9 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     end
     batch.shown = limit == 0 and 0 or (attempts or 1)
     step.skillBatch = batch
-    if open then context.skillRecipeChoice = { challenge = milestone.challenge.id, id = recipe.id } end
+    if open then
+        context.skillRecipeChoice = { challenge = milestone.challenge.id, id = recipe.id, ready = current.ready }
+    end
     step.craftRecipe, step.craftBatch, step.craftColor = recipe, batch.shown, current.color
     step.craftRank = rank .. "/" .. (milestone.requestedRank or required)
     step.craftComparison = skillRecipeComparison(choices, reference, shopping)
