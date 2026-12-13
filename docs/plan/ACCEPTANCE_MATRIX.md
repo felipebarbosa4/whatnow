@@ -48,6 +48,11 @@ Pause and excludes the subsequent changes in bags and purse. It also covers
 an unreadable closing count, an explicit fresh sample and the timed-target
 interruption. Signed-in coverage remains in #11. [Farm pause #562](https://github.com/felipebarbosa4/whatnow/issues/562)
 
+For WN-C01, the authoring self-test rejects another edition's quest at the
+same native ID and name and keeps the Forever row. It also rejects borrowing
+supporting evidence from another Forever release. The alpha.288 runtime replay
+rejects the incompatible client project. [Catalog identity #564](https://github.com/felipebarbosa4/whatnow/issues/564)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

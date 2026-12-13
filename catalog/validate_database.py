@@ -331,6 +331,29 @@ def run_self_tests() -> dict:
     passed.append("Failed source checks retain context without substantiating claims or conflicts")
     c.close()
     c = fresh()
+    insert_entity = """INSERT INTO entities(id,release_id,entity_kind,name,native_id,game_flavor,source_fact_id)
+        VALUES(?, ?, 'quest', 'Synthetic shared quest', '42', ?, ?)"""
+    c.execute(insert_entity, ("forever-quest", "r", "forever", "f"))
+    assert not validate_connection(c, True)["errors"]
+    try:
+        c.execute(insert_entity, ("other-flavor-quest", "r", "other-edition", None))
+        raise AssertionError("Quest from another edition accepted")
+    except sqlite3.IntegrityError:
+        pass
+    assert [tuple(row) for row in c.execute("SELECT id, source_fact_id FROM entities")] == [("forever-quest", "f")]
+
+    # Another Forever snapshot may reuse the ID, but its supporting fact has its own scope.
+    c.execute("""INSERT INTO releases(id,version,game_flavor,locale,status,created_on)
+        SELECT 'next', 'next-test', game_flavor, locale, status, created_on FROM releases WHERE id='r'""")
+    c.execute("""INSERT INTO facts(id,release_id,subject,predicate,value_json,statement,status)
+        SELECT 'next-fact', 'next', subject, predicate, value_json, statement, 'unverified' FROM facts WHERE id='f'""")
+    c.execute(insert_entity, ("next-quest", "next", "forever", "next-fact"))
+    assert validate_connection(c)["errors"] == ["A portable catalog must contain exactly one release."]
+    c.execute("UPDATE entities SET source_fact_id='next-fact' WHERE id='forever-quest'")
+    assert "forever-quest: referenced fact belongs to a different content release." in validate_connection(c)["errors"]
+    passed.append("A shared native ID preserves the Forever edition and release evidence boundary")
+    c.close()
+    c = fresh()
     c.execute("INSERT INTO activities SELECT 'b',release_id,'B',summary,category,recurrence_id,readiness,status,min_level,max_level,group_min,group_max,duration_min_minutes,duration_max_minutes,location_id,update_policy_id,goals_json,applicability_json,completion_mode,notes FROM activities WHERE id='a'")
     c.execute("INSERT INTO activity_dependencies VALUES('a','b','requires')")
     c.execute("INSERT INTO activity_dependencies VALUES('b','a','requires')")
