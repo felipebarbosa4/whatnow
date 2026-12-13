@@ -467,6 +467,12 @@ falls short, WhatNow can keep a ready cash reward
 or suggest checking a supported alternative source. Start another run or
 use `/whatnow farm clear` to dismiss the review.
 
+With Gold focus, select a covered material in the Auction House sell form.
+Details shows the proposed asking price and the current deposit. It flags a
+deposit that exceeds your coin after the saved reserve and any unpaid flight.
+The sale fee, net proceeds and time to sell remain unknown while you prepare
+the listing.
+
 With Gold focus, open an Auction House seller invoice at the mailbox. The
 cue can guide collection when the attached coins match the invoice. The
 details show the sale amount, house cut and returned deposit. Any cash

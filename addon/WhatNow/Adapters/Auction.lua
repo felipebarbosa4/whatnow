@@ -56,6 +56,27 @@ local function commodityView()
     end
 end
 
+local function commoditySale(market)
+    if not market.gold then return end
+    local frame = F.plain(AuctionHouseFrame)
+    local sell = field(frame, "CommoditiesSellFrame", "table")
+    if not (visible(frame) and visible(sell)) then return end
+    local location, duration, quantity, unit = read(field(sell, "GetPostDetails", "function"), sell)
+    if read(field(location, "IsValid", "function"), location) ~= true
+        or not (E.integer(duration) and duration > 0 and E.integer(quantity) and quantity > 0 and copper(unit)) then return end
+    local item = read(C_Item and C_Item.GetItemID, location)
+    if not E.integer(item) or not app.Economy.byItem[item] or not copper(quantity * unit) then return end
+    local deposit = read(C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit, item, duration, quantity)
+    if not copper(deposit) and deposit ~= 0 then deposit = nil end
+    return { item = item, duration = duration, quantity = quantity, unit = unit, deposit = deposit }
+end
+
+local function sameSale(first, second)
+    if not first or not second then return first == second end
+    return first.item == second.item and first.duration == second.duration and first.quantity == second.quantity
+        and first.unit == second.unit and first.deposit == second.deposit
+end
+
 local function itemKey(record)
     local id, level = field(record, "itemID", "number"), field(record, "itemLevel", "number")
     local suffix, pet = field(record, "itemSuffix", "number"), field(record, "battlePetSpeciesID", "number")
@@ -295,7 +316,10 @@ function Auction.capture(snapshot, state, context, refresh)
     local item, rows, quote, remaining = current(market)
     local compared = comparisonPrice(market, item, rows)
     local patternQuote, patternVisible = patternPrice(market)
+    local sale = commoditySale(market)
     market.shownItem, market.shownRows, market.shownQuote = item, rows, quote
+    market.shownSale = sale
+    snapshot.commoditySale = sale
     market.shownComparisonPrice = compared
     market.shownPatternPrice, market.shownPatternVisible = patternQuote, patternVisible
     if compared then
@@ -324,7 +348,7 @@ function Auction.capture(snapshot, state, context, refresh)
         local visiblePattern, patternOpen = patternPrice(market)
         if visibleItem ~= market.shownItem or visibleRows ~= market.shownRows or liveQuote ~= market.shownQuote
             or visibleComparison ~= market.shownComparisonPrice or visiblePattern ~= market.shownPatternPrice
-            or patternOpen ~= market.shownPatternVisible then
+            or patternOpen ~= market.shownPatternVisible or not sameSale(commoditySale(market), market.shownSale) then
             market.watching = false
             refresh()
         else
