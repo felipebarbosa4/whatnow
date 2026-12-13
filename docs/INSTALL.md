@@ -23,7 +23,8 @@ use `/reload` and verify the new version with `/whatnow diagnose`.
    window selects the complete report. Press Ctrl+C (Command+C on macOS) to
    copy it. The report contains the addon version, client build and capability
    status. Alpha.275 also reports the verified base class token when available.
-   Character names, coordinates, quest IDs and balances stay private.
+   Character names, coordinates, quest IDs and balances stay private. Run the
+   report after landing and outside combat for the ordinary world reads.
 
 For a performance smoke check, use `/whatnow diagnose performance`. Close
 the window and play normally for 30 seconds. Open `/whatnow diagnose` again
