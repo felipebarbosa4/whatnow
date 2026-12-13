@@ -16303,6 +16303,39 @@ do
         event("PLAYER_MONEY")
         assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.site == winterfall,
             "A measured better site may replace the local farm when the observed trip fits")
+        local quantityRuns = WhatNowCharacter.runeclothSamples
+        local pricedRuns = {
+            farmSample(vice, 9, now - 120), farmSample(vice, 10, now - 90),
+            farmSample(winterfall, 11, now - 60), farmSample(winterfall, 12, now - 30),
+        }
+        for _, sample in ipairs(pricedRuns) do sample.unsoldVendorValue = sample.runeclothDelta * 2 end
+        WhatNowCharacter.runeclothSamples = pricedRuns
+        local wake, previousTimers = nil, C_Timer
+        C_Timer = { NewTimer = function(wait, callback)
+            wake = { at = clock + wait, callback = callback, Cancel = function(self) self.cancelled = true end }
+            return wake
+        end }
+        SlashCmdList.WHATNOW("session 3")
+        assert(hud() == "Gather Runecloth" and not (WhatNowCharacter.flight or {}).reservation,
+            "A free trip that erases the measured Gold advantage must keep the local farm")
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary").text:find("after 12 seconds of travel", 1, true))
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() == "Use Hearthstone" and WhatNowCharacter.farmTravel.site == winterfall
+            and not (WhatNowCharacter.flight or {}).reservation)
+        local expires = assert(wake).at
+        assert(expires > clock and expires < clock + 300)
+        clock = expires - 1
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone" and wake.at == expires,
+            "A viable free trip remains available right before the measured advantage expires")
+        clock = expires
+        wake.callback()
+        assert(hud() == "Gather Runecloth" and WhatNowCharacter.runeclothSamples == pricedRuns)
+        WhatNowCharacter.runeclothSamples = quantityRuns
+        C_Timer = previousTimers
+        print("PASS Gold farm comparison accounts for free Hearthstone travel time and advantage expiry")
         SlashCmdList.WHATNOW("session 1")
         assert(hud() == "Gather Runecloth")
         SlashCmdList.WHATNOW("session 3")

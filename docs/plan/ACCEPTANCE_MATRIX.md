@@ -90,6 +90,12 @@ carried materials, the planner chooses the stronger observed skill tier.
 Details retains the estimates. An explicitly chosen recipe survives a price
 change. [Ready craft priority #576](https://github.com/felipebarbosa4/whatnow/issues/576)
 
+For WN-G03, alpha.294 rechecks a free Hearthstone trip using the same play
+window and observed vendor outcomes as the local farm. The replay covers a
+short window that favors staying, a longer window that favors travel, and
+the expiry of the latter advantage. Unpriced yield checks remain available.
+[Free travel time #578](https://github.com/felipebarbosa4/whatnow/issues/578)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

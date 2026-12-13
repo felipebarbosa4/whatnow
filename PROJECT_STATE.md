@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.293` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.294` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.293 prefers observed skill tiers when several recipes are ready to craft with carried supplies. Cached asking estimates remain in Details. QA #11 records the archive, integration head and installation evidence. [Ready craft priority #576](https://github.com/felipebarbosa4/whatnow/issues/576) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.294 includes the travel time of a free Hearthstone trip when comparing two measured Gold farms in one play window. QA #11 records the archive, integration head and installation evidence. [Free travel time #578](https://github.com/felipebarbosa4/whatnow/issues/578) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -63,6 +63,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.290 omits the selected sell form's current deposit. Alpha.291 shows the amount of cash needed up front and preserves uncertainty about sale fees and proceeds. Signed-in sell form verification remains open. [#572](https://github.com/felipebarbosa4/whatnow/issues/572)
 - Alpha.291 shows farm wallet movements and seller invoices independently. Alpha.292 previews one explicitly attributed sale after invoice fees, measured spending, outside outlays and carried supplies. Automatic transaction attribution and native verification remain open. [#574](https://github.com/felipebarbosa4/whatnow/issues/574)
 - Alpha.292 can favor a weaker learned skill craft based on an unscoped cached asking estimate. Alpha.293 ranks ready crafts by observed skill tiers, with the explicit choice preserved. Imported quote provenance and signed-in acceptance remain open. [#576](https://github.com/felipebarbosa4/whatnow/issues/576)
+- Alpha.293 can favor a free Hearthstone trip even when travel time erases a remote farm's measured vendor advantage. Alpha.294 checks both outcomes in the same remaining play window and rechecks the advantage as the window shrinks. Live travel and Gold acceptance remain open. [#578](https://github.com/felipebarbosa4/whatnow/issues/578)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
