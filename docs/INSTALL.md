@@ -6,7 +6,12 @@ interface 16001. The release notes identify the exact archive and test scope.
 [Build coverage](validation/FOREVER_71346.md#supported-scope) ·
 [Live-client acceptance](https://github.com/felipebarbosa4/whatnow/issues/11)
 
-1. Close Forever and find its own `_forever_/Interface/AddOns` directory.
+For an update to an existing enabled WhatNow installation, you can keep
+Forever open. Back up and replace the addon folder as described below, then
+use `/reload` and verify the new version with `/whatnow diagnose`.
+
+1. Find Forever's own `_forever_/Interface/AddOns` directory. For a first
+   installation, close Forever before adding the addon.
 2. If `AddOns/WhatNow` exists, move a backup of that folder outside `AddOns`.
    Keep the client's `WTF` folder and the character's SavedVariables in place.
 3. Extract the archive's `WhatNow` folder directly under `AddOns`. Check for
@@ -18,7 +23,8 @@ interface 16001. The release notes identify the exact archive and test scope.
    window selects the complete report. Press Ctrl+C (Command+C on macOS) to
    copy it. The report contains the addon version, client build and capability
    status. Alpha.275 also reports the verified base class token when available.
-   Character names, coordinates, quest IDs and balances stay private.
+   Character names, coordinates, quest IDs and balances stay private. Run the
+   report after landing and outside combat for the ordinary world reads.
 
 For a performance smoke check, use `/whatnow diagnose performance`. Close
 the window and play normally for 30 seconds. Open `/whatnow diagnose` again
