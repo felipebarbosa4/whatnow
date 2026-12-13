@@ -13815,6 +13815,78 @@ do
     assert(WhatNowCharacter.progress[alchemyKey].client and WhatNowCharacter.prefs.materialReserve[elementalFire] == 1)
     assert(writes == 0, "Market observation cannot drive the auction UI or send queries")
     restoreOutputSlots()
+    do
+        local previous, previousQuests = WhatNowCharacter, quests
+        local clock, calendar, questLog, frequency = GetServerTime, C_DateAndTime, C_QuestLog, Enum.QuestFrequency
+        local unitName, realmName, normalizedRealm = UnitName, GetRealmName, GetNormalizedRealmName
+        UnitName = function() return "Synthetic shared name" end
+        GetRealmName, GetNormalizedRealmName = function() return secret end, function() return nil end
+        local epoch, resetIn = 1800100000, 600
+        GetServerTime = function() return epoch end
+        C_DateAndTime = { GetSecondsUntilDailyReset = function() return resetIn end }
+        Enum.QuestFrequency = { Default = 0, Daily = 1 }
+        local daily = { id = 900563, title = "Synthetic daily receipt", map = 90001, x = 0.4, ready = true }
+        C_QuestLog = setmetatable({
+            GetInfo = function(index)
+                local info = questLog.GetInfo(index)
+                if info and info.questID == daily.id then info.frequency = 1 end
+                return info
+            end,
+        }, { __index = questLog })
+
+        run("PLAYER_LEAVING_WORLD")
+        city, selected, pane = false, 2589, true
+        WhatNowCharacter, quests = nil, { daily }
+        event = boot()
+        local firstCharacter = WhatNowCharacter
+        local first = assert(firstCharacter.accepted[daily.id])
+        assert(first.calendar.boundary == epoch + resetIn and hud() == "Turn in quest")
+        quests = {}
+        run("QUEST_TURNED_IN", daily.id, 0, 77)
+        assert(firstCharacter.progress[first.key].cashAward == 77)
+        SlashCmdList.WHATNOW("goal gold")
+        rows = { row(21, 3, 0) }
+        openMarket()
+        listing()
+        assert(readDiagnostic():find("linen market=observed", 1, true))
+
+        run("PLAYER_LEAVING_WORLD")
+        epoch, resetIn = epoch + 1000, nil
+        WhatNowCharacter, quests = nil, { daily }
+        event = boot()
+        SlashCmdList.WHATNOW("goal quests")
+        local secondCharacter = WhatNowCharacter
+        local second = assert(secondCharacter.accepted[daily.id])
+        assert(secondCharacter ~= firstCharacter and second.calendar.boundary == nil
+            and not secondCharacter.progress[second.key] and hud() == "Check quest reset")
+        assert(readDiagnostic():find("linen market=unknown", 1, true))
+
+        resetIn = 1200
+        run("QUEST_LOG_UPDATE")
+        second = assert(secondCharacter.accepted[daily.id])
+        assert(second.calendar.boundary == epoch + resetIn and hud() == "Turn in quest")
+        SlashCmdList.WHATNOW("goal gold")
+        openMarket()
+        assert(readDiagnostic():find("linen market=unknown", 1, true))
+        rows = { row(38, 3, 0) }
+        listing()
+        assert(readDiagnostic():find("linen market=observed", 1, true))
+
+        run("PLAYER_LEAVING_WORLD")
+        epoch, resetIn = 1800100000, 600
+        WhatNowCharacter, quests = firstCharacter, {}
+        event = boot()
+        assert(WhatNowCharacter.progress[first.key].cashAward == 77
+            and WhatNowCharacter.accepted[daily.id].calendar.boundary == epoch + resetIn
+            and not secondCharacter.progress[second.key])
+        assert(readDiagnostic():find("linen market=unknown", 1, true))
+        closeMarket()
+        run("PLAYER_LEAVING_WORLD")
+        UnitName, GetRealmName, GetNormalizedRealmName = unitName, realmName, normalizedRealm
+        GetServerTime, C_DateAndTime, C_QuestLog, Enum.QuestFrequency = clock, calendar, questLog, frequency
+        WhatNowCharacter, quests = previous, previousQuests
+        print("PASS separate same-name character records keep independent reset and market evidence through reload")
+    end
     C_Timer, AuctionHouseFrame, C_AuctionHouse = nil, nil, nil
     print("PASS selected non-linen commodity identity, protected stock, scoped quotes and independent craft progress")
 end

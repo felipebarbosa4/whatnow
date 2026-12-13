@@ -51,6 +51,19 @@ def check_pack_manifest(original, stage, manifest):
     print("PASS manifest coverage matches the generated pack", flush=True)
 
 
+def check_character_save_scope(archive):
+    with ZipFile(archive) as package_zip:
+        toc = package_zip.read("WhatNow/WhatNow.toc").decode("utf-8-sig")
+    scopes = {"## SavedVariablesPerCharacter": set(), "## SavedVariables": set()}
+    for line in toc.splitlines():
+        key, _, value = line.partition(":")
+        if key.strip() in scopes:
+            scopes[key.strip()].update(name.strip() for name in value.split(","))
+    if "WhatNowCharacter" not in scopes["## SavedVariablesPerCharacter"] or "WhatNowCharacter" in scopes["## SavedVariables"]:
+        raise RuntimeError("The package must declare WhatNowCharacter only as per-character saved data.")
+    print("PASS the packaged manifest scopes WhatNowCharacter to the current character", flush=True)
+
+
 def check_recipe_cycle(stage, interface):
     pack = json.loads(PACK.read_text(encoding="utf-8"))
     recipes = {recipe["id"]: recipe for recipe in pack["recipes"]}
@@ -160,6 +173,7 @@ def main():
                 archive.extractall(previous_folder)
             predecessor_path = str(previous_folder / "WhatNow")
         check_pack_manifest(original, stage, manifest)
+        check_character_save_scope(original)
         check_recipe_cycle(stage, manifest["interface"])
         retired_path = check_route_pack_update(stage, manifest)
         fixture_args = [str(stage / "WhatNow"), predecessor_path, str(retired_path)]
