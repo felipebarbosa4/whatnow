@@ -1372,8 +1372,9 @@ local function compareLearningCash(offers, learned, output)
     end
 end
 
-local function miningRecipeFits(choice, open, shopping, cap, output)
-    if not choice.fits or choice.protected or choice.estimate.outlay == nil then return end
+local function miningRecipeFits(choice, open, shopping, cap, output, requested)
+    if not choice.fits or choice.blocked or not choice.estimate.stockKnown then return end
+    if not requested and (choice.protected or choice.estimate.outlay == nil) then return end
     local carried = open and choice.ready
     local shoppingTarget = shopping and shopping.recipe == choice.recipe.id
     local funded = E.integer(cap) and #choice.estimate.missing > 0 and choice.color ~= "Green"
@@ -1387,8 +1388,13 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     local rank, required = milestone.rank, milestone.challenge.required
     local target = math.min(milestone.cap or required, required)
     local mining = milestone.mining
-    local shoppingIntent = mining and context.recipeShopping
-    if shoppingIntent and shoppingIntent.key ~= step.key then shoppingIntent = nil end
+    local shopping = context.recipeShopping
+    if shopping and shopping.key ~= step.key then shopping = nil end
+    local shoppingIntent = mining and shopping
+    local manual = context.manualSkillRecipe
+    if manual and manual.key ~= step.key then manual = nil end
+    local requestedShopping = shopping and (shopping.requested or shopping.deliveryTarget)
+    local requestedRecipe = (manual and manual.recipe) or (requestedShopping and shopping.recipe)
     if mining and not (context.trade or shoppingIntent) then return end
     if milestone.profession == app.Enchanting.skill and app.Enchanting.guidePending(step, context) then
         step.craftRank = rank .. "/" .. (milestone.requestedRank or target)
@@ -1420,27 +1426,28 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
             blocked = row.blocked, requirement = row.requirement,
             ready = ready,
             priority = colorPriority[row.color] }
-        if not mining or miningRecipeFits(choice, open, shoppingIntent, cap, output) then choices[#choices + 1] = choice end
+        if not mining or miningRecipeFits(choice, open, shoppingIntent, cap, output, row.recipe.id == requestedRecipe) then
+            choices[#choices + 1] = choice
+        end
     end
     table.sort(choices, function(a, b)
         if mining and a.ready ~= b.ready then return a.ready end
         return compareSkillRecipes(a, b)
     end)
     local affordable = {}
-    local manual = context.manualSkillRecipe
-    if manual and manual.key ~= step.key then manual = nil end
     local selected
     local current, previous, learned = nil, context.skillRecipeChoice, context.skillRecipeLearned
     local previousBatch = previous and context.skillBatches and context.skillBatches[previous.id]
-    local shopping = context.recipeShopping
     local committed = (previousBatch and previousBatch.challenge == milestone.challenge.id and previousBatch.remaining ~= nil)
-        or (previous and shopping and shopping.key == step.key and shopping.recipe == previous.id
-            and (shopping.requested or shopping.deliveryTarget))
+        or (previous and requestedShopping and shopping.recipe == previous.id)
     for _, choice in ipairs(choices) do
         if choice.color ~= "Green" or mining then
-            if choice.fits and not choice.protected and choice.estimate.outlay ~= nil then
-                if skillOutputFit(choice.recipe, 1, output) then affordable[#affordable + 1] = choice end
-                if manual and choice.recipe.id == manual.recipe then selected = choice end
+            if choice.fits and not choice.protected and choice.estimate.outlay ~= nil
+                and skillOutputFit(choice.recipe, 1, output) then
+                affordable[#affordable + 1] = choice
+            end
+            if choice.recipe.id == requestedRecipe and choice.fits and not choice.blocked and choice.estimate.stockKnown then
+                selected = choice
             end
             current = current or choice
             if choice.recipe.id == learned then context.skillRecipeLearned = nil end
