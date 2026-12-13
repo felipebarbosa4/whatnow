@@ -31255,10 +31255,13 @@ do
     other = profiles[1]
     current.rank, other.rank, listed = 299, 143, { good, orange }
     update("CRITERIA_UPDATE")
-    assert(select(2, hud()) == "Tailoring synthetic recipe")
+    assert(select(2, hud()) == "Synthetic alternative", "A ready orange recipe outranks the cached yellow estimate")
     opened = other
     update("TRADE_SKILL_DATA_SOURCE_CHANGED")
-    assert(hud() == "Craft recipe" and select(2, hud()) == "Alchemy synthetic recipe", "The player's own open profession supplies the immediate work")
+    assert(hud() == "Craft recipe" and select(2, hud()) == "Synthetic alternative")
+    SlashCmdList.WHATNOW("details")
+    assert(summary.text:find("Alchemy 143/150", 1, true), "The player's own open profession supplies the immediate work")
+    SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() ~= "Craft recipe")
     SlashCmdList.WHATNOW("content pve")
