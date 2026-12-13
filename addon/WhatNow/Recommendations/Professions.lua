@@ -967,7 +967,7 @@ function Professions.selectShopping(step, context, item)
             else
                 context.recipeShopping = { key = step.key, recipe = step.craftRecipe.id,
                     item = item, npc = row.stop.npc, batch = step.recipeCard.batch,
-                    auction = step.skillBatch ~= nil and not row.stop.vendor }
+                    auction = step.skillBatch ~= nil and not row.stop.vendor, requested = true }
                 context.recipeShoppingDeferred = nil
             end
             return
@@ -1149,6 +1149,7 @@ function Professions.shoppingGuidance(plan, context, snapshot, state)
     if delivery and carried and carried >= delivery then delivery = nil end
     context.recipeShopping = { key = step.key, recipe = recipe, item = chosen.item,
         npc = stop.npc, batch = step.recipeCard.batch, auction = auction, carried = carried,
+        requested = selected and selected.requested,
         checkoutStock = auction and selected and selected.checkoutStock or nil, deliveryTarget = delivery }
     step.point, step.worldPin, step.destination = stop.point, stop.point, stop.name
     step.label = stop.vendor and "Check vendor stock" or "Check auction listings"
@@ -1182,15 +1183,17 @@ end
 local function compareSkillRecipes(a, b)
     if a.fits ~= b.fits then return a.fits end
     if a.protected ~= b.protected then return not a.protected end
-    if a.priority ~= b.priority then return a.priority < b.priority end
     if a.ready ~= b.ready then return a.ready end
-    local aSpread, bSpread = a.estimate.spread, b.estimate.spread
-    if aSpread ~= bSpread then return (aSpread or -math.huge) > (bSpread or -math.huge) end
-    if a.estimate.outlay ~= b.estimate.outlay then
-        return (a.estimate.outlay or math.huge) < (b.estimate.outlay or math.huge)
-    end
-    if a.estimate.cost ~= b.estimate.cost then
-        return (a.estimate.cost or math.huge) < (b.estimate.cost or math.huge)
+    if a.priority ~= b.priority then return a.priority < b.priority end
+    if not a.ready then
+        local aSpread, bSpread = a.estimate.spread, b.estimate.spread
+        if aSpread ~= bSpread then return (aSpread or -math.huge) > (bSpread or -math.huge) end
+        if a.estimate.outlay ~= b.estimate.outlay then
+            return (a.estimate.outlay or math.huge) < (b.estimate.outlay or math.huge)
+        end
+        if a.estimate.cost ~= b.estimate.cost then
+            return (a.estimate.cost or math.huge) < (b.estimate.cost or math.huge)
+        end
     end
     if a.seconds ~= b.seconds then return (a.seconds or math.huge) < (b.seconds or math.huge) end
     return a.recipe.id < b.recipe.id
@@ -1267,7 +1270,8 @@ local function skillRecipeComparison(choices, route, shopping)
         rows[#rows + 1] = choice.recipe.name .. "  -  " .. choice.color .. "  -  " .. price
     end
     rows[#rows + 1] = ""
-    rows[#rows + 1] = "Auctionator prices are cached from today or yesterday. Reviewed supplies may use undiscounted vendor prices."
+    rows[#rows + 1] = "Auctionator prices are cached from today or yesterday. The original market is unconfirmed."
+    rows[#rows + 1] = "Reviewed supplies may use undiscounted vendor prices."
     rows[#rows + 1] = "Sale estimates are before fees and deposits. An item may take time to sell."
     return table.concat(rows, "\n")
 end
@@ -1388,15 +1392,16 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         local fits = state.prefs.sessionSeconds == nil or (row.seconds and remaining and remaining >= row.seconds + 2) or false
         local overBudget = estimate.outlay and estimate.outlay > 0
             and ((cash and estimate.outlay > cash) or (cap and estimate.outlay > cap)) or false
+        local ready = row.ready and estimate.stockKnown and #estimate.missing == 0
         local priority = colorPriority[row.color]
-        if priority <= 2 and estimate.spread and estimate.spread > 0 then priority = 0 end
+        if not ready and priority <= 2 and estimate.spread and estimate.spread > 0 then priority = 0 end
         local uncheckedOutlay = not stage and (not estimate.stockKnown
             or (#estimate.missing > 0 and (not estimate.outlay or not cash)))
         local choice = { recipe = row.recipe, color = row.color, seconds = row.seconds, texture = row.texture,
             skillUps = row.skillUps, estimate = estimate,
             fits = fits, protected = overBudget or uncheckedOutlay or row.blocked,
             blocked = row.blocked, requirement = row.requirement,
-            ready = row.ready and estimate.stockKnown and #estimate.missing == 0,
+            ready = ready,
             priority = priority }
         if not mining or miningRecipeFits(choice, open, shoppingIntent, cap, output) then choices[#choices + 1] = choice end
     end
@@ -1409,6 +1414,11 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     if manual and manual.key ~= step.key then manual = nil end
     local selected
     local current, previous, learned = nil, context.skillRecipeChoice, context.skillRecipeLearned
+    local previousBatch = previous and context.skillBatches and context.skillBatches[previous.id]
+    local shopping = context.recipeShopping
+    local committed = (previousBatch and previousBatch.challenge == milestone.challenge.id and previousBatch.remaining ~= nil)
+        or (previous and shopping and shopping.key == step.key and shopping.recipe == previous.id
+            and (shopping.requested or shopping.deliveryTarget))
     for _, choice in ipairs(choices) do
         if choice.color ~= "Green" or mining then
             if choice.fits and not choice.protected and choice.estimate.outlay ~= nil then
@@ -1419,6 +1429,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
             if choice.recipe.id == learned then context.skillRecipeLearned = nil end
             if previous and previous.challenge == milestone.challenge.id and choice.recipe.id == previous.id
                 and (choice.fits or not current.fits) and (not choice.protected or current.protected)
+                and (not current.ready or (previous.ready and choice.ready) or committed)
                 and (current.recipe.id ~= learned or choice == current) then
                 current = choice
             end
@@ -1499,14 +1510,16 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     end
     batch.shown = limit == 0 and 0 or (attempts or 1)
     step.skillBatch = batch
-    if open then context.skillRecipeChoice = { challenge = milestone.challenge.id, id = recipe.id } end
+    if open then
+        context.skillRecipeChoice = { challenge = milestone.challenge.id, id = recipe.id, ready = current.ready }
+    end
     step.craftRecipe, step.craftBatch, step.craftColor = recipe, batch.shown, current.color
     step.craftRank = rank .. "/" .. (milestone.requestedRank or required)
     step.craftComparison = skillRecipeComparison(choices, reference, shopping)
     step.item, step.itemName, step.destination = recipe.output, recipe.name, recipe.name
     if recipe.equipmentEnchant then step.spell, step.spellTexture = recipe.id, current.texture end
     if current.priority == 0 and current.color == "Yellow" then
-        step.reason = step.reason .. " The cached sale estimate exceeds the materials cost."
+        step.reason = step.reason .. " The cached asking estimate exceeds the estimated material value before fees."
     end
     if mining and current.color == "Green" then
         step.reason = step.reason .. " Try one craft with carried materials. A skill gain is uncertain."

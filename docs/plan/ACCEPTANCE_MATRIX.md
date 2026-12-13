@@ -84,6 +84,12 @@ quantity, and an identical amount on a different letter. Signed-in settlement
 and automatic attribution across separate transactions remain open.
 [Farm settlement #574](https://github.com/felipebarbosa4/whatnow/issues/574)
 
+For WN-G01 and REC-33, the alpha.293 profession replay presents a fresh cached
+asking estimate that favors a weaker skill-up. With both recipes ready from
+carried materials, the planner chooses the stronger observed skill tier.
+Details retains the estimates. An explicitly chosen recipe survives a price
+change. [Ready craft priority #576](https://github.com/felipebarbosa4/whatnow/issues/576)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

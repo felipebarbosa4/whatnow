@@ -30189,6 +30189,39 @@ do
         GetAuctionPriceByItemID = function(caller, id) assert(caller == "WhatNow") return quotes[id] end,
         MultiSearch = function() mutations = mutations + 1 end,
     } } }
+    do
+        local previousStock = {}
+        for _, recipe in ipairs({ app.Professions.recipes[gloves], app.Professions.recipes[leggings] }) do
+            for input in pairs(recipe.inputs) do
+                local item = tonumber(input)
+                if previousStock[item] == nil then previousStock[item] = carried[item] or false end
+                carried[item] = 100
+            end
+        end
+        local glovesItem = app.Professions.recipes[gloves].output
+        local leggingsItem = app.Professions.recipes[leggings].output
+        local oldGloves, oldLeggings = quotes[glovesItem], quotes[leggingsItem]
+        quotes[glovesItem], quotes[leggingsItem] = 1, 1000000
+        WhatNowCharacter, quests, cash = nil, {}, 200000
+        local readyUpdate = boot()
+        SlashCmdList.WHATNOW("goal legacy")
+        readyUpdate("TRADE_SKILL_SHOW")
+        assert(hud() == "Craft recipe" and select(2, hud()) == "Wicked Leather Gauntlets",
+            "A cached sale estimate must not outrank a stronger ready skill-up")
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("detailmore")
+        local review = assert(namedFrame("WhatNowDetailsExtra"))
+        assert(review.text:find("Turtle Scale Leggings", 1, true) and review.text:find("cached", 1, true))
+        SlashCmdList.WHATNOW("nextskilloption")
+        assert(hud() == "Craft recipe" and select(2, hud()) == "Turtle Scale Leggings")
+        quotes[leggingsItem] = 1
+        readyUpdate("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() == "Craft recipe" and select(2, hud()) == "Turtle Scale Leggings",
+            "A selected carried-material batch must survive a changed estimate")
+        for item, count in pairs(previousStock) do carried[item] = count or nil end
+        quotes[glovesItem], quotes[leggingsItem] = oldGloves, oldLeggings
+        print("PASS ready skill progression uses observed skill tiers and honors a chosen batch across cached quotes")
+    end
     WhatNowCharacter, quests, cash = nil, {}, 200000
     local update = boot()
     assert(hud() == "Open Leatherworking" and select(2, hud()) == "Wicked Leather Gauntlets")
@@ -31222,10 +31255,13 @@ do
     other = profiles[1]
     current.rank, other.rank, listed = 299, 143, { good, orange }
     update("CRITERIA_UPDATE")
-    assert(select(2, hud()) == "Tailoring synthetic recipe")
+    assert(select(2, hud()) == "Synthetic alternative", "A ready orange recipe outranks the cached yellow estimate")
     opened = other
     update("TRADE_SKILL_DATA_SOURCE_CHANGED")
-    assert(hud() == "Craft recipe" and select(2, hud()) == "Alchemy synthetic recipe", "The player's own open profession supplies the immediate work")
+    assert(hud() == "Craft recipe" and select(2, hud()) == "Synthetic alternative")
+    SlashCmdList.WHATNOW("details")
+    assert(summary.text:find("Alchemy 143/150", 1, true), "The player's own open profession supplies the immediate work")
+    SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() ~= "Craft recipe")
     SlashCmdList.WHATNOW("content pve")
@@ -32610,6 +32646,10 @@ do
         SlashCmdList.WHATNOW("details")
         local caption = assert(namedFrame("WhatNowRecipeBatch"))
         assert(caption.text:find("220/300", 1, true) and caption.text:find("5 crafts", 1, true))
+        assert(namedFrame("WhatNowRecipeName").text == "Synthetic lower-cost recipe",
+            "The ready orange recipe leads before any explicit choice")
+        SlashCmdList.WHATNOW("nextskilloption")
+        assert(namedFrame("WhatNowRecipeName").text == "Synthetic profitable recipe")
         update("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-secondary", recipe)
         rank = 221
         update("SKILL_LINES_CHANGED")
