@@ -4334,6 +4334,78 @@ do
     print("PASS exact navigation causes, deliberate handoff, paused map guidance, diagnosis and rollback")
 end
 
+do
+    local saved, previousQuests, previousWaypoint = WhatNowCharacter, quests, waypoint
+    local provider, originalMetadata, timer = TomTom, C_AddOns.GetAddOnMetadata, C_Timer
+    local active, hijacked, version = true, nil, "v4.5.0-release"
+    local callbacks = {}
+    local function noNavigationWrites() error("WhatNow must leave TomTom routing to its owner") end
+    local nativeTomTom = {
+        IsCrazyArrowEmpty = function() if active == secret then return secret end return not active end,
+        CrazyArrowIsHijacked = function() return hijacked end,
+        RegisterCallback = function(owner, name, handler)
+            assert(type(owner) == "table" and type(handler) == "function")
+            callbacks[name] = handler
+        end,
+        ClearCrazyArrowPoint = noNavigationWrites, ReleaseCrazyArrow = noNavigationWrites,
+        SetCrazyArrow = noNavigationWrites, RemoveWaypoint = noNavigationWrites,
+    }
+    C_AddOns.GetAddOnMetadata = function(name, field)
+        if name == "TomTom" and field == "Version" then return version end
+        return originalMetadata(name, field)
+    end
+    C_Timer, TomTom, waypoint = nil, nativeTomTom, false
+    WhatNowCharacter = nil
+    quests = { { id = 900569, title = "Synthetic ready quest", map = 90001, x = 0.4, ready = true } }
+    event = boot()
+    assert(hud() == "TomTom route active" and not detailsShown(),
+        "A verified TomTom arrow must pause Auto even without a game map marker")
+    SlashCmdList.WHATNOW("details")
+    local follow, explained
+    local details = assert(namedFrame("WhatNowDetails"))
+    for _, control in ipairs(frames) do
+        if control.parent == details and control.text == "Follow WhatNow" then follow = control end
+        explained = explained or (control.text and control.text:find("TomTom has a target", 1, true))
+    end
+    assert(explained and follow and follow:IsShown())
+    follow.scripts.OnClick(follow)
+    assert(hud() == "Turn in quest" and active and WhatNowCharacter.prefs.owner == "whatnow")
+    event = boot()
+    assert(hud() == "Turn in quest" and not detailsShown())
+    SlashCmdList.WHATNOW("owner auto")
+    assert(hud() == "TomTom route active")
+    active = false
+    callbacks.ArrowTargetChanged("ArrowTargetChanged", nil)
+    assert(hud() == "Turn in quest", "An empty TomTom arrow must release Auto")
+    hijacked = true
+    callbacks.ArrowVisibilityChanged("ArrowVisibilityChanged", true)
+    assert(hud() == "TomTom route active")
+    SlashCmdList.WHATNOW("pause")
+    active, hijacked = secret, secret
+    callbacks.ArrowVisibilityChanged("ArrowVisibilityChanged", false)
+    assert(hud() == "Paused")
+    SlashCmdList.WHATNOW("pause")
+    assert(hud() == "Turn in quest")
+    waypoint = true
+    event("USER_WAYPOINT_UPDATED")
+    assert(hud() == "Map marker active")
+
+    waypoint, active, hijacked, TomTom, version = false, true, false, nil, "v4.4.1-release"
+    event = boot()
+    assert(hud() == "Turn in quest")
+    TomTom = nativeTomTom
+    event("ADDON_LOADED", "TomTom")
+    assert(hud() == "Turn in quest", "An unreviewed release cannot claim navigation")
+    version = "v4.5.0-release"
+    event("ADDON_LOADED", "TomTom")
+    assert(hud() == "TomTom route active", "Loading a supported provider later must recheck ownership")
+    event("PLAYER_LEAVING_WORLD")
+    TomTom, C_AddOns.GetAddOnMetadata, C_Timer = provider, originalMetadata, timer
+    WhatNowCharacter, quests, waypoint = saved, previousQuests, previousWaypoint
+    event = boot()
+    print("PASS verified TomTom ownership respects Auto, pause, handoff, callback release and native markers")
+end
+
 local E = app.Evidence
 local fresh = app.Forever.capture(7, {})
 assert(E.value(fresh, "cash") == 123)

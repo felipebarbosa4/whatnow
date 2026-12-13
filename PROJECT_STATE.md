@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.289` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.290` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.289 keeps the reasons for unresolved compound prerequisites available in Details when no verified alternative qualifies. QA #11 records the archive, integration head and installation evidence. [Prerequisite reasons #568](https://github.com/felipebarbosa4/whatnow/issues/568) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.290 respects the active arrow from the reviewed TomTom v4.5.0 release in Auto. QA #11 records the archive, integration head and installation evidence. [TomTom ownership #570](https://github.com/felipebarbosa4/whatnow/issues/570) · [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -59,6 +59,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.286 can hide the local farm range when another site has too little evidence and omit the duration limit in a short-run review. Alpha.287 explains those limits in Details. Signed-in Gold and complete market-profit acceptance remain open. [#560](https://github.com/felipebarbosa4/whatnow/issues/560)
 - Alpha.287 can keep a manual Gold measurement open during an explicit pause. Alpha.288 closes it at the pause, preserves earlier samples and requires a new measurement after resuming. Signed-in pause and Gold checks remain open. [#562](https://github.com/felipebarbosa4/whatnow/issues/562)
 - Alpha.288 can drop the reasons for missing or stale evidence in compound prerequisites. Alpha.289 preserves the contributing reasons in the planner and uses them when no verified step qualifies. [#568](https://github.com/felipebarbosa4/whatnow/issues/568)
+- Alpha.289 can compete with an active TomTom arrow that has no native map marker. Alpha.290 yields to the reviewed provider's active target or controlled arrow. Native provider verification remains open. [#570](https://github.com/felipebarbosa4/whatnow/issues/570)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
