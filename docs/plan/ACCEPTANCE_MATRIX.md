@@ -12,6 +12,8 @@ The [alpha.282 trace](../validation/ALPHA_282_ACCEPTANCE.md) records the result
 and evidence scope for each of the 80 cases against the exact release package.
 The [alpha.296 acceptance refresh](../validation/ALPHA_296_ACCEPTANCE.md)
 records the subsequent case results and the current signed-in checks.
+The [alpha.301 market review](../validation/ALPHA_301_MARKET_SCOPE.md) adds
+the scoped WN-G01 Core pass and records the remaining provider observations.
 
 The alpha.283 follow-up for WN-A06 verifies the opening cash requirement,
 progress from observed materials and rejection of an indirect recipe cycle.

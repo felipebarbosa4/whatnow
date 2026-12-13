@@ -30882,6 +30882,22 @@ do
     SlashCmdList.WHATNOW("detailmore")
     local extra = assert(namedFrame("WhatNowDetailsExtra"))
     assert(extra:IsShown() and extra.text:find("12500 copper each, saved yesterday", 1, true))
+    do
+        local api = Auctionator.API.v1
+        local oldPrice, oldAge = api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID
+        local observedComparison, cashBefore = plan.current.reason, cash
+        api.GetAuctionPriceByItemID = function(_, item)
+            if item == ore then return 100000000 end
+            if item == cloth then return 1 end
+        end
+        api.GetAuctionAgeByItemID = function() return 0 end
+        update("QUEST_LOG_UPDATE")
+        expectMaterial(cloth)
+        assert(plan.current.reason == observedComparison and cash == cashBefore)
+        assert(extra.text:find("Cached Auctionator price for Runecloth is 1 copper", 1, true))
+        api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID = oldPrice, oldAge
+        print("PASS conflicting origin-unconfirmed market estimates cannot rerank measured farms")
+    end
     cachedAge = 2
     update("QUEST_LOG_UPDATE")
     expectMaterial(cloth)
