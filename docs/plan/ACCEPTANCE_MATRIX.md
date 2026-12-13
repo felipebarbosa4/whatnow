@@ -53,6 +53,13 @@ same native ID and name and keeps the Forever row. It also rejects borrowing
 supporting evidence from another Forever release. The alpha.288 runtime replay
 rejects the incompatible client project. [Catalog identity #564](https://github.com/felipebarbosa4/whatnow/issues/564)
 
+For WN-C08, the alpha.288 package declares a per-character save. Two same-name
+fixtures use independent saved records with unavailable realm metadata. The
+second keeps its reset and live market data unknown until it sees its own
+evidence. Returning to the first preserves its quest receipt and clears the
+transient market observation. Signed-in character switching remains open.
+[Character scope #566](https://github.com/felipebarbosa4/whatnow/issues/566)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
