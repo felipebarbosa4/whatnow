@@ -14,6 +14,10 @@ The [alpha.296 acceptance refresh](../validation/ALPHA_296_ACCEPTANCE.md)
 records the subsequent case results and the current signed-in checks.
 The [alpha.301 market review](../validation/ALPHA_301_MARKET_SCOPE.md) adds
 the scoped WN-G01 Core pass and records the remaining provider observations.
+Alpha.301 also passes WN-C07 with packaged adapter checks and a signed-in
+level-60 Hunter's flight and landing reports. The reports show unavailable
+position, quest and Hearthstone reads during the flight and readable values
+after landing. [Signed-in evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682516168)
 
 The alpha.283 follow-up for WN-A06 verifies the opening cash requirement,
 progress from observed materials and rejection of an indirect recipe cycle.
