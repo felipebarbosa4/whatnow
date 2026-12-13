@@ -118,6 +118,11 @@ Alpha.298 verifies that a lower cached reagent ask leaves automatic and
 explicit reviewed vendor routes in place. The WN-G01 replay covers a deliberate
 auction check, quote expiry and live checkout. [Verified reagent sourcing #591](https://github.com/felipebarbosa4/whatnow/issues/591)
 
+Alpha.299 labels cached pattern prices and estimated outlays in Details.
+The WN-G01 and WN-S12 replay keeps the selected listing check through cache
+repricing and expiry, then uses the exact current buyout for budget checks.
+Unselected incomplete offers stay compare-only. [Pattern price evidence #594](https://github.com/felipebarbosa4/whatnow/issues/594)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

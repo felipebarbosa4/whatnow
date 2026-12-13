@@ -304,8 +304,8 @@ function RecipeCard.createLearning(parent, button, dispatch)
             tip:ClearLines()
             tip:SetText(nextOffer.name)
             tip:AddLine("Pattern " .. nextOffer.price, unpack(Theme.cream))
-            tip:AddLine("First craft outlay " .. (nextOffer.firstCash or "unknown"), unpack(Theme.cream))
-            if nextOffer.batch > 1 then tip:AddLine("Batch outlay " .. nextOffer.upfront, unpack(Theme.cream)) end
+            tip:AddLine("Est. first craft outlay " .. (nextOffer.firstCash or "unknown"), unpack(Theme.cream))
+            if nextOffer.batch > 1 then tip:AddLine("Est. batch outlay " .. nextOffer.upfront, unpack(Theme.cream)) end
             local breakEven = recoveryText(nextOffer)
             if breakEven then
                 tip:AddLine(breakEven, unpack(Theme.cream))
@@ -351,7 +351,7 @@ function RecipeCard.renderLearning(card, offers, offset)
                 row.summary:SetText("Purchase confirmed")
             else
                 row.summary:SetText(offer.batch .. (offer.batch == 1 and " craft" or " crafts") .. "   Pattern " .. offer.price
-                    .. (offer.batch > 1 and ("\nFirst craft " .. (offer.firstCash or "unknown") .. " incl. pattern") or "")
+                    .. (offer.batch > 1 and ("\nFirst craft est. " .. (offer.firstCash or "unknown") .. " incl. pattern") or "")
                     .. "\nEst. outlay " .. (offer.upfront or "unknown") .. "\nMaterials " .. (offer.materials or "unknown")
                     .. "   Sale est. " .. (offer.sale or "unknown"))
             end
@@ -387,7 +387,8 @@ function RecipeCard.renderLearning(card, offers, offset)
             row.source:SetPoint("BOTTOMRIGHT", sourceRight, sourceY)
             if offer.nextPattern then
                 local nextOffer = offer.nextPattern
-                row.nextName:SetText(nextOffer.name .. "  ·  " .. (nextOffer.firstCash or "Outlay unknown"))
+                local estimate = nextOffer.firstCash and ("Est. " .. nextOffer.firstCash) or "Outlay unknown"
+                row.nextName:SetText(nextOffer.name .. "  ·  " .. estimate)
                 row.nextName:Show()
                 row.nextOption:Show()
             else

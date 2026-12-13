@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.298` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-13 · **Current candidate:** `0.1.0-alpha.299` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.298 is published and installed. It uses a reviewed local vendor for automatic reagent guidance and offers a deliberate auction alternative in Details when available. [Verified reagent sourcing #591](https://github.com/felipebarbosa4/whatnow/issues/591) · [Release](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.298) · [QA and installation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7665022370)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.299 labels cached pattern prices in Details and preserves a deliberately selected auction check when an estimate changes or expires. Alpha.298 is the last verified installation. [Pattern price evidence #594](https://github.com/felipebarbosa4/whatnow/issues/594) · [Alpha.298 installation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7665022370)
 
 ## Recovered work
 
@@ -68,6 +68,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.295 can credit a pinned Real upgrade from a locked or unreadable bag row. Alpha.296 waits for confirmed possession, and the pin presents an ownership check while the row needs verification. Signed-in acceptance remains open. [#584](https://github.com/felipebarbosa4/whatnow/issues/584)
 - Alpha.296 can promote a learned recipe that still needs shopping based on a cached market spread. Alpha.297 uses observed skill tier after feasibility checks and keeps estimates in Details. Other imported quote scope remains open. [#588](https://github.com/felipebarbosa4/whatnow/issues/588)
 - Alpha.297 can divert a reviewed reagent vendor because of a cached auction ask. Alpha.298 preserves the vendor route and makes the alternate venue a deliberate choice. Native market scope and signed-in reagent acceptance remain open. [#591](https://github.com/felipebarbosa4/whatnow/issues/591)
+- Alpha.298 shows cached pattern prices without their source and can clear a deliberately mapped auction after a cache change. Alpha.299 labels the estimate and keeps the eligible listing check available. Native market acceptance remains open. [#594](https://github.com/felipebarbosa4/whatnow/issues/594)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
