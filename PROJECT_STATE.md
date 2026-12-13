@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.297` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.298` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.297 is published and installed. It ranks the automatic learned-recipe shopping cue by the observed skill tier and feasible next action. Cache-based price comparisons remain available in Details. [Advisory craft shopping #588](https://github.com/felipebarbosa4/whatnow/issues/588) · [Release](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.297) · [QA and installation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7664607534)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.298 uses a reviewed local vendor for automatic reagent guidance and offers a deliberate auction alternative in Details when available. QA #11 records the current archive and installation. [Verified reagent sourcing #591](https://github.com/felipebarbosa4/whatnow/issues/591) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -67,6 +67,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.294 can skip a measured flight when a ready Hearthstone leads to the same farm. Alpha.295 compares both options after travel and fare, and rechecks when either route's evidence expires. Signed-in comparison remains open. [#581](https://github.com/felipebarbosa4/whatnow/issues/581)
 - Alpha.295 can credit a pinned Real upgrade from a locked or unreadable bag row. Alpha.296 waits for confirmed possession, and the pin presents an ownership check while the row needs verification. Signed-in acceptance remains open. [#584](https://github.com/felipebarbosa4/whatnow/issues/584)
 - Alpha.296 can promote a learned recipe that still needs shopping based on a cached market spread. Alpha.297 uses observed skill tier after feasibility checks and keeps estimates in Details. Other imported quote scope remains open. [#588](https://github.com/felipebarbosa4/whatnow/issues/588)
+- Alpha.297 can divert a reviewed reagent vendor because of a cached auction ask. Alpha.298 preserves the vendor route and makes the alternate venue a deliberate choice. Native market scope and signed-in reagent acceptance remain open. [#591](https://github.com/felipebarbosa4/whatnow/issues/591)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 

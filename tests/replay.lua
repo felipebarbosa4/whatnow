@@ -31985,6 +31985,19 @@ do
             stackCount = stock[potion], isLocked = false, isBound = false } end
     end
     craftingFaction, city, x, y = "Alliance", 1453, 0.56, 0.83
+    local vialEstimate = quotes[3372]
+    stock[3372] = 0
+    WhatNowCharacter = nil
+    update = boot()
+    SlashCmdList.WHATNOW("goal legacy")
+    update("TRADE_SKILL_SHOW")
+    assert(hud() == "Find reagent vendor" and select(2, hud()):find("Maria Lumere", 1, true)
+        and not detailsShown(), "Auto guides to the reviewed local reagent supplier")
+    quotes[3372] = 10
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Find reagent vendor" and select(2, hud()):find("Maria Lumere", 1, true),
+        "A lower cached ask alone cannot divert the automatic vendor route")
+    stock[3372], quotes[3372] = 3, vialEstimate
     WhatNowCharacter = nil
     update = boot()
     SlashCmdList.WHATNOW("goal legacy")
@@ -31997,10 +32010,22 @@ do
         "Stormwind guidance uses Maria and rounds the remaining vial shortage to one bundle")
     quotes[3372] = 50
     update("TRADE_SKILL_LIST_UPDATE")
-    assert(routeButton(1)).scripts.OnClick()
+    assert(hud() == "Find reagent vendor" and routeButton(1, "Clear")
+        and select(2, hud()):find("Maria Lumere", 1, true)
+        and namedFrame("WhatNowRecipeTotals"):GetText():find("Est. outlay 0g 02s 00c", 1, true),
+        "An unscoped cached price cannot replace the explicitly mapped vendor or its bundle estimate")
+    assert(routeButton(1, "Auction")).scripts.OnClick()
     assert(hud() == "Find auction house" and namedFrame("WhatNowReagentShortage1"):GetText():find("Buy +2", 1, true)
         and namedFrame("WhatNowRecipeTotals"):GetText():find("Est. outlay 0g 01s 00c", 1, true),
-        "An auction estimate for two vials can cost less than the complete vendor bundle")
+        "The explicit auction choice switches to the estimated quantity for that route")
+    quotes[3372] = nil
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Find auction house" and routeButton(1, "Vendor")
+        and not namedFrame("WhatNowRecipeTotals"):GetText():find("Est. outlay", 1, true),
+        "A selected listing check stays available when its cached estimate disappears")
+    quotes[3372] = 50
+    update("TRADE_SKILL_LIST_UPDATE")
+    print("PASS verified reagent routing and deliberate auction choices survive cached price changes")
     do
         local untilNow, savedTimer, savedAuction, savedFrame = GetTime, C_Timer, C_AuctionHouse, AuctionHouseFrame
         local clock, callbacks, selected, open = 500, {}, 3372, true

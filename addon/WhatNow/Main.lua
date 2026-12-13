@@ -349,7 +349,7 @@ local function dispatch(command, arg, extra)
         app.Guidance.diagnose("WhatNow diagnostic\n" .. (report:gsub(" | ", "\n")) .. performanceReport())
     elseif state then
         if command == "ingredient" then
-            app.Professions.selectShopping(step, context, tonumber(arg))
+            app.Professions.selectShopping(step, context, tonumber(arg), extra == "alternate")
         elseif command == "recipelearning" then
             app.Professions.selectRecipeLearning(step, context, arg, extra)
         elseif command == "nextlearningoption" then

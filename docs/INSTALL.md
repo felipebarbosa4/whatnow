@@ -393,6 +393,10 @@ Set a cap with `/whatnow materialbudget copper` for buying guidance. The plan
 checks your current coin, reserve and any outstanding fare. Open details for
 the quantity and price. The next cue uses the items you actually carry.
 
+For a learned skill recipe, **Map** follows a reviewed local seller when
+available. When Details offers **Auction** or **Vendor** beside that control,
+select it to switch venues and check the current listing or stock.
+
 For a larger stock goal, **Craft items** and **Craft materials** can suggest
 the quantity your bags can support now. A Linen Bag goal can start with
 bolts while you still need thread. Check details for the batch size.

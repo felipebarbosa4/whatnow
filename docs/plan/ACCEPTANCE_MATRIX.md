@@ -114,6 +114,10 @@ materials. Changing an unscoped cached sale estimate leaves the automatic
 shopping choice on the stronger feasible skill tier. The optional estimate
 and deliberate recipe choice remain available. [Advisory craft shopping #588](https://github.com/felipebarbosa4/whatnow/issues/588)
 
+Alpha.298 verifies that a lower cached reagent ask leaves automatic and
+explicit reviewed vendor routes in place. The WN-G01 replay covers a deliberate
+auction check, quote expiry and live checkout. [Verified reagent sourcing #591](https://github.com/felipebarbosa4/whatnow/issues/591)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
