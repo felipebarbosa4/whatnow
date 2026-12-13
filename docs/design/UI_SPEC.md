@@ -379,6 +379,8 @@ Keep one active route owner. If another guide is driving navigation, preserve it
 
 In Auto, a readable game waypoint shows **Map marker active**. The saved **Other guide** choice shows **Other guide selected**. Both states explain the cause in Details, where **Follow WhatNow** makes the existing deliberate navigation choice.
 
+In Auto, an active target or controlled arrow in the reviewed TomTom v4.5.0 release shows **TomTom route active**. Details offers **Follow WhatNow**. The choice changes WhatNow's navigation and leaves TomTom's route in place. [TomTom ownership #570](https://github.com/felipebarbosa4/whatnow/issues/570)
+
 ## Acceptance and preview boundary
 
 Test the default HUD with every built-in benefit/action/status string, long destination names, large fonts, keyboard access, unknown prerequisites, another route owner and manual pause across reload. Confirm there is only one persistent instruction and that phrases stay within the three-word rule. Verify repeated completion events cannot skip multiple steps.

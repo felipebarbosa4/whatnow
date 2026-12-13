@@ -2133,7 +2133,8 @@ local function gameWaypoint()
 end
 
 function Forever.otherWaypoint(prefs)
-    return prefs.owner == "other" or (prefs.owner ~= "whatnow" and gameWaypoint() == true)
+    return prefs.owner == "other" or (prefs.owner ~= "whatnow"
+        and (gameWaypoint() == true or app.TomTom.active() == true))
 end
 
 local queueOrder = { queued = 1, confirm = 2, active = 3 }
@@ -2495,6 +2496,7 @@ function Forever.capture(revision, prefs, context, home)
     observe("faction", name(read(UnitFactionGroup, "player")), "UnitFactionGroup")
     observe("gameMode", read(C_GameRules and C_GameRules.GetActiveGameMode), "C_GameRules.GetActiveGameMode")
     observe("mapWaypoint", gameWaypoint(), "C_Map.HasUserWaypoint")
+    observe("tomTomNavigation", app.TomTom.active(), "TomTom waypoint arrow")
 
     if combat == false then
         local cash = read(GetMoney)

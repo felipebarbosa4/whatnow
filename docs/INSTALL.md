@@ -130,6 +130,9 @@ already know. PvP focus keeps profession recommendations out of the routine.
 session minutes and finish options. **Map marker active** means a game waypoint
 is taking priority in Auto. **Other guide selected** reflects the saved
 navigation choice. Open Details and press **Follow WhatNow** to use its arrow.
+**TomTom route active** means the reviewed TomTom v4.5.0 release owns an active
+target or its arrow is controlled by another addon. WhatNow's handoff leaves
+TomTom's route and settings alone.
 A ready daily or weekly hand-in uses its
 own reset deadline. An optional measured return uses the remaining play
 window. Open Details to see the applicable limits and choose a different

@@ -20,6 +20,9 @@ local function blocked(state, snapshot)
     elseif state.prefs.owner ~= "whatnow" and Evidence.value(snapshot, "mapWaypoint") == true then
         return status("Map marker active", "The game has an active map waypoint. Auto hides the WhatNow arrow while it is active. "
             .. "Choose Follow WhatNow to use its arrow when a route is available.", true)
+    elseif state.prefs.owner ~= "whatnow" and Evidence.value(snapshot, "tomTomNavigation") == true then
+        return status("TomTom route active", "TomTom has a target or another addon controls its arrow. "
+            .. "Choose Follow WhatNow to use its arrow when a route is available.", true)
     elseif Evidence.value(snapshot, "unsafe") ~= false then
         return status("Waiting", "Guidance will refresh when the character is ready.")
     end

@@ -1043,6 +1043,7 @@ for event in pairs(activationEvents) do pcall(events.RegisterEvent, events, even
 local function startRuntime()
     app.State.beginSession(state)
     view = app.Guidance.create(dispatch, state and state.prefs or {})
+    app.TomTom.watch(schedule)
     local observedEvents = {
         "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_POI_UPDATE",
         "QUEST_ITEM_UPDATE", "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CHANGED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED",
@@ -1163,8 +1164,12 @@ end
 
 events:SetScript("OnEvent", function(_, event, value, ...)
     if event == "UNIT_LEVEL" and app.Forever.plain(value) ~= "player" then return end
-    if event == "ADDON_LOADED" and value == addon then
-        events:UnregisterEvent("ADDON_LOADED")
+    if event == "ADDON_LOADED" then
+        if value == "TomTom" and view then
+            app.TomTom.watch(schedule)
+            schedule()
+        end
+        if value ~= addon then return end
         SLASH_WHATNOW1 = "/whatnow"
         SlashCmdList.WHATNOW = function(input)
             local command, arg = input:match("^%s*(%S*)%s*(.-)%s*$")

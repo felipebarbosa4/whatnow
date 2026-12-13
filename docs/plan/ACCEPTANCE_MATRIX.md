@@ -66,6 +66,11 @@ failed AND discards irrelevant unknowns. The planner retains a verified
 alternative and shows any needed checks in Details when no step qualifies.
 [Prerequisite reasons #568](https://github.com/felipebarbosa4/whatnow/issues/568)
 
+The alpha.290 WN-T17 replay covers TomTom v4.5.0 at startup and after late
+loading. It covers target and arrow-control changes, unreadable observations,
+native markers, Pause and explicit handoff. Signed-in provider behavior
+remains open. [TomTom ownership #570](https://github.com/felipebarbosa4/whatnow/issues/570)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
