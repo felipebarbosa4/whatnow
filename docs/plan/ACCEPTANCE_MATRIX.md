@@ -131,8 +131,9 @@ Current checkout and protected coin still gate buying. [Learned recipe evidence 
 Alpha.301 extends WN-G01 and WN-G05 across the ordinary learned-recipe
 ranking. An unscoped ingredient estimate above the available coin or a
 material cap prompts a price check for the same eligible recipe. An expired
-estimate preserves the recipe and leaves its outlay unavailable. Optional
-cost comparisons and live spending checks remain available. [Advisory affordability #588](https://github.com/felipebarbosa4/whatnow/issues/588)
+estimate preserves the recipe and leaves its outlay unavailable. Details
+labels estimated material values and sale spreads. Live spending checks
+remain available. [Advisory affordability #588](https://github.com/felipebarbosa4/whatnow/issues/588)
 
 ## Evidence levels and status
 

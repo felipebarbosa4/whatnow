@@ -1249,7 +1249,7 @@ local function skillShopping(step, choice, state, snapshot, prices, skillBand, c
                 #estimate.missing > 0 and ("Missing  " .. table.concat(estimate.missing, ", ")) or "All materials in usable bags.",
                 "Estimated outlay  " .. coins(estimate.outlay),
             }
-            if estimate.cost then lines[#lines + 1] = "Full material value  " .. coins(estimate.cost) end
+            if estimate.cost then lines[#lines + 1] = "Est. material value  " .. coins(estimate.cost) end
             if estimate.spread then lines[#lines + 1] = "Estimated sale spread before fees  " .. coins(estimate.spread) end
             local check = estimate.outlay > 0 and spendingCheck(cash, cap, estimate.outlay)
             if check then lines[#lines + 1] = check:sub(2) end
@@ -1284,8 +1284,8 @@ local function skillRecipeComparison(choices, route, shopping)
     for index = 1, math.min(#choices, 8) do
         local choice = choices[index]
         local spread, cost = choice.estimate.spread, choice.estimate.cost
-        local price = spread and ("Spread " .. (spread > 0 and "+" or "") .. coins(spread))
-            or (cost and ("Materials " .. coins(cost)) or "Price incomplete")
+        local price = spread and ("Est. spread " .. (spread > 0 and "+" or "") .. coins(spread))
+            or (cost and ("Est. materials " .. coins(cost)) or "Price incomplete")
         rows[#rows + 1] = choice.recipe.name .. "  -  " .. choice.color .. "  -  " .. price
     end
     rows[#rows + 1] = ""

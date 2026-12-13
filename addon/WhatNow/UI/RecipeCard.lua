@@ -214,8 +214,8 @@ function RecipeCard.render(card, recipe)
     local height = 58 + alternativeHeight + targetHeight + reagentHeight
     local amounts = {}
     if recipe.outlay then amounts[#amounts + 1] = "Est. outlay " .. recipe.outlay end
-    if recipe.cost then amounts[#amounts + 1] = "Materials " .. recipe.cost end
-    if recipe.spread then amounts[#amounts + 1] = "Spread " .. recipe.spread .. " before fees" end
+    if recipe.cost then amounts[#amounts + 1] = "Est. materials " .. recipe.cost end
+    if recipe.spread then amounts[#amounts + 1] = "Est. spread " .. recipe.spread .. " before fees" end
     card.totals:SetPoint("TOPLEFT", 10, -height)
     card.alternative.option = recipe.alternative
     if recipe.alternative then
