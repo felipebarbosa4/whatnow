@@ -30359,6 +30359,32 @@ do
     update("TRADE_SKILL_SHOW")
     assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets",
         "An unscoped sale estimate must not make Auto shop for the weaker skill-up")
+    do
+        local previousMap, previousX, previousY = map, x, y
+        map, x, y = 1453, 0.30, 0.50
+        SlashCmdList.WHATNOW("session 10")
+        update("ZONE_CHANGED")
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("ingredient 8170")
+        assert(hud() == "Find auction house" and namedFrame("WhatNowRecipeName").text == "Wicked Leather Gauntlets",
+            "Expected the selected Rugged Leather auction check, saw " .. tostring(hud()))
+        local price = quotes[8170]
+        quotes[8170] = cash * 2
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() == "Find auction house" and namedFrame("WhatNowRecipeName").text == "Wicked Leather Gauntlets",
+            "An explicit reagent route keeps its learned recipe through cached repricing")
+        quotes[8170] = nil
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() == "Find auction house" and namedFrame("WhatNowRecipeName").text == "Wicked Leather Gauntlets"
+            and not namedFrame("WhatNowRecipeTotals").text:find("Est. outlay", 1, true) and mutations == 0)
+        print("PASS selected reagent route retains its learned recipe with an unknown outlay")
+        quotes[8170] = price
+        map, x, y = previousMap, previousX, previousY
+        WhatNowCharacter = nil
+        update = boot()
+        SlashCmdList.WHATNOW("goal legacy")
+        update("TRADE_SKILL_SHOW")
+    end
     local leggingsOutput = app.Professions.recipes[leggings].output
     local savedSaleEstimate = quotes[leggingsOutput]
     quotes[leggingsOutput] = 1000000
@@ -30371,6 +30397,19 @@ do
     assert(hud() == "Gather craft materials" and select(2, hud()) == "Turtle Scale Leggings",
         "The price-based alternative remains available through an explicit choice")
     print("PASS automatic craft shopping keeps unscoped sale estimates advisory")
+    do
+        local price = quotes[8167]
+        quotes[8167] = cash * 2
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(select(2, hud()) == "Turtle Scale Leggings",
+            "A changed cached ingredient estimate must preserve the explicit learned recipe")
+        quotes[8167] = nil
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(select(2, hud()) == "Turtle Scale Leggings")
+        quotes[8167] = price
+        update("TRADE_SKILL_LIST_UPDATE")
+        print("PASS explicit learned recipe survives cached ingredient repricing and expiry")
+    end
     SlashCmdList.WHATNOW("details")
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
     assert(summary.text:find("Leatherworking 235/300", 1, true)
@@ -33535,10 +33574,9 @@ do
         CraftRecipe = function() mutated = true end,
     }
     C_Spell = { GetSpellInfo = function() return { castTime = 3000 } end }
+    local smeltPrices = { [copperOre] = 50, [copperBar] = 100, [tinBar] = 200, [bronzeBar] = 300 }
     Auctionator = { API = { v1 = { GetAuctionAgeByItemID = function() return 0 end,
-        GetAuctionPriceByItemID = function(_, id)
-            return ({ [copperOre] = 50, [copperBar] = 100, [tinBar] = 200, [bronzeBar] = 300 })[id]
-        end } } }
+        GetAuctionPriceByItemID = function(_, id) return smeltPrices[id] end } } }
     C_AuctionHouse = { ConfirmCommoditiesPurchase = function() bought = true end }
     WhatNowCharacter, quests, cash = nil, {}, 10000
     local update = boot()
@@ -33589,6 +33627,14 @@ do
     expect("Find auction house")
     update("TRADE_SKILL_CLOSE")
     expect("Find auction house")
+    smeltPrices[copperBar] = 20000
+    update("BAG_UPDATE_DELAYED")
+    expect("Find auction house")
+    smeltPrices[copperBar], smeltPrices[tinBar] = nil, nil
+    update("BAG_UPDATE_DELAYED")
+    expect("Find auction house")
+    assert(not namedFrame("WhatNowRecipeTotals"):GetText():find("Est. outlay", 1, true))
+    smeltPrices[copperBar], smeltPrices[tinBar] = 100, 200
     stock[copperBar], stock[tinBar] = 1, 1
     update("BAG_UPDATE_DELAYED")
     expect("Review gathering area")

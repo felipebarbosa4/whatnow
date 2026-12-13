@@ -123,6 +123,11 @@ The WN-G01 and WN-S12 replay keeps the selected listing check through cache
 repricing and expiry, then uses the exact current buyout for budget checks.
 Unselected incomplete offers stay compare-only. [Pattern price evidence #594](https://github.com/felipebarbosa4/whatnow/issues/594)
 
+Alpha.300 exercises WN-G01 and WN-G05 with a deliberately chosen learned
+recipe, a mapped reagent stop, and a mapped Mining smelt. A cached ingredient
+price that rises or expires keeps each eligible choice available for review.
+Current checkout and protected coin still gate buying. [Learned recipe evidence #597](https://github.com/felipebarbosa4/whatnow/issues/597)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
