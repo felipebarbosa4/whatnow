@@ -14000,6 +14000,66 @@ do
         WhatNowCharacter, quests = previous, previousQuests
         print("PASS separate same-name character records keep independent reset and market evidence through reload")
     end
+    do
+        local saved, previousCash, previousQuests = WhatNowCharacter, cash, quests
+        local previousCity, previousPane, previousItem = city, pane, selected
+        local previousItemID = C_Item.GetItemID
+        WhatNowCharacter, cash, quests, city, pane, selected = nil, 100, {}, true, false, 2589
+        local showing, valid, deposit, duration, quantity, unit = true, true, 25, 1, 4, 900
+        local location = { IsValid = function() return valid end }
+        C_Item.GetItemID = function(item) if item == location then return selected end end
+        C_AuctionHouse.CalculateCommodityDeposit = function(id, term, count)
+            assert(id == selected and term == duration and count == quantity)
+            return deposit
+        end
+        C_AuctionHouse.PostCommodity, C_AuctionHouse.ConfirmPostCommodity = action, action
+        AuctionHouseFrame.CommoditiesSellFrame = {
+            IsVisible = function() return open and showing end,
+            GetPostDetails = function() return location, duration, quantity, unit end,
+            PostItem = action,
+        }
+        event = boot()
+        SlashCmdList.WHATNOW("goal gold")
+        SlashCmdList.WHATNOW("reserve 70")
+        openMarket()
+        assert(hud() == "Review sale costs" and not detailsShown(),
+            "Gold must review the selected commodity listing before the player pays its deposit")
+        SlashCmdList.WHATNOW("details")
+        assert(detailsHave("asks 3600 copper for 4 Linen Cloth") and detailsHave("deposit is 25 copper up front")
+            and detailsHave("sale fee, net proceeds and time to sell remain unknown")
+            and not detailsHave("exceeds the coin available"))
+        WhatNowCharacter.flight = { intent = "fixture:fare", allowance = 10, spent = 0, totalSpent = 0,
+            pending = { fare = 10, cashBefore = 100, point = { map = 90001, x = 0.5, y = 0.5 } } }
+        run("PLAYER_MONEY")
+        assert(detailsHave("exceeds the coin available after your reserve and any unpaid fare"))
+        SlashCmdList.WHATNOW("fare release")
+        assert(not detailsHave("exceeds the coin available"))
+        selected, duration, quantity, unit, deposit = 14047, 2, 8, 12, 35
+        advance(1)
+        assert(detailsHave("asks 96 copper for 8 Runecloth") and detailsHave("deposit is 35 copper up front")
+            and detailsHave("exceeds the coin available") and not detailsHave("3600 copper"))
+        deposit = secret
+        advance(1)
+        assert(detailsHave("current deposit is unavailable") and not detailsHave("35 copper up front"))
+        deposit = 0
+        advance(1)
+        assert(detailsHave("deposit is 0 copper up front") and not detailsHave("deposit is unavailable"))
+        valid = false
+        advance(1)
+        assert(hud() ~= "Review sale costs" and not detailsHave("96 copper"))
+        valid = true
+        advance(1)
+        assert(hud() == "Review sale costs")
+        showing = false
+        advance(1)
+        assert(hud() ~= "Review sale costs" and not detailsHave("96 copper") and cash == 100 and writes == 0)
+        closeMarket()
+        run("PLAYER_LEAVING_WORLD")
+        C_Item.GetItemID = previousItemID
+        WhatNowCharacter, cash, quests = saved, previousCash, previousQuests
+        city, pane, selected = previousCity, previousPane, previousItem
+        print("PASS current sell-form deposit, protected purse, refreshed quote, and no auction writes")
+    end
     C_Timer, AuctionHouseFrame, C_AuctionHouse = nil, nil, nil
     print("PASS selected non-linen commodity identity, protected stock, scoped quotes and independent craft progress")
 end

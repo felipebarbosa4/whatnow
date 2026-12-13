@@ -71,6 +71,12 @@ loading. It covers target and arrow-control changes, unreadable observations,
 native markers, Pause and explicit handoff. Signed-in provider behavior
 remains open. [TomTom ownership #570](https://github.com/felipebarbosa4/whatnow/issues/570)
 
+Alpha.291 covers the commodity listing deposit for WN-G02, WN-G03 and WN-G05.
+The replay separates the asking amount from the cash locked at posting,
+accounts for the reserve and unpaid fare, and checks how changes to the form
+withdraw stale quotes. A complete auction settlement and farm expense
+comparison remains open. [Deposit review #572](https://github.com/felipebarbosa4/whatnow/issues/572)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

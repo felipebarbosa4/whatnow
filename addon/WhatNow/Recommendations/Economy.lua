@@ -583,11 +583,39 @@ local function compareSources(state, snapshot, step, area, history, profile)
     return true
 end
 
+local function listingReview(state, snapshot, sale)
+    local profile = Economy.byItem[sale.item]
+    local reason = "The selected listing asks " .. (sale.quantity * sale.unit) .. " copper for " .. sale.quantity .. " " .. profile.name .. "."
+    if sale.deposit then
+        reason = reason .. " The current deposit is " .. sale.deposit .. " copper up front."
+        if sale.deposit > 0 then
+            reason = reason .. " A returned deposit restores your coin."
+            local cash = E.value(snapshot, "cash")
+            local protected = app.Budget.outstandingFare(state.flight) + (state.prefs.cashReserve or 0)
+            if E.integer(cash) and sale.deposit > cash - protected then
+                reason = reason .. " This deposit exceeds the coin available after your reserve and any unpaid fare."
+            elseif not E.integer(cash) then
+                reason = reason .. " Available coin for the deposit is unconfirmed."
+            end
+        end
+    else
+        reason = reason .. " The current deposit is unavailable."
+    end
+    reason = reason .. " The sale fee, net proceeds and time to sell remain unknown."
+    return {
+        key = "market:sell:" .. profile.key, goal = "gold", destination = "Auction House",
+        label = "Review sale costs", priority = -2, item = profile.item, itemName = profile.name,
+        reason = reason, evidence = "Current commodity sell form and purse", fallback = true,
+    }
+end
+
 function Economy.marketReview(state, snapshot)
+    if state.prefs.goal ~= "gold" or snapshot.farmActive then return end
+    if snapshot.commoditySale and state.prefs.content ~= "pvp" then return listingReview(state, snapshot, snapshot.commoditySale) end
     local market = snapshot.commodityMarket
     local item = market and market.item
     local profile = Economy.byItem[item]
-    if state.prefs.goal ~= "gold" or snapshot.farmActive or not profile then return end
+    if not profile then return end
     local material, name = profile.term, profile.name
     local stock, vendor = snapshot[profile.stockField], snapshot[profile.vendorField]
     local price = Economy.commodityAsk(market, 1)
