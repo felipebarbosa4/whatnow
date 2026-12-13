@@ -30360,6 +30360,35 @@ do
     assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets",
         "An unscoped sale estimate must not make Auto shop for the weaker skill-up")
     do
+        local materialEstimate = quotes[8170]
+        quotes[8170] = cash * 2
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(select(2, hud()) == "Wicked Leather Gauntlets",
+            "A cached ingredient price above the budget must not select a weaker skill-up")
+        local previousMap, previousX, previousY = map, x, y
+        map, x, y = 1453, 0.30, 0.50
+        update("ZONE_CHANGED")
+        assert(hud() == "Check material cost" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+            "An expensive estimate should trigger review even near a supported auction house")
+        SlashCmdList.WHATNOW("details")
+        local summary = namedFrame("WhatNowDetailsSummary")
+        assert(summary.text:find("estimated outlay exceeds the coin available", 1, true))
+        quotes[8170] = 5000
+        SlashCmdList.WHATNOW("materialbudget 10000")
+        assert(hud() == "Check material cost" and select(2, hud()) == "Wicked Leather Gauntlets"
+            and summary.text:find("estimated outlay exceeds your material budget", 1, true))
+        SlashCmdList.WHATNOW("details")
+        map, x, y = previousMap, previousX, previousY
+        quotes[8170] = nil
+        SlashCmdList.WHATNOW("materialbudget auto")
+        update("ZONE_CHANGED")
+        assert(select(2, hud()) == "Wicked Leather Gauntlets" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        quotes[8170] = materialEstimate
+        update("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets")
+        print("PASS cached estimated material affordability cannot rank ordinary learned crafts")
+    end
+    do
         local previousMap, previousX, previousY = map, x, y
         map, x, y = 1453, 0.30, 0.50
         SlashCmdList.WHATNOW("session 10")

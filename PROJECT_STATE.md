@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-13 · **Current candidate:** `0.1.0-alpha.300` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-13 · **Current candidate:** `0.1.0-alpha.301` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.300 keeps deliberate learned-recipe and reagent choices available through cache repricing and expiry. The published alpha.300 package is staged and verified. Alpha.298 remains installed while Forever is open. [Learned recipe evidence #597](https://github.com/felipebarbosa4/whatnow/issues/597) · [Release](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.300) · [QA and staging](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7671528630)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.301 keeps ordinary learned-recipe selection on observed eligibility and skill tiers when cached ingredient costs change. Alpha.300 is the last verified public package, and alpha.298 is the last verified installation. [Advisory affordability #588](https://github.com/felipebarbosa4/whatnow/issues/588) · [Alpha.300 QA and staging](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7671528630)
 
 ## Recovered work
 
@@ -72,11 +72,12 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.297 can divert a reviewed reagent vendor because of a cached auction ask. Alpha.298 preserves the vendor route and makes the alternate venue a deliberate choice. Native market scope and signed-in reagent acceptance remain open. [#591](https://github.com/felipebarbosa4/whatnow/issues/591)
 - Alpha.298 shows cached pattern prices without their source and can clear a deliberately mapped auction after a cache change. Alpha.299 labels the estimate and keeps the eligible listing check available. Native market acceptance remains open. [#594](https://github.com/felipebarbosa4/whatnow/issues/594)
 - Alpha.299 can clear a chosen learned recipe and its reagent route after a cache change. Alpha.300 keeps a still eligible choice available for checks and uses exact checkout for spending. Signed-in profession and imported market acceptance remain open. [#597](https://github.com/felipebarbosa4/whatnow/issues/597)
+- Alpha.300 can pick a weaker learned recipe when a cached ingredient estimate exceeds the budget. Alpha.301 reviews the cost of the current eligible recipe and keeps actual spending and checkout gates in place. Signed-in profession and imported market acceptance remain open. [#588](https://github.com/felipebarbosa4/whatnow/issues/588)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
 ## Resume here
 
 1. Reconcile `main`, the current release and the latest [#11](https://github.com/felipebarbosa4/whatnow/issues/11) checkpoint. Keep this file short and update it when the verified runtime or next gate changes.
-2. Install the staged alpha.300 package when Forever is closed and retain the verified alpha.298 rollback. Confirm the installed build and base class in the player-requested diagnostic on a configured level-60 character. [Installation and rollback](docs/INSTALL.md)
+2. Install the latest verified package when Forever is closed and retain the verified alpha.298 rollback. Confirm the installed build and base class in the player-requested diagnostic on a configured level-60 character. [Installation and rollback](docs/INSTALL.md)
 3. Record the bounded performance sample, HUD, Details, resume behavior, player-driven corridor, current farm deadline and applicable class/domain checks in #11. Use the diagnostic class row to index signed-in class observations. Use two matching landings for the timed-flight check. Check stock when the window fits a smaller batch and again when it expires. Attach only redacted evidence and link any newly reproduced defect to its owning Issue.

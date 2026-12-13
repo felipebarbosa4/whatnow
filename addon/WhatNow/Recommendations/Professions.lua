@@ -1211,7 +1211,7 @@ end
 
 local function compareSkillRecipes(a, b)
     if a.fits ~= b.fits then return a.fits end
-    if a.protected ~= b.protected then return not a.protected end
+    if a.available ~= b.available then return a.available end
     if a.ready ~= b.ready then return a.ready end
     if a.priority ~= b.priority then return a.priority < b.priority end
     if a.seconds ~= b.seconds then return (a.seconds or math.huge) < (b.seconds or math.huge) end
@@ -1373,7 +1373,7 @@ local function compareLearningCash(offers, learned, output)
 end
 
 local function miningRecipeFits(choice, open, shopping, cap, output, requested)
-    if not choice.fits or choice.blocked or not choice.estimate.stockKnown then return end
+    if not choice.fits or not choice.available then return end
     if not requested and (choice.protected or choice.estimate.outlay == nil) then return end
     local carried = open and choice.ready
     local shoppingTarget = shopping and shopping.recipe == choice.recipe.id
@@ -1422,7 +1422,8 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
             or (#estimate.missing > 0 and (not estimate.outlay or not cash)))
         local choice = { recipe = row.recipe, color = row.color, seconds = row.seconds, texture = row.texture,
             skillUps = row.skillUps, estimate = estimate,
-            fits = fits, protected = overBudget or uncheckedOutlay or row.blocked,
+            fits = fits, available = estimate.stockKnown and not row.blocked,
+            protected = overBudget or uncheckedOutlay or row.blocked, overBudget = overBudget,
             blocked = row.blocked, requirement = row.requirement,
             ready = ready,
             priority = colorPriority[row.color] }
@@ -1446,13 +1447,13 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
                 and skillOutputFit(choice.recipe, 1, output) then
                 affordable[#affordable + 1] = choice
             end
-            if choice.recipe.id == requestedRecipe and choice.fits and not choice.blocked and choice.estimate.stockKnown then
+            if choice.recipe.id == requestedRecipe and choice.fits and choice.available then
                 selected = choice
             end
             current = current or choice
             if choice.recipe.id == learned then context.skillRecipeLearned = nil end
             if previous and previous.challenge == milestone.challenge.id and choice.recipe.id == previous.id
-                and (choice.fits or not current.fits) and (not choice.protected or current.protected)
+                and (choice.fits or not current.fits) and (choice.available or not current.available)
                 and (not current.ready or (previous.ready and choice.ready) or committed)
                 and (current.recipe.id ~= learned or choice == current) then
                 current = choice
@@ -1559,9 +1560,15 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
     elseif not estimate.stockKnown then
         step.label = "Check craft materials"
     elseif #estimate.missing > 0 then
-        step.label = mining and "Review smelt costs"
-            or (milestone.primary and current.protected and "Check material cost" or "Gather craft materials")
-        if estimate.outlay then
+        local checkPrice = current.overBudget or (milestone.primary and current.protected)
+        step.label = mining and "Review smelt costs" or (checkPrice and "Check material cost" or "Gather craft materials")
+        if current.overBudget then
+            if cash and estimate.outlay > cash then
+                step.reason = step.reason .. " The estimated outlay exceeds the coin available after reserves and fares."
+            else
+                step.reason = step.reason .. " The estimated outlay exceeds your material budget."
+            end
+        elseif estimate.outlay then
             step.reason = step.reason .. (spendingCheck(cash, cap, estimate.outlay) or "")
         elseif milestone.primary then
             step.reason = step.reason .. " Some missing ingredients do not have current price estimates."
