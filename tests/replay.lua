@@ -30189,6 +30189,39 @@ do
         GetAuctionPriceByItemID = function(caller, id) assert(caller == "WhatNow") return quotes[id] end,
         MultiSearch = function() mutations = mutations + 1 end,
     } } }
+    do
+        local previousStock = {}
+        for _, recipe in ipairs({ app.Professions.recipes[gloves], app.Professions.recipes[leggings] }) do
+            for input in pairs(recipe.inputs) do
+                local item = tonumber(input)
+                if previousStock[item] == nil then previousStock[item] = carried[item] or false end
+                carried[item] = 100
+            end
+        end
+        local glovesItem = app.Professions.recipes[gloves].output
+        local leggingsItem = app.Professions.recipes[leggings].output
+        local oldGloves, oldLeggings = quotes[glovesItem], quotes[leggingsItem]
+        quotes[glovesItem], quotes[leggingsItem] = 1, 1000000
+        WhatNowCharacter, quests, cash = nil, {}, 200000
+        local readyUpdate = boot()
+        SlashCmdList.WHATNOW("goal legacy")
+        readyUpdate("TRADE_SKILL_SHOW")
+        assert(hud() == "Craft recipe" and select(2, hud()) == "Wicked Leather Gauntlets",
+            "A cached sale estimate must not outrank a stronger ready skill-up")
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("detailmore")
+        local review = assert(namedFrame("WhatNowDetailsExtra"))
+        assert(review.text:find("Turtle Scale Leggings", 1, true) and review.text:find("cached", 1, true))
+        SlashCmdList.WHATNOW("nextskilloption")
+        assert(hud() == "Craft recipe" and select(2, hud()) == "Turtle Scale Leggings")
+        quotes[leggingsItem] = 1
+        readyUpdate("TRADE_SKILL_LIST_UPDATE")
+        assert(hud() == "Craft recipe" and select(2, hud()) == "Turtle Scale Leggings",
+            "A selected carried-material batch must survive a changed estimate")
+        for item, count in pairs(previousStock) do carried[item] = count or nil end
+        quotes[glovesItem], quotes[leggingsItem] = oldGloves, oldLeggings
+        print("PASS ready skill progression uses observed skill tiers and honors a chosen batch across cached quotes")
+    end
     WhatNowCharacter, quests, cash = nil, {}, 200000
     local update = boot()
     assert(hud() == "Open Leatherworking" and select(2, hud()) == "Wicked Leather Gauntlets")

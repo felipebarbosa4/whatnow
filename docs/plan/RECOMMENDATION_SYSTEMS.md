@@ -296,6 +296,12 @@ Use a separate label for a cash-surplus rate. The denominator includes travel an
 
 For projected sales, keep expected sale quantity, realized price evidence, market scope, fee basis, sale horizon and confidence explicit. A region-wide sale-rate statistic is not automatically the probability this character's auction sells within one hour. Do not multiply arbitrary listing value by a provider sale rate without a validated interpretation. Missing fees, price, gross/net semantics or liquidity makes confident profit ranking unavailable; quantity-based material planning remains useful.
 
+Ready profession skill crafts rank by the observed skill tier and usable
+inputs. Auctionator's cached estimates remain in the optional comparison.
+Their original market is unconfirmed, so those estimates cannot promote a
+weaker ready craft. The explicit recipe choice remains available.
+[Ready craft priority #576](https://github.com/felipebarbosa4/whatnow/issues/576)
+
 For an automatic paid change between measured sources of the same material,
 compare the upper local vendor estimate with the lower remote vendor estimate
 over the same remaining play window. The remote calculation deducts the
