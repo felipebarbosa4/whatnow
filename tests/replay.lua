@@ -1223,6 +1223,93 @@ do
         now, reset = reset + 3, reset + 86400
         update("QUEST_DETAIL")
         assert(hud() == "Accept daily quest" and WhatNowCharacter.accepted[marker].key == occurrence.key and writes == 0)
+
+        local oldAFK, oldGroup = UnitIsAFK, GetNumGroupMembers
+        local afk = false
+        UnitIsAFK, GetNumGroupMembers = function() return afk end, function() return 0 end
+        C_QuestLog.GetLogIndexForQuestID = function(id)
+            if quests[1] and quests[1].id == id then return 1 end
+        end
+        local function advance(seconds)
+            now, clock = now + seconds, clock + seconds
+        end
+        local function attempt(seconds, interrupt)
+            quests = {{ id = marker, title = title, map = 90001, ready = false }}
+            QuestFrameDetailPanel.shown = false
+            update("QUEST_ACCEPTED", marker)
+            advance(seconds)
+            if interrupt == "afk" then
+                afk = true
+                update("PLAYER_FLAGS_CHANGED", "player")
+                afk = false
+            elseif interrupt == "reload" then
+                update("PLAYER_LEAVING_WORLD")
+                update("PLAYER_ENTERING_WORLD", false, true)
+            elseif interrupt == "abandon" then
+                quests = {}
+                update("QUEST_REMOVED", marker)
+                advance(10)
+                return
+            end
+            quests = {}
+            update("QUEST_REMOVED", marker)
+            update("QUEST_TURNED_IN", marker, 0, 32)
+            update("QUEST_TURNED_IN", marker, 0, 32)
+            advance(reset - now + 3)
+            reset = reset + 86400
+        end
+        attempt(240, "afk")
+        attempt(240, "reload")
+        attempt(240, "abandon")
+        assert(not WhatNowCharacter.questTimingSamples)
+        attempt(180)
+        attempt(240)
+        attempt(360)
+        local samples = assert(WhatNowCharacter.questTimingSamples)
+        local daily = assert(samples.daily)
+        assert(#daily == 3 and daily[1].seconds == 180 and daily[2].seconds == 240 and daily[3].seconds == 360,
+            "Record the three exact solo daily occurrences, including removal immediately before turn-in")
+        QuestFrameDetailPanel.shown = true
+        SlashCmdList.WHATNOW("session 7")
+        update("QUEST_DETAIL")
+        assert(hud() == "Check quest time", "The average of 4m20s cannot admit a quest that needs an 8m reserve")
+        SlashCmdList.WHATNOW("session 10")
+        assert(hud() == "Accept daily quest")
+        local report = app.Forever.capture(11, WhatNowCharacter.prefs, {})
+        local timing = app.Timing.questEstimate(WhatNowCharacter, report, marker, "daily",
+            app.Evidence.value(report, "position"))
+        assert(timing.count == 3 and timing.minimum == 180 and timing.maximum == 360 and timing.mean == 260)
+        local shorter = { key = "synthetic-shorter", goal = "quests", content = "pve", priority = 5,
+            title = "Shorter quest", label = "Accept daily quest", timingOffer = true,
+            questTiming = { mean = 200, minimum = 180, maximum = 280, count = 3, expiresAt = timing.expiresAt },
+            sessionWork = "quest", questBudget = 400 }
+        local longer = { key = "synthetic-longer", goal = "quests", content = "pve", priority = 5,
+            title = "Longer quest", label = "Accept daily quest", questTiming = timing,
+            sessionWork = "quest", questBudget = 480 }
+        assert(app.Planner.plan(WhatNowCharacter, report, {longer, shorter}).current == shorter)
+        local active = { key = "synthetic-hand-in", goal = "quests", content = "pve", priority = 1,
+            title = "Ready daily", label = "Turn in quest", phase = "turnIn", point = app.Evidence.value(report, "position") }
+        assert(app.Planner.plan(WhatNowCharacter, report, {longer, shorter, active}).current == active)
+        assert(not app.Timing.questEstimate(WhatNowCharacter, report, marker, "weekly"))
+        local week = 7 * 86400
+        samples.weekly = {}
+        for index, age in ipairs({ 29 * 86400, 2 * week + 10, week + 10, 10 }) do
+            samples.weekly[index] = { quest = marker, kind = "weekly", point = daily[1].point, build = daily[1].build,
+                faction = daily[1].faction, mode = daily[1].mode, observedAt = report.serverTime - age, seconds = index * 60 }
+        end
+        local weekly = app.Timing.questEstimate(WhatNowCharacter, report, marker, "weekly", daily[1].point)
+        assert(weekly.count == 3 and weekly.mean == 180 and weekly.expiresAt == report.serverTime + 2 * week - 10,
+            "Retain separate comparable weekly occurrences across resets with a bounded age")
+        x = 0.55
+        update("QUEST_DETAIL")
+        assert(not app.Timing.questEstimate(WhatNowCharacter, app.Forever.capture(12, WhatNowCharacter.prefs, {}),
+            marker, "daily", app.Forever.playerPosition(90001)))
+        update("PLAYER_LEAVING_WORLD")
+        if arg[2] then boot(arg[2]) end
+        update = boot()
+        assert(WhatNowCharacter.questTimingSamples == samples)
+        UnitIsAFK, GetNumGroupMembers, C_QuestLog.GetLogIndexForQuestID = oldAFK, oldGroup, nil
+        print("PASS measured solo daily quest means and conservative fitting exclude interrupted occurrences")
         update("PLAYER_LEAVING_WORLD")
         GetTime, GetServerTime, C_DateAndTime, QuestIsDaily = oldClock, oldServer, oldCalendar, oldDaily
         print("PASS native solo daily marker, offer, reset timer, pin handoff, reward and exact rollback")
@@ -11874,7 +11961,8 @@ do
         local knownDungeon = { key = "test:dungeon", title = "Synthetic confirmed boss", goal = "dungeons",
             content = "pve", phase = "objectives", priority = 4, dungeonVisit = { encounter = 3069, boss = "General Drakkisath" },
             sessionWork = "dungeon", dungeonBudget = budget, reason = "The selected boss is in your party route.",
-            dungeonTiming = { count = 3, minimum = 1200, maximum = budget - 120, expiresAt = snapshot.serverTime + 3600 },
+            dungeonTiming = { count = 3, minimum = 1200, maximum = budget - 120, mean = 1280,
+                expiresAt = snapshot.serverTime + 3600 },
         }
         local candidates = { knownDungeon }
         app.Gear.followPinnedReal(WhatNowCharacter, snapshot, candidates)
@@ -20378,7 +20466,11 @@ do
     completeRound(660, {})
     completeRound(720, {})
     learned = WhatNowCharacter.battlegroundSamples
-    assert(#learned == 3 and learned[2].seconds == 786 and learned[3].seconds == 846)
+    assert(#learned == 3 and learned[2].seconds == 786 and learned[3].seconds == 846 and learned[3].matchSeconds == 720)
+    local measured = app.Timing.estimate(learned, app.Forever.capture(39, WhatNowCharacter.prefs, {}), function(sample)
+        return sample.map == gulch
+    end)
+    assert(measured.mean == 786 and measured.matchMean == 660 and measured.matchCount == 3)
     SlashCmdList.WHATNOW("session 30")
     event("BATTLEFIELDS_SHOW", false, 2)
     assert(hud() == "Review battleground" and wake.delay == 1800 - 966)

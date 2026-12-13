@@ -250,6 +250,8 @@ After death, wrong arrival, missed transport or a group change, reconcile the af
 
 Allow local measurement of actual travel duration, farm yield and user completion. Each sample records scope, start/end conditions, interruptions and confidence. An interrupted flight measurement must not become a normal duration. A single profitable run is not a population average. Other characters' inaccessible inventory or guide anecdotes do not become observed stock.
 
+Details shows the character's observed average, range and sample count for comparable recent visits. For the covered activities, a timed recommendation for new work needs three matching runs and room for the longest run plus two minutes. Battleground totals include the queue and the match. Covered dungeon visits run from the selected gate to the selected objective and back. Confirmed solo recurring quest runs include the time from acceptance to turn-in. The last seven days can inform daily quests, and the last four weeks can inform weekly quests. Prior work to reach the quest giver and later travel have separate timing. For attunements, show observed quest or dungeon segments and identify unfinished quests without an estimate. An unmeasured stage or handoff leaves the full attunement duration unknown. [#608](https://github.com/felipebarbosa4/whatnow/issues/608)
+
 The player can report **Wrong location**, **Cannot access**, **Already done**, **Bad estimate** or **Not interested**. Capture only the minimal relevant context and let the player inspect the report. Corrections belong in linked GitHub Issues; no background upload of private gameplay or chat is part of v1.
 
 ## 14. Data acquisition and updates

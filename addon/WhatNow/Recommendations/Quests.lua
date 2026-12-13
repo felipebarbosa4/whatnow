@@ -572,6 +572,8 @@ local function candidate(quest, occurrence, snapshot, state)
         evidence = evidence, phase = phase, manual = not conflict and not fallback, conflict = conflict,
         flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
+        timingKind = not (journey or weeklyQuest or group) and (quest.calendar and quest.calendar.kind
+            or (quest.ordinaryFrequency and entry and entry.chain.rewardItem and "attunement")) or nil,
         pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
         journeyReturn = journeyReturn and not conflict,
         battlemasterTravel = location and location.battlemasterTravel,
@@ -835,7 +837,7 @@ local function ordinaryPickups(candidates, snapshot, state)
                 end
             end
             if cadence and known and hasSpace then
-                reason = reason .. " The game confirms the current " .. cadence .. " window. Time to finish the quest is unknown."
+                reason = reason .. " The game confirms the current " .. cadence .. " window."
             end
             local journey = pvpJourney[id]
             if journey then
@@ -848,6 +850,8 @@ local function ordinaryPickups(candidates, snapshot, state)
                 priority = hasSpace and (journey and 4 or ordinaryPickupPriority) or 0,
                 phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
                 reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace, journeyStage = journeyStages[id],
+                timingKind = not journey and cadence or nil, timingOffer = cadence ~= nil,
+                timingResetIn = known and period.resetIn or nil,
                 questSpace = slots == 0,
                 journeyRewards = offer.journeyRewards,
                 questRecheckAt = (offer.weekly and weeklyRecheck) or (offer.daily and dailyRecheck) or nil,
@@ -1233,7 +1237,7 @@ local function keyCandidate(entrance, snapshot)
     }
 end
 
-function Quests.attunements(state, snapshot)
+function Quests.attunements(state, snapshot, current)
     if not snapshot.compatible then return {}, "This client is outside the current pack's coverage." end
     if not state then return {}, "Saved progress is unavailable." end
     local faction, level = E.value(snapshot, "faction"), E.value(snapshot, "level")
@@ -1261,24 +1265,38 @@ function Quests.attunements(state, snapshot)
             else
                 track.summary = "Earn " .. chain.rewardName .. "."
             end
-            local ready = true
+            local ready, unmeasured = true, 0
             for index, stage in ipairs(chain.stages) do
                 local done, bypassed = stageProgress(chain, index, history, active, visible, items)
                 local row = { quests = {}, rule = stage.any and "Choose one quest"
                     or (#stage.quests > 1 and "Complete all quests" or nil) }
+                if stage.any and done ~= true then unmeasured = unmeasured + 1 end
                 for _, quest in ipairs(stage.quests) do
                     local id = quest.id
                     local record = visible[id] or offers[id]
+                    local timing = app.Timing.questEstimate(state, snapshot, id, "attunement")
+                    local dungeon = current and current.attunement == chain.id and current.quest == id and current.dungeonTiming
+                    local timingNote = timing and (app.Planner.timingSummary(timing) .. " From acceptance through turn-in.")
+                        or (dungeon and (app.Planner.timingSummary(dungeon) .. " From the dungeon gate to the objective and back."))
+                    if done ~= true and history[id] ~= true then
+                        if not stage.any then unmeasured = unmeasured + 1 end
+                        timingNote = timingNote or "Stage duration is unconfirmed."
+                    end
                     row.quests[#row.quests + 1] = {
                         id = id, title = (record and record.title) or titles[id],
                         status = attunementStatus(quest, snapshot, history, visible[id], done, bypassed, ready),
                         pickup = quest.pickup, objectives = quest.objectives, handIn = quest.handIn,
                         group = quest.group, tip = quest.tip, starter = quest.startName,
                         items = attunementItems(quest, visible[id], snapshot),
+                        timingNote = timingNote,
                     }
                 end
                 if ready ~= false and done ~= true then ready = done end
                 track.stages[#track.stages + 1] = row
+            end
+            if unmeasured > 0 and Quests.applies(chain, snapshot) and not (E.integer(carried) and carried > 0) then
+                track.timingNote = unmeasured .. (unmeasured == 1 and " quest without a remaining-time estimate."
+                    or " quests without remaining-time estimates.") .. " Allow for travel between steps."
             end
             if chain == Watchers.chain then wardensTrack = track else tracks[#tracks + 1] = track end
         end
