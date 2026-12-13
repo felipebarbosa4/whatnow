@@ -109,6 +109,11 @@ upgrade. The replay covers a locked, unreadable, inconsistent, or gone bag row,
 rechecking an unlock, and clearing only the active loadout pin after equipping.
 [Pinned Real ownership #584](https://github.com/felipebarbosa4/whatnow/issues/584)
 
+The alpha.297 WN-G01 replay compares two learned recipes that need more
+materials. Changing an unscoped cached sale estimate leaves the automatic
+shopping choice on the stronger feasible skill tier. The optional estimate
+and deliberate recipe choice remain available. [Advisory craft shopping #588](https://github.com/felipebarbosa4/whatnow/issues/588)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

@@ -30357,8 +30357,20 @@ do
     assert(not detailsShown())
     SlashCmdList.WHATNOW("goal legacy")
     update("TRADE_SKILL_SHOW")
+    assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets",
+        "An unscoped sale estimate must not make Auto shop for the weaker skill-up")
+    local leggingsOutput = app.Professions.recipes[leggings].output
+    local savedSaleEstimate = quotes[leggingsOutput]
+    quotes[leggingsOutput] = 1000000
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets",
+        "A changed asking estimate alone cannot change the automatic recipe")
+    quotes[leggingsOutput] = savedSaleEstimate
+    update("TRADE_SKILL_LIST_UPDATE")
+    SlashCmdList.WHATNOW("nextskilloption")
     assert(hud() == "Gather craft materials" and select(2, hud()) == "Turtle Scale Leggings",
-        "At 235, a viable yellow sale estimate can beat an orange loss and a higher green estimate")
+        "The price-based alternative remains available through an explicit choice")
+    print("PASS automatic craft shopping keeps unscoped sale estimates advisory")
     SlashCmdList.WHATNOW("details")
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
     assert(summary.text:find("Leatherworking 235/300", 1, true)
@@ -31226,11 +31238,12 @@ do
         update = boot()
         assert(hud() == "Review skill gains" and not detailsShown())
         update("TRADE_SKILL_SHOW")
-        assert(hud() == "Gather craft materials" and select(2, hud()) == profile.name .. " synthetic recipe",
-            "An open learned crafting milestone should name the profitable yellow " .. profile.name .. " recipe")
+        assert(hud() == "Gather craft materials" and select(2, hud()) == "Synthetic alternative",
+            "An open learned crafting milestone should prefer the stronger observed skill tier for " .. profile.name)
         local card = namedFrame("WhatNowRecipeCard")
         assert(card and not card:IsShown(), "The reagent card is available only in requested Details")
         SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("nextskilloption")
         assert(namedFrame("WhatNowRecipeCard"):IsShown() and namedFrame("WhatNowRecipeName").text == profile.name .. " synthetic recipe")
         SlashCmdList.WHATNOW("details")
     end
@@ -31247,9 +31260,11 @@ do
     SlashCmdList.WHATNOW("materialbudget auto")
     costOnly = true
     update("NEW_RECIPE_LEARNED", orange)
-    assert(select(2, hud()) == "Synthetic alternative" and extra.text:find("Materials 0g 01s 00c", 1, true)
+    assert(select(2, hud()) == "Tailoring synthetic recipe" and extra.text:find("Materials 0g 01s 00c", 1, true)
         and not summary.text:find("Estimated sale ", 1, true),
-        "Equal skill colors can compare known ingredient costs with no output quotes")
+        "Equal skill colors can compare known ingredient costs while preserving the chosen recipe")
+    SlashCmdList.WHATNOW("nextskilloption")
+    assert(select(2, hud()) == "Synthetic alternative", "The player can select the lower-cost estimate")
     costOnly = false
     age = 2
     update("TRADE_SKILL_LIST_UPDATE")
