@@ -239,8 +239,10 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                         checkedMaps[area.map] = true
                     end
                     local action, offer, seconds = Routes.serviceTravelOption(state, snapshot, step, home)
-                    if action and offer and offer.fare > 0 and alternate and alternative.target and state.pinned ~= key then
-                        local profitable, detail, recheck = Economy.paidFarmComparison(alternative, offer.fare, remaining, seconds)
+                    local fare = offer and offer.fare or 0
+                    if action and alternate and alternative.target and state.pinned ~= key
+                        and (fare > 0 or (remaining and alternative.localVendorHigh and alternative.remoteVendorLow)) then
+                        local profitable, detail, recheck = Economy.farmTravelComparison(alternative, fare, remaining, seconds)
                         if profitable then
                             step.reason = step.reason .. "\n" .. detail
                             if E.finite(snapshot.observedAt) then step.travelRecheckAt = snapshot.observedAt + recheck end
@@ -250,7 +252,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                         end
                     end
                     if action then
-                        step.label, step.travelCost = action, offer and offer.fare or 0
+                        step.label, step.travelCost = action, fare
                         step.travelDistance = Routes.distance(offer and offer.point or home.point, point)
                     elseif not remaining and not snapshot.taxiOpen then
                         local origin = departureCheck(state, snapshot, step, point)

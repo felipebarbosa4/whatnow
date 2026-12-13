@@ -584,7 +584,7 @@ local function sourceCheckLabel(profile)
     return profile.gathering and "Check Skinning source" or ("Check " .. profile.term .. " source")
 end
 
-function Economy.paidFarmComparison(alternative, fare, remaining, seconds)
+function Economy.farmTravelComparison(alternative, fare, remaining, seconds)
     if not (remaining and seconds) then
         return false, "A net comparison after the " .. fare .. " copper fare needs a measured trip and a set play window."
     end
@@ -594,11 +594,12 @@ function Economy.paidFarmComparison(alternative, fare, remaining, seconds)
     local localTotal = alternative.localVendorHigh * remaining
     local remoteTotal = alternative.remoteVendorLow * (remaining - seconds) - fare * comparisonPeriod
     local advantage = remoteTotal - math.max(0, localTotal)
+    local fareDetail = fare > 0 and (" and a " .. fare .. " copper fare") or ""
     local detail = string.format(
         "For the remaining play window, the local vendor estimate is up to %d copper."
-            .. " The alternative estimates at least %d copper after %d seconds of travel and a %d copper fare."
+            .. " The alternative estimates at least %d copper after %d seconds of travel%s."
             .. " These estimates include observed wallet changes. Return costs, supplies from stock and auction proceeds and fees are unknown.",
-        math.floor(localTotal / comparisonPeriod), math.floor(remoteTotal / comparisonPeriod), seconds, fare)
+        math.floor(localTotal / comparisonPeriod), math.floor(remoteTotal / comparisonPeriod), seconds, fareDetail)
     if advantage < comparisonPeriod then return false, detail end
     -- The advantage shrinks as the play window runs down. Recheck at the first second it falls below one copper.
     local gainPerSecond = alternative.remoteVendorLow - math.max(0, alternative.localVendorHigh)

@@ -313,6 +313,12 @@ from stock and auction proceeds and fees remain outside this comparison. The
 current fare still needs available coin and a valid allowance. Without the
 inputs for comparison, Details retains the source and fare information.
 
+A timed switch to a measured farm with no fare also uses that comparison
+when both vendor outcomes are available. Travel still consumes the measured
+part of the window. Quantity-based checks remain available with missing
+vendor estimates, and the player's explicit travel choice remains in force.
+[Free travel time #578](https://github.com/felipebarbosa4/whatnow/issues/578)
+
 Gold can preview one farm settlement from a readable seller invoice and the
 most recent comparable sample of that material. The player explicitly links
 the invoice to the sample and enters outlays the sample did not already
