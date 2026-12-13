@@ -600,10 +600,10 @@ function Economy.farmTravelComparison(alternative, fare, remaining, seconds)
             .. " The alternative estimates at least %d copper after %d seconds of travel%s."
             .. " These estimates include observed wallet changes. Return costs, supplies from stock and auction proceeds and fees are unknown.",
         math.floor(localTotal / comparisonPeriod), math.floor(remoteTotal / comparisonPeriod), seconds, fareDetail)
-    if advantage < comparisonPeriod then return false, detail end
+    if advantage < comparisonPeriod then return false, detail, nil, advantage end
     -- The advantage shrinks as the play window runs down. Recheck at the first second it falls below one copper.
     local gainPerSecond = alternative.remoteVendorLow - math.max(0, alternative.localVendorHigh)
-    return true, detail, math.floor((advantage - comparisonPeriod) / gainPerSecond) + 1
+    return true, detail, math.floor((advantage - comparisonPeriod) / gainPerSecond) + 1, advantage
 end
 
 local function compareSources(state, snapshot, step, area, history, profile)

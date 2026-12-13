@@ -319,6 +319,12 @@ part of the window. Quantity-based checks remain available with missing
 vendor estimates, and the player's explicit travel choice remains in force.
 [Free travel time #578](https://github.com/felipebarbosa4/whatnow/issues/578)
 
+When both a ready Hearthstone and an affordable live flight qualify for the
+same measured farm, use the route with the higher conservative vendor
+outcome in the remaining window. A tie favors the fare-free option. An
+expired timing can change the comparison even when it belonged to the route
+that lost. [Measured route choice #581](https://github.com/felipebarbosa4/whatnow/issues/581)
+
 Gold can preview one farm settlement from a readable seller invoice and the
 most recent comparable sample of that material. The player explicitly links
 the invoice to the sample and enters outlays the sample did not already

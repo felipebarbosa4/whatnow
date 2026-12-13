@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.294` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
+**Checkpoint:** 2026-12-12 · **Current candidate:** `0.1.0-alpha.295` · **Pack:** `forever-71346.152` · **Last signed-in build:** [0.1.0-alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270)
 
-The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.294 is published and installed. It includes the travel time of a free Hearthstone trip when comparing two measured Gold farms in one play window. [Free travel time #578](https://github.com/felipebarbosa4/whatnow/issues/578) · [Release](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.294) · [QA and installation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7663880593)
+The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 16001. Alpha.295 compares the measured Hearthstone and flight options to the same Gold farm and guides the trip with the stronger vendor outcome after travel. QA #11 records the current archive and installation. [Measured route choice #581](https://github.com/felipebarbosa4/whatnow/issues/581) · [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 ## Recovered work
 
@@ -23,7 +23,7 @@ The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 1600
 | M4c Gold | Covered farm measurement, timing, expense and sale evidence, and alternative review | Signed-in timed Gold run and Details review on the current candidate [#178](https://github.com/felipebarbosa4/whatnow/issues/178) |
 | M5 release | Versioned deterministic package, provenance checks and compatible upgrade/rollback [#9](https://github.com/felipebarbosa4/whatnow/issues/9) | Case-level acceptance, signed-in smoke and timing, and release coverage sign-off [#11](https://github.com/felipebarbosa4/whatnow/issues/11) |
 
-The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content. The [alpha.282 acceptance trace](docs/validation/ALPHA_282_ACCEPTANCE.md) maps all 80 product scenarios to that package. The [acceptance matrix](docs/plan/ACCEPTANCE_MATRIX.md) and [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11) record follow-up evidence through alpha.294. The current package passes 383 local Lua 5.1 replay groups, including common startup and quest flow for Druid, Hunter, Mage, Paladin, Priest, Rogue, Shaman, Warlock and Warrior. The signed-in class matrix remains open. [Exact main CI](https://github.com/felipebarbosa4/whatnow/actions/runs/49052718467)
+The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content. The [alpha.282 acceptance trace](docs/validation/ALPHA_282_ACCEPTANCE.md) maps all 80 product scenarios to that package. The [acceptance matrix](docs/plan/ACCEPTANCE_MATRIX.md) and [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11) record follow-up evidence. Alpha.294 passed 383 local Lua 5.1 replay groups, including common startup and quest flow for Druid, Hunter, Mage, Paladin, Priest, Rogue, Shaman, Warlock and Warrior. The signed-in class matrix remains open. [Alpha.294 main CI](https://github.com/felipebarbosa4/whatnow/actions/runs/49052718467)
 
 ## Recovery verification
 
@@ -64,6 +64,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 - Alpha.291 shows farm wallet movements and seller invoices independently. Alpha.292 previews one explicitly attributed sale after invoice fees, measured spending, outside outlays and carried supplies. Automatic transaction attribution and native verification remain open. [#574](https://github.com/felipebarbosa4/whatnow/issues/574)
 - Alpha.292 can favor a weaker learned skill craft based on an unscoped cached asking estimate. Alpha.293 ranks ready crafts by observed skill tiers, with the explicit choice preserved. Imported quote provenance and signed-in acceptance remain open. [#576](https://github.com/felipebarbosa4/whatnow/issues/576)
 - Alpha.293 can favor a free Hearthstone trip even when travel time erases a remote farm's measured vendor advantage. Alpha.294 checks both outcomes in the same remaining play window and rechecks the advantage as the window shrinks. Live travel and Gold acceptance remain open. [#578](https://github.com/felipebarbosa4/whatnow/issues/578)
+- Alpha.294 can skip a measured flight when a ready Hearthstone leads to the same farm. Alpha.295 compares both options after travel and fare, and rechecks when either route's evidence expires. Signed-in comparison remains open. [#581](https://github.com/felipebarbosa4/whatnow/issues/581)
 - The recovery audit corrected an authoring catalog error that accepted a failed or unperformed source check as fact evidence. The fix is integrated at `2bae555cdf9c085e233d7d15ca66a606a4107ef6` and the catalog passes 27 regressions. [#521](https://github.com/felipebarbosa4/whatnow/issues/521) · [#522](https://github.com/felipebarbosa4/whatnow/pull/522)
 - [Open bug issues](https://github.com/felipebarbosa4/whatnow/issues?q=is%3Aissue+is%3Aopen+label%3Abug) retain the full scope and disposition of tracked defects.
 
