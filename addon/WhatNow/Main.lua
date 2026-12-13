@@ -676,7 +676,7 @@ refresh = function()
     context.handInContinuation = state and state.handInContinuation ~= nil
     context.battlegroundHistory = state and type(state.battlegroundSamples) == "table" and #state.battlegroundSamples > 0
     context.dungeonHistory = state and type(state.dungeonSamples) == "table" and #state.dungeonSamples > 0
-    context.questTimingHistory = state and type(state.questTimingSamples) == "table" and #state.questTimingSamples > 0
+    context.questTimingHistory = state and type(state.questTimingSamples) == "table"
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     context.hyjalTrip = app.Hyjal.enabled(state)
     context.blastedChoice = state and state.blastedBuff

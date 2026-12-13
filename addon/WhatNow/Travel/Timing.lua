@@ -6,6 +6,7 @@ local E = app.Evidence
 local historyLimit = 24
 local questHistoryLimit, questVisitLimit = 96, 6 * 60 * 60
 local freshness = 7 * 24 * 60 * 60
+local questFreshness = { daily = freshness, weekly = 4 * freshness, attunement = 4 * freshness }
 local hearthArrivalWindow = 120
 local matchSampleMinimum, matchMargin = 3, 120
 local battlegroundMaps = {}
@@ -152,12 +153,13 @@ function Timing.currentHearthHome(home, snapshot)
     if bind == home.bind and mode == home.mode and faction == home.faction then return home end
 end
 
-function Timing.estimate(history, snapshot, matches, limit)
+function Timing.estimate(history, snapshot, matches, limit, ageLimit)
     local now, faction = snapshot.serverTime, E.value(snapshot, "faction")
     local mode = E.value(snapshot, "gameMode")
     if type(history) ~= "table" or not E.integer(now) or now == 0 or not E.integer(mode)
         or (faction ~= "Alliance" and faction ~= "Horde") then return end
     local result = { count = 0, minimum = math.huge, maximum = 0 }
+    ageLimit = ageLimit or freshness
     local total, matchTotal, matchCount = 0, 0, 0
     local fareCount, highFare = 0, 0
     local cooldownCount, lowCooldown, highCooldown = 0, math.huge, 0
@@ -165,7 +167,7 @@ function Timing.estimate(history, snapshot, matches, limit)
         local sample = history[index]
         if type(sample) == "table" and sample.build == snapshot.build and sample.faction == faction and sample.mode == mode
             and E.integer(sample.observedAt) and sample.observedAt > 0 and now >= sample.observedAt
-            and now - sample.observedAt < freshness and E.finite(sample.seconds) and sample.seconds > 0
+            and now - sample.observedAt < ageLimit and E.finite(sample.seconds) and sample.seconds > 0
             and matches(sample) then
             result.count = result.count + 1
             result.minimum = math.min(result.minimum, sample.seconds)
@@ -174,7 +176,7 @@ function Timing.estimate(history, snapshot, matches, limit)
             if E.integer(sample.matchSeconds) and sample.matchSeconds > 0 and sample.matchSeconds <= sample.seconds then
                 matchCount, matchTotal = matchCount + 1, matchTotal + sample.matchSeconds
             end
-            local expiresAt = sample.observedAt + freshness
+            local expiresAt = sample.observedAt + ageLimit
             result.expiresAt = math.min(result.expiresAt or expiresAt, expiresAt)
             if E.integer(sample.fare) then
                 fareCount, highFare = fareCount + 1, math.max(highFare, sample.fare)
@@ -453,17 +455,21 @@ function Timing.completeQuest(state, context, id, rewarded)
     local seconds = now - attempt.startedAt
     if seconds <= 0 or seconds > questVisitLimit or math.abs(at - attempt.serverStart - seconds) > 3
         or (attempt.removedAt and (now < attempt.removedAt or now - attempt.removedAt > 5)) then return end
-    state.questTimingSamples = Timing.append(state.questTimingSamples, {
+    local history = type(state.questTimingSamples) == "table" and state.questTimingSamples or {}
+    history[attempt.kind] = Timing.append(history[attempt.kind], {
         quest = id, kind = attempt.kind, point = attempt.point, build = build, faction = faction,
         mode = mode, seconds = seconds, observedAt = at,
     }, questHistoryLimit)
+    state.questTimingSamples = history
 end
 
 function Timing.questEstimate(state, snapshot, id, kind, position)
-    return Timing.estimate(state.questTimingSamples, snapshot, function(sample)
+    local histories = state.questTimingSamples
+    if type(histories) ~= "table" or not questFreshness[kind] then return end
+    return Timing.estimate(histories[kind], snapshot, function(sample)
         local distance = position and type(sample.point) == "table" and app.Routes.distance(position, sample.point)
         return sample.quest == id and sample.kind == kind and (not position or (distance and distance <= app.Routes.arrivalRange))
-    end, questHistoryLimit)
+    end, questHistoryLimit, questFreshness[kind])
 end
 
 function Timing.describeQuest(state, snapshot, step)

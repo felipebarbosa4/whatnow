@@ -1266,7 +1266,8 @@ do
         attempt(240)
         attempt(360)
         local samples = assert(WhatNowCharacter.questTimingSamples)
-        assert(#samples == 3 and samples[1].seconds == 180 and samples[2].seconds == 240 and samples[3].seconds == 360,
+        local daily = assert(samples.daily)
+        assert(#daily == 3 and daily[1].seconds == 180 and daily[2].seconds == 240 and daily[3].seconds == 360,
             "Record the three exact solo daily occurrences, including removal immediately before turn-in")
         QuestFrameDetailPanel.shown = true
         SlashCmdList.WHATNOW("session 7")
@@ -1290,6 +1291,15 @@ do
             title = "Ready daily", label = "Turn in quest", phase = "turnIn", point = app.Evidence.value(report, "position") }
         assert(app.Planner.plan(WhatNowCharacter, report, {longer, shorter, active}).current == active)
         assert(not app.Timing.questEstimate(WhatNowCharacter, report, marker, "weekly"))
+        local week = 7 * 86400
+        samples.weekly = {}
+        for index, age in ipairs({ 29 * 86400, 2 * week + 10, week + 10, 10 }) do
+            samples.weekly[index] = { quest = marker, kind = "weekly", point = daily[1].point, build = daily[1].build,
+                faction = daily[1].faction, mode = daily[1].mode, observedAt = report.serverTime - age, seconds = index * 60 }
+        end
+        local weekly = app.Timing.questEstimate(WhatNowCharacter, report, marker, "weekly", daily[1].point)
+        assert(weekly.count == 3 and weekly.mean == 180 and weekly.expiresAt == report.serverTime + 2 * week - 10,
+            "Retain separate comparable weekly occurrences across resets with a bounded age")
         x = 0.55
         update("QUEST_DETAIL")
         assert(not app.Timing.questEstimate(WhatNowCharacter, app.Forever.capture(12, WhatNowCharacter.prefs, {}),
