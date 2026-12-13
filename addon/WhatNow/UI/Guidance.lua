@@ -195,6 +195,85 @@ function Guidance.diagnose(text)
     showDiagnostic(text)
 end
 
+function Guidance.createPlayTime(onChoose)
+    local width, height = 366, 176
+    local frame = CreateFrame("Frame", "WhatNowPlayTime", UIParent)
+    frame:SetSize(width, height)
+    frame:SetPoint("CENTER", UIParent, "CENTER")
+    frame:SetFrameStrata("DIALOG")
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(true)
+    Theme.panel(frame)
+    frame:Hide()
+    if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowPlayTime") end
+
+    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText("How long will you play?")
+    local label = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", 16, -83)
+    label:SetText("Minutes")
+    local note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    note:SetPoint("TOPLEFT", 16, -111)
+    note:SetPoint("TOPRIGHT", -16, -111)
+    note:SetJustifyH("LEFT")
+
+    local edit = CreateFrame("EditBox", "WhatNowPlayTimeMinutes", frame, "InputBoxTemplate")
+    edit:SetSize(88, 22)
+    edit:SetPoint("TOPLEFT", 94, -77)
+    edit:SetAutoFocus(false)
+    edit:SetMaxLetters(3)
+    local function choose(value)
+        if onChoose(value) then frame:Hide() end
+    end
+    local function startCustom()
+        local input = edit:GetText()
+        local minutes = input and input:match("^%d+$") and tonumber(input)
+        if not minutes or minutes < 1 or minutes > 600 then
+            note:SetText("Enter 1 to 600 minutes.")
+            return
+        end
+        choose(tostring(minutes))
+    end
+    for index, minutes in ipairs({ 15, 30, 60 }) do
+        button(frame, minutes .. " min", 106, function() choose(tostring(minutes)) end)
+            :SetPoint("TOPLEFT", 16 + (index - 1) * 114, -45)
+    end
+    button(frame, "Start", 72, startCustom):SetPoint("TOPLEFT", 195, -76)
+    local skip = button(frame, "Skip", 106, function() frame:Hide() end)
+    skip:SetPoint("BOTTOMLEFT", 16, 13)
+    local auto = button(frame, "No time limit", 106, function() choose("auto") end)
+    auto:SetPoint("BOTTOMRIGHT", -16, 13)
+    edit:SetScript("OnEnterPressed", startCustom)
+    edit:SetScript("OnEscapePressed", function() frame:Hide() end)
+    frame:SetScript("OnHide", function() edit:ClearFocus() end)
+
+    return {
+        show = function(hasWindow, remaining)
+            if frame:IsShown() then return end
+            edit:SetText("")
+            if hasWindow then
+                skip:SetText("Keep window")
+                auto:Show()
+            else
+                skip:SetText("Skip")
+                auto:Hide()
+            end
+            if remaining == 0 then
+                note:SetText("Your previous window ended.")
+            elseif remaining and remaining > 0 then
+                note:SetText("Current window: " .. math.ceil(remaining / 60) .. " min left.")
+            else
+                note:SetText("")
+            end
+            frame:SetScale(math.min(1, (UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height))
+            frame:Show()
+        end,
+        hide = function() frame:Hide() end,
+        visible = function() return frame:IsShown() end,
+    }
+end
+
 function Guidance.createWelcome(onStart)
     local frame = CreateFrame("Frame", "WhatNowWelcome", UIParent)
     frame:SetSize(440, 332)

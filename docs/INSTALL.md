@@ -18,6 +18,9 @@ use `/reload` and verify the new version with `/whatnow diagnose`.
    `Interface/AddOns/WhatNow/WhatNow.toc` and enable WhatNow in the AddOns list.
 4. Enter the world on a level-60 character to complete the welcome. The guide
    starts after **Start WhatNow**. Below the cap, the HUD stays hidden.
+   The play-time prompt opens once at a safe character login. Choose a preset,
+   enter your own minutes, or skip. Use `/whatnow session` to open it on demand.
+   A reload keeps the same window.
 5. For a live smoke check, use a cap-level character with a readable accepted
    quest and run `/whatnow diagnose`. The diagnostic
    window selects the complete report. Press Ctrl+C (Command+C on macOS) to

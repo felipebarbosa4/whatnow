@@ -57,13 +57,13 @@ Use shared fixtures for the below-cap gate and level-cap transition. Exercise a 
 
 ### Welcome at the level cap
 
-The character must be at the supported level cap before WhatNow starts. On first use at the cap, let the character finish combat or travel, explain the guide briefly and offer a default focus and PvE/PvP scope. Prefill any existing choices. The player can start with the **Auto** and **Both** defaults. Save the selection per character, then start planning. Completed setup resumes quietly on subsequent logins.
+The character must be at the supported level cap before WhatNow starts. On first use at the cap, let the character finish combat or travel, explain the guide briefly and offer a default focus and PvE/PvP scope. Prefill any existing choices. The player can start with the **Auto** and **Both** defaults. Save the selection per character, then start planning. Completed setup stays saved. At the first safe point of each character login, ask how long the player plans to play. [Login play-time prompt #607](https://github.com/felipebarbosa4/whatnow/issues/607)
 
 The default policy selects a small stable queue of qualified, non-committing progress or verification steps, with the bounded ordinary-flight allowance below. It keeps current professions, protected loadouts and accepted commitments and uses solo-eligible work unless relevant group readiness is confirmed. It does not infer permission for a profession switch, respec or exclusive reward. Missing observations still block the affected action rather than becoming convenient defaults.
 
 Auto uses the current client's trivial quest classification for ordinary accepted quests. A known prerequisite, confirmed recurrence, relevant reward, valid pin or ongoing commitment can still qualify. A hand-in within arrival range with zero coin cost can take priority when the quest log shows a positive coin reward or WhatNow confirms a useful equipment reward. Details explains the available benefit. Auto shows **No verified task** when no covered action qualifies.
 
-Session length stays **unknown** until supplied. Auto can choose useful local work without asserting that a complete route fits an invented time budget. Purchases, material-consuming crafts, profession changes and paid transport outside ordinary flights still need their applicable policy; a supported inspection or non-consuming alternative can remain useful. Preserve a known return commitment and compare travel options with their actual constraints.
+Choose a preset or enter a whole number of minutes from 1 to 600. Skipping keeps the current window or leaves time **unknown**. Reloading the UI keeps the confirmed deadline and stays quiet. Session length stays **unknown** until supplied. Auto can choose useful local work without asserting that a complete route fits an invented time budget. Purchases, material-consuming crafts, profession changes and paid transport outside ordinary flights still need their applicable policy; a supported inspection or non-consuming alternative can remain useful. Preserve a known return commitment and compare travel options with their actual constraints.
 
 **Initial ordinary-flight policy:** Auto may suggest an ordinary paid flight when its fare, current liquid gold and existing reservations are readable and verified, and the active plan's total planned ordinary-flight fares fit within **10% of currently unreserved liquid gold captured at that plan's initial commit**. This is a configurable product default, not a sourced game fact, an optimality claim or a guessed player preference. Keep spent evidence and remaining allowance through replans and reloads for the active plan; do not reset the allowance on each route change. Revalidate lower live cash before each leg, exclude future sales, and let explicit user budgets/reserves override the default. This permits bounded ordinary travel without setup while keeping purchases/crafting/profession changes under their own policies. The player performs every flight interaction; fare/budget explanations appear only in deliberate details.
 
@@ -92,8 +92,9 @@ Do not ask for facts already readable and fresh. If a missing input blocks a ste
 3. Refresh accessible observations; preserve unknown/partial data honestly.
 4. Reconcile completion, occurrence boundaries and resource reservations.
 5. Revalidate destination, transport, budget and cooldown assumptions.
-6. Resume valid guidance quietly unless a saved preference, manual pause or another guide's route ownership prevents it.
-7. Repair an invalid step with a qualified alternative/verification, or use a short neutral status if none is available.
+6. Offer the single play-time prompt when safe. Replan as soon as the player sets a window.
+7. Resume valid guidance subject to saved preferences, manual pause and navigation ownership.
+8. Repair an invalid step with a qualified alternative/verification, or use a short neutral status if none is available.
 
 The login path is incremental. It must not scan the whole world, demand setup or open the planning dashboard. On confirmed completion, advance to the next feasible step without a continue prompt. Arriving at a destination ends only the travel leg; the requested interaction needs its own evidence.
 

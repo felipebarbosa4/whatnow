@@ -2,6 +2,7 @@ local addon, app = ...
 local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
 local level, welcome, welcomeOffered
+local playTimePrompt, playTimePending
 local context = {}
 local home
 -- These three events can also change the active Mage teleport cue.
@@ -19,7 +20,7 @@ local farmComparisonEvents = {
 local function within(value, low, high)
     return app.Evidence.integer(value) and value >= low and value <= high
 end
-local refresh, schedule
+local refresh, schedule, openPlayTime
 local cooldownCheck
 local playerMoving, movementTicker = false, nil
 local performanceSample
@@ -489,7 +490,13 @@ local function dispatch(command, arg, extra)
             state.prefs.flightPercent = tonumber(arg)
         elseif command == "reserve" and app.Evidence.integer(tonumber(arg)) then
             state.prefs.cashReserve = tonumber(arg)
+        elseif command == "session" and arg == "" then
+            playTimePending = true
+            openPlayTime()
+            return
         elseif command == "session" and (arg == "auto" or within(tonumber(arg), 1, 600)) then
+            playTimePending = false
+            if playTimePrompt then playTimePrompt.hide() end
             if context.farm and context.farm.target then refresh() end
             local seconds = arg ~= "auto" and tonumber(arg) * 60 or nil
             app.State.setSessionTime(state, seconds, seconds and app.Forever.read(GetServerTime))
@@ -637,6 +644,24 @@ local function dispatch(command, arg, extra)
         return
     end
     view.render(plan, state, snapshot)
+end
+
+openPlayTime = function()
+    if not (state and canGuide() and snapshot.compatible) or app.Forever.travelState() ~= false then return end
+    playTimePending = false
+    playTimePrompt = playTimePrompt or app.Guidance.createPlayTime(function(value)
+        if not canGuide() or app.Forever.travelState() ~= false then return end
+        dispatch("session", value)
+        return true
+    end)
+    playTimePrompt.show(state.prefs.sessionSeconds ~= nil, app.State.sessionRemaining(state, snapshot.serverTime))
+end
+
+local function suspendPlayTime()
+    if playTimePrompt and playTimePrompt.visible() then
+        playTimePrompt.hide()
+        playTimePending = true
+    end
 end
 
 refresh = function()
@@ -993,6 +1018,11 @@ refresh = function()
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
     view.render(plan, state, snapshot)
+    if app.Evidence.value(snapshot, "unsafe") ~= false then
+        suspendPlayTime()
+    elseif playTimePending then
+        openPlayTime()
+    end
     watchMovement()
     if started then recordPerformance(sample, started, candidates) end
 end
@@ -1133,6 +1163,7 @@ local function startIfEligible()
     if not canGuide() then
         scheduled = false
         suspendWelcome()
+        suspendPlayTime()
         if view then view.hide() end
         watchMovement()
         watchRecheck(nil)
@@ -1208,15 +1239,16 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
     elseif event == "PLAYER_ENTERING_WORLD" then
         inWorld = true
+        local initialLogin, reload = app.Forever.plain(value), app.Forever.plain(...)
+        if initialLogin == true and reload == false then playTimePending = true end
         local ready = startIfEligible()
-        local reload = ...
-        if app.Forever.plain(value) == true or app.Forever.plain(reload) == true then
+        if initialLogin == true or reload == true then
             context.hearthTiming = nil
             context.battlegroundTiming = nil
             context.dungeonVisit = nil
             if home and home.origin == "arrival" then home = nil end
         end
-        if app.Forever.plain(value) == true and app.Finish.completed(state) then state.finish = nil end
+        if initialLogin == true and app.Finish.completed(state) then state.finish = nil end
         if not ready then return end
         context.carriedGearLocations, context.writBags = nil, nil
         app.Timing.observeBattlegroundEntry(context, true)
@@ -1227,6 +1259,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         local dungeonVisit = app.DungeonTiming.leave(context)
         inWorld = false
         suspendWelcome()
+        suspendPlayTime()
         if view then view.updateDirection() end
         scheduled = false
         playerMoving = false
