@@ -42,7 +42,14 @@ jobs:
       - name: Check preview state transitions
         run: node docs/preview/check_preview.cjs
       - name: Set up the Lua 5.1 replay interpreter
-        run: sudo apt-get update -q && sudo apt-get install -y lua5.1
+        run: |
+          lua_apt_sources=(
+            -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources
+            -o Dir::Etc::sourceparts=-
+          )
+          sudo apt-get "${lua_apt_sources[@]}" update -q
+          sudo apt-get "${lua_apt_sources[@]}" install -y lua5.1
+          lua5.1 -v
       - name: Replay the packaged addon in a synthetic client
         run: python3 tests/run_addon.py
       - name: Build and verify the installable candidate
