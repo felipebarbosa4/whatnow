@@ -302,6 +302,12 @@ Their original market is unconfirmed, so those estimates cannot promote a
 weaker ready craft. The explicit recipe choice remains available.
 [Ready craft priority #576](https://github.com/felipebarbosa4/whatnow/issues/576)
 
+For learned recipes that need materials, Auto ranks the feasible options by
+observed skill tier, then cast time and stable identity. The player can review
+estimated outlays and sale spreads in Details or choose another recipe. The
+current stock, spending and checkout checks still apply to that choice.
+[Advisory craft shopping #588](https://github.com/felipebarbosa4/whatnow/issues/588)
+
 For an automatic paid change between measured sources of the same material,
 compare the upper local vendor estimate with the lower remote vendor estimate
 over the same remaining play window. The remote calculation deducts the

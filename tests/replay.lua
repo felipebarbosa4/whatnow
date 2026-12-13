@@ -30357,8 +30357,20 @@ do
     assert(not detailsShown())
     SlashCmdList.WHATNOW("goal legacy")
     update("TRADE_SKILL_SHOW")
+    assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets",
+        "An unscoped sale estimate must not make Auto shop for the weaker skill-up")
+    local leggingsOutput = app.Professions.recipes[leggings].output
+    local savedSaleEstimate = quotes[leggingsOutput]
+    quotes[leggingsOutput] = 1000000
+    update("TRADE_SKILL_LIST_UPDATE")
+    assert(hud() == "Gather craft materials" and select(2, hud()) == "Wicked Leather Gauntlets",
+        "A changed asking estimate alone cannot change the automatic recipe")
+    quotes[leggingsOutput] = savedSaleEstimate
+    update("TRADE_SKILL_LIST_UPDATE")
+    SlashCmdList.WHATNOW("nextskilloption")
     assert(hud() == "Gather craft materials" and select(2, hud()) == "Turtle Scale Leggings",
-        "At 235, a viable yellow sale estimate can beat an orange loss and a higher green estimate")
+        "The price-based alternative remains available through an explicit choice")
+    print("PASS automatic craft shopping keeps unscoped sale estimates advisory")
     SlashCmdList.WHATNOW("details")
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
     assert(summary.text:find("Leatherworking 235/300", 1, true)
