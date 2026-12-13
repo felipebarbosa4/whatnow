@@ -107,7 +107,12 @@ local function reagentRow(card, index)
         card.dispatch("ingredient", row.item)
     end)
     route:SetPoint("BOTTOMRIGHT", -5, 1)
-    card.rows[index] = { frame = row, icon = icon, title = title, quantity = quantity, shortage = shortage, route = route }
+    local alternate = card.button(row, "Auction", 71, function()
+        card.dispatch("ingredient", row.item, "alternate")
+    end)
+    alternate:SetPoint("RIGHT", route, "LEFT", -5, 0)
+    card.rows[index] = { frame = row, icon = icon, title = title, quantity = quantity, shortage = shortage,
+        route = route, alternate = alternate }
     return card.rows[index]
 end
 
@@ -157,12 +162,19 @@ function RecipeCard.render(card, recipe)
         Icon.render(card.target.icon)
         card.target:Hide()
     end
+    local reagentHeight = 0
     for index, reagent in ipairs(recipe.reagents) do
         local row = card.rows[index] or reagentRow(card, index)
-        local y = -55 - alternativeHeight - targetHeight - (index - 1) * 47
+        local expanded = reagent.alternateStop ~= nil
+        local rowHeight = expanded and 65 or 43
+        local y = -55 - alternativeHeight - targetHeight - reagentHeight
+        reagentHeight = reagentHeight + rowHeight + 4
+        row.frame:SetHeight(rowHeight)
         row.frame:SetPoint("TOPLEFT", 8, y)
         row.frame:SetPoint("TOPRIGHT", -8, y)
         row.frame.item = reagent.item
+        row.shortage:SetPoint("BOTTOMLEFT", 43, expanded and 27 or 4)
+        row.shortage:SetPoint("BOTTOMRIGHT", expanded and -7 or -55, expanded and 27 or 4)
         Icon.render(row.icon, { item = reagent.item, itemName = reagent.name,
             description = reagent.each .. " per craft" .. (recipe.batch > 1 and (" · " .. reagent.required .. " for this batch") or "")
                 .. (reagent.bundle and reagent.bundle > 1 and (" · Vendor bundle " .. reagent.bundle) or "")
@@ -191,9 +203,15 @@ function RecipeCard.render(card, recipe)
         else
             row.route:Hide()
         end
+        if expanded then
+            row.alternate:SetText(reagent.alternateStop.vendor and "Vendor" or "Auction")
+            row.alternate:Show()
+        else
+            row.alternate:Hide()
+        end
         row.frame:Show()
     end
-    local height = 58 + alternativeHeight + targetHeight + count * 47
+    local height = 58 + alternativeHeight + targetHeight + reagentHeight
     local amounts = {}
     if recipe.outlay then amounts[#amounts + 1] = "Est. outlay " .. recipe.outlay end
     if recipe.cost then amounts[#amounts + 1] = "Materials " .. recipe.cost end
