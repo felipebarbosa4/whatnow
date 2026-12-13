@@ -74,8 +74,15 @@ remains open. [TomTom ownership #570](https://github.com/felipebarbosa4/whatnow/
 Alpha.291 covers the commodity listing deposit for WN-G02, WN-G03 and WN-G05.
 The replay separates the asking amount from the cash locked at posting,
 accounts for the reserve and unpaid fare, and checks how changes to the form
-withdraw stale quotes. A complete auction settlement and farm expense
-comparison remains open. [Deposit review #572](https://github.com/felipebarbosa4/whatnow/issues/572)
+withdraw stale quotes. [Deposit review #572](https://github.com/felipebarbosa4/whatnow/issues/572)
+
+Alpha.292 tests the WN-G03 complete settlement calculation with explicit cost
+attribution. A positive gross invoice becomes a loss after its cut, measured
+wallet change, and outside travel, repairs, supplies and forfeited deposits.
+It also checks valuation of carried supplies, a recovered deposit, concealed
+quantity, and an identical amount on a different letter. Signed-in settlement
+and automatic attribution across separate transactions remain open.
+[Farm settlement #574](https://github.com/felipebarbosa4/whatnow/issues/574)
 
 ## Evidence levels and status
 

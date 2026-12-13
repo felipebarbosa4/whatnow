@@ -17865,6 +17865,67 @@ do
     assert(reads == readsBeforeEnter and forbidden == 0)
     print("PASS wallet credits and costs, measured farm outcome and receipt overlap guards")
 
+    do
+        local oldSubzone, oldGroup, oldServer, oldItemName = GetSubZoneText, GetNumGroupMembers, GetServerTime, C_Item.GetItemNameByID
+        local area
+        for _, site in ipairs(app.Economy.byItem[2589].areas) do
+            if site.faction == "Alliance" and (site.measurementMap or site.map) == 1436 then area = site break end
+        end
+        GetSubZoneText = function() return assert(area).destination end
+        GetNumGroupMembers = function() return 0 end
+        GetServerTime = function() return 1800200000 + now end
+        C_Item.GetItemNameByID = function(id) if id == 2589 then return "Synthetic linen" end end
+        open = false
+        observed("ZONE_CHANGED_NEW_AREA")
+        SlashCmdList.WHATNOW("farm start")
+        cash = 475
+        observed("PLAYER_MONEY")
+        cash, stock = 450, 14
+        observed("PLAYER_MONEY")
+        advance(120)
+        SlashCmdList.WHATNOW("farm stop")
+        local recorded = WhatNowCharacter.samples[5]
+        assert(recorded.purseDelta == -20 and recorded.cashOut == 25 and recorded.linenDelta == 6)
+
+        local saleName, sold = "Synthetic linen", 4
+        GetInboxInvoiceInfo = function(index)
+            assert(index == InboxFrame.openMailID)
+            return kind, saleName, "Synthetic private buyer", 100, 100, 20, 10, nil, nil, nil, sold
+        end
+        InboxFrame.openMailID, open, letter, kind, attached, hasMoney = 2, true, true, "seller", 110, true
+        observed("MAIL_SHOW")
+        assert(hud() == "Collect auction mail" and not detailsShown())
+        local progress, flight = WhatNowCharacter.progress, WhatNowCharacter.flight
+        SlashCmdList.WHATNOW("farm settle 2589 10 20 20 20 15 10")
+        assert(detailsShown() and detailsHave("Manual farm attribution for 4 of 6 measured Linen Cloth"),
+            "Gold must show the manual farm sale attribution for the current invoice")
+        assert(detailsHave("Cash surplus on collection is -5 copper"))
+        assert(detailsHave("Economic surplus is -15 copper") and detailsHave("-30.0 copper per hour in cash surplus")
+            and detailsHave("-90.0 in economic surplus"))
+        assert(detailsHave("20 copper deposit return restores coin") and detailsHave("after a 10 copper auction cut"))
+        assert(cash == 450 and progress == WhatNowCharacter.progress and flight == WhatNowCharacter.flight
+            and WhatNowCharacter.samples[5] == recorded and forbidden == 0)
+        InboxFrame.openMailID = 3
+        advance(1)
+        advance(0)
+        assert(not detailsHave("Manual farm attribution"), "An identical amount on another letter needs a new attribution")
+        sold = secret
+        observed("MAIL_INBOX_UPDATE")
+        SlashCmdList.WHATNOW("farm settle 2589 10 20 20 20 15 10")
+        assert(not detailsHave("Manual farm attribution") and messages[#messages]:find("readable sold quantity", 1, true))
+        sold, saleName = 4, "Different material"
+        observed("MAIL_INBOX_UPDATE")
+        SlashCmdList.WHATNOW("farm settle 2589 10 20 20 20 15 10")
+        assert(not detailsHave("Manual farm attribution"))
+        saleName = "Synthetic linen"
+        SlashCmdList.WHATNOW("farm settle 2589 0 20 20 20 15 10")
+        assert(detailsHave("Cash surplus on collection is -5 copper") and not detailsHave("copper per hour"))
+        observed("MAIL_CLOSED")
+        assert(not detailsHave("Manual farm attribution") and WhatNowCharacter.samples[5] == recorded)
+        GetSubZoneText, GetNumGroupMembers, GetServerTime, C_Item.GetItemNameByID = oldSubzone, oldGroup, oldServer, oldItemName
+        print("PASS attributed farm settlement deducts cash outlays and stock value without crediting a sale")
+    end
+
     GetTime, UnitFactionGroup, UnitLevel = getTime, getFaction, getLevel
     C_Map.GetBestMapForUnit, C_Map.GetMapInfo = getMap, getMapInfo
     C_Item.GetItemCount, C_Item.GetItemInfo = getItemCount, getItemInfo

@@ -609,6 +609,16 @@ local function dispatch(command, arg, extra)
                 local finished = closeFarm()
                 line(finished and "Recorded the local sample."
                     or context.farmReview and "The timed run has ended." or "The sample could not be compared.")
+            elseif arg == "settle" or arg:match("^settle%s") then
+                if context.mail then context.mail.farmSettlement = nil end
+                refresh()
+                local review, reason = app.Economy.farmSettlement(state, snapshot, arg:sub(7))
+                if review then
+                    context.mail.farmSettlement = { invoice = snapshot.saleInvoice, reason = review }
+                    if not view.detailsVisible() then view.toggle("details") end
+                else
+                    line(reason)
+                end
             else
                 line("Use /whatnow farm start, /whatnow farm start 12 5 for a timed target, or /whatnow farm stop."
                     .. " Add a supported item ID after minutes to choose the material.")
@@ -939,6 +949,7 @@ refresh = function()
         plan.status.pvpMilestone = snapshot.pvpMilestone
     end
     if snapshot.farmReview and not (current and current.farmReview) then plan.farmNote = snapshot.farmReview.reason end
+    plan.farmSettlement = snapshot.farmSettlement
     plan.merchantNote = app.Economy.merchantNote(state, snapshot)
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)

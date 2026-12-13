@@ -113,6 +113,7 @@ local function detailText(step, plan, marketNote, compactJourney)
     add(plan.saleNote)
     add(marketNote)
     add(plan.farmNote)
+    add(plan.farmSettlement)
     add(plan.merchantNote)
     add(plan.finishNote)
     if step.evidence then add("Evidence  " .. step.evidence) end

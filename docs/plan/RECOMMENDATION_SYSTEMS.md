@@ -307,6 +307,15 @@ from stock and auction proceeds and fees remain outside this comparison. The
 current fare still needs available coin and a valid allowance. Without the
 inputs for comparison, Details retains the source and fare information.
 
+Gold can preview one farm settlement from a readable seller invoice and the
+most recent comparable sample of that material. The player explicitly links
+the invoice to the sample and enters outlays the sample did not already
+record. Cash surplus applies at collection. Economic surplus also deducts the
+value of the already-owned supplies consumed. A recovered deposit returns
+existing coin, and measured units outside the chosen sale are excluded from
+proceeds. The preview is limited to the current invoice and stays outside
+automatic rankings and spending. [Farm settlement #574](https://github.com/felipebarbosa4/whatnow/issues/574)
+
 ### Cash reserves and safe alternatives
 
 Reserve player-selected gold for repairs, required travel, training and planned purchases before a recommended spend. Currency reservations and money reservations use separate units. A forecast sale cannot finance an immediate action; a bank/alt balance does not count as accessible funds without a verified transfer path.
