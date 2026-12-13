@@ -28,28 +28,51 @@ function Evidence.value(snapshot, key)
     end
 end
 
+local function unresolved(expression, snapshot, value)
+    local fact = snapshot.facts[expression.fact]
+    local cause = "incompatible"
+    if not fact then
+        cause = "missing"
+    elseif fact.revision ~= snapshot.revision then
+        cause = "stale"
+    elseif fact.origin ~= "client" then
+        cause = "unconfirmed"
+    elseif value == nil then
+        cause = "unreadable"
+    end
+    return nil, { { key = expression.fact, cause = cause, reason = expression.reason } }
+end
+
 function Evidence.check(expression, snapshot)
     if expression == nil then return true end
     local op = expression.op
     if op == "all" or op == "any" then
         local decisive = op == "any"
-        local unknown = false
+        local unknown
         for _, term in ipairs(expression.terms) do
-            local result = Evidence.check(term, snapshot)
+            local result, reasons = Evidence.check(term, snapshot)
             if result == decisive then return decisive end
-            if result == nil then unknown = true end
+            if result == nil then
+                if unknown then
+                    for _, reason in ipairs(reasons) do unknown[#unknown + 1] = reason end
+                else
+                    unknown = reasons
+                end
+            end
         end
-        if not unknown then return not decisive end
+        if unknown then return nil, unknown end
+        return not decisive
     elseif op == "not" then
-        local result = Evidence.check(expression.term, snapshot)
+        local result, reasons = Evidence.check(expression.term, snapshot)
         if result ~= nil then return not result end
+        return nil, reasons
     else
         local value = Evidence.value(snapshot, expression.fact)
-        if value == nil then return nil end
-        if op == "eq" then return value == expression.value end
+        if op == "eq" and value ~= nil then return value == expression.value end
         if op == "gte" and Evidence.finite(value) and Evidence.finite(expression.value) then
             return value >= expression.value
         end
+        return unresolved(expression, snapshot, value)
     end
 end
 

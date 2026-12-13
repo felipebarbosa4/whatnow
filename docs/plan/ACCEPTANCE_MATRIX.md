@@ -60,6 +60,12 @@ evidence. Returning to the first preserves its quest receipt and clears the
 transient market observation. Signed-in character switching remains open.
 [Character scope #566](https://github.com/felipebarbosa4/whatnow/issues/566)
 
+The alpha.289 WN-P03 replay preserves the reasons for missing or stale evidence
+in a compound prerequisite, including an unreadable term. A satisfied OR or
+failed AND discards irrelevant unknowns. The planner retains a verified
+alternative and shows any needed checks in Details when no step qualifies.
+[Prerequisite reasons #568](https://github.com/felipebarbosa4/whatnow/issues/568)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |
