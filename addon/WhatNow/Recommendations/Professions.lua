@@ -1211,7 +1211,7 @@ end
 
 local function compareSkillRecipes(a, b)
     if a.fits ~= b.fits then return a.fits end
-    if a.available ~= b.available then return a.available end
+    if a.eligible ~= b.eligible then return a.eligible end
     if a.ready ~= b.ready then return a.ready end
     if a.priority ~= b.priority then return a.priority < b.priority end
     if a.seconds ~= b.seconds then return (a.seconds or math.huge) < (b.seconds or math.huge) end
@@ -1417,12 +1417,15 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
         local fits = state.prefs.sessionSeconds == nil or (row.seconds and remaining and remaining >= row.seconds + 2) or false
         local overBudget = estimate.outlay and estimate.outlay > 0
             and ((cash and estimate.outlay > cash) or (cap and estimate.outlay > cap)) or false
-        local ready = row.ready and estimate.stockKnown and #estimate.missing == 0
+        local missing = #estimate.missing > 0
+        local ready = row.ready and estimate.stockKnown and not missing
+        local available = estimate.stockKnown and not row.blocked
+        local noSpending = missing and ((cash and cash <= 0) or cap == 0)
         local uncheckedOutlay = not stage and (not estimate.stockKnown
-            or (#estimate.missing > 0 and (not estimate.outlay or not cash)))
+            or (missing and (not estimate.outlay or not cash)))
         local choice = { recipe = row.recipe, color = row.color, seconds = row.seconds, texture = row.texture,
             skillUps = row.skillUps, estimate = estimate,
-            fits = fits, available = estimate.stockKnown and not row.blocked,
+            fits = fits, available = available, eligible = available and not noSpending,
             protected = overBudget or uncheckedOutlay or row.blocked, overBudget = overBudget,
             blocked = row.blocked, requirement = row.requirement,
             ready = ready,
@@ -1453,7 +1456,7 @@ local function guideSkillRecipes(step, milestone, state, snapshot, context)
             current = current or choice
             if choice.recipe.id == learned then context.skillRecipeLearned = nil end
             if previous and previous.challenge == milestone.challenge.id and choice.recipe.id == previous.id
-                and (choice.fits or not current.fits) and (choice.available or not current.available)
+                and (choice.fits or not current.fits) and (choice.eligible or not current.eligible)
                 and (not current.ready or (previous.ready and choice.ready) or committed)
                 and (current.recipe.id ~= learned or choice == current) then
                 current = choice

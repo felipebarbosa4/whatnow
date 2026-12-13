@@ -32937,7 +32937,8 @@ do
         SlashCmdList.WHATNOW("keep " .. ingredient .. " 20")
         expect("Gather craft materials")
         SlashCmdList.WHATNOW("materialbudget 0")
-        assert(namedFrame("WhatNowRecipeName").text == "Synthetic lower-cost recipe")
+        assert(namedFrame("WhatNowRecipeName").text == "Synthetic lower-cost recipe",
+            "A confirmed zero budget must favor the eligible craft with usable supplies")
         SlashCmdList.WHATNOW("keep " .. ingredient .. " 0")
         rank = 225
         update("SKILL_LINES_CHANGED")
