@@ -29,9 +29,9 @@ local function invoice()
     local index = field(F.plain(InboxFrame), "openMailID", "number")
     if not E.integer(index) or index == 0
         or read(C_Mail and C_Mail.IsCommandPending) ~= false then return end
-    local kind, gross, deposit, fee = read(function()
-        local kind, _, _, gross, _, deposit, fee = GetInboxInvoiceInfo(index)
-        return kind, gross, deposit, fee
+    local kind, gross, deposit, fee, name, quantity = read(function()
+        local kind, name, _, gross, _, deposit, fee, _, _, _, quantity = GetInboxInvoiceInfo(index)
+        return kind, gross, deposit, fee, name, quantity
     end)
     if (kind ~= "seller" and kind ~= "seller_temp_invoice")
         or not copper(gross) or gross == 0 or not copper(deposit) or not copper(fee) or fee > gross then return end
@@ -47,13 +47,15 @@ local function invoice()
     if ready and settlement == 0 then return end
     if attached ~= (ready and settlement or 0)
         or read(C_Mail.HasInboxMoney, index) ~= ready then return end
-    return { gross = gross, fee = fee, net = net, deposit = deposit, settlement = settlement, ready = ready }
+    return { gross = gross, fee = fee, net = net, deposit = deposit, settlement = settlement, ready = ready,
+        index = index, itemName = F.name(name), quantity = E.integer(quantity) and quantity > 0 and quantity or nil }
 end
 
 local function sameInvoice(first, second)
     if not first or not second then return first == second end
     return first.ready == second.ready and first.gross == second.gross
-        and first.fee == second.fee and first.deposit == second.deposit
+        and first.fee == second.fee and first.deposit == second.deposit and first.index == second.index
+        and first.itemName == second.itemName and first.quantity == second.quantity
 end
 
 local function inboxView()
@@ -163,6 +165,8 @@ function Mail.observe(context, event)
     elseif event == "MAIL_SUCCESS" and context.mail and context.farm then
         context.farm.externalCash = true
     end
+    if context.mail and (event == "MAIL_INBOX_UPDATE" or event == "CLOSE_INBOX_ITEM"
+        or event == "MAIL_SUCCESS" or event == "MAIL_FAILED") then context.mail.farmSettlement = nil end
 end
 
 function Mail.capture(snapshot, state, context, refresh)
@@ -172,6 +176,12 @@ function Mail.capture(snapshot, state, context, refresh)
     session.safe = E.value(snapshot, "unsafe") == false
     if session.safe then snapshot.saleInvoice = invoice() end
     session.shown = snapshot.saleInvoice
+    local settlement = session.farmSettlement
+    if settlement and sameInvoice(settlement.invoice, snapshot.saleInvoice) then
+        snapshot.farmSettlement = settlement.reason
+    else
+        session.farmSettlement = nil
+    end
     if session.watching or not (C_Timer and C_Timer.After) then return end
 
     -- Clicking between open letters does not always produce a mailbox event.

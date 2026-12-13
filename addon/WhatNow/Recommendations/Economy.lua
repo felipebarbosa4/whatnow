@@ -426,6 +426,55 @@ local function comparableSample(sample, snapshot, profile, area)
         and sample.purseDelta == sample.cashIn - sample.cashOut
 end
 
+function Economy.farmSettlement(state, snapshot, input)
+    local values = {}
+    local usage = "Use /whatnow farm settle item minutes travel repairs bought lost carried. Enter seven numbers."
+    for token in input:gmatch("%S+") do
+        local value = tonumber(token)
+        if not token:match("^%d+$") or not E.integer(value) or value > 9007199254740991 or #values == 7 then
+            return nil, usage
+        end
+        values[#values + 1] = value
+    end
+    if #values ~= 7 then return nil, usage end
+    local item, minutes, travel, repairs, bought, lost, stock = unpack(values)
+    local invoice, profile = snapshot.saleInvoice, Economy.byItem[item]
+    local F = app.Forever
+    local name = profile and F.name(F.read(C_Item and C_Item.GetItemNameByID, item))
+    if not (invoice and invoice.quantity and name and invoice.itemName == name) then
+        return nil, "Open the matching seller invoice with a readable sold quantity."
+    end
+    local samples = sampleHistory(state, profile)
+    local sample = samples[#samples]
+    local area
+    for _, source in ipairs(profile.areas) do
+        if sample and source.id == sample.site then area = source break end
+    end
+    local quantity = sample and sample[profile.deltaField]
+    if not (area and comparableSample(sample, snapshot, profile, area) and E.integer(quantity)
+        and invoice.quantity <= quantity and (minutes == 0 or minutes * 60 >= sample.seconds)) then
+        return nil, "Use a current complete farm sample with enough measured stock and time for this attributed sale."
+    end
+    local cashCosts = travel + repairs + bought + lost
+    if cashCosts + stock + math.abs(sample.purseDelta) + invoice.net > 9007199254740991 then
+        return nil, "The combined amounts are too large to compare."
+    end
+    local cash = sample.purseDelta + invoice.net - cashCosts
+    local economic = cash - stock
+    local reason = string.format("Manual farm attribution for %d of %d measured %s. Remaining units are outside this review."
+        .. "\nThe farm's purse changed by %d copper after %d in measured spending."
+        .. "\nThe invoice brings %d copper after a %d copper auction cut. The %d copper deposit return restores coin."
+        .. "\nOutside the sample you entered %d copper for travel, %d for repairs, %d for bought supplies and %d in lost deposits."
+        .. "\nCash surplus on collection is %d copper. Economic surplus is %d copper after %d copper of carried supplies.",
+        invoice.quantity, quantity, profile.name, sample.purseDelta, sample.cashOut, invoice.net, invoice.fee,
+        invoice.deposit, travel, repairs, bought, lost, cash, economic, stock)
+    if minutes > 0 then
+        reason = reason .. string.format("\nOver the %d minutes entered, that is %.1f copper per hour in cash surplus"
+            .. " and %.1f in economic surplus.", minutes, cash / minutes * 60, economic / minutes * 60)
+    end
+    return reason
+end
+
 local function sampleRecheck(snapshot, expiresAt)
     if not E.finite(snapshot.observedAt) then return end
     local at = snapshot.observedAt + expiresAt - snapshot.serverTime

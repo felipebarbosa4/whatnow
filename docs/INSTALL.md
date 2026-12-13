@@ -478,6 +478,18 @@ cue can guide collection when the attached coins match the invoice. The
 details show the sale amount, house cut and returned deposit. Any cash
 available to spend still comes from the current purse.
 
+To compare one sale with your most recent comparable sample of that material,
+open the matching seller invoice in Gold and enter
+`/whatnow farm settle <item> <minutes> <travel> <repairs> <bought> <lost> <carried>`.
+Use the material's item ID and the complete elapsed time in minutes. Use `0`
+minutes for a comparison without an hourly rate. Enter the costs in copper.
+The four cash costs cover travel, repairs, newly purchased supplies and lost
+deposits outside the recorded sample. The last value covers already-owned
+supplies used up in the run. Enter a cost once and use `0` when it did not apply.
+Details marks the sale-to-sample attribution as manual and shows cash surplus
+on collection and economic surplus after the carried supplies. The preview
+closes when the invoice changes.
+
 | Command | Purpose |
 | --- | --- |
 | `/whatnow goal auto\|quests\|unlocks\|dungeons\|reputation\|professions\|gear\|gold` | Choose an optional focus. `unlocks` covers Onyxia and supported dungeon keys. `reputation` includes trade quests and the local Timbermaw routes. |
