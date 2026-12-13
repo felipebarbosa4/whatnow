@@ -256,7 +256,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if firstOffer ~= secondOffer then return firstOffer < secondOffer end
         return col.key < other.key
     end
-    local deferred
+    local deferred, needsEvidence, missingEvidence
+    local function qualifies(step)
+        local allowed, reasons = Evidence.check(step.requires, snapshot)
+        if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
+            needsEvidence, missingEvidence = step, reasons
+        end
+        return allowed == true
+    end
     for _, step in ipairs(candidates) do
         local saved = state.progress[step.key]
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
@@ -280,7 +287,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not unqualified and not (step.autoRaid and committedTravel)
             and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
-            and Evidence.check(step.requires, snapshot) == true then
+            and (step.requires == nil or qualifies(step)) then
             local handIn = not pendingFinish and step.phase == "turnIn" and not (step.conflict or step.fallback)
             local reward = canImproveRoutine and (step.coinReward ~= nil or step.goal == "gear" or step.pvpJourney or step.legacyPoint)
             local yards = handIn and (limited or step.resetIn or reward) and app.Routes.distance(position, step.point)
@@ -492,6 +499,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             if work == "dungeon" and (deferred.weekly or deferred.dungeonVisit or deferred.goal == "tier") then
                 plan.deferredDungeon = deferred
             end
+        elseif needsEvidence then
+            local reason = "Some requirements for " .. (needsEvidence.title or needsEvidence.label) .. " are unconfirmed."
+            local shown = {}
+            for _, entry in ipairs(missingEvidence) do
+                local text = entry.reason
+                if type(text) == "string" and text ~= "" and not shown[text] then
+                    reason = reason .. " " .. text
+                    shown[text] = true
+                end
+            end
+            plan.status = status("Check requirements", reason)
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference == "legacy" then

@@ -4352,6 +4352,47 @@ assert(E.value(fresh, "cash") == nil)
 assert(E.point(90001, -0.3, 0.4) == nil)
 print("PASS three-valued gates, stale revisions and secret values")
 
+do
+    local snapshot = app.Forever.capture(11, {})
+    snapshot.facts.cash = E.observed(75, "Fixture purse", 11)
+    snapshot.facts.unsafe = E.observed(false, "Fixture readiness", 11)
+    snapshot.facts.mapWaypoint = E.observed(false, "Fixture map", 11)
+    snapshot.facts.stale = E.observed(true, "Prior revision", 10)
+    snapshot.facts.hidden = E.observed(nil, "Unreadable fixture", 11)
+    local confirmed = { op = "gte", fact = "cash", value = 50 }
+    local denied = { op = "gte", fact = "cash", value = 100 }
+    local missing = { op = "eq", fact = "missing", value = true, reason = "Check the current offer." }
+    local stale = { op = "not", term = {
+        op = "eq", fact = "stale", value = true, reason = "Refresh your standing.",
+    } }
+    local hidden = { op = "eq", fact = "hidden", value = true, reason = "Check carried stock." }
+    local all = { op = "all", terms = { confirmed, missing, stale, hidden } }
+    local any = { op = "any", terms = { missing, confirmed } }
+    local result, reasons = E.check(all, snapshot)
+    assert(result == nil and reasons and #reasons == 3
+        and reasons[1].key == "missing" and reasons[1].cause == "missing"
+        and reasons[2].key == "stale" and reasons[2].cause == "stale"
+        and reasons[3].key == "hidden" and reasons[3].cause == "unreadable",
+        "The compound prerequisite must preserve the evidence reasons for its unknown leaves")
+    result, reasons = E.check(any, snapshot)
+    assert(result == true and reasons == nil)
+    result, reasons = E.check({ op = "all", terms = { stale, denied } }, snapshot)
+    assert(result == false and reasons == nil)
+
+    local state = assert(app.State.open(nil))
+    local pending = { key = "pending", title = "a pending quest", label = "Turn in quest", priority = 10,
+        goal = "quests", requires = all, costs = { cash = 50 } }
+    local available = { key = "available", label = "Gather supplies", priority = 1, goal = "quests", requires = any }
+    local plan = app.Planner.plan(state, snapshot, { pending })
+    assert(not plan.current and not plan.next and not plan.reservations.cash and plan.status.label == "Check requirements")
+    assert(plan.status.reason:find("Check the current offer.", 1, true)
+        and plan.status.reason:find("Refresh your standing.", 1, true)
+        and plan.status.reason:find("Check carried stock.", 1, true))
+    plan = app.Planner.plan(state, snapshot, { pending, available })
+    assert(plan.current == available and not plan.next and not plan.status and not plan.reservations.cash)
+    print("PASS compound prerequisites retain relevant evidence and leave verified alternatives available")
+end
+
 WhatNowCharacter = { schema = 99, untouched = true }
 event = boot()
 assert(hud() == "Needs check" and WhatNowCharacter.untouched)
