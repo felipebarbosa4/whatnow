@@ -747,7 +747,7 @@ function Routes.canReachHyjal(state, snapshot, step, home)
     return available and (not limit or (seconds and seconds < limit))
 end
 
-local function giverTravelChoice(state, snapshot, step, home, budget, protected)
+local function giverTravelChoice(state, snapshot, step, home, budget, protected, mode)
     local remaining, unknownTime = app.State.sessionRemaining(state, snapshot.serverTime)
     if unknownTime or remaining == 0 or state.finish or (state.flight and state.flight.pending) then return end
     local farming = step.farmTravel ~= nil
@@ -765,13 +765,14 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected)
         if seconds and seconds + workTime < remaining then return true, seconds, approach end
     end
     local position = E.value(snapshot, "position")
-    if home and (home.origin == "client" or home.origin == "arrival") then
+    if mode ~= "taxi" and home and (home.origin == "client" or home.origin == "arrival") then
         local _, label, distance, available, estimate = hearthTravel(state, snapshot, step.point, position, home, false)
         if available and (not farming or label == "Use Hearthstone") then
             local usable, seconds, approach = fits(home.point, distance, estimate, nil, home.bind)
             if usable then return label, nil, seconds, estimate, approach end
         end
     end
+    if mode == "hearth" then return end
     local taxi = snapshot.taxiOpen and snapshot.taxi
     if not taxi or not taxi.origin then return end
     local landing
@@ -788,9 +789,9 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected)
     if usable then return "Take flight", landing, seconds, estimate, approach end
 end
 
-function Routes.serviceTravelOption(state, snapshot, step, home)
+function Routes.serviceTravelOption(state, snapshot, step, home, mode)
     local budget = app.Budget.preview(state, step.flightIntent, snapshot, 0)
-    return giverTravelChoice(state, snapshot, step, home, budget, 0)
+    return giverTravelChoice(state, snapshot, step, home, budget, 0, mode)
 end
 
 function Routes.canReachGiver(state, snapshot, step, home)
@@ -799,7 +800,8 @@ end
 
 local function guideGiverTravel(state, plan, snapshot, home, budget, protected)
     local step = plan.current
-    local label, taxi, seconds, estimate, approach = giverTravelChoice(state, snapshot, step, home, budget, protected)
+    local label, taxi, seconds, estimate, approach = giverTravelChoice(state, snapshot, step, home, budget, protected,
+        step.farmTravelMode)
     if not label then
         step.label = step.farmTravel and "Check farm route" or "Check PvP route"
         step.reason = step.reason .. "\nCheck the current flight or bind before leaving."

@@ -96,6 +96,11 @@ short window that favors staying, a longer window that favors travel, and
 the expiry of the latter advantage. Unpriced yield checks remain available.
 [Free travel time #578](https://github.com/felipebarbosa4/whatnow/issues/578)
 
+Alpha.295 compares a ready Hearthstone and an affordable live flight to the
+same farm. The WN-G03 replay exercises each winner, an equal vendor outcome,
+the flight allowance, and a route change when a competing timing expires.
+[Measured route choice #581](https://github.com/felipebarbosa4/whatnow/issues/581)
+
 ## Evidence levels and status
 
 | Level | What it proves | What it cannot prove |

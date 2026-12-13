@@ -16457,6 +16457,64 @@ do
         SlashCmdList.WHATNOW("pin")
         SlashCmdList.WHATNOW("session auto")
         assert(hud() == "Check Runecloth source" and not WhatNowCharacter.flight.reservation)
+
+        event("TAXIMAP_CLOSED")
+        hearth, locked, map, x, y, subzone = true, false, targetMap, landingX, landingY, "Winterfall Village"
+        event("ZONE_CHANGED_NEW_AREA")
+        event("HEARTHSTONE_BOUND")
+        WhatNowCharacter.hearthSamples = {}
+        for _, seconds in ipairs({ 140, 230 }) do
+            WhatNowCharacter.hearthSamples[#WhatNowCharacter.hearthSamples + 1] = {
+                spell = 8690, origin = 1430, bind = "Synthetic farm inn",
+                point = app.Forever.mapPoint(targetMap, landingX, landingY),
+                faction = faction, mode = 123, build = 71346, seconds = seconds, observedAt = GetServerTime() - 120,
+            }
+        end
+        local hearthTrip = WhatNowCharacter.hearthSamples[2]
+        map, x, y, subzone = 1430, 0.567, 0.650, "The Vice"
+        event("ZONE_CHANGED_NEW_AREA")
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() == "Gather Runecloth", "The slower free option alone does not pay off")
+        price = 10
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 10
+            and plan.current.reason:find("110 seconds of travel and a 10 copper fare", 1, true),
+            "A viable paid trip must win when the measured free trip loses")
+        hearthTrip.seconds = 200
+        event("PLAYER_MONEY")
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 10,
+            "When both routes beat the local estimate, choose the larger net outcome")
+        hearthTrip.seconds = 160
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+            "Equal net vendor outcomes should preserve cash and reserve no fare")
+        hearthTrip.seconds = 150
+        event("PLAYER_MONEY")
+        assert(hud() == "Use Hearthstone" and plan.current.reason:find("150 seconds of travel", 1, true))
+        hearthTrip.seconds, price = 200, 110
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+            "A flight outside the allowance cannot compete with a viable free trip")
+        hearthTrip.seconds = 230
+        price = 30
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Gather Runecloth" and not WhatNowCharacter.flight.reservation
+            and WhatNowCharacter.runeclothSamples == runs and WhatNowCharacter.flightSamples == flights,
+            "Keep the local farm and history when neither estimated route pays off")
+        local thirdTrip = {}
+        for key, value in pairs(WhatNowCharacter.hearthSamples[1]) do thirdTrip[key] = value end
+        thirdTrip.seconds = 150
+        WhatNowCharacter.hearthSamples[3] = thirdTrip
+        hearthTrip.observedAt = GetServerTime() - 7 * 86400 + 1
+        price = 10
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and wake.at == clock + 1,
+            "The nonselected Hearthstone observation also contributes to the route comparison")
+        clock = wake.at
+        wake.callback()
+        assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
+            "An expired slow observation can leave two faster trips that overtake the paid route")
+        print("PASS measured Gold travel compares ready Hearthstone and live flight net outcomes")
         C_TaxiMap.GetTaxiNodesForMap = readNodes
         C_Timer = nil
         print("PASS Gold farm comparison uses the offered fare and measured work time before recommending a paid change")

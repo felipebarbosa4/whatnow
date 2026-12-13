@@ -166,6 +166,40 @@ local function localApproachFits(state, snapshot, step, remaining)
     return true
 end
 
+local function comparedDeparture(state, snapshot, step, home, localFarm, alternative, remaining)
+    local label, offer, seconds, estimate, approach = Routes.serviceTravelOption(state, snapshot, step, home)
+    if not (label and alternative and alternative.target) or state.pinned == step.key then return label, offer end
+    local fare = offer and offer.fare or 0
+    local priced = remaining and alternative.localVendorHigh and alternative.remoteVendorLow
+    if fare == 0 and not priced then return label, offer end
+
+    local profitable, detail, recheck, advantage = Economy.farmTravelComparison(alternative, fare, remaining, seconds)
+    local travelExpiry
+    if not offer and priced and snapshot.taxiOpen then
+        local flight, quote, duration, flightEstimate, flightApproach =
+            Routes.serviceTravelOption(state, snapshot, step, home, "taxi")
+        if flight then
+            travelExpiry = math.min(estimate.expiresAt, flightEstimate.expiresAt,
+                approach and approach.expiresAt or math.huge, flightApproach and flightApproach.expiresAt or math.huge)
+            local flightWins, flightDetail, flightRecheck, flightAdvantage =
+                Economy.farmTravelComparison(alternative, quote.fare, remaining, duration)
+            if flightAdvantage > advantage then
+                label, offer = flight, quote
+                profitable, detail, recheck = flightWins, flightDetail, flightRecheck
+            end
+        end
+    end
+    local selected = profitable and step or localFarm
+    selected.reason = selected.reason .. "\n" .. detail
+    if E.finite(snapshot.observedAt) then
+        local untilChange = travelExpiry and math.min(recheck or math.huge, travelExpiry - snapshot.serverTime) or recheck
+        if untilChange then
+            selected.travelRecheckAt = math.min(selected.travelRecheckAt or math.huge, snapshot.observedAt + untilChange)
+        end
+    end
+    if profitable then return label, offer end
+end
+
 function FarmTravel.candidate(state, snapshot, home, localFarm)
     if state.prefs.goal ~= "gold" or state.prefs.content == "pvp" or app.State.isPaused(state)
         or snapshot.farmActive or state.finish or (state.flight and state.flight.pending)
@@ -238,21 +272,10 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                         F.captureDirectFlightOffers(snapshot, area.map)
                         checkedMaps[area.map] = true
                     end
-                    local action, offer, seconds = Routes.serviceTravelOption(state, snapshot, step, home)
-                    local fare = offer and offer.fare or 0
-                    if action and alternate and alternative.target and state.pinned ~= key
-                        and (fare > 0 or (remaining and alternative.localVendorHigh and alternative.remoteVendorLow)) then
-                        local profitable, detail, recheck = Economy.farmTravelComparison(alternative, fare, remaining, seconds)
-                        if profitable then
-                            step.reason = step.reason .. "\n" .. detail
-                            if E.finite(snapshot.observedAt) then step.travelRecheckAt = snapshot.observedAt + recheck end
-                        else
-                            localFarm.reason = localFarm.reason .. "\n" .. detail
-                            action = nil
-                        end
-                    end
+                    local action, offer = comparedDeparture(state, snapshot, step, home, localFarm, alternate and alternative, remaining)
                     if action then
-                        step.label, step.travelCost = action, fare
+                        step.farmTravelMode = offer and "taxi" or "hearth"
+                        step.label, step.travelCost = action, offer and offer.fare or 0
                         step.travelDistance = Routes.distance(offer and offer.point or home.point, point)
                     elseif not remaining and not snapshot.taxiOpen then
                         local origin = departureCheck(state, snapshot, step, point)
