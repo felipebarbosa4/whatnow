@@ -404,6 +404,70 @@ local function questClock()
     if E.integer(at) and at > 0 then return build, faction, mode, now, at end
 end
 
+local function handoffEndpoint()
+    local F = app.Forever
+    local unsafe = F.travelState()
+    if unsafe ~= false then return end
+    local build, faction, mode, now, at = questClock()
+    if not build then return end
+    local point = F.playerPosition(F.playerMap())
+    local class = F.read(UnitClassBase, "player")
+    if point and type(class) == "string" and class ~= "" then
+        return { build = build, faction = faction, mode = mode, class = class, startedAt = now, observedAt = at, point = point }
+    end
+end
+
+function Timing.beginAttunementHandoff(state, context, snapshot, id, rewarded)
+    context.attunementHandoff = nil
+    local entry = app.Quests.chainByID[id]
+    local nextID = app.Quests.attunementSuccessor(entry)
+    if not rewarded or not nextID or not app.Quests.applies(entry.chain, snapshot) or app.State.isPaused(state)
+        or app.Forever.characterQuestCompletion(nextID, false) ~= false then return end
+    local origin = handoffEndpoint()
+    if not origin then return end
+    origin.chain, origin.fromQuest, origin.toQuest = entry.chain.id, id, nextID
+    context.attunementHandoff = origin
+end
+
+function Timing.completeAttunementHandoff(state, context, id, ordinary)
+    local origin = context.attunementHandoff
+    context.attunementHandoff = nil
+    if not origin or origin.toQuest ~= id or ordinary ~= true or app.State.isPaused(state)
+        or not app.Forever.questTimingEligible(id) then return end
+    local destination = handoffEndpoint()
+    if not destination or destination.build ~= origin.build or destination.faction ~= origin.faction
+        or destination.mode ~= origin.mode or destination.class ~= origin.class then return end
+    local elapsed = destination.startedAt - origin.startedAt
+    if elapsed <= 0 or elapsed > 30 * 60
+        or math.abs(destination.observedAt - origin.observedAt - elapsed) > 3 then return end
+    state.attunementHandoffSamples = Timing.append(state.attunementHandoffSamples, {
+        chain = origin.chain, fromQuest = origin.fromQuest, toQuest = id, pack = app.Pack.revision,
+        class = origin.class, build = origin.build, faction = origin.faction, mode = origin.mode,
+        fromPoint = origin.point, toPoint = destination.point, seconds = elapsed, observedAt = destination.observedAt,
+    })
+end
+
+function Timing.attunementHandoffEstimate(state, snapshot, chain, fromID, toID)
+    local class = E.value(snapshot, "class")
+    if not class or not app.Quests.applies(chain, snapshot) then return end
+    local first, incompatible
+    local estimate = Timing.estimate(state.attunementHandoffSamples, snapshot, function(sample)
+        if sample.chain ~= chain.id or sample.fromQuest ~= fromID or sample.toQuest ~= toID
+            or sample.pack ~= app.Pack.revision or sample.class ~= class
+            or type(sample.fromPoint) ~= "table" or type(sample.toPoint) ~= "table"
+            or not app.Routes.distance(sample.fromPoint, sample.fromPoint) or not app.Routes.distance(sample.toPoint, sample.toPoint) then
+            return false
+        end
+        first = first or sample
+        local fromDistance = app.Routes.distance(first.fromPoint, sample.fromPoint)
+        local toDistance = app.Routes.distance(first.toPoint, sample.toPoint)
+        if not fromDistance or fromDistance > app.Routes.arrivalRange
+            or not toDistance or toDistance > app.Routes.arrivalRange then incompatible = true end
+        return not incompatible
+    end)
+    if not incompatible then return estimate end
+end
+
 function Timing.beginQuest(state, context, snapshot, id, period, ordinary)
     local occurrence = state.accepted[id]
     if not occurrence or occurrence.rewarded or occurrence.removed or app.State.isPaused(state) then return end

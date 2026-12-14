@@ -156,6 +156,16 @@ function Quests.applies(chain, snapshot)
     return E.integer(level) and level >= chain.minimumLevel and appliesToFaction(chain, E.value(snapshot, "faction"))
 end
 
+function Quests.attunementSuccessor(entry)
+    local chain = entry and entry.chain
+    if not chain or not chain.rewardItem or not entry.stage then return end
+    local stage, nextStage = chain.stages[entry.stage], chain.stages[entry.stage + 1]
+    if not nextStage or stage.any or nextStage.any or stage.acceptNextStarter
+        or #stage.quests ~= 1 or #nextStage.quests ~= 1 then return end
+    local quest = nextStage.quests[1]
+    if quest.pickup and not (quest.startItem or quest.group) then return quest.id end
+end
+
 function Quests.attunementFor(item, snapshot)
     local faction = E.value(snapshot, "faction")
     for _, chain in ipairs(app.Pack.questChains) do
@@ -1270,13 +1280,13 @@ function Quests.attunements(state, snapshot, current)
             else
                 track.summary = "Earn " .. chain.rewardName .. "."
             end
-            local ready, unmeasured = true, 0
-            local measuredQuests, measuredWork = 0, 0
+            local ready = true
+            local timingTotal = { quests = 0, workSeconds = 0, unknownQuests = 0, handoffs = 0, handoffSeconds = 0 }
             for index, stage in ipairs(chain.stages) do
                 local done, bypassed = stageProgress(chain, index, history, active, visible, items)
                 local row = { quests = {}, rule = stage.any and "Choose one quest"
                     or (#stage.quests > 1 and "Complete all quests" or nil) }
-                if stage.any and done ~= true then unmeasured = unmeasured + 1 end
+                if stage.any and done ~= true then timingTotal.unknownQuests = timingTotal.unknownQuests + 1 end
                 for _, quest in ipairs(stage.quests) do
                     local id = quest.id
                     local record = visible[id] or offers[id]
@@ -1288,14 +1298,31 @@ function Quests.attunements(state, snapshot, current)
                     if done ~= true and history[id] ~= true then
                         if not stage.any then
                             if timing and not quest.group and history[id] == false and active[id] == false and not visible[id] then
-                                measuredQuests, measuredWork = measuredQuests + 1, measuredWork + timing.mean
+                                timingTotal.quests = timingTotal.quests + 1
+                                timingTotal.workSeconds = timingTotal.workSeconds + timing.mean
                             else
-                                unmeasured = unmeasured + 1
+                                timingTotal.unknownQuests = timingTotal.unknownQuests + 1
                             end
                         end
                         timingNote = timingNote or "Stage duration is unconfirmed."
                         local elapsed = currentQuest and app.Planner.questElapsedNote(currentQuest)
                         if elapsed then timingNote = timingNote .. " " .. elapsed end
+                        local approach = currentQuest and currentQuest.attunementApproach
+                        if approach and E.integer(snapshot.serverTime) and approach.expiresAt > snapshot.serverTime then
+                            timingTotal.approachSeconds = approach.maximum
+                        end
+                    end
+                    local previous = index > 1 and chain.stages[index - 1].quests[1]
+                    if previous and Quests.attunementSuccessor(byID[previous.id]) == id then
+                        local handoff = app.Timing.attunementHandoffEstimate(state, snapshot, chain, previous.id, id)
+                        if handoff then
+                            timingNote = (timingNote and timingNote .. "\n" or "") .. app.Planner.timingSummary(handoff)
+                                .. " From the prior turn-in to accepting this quest."
+                            if history[previous.id] == false and history[id] == false and active[id] == false and not visible[id] then
+                                timingTotal.handoffs = timingTotal.handoffs + 1
+                                timingTotal.handoffSeconds = timingTotal.handoffSeconds + handoff.mean
+                            end
+                        end
                     end
                     row.quests[#row.quests + 1] = {
                         id = id, title = (record and record.title) or titles[id],
@@ -1310,7 +1337,7 @@ function Quests.attunements(state, snapshot, current)
                 track.stages[#track.stages + 1] = row
             end
             if Quests.applies(chain, snapshot) and not (E.integer(carried) and carried > 0) then
-                track.timingNote = app.Planner.attunementTimingSummary(measuredQuests, measuredWork, unmeasured)
+                track.timingNote = app.Planner.attunementTimingSummary(timingTotal)
             end
             if chain == Watchers.chain then wardensTrack = track else tracks[#tracks + 1] = track end
         end
