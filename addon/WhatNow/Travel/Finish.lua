@@ -193,10 +193,10 @@ function Finish.update(state, snapshot, plan, pending, home, candidates)
     end
 
     local hearth = E.value(snapshot, "hearth")
-    if origin and point and origin.map ~= point.map and returnsToBind and not state.prefs.saveHearth
+    if origin and point and returnsToBind and not state.prefs.saveHearth
         and hearth and hearth.usable == true and E.finite(hearth.remaining)
         and (hearth.ready or hearth.recheckAt) then
-        local estimate = app.Timing.hearthEstimate(state, snapshot, home, origin.map)
+        local estimate = app.Timing.finishHearthEstimate(state, snapshot, home, origin)
         if estimate and estimate.count >= 2 then
             local wait = math.ceil(hearth.remaining)
             plan.returnSeconds, plan.returnReadyIn = estimate.maximum, wait

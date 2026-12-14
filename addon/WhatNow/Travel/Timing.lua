@@ -343,6 +343,13 @@ function Timing.hearthEstimate(state, snapshot, home, originMap, exactLanding, f
     end)
 end
 
+function Timing.finishHearthEstimate(state, snapshot, home, origin)
+    if not origin or not home or not home.point or home.bind ~= E.value(snapshot, "bind") then return end
+    if origin.map ~= home.point.map then return Timing.hearthEstimate(state, snapshot, home, origin.map) end
+    local departure = app.Routes.ferryOriginBetween(origin, home.point, E.value(snapshot, "faction"))
+    if departure then return Timing.hearthEstimate(state, snapshot, home, origin.map, true, departure.stop) end
+end
+
 local function handInPoint(step)
     if step and step.phase == "turnIn" and E.integer(step.quest) and not (step.fallback or step.conflict
         or step.indoor or step.npcApproach or step.inDungeon) then

@@ -167,6 +167,8 @@ The decision order is:
 
 A cooldown becoming ready does not by itself justify using it. Saving it forever also defeats its purpose. If the planned horizon has no plausible later use and the present use materially reduces travel, recommend using it. If future plans are unknown, explain that the comparison covers the current session rather than claiming an optimal all-day decision.
 
+When a verified Feralas hand-in and the chosen bind finish are on opposite reviewed shores, a matching observed Hearthstone return can count as a later leg. Classify the hand-in from its own coordinates. Two ready hand-ins can share an arrival when the verified landing is within the arrival range of both. Travel, the current cooldown and applicable deadlines still have separate checks. [#679](https://github.com/felipebarbosa4/whatnow/issues/679)
+
 | Situation | Result |
 | --- | --- |
 | Ready, correct bind, saves a meaningful amount over the entire plan | **Use Hearthstone** |

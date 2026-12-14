@@ -32753,6 +32753,105 @@ do
         assert(app.Routes.measuredApproach(WhatNowCharacter, snapshot, step,
             app.Evidence.value(snapshot, "position"), home, 11).maximum == 11)
         assert(not WhatNowCharacter.flight.reservation, "Comparing flights must preserve the ledger")
+        do
+            local priorX, priorArea = x, area
+            x, area = islandX, "Feathermoon Stronghold"
+            local start = app.Forever.capture(301, WhatNowCharacter.prefs, {})
+            start.facts.groupSize = app.Evidence.observed(0, "Fixture: solo travel", start.revision)
+            start.facts.cash = app.Evidence.observed(1000, "Fixture: current cash", start.revision)
+            local mainland = app.Forever.mapPoint(1444, mainlandX, y)
+            start.taxi = { origin = 41, nodes = {{ id = 31, slot = 1, state = "reachable",
+                name = "Synthetic mainland landing", fare = 5, point = mainland }} }
+            local readyHearth = start.facts.hearth
+            local function forecast(seconds, option, shortReset, secondPoint)
+                local state = app.State.open()
+                state.hearthSamples = WhatNowCharacter.hearthSamples
+                state.flightSamples = {}
+                for _, duration in ipairs({80, 101}) do
+                    state.flightSamples[#state.flightSamples + 1] = {
+                        origin = 41, landing = 31, point = mainland, build = start.build, faction = faction,
+                        mode = app.Evidence.value(start, "gameMode"), observedAt = start.serverTime - 3, seconds = duration,
+                    }
+                end
+                local first = { key = "synthetic-first-shore-delivery", phase = "turnIn", point = mainland,
+                    label = "Turn in quest", title = "First shore delivery", reason = "The delivery is ready.",
+                    shareable = true, flightIntent = "synthetic-first-shore-delivery", goal = "quests",
+                    content = "pve", priority = 10, resetIn = 160, resetKind = "daily" }
+                local second = { key = "synthetic-second-shore-delivery", phase = "turnIn", point = secondPoint or mainland,
+                    label = "Turn in quest", title = "Second shore delivery", reason = "The delivery is ready.",
+                    shareable = true, flightIntent = "synthetic-second-shore-delivery", goal = "quests",
+                    content = "pve", priority = 1, resetIn = shortReset or 130, resetKind = "daily" }
+                local candidates = { first, second }
+                app.State.setSessionTime(state, seconds, start.serverTime)
+                assert(app.Finish.choose(state, start, first, option, second))
+                local _, pending = app.Finish.candidate(state, start, home)
+                local plan = app.Planner.plan(state, start, candidates, nil, pending, home)
+                assert(plan.current.key == first.key)
+                app.Finish.update(state, start, plan, pending, home, candidates)
+                app.Routes.guidance(state, plan, start, home)
+                assert(not state.progress[first.key] and not state.progress[second.key] and not state.progress[state.finish.key])
+                return plan, state, first
+            end
+            local plan, state, first = forecast(120, "bind")
+            if arg[3] == "alpha.332" then
+                assert(plan.current.label == "Check travel time" and not plan.returnSeconds and not state.flight.reservation)
+                plan, state = forecast(120, "bind next")
+                assert(plan.current.label == "Check travel time" and not plan.itinerarySeconds and not state.flight.reservation)
+                print("PASS alpha.332 reproduces missing measured same-map Feralas finishes")
+            else
+                assert(plan.current.label == "Take flight" and plan.returnSeconds == 19
+                    and state.flight.reservation.id == 31 and state.flight.spent == 0)
+                assert(plan.finishNote:find("120 seconds for the flight, any wait and the return.", 1, true))
+                app.Locale.use("ptBR")
+                local finishDetails = app.Locale.text(plan.finishNote)
+                assert(finishDetails:find("Reserve 19 segundos para o retorno medido.", 1, true)
+                    and finishDetails:find("Reserve cerca de 120 segundos para o voo, a espera e o retorno.", 1, true),
+                    finishDetails)
+                app.Locale.use("enUS")
+                app.State.record(state, first.key, "client")
+                local finish = assert(app.Finish.candidate(state, start, home))
+                assert(finish.point == home.point and not state.progress[finish.key])
+                local stillOnMainland = { revision = start.revision, facts = {
+                    position = app.Evidence.observed(mainland, "Fixture: observed hand-in shore", start.revision),
+                } }
+                assert(not app.Finish.arrive(state, stillOnMainland, finish) and not state.progress[finish.key])
+                assert(app.Finish.arrive(state, start, finish) and state.progress[finish.key].client)
+                plan, state = forecast(119, "bind")
+                assert(plan.current.label == "Check travel time" and not state.flight.reservation)
+                plan, state = forecast(120, "here")
+                assert(plan.returnSeconds == 19 and plan.current.label == "Take flight")
+                plan, state = forecast(120, "bind next")
+                assert(plan.itinerarySeconds == 120 and plan.current.label == "Take flight"
+                    and plan.next.key == "synthetic-second-shore-delivery" and state.flight.reservation.id == 31)
+                app.Locale.use("ptBR")
+                local itineraryDetails = app.Locale.text(plan.finishNote)
+                assert(itineraryDetails:find("Guarde a Pedra de Regresso para depois.", 1, true)
+                    and itineraryDetails:find("De 95 a 120 segundos de viagem", 1, true)
+                    and itineraryDetails:find("O trajeto estimado termina com a Pedra de Regresso.", 1, true),
+                    itineraryDetails)
+                app.Locale.use("enUS")
+                plan, state = forecast(120, "bind next", 101)
+                assert(plan.current.label == "Check travel time" and not state.flight.reservation,
+                    "The second hand-in's reset still bounds the shared arrival")
+                plan, state = forecast(120, "bind next", nil, app.Forever.mapPoint(1444, mainlandX + 0.02, y))
+                assert(plan.current.label == "Check travel time" and not state.flight.reservation,
+                    "A farther second destination requires separate measured travel")
+                start.facts.hearth = app.Evidence.observed({ usable = true, remaining = 102, recheckAt = clock + 102 },
+                    "Fixture: current cooldown", start.revision)
+                plan, state = forecast(120, "bind")
+                assert(plan.returnReadyIn == 102 and plan.current.label == "Check travel time" and not state.flight.reservation)
+                plan, state = forecast(121, "bind")
+                assert(plan.current.label == "Take flight" and plan.finishNote:find("121 seconds", 1, true))
+                start.facts.hearth = readyHearth
+                local actualHome = home.point
+                home.point = app.Forever.mapPoint(1444, 0.31, y)
+                plan, state = forecast(120, "bind")
+                assert(not plan.returnSeconds and plan.current.label == "Check travel time" and not state.flight.reservation)
+                home.point = actualHome
+                print("PASS verified Feralas return bounds single and paired hand-ins with exact cooldown and finish scope")
+            end
+            x, area = priorX, priorArea
+        end
         SlashCmdList.WHATNOW("hearth save")
         assert(hud() == "Check travel time")
         SlashCmdList.WHATNOW("hearth auto")
