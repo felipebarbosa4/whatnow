@@ -931,6 +931,7 @@ do
             gameMode = E.observed(1, "synthetic mode", 1),
             unsafe = E.observed(false, "synthetic safety", 1),
             groupSize = E.observed(0, "synthetic solo group", 1),
+            class = E.observed("HUNTER", "synthetic class", 1),
         },
         quests = {}, activeChainQuests = { [first] = false, [second] = false },
         completedQuests = { [first] = false, [second] = false },
@@ -1025,6 +1026,158 @@ do
     assert(not attunement(nil, "onyxia-alliance").timingNote:find("Recorded average time", 1, true),
         "A choose-one stage cannot charge both alternatives or assume the route selected")
     print("PASS attunement timing separates upcoming recorded work, elapsed time and unmeasured handoffs")
+
+    local origin, pickup = app.Forever.mapPoint(1455, 0.3, 0.5), app.Forever.mapPoint(1452, 0.529, 0.404)
+    local function handoff(seconds, token, revision, at, point)
+        return { chain = chain, fromQuest = first, toQuest = second, build = snapshot.build, faction = "Alliance",
+            mode = 1, class = token or "HUNTER", pack = revision or app.Pack.revision,
+            fromPoint = point or pickup, toPoint = pickup, seconds = seconds, observedAt = at or snapshot.serverTime - 60 }
+    end
+    state.attunementHandoffSamples = {
+        handoff(40), handoff(80), handoff(1, "MAGE"), handoff(1, nil, "old-pack"),
+        handoff(1, nil, nil, snapshot.serverTime - 7 * 24 * 60 * 60),
+    }
+    snapshot.completedQuests[second], snapshot.activeChainQuests[first], snapshot.quests = false, false, {}
+    track = attunement()
+    local note = track.stages[2].quests[1].timingNote
+    assert(track.timingNote:find("Recorded quest and handoff time adds up to 14 min.", 1, true)
+        and note:find("Average 1 min (40 sec to 1 min 20 sec, 2 recent visits). From the prior turn-in", 1, true),
+        "Include only the matching interval outside the two measured quests")
+    state.attunementHandoffSamples[6] = handoff(5, nil, nil, nil, origin)
+    assert(not attunement().timingNote:find("Recorded quest and handoff time", 1, true),
+        "A different observed origin must not be averaged with this handoff")
+    state.attunementHandoffSamples[6] = nil
+    snapshot.completedQuests[first] = true
+    assert(not attunement().timingNote:find("handoff time", 1, true)
+        and attunement().stages[2].quests[1].timingNote:find("From the prior turn-in", 1, true),
+        "A past turn-in may explain history without estimating the current remainder")
+    snapshot.completedQuests[first] = false
+
+    local priorItems, spell = C_Item, 900752
+    C_Item = setmetatable({ GetItemSpell = function() return "Synthetic Hearthstone", spell end }, { __index = priorItems })
+    local bind = { bind = "Synthetic bind", origin = "client", point = pickup }
+    snapshot.facts.position = E.observed(origin, "synthetic position", 1)
+    snapshot.facts.bind = E.observed(bind.bind, "synthetic bind", 1)
+    snapshot.facts.hearth = E.observed({ ready = true }, "synthetic hearth", 1)
+    state.hearthSamples = {}
+    for _, seconds in ipairs({13, 18}) do
+        state.hearthSamples[#state.hearthSamples + 1] = { spell = spell, origin = origin.map, point = pickup, bind = bind.bind,
+            build = snapshot.build, mode = 1, faction = "Alliance", observedAt = snapshot.serverTime - 60, seconds = seconds }
+    end
+    local function pickupStep()
+        return { key = "synthetic-pickup", point = pickup, quest = first, phase = "pickup", priority = 2,
+            label = "Find quest", reason = "Confirmed synthetic pickup.", attunement = chain, goal = "unlocks" }
+    end
+    step = pickupStep()
+    app.State.setSessionTime(state, 120, snapshot.serverTime)
+    plan = app.Planner.plan(state, snapshot, {step}, nil, nil, bind)
+    app.Routes.guidance(state, plan, snapshot, bind)
+    track = attunement(step)
+    assert(plan.current == step and step.label == "Use Hearthstone"
+        and track.timingNote:find("Allow up to 18 sec for the selected route to the current pickup.", 1, true),
+        "Expose the timed route the planner actually selected")
+    app.Locale.use("ptBR")
+    panel.render((app.Quests.attunements(state, snapshot, step)))
+    assert(timingText.text:find("Reserve até 18 s para chegar ao local de aceitação", 1, true)
+        and timingText.text:find("missões e suas transições soma 14 min.", 1, true)
+        and app.Locale.text(note):find("Da entrega anterior até a aceitação desta missão.", 1, true))
+    app.Locale.use(client, mode == "manual" and language or nil)
+    state.prefs.saveHearth = true
+    step = pickupStep()
+    plan = app.Planner.plan(state, snapshot, {step}, nil, nil, bind)
+    app.Routes.guidance(state, plan, snapshot, bind)
+    assert(step.label ~= "Use Hearthstone" and not attunement(step).timingNote:find("selected route", 1, true),
+        "A reserved Hearthstone cannot contribute a suggested approach")
+    C_Item = priorItems
+    print("PASS attunement timing combines scoped handoffs and shows only the selected measured approach")
+end
+
+do
+    local keys = { "C_Map", "C_QuestLog", "Enum", "GetServerTime", "GetTime", "GetNumGroupMembers", "UnitIsAFK" }
+    local prior = {}
+    for _, key in ipairs(keys) do prior[key] = _G[key] end
+    local oldSave, oldQuests, oldApp, oldFrames, oldSlash = WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW
+    local first, second = 96265, 96266
+    local ticks, drift, afk = 100, 0, false
+    GetTime = function() return ticks end
+    GetServerTime = function() return 1800000000 + ticks + drift end
+    GetNumGroupMembers = function() return 0 end
+    UnitIsAFK = function() return afk end
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = prior.Enum })
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 1452 end }, { __index = prior.C_Map })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local quest = prior.C_QuestLog.GetInfo(index)
+            quest.frequency = 0
+            return quest
+        end,
+        GetLogIndexForQuestID = function(id)
+            for index, quest in ipairs(quests) do if quest.id == id then return index end end
+        end,
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestTask = function() return false end,
+        IsQuestFlaggedCompleted = function() return false end,
+        GetQuestTagInfo = function() end,
+        GetSuggestedGroupSize = function() return 0 end,
+    }, { __index = prior.C_QuestLog })
+    local function start()
+        ticks, drift, afk, WhatNowCharacter, quests = 100, 0, false, nil, {{id = first, title = "First fixture"}}
+        local event = boot()
+        event("QUEST_ACCEPTED", first)
+        ticks = 200
+        quests = {}
+        event("QUEST_TURNED_IN", first)
+        assert(WhatNowCharacter.accepted[first].rewarded)
+        return event
+    end
+    local function accept(event, id)
+        ticks = ticks + 40
+        quests = {{id = id, title = "Next fixture"}}
+        event("QUEST_ACCEPTED", id)
+    end
+    local event = start()
+    accept(event, second)
+    local measured = WhatNowCharacter.attunementHandoffSamples
+    assert(measured and #measured == 1 and measured[1].seconds == 40
+        and measured[1].fromQuest == first and measured[1].toQuest == second
+        and measured[1].fromPoint.map == 1452 and measured[1].toPoint.map == 1452,
+        "A native-shaped turn-in and the matching acceptance must create the exact handoff")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.attunementHandoffSamples == measured and WhatNowCharacter.accepted[first].rewarded,
+            "The rollback preserves the new observations and quest receipt")
+        boot()
+        assert(WhatNowCharacter.attunementHandoffSamples == measured and WhatNowCharacter.accepted[first].rewarded)
+    end
+    event = start()
+    accept(event, 900001)
+    accept(event, second)
+    assert(not WhatNowCharacter.attunementHandoffSamples, "An unrelated acceptance ends the interval")
+    event = start()
+    afk = true
+    event("PLAYER_FLAGS_CHANGED", "player")
+    afk = false
+    accept(event, second)
+    assert(not WhatNowCharacter.attunementHandoffSamples, "Leaving and returning from AFK cannot produce a sample")
+    event = start()
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    combat = false
+    accept(event, second)
+    assert(not WhatNowCharacter.attunementHandoffSamples, "A combat interruption cannot produce a handoff sample")
+    event = start()
+    event("PLAYER_LEAVING_WORLD")
+    event("PLAYER_ENTERING_WORLD", false, false)
+    accept(event, second)
+    assert(not WhatNowCharacter.attunementHandoffSamples, "World exit invalidates an unfinished interval")
+    event = start()
+    drift = 60
+    accept(event, second)
+    assert(not WhatNowCharacter.attunementHandoffSamples, "Disagreeing clocks cannot produce a sample")
+    for _, key in ipairs(keys) do _G[key] = prior[key] end
+    WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW = oldSave, oldQuests, oldApp, oldFrames, oldSlash
+    print("PASS attunement handoff uses exact native-shaped quest events and rejects unrelated work and interruptions")
 end
 
 do

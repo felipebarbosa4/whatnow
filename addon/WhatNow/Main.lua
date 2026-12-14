@@ -395,7 +395,7 @@ local function dispatch(command, arg, extra)
                     or "Farm measurement ended at pause. The closing data was unavailable.")
             end
             app.State.togglePause(state)
-            if app.State.isPaused(state) then context.questTiming = nil end
+            if app.State.isPaused(state) then context.questTiming, context.attunementHandoff = nil, nil end
         elseif command == "later" and step and not (step.finish or step.realLoot or step.gearPlanPinned) then
             state.later[step.key] = true
             app.State.releasePin(state, step.key)
@@ -717,6 +717,7 @@ refresh = function()
     context.battlegroundHistory = state and type(state.battlegroundSamples) == "table" and #state.battlegroundSamples > 0
     context.dungeonHistory = state and type(state.dungeonSamples) == "table" and #state.dungeonSamples > 0
     context.questTimingHistory = state and type(state.questTimingSamples) == "table"
+    context.attunementHandoffHistory = state and type(state.attunementHandoffSamples) == "table"
     context.finishTiming = context.finishChoosing or app.Finish.hasPair(state)
     context.hyjalTrip = app.Hyjal.enabled(state)
     context.blastedChoice = state and state.blastedBuff
@@ -1304,7 +1305,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.hearthTiming = nil
             context.battlegroundTiming = nil
             context.dungeonVisit = nil
-            context.questTiming = nil
+            context.questTiming, context.attunementHandoff = nil, nil
             if home and home.origin == "arrival" then home = nil end
         end
         if initialLogin == true and app.Finish.completed(state) then state.finish = nil end
@@ -1380,9 +1381,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
             observeBattlefieldQueue()
         elseif event == "PLAYER_FLAGS_CHANGED" then
-            if context.questTiming and app.Forever.plain(value) == "player"
-                and app.Forever.read(UnitIsAFK, "player") ~= false then context.questTiming = nil end
+            if (context.questTiming or context.attunementHandoff) and app.Forever.plain(value) == "player"
+                and app.Forever.read(UnitIsAFK, "player") ~= false then
+                context.questTiming, context.attunementHandoff = nil, nil
+            end
             return
+        elseif event == "PLAYER_REGEN_DISABLED" then
+            context.attunementHandoff = nil
         elseif event == "BATTLEFIELDS_SHOW" then
             app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))
         elseif event == "BATTLEFIELDS_CLOSED" then
@@ -1430,6 +1435,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                     app.State.accept(state, id)
                 end
             end
+            if context.attunementHandoff then app.Timing.completeAttunementHandoff(state, context, id, ordinary) end
             if not weekly then app.Timing.beginQuest(state, context, snapshot, id, period, ordinary) end
             local entry = app.Quests.chainByID[id]
             if entry and not entry.chain.rewardItem and not entry.chain.reputation then
@@ -1438,6 +1444,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif id and event == "QUEST_REMOVED" then
             app.State.removeQuest(state, id, app.Forever.questActive(id))
             app.Timing.removeQuest(context, id)
+            if context.attunementHandoff and context.attunementHandoff.fromQuest ~= id then context.attunementHandoff = nil end
             if context.groupQuest == id then context.groupQuest = nil end
         elseif event == "QUEST_LOG_UPDATE" then
             app.State.recheckQuestRemovals(state, app.Forever.questActive)
@@ -1465,6 +1472,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 app.Writs.record(state, id, occurrence)
             end
             app.Timing.completeQuest(state, context, id, rewarded)
+            app.Timing.beginAttunementHandoff(state, context, snapshot, id, rewarded)
             app.FishingTournament.reward(state, snapshot, context, id, cashAward, rewarded)
             app.Darkmoon.reward(state, snapshot, context, id, rewarded)
             if context.farm and cashAward and cashAward > 0 then context.farm.externalCash = true end
@@ -1484,6 +1492,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.taxi = false
         elseif event == "PLAYER_DEAD" then
             context.flightTiming, context.hearthTiming = nil, nil
+            context.attunementHandoff = nil
             context.flightAttempt, context.taxiRefusal = nil, nil
             context.setGroup, context.dungeonVisit = nil, nil
             if context.farm then context.farm.interrupted = true end
@@ -1548,7 +1557,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "GROUP_ROSTER_UPDATE" then
                 context.gearGroupAccess = nil
                 app.DungeonTiming.rosterChanged(context)
-                if context.questTiming and app.Forever.read(GetNumGroupMembers) ~= 0 then context.questTiming = nil end
+                if (context.questTiming or context.attunementHandoff) and app.Forever.read(GetNumGroupMembers) ~= 0 then
+                    context.questTiming, context.attunementHandoff = nil, nil
+                end
             else
                 context.dungeonVisit = nil
             end

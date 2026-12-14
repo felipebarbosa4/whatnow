@@ -161,8 +161,9 @@ function Planner.timingSummary(timing)
     return "Average " .. clockText(timing.mean) .. " (" .. range .. ", " .. samples .. ")."
 end
 
-function Planner.attunementTimingSummary(count, seconds, unmeasured)
+function Planner.attunementTimingSummary(total)
     local notes = {}
+    local count, seconds, unmeasured = total.quests, total.workSeconds, total.unknownQuests
     if count == 1 then
         notes[#notes + 1] = "Recorded average time for 1 upcoming quest is " .. clockText(seconds) .. "."
     elseif count > 1 then
@@ -172,8 +173,15 @@ function Planner.attunementTimingSummary(count, seconds, unmeasured)
         notes[#notes + 1] = unmeasured .. (unmeasured == 1 and " quest without a remaining-time estimate."
             or " quests without remaining-time estimates.")
     end
+    if total.handoffs > 0 then
+        local basis = count > 0 and "Recorded quest and handoff time adds up to " or "Recorded handoff time adds up to "
+        notes[#notes + 1] = basis .. clockText(seconds + total.handoffSeconds) .. "."
+    end
+    if total.approachSeconds then
+        notes[#notes + 1] = "Allow up to " .. clockText(total.approachSeconds) .. " for the selected route to the current pickup."
+    end
     if #notes > 0 then
-        notes[#notes + 1] = "Allow for travel between steps. Time to finish the full attunement is unconfirmed."
+        notes[#notes + 1] = "Allow for any other travel between steps. Time to finish the full attunement is unconfirmed."
         return table.concat(notes, "\n")
     end
 end

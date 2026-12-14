@@ -970,7 +970,7 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
     step.approachAction, step.routeYards = nil, nil
-    step.handInRide = nil
+    step.handInRide, step.attunementApproach = nil, nil
     if step.npcApproach then
         guideApproach(step, E.value(snapshot, "position"), step.npcApproach)
         return
@@ -1063,6 +1063,7 @@ function Routes.guidance(state, plan, snapshot, home)
         local now = snapshot.observedAt
         local byHearth = route.edges[1].mode == "hearth"
         local timing = byHearth and hearthEstimate or flightEstimate
+        if sessionLimit and timing and step.attunement and step.phase == "pickup" then step.attunementApproach = timing end
         if timing and timing.ground then
             step.handInRide = byHearth and { point = home.point, bind = home.bind, ground = timing.ground }
                 or { point = taxi.point, landing = taxi.id, ground = timing.ground }
