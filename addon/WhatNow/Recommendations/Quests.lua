@@ -1052,7 +1052,7 @@ local function nextPickup(chain, quest, state, snapshot, currentFollowUp)
         step.reason = "The escort is offered. Confirm that your current group is ready before starting it."
         if snapshot.groupRole then step.reason = step.reason .. " Your planned role is " .. snapshot.groupRole .. "." end
     elseif chain.rewardItem and offer and offer.ready ~= true then
-        step.label, step.phase, step.priority, step.fallback = "Review quest offer", "review", 0, true
+        step.label, step.phase, step.priority, step.fallback = "Review quest offer", "review", 3, true
         step.reason = "The open quest pane offers this quest. Check the requirements there."
     elseif offer then
         step.label, step.priority, step.phase = "Accept quest", 5, "offer"
