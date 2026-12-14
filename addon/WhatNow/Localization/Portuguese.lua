@@ -2,6 +2,11 @@ local _, app = ...
 
 -- English is the source text. Only player-facing presentation uses these translations.
 app.Locale.registerPortuguese({
+    ["Reach objective"] = "Alcançar objetivo",
+    ["Finish objective"] = "Concluir objetivo",
+    ["Continue quest"] = "Continuar missão",
+    ["Both quests list the same objective here."] = "As duas missões indicam o mesmo objetivo aqui.",
+    ["Completion time is unknown."] = "Ainda não dá para estimar o tempo de conclusão.",
     ["How long will you play?"] = "Quanto tempo você vai jogar?",
     ["Minutes"] = "Minutos",
     ["Start"] = "Começar",
@@ -348,6 +353,7 @@ app.Locale.registerPortuguese({
         = "O Tier de Artesão permite 1 peça produzida por padrão. Usar Rousing Seed Pod aumenta o limite para 2.",
     ["1 yd"] = "1 jarda",
 }, {
+    { "This one needs less progress (%d left vs %d).", "Falta menos nesta missão ({1} contra {2})." },
     { "Display language: %s. Setting: %s.", "Idioma exibido: {1}. Configuração: {2}." },
     { "Congratulations on level %d!", "Parabéns pelo nível {1}!" },
     { "Current window: %d min left.", "Tempo de jogo restante: {1} min." },

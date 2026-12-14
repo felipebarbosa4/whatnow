@@ -1,5 +1,18 @@
 # Forever 1.60.1 (71346) source and runtime evidence
 
+### Progress at a shared quest stop
+
+Reviewed 2026-12-14 for [#729](https://github.com/felipebarbosa4/whatnow/issues/729).
+The build-specific [quest log API](https://raw.githubusercontent.com/Gethe/wow-ui-source/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L451)
+can return no objectives. Its [objective structure](https://raw.githubusercontent.com/Gethe/wow-ui-source/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1512)
+supplies text, type, completion and fulfilled and required counts. Auto uses the existing
+objective scan. For the ordinary solo comparison, require one incomplete monster row,
+consistent counters and identical descriptions after removing a matching count.
+Keep native text in Details only. If a supported visible counter conflicts with the
+numeric fields, withhold the comparison. Neither a map arrival nor a count is a receipt.
+The packaged nine-class scenario uses synthetic inputs. Check the native word order,
+the short cue and separate receipts in-game under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ### Current-map quest markers
 
 Reviewed 2026-12-14 for [#724](https://github.com/felipebarbosa4/whatnow/issues/724).

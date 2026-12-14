@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.353 candidate compares matching quest counts at a shared nearby stop and shows the live objective in Details. Release and signed-in checks are pending. [#729](https://github.com/felipebarbosa4/whatnow/issues/729)
+
 - Alpha.352 adds 118 Brazilian Portuguese messages and templates for crafting, prices, equipment and travel. Verify Details and the active cue in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.351 skips ordinary hand-ins without a usable quest point. Verify the nearby marker, redacted guidance and separate reward after reload. [#724](https://github.com/felipebarbosa4/whatnow/issues/724)
 - Alpha.350 prefers nearby ordinary objectives and compatible shared waypoints in Auto. Check the 30-minute choice, independent progress and hand-in after reload. [#721](https://github.com/felipebarbosa4/whatnow/issues/721)
