@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.354` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.355` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
-[Alpha.354](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.354) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.353. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7707399033) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.355](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.355) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.354. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7708024116) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.355 candidate translates access route titles and checks in Brazilian Portuguese. Release and signed-in verification are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
-
+- Alpha.355 translates the current and next unlock and access tabs in Brazilian Portuguese. Check native titles, unknown counts and tab width in-game. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - WN-T17 passed the [TomTom publisher integration replay](docs/plan/ACCEPTANCE_MATRIX.md#tomtom-provider-replay) on the exact alpha.354 package. Auto suppressed its direction, preserved the provider target through handoff and resumed on release. A signed-in handoff remains open in [#570](https://github.com/felipebarbosa4/whatnow/issues/570).
 
 - Alpha.354 parses objective descriptions on demand. The [34-quest simulation](docs/validation/FOREVER_71346.md#auto-refresh-cost) retained all objective reads. Recheck actual timing and guidance in-game. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
@@ -28,7 +27,7 @@ The alpha.355 candidate translates access route titles and checks in Brazilian P
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.354 passed 452 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.353 rollback files were verified. Its ZIP SHA-256 is `553734075a0f8bb0efe0def7bb01e7920dd36502f5a010090c56ae3f818ece76`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7707399033)
+- Alpha.355 passed 453 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.354 rollback files were verified. Its ZIP SHA-256 is `e484b30585ad2442dbd5e49778be55c8d653007a1a5b8600a515e81d4e2ac4d0`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7708024116)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
