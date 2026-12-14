@@ -22477,11 +22477,12 @@ do
     event("BATTLEFIELDS_SHOW", false, 2)
     assert(hud() == "Review battleground")
 
-    local capturedInvite, inviteSnapshot
+    local capturedInvite, inviteSnapshot, capturedMatch, matchSnapshot
     local originalPlan = app.Planner.plan
     app.Planner.plan = function(state, snapshot, candidates, ...)
         for _, step in ipairs(candidates) do
             if step.matchInvite then capturedInvite, inviteSnapshot = step, snapshot end
+            if step.inBattleground then capturedMatch, matchSnapshot = step, snapshot end
         end
         return originalPlan(state, snapshot, candidates, ...)
     end
@@ -22540,6 +22541,51 @@ do
     assert((hud() == "Review match invite") == (arg[3] ~= "alpha.330"),
         "The live game invite takes precedence over a planned armor queue")
     app.PvPArmor.candidate, app.PvPArmor.queue = armorCandidate, armorQueue
+    SlashCmdList.WHATNOW("details")
+    enterRound({})
+    now = now + 540
+    SlashCmdList.WHATNOW("session 10")
+    SlashCmdList.WHATNOW("details")
+    assert(hud() == "Battleground active")
+    if arg[3] == "alpha.331" then
+        assert(not learned[1].engagedSeconds and not capturedMatch.activeMatch)
+        assert(inviteDetails():find("from queue to match completion.", 1, true))
+        print("PASS alpha.331 cannot estimate the remaining time in an already active battleground")
+    else
+        assert(learned[1].engagedSeconds == 600 and learned[3].engagedSeconds == 720)
+        assert(inviteDetails():find("Observed 9 min since this match began.", 1, true)
+            and inviteDetails():find("Average 2 min (1 min to 3 min, 3 recent visits).", 1, true)
+            and inviteDetails():find("Allow 5 min for the rest of the match with the planning margin.", 1, true)
+            and wake.delay == 60, "Use only the remaining time after the witnessed active phase began")
+        local followUp = { key = "measured-after-active-match", goal = "pvp", content = "pvp", priority = 0,
+            title = "Measured PvP follow-up", label = "Review follow-up", sessionWork = "quest",
+            questBudget = 360, questTiming = { mean = 300, expiresAt = GetServerTime() + 3600 } }
+        assert(not originalPlan(WhatNowCharacter, matchSnapshot, {capturedMatch, followUp}).next)
+        SlashCmdList.WHATNOW("session 12")
+        assert(originalPlan(WhatNowCharacter, matchSnapshot, {capturedMatch, followUp}).next == followUp)
+        app.Locale.use("ptBR")
+        event("PVP_MATCH_STATE_CHANGED")
+        assert(inviteDetails():find("Foram observados 9 min desde o início da partida.", 1, true)
+            and inviteDetails():find("Reserve 5 min para o restante da partida", 1, true), inviteDetails())
+        app.Locale.use("enUS")
+        matchMap = basin
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Battleground active" and not inviteDetails():find("for the rest of the match", 1, true))
+        matchMap = gulch
+        event("PLAYER_STOPPED_MOVING")
+        assert(wake.delay == 60)
+        local activeWake = wake
+        now = now + activeWake.delay
+        activeWake.callback()
+        assert(hud() == "Battleground active" and inviteDetails():find("2 recent visits", 1, true)
+            and not inviteDetails():find("for the rest of the match", 1, true))
+        assert(not originalPlan(WhatNowCharacter, matchSnapshot, {capturedMatch, followUp}).next,
+            "An active match with insufficient comparable observations cannot promise a timed follow-up")
+        now = now + 120
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Battleground active" and inviteDetails():find("Remaining match time is unconfirmed.", 1, true))
+        print("PASS active battleground timing uses witnessed elapsed time and rechecks the remaining match and follow-up")
+    end
     app.Planner.plan = originalPlan
     SlashCmdList.WHATNOW("details")
     if arg[2] then

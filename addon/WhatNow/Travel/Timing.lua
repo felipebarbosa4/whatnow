@@ -987,16 +987,16 @@ function Timing.observeBattlegroundEntry(context, worldEntry)
     local stage = F.read(api.GetActiveMatchState)
     if not stages or not E.integer(stage) then return end
     if stage == stages.Waiting or stage == stages.StartUp then
-        if attempt.engaged then context.battlegroundTiming = nil else attempt.atStart = true end
+        if attempt.engagedAt then context.battlegroundTiming = nil else attempt.atStart = true end
     elseif stage == stages.Engaged then
-        if attempt.atStart then attempt.engaged = true else context.battlegroundTiming = nil end
+        if attempt.atStart then attempt.engagedAt = attempt.engagedAt or now else context.battlegroundTiming = nil end
     end
 end
 
 function Timing.completeBattleground(state, context, duration)
     local attempt = context.battlegroundTiming
     context.battlegroundTiming = nil
-    if not attempt or not attempt.engaged or not E.integer(duration) or duration == 0 then return end
+    if not attempt or not attempt.engagedAt or not E.integer(duration) or duration == 0 then return end
     local F = app.Forever
     local api = C_PvP
     local build, faction, mode, now = activityScope()
@@ -1007,10 +1007,12 @@ function Timing.completeBattleground(state, context, duration)
     local observedAt = F.read(GetServerTime)
     if duration > seconds or not E.integer(observedAt) or observedAt == 0 then return end
     local inviteSeconds = math.ceil(now - attempt.invitedAt)
+    local engagedSeconds = math.ceil(now - attempt.engagedAt)
     state.battlegroundSamples = Timing.append(state.battlegroundSamples, {
         map = attempt.map, faction = faction, mode = mode, build = build, seconds = seconds, observedAt = observedAt,
         matchSeconds = duration,
         inviteSeconds = duration <= inviteSeconds and inviteSeconds <= seconds and inviteSeconds or nil,
+        engagedSeconds = engagedSeconds > 0 and engagedSeconds <= inviteSeconds and engagedSeconds or nil,
     })
 end
 
@@ -1031,13 +1033,40 @@ local function inviteEstimate(state, snapshot, context, map)
     end, nil, nil, "inviteSeconds")
 end
 
+local function activeMatchEstimate(state, snapshot, context, map)
+    local attempt, now = context.battlegroundTiming, snapshot.observedAt
+    local stages = Enum and Enum.PvPMatchState
+    if not attempt or not attempt.inMatch or not attempt.engagedAt or attempt.map ~= map or not E.finite(now)
+        or not stages or not E.integer(stages.Engaged)
+        or app.Forever.read(C_PvP and C_PvP.GetActiveMatchState) ~= stages.Engaged
+        or not sameBattlegroundScope(attempt, snapshot.build, E.value(snapshot, "faction"),
+            E.value(snapshot, "gameMode"), now) then return end
+    local elapsed = math.floor(now - attempt.engagedAt)
+    local timing = Timing.estimate(state.battlegroundSamples, snapshot, function(sample)
+        return sample.map == map and E.finite(sample.seconds) and sample.engagedSeconds <= sample.seconds
+    end, nil, nil, function(sample)
+        if E.integer(sample.engagedSeconds) then return sample.engagedSeconds - elapsed end
+    end)
+    local result = { elapsed = elapsed, timing = timing }
+    if timing then
+        result.allowance = Timing.segmentAllowance(timing, snapshot.serverTime, true)
+        result.recheckAt = math.min(attempt.engagedAt + elapsed + timing.minimum,
+            now + timing.expiresAt - snapshot.serverTime)
+    end
+    return result
+end
+
 function Timing.describeBattleground(state, snapshot, context, step)
-    if not step or not snapshot.serverTime or type(state.battlegroundSamples) ~= "table" then return end
+    if not step or not E.integer(snapshot.serverTime) then return end
     local map = step.battlegroundMap or battlegroundMaps[step.battleground]
     if not map and (step.matchInvite or step.label == "PvP queue active") then
         map = battlegroundMaps[app.Forever.battlegroundQueueID(step.destination)]
     end
     if not map then return end
+    if step.inBattleground then
+        step.activeMatch = activeMatchEstimate(state, snapshot, context, map)
+        if step.activeMatch then return end
+    end
     local timing = Timing.estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
     if not timing then return end
     step.matchTiming = timing
