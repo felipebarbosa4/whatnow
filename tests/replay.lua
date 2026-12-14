@@ -1184,6 +1184,7 @@ do
     local keys = {
         "C_Map", "C_QuestLog", "C_Item", "C_Timer", "C_TaxiMap", "Constants", "Enum", "GetBindLocation",
         "GetServerTime", "GetTime", "GetNumGroupMembers", "GetTaxiMapID", "TaxiNodeCost", "TakeTaxiNode", "hooksecurefunc",
+        "UnitGUID", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "QuestGetAutoAccept", "GetQuestID", "GetTitleText",
     }
     local saved = {}
     for _, key in ipairs(keys) do saved[key] = _G[key] end
@@ -1193,6 +1194,8 @@ do
     local campX, campY, landingX = 0.529, 0.404, 0.567
     local map, x, now, cooldown, selectTaxi, markers, tick = campMap, landingX, 500
     local startNode, landingNode, fare, spell = 940020, 940021, 48, 8690
+    local stock = { [6948] = 1 }
+    local offerOpen = false
     C_Timer = { NewTicker = function(_, callback)
         tick = callback
         return { Cancel = function() tick = nil end }
@@ -1212,7 +1215,7 @@ do
         GetQuestsOnMap = function(id) if id == campMap then return markers end end,
     }, { __index = saved.C_QuestLog })
     C_Item = setmetatable({
-        GetItemCount = function(id) return id == 6948 and 1 or 0 end,
+        GetItemCount = function(id) return stock[id] or 0 end,
         GetItemSpell = function(id) if id == 6948 then return "Fixture Hearthstone", spell end end,
         IsUsableItem = function() return true end,
         GetItemCooldown = function() return cooldown or 0, cooldown and 3600 or 0, true end,
@@ -1356,6 +1359,79 @@ do
     assert(hud() == "Use Hearthstone")
     SlashCmdList.WHATNOW("hearth save")
     assert(hud() ~= "Use Hearthstone")
+    print("PASS timed attunement pickup travel uses exact observed taxi and Hearthstone approaches")
+
+    local currentPlan
+    local compute = app.Planner.plan
+    app.Planner.plan = function(...)
+        currentPlan = compute(...)
+        return currentPlan
+    end
+    local ordinary = { id = 900701, title = "Fixture local work", map = originMap, ready = false }
+    stock[12360], stock[16203], stock[277153] = 2, 1, 1
+    quests = { ordinary }
+    update("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("goal auto")
+    local ordinaryKey = assert(state.accepted[ordinary.id]).key
+    SlashCmdList.WHATNOW("session 6")
+    update("TAXIMAP_OPENED")
+    assert(currentPlan.current and currentPlan.current.key == ordinaryKey, "Unknown quest work cannot qualify a remote Auto pickup")
+
+    local camp = app.Watchers.campPoint()
+    local function sample(seconds, age)
+        return { build = 71346, faction = "Alliance", mode = 123, quest = pickup, kind = "attunement", point = camp,
+            seconds = seconds, observedAt = GetServerTime() - (age or 100) }
+    end
+    state.questTimingSamples = { attunement = { sample(24), sample(40), sample(54) } }
+    SlashCmdList.WHATNOW("session 5")
+    assert(currentPlan.current and currentPlan.current.key == ordinaryKey and not state.flight.reservation,
+        "A 126-second trip and 174-second quest budget need more than a five-minute window")
+    SlashCmdList.WHATNOW("session 6")
+    assert(hud() == "Take flight" and currentPlan.current.quest == pickup and currentPlan.pickupTravelLimit == 126
+        and not currentPlan.next and currentPlan.sessionRecheckAt == now + 60,
+        "Auto should choose and budget the exact measured stage, and recheck when its available time closes")
+    assert(currentPlan.priorityNote:find("Allow 5 min for travel and this stage", 1, true)
+        and currentPlan.priorityNote:find("Time to finish the full attunement is unconfirmed.", 1, true))
+    app.Locale.use("ptBR")
+    assert(app.Locale.text(currentPlan.priorityNote):find("Reserve 5 min para o trajeto e esta etapa", 1, true))
+    app.Locale.use("enUS")
+    local observations = state.questTimingSamples.attunement
+    observations[3] = sample(54, 28 * 86400 - 126)
+    update("QUEST_LOG_UPDATE")
+    assert(currentPlan.current.key == ordinaryKey and not state.flight.reservation,
+        "Work evidence that expires on arrival cannot qualify the flight")
+    SlashCmdList.WHATNOW("hearth auto")
+    assert(hud() == "Use Hearthstone" and currentPlan.pickupTravelLimit == 70
+        and currentPlan.sessionRecheckAt == now + 56,
+        "The faster route can reach the pickup before the work evidence expires")
+    observations[3].point = app.Forever.mapPoint(campMap, campX - 0.02, campY)
+    update("QUEST_LOG_UPDATE")
+    assert(currentPlan.current.key == ordinaryKey, "Other acceptance locations cannot supply the third measurement")
+
+    update("TAXIMAP_CLOSED")
+    state.questTimingSamples = nil
+    map, x, ordinary.map = campMap, campX, campMap
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(currentPlan.current.key == ordinaryKey)
+    UnitGUID = function(unit) if unit == "npc" then return "Creature-0-0-0-0-268606-000000001" end end
+    QuestFrameDetailPanel = { IsVisible = function() return offerOpen end }
+    QuestFrameAcceptButton = { IsVisible = function() return offerOpen end, IsEnabled = function() return true end }
+    QuestGetAutoAccept = function() return false end
+    GetQuestID = function() return offerOpen and pickup end
+    GetTitleText = function() return "Fixture materials delivery" end
+    offerOpen = true
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept quest" and currentPlan.current.quest == pickup
+        and currentPlan.selectionNote:find("you carry its delivery items", 1, true)
+        and currentPlan.priorityNote:find("Time to finish the quest is unknown.", 1, true),
+        "First-time Auto should favor the ready required offer based on available unprotected materials")
+    assert(currentPlan.reservations[app.Professions.resource(12360)] == 2 and not state.accepted[pickup],
+        "Reserve available items without accepting or awarding the quest")
+    state.prefs.materialReserve = { [12360] = 1 }
+    update("BAG_UPDATE_DELAYED")
+    assert(not currentPlan.reservations[app.Professions.resource(12360)]
+        and not (currentPlan.selectionNote or ""):find("you carry its delivery items", 1, true),
+        "Protected supplies remove the materials-ready reason")
     local approaches, paid = state.pickupApproachSamples, state.flight.totalSpent
     if arg[2] then
         boot(arg[2])
@@ -1364,7 +1440,7 @@ do
     end
     for _, key in ipairs(keys) do _G[key] = saved[key] end
     WhatNowCharacter, quests, cash, app, frames, SlashCmdList.WHATNOW = oldSave, oldQuests, oldCash, oldApp, oldFrames, oldSlash
-    print("PASS timed attunement pickup travel uses exact observed taxi and Hearthstone approaches")
+    print("PASS Auto ranks a measured attunement stage only when travel and work fit, and explains a ready delivery")
 end
 
 do

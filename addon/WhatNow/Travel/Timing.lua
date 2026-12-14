@@ -572,11 +572,13 @@ function Timing.describeQuest(state, snapshot, step, context)
     local attempt = context and context.questTiming and context.questTiming[step.quest]
     step.questElapsed = questElapsed(attempt, snapshot, step)
     local position = step.timingOffer and E.value(snapshot, "position")
+    if step.attunementStage and step.measurePickupApproach then position = step.point end
     if step.timingOffer and not position then return end
     local estimate = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, position or nil)
     if not estimate then return end
     step.questTiming = estimate
-    if step.phase == "pickup" and estimate.count >= matchSampleMinimum and E.value(snapshot, "groupSize") == 0 then
+    if (step.phase == "pickup" or (step.attunementStage and step.phase == "offer")) and estimate.count >= matchSampleMinimum
+        and E.value(snapshot, "groupSize") == 0 then
         step.sessionWork = "quest"
         step.questBudget = estimate.maximum + matchMargin
     end
