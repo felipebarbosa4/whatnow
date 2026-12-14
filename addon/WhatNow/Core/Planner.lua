@@ -479,8 +479,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.key == state.current and not step.fallback then return 10 end
         return 11
     end
+    local ranks = {}
     local function priorityOrder(col, other)
-        local first, second = tier(col), tier(other)
+        local first, second = ranks[col] or tier(col), ranks[other] or tier(other)
         if first ~= second then return first < second end
         if continuingQuestStop and first == 3 then
             local active, otherActive = activeActivity(col), activeActivity(other)
@@ -636,7 +637,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - localStartMinimum + 1)
         end
     end
-    table.sort(eligible, ahead)
+    -- Only now are deadline, travel and timing decisions final for this plan.
+    if #eligible > 1 then
+        for _, step in ipairs(eligible) do ranks[step] = tier(step) end
+        table.sort(eligible, ahead)
+    end
     -- Comparing coins pairwise inside ahead would give conflicting orders when
     -- an unrelated stop falls between two keys. Reorder only the matching slots.
     local function comparableReward(step)
@@ -708,7 +713,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local positionDependentTime = current and timedFit[step]
             and (step.activeObjectiveTiming or (current.activeObjectiveTiming and timedFit[current]))
         if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateActiveQuests[step]
-            or tier(step) == 14))
+            or ranks[step] == 14))
             and not (positionDependentTime or sameQueue or sameMatch or sameVisit or sameGearSlot or pairConflict
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)
@@ -733,10 +738,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         plan.sharedQuestStop = true
     elseif nextIndex and plan.current.shareable and not plan.current.costs and not plan.next.costs
         and plan.next.goal == plan.current.goal then
-        local nextTier, nextPriority, nextDeadline = tier(plan.next), plan.next.priority, deadlines[plan.next]
+        local nextTier, nextPriority, nextDeadline = ranks[plan.next], plan.next.priority, deadlines[plan.next]
         for index = nextIndex, #eligible do
             local step = eligible[index]
-            if tier(step) ~= nextTier or step.priority ~= nextPriority or deadlines[step] ~= nextDeadline then break end
+            if ranks[step] ~= nextTier or step.priority ~= nextPriority or deadlines[step] ~= nextDeadline then break end
             local slack = followUpSlack(plan.current, step)
             if not step.costs and not pickupTravel[step] and (not slack or slack > 0) and sharesQuestStop(plan.current, step) then
                 plan.next, plan.queue[2], plan.sharedQuestStop = step, step, true

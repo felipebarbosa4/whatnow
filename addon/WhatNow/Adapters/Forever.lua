@@ -23,6 +23,13 @@ local function plain(value)
     if type(value) ~= "nil" and not (issecretvalue and issecretvalue(value)) then return value end
 end
 
+-- Frequent scalar queries need only the first protected result.
+local function readOne(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, value = pcall(fn, ...)
+    if ok then return (plain(value)) end
+end
+
 local function read(fn, ...)
     if type(fn) ~= "function" then return end
     local ok, a, b, c, d, e, f, g, h, i, j, k = pcall(fn, ...)
@@ -83,7 +90,7 @@ function Forever.performanceUsage(addon)
 end
 
 function Forever.itemCount(id, includeBank)
-    local count = read(C_Item and C_Item.GetItemCount, id, includeBank == true, false, false, false)
+    local count = readOne(C_Item and C_Item.GetItemCount, id, includeBank == true, false, false, false)
     if E.integer(count) then return count end
 end
 
@@ -118,19 +125,35 @@ local function vector(point)
     end
 end
 
-local function mapLabel(map)
+local function mapLabel(map, maps)
     if not E.integer(map) or map == 0 then return end
-    return name(field(read(C_Map and C_Map.GetMapInfo, map), "name", "string"))
+    local known = maps and maps[map]
+    if known and known.label then return known.label end
+    local label = name(field(readOne(C_Map and C_Map.GetMapInfo, map), "name", "string"))
+    if label and maps then
+        maps[map] = known or {}
+        maps[map].label = label
+    end
+    return label
 end
 
-local function mapPoint(map, x, y, npc)
+local function mapPoint(map, x, y, npc, maps)
     local point = E.point(map, x, y)
     if not point then return end
-    local width, height = read(C_Map and C_Map.GetMapWorldSize, map)
-    if E.finite(width) and E.finite(height) and width > 0 and height > 0 then
-        point.width, point.height, point.npc = width, height, npc
-        return point
+    local known = maps and maps[map]
+    local width, height
+    if known and known.width then
+        width, height = known.width, known.height
+    else
+        width, height = read(C_Map and C_Map.GetMapWorldSize, map)
+        if not (E.finite(width) and E.finite(height) and width > 0 and height > 0) then return end
+        if maps then
+            maps[map] = known or {}
+            maps[map].width, maps[map].height = width, height
+        end
     end
+    point.width, point.height, point.npc = width, height, npc
+    return point
 end
 Forever.mapPoint = mapPoint
 
@@ -217,18 +240,18 @@ function Forever.projectOutdoorPoint(position, target)
         and (checkedX - destinationX)^2 + (checkedY - destinationY)^2 <= 1 then return point end
 end
 
-local function questLocation(questID, api, mapPOIs, camp)
+local function questLocation(questID, api, mapPOIs, maps, camp)
     local map, x, y = read(api.GetNextWaypoint, questID)
     if camp then
         local waypointMap = E.integer(map) and map > 0 and map or nil
-        local point = waypointMap == camp.map and mapPoint(map, x, y) or nil
+        local point = waypointMap == camp.map and mapPoint(map, x, y, nil, maps) or nil
         return { name = camp.name, waypointMap = waypointMap, point = point }
     end
-    local label = mapLabel(map)
-    if label then return { name = label, point = mapPoint(map, x, y), waypointMap = map, questWaypoint = true } end
+    local label = mapLabel(map, maps)
+    if label then return { name = label, point = mapPoint(map, x, y, nil, maps), waypointMap = map, questWaypoint = true } end
     if app.Quests.weeklyDungeon[questID] and E.integer(map) and map > 0 then return { waypointMap = map } end
     local poi = mapPOIs[questID]
-    label = poi and mapLabel(poi.map)
+    label = poi and mapLabel(poi.map, maps)
     if label then return { name = label, point = poi } end
 end
 
@@ -692,7 +715,7 @@ local function oneTimeFrequency(row)
 end
 
 function Forever.questActive(id)
-    return read(C_QuestLog and C_QuestLog.IsOnQuest, id)
+    return readOne(C_QuestLog and C_QuestLog.IsOnQuest, id)
 end
 
 function Forever.characterQuestCompletion(id, active)
@@ -1054,6 +1077,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
     local periods = { daily = snapshot.dailyWindow }
     local ordinary = Enum and Enum.QuestFrequency and plain(Enum.QuestFrequency.Default)
     local mapPOIs, questStarts, pickupPoints = {}, {}, {}
+    -- Share confirmed map metadata only for this log scan. Each quest owns its point.
+    local maps = {}
     local hasRoom = E.integer(limit) and total < limit
     local pinnedOffer = context.pinnedQuestOffer
     local pickupOrigin = (hasRoom or pinnedOffer) and (not prefs.goal or prefs.goal == "quests" or prefs.goal == "legacy")
@@ -1073,10 +1098,10 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 local isDaily = not journey and field(poi, "isDaily", "boolean")
                 local detailStart = detail and dailyScope and detail.id == id and isDaily == true
                 if inProgress == true and isStart == false then
-                    mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
+                    mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"), nil, maps)
                 elseif inProgress == false and isStart == true and (chainEntry or app.Twilight.quests[id]) then
-                    local label = mapLabel(playerMap)
-                    local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
+                    local label = mapLabel(playerMap, maps)
+                    local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"), nil, maps)
                     local prior = questStarts[id]
                     local conflicting = prior == false or not point or (prior and (prior.point.x ~= point.x or prior.point.y ~= point.y))
                     if (app.Twilight.quests[id] and prior ~= nil) or (chainEntry and chainEntry.chain.rewardItem and conflicting) then
@@ -1096,7 +1121,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                         point = E.point(playerMap, x, y)
                         if point then point.width, point.height = pickupOrigin.width, pickupOrigin.height end
                     else
-                        point = mapPoint(playerMap, x, y)
+                        point = mapPoint(playerMap, x, y, nil, maps)
                     end
                     local previous = pickupPoints[id]
                     if previous == nil then
@@ -1110,7 +1135,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
         end
     end
     for index = 1, math.min(shown, 300) do
-        local info = read(api.GetInfo, index)
+        local info = readOne(api.GetInfo, index)
         local id = field(info, "questID", "number")
         local title = name(field(info, "title", "string"))
         if E.integer(id) and id > 0 and title and field(info, "isHeader", "boolean") == false
@@ -1124,9 +1149,9 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 periods[calendar] = calendarPeriod(calendar, snapshot.build, E.value(snapshot, "gameMode"),
                     snapshot.observedAt)
             end
-            local ready = read(api.ReadyForTurnIn, id)
-            local complete = read(api.IsComplete, id)
-            local requiredMoney = read(api.GetRequiredMoney, id)
+            local ready = readOne(api.ReadyForTurnIn, id)
+            local complete = readOne(api.IsComplete, id)
+            local requiredMoney = readOne(api.GetRequiredMoney, id)
             local currentObjectives = window and ready == false and countedQuestItems(api, id, weekly.targets) or nil
             local party = snapshot.weeklyParty
             local wings = party and app.Quests.weeklyMaps[party.map]
@@ -1153,9 +1178,9 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
             local entry = app.Quests.chainByID[id]
             local journey = app.Quests.pvpJourney[id]
             local authored = entry and entry.quest
-            local tag = not (entry or weekly or journey) and field(read(api.GetQuestTagInfo, id), "tagID", "number")
+            local tag = not (entry or weekly or journey) and field(readOne(api.GetQuestTagInfo, id), "tagID", "number")
             local trivial
-            if not (prefs.goal or entry or weekly or calendar or journey) then trivial = read(api.IsQuestTrivial, id) end
+            if not (prefs.goal or entry or weekly or calendar or journey) then trivial = readOne(api.IsQuestTrivial, id) end
             local required = authored and authored.objectiveCount
             local handInReady, handInCounts
             if authored and authored.handInItems then
@@ -1174,12 +1199,12 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 title = title,
                 ready = ready,
                 complete = complete,
-                failed = read(api.IsFailed, id),
+                failed = readOne(api.IsFailed, id),
                 task = field(info, "isTask", "boolean"),
                 trivial = trivial,
                 groupSize = field(info, "suggestedGroup", "number"),
                 dungeonTag = dungeonTag(tag) or nil,
-                elite = read(api.IsEliteQuest, id),
+                elite = readOne(api.IsEliteQuest, id),
                 ordinaryFrequency = E.integer(ordinary) and recurs == ordinary or nil,
                 calendar = not weekly and calendar and periods[calendar] or nil,
                 weeklyDeadline = window and periods.weekly or nil,
@@ -1193,7 +1218,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 pvpObjective = journey and prefs.content ~= "pve"
                     and currentPvpObjective(api, id, ready == true or complete == true) or nil,
                 journeyRewards = journey and prefs.content ~= "pve" and currentJourneyRewards(id) or nil,
-                location = questLocation(id, api, ready == false and mapPOIs or {},
+                location = questLocation(id, api, ready == false and mapPOIs or {}, maps,
                     (entry and entry.chain.camp) or (id == app.Watchers.owlQuest and app.Watchers.chain.camp)),
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = (prefs.goal == "gold" or (not prefs.goal and ready == true and requiredMoney == 0))
@@ -1223,7 +1248,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
     end
     local coverage = #result == total and shown <= 300 and "visible log" or "partial log"
     if next(pickupPoints) then
-        local label = mapLabel(playerMap)
+        local label = mapLabel(playerMap, maps)
         snapshot.ordinaryStarts = {}
         for id, start in pairs(pickupPoints) do
             local point = start and start.point
@@ -2085,16 +2110,16 @@ local function chainSnapshot(snapshot)
             for _, stage in ipairs(chain.stages) do
                 for _, quest in ipairs(stage.quests) do
                     local id = quest.id
-                    if read(api.IsAccountQuest, id) == false
-                        and (chain ~= app.Watchers.chain or read(api.IsRepeatableQuest, id) == false) then
-                        local completed = read(api.IsQuestFlaggedCompleted, id)
+                    if readOne(api.IsAccountQuest, id) == false
+                        and (chain ~= app.Watchers.chain or readOne(api.IsRepeatableQuest, id) == false) then
+                        local completed = readOne(api.IsQuestFlaggedCompleted, id)
                         if type(completed) == "boolean" then snapshot.completedQuests[id] = completed end
                     end
                     if snapshot.completedQuests[id] == false then
-                        local active = read(api.IsOnQuest, id)
+                        local active = readOne(api.IsOnQuest, id)
                         if type(active) == "boolean" then snapshot.activeChainQuests[id] = active end
                         if (chain.rewardItem or chain.reputation) and active == false then
-                            snapshot.chainTitles[id] = name(read(api.GetTitleForQuestID, id))
+                            snapshot.chainTitles[id] = name(readOne(api.GetTitleForQuestID, id))
                         end
                     end
                     if quest.startItem and (chain.reputation or snapshot.activeChainQuests[id] == false) then

@@ -1,5 +1,34 @@
 # Forever 1.60.1 (71346) source and runtime evidence
 
+### Auto refresh cost
+
+Alpha.349 reads each quest's [waypoint](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L237)
+and [turn-in readiness](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1113)
+on every log scan. Confirmed names and positive dimensions are shared only within
+that scan by map ID. A fresh point holds each quest's coordinates. Single-result
+reads keep the protected call and secret-value filter. Ranking uses each eligible
+step's tier once the current plan has its final deadlines and travel evidence.
+The packaged replay changes the map and ready reward, withholds a restricted
+size and readiness, then restores usable data across two maps.
+
+For [#718](https://github.com/felipebarbosa4/whatnow/issues/718), run
+`python tests/benchmark_auto.py <trusted-previous.zip> <trusted-candidate.zip>`
+with the Lua 5.1 replay dependencies. The synthetic Hunter selects 30 minutes
+with 34 quests on one map. The benchmark verifies the same hand-in cue and
+34 waypoint reads. Each batch times 20 refreshes with collection suspended
+and measures temporary Lua heap growth. These local Windows results use the
+median of seven batches after warmup.
+
+| Package | Map names | Map sizes | Time per refresh | Heap growth per refresh |
+| --- | ---: | ---: | ---: | ---: |
+| alpha.348 | 34 | 36 | 4.087 ms | 208.41 KiB |
+| alpha.349 | 1 | 3 | 2.544 ms | 207.99 KiB |
+
+Timing depends on host load. The map totals include the rest of character capture.
+The [signed-in alpha.347 measurement](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+has a different workload and memory scope. Use a fresh in-game sample to assess
+the effect on the client.
+
 ### Paired equipment comparisons
 
 Alpha.273 gives a retained-item check when the item link is readable and
