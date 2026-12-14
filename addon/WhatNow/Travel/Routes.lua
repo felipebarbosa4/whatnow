@@ -485,21 +485,34 @@ function Routes.ferryShore(point, area)
     end
 end
 
-local function ferryCrossing(position, point, faction)
-    if faction ~= "Alliance" or not Routes.distance(position, point) or position.map ~= ferry.map then return end
-    local target = Routes.ferryShore(point)
-    if not target then return end
+function Routes.ferryPlayerShore(position)
+    if not position or position.map ~= ferry.map then return end
     local F = app.Forever
     local area = F.name(F.read(GetSubZoneText))
     local sea = F.name(F.read(C_Map and C_Map.GetAreaInfo, ferry.seaArea))
     if area and area == sea then
-        if position.x >= 0.21 and position.x <= 0.44 and position.y >= 0.38 and position.y <= 0.61 then
-            return target
-        end
-        return
+        return nil, true
     end
-    local origin = Routes.ferryShore(position, area)
+    return Routes.ferryShore(position, area)
+end
+
+local function ferryCrossing(position, point, faction)
+    if faction ~= "Alliance" or not Routes.distance(position, point) or position.map ~= ferry.map then return end
+    local target = Routes.ferryShore(point)
+    if not target then return end
+    local origin, atSea = Routes.ferryPlayerShore(position)
+    if atSea and position.x >= 0.21 and position.x <= 0.44 and position.y >= 0.38 and position.y <= 0.61 then return target end
     if origin and origin ~= target then return target, origin end
+end
+
+function Routes.oppositeFerryShore(position, point, faction)
+    local _, origin = ferryCrossing(position, point, faction)
+    return origin
+end
+
+function Routes.requiresApproach(position, point, snapshot)
+    return position and point and (position.map ~= point.map
+        or Routes.oppositeFerryShore(position, point, E.value(snapshot, "faction")) ~= nil)
 end
 
 local function guideFerry(step, position, target, origin, limited, now)
@@ -751,10 +764,12 @@ local function hearthTravel(state, snapshot, point, position, home, reserved, qu
     end
     local distance = home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, point)
     local available = label and distance and position and not state.prefs.saveHearth
+    local sameMap = available and home.point.map == position.map
+    local origin = sameMap and Routes.oppositeFerryShore(position, home.point, E.value(snapshot, "faction"))
     local ground = available and not reserved and label == "Use Hearthstone" and questApproach
         and app.Timing.questApproachEstimate(state, snapshot, questApproach, home.point, nil, home.bind)
-    local estimate = available and not reserved and label == "Use Hearthstone"
-        and app.Timing.hearthEstimate(state, snapshot, home, nil, ground)
+    local estimate = available and not reserved and label == "Use Hearthstone" and (not sameMap or origin)
+        and app.Timing.hearthEstimate(state, snapshot, home, nil, ground, origin and origin.stop or nil)
     return hearth, label, distance, available, includingApproach(estimate, ground)
 end
 
@@ -875,13 +890,21 @@ end
 
 function Routes.measuredApproach(state, snapshot, step, position, home, limit)
     if limit <= 0 then return end
+    local acceptLanding
+    if step.point.map == position.map then
+        local target, origin = ferryCrossing(position, step.point, E.value(snapshot, "faction"))
+        if not origin then return end
+        acceptLanding = function(node) return Routes.ferryShore(node.point) == target end
+        if home and Routes.ferryShore(home.point) ~= target then home = nil end
+    end
     local _, _, distance, _, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false, step)
     local seconds = travelSeconds(hearthEstimate, distance)
     if seconds and seconds <= limit then return hearthEstimate end
     if snapshot.taxi then
         local protected = (step.costs and step.costs.cash or 0) + (step.destinationCash or 0)
         local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
-        local _, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit, nil, step)
+        local _, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit,
+            acceptLanding, step)
         if flightSeconds and flightSeconds <= limit then return flightEstimate end
     end
     local tram = tramTravel(state, snapshot, step.point, position, step)

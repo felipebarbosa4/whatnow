@@ -483,7 +483,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 elseif limited and step.attunementStage and step.questBudget and step.phase == "pickup"
                     and (app.Routes.distance(position, step.point) or math.huge) > app.Routes.arrivalRange then
                     pickupTravel[step] = false
-                    if not (state.finish or committedTravel) and position and step.point and position.map ~= step.point.map and remaining then
+                    if not (state.finish or committedTravel) and remaining and app.Routes.requiresApproach(position, step.point, snapshot) then
                         local limit = math.min(remaining - step.questBudget, step.questTiming.expiresAt - snapshot.serverTime) - 1
                         pickupTravel[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit) or false
                     end
@@ -517,8 +517,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     continuingQuestStop = continuingQuestStop or step.handInContinuation or step.pickupContinuation
                     if close then
                         nearby[step], immediateRewards[step] = true, reward or nil
-                    elseif timedTravel and step.point and position and step.point.map ~= position.map
-                        and (step.journeyReturn or (handIn and (step.resetIn or step.oneTimeQuest))) then
+                    elseif timedTravel and (step.journeyReturn or (handIn and (step.resetIn or step.oneTimeQuest)))
+                        and app.Routes.requiresApproach(position, step.point, snapshot) then
                         local limit = math.min(remaining, step.resetIn or remaining) - 1
                         handInLimits[step] = limit
                         measured[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
