@@ -1170,7 +1170,7 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
     local position = Evidence.value(snapshot, "position")
     local ferryOrigin = waiting.ferryOrigin
     if not position or (not current.questCheck and (not current.point or (position.map == current.point.map and not ferryOrigin))) then return end
-    local nearby, offers = {}, {}
+    local nearby, offers, objectives = {}, {}, {}
     for _, step in ipairs(candidates) do
         if step.key ~= current.key and (not ferryOrigin or app.Routes.ferryShore(step.point) == ferryOrigin) then
             local yards = app.Routes.distance(position, step.point)
@@ -1180,11 +1180,30 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
                 nearby[#nearby + 1] = step
             elseif (step.ordinaryPickup or step.weeklyPickup) and (not step.point or withinReach) then
                 offers[#offers + 1] = step
+            elseif timed and withinReach and step.soloQuest and plainObjective(step)
+                and not app.Routes.requiresApproach(position, step.point, snapshot) then
+                objectives[#objectives + 1] = step
             end
         end
     end
     local plan = #nearby > 0 and Planner.plan(state, snapshot, nearby)
     if not (plan and plan.current) and #offers > 0 then plan = Planner.plan(state, snapshot, offers) end
+    -- Preserve local hand-ins, recurring work and offers before using an
+    -- ordinary objective already in reach. Never commit this temporary plan.
+    if not (plan and plan.current) and #objectives > 0 then
+        plan = Planner.plan(state, snapshot, objectives)
+        local objective = plan.current
+        if not objective then return end
+        if not plan.sharedQuestStop then
+            plan.selectionNote = "This quest waypoint is within " .. app.Routes.arrivalRange
+                .. " yards on your map. Completion time is unknown."
+        end
+        local why = current.questCheck and (current.title .. " still needs a check.")
+            or ("The route to " .. current.title .. " is unconfirmed.")
+        objective.reason = objective.reason .. "\n" .. why
+        app.Routes.localGuidance(objective, position)
+        return plan
+    end
     local step = plan and plan.current
     if not step then return end
     local reason = current.questCheck and (current.title .. " needs a check.\n" .. current.reason)

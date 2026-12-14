@@ -599,6 +599,107 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local saved, prior, log, maps = WhatNowCharacter, quests, C_QuestLog, C_Map
+    local group, time, locale, enums, timer = GetNumGroupMembers, GetServerTime, GetLocale, Enum, C_Timer
+    local remote = { id = 910621, title = "Synthetic overseas quest", map = 90002, ready = false }
+    local nearby = { id = 910622, title = "Synthetic nearby quest", map = 90001, ready = false, frequency = 0 }
+    local x, party, fee, client, now = 0.4, 0, 0, "enUS", 1800000000
+    C_Timer, WhatNowCharacter, quests = nil, nil, { remote }
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = enums or {} })
+    GetNumGroupMembers = function() return party end
+    GetLocale = function() return client end
+    GetServerTime = function() return now end
+    C_Map = setmetatable({ GetPlayerMapPosition = function()
+        return { GetXY = function() return x, 0.5 end }
+    end }, { __index = maps })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = log.GetInfo(index)
+            info.frequency = quests[index].frequency
+            return info
+        end,
+        GetRequiredMoney = function(id) return id == nearby.id and fee or 0 end,
+        IsQuestTrivial = function() return false end,
+        GetQuestObjectives = function(id)
+            if id == nearby.id then
+                return {{ type = "monster", numFulfilled = 4, numRequired = 5, finished = false, text = "4/5 Marsh prowlers" }}
+            end
+        end,
+    }, { __index = log })
+    local update = boot()
+    SlashCmdList.WHATNOW("session 30")
+    local key = WhatNowCharacter.accepted[remote.id].key
+    local waiting = hud()
+    assert(WhatNowCharacter.current == key and waiting == "Check route", waiting)
+    local ledger = assert(WhatNowCharacter.flight)
+    quests[2] = nearby
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Finish objective", "Timed Auto ignored an ordinary quest at the player: " .. hud())
+    local localKey = WhatNowCharacter.accepted[nearby.id].key
+    assert(ledger.intent == key and ledger.spent == 0 and not ledger.reservation)
+    ledger.spent, ledger.totalSpent = 1, 1
+    assert(WhatNowCharacter.current == key and not WhatNowCharacter.progress[key] and not WhatNowCharacter.progress[localKey])
+    assert(not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    local body = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(body:find("Marsh prowlers", 1, true) and body:find("Synthetic overseas quest", 1, true)
+        and body:find("within 30 yards", 1, true) and body:find("unknown", 1, true), body)
+    SlashCmdList.WHATNOW("details")
+    local function recheck(label)
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == label, label .. " expected, got " .. hud())
+        assert(WhatNowCharacter.current == key and not WhatNowCharacter.progress[localKey])
+        assert(WhatNowCharacter.flight.intent == key and WhatNowCharacter.flight.totalSpent == 1
+            and WhatNowCharacter.flight.spent == 1 and not WhatNowCharacter.flight.reservation)
+    end
+    SlashCmdList.WHATNOW("later")
+    assert(WhatNowCharacter.later[localKey] and hud() == waiting)
+    SlashCmdList.WHATNOW("pin")
+    SlashCmdList.WHATNOW("restore")
+    assert(WhatNowCharacter.pinned == key and hud() == waiting)
+    SlashCmdList.WHATNOW("pin")
+    recheck("Finish objective")
+    x = 0.431
+    recheck(waiting)
+    x, fee = 0.4, secret
+    recheck(waiting)
+    fee = 2
+    recheck(waiting)
+    fee, party = 0, secret
+    recheck(waiting)
+    party = 1
+    recheck(waiting)
+    party, nearby.map = 0, nil
+    recheck(waiting)
+    nearby.map, nearby.frequency = 90001, nil
+    recheck(waiting)
+    nearby.frequency = 0
+    recheck("Finish objective")
+    client = "ptBR"
+    update = boot(nil, nil, nil, nil, { false, true })
+    recheck("Concluir objetivo")
+    SlashCmdList.WHATNOW("details")
+    body = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(body:find("A rota para Synthetic overseas quest ainda não foi confirmada.", 1, true)
+        and body:find("30 jardas", 1, true) and body:find("estimar o tempo", 1, true), body)
+    SlashCmdList.WHATNOW("details")
+    remote.map = 90001
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Cumprir objetivos" and WhatNowCharacter.current == key
+        and not WhatNowCharacter.progress[key] and not WhatNowCharacter.progress[localKey], hud())
+    remote.map = 90002
+    recheck("Concluir objetivo")
+    now = now + 1800
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Sessão encerrada" and not WhatNowCharacter.progress[localKey], hud())
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    WhatNowCharacter, quests, C_QuestLog, C_Map = saved, prior, log, maps
+    GetNumGroupMembers, GetServerTime, GetLocale, Enum, C_Timer = group, time, locale, enums, timer
+    print("PASS timed Auto uses a verified ordinary objective at an unconfirmed route without spending or closing either quest")
+end
+
+do
     local oldApp, oldFrames, oldSlash, oldCharacter = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
     local orig, log, maps, clock, oldClass, oldEnum = quests, C_QuestLog, C_Map, GetServerTime, class, Enum
     local oldGroup, oldLocale = GetNumGroupMembers, GetLocale
