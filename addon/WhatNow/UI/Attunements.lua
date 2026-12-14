@@ -175,7 +175,7 @@ function Attunements.create(dispatch)
             tab:SetPoint("TOPLEFT", 18 + column * (tabWidth + 8), -45 - row * 52)
             tab:SetSize(tabWidth, 44)
             tab.background:SetColorTexture(unpack(track == chosen and Theme.selected or Theme.inset))
-            tab.text:SetText(app.Locale.text(track.name))
+            tab.text:SetText(app.Locale.text(app.Locale.unlockTitle(track.name)))
             Icon.render(tab.icon, { item = track.item, itemName = track.itemName, description = track.summary })
             tab:Show()
         end

@@ -1,5 +1,17 @@
 local _, app = ...
 
+-- Keep route names separate from native quest, item and NPC names.
+local unlocks = {
+    ["Scholomance key"] = "Chave de Scholomance",
+    ["Onyxia attunement"] = "Acesso à Onyxia",
+    ["Upper Spire key"] = "Chave de Upper Spire",
+    ["Barrow Deeps prison"] = "Prisão de Barrow Deeps",
+}
+
+function app.Locale.unlockTitle(title)
+    return app.Locale.language == "ptBR" and unlocks[title] or title
+end
+
 -- English is the source text. Only player-facing presentation uses these translations.
 app.Locale.registerPortuguese({
     ["Reach objective"] = "Alcançar objetivo",
@@ -170,6 +182,9 @@ app.Locale.registerPortuguese({
     ["Choose one quest"] = "Escolha uma missão",
     ["Complete all quests"] = "Conclua todas as missões",
     ["Requires prior stage"] = "Requer etapa anterior",
+    ["Check failed quest"] = "Ver missão fracassada",
+    ["Your earlier preparation is recorded."] = "Sua preparação anterior foi registrada.",
+    ["Franclorn offers Dark Iron Legacy to ghosts at Forgewright's Tomb."] = "Em Forgewright's Tomb, Franclorn oferece Dark Iron Legacy a personagens em forma de fantasma.",
     ["Other path complete"] = "Outro caminho concluído",
     ["Next stage reached"] = "Próxima etapa alcançada",
     ["Ready to turn in"] = "Pronta para entregar",
@@ -361,7 +376,13 @@ app.Locale.registerPortuguese({
     { "Press %s to copy the report.", "Pressione {1} para copiar o relatório." },
     { "Quest %d", "Missão {1}" },
     { "Requires level %d", "Requer nível {1}" },
+    { "Requires level %d.", "Requer nível {1}." },
+    { "Opens %s and %s.", "Abre o acesso a {1} e {2}." },
     { "Opens %s.", "Abre o acesso a {1}." },
+    { "Check that you carry the %s.", "Confira se você tem {1} nas bolsas." },
+    { "Quest item %d  Count unknown", "Item da missão {1}  Quantidade desconhecida" },
+    { "%s  Count unknown", "{1}  Quantidade desconhecida" },
+    { "Recover Ironfel from %s and bring it to the monument in the Shrine of Thaurissan.", "Recupere Ironfel de {1} e leve-o ao monumento em Shrine of Thaurissan." },
     { "Stage %d of %d.", "Etapa {1} de {2}." },
     { "This step requires level %d.", "Esta etapa exige nível {1}." },
     { "Collect three dungeon items for %s to earn the %s.", "Colete três itens de masmorra para {1} e receba {2}." },
