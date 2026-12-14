@@ -173,7 +173,7 @@ function Planner.attunementTimingSummary(total, forecast, remaining)
         end
         local range = clockText(forecast.minimum)
         if forecast.maximum ~= forecast.minimum then range = range .. " to " .. clockText(forecast.maximum) end
-        notes[#notes + 1] = "Average " .. clockText(forecast.mean) .. " (recorded range " .. range .. ")."
+        notes[#notes + 1] = "Combined average " .. clockText(forecast.mean) .. " (range " .. range .. ")."
         notes[#notes + 1] = "Allow " .. clockText(forecast.allowance) .. " with the planning margin."
         if forecast.quests > 1 then notes[#notes + 1] = "Recheck each later quest offer and its requirements." end
         if forecast.nextMaterials then notes[#notes + 1] = "Confirm materials for the next delivery." end

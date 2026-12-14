@@ -279,7 +279,7 @@ app.Locale.registerPortuguese({
     { "Recorded quest and handoff time adds up to %s.", "O tempo registrado para as missões e suas transições soma {1}." },
     { "Recorded handoff time adds up to %s.", "O tempo registrado para as transições soma {1}." },
     { "From the current offer through %d quests and their handoffs.", "Da oferta atual até a entrega de {1} missões, incluindo as transições." },
-    { "Average %s (recorded range %s).", "Média de {1} (intervalo registrado de {2})." },
+    { "Combined average %s (range %s).", "Média combinada de {1} (intervalo de {2})." },
     { "Allow %s with the planning margin.", "Reserve {1} com a margem de planejamento." },
     { "Allow up to %s for the selected route to the current pickup.", "Reserve até {1} para chegar ao local de aceitação pela rota indicada." },
     { "The measured %s and final approach took up to %d seconds in total.", "O {1} e o trecho final levaram até {2} s no total." },

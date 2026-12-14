@@ -1229,7 +1229,7 @@ do
     local text = note()
     assert(text:find("From the current offer through 2 quests and their handoffs.", 1, true),
         "The recorded quest and handoff times should produce a continuous forecast from the current ready offer")
-    assert(text:find("Average 4 min 55 sec (recorded range 4 min 25 sec to 5 min 25 sec).", 1, true)
+    assert(text:find("Combined average 4 min 55 sec (range 4 min 25 sec to 5 min 25 sec).", 1, true)
         and text:find("Allow 9 min 25 sec with the planning margin.", 1, true)
         and text:find("Time to finish the full attunement is unconfirmed.", 1, true))
 
