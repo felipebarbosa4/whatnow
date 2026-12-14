@@ -2068,6 +2068,17 @@ do
         SlashCmdList.WHATNOW("session 6")
         local label = hud()
         assert(label == (target.quest and "Enter Blackrock Depths" or "Find East entrance"))
+        if target.listing then
+            durations[1].listing = nil
+            update("PLAYER_STOPPED_MOVING")
+            assert(hud() == "Check dungeon time", "A timed East visit needs the matching wing in every sample")
+            durations[1].listing = 35
+            update("PLAYER_STOPPED_MOVING")
+            assert(hud() == "Check dungeon time", "West cannot establish a timed East visit")
+            durations[1].listing = target.listing
+            update("PLAYER_STOPPED_MOVING")
+            assert(hud() == label and not WhatNowCharacter.progress["dungeon-key:crescent"])
+        end
         SlashCmdList.WHATNOW("attune " .. target.key)
         local explanation
         for _, frame in ipairs(frames) do
@@ -5348,7 +5359,7 @@ do
     local originals = {}
     for _, name in ipairs(globals) do originals[name] = _G[name] end
     local clock, origin, x, instanceMap, difficulty = 100, 1800000000, 0.697, nil, 1
-    local changedMember, hiddenRoster, alreadyDefeated, hideListing
+    local changedMember, hiddenRoster, alreadyDefeated, hideListing, lockRead, drift
     local bossHeight, positionMap = 30, nil
     local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7,
         FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
@@ -5371,8 +5382,16 @@ do
         if unit == "player" and instanceMap then return 120, 80, bossHeight, positionMap or instanceMap end
     end
     GetDungeonDifficultyID = function() return 1 end
-    GetInstanceLockTimeRemaining = function() return 0, false, 14, alreadyDefeated and 1 or 0 end
-    GetTime, GetServerTime = function() return clock end, function() return origin + clock end
+    GetInstanceLockTimeRemaining = function()
+        if lockRead == "failed" then error("Synthetic counter unavailable") end
+        if lockRead == "missing" then return end
+        return 0, false, 14, lockRead == "restricted" and secret or (alreadyDefeated and 1 or 0)
+    end
+    GetTime = function() return clock end
+    GetServerTime = function()
+        if drift == "unknown" then return secret end
+        return origin + clock + (drift or 0)
+    end
     UnitGUID = function(unit)
         if unit == "party1" and hiddenRoster then return secret end
         if unit == "party1" and changedMember then return "Player-synthetic-replacement" end
@@ -5397,18 +5416,24 @@ do
         end
         local samples = sampleCount()
         local startAt = clock
+        if interruption == "unknown start" then drift = "unknown" end
         event("PLAYER_LEAVING_WORLD")
+        drift = nil
         clock, instanceMap = startAt + 5, interruption == "instance" and 329 or 289
         difficulty = interruption == "difficulty" and 2 or 1
         alreadyDefeated = interruption == "backfill"
+        lockRead = interruption
         event("PLAYER_ENTERING_WORLD", false, false)
+        lockRead = nil
         changedMember = interruption == "party"
         event("GROUP_ROSTER_UPDATE")
         clock = startAt + 500
         if interruption ~= "partial" then encounter("ENCOUNTER_START", 2801) end
         clock = startAt + 700
         local boss = interruption == "boss" and 2804 or 2801
+        if interruption == "boss clock" then drift = 4 end
         encounter("ENCOUNTER_END", boss)
+        drift = nil
         encounter("ENCOUNTER_END", boss)
         assert(sampleCount() == samples and not WhatNowCharacter.progress["set:16677:found"],
             "A boss event establishes neither a round trip nor ownership")
@@ -5416,7 +5441,10 @@ do
         event("PLAYER_LEAVING_WORLD")
         clock, instanceMap, difficulty = startAt + seconds, nil, 1
         x = interruption == "exit" and 0.3 or 0.697
+        if interruption == "return clock" then drift = -4 end
+        if not interruption and seconds == 1140 then drift = -3 end
         event("PLAYER_ENTERING_WORLD", false, false)
+        drift = nil
         local measured = not interruption and not (handIn and arg[3] == "alpha.329")
         assert(sampleCount() == samples + (measured and 1 or 0),
             "Only a complete scoped visit is counted: " .. (interruption or "complete visit"))
@@ -5429,6 +5457,12 @@ do
     visit(1000, "instance")
     visit(1000, "difficulty")
     visit(1000, "backfill")
+    visit(1000, "missing")
+    visit(1000, "restricted")
+    visit(1000, "failed")
+    visit(1000, "unknown start")
+    visit(1000, "boss clock")
+    visit(1000, "return clock")
     visit(1000, "party")
     visit(1000, "partial")
     visit(1000, "exit")
@@ -5448,6 +5482,21 @@ do
     assert(hud() == "Check dungeon time", "The longest visit plus the margin exceeds 20 minutes")
     SlashCmdList.WHATNOW("session 30")
     assert(hud() == "Enter dungeon", "Three scoped visits permit considering a full 30-minute window")
+    local measuredVisit = history[1]
+    local function replaceField(field, value, expected)
+        local original = measuredVisit[field]
+        measuredVisit[field] = value
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == expected, "A timed visit must check " .. field .. " against the current objective")
+        measuredVisit[field] = original
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Enter dungeon" and sampleCount() == 3 and not WhatNowCharacter.progress["set:16677:found"])
+    end
+    replaceField("pack", "unrelated", "Check dungeon time")
+    replaceField("pack", app.Pack.timingPredecessor.revision, "Enter dungeon")
+    replaceField("pack", nil, "Enter dungeon")
+    replaceField("seconds", 100.5, "Check dungeon time")
+    print("PASS timed dungeon visits reject unknown entry progress, clock drift and contradictory gate history")
     SlashCmdList.WHATNOW("details")
     assert(assert(namedFrame("WhatNowDetailsSummary")).text:find("17 min to 20 min from this gate and back", 1, true))
     SlashCmdList.WHATNOW("details")
