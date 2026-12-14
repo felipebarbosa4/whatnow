@@ -527,7 +527,7 @@ local function candidate(quest, occurrence, snapshot, state)
     local missingDestination = not conflict and not location
         and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey)))
     local missingAttunementDestination = not conflict and entry and entry.chain.rewardItem ~= nil
-        and (phase == "turnIn" or phase == "objectives" or phase == "prepare")
+        and (phase == "turnIn" or phase == "objectives")
         and not (location and (location.point or location.inDungeon or location.npcApproach))
     if missingDestination then
         label = journey and "Check turn-in" or "Check quest log"

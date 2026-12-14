@@ -15500,7 +15500,7 @@ do
     carried[12219], carried[12336] = 0, 0
     SlashCmdList.WHATNOW("goal auto")
     detail = false
-    quests = {{ id = first, title = "Synthetic seal gems", ready = false }}
+    quests = {{ id = first, title = "Synthetic seal gems", ready = false, map = 90001 }}
     event("QUEST_ACCEPTED", first)
     local gems = WhatNowCharacter.accepted[first].key
     local objective = assert(namedFrame("WhatNowObjectiveIcon"))
@@ -15545,7 +15545,7 @@ do
     event("QUEST_DETAIL")
     assert(hud() == "Accept quest")
 
-    quests = {{ id = second, title = "Synthetic seal forge", ready = false }}
+    quests = {{ id = second, title = "Synthetic seal forge", ready = false, map = 90001 }}
     detail = false
     carried[12339] = 1
     event("QUEST_ACCEPTED", second)

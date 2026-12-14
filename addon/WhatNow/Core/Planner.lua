@@ -426,6 +426,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         return step.phase == "verify" and not (step.point or step.ordinaryPickup)
             and (not step.item or step.label == "Check quest log")
             or (step.phase == "review" and step.fallback and not step.point)
+            or (step.phase == "prepare" and step.attunement and not step.point)
     end
     local function tier(step)
         if step.finish then return 0 end
