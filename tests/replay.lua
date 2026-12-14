@@ -1309,12 +1309,14 @@ do
             toPoint = camp, build = 71346, faction = "Alliance", mode = 1, class = "HUNTER",
             pack = app.Pack.revision, observedAt = now - 20, seconds = seconds }
     end
-    local savedCount = C_Item.GetItemCount
+    local savedItems = C_Item
     local stock = { [277154] = 1, [12360] = 2, [16203] = 1, [277153] = 1 }
-    C_Item.GetItemCount = function(item, bank, uses, reagentBank, accountBank)
-        assert(bank == false and uses == false and reagentBank == false and accountBank == false)
-        return stock[item]
-    end
+    C_Item = setmetatable({
+        GetItemCount = function(item, bank, uses, reagentBank, accountBank)
+            assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+            return stock[item]
+        end,
+    }, { __index = savedItems })
     text = note(brooch)
     assert(text:find("From the current offer through the final turn-in.", 1, true)
         and text:find("Allow 6 min 55 sec with the planning margin.", 1, true)
@@ -1339,7 +1341,7 @@ do
         "Restricted counts leave the remaining materials unknown")
     snapshot.completedQuests[delivery] = true
     assert(not note(brooch):find("From the current offer", 1, true), "A recorded final quest withdraws the time forecast")
-    C_Item.GetItemCount = savedCount
+    C_Item = savedItems
     print("PASS connected attunement forecasts match handoffs and show complete or partial fit in the timeline")
 end
 
