@@ -20000,7 +20000,9 @@ do
     assert(hud() == "Gather Felcloth" and currentPlan.current.reason:find("wallet decreases", 1, true))
     local rewardMoney = GetQuestLogRewardMoney
     GetQuestLogRewardMoney = function(id) if id == 900207 then return 75 end end
-    quests = {{ id = 900207, title = "Synthetic cash quest", map = 1447, ready = true }}
+    local cashQuest = { id = 900207, title = "Synthetic cash quest", map = 1447, ready = true,
+        x = C_Map.GetPlayerMapPosition(1447, "player"):GetXY() }
+    quests = { cashQuest }
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest", "A current cash quest keeps priority over an optional Felcloth farm")
     quests, GetQuestLogRewardMoney = {}, rewardMoney
@@ -20094,7 +20096,7 @@ do
     trackPlan()
     assert(hud() == "Check Felcloth source" and not detailsShown())
     GetQuestLogRewardMoney = function(id) if id == 900207 then return 75 end end
-    quests = {{ id = 900207, title = "Synthetic cash quest", map = 1447, ready = true }}
+    quests = { cashQuest }
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and not detailsShown())
     quests, GetQuestLogRewardMoney = {}, rewardMoney
@@ -20506,7 +20508,8 @@ do
     local label, destination = hud()
     assert(label == "Check Felcloth source" and destination == "Ruins of Constellas" and #WhatNowCharacter.felclothSamples == 2)
     expectDetail("The run observed 1 of 5 additional cloth")
-    quests = {{ id = 930121, title = "Synthetic current cash reward", map = map, ready = true }}
+    quests = {{ id = 930121, title = "Synthetic current cash reward", map = map, ready = true,
+        x = C_Map.GetPlayerMapPosition(map, "player"):GetXY() }}
     GetQuestLogRewardMoney = function(id) if id == 930121 then return 80 end end
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and not detailsShown(), "A confirmed ready cash reward advances Gold")
@@ -21781,7 +21784,8 @@ do
     assert(hud() == "Review craft option")
     event("TRADE_SKILL_CLOSE")
     level = 60
-    quests = {{ id = 93269, title = "Synthetic fixed bag reward", map = 1436, ready = true }}
+    quests = {{ id = 93269, title = "Synthetic fixed bag reward", map = 1436, ready = true,
+        x = C_Map.GetPlayerMapPosition(1436, "player"):GetXY() }}
     GetNumQuestLogRewards = function(id) return id == 93269 and 1 or 0 end
     GetQuestLogRewardInfo = function(_, id)
         if id == 93269 then return "Synthetic satchel", nil, 1, nil, true, 260307 end
