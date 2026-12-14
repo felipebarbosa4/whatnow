@@ -472,8 +472,21 @@ function Timing.questEstimate(state, snapshot, id, kind, position)
     end, questHistoryLimit, questFreshness[kind])
 end
 
-function Timing.describeQuest(state, snapshot, step)
+local function questElapsed(attempt, snapshot, step)
+    if not attempt or attempt.key ~= step.key or attempt.kind ~= step.timingKind or attempt.removedAt
+        or attempt.build ~= snapshot.build or attempt.faction ~= E.value(snapshot, "faction")
+        or attempt.mode ~= E.value(snapshot, "gameMode") or E.value(snapshot, "groupSize") ~= 0
+        or E.value(snapshot, "unsafe") ~= false or not E.finite(snapshot.observedAt)
+        or not E.integer(snapshot.serverTime) then return end
+    local seconds = snapshot.observedAt - attempt.startedAt
+    if seconds > 0 and seconds <= questVisitLimit
+        and math.abs(snapshot.serverTime - attempt.serverStart - seconds) <= 3 then return seconds end
+end
+
+function Timing.describeQuest(state, snapshot, step, context)
     if not step.timingKind or step.conflict then return end
+    local attempt = context and context.questTiming and context.questTiming[step.quest]
+    step.questElapsed = questElapsed(attempt, snapshot, step)
     local position = step.timingOffer and E.value(snapshot, "position")
     if step.timingOffer and not position then return end
     local estimate = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, position or nil)

@@ -1271,6 +1271,7 @@ function Quests.attunements(state, snapshot, current)
                 track.summary = "Earn " .. chain.rewardName .. "."
             end
             local ready, unmeasured = true, 0
+            local measuredQuests, measuredWork = 0, 0
             for index, stage in ipairs(chain.stages) do
                 local done, bypassed = stageProgress(chain, index, history, active, visible, items)
                 local row = { quests = {}, rule = stage.any and "Choose one quest"
@@ -1280,12 +1281,21 @@ function Quests.attunements(state, snapshot, current)
                     local id = quest.id
                     local record = visible[id] or offers[id]
                     local timing = app.Timing.questEstimate(state, snapshot, id, "attunement")
-                    local dungeon = current and current.attunement == chain.id and current.quest == id and current.dungeonTiming
+                    local currentQuest = current and current.attunement == chain.id and current.quest == id and current
+                    local dungeon = currentQuest and currentQuest.dungeonTiming
                     local timingNote = timing and (app.Planner.timingSummary(timing) .. " From acceptance through turn-in.")
                         or (dungeon and (app.Planner.timingSummary(dungeon) .. " From the dungeon gate to the objective and back."))
                     if done ~= true and history[id] ~= true then
-                        if not stage.any then unmeasured = unmeasured + 1 end
+                        if not stage.any then
+                            if timing and not quest.group and history[id] == false and active[id] == false and not visible[id] then
+                                measuredQuests, measuredWork = measuredQuests + 1, measuredWork + timing.mean
+                            else
+                                unmeasured = unmeasured + 1
+                            end
+                        end
                         timingNote = timingNote or "Stage duration is unconfirmed."
+                        local elapsed = currentQuest and app.Planner.questElapsedNote(currentQuest)
+                        if elapsed then timingNote = timingNote .. " " .. elapsed end
                     end
                     row.quests[#row.quests + 1] = {
                         id = id, title = (record and record.title) or titles[id],
@@ -1299,9 +1309,8 @@ function Quests.attunements(state, snapshot, current)
                 if ready ~= false and done ~= true then ready = done end
                 track.stages[#track.stages + 1] = row
             end
-            if unmeasured > 0 and Quests.applies(chain, snapshot) and not (E.integer(carried) and carried > 0) then
-                track.timingNote = unmeasured .. (unmeasured == 1 and " quest without a remaining-time estimate."
-                    or " quests without remaining-time estimates.") .. " Allow for travel between steps."
+            if Quests.applies(chain, snapshot) and not (E.integer(carried) and carried > 0) then
+                track.timingNote = app.Planner.attunementTimingSummary(measuredQuests, measuredWork, unmeasured)
             end
             if chain == Watchers.chain then wardensTrack = track else tracks[#tracks + 1] = track end
         end

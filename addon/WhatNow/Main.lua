@@ -887,7 +887,9 @@ refresh = function()
                 app.Timing.describeBattleground(state, snapshot, context, step)
             end
             if step.dungeonVisit then app.DungeonTiming.describe(state, snapshot, step) end
-            if context.questTimingHistory and step.timingKind then app.Timing.describeQuest(state, snapshot, step) end
+            if step.timingKind and (context.questTimingHistory or (context.questTiming and context.questTiming[step.quest])) then
+                app.Timing.describeQuest(state, snapshot, step, context)
+            end
         end
         app.DailyReals.describeSetRoutes(snapshot, candidates)
         local realLoot = app.DailyReals.lootCandidate(state, snapshot)

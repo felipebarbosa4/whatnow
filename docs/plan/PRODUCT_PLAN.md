@@ -258,6 +258,8 @@ Details shows the character's observed average, range and sample count for compa
 
 When the current and follow-up activities both have a measured budget, the follow-up needs room for both activities. It must finish before its own known reset and its timing evidence must still apply at the forecast start. Details explains the recorded time fit. Travel and eligibility are checked again before the follow-up becomes current. [#618](https://github.com/felipebarbosa4/whatnow/issues/618)
 
+The Attunements view sums recorded averages for known required solo quests that the character has yet to accept. It keeps unresolved alternatives, active quests and other unmatched work outside that subtotal. Quest timings cover acceptance through turn-in, including movement during that quest. Approach and handoff durations stay separate. A matched live acceptance can show observed elapsed time while remaining duration stays unknown. [#608](https://github.com/felipebarbosa4/whatnow/issues/608)
+
 The player can report **Wrong location**, **Cannot access**, **Already done**, **Bad estimate** or **Not interested**. Capture only the minimal relevant context and let the player inspect the report. Corrections belong in linked GitHub Issues; no background upload of private gameplay or chat is part of v1.
 
 ## 14. Data acquisition and updates
