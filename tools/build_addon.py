@@ -534,7 +534,7 @@ def validate_spelunker(spelunker, urls):
     return targets
 
 
-def validate_dungeon_timing(timing, sets, weekly, spelunker, urls):
+def validate_dungeon_timing(timing, sets, weekly, spelunker, key_targets, urls):
     sources, encounters = timing["sources"], timing["encounters"]
     if (set(sources) != {"identities", "events", "instance", "party"} or not set(sources.values()) <= urls
             or not valid_item_ids([entry["id"] for entry in encounters])):
@@ -544,6 +544,7 @@ def validate_dungeon_timing(timing, sets, weekly, spelunker, urls):
                    for profile in sets["classes"].values() for piece in profile["pieces"] if "boss" in piece
                    for stop in piece["locations"])
     targets.update((place["map"], place["boss"]) for place in spelunker)
+    targets.update(key_targets)
     names = set()
     for encounter in encounters:
         game_map = encounter["map"]
@@ -876,8 +877,12 @@ def compile_pack(interface):
     validate_dungeon_belt(dungeon_sets["beltChain"], pack["classes"], urls)
     validate_dungeon_anthion(dungeon_sets["anthionChain"], pack["classes"], urls)
     validate_dungeon_bodley(dungeon_sets["bodleyChain"], pack["classes"], urls)
+    depths = dungeon_sets["bodleyChain"]["approaches"]["depths"]
+    key_targets = {(depths["instance"], forge["hammer"]["boss"])}
+    key_targets.update((route["map"], route["boss"]) for entrance in pack["weeklyDungeons"]["entrances"]
+                       if (route := entrance.get("acquisition")))
     validate_dungeon_timing(pack["dungeonTiming"], dungeon_sets["acquisition"], pack["weeklyDungeons"],
-                            spelunker_targets, urls)
+                            spelunker_targets, key_targets, urls)
     raid_release = pack["raidRelease"]
     raid_maps = [raid["map"] for raid in raid_release["raids"].values()]
     if (raid_release["source"] not in urls or type(raid_release["opensAt"]) is not int

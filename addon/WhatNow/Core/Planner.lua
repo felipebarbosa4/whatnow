@@ -275,7 +275,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards, timedFit, pickupTravel = {}, {}, {}, {}, {}
     local preference = state.prefs.goal
-    local shadowforge = app.Shadowforge.selected(state.prefs)
+    local selectedKey = app.Shadowforge.selected(state.prefs) and app.Pack.shadowforge.id
+    local keyTarget = state.prefs.sessionSeconds and app.Quests.keyTarget(state.prefs)
+    if keyTarget then
+        local id = keyTarget.acquisition.id
+        local observed = (snapshot.dungeonKeys or {})[id]
+        if not (observed and observed.count and observed.count > 0) then selectedKey = id end
+    end
     local pvpAuto = state.prefs.content == "pvp"
     local itemGoal, itemProfile = app.Gear.lootGoal(state)
     local lootTarget = itemProfile and itemProfile.accessItem and itemGoal.key
@@ -361,7 +367,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local saved = state.progress[step.key]
         local finishing = step.finish or (pendingFinish and step.flightIntent == pendingFinish)
         local matchesTarget = (not lootTarget or step.lootTarget == lootTarget or step.explicitHyjal or step.blastedFocus)
-            and (not shadowforge or step.attunement == app.Pack.shadowforge.id or step.inBattleground or step.matchInvite
+            and (not selectedKey or step.attunement == selectedKey or step.inBattleground or step.matchInvite
                 or step.key == state.pinned)
         local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
         local hasPaidRoute = state.flight and step.flightIntent == state.flight.intent and (state.flight.spent or 0) > 0

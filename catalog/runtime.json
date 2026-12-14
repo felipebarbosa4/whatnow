@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.152",
-  "predecessor": "forever-71346.151",
+  "revision": "forever-71346.153",
+  "predecessor": "forever-71346.152",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2186,6 +2186,7 @@
       {"id": 3068, "map": 229, "name": "The Beast"},
       {"id": 269, "map": 229, "name": "War Master Voone"},
       {"id": 2790, "map": 230, "name": "Emperor Dagran Thaurissan"},
+      {"id": 234, "map": 230, "name": "Fineous Darkvire"},
       {"id": 2801, "map": 289, "name": "Darkmaster Gandling"},
       {"id": 2802, "map": 289, "name": "Doctor Theolen Krastinov"},
       {"id": 2804, "map": 289, "name": "Jandice Barov"},
@@ -2206,6 +2207,7 @@
       {"id": 346, "map": 429, "name": "Alzzin the Wildshaper"},
       {"id": 368, "map": 429, "name": "King Gordok"},
       {"id": 361, "map": 429, "name": "Prince Tortheldrin"},
+      {"id": 2792, "map": 429, "name": "Pusillin"},
       {"id": 3334, "map": 2974, "name": "Varrox Bleakhoof"},
       {"id": 3502, "map": 3001, "name": "Nanaya"}
     ]
@@ -3640,6 +3642,7 @@
     "54 documented Tier 1 quest identities across six raid slots, with matched current quest items, scoped dungeon entry and ready return to Loren",
     "72 exact crafted Tier 1 alternatives across all nine classes with native recipe and stock guidance for the selected piece",
     "locally measured round trips through a verified dungeon gate for supported boss objectives",
+    "measured portal return visits for Fineous Darkvire and Pusillin with separate Ironfel, monument and Crescent Key receipts",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "same-visit Dungeon Set 1 boss continuation using exact encounter and loot observations, with item acquisition tracked separately",
     "first Dungeon Set 2 wrist upgrade for all nine classes on both factions with exact live offer, sample and hand-in evidence",
@@ -5961,7 +5964,7 @@
     {
       "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346",
       "reviewed": "2026-12-10",
-      "scope": "Forever 71346 native encounter identities and maps for reviewed Dungeon Set 1 and In Demand boss visits",
+      "scope": "Forever 71346 native encounter identities and maps for reviewed Dungeon Set 1 and In Demand boss visits. Rechecked Fineous Darkvire and Pusillin for the two key routes on 2026-12-13.",
       "reuse": "Encounter identifier and map binding only."
     },
     {
