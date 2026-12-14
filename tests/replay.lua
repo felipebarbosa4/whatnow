@@ -408,6 +408,31 @@ do
 end
 
 do
+    local L = app.Locale
+    local previous, preference = L.client, L.mode == "manual" and L.language or nil
+    local timings = "This flight is offered here and fits the remaining fare allowance. This keeps Hearthstone available for later."
+        .. "\nYour 2 recent matching flights took 60–70 seconds.\nTravel conditions can change. Time beyond the landing is unknown."
+    local forecast = "Fly to the hand-in. 90 to 110 seconds of travel and any cooldown wait. 100 copper in fares."
+    local bind = "WhatNow can confirm the bind after a Hearthstone arrival. You can also use /whatnow bind while standing there."
+    L.use("ptBR")
+    local text = L.text(timings)
+    assert(text:find("guarda a Pedra de Regresso", 1, true) and text:find("60–70 segundos", 1, true)
+        and text:find("após o pouso.", 1, true) and not text:find("flight", 1, true), text)
+    text = L.text(forecast)
+    assert(text:find("90 a 110 segundos", 1, true) and text:find("100 cobres", 1, true), text)
+    assert(L.text(bind):find("usar /whatnow bind no local.", 1, true))
+    text = L.text("Check Shroud of the Winter Wilds with Evie Whirlbrew in Everlook. Its potion reduces detection in Winterspring.")
+    assert(text:find("Shroud of the Winter Wilds com Evie Whirlbrew em Everlook.", 1, true)
+        and text:find("A poção", 1, true), text)
+    assert(L.text("Your Hearthstone is on cooldown. The game must confirm when it can be used.")
+        == "Sua Pedra de Regresso está recarregando. Aguarde o jogo confirmar que você pode usá-la.")
+    L.use("enUS")
+    assert(L.text(timings) == timings and L.text(bind) == bind and L.text(forecast) == forecast)
+    L.use(previous, preference)
+    print("PASS automatic travel language preserves flight ranges, fares, names and the bind command")
+end
+
+do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local original, log, maps, clock, oldClass = quests, C_QuestLog, C_Map, GetServerTime, class
     class, quests = "HUNTER", {}
