@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.360 candidate opens the play-time dialog from an expired or pending session cue. Release and signed-in verification are pending. [#749](https://github.com/felipebarbosa4/whatnow/issues/749)
+
 - Alpha.359 checks bag slots and partial stacks before local gathering in Auto, Gold and crafting. Verify the action after a bag fills and a compatible stack unlocks. [#746](https://github.com/felipebarbosa4/whatnow/issues/746)
 - Alpha.358 uses the native quest category for ready NPC deliveries without a waypoint, including PvP. Verify a matching hand-in and a controlled flight using the [redacted diagnostic](docs/INSTALL.md). [Content scope #170](https://github.com/felipebarbosa4/whatnow/issues/170) [#743](https://github.com/felipebarbosa4/whatnow/issues/743)
 - Alpha.357 suggests a free solo hand-in without a waypoint when the open NPC conversation and visible quest log agree. Verify the cue, return to the previous task and native reward confirmation in game. The [34-quest Hunter simulation](https://github.com/felipebarbosa4/whatnow/issues/718#issuecomment-7708822260) took 2.974 ms per refresh on alpha.357 and 3.983 ms on alpha.347 by median. Live timing remains open. [#739](https://github.com/felipebarbosa4/whatnow/issues/739)

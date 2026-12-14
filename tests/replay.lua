@@ -28247,6 +28247,81 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldSave, oldTime, oldLocale, oldTimer, oldQuests = WhatNowCharacter, GetServerTime, GetLocale, C_Timer, quests
+    local now, client = 1800003000, "enUS"
+    GetServerTime, GetLocale = function() return now end, function() return client end
+    WhatNowCharacter, C_Timer, quests = nil, nil, {}
+    local event = boot()
+    local function click(button)
+        local cue = assert(namedFrame("WhatNowGuidance"))
+        cue.scripts.OnClick(cue, button or "LeftButton")
+    end
+    local function option(text)
+        local prompt = assert(namedFrame("WhatNowPlayTime"))
+        assert(prompt:IsShown() and not detailsShown())
+        for _, control in ipairs(frames) do
+            if control.parent == prompt and control.kind == "Button" and control:IsShown()
+                and control.text == text then return control end
+        end
+    end
+    SlashCmdList.WHATNOW("session 1")
+    local saved = WhatNowCharacter
+    saved.flight = { intent = "quest:901827:1", allowance = 35, spent = 7, totalSpent = 15 }
+    saved.progress["quest:901826:1"] = { client = true }
+    now = now + 60
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Session time elapsed" and not namedFrame("WhatNowPlayTime"), hud())
+    click("RightButton")
+    assert(detailsShown())
+    click("RightButton")
+    click()
+    assert(not detailsShown(), "Clicking elapsed time opened Details instead of the time choices")
+    assert(not option("Keep window") and option("No time limit"))
+    option("Close").scripts.OnClick()
+    assert(not namedFrame("WhatNowPlayTime"):IsShown() and app.State.sessionRemaining(saved, now) == 0)
+    click()
+    option("30 min").scripts.OnClick()
+    assert(app.State.sessionRemaining(saved, now) == 1800 and hud() ~= "Session time elapsed")
+    click()
+    assert(detailsShown() and not namedFrame("WhatNowPlayTime"):IsShown())
+    click()
+    now = now + 600
+    event("PLAYER_LEAVING_WORLD")
+    event("PLAYER_LOGOUT")
+    now, client = now + 7200, "ptBR"
+    event = boot(nil, nil, nil, nil, { true, false })
+    local prompt = assert(namedFrame("WhatNowPlayTime"))
+    assert(prompt:IsShown() and option("Continuar"))
+    prompt:Hide()
+    now = now + 60
+    event("QUEST_LOG_UPDATE")
+    assert(not prompt:IsShown() and hud() == "Definir tempo", hud())
+    click()
+    option("Continuar").scripts.OnClick()
+    assert(app.State.sessionRemaining(WhatNowCharacter, now) == 1200 and not prompt:IsShown())
+    SlashCmdList.WHATNOW("session")
+    assert(option("Manter tempo"))
+    local minutes = assert(namedFrame("WhatNowPlayTimeMinutes"))
+    minutes:SetText("45")
+    now = now + 1200
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Sessão encerrada" and prompt:IsShown() and minutes:GetText() == "45", hud())
+    assert(option("Fechar") and not option("Manter tempo"), "The open prompt kept an expired window")
+    option("Fechar").scripts.OnClick()
+    assert(not prompt:IsShown())
+    click()
+    assert(option("Fechar") and not option("Manter tempo"))
+    option("Sem limite").scripts.OnClick()
+    assert(not WhatNowCharacter.playWindow and not prompt:IsShown() and not detailsShown())
+    assert(WhatNowCharacter.flight.spent == 7 and WhatNowCharacter.flight.totalSpent == 15
+        and WhatNowCharacter.progress["quest:901826:1"].client)
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    WhatNowCharacter, GetServerTime, GetLocale, C_Timer, quests = oldSave, oldTime, oldLocale, oldTimer, oldQuests
+    print("PASS session cue reopens time choices after expiry or dismissal without replacing progress or flight spending")
+end
+
+do
     local now = 1800000000
     local snapshot = { revision = 1, compatible = true, facts = {}, serverTime = now, observedAt = 100 }
     snapshot.facts.unsafe = app.Evidence.observed(false, "synthetic safe state", 1)

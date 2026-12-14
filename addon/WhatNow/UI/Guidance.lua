@@ -275,9 +275,18 @@ function Guidance.createPlayTime(onChoose)
     edit:SetScript("OnEscapePressed", function() frame:Hide() end)
     frame:SetScript("OnHide", function() edit:ClearFocus() end)
 
+    local canKeep
+    local function expire()
+        if not canKeep then return end
+        canKeep = false
+        skip:SetText(app.Locale.text("Close"))
+        note:SetText(app.Locale.text("Your previous window ended."))
+    end
     return {
+        expire = expire,
         show = function(hasWindow, remaining, resumeSeconds)
             if frame:IsShown() then return end
+            canKeep = hasWindow and not resumeSeconds
             edit:SetText("")
             for _, control in ipairs(durationControls) do
                 if resumeSeconds then control:Hide() else control:Show() end
@@ -296,7 +305,7 @@ function Guidance.createPlayTime(onChoose)
                 new:Hide()
                 skip:Show()
             end
-            if not resumeSeconds and hasWindow then
+            if canKeep then
                 skip:SetText(app.Locale.text("Keep window"))
                 auto:Show()
             elseif not resumeSeconds then
@@ -304,7 +313,7 @@ function Guidance.createPlayTime(onChoose)
                 auto:Hide()
             end
             if not resumeSeconds and remaining == 0 then
-                note:SetText(app.Locale.text("Your previous window ended."))
+                expire()
             elseif not resumeSeconds and remaining and remaining > 0 then
                 note:SetText(app.Locale.text("Current window: " .. math.ceil(remaining / 60) .. " min left."))
             elseif not resumeSeconds then
@@ -753,7 +762,14 @@ function Guidance.create(dispatch, prefs)
     local more = button(details, "More", 53, function() dispatch("detailmore") end)
     more:SetPoint("LEFT", controls.pause, "RIGHT", 6, 0)
     more:Hide()
-    hud:SetScript("OnClick", function() dispatch("details") end)
+    local choosePlayTime
+    hud:SetScript("OnClick", function(_, button)
+        if choosePlayTime and button == "LeftButton" then
+            dispatch("session", "")
+        else
+            dispatch("details")
+        end
+    end)
 
     local function setEnabled(control, enabled)
         if enabled then control:Enable() else control:Disable() end
@@ -778,6 +794,7 @@ function Guidance.create(dispatch, prefs)
 
     function view.render(plan, state, snapshot)
         local model = Guidance.model(plan)
+        choosePlayTime = not plan.current and plan.status and plan.status.choosePlayTime
         hud:Show()
         local size = state and state.prefs.scale
         preferredScale = type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1
