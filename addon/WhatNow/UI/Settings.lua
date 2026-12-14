@@ -495,7 +495,9 @@ function Settings.create(parent, dispatch, makeButton)
         canvas:SetSize(contentWidth, contentHeight)
         for _, group in ipairs(page.groups) do
             local active, current = selectedGroup(group, state)
-            group.label:SetText(app.Locale.text(current and (group.title .. "  " .. current) or group.title))
+            local label = app.Locale.text(group.title)
+            if current then label = label .. "  " .. app.Locale.text(current) end
+            group.label:SetText(label)
             local buttonWidth = (contentWidth - 6 * (group.columns - 1)) / group.columns
             for index, option in ipairs(group.buttons) do
                 local column, row = (index - 1) % group.columns, math.floor((index - 1) / group.columns)

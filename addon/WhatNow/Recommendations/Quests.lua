@@ -524,12 +524,14 @@ local function candidate(quest, occurrence, snapshot, state)
     if journey and not conflict then
         detail = detail .. " " .. journeyBenefit
         local objective = quest.pvpObjective
+        local nativeText = objective and objective.text
         pvpObjective = {
             title = journey.battlemasters and journey.battlemasters.name or (journey.outdoor and journey.outdoor.name)
                 or (journey.duels and "Duels" or "Quest objective"),
             icon = journey.icon or (journey.duels and app.Pack.pvpJourney.duelIcon) or nil,
             art = journey.art,
-            text = objective and objective.text or (journeyStages[quest.id] and journeyStages[quest.id].objective),
+            text = nativeText or (journeyStages[quest.id] and journeyStages[quest.id].objective),
+            nativeText = nativeText ~= nil,
             count = objective and objective.count,
             total = objective and objective.total,
         }
