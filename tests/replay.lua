@@ -6865,6 +6865,9 @@ end
 
 do
     local group, configAvailable = 1, true
+    local savedGossip = GossipFrame
+    GossipFrame = { IsVisible = function() return true end }
+    event("GOSSIP_SHOW")
     C_SpecializationInfo = {
         GetActiveSpecGroup = function() return group end,
         GetCombatConfigIDForSpecGroup = function(index) return 94000 + index end,
@@ -6889,7 +6892,7 @@ do
     group, configAvailable = 1, true
     event("PLAYER_TALENT_UPDATE")
     SlashCmdList.WHATNOW("role healer")
-    assert(WhatNowCharacter.prefs.role == "healer" and hud() == "Prepare dungeon")
+    assert(WhatNowCharacter.prefs.role == "healer" and hud() == "Prepare dungeon", hud())
     SlashCmdList.WHATNOW("group ready")
     assert(hud() == "Review quest offer")
     event("TRAIT_CONFIG_UPDATED", 94002)
@@ -6905,6 +6908,7 @@ do
     assert(hud() == "Prepare dungeon" and WhatNowCharacter.prefs.role == "damage")
     local report = readDiagnostic()
     assert(report:find("talent config=readable", 1, true) and not report:find("94002", 1, true))
+    GossipFrame = savedGossip
     print("PASS all-class loadout reads, intended role and scoped group revalidation")
 end
 
