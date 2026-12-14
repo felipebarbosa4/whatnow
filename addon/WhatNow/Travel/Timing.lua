@@ -78,16 +78,24 @@ function Timing.hearthCast(context, snapshot, home, event, castID, spell, step)
         local bind = E.value(snapshot, "bind")
         local hearth = E.value(snapshot, "hearth")
         local mode, faction = E.value(snapshot, "gameMode"), E.value(snapshot, "faction")
-        if not position or not bind or (home and (home.point.map == position.map or bind ~= home.bind))
+        if not position or not bind or (home and bind ~= home.bind)
             or not hearth or not hearth.present or not E.integer(mode) or (faction ~= "Alliance" and faction ~= "Horde")
             or type(castID) ~= "string" or castID == "" or not E.integer(spell)
             or spell ~= app.Forever.hearthSpell() then return end
         if app.Forever.playerMap() ~= position.map then return end
+        local ferryFrom
+        if home and home.point.map == position.map then
+            if not Timing.currentHearthHome(home, snapshot) or app.Forever.travelState() ~= false then return end
+            local actual = app.Forever.playerPosition(position.map)
+            local shore = app.Routes.oppositeFerryShore(actual, home.point, faction)
+            if not shore then return end
+            ferryFrom = shore.stop
+        end
         local now = app.Forever.read(GetTime)
         if not E.finite(now) or now < 0 then return end
         context.hearthTiming = {
             id = castID, spell = spell, home = home, bind = bind, origin = position.map, startedAt = now, lastAt = now,
-            build = snapshot.build, faction = faction, mode = mode, handIn = step,
+            build = snapshot.build, faction = faction, mode = mode, handIn = step, ferryFrom = ferryFrom,
         }
         return true
     end
@@ -116,7 +124,17 @@ function Timing.observeHearth(state, context, snapshot, home)
     end
     timing.lastAt = clock
     local position = E.value(snapshot, "position")
-    if not timing.succeededAt or not position or position.map == timing.origin then return end
+    if not timing.succeededAt or not position then return end
+    if timing.ferryFrom then
+        if position.map ~= timing.origin then
+            context.hearthTiming = nil
+            return
+        end
+        local shore = app.Routes.ferryPlayerShore(position)
+        if not shore or shore.stop == timing.ferryFrom then return end
+    elseif position.map == timing.origin then
+        return
+    end
     context.hearthTiming = nil
     local hearth, observedAt = E.value(snapshot, "hearth"), snapshot.serverTime
     if bind ~= timing.bind or not hearth or not hearth.startedAt or hearth.startedAt < timing.startedAt
@@ -140,6 +158,9 @@ function Timing.observeHearth(state, context, snapshot, home)
             faction = timing.faction, mode = timing.mode, build = timing.build,
             seconds = clock - timing.startedAt, observedAt = observedAt, cooldownAfterArrival = hearth.remaining,
         }
+        if timing.ferryFrom then
+            sample.ferryFrom, sample.pack = timing.ferryFrom, app.Pack.revision
+        end
         state.hearthSamples = Timing.append(state.hearthSamples, sample)
     end
     return learned, sample, timing.handIn
@@ -303,7 +324,7 @@ function Timing.flightConnections(state, snapshot)
     return connections
 end
 
-function Timing.hearthEstimate(state, snapshot, home, originMap, exactLanding)
+function Timing.hearthEstimate(state, snapshot, home, originMap, exactLanding, ferryFrom)
     if type(state.hearthSamples) ~= "table" then return end
     local position = E.value(snapshot, "position")
     originMap = originMap or (position and position.map)
@@ -311,7 +332,8 @@ function Timing.hearthEstimate(state, snapshot, home, originMap, exactLanding)
     if not spell or not originMap then return end
     return Timing.estimate(state.hearthSamples, snapshot, function(sample)
         if sample.origin ~= originMap or sample.spell ~= spell or sample.bind ~= home.bind
-            or type(sample.point) ~= "table" then return false end
+            or sample.ferryFrom ~= ferryFrom or type(sample.point) ~= "table" then return false end
+        if ferryFrom then return Timing.matchesPack(sample.pack) and samePoint(home.point, sample.point) end
         if exactLanding then return samePoint(home.point, sample.point) end
         local distance = app.Routes.distance(home.point, sample.point)
         return distance and distance <= app.Routes.arrivalRange

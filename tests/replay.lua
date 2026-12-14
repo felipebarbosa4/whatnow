@@ -32402,6 +32402,177 @@ do
 end
 
 do
+    local names = { "C_Map", "C_Item", "C_QuestLog", "C_Timer", "GetTime", "GetServerTime", "GetBindLocation",
+        "GetSubZoneText", "UnitFactionGroup", "GetLocale" }
+    local old, saved, oldQuests = {}, WhatNowCharacter, quests
+    for _, name in ipairs(names) do old[name] = _G[name] end
+    local islandX, mainlandX, y = 0.30, 0.48, 0.46
+    local x, clock, cooldown, area, readable = islandX, 1000, nil, "Feathermoon Stronghold", true
+    local bind, faction, locale = "Synthetic Feralas inn", "Alliance", "enUS"
+    local spell, epoch = 900702, 1900000000
+    local quest = { id = 990456, title = "Synthetic island delivery", map = 1444, ready = true }
+    local areas = { [1108] = "The Forgotten Coast", [1116] = "Feathermoon Stronghold", [2323] = "The Veiled Sea" }
+    C_Timer = nil
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 1444 end,
+        GetPlayerMapPosition = function()
+            if readable then return { GetXY = function() return x, y end } end
+        end,
+        GetMapWorldSize = function() return 6950, 4633 end,
+        GetMapInfo = function() return { name = "Feralas", mapType = 3 } end,
+        GetAreaInfo = function(id) return areas[id] end,
+    }, { __index = old.C_Map })
+    C_Item = setmetatable({
+        GetItemCount = function(item) return item == 6948 and 1 or 0 end,
+        IsUsableItem = function(item) return item == 6948 end,
+        GetItemSpell = function(item) if item == 6948 then return "Synthetic Hearthstone", spell end end,
+        GetItemCooldown = function()
+            if cooldown and clock < cooldown + 3600 then return cooldown, 3600, true end
+            return 0, 0, true
+        end,
+    }, { __index = old.C_Item })
+    C_QuestLog = setmetatable({
+        GetInfo = function()
+            return { questID = quest.id, title = quest.title, frequency = 0, level = 60,
+                isHeader = false, isTask = false, isHidden = false, suggestedGroup = 0 }
+        end,
+        GetNextWaypoint = function(id) if id == quest.id then return 1444, islandX, y end end,
+        IsOnQuest = function(id) return questByID(id) ~= nil end,
+    }, { __index = old.C_QuestLog })
+    GetTime = function() return clock end
+    GetServerTime = function() return epoch + clock end
+    GetBindLocation = function() return bind end
+    GetSubZoneText = function() return area end
+    UnitFactionGroup = function() return faction end
+    GetLocale = function() return locale end
+    WhatNowCharacter, quests = nil, {quest}
+    local event = boot()
+    SlashCmdList.WHATNOW("bind")
+    local key = WhatNowCharacter.accepted[quest.id].key
+    local function departure(from, subzone, side)
+        clock, x, area, faction, readable = clock + 3700, from, subzone, side or "Alliance", true
+        event("ZONE_CHANGED")
+    end
+    local function cast(arrival, options)
+        options = options or {}
+        readable = not options.unreadableStart
+        event("UNIT_SPELLCAST_START", "player", "Synthetic cast", spell)
+        clock = clock + 10
+        if options.interrupt then event("UNIT_SPELLCAST_INTERRUPTED", "player", "Synthetic cast", spell) end
+        cooldown = options.oldCooldown and clock - 20 or clock
+        event("UNIT_SPELLCAST_SUCCEEDED", "player", "Synthetic cast", spell)
+        if options.worldEntry then event("PLAYER_LEAVING_WORLD") end
+        clock, x, area, readable = clock + (options.delay or 5), arrival, "Feathermoon Stronghold", true
+        if options.worldEntry then event("PLAYER_ENTERING_WORLD", false, false) else event("ZONE_CHANGED") end
+    end
+    local function fromMainland()
+        departure(mainlandX, "The Forgotten Coast")
+    end
+    departure(islandX + 0.01, "Feathermoon Stronghold")
+    cast(islandX)
+    departure(mainlandX, "The Veiled Sea")
+    cast(islandX)
+    departure(mainlandX, "The Forgotten Coast", "Horde")
+    cast(islandX)
+    fromMainland()
+    cast(islandX, { unreadableStart = true })
+    fromMainland()
+    cast(islandX, { interrupt = true })
+    fromMainland()
+    cast(islandX, { oldCooldown = true })
+    fromMainland()
+    cast(islandX, { delay = 121 })
+    fromMainland()
+    cast(0.32)
+    x = islandX
+    event("ZONE_CHANGED")
+    assert(not WhatNowCharacter.hearthSamples and not WhatNowCharacter.progress[key])
+
+    fromMainland()
+    cast(islandX)
+    if arg[3] == "alpha.327" then
+        assert(not WhatNowCharacter.hearthSamples, "Expected the exact alpha.327 archive to discard a same-map cast")
+        print("PASS alpha.327 reproduces discarded same-map Hearthstone travel")
+    else
+        local sample = assert(WhatNowCharacter.hearthSamples and WhatNowCharacter.hearthSamples[1],
+            "A confirmed cast to the opposite shore must record a Hearthstone sample")
+        assert(sample.origin == 1444 and sample.ferryFrom == 6822 and sample.point.map == 1444 and sample.seconds == 15)
+        fromMainland()
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check travel time", "One trip must leave the time unconfirmed")
+        cast(islandX, { delay = 9, worldEntry = true })
+        event = boot()
+        SlashCmdList.WHATNOW("bind")
+        fromMainland()
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Use Hearthstone", "Two scoped returns must qualify from the mainland")
+        assert(not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[key])
+        local point = app.Forever.mapPoint(1444, islandX, y)
+        local snapshot = app.Forever.capture(300, WhatNowCharacter.prefs, {})
+        local home = { bind = bind, point = point }
+        local step = { point = point, phase = "turnIn", quest = quest.id }
+        assert(not app.Routes.measuredApproach(WhatNowCharacter, snapshot, step,
+            app.Evidence.value(snapshot, "position"), home, 18))
+        assert(app.Routes.measuredApproach(WhatNowCharacter, snapshot, step,
+            app.Evidence.value(snapshot, "position"), home, 19).maximum == 19)
+        assert(not app.Timing.hearthEstimate(WhatNowCharacter, snapshot, home, 1444))
+        local daily = { key = "synthetic-ferry-daily", point = point, phase = "turnIn", quest = quest.id,
+            soloQuest = true, goal = "quests", priority = 1, resetIn = 60, resetKind = "daily" }
+        local localQuest = { key = "synthetic-mainland", point = app.Evidence.value(snapshot, "position"),
+            phase = "turnIn", quest = 990457, soloQuest = true, goal = "quests", priority = 100 }
+        local ranked = app.Planner.plan(WhatNowCharacter, snapshot, {localQuest, daily}, nil, nil, home)
+        assert(ranked.current.key == daily.key and ranked.handInTravelLimit == 59)
+        daily.resetIn = 19
+        ranked = app.Planner.plan(WhatNowCharacter, snapshot, {localQuest, daily}, nil, nil, home)
+        assert(ranked.current.key == localQuest.key, "Keep mainland work when the island hand-in misses its reset")
+        local flight = { id = 41, slot = 1, state = "reachable", fare = 1, point = point }
+        snapshot.taxi = { origin = 31, nodes = {flight} }
+        WhatNowCharacter.flightSamples = {}
+        for _, seconds in ipairs({9, 11}) do
+            local sample = { origin = 31, landing = 41, point = point, build = snapshot.build, faction = faction,
+                mode = app.Evidence.value(snapshot, "gameMode"), observedAt = snapshot.serverTime - 2, seconds = seconds }
+            table.insert(WhatNowCharacter.flightSamples, sample)
+        end
+        assert(app.Routes.measuredApproach(WhatNowCharacter, snapshot, step,
+            app.Evidence.value(snapshot, "position"), home, 11).maximum == 11)
+        assert(not WhatNowCharacter.flight.reservation, "Comparing flights must preserve the ledger")
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() == "Check travel time")
+        SlashCmdList.WHATNOW("hearth auto")
+        locale = "ptBR"
+        departure(islandX, "Feathermoon Stronghold")
+        event = boot()
+        SlashCmdList.WHATNOW("bind")
+        fromMainland()
+        SlashCmdList.WHATNOW("session 30")
+        local translated = hud()
+        assert(translated == app.Locale.cue("Use Hearthstone") and translated ~= "Use Hearthstone", translated)
+        locale = "enUS"
+        departure(islandX, "Feathermoon Stronghold")
+        event = boot()
+        SlashCmdList.WHATNOW("bind")
+        fromMainland()
+        clock = clock + 8 * 24 * 60 * 60
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check travel time", "Expired same-map samples must stop qualifying a time limit")
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Use Hearthstone")
+        cast(islandX)
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+        quests = {}
+        event("QUEST_TURNED_IN", quest.id)
+        assert(WhatNowCharacter.progress[key].client)
+        if arg[2] then
+            boot(arg[2])
+            assert(WhatNowCharacter.progress[key].client and #WhatNowCharacter.hearthSamples == 3)
+        end
+        print("PASS scoped same-map Hearthstone arrivals, timed Feathermoon routes, locale, expiry and rollback")
+    end
+    for _, name in ipairs(names) do _G[name] = old[name] end
+    WhatNowCharacter, quests = saved, oldQuests
+end
+
+do
     local names = { "C_Map", "C_Item", "C_QuestLog", "C_Reputation", "C_UnitAuras", "Enum", "Constants", "UnitFactionGroup",
         "GetPlayerFacing", "GetServerTime", "UnitGUID", "QuestFrameDetailPanel", "QuestFrameAcceptButton", "GetLocale",
         "QuestFrameProgressPanel", "QuestFrameCompleteButton", "GetQuestID", "GetTitleText", "QuestGetAutoAccept",
