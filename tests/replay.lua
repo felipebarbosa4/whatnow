@@ -4903,11 +4903,12 @@ do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local globals = { "UnitGUID", "GetInventorySlotInfo", "ItemLocation", "C_Item", "C_Map", "GetNumGroupMembers",
         "IsInRaid", "IsInInstance", "GetInstanceInfo", "GetDungeonDifficultyID", "GetInstanceLockTimeRemaining",
-        "GetTime", "GetServerTime", "UnitFactionGroup" }
+        "GetTime", "GetServerTime", "UnitFactionGroup", "UnitPosition" }
     local originals = {}
     for _, name in ipairs(globals) do originals[name] = _G[name] end
     local clock, origin, x, instanceMap, difficulty = 100, 1800000000, 0.697, nil, 1
-    local changedMember, hiddenRoster, alreadyDefeated
+    local changedMember, hiddenRoster, alreadyDefeated, hideListing
+    local bossHeight, positionMap = 30, nil
     local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7,
         FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
     class, quests, WhatNowCharacter = "HUNTER", {}, nil
@@ -4922,7 +4923,12 @@ do
     GetNumGroupMembers = function() return 5 end
     IsInRaid = function() return false end
     IsInInstance = function() return instanceMap ~= nil, instanceMap and "party" or "none" end
-    GetInstanceInfo = function() return "Synthetic dungeon", "party", difficulty, nil, 5, nil, nil, instanceMap, 5, 2 end
+    GetInstanceInfo = function()
+        return "Synthetic dungeon", "party", difficulty, nil, 5, nil, nil, instanceMap, 5, not hideListing and 2 or nil
+    end
+    UnitPosition = function(unit)
+        if unit == "player" and instanceMap then return 120, 80, bossHeight, positionMap or instanceMap end
+    end
     GetDungeonDifficultyID = function() return 1 end
     GetInstanceLockTimeRemaining = function() return 0, false, 14, alreadyDefeated and 1 or 0 end
     GetTime, GetServerTime = function() return clock end, function() return origin + clock end
@@ -5040,6 +5046,66 @@ do
     weekly.resetIn = 1600
     weeklyState.finish = { kind = "bind", key = "finish:1" }
     assert(not app.Planner.plan(weeklyState, facts, { weekly }).current, "A requested finish retains its own time")
+
+    -- Abandon this fourth run after testing the fit so rollback still sees the three completed visits.
+    assert(history[1].returnSeconds == 320 and history[2].returnSeconds == 440 and history[3].returnSeconds == 500,
+        "Save the time from exact defeat to the observed exterior gate")
+    local startAt = clock
+    event("PLAYER_LEAVING_WORLD")
+    clock, instanceMap = startAt + 5, 289
+    event("PLAYER_ENTERING_WORLD", false, false)
+    clock = startAt + 500
+    encounter("ENCOUNTER_START", 2801)
+    clock = startAt + 700
+    encounter("ENCOUNTER_END", 2801)
+    local function summary() return assert(namedFrame("WhatNowDetailsSummary")).text end
+    local function shows(text) return summary():find(text, 1, true) ~= nil end
+    local openCue = hud()
+    SlashCmdList.WHATNOW("details")
+    assert(shows("Recorded returns after defeating Darkmaster Gandling.")
+        and shows("Average 7 min (5 min 20 sec to 8 min 20 sec, 3 recent visits).")
+        and shows("Allow 10 min 20 sec to reach this entrance with the planning margin.")
+        and shows("This estimate fits your remaining play time."))
+    assert(hud() == openCue and sampleCount() == 3 and not WhatNowCharacter.progress["set:16677:found"])
+    local originalLanguage = app.Locale.language
+    app.Locale.use("ptBR")
+    event("PLAYER_STOPPED_MOVING")
+    assert(shows("Retornos registrados após derrotar Darkmaster Gandling.")
+        and shows("Reserve 10 min 20 s para voltar a esta entrada, incluindo a margem.")
+        and shows("A estimativa cabe no tempo restante da sessão."))
+    app.Locale.use(originalLanguage)
+    SlashCmdList.WHATNOW("session 20")
+    local windowAt = clock
+    clock = windowAt + 580
+    event("PLAYER_STOPPED_MOVING")
+    assert(shows("This estimate needs a longer play window."), "An exact return boundary leaves no slack")
+
+    event("PLAYER_STARTED_MOVING")
+    assert(shows("Time to return from your current position is unconfirmed.") and not shows("Allow 10 min"))
+    bossHeight = 61
+    event("PLAYER_STOPPED_MOVING")
+    assert(not shows("Recorded returns"), "Another floor cannot reuse the defeat split")
+    bossHeight, positionMap = 30, 329
+    event("PLAYER_STOPPED_MOVING")
+    assert(not shows("Recorded returns"), "Coordinates from another native map cannot establish return time")
+    positionMap, hideListing = nil, true
+    event("PLAYER_STOPPED_MOVING")
+    assert(not shows("Recorded returns"), "An unknown listing cannot establish return time")
+    hideListing = false
+    event("PLAYER_STOPPED_MOVING")
+    assert(shows("Recorded returns"))
+
+    local split, splitAt = history[1].returnSeconds, history[2].observedAt
+    history[1].returnSeconds, history[2].observedAt = nil, GetServerTime() - 7 * 24 * 60 * 60
+    event("PLAYER_STOPPED_MOVING")
+    assert(shows("Average 8 min 20 sec (8 min 20 sec, 1 recent visit).") and not shows("Allow 10 min"),
+        "Legacy and expired samples cannot qualify a return allowance")
+    history[1].returnSeconds, history[2].observedAt = split, splitAt
+    changedMember = true
+    event("GROUP_ROSTER_UPDATE")
+    assert(not shows("Recorded returns"))
+    changedMember, instanceMap = false, nil
+    print("PASS active dungeon return uses measured boss-to-gate splits only while current evidence matches")
 
     if arg[2] then
         boot(arg[2])

@@ -234,6 +234,19 @@ local function dungeonTimeNote(step)
         .. clockText(timing.mean) .. "."
 end
 
+function Planner.dungeonReturnNote(result)
+    if not result.timing then return "Time to return from your current position is unconfirmed." end
+    local note = "Recorded returns after defeating " .. result.boss .. ". " .. Planner.timingSummary(result.timing)
+    if result.allowance then
+        note = note .. " Allow " .. clockText(result.allowance) .. " to reach this entrance with the planning margin."
+        if result.remaining then
+            note = note .. (result.remaining > result.allowance and " This estimate fits your remaining play time."
+                or " This estimate needs a longer play window.")
+        end
+    end
+    return note
+end
+
 function Planner.questElapsedNote(step)
     if step.questElapsed then
         return "Observed " .. clockText(step.questElapsed) .. " since accepting this quest."

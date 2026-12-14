@@ -64,16 +64,35 @@ local function liveScope(attempt)
     if roster == attempt.roster and raid == attempt.raid then return now end
 end
 
-local function matchesInstance(attempt)
+local function matchesInstance(attempt, exactListing)
     local read = app.Forever.read
     local inside, kind = read(IsInInstance)
     if inside ~= true or (kind ~= "party" and (kind ~= "raid" or not attempt.raid)) then return false end
     local _, reportedType, difficulty, _, _, _, _, map, _, listing = read(GetInstanceInfo)
     local target = attempt.target
+    local strictListing = target.strictListing or (exactListing and target.listing ~= nil)
     local listingMatches = target.listing == listing
-        or (not target.strictListing and (not target.listing or not E.integer(listing) or listing == 0))
+        or (not strictListing and (not target.listing or not E.integer(listing) or listing == 0))
     return reportedType == kind and map == target.map and difficulty == attempt.difficulty
-        and listingMatches
+        and listingMatches, (E.integer(listing) and listing > 0 and listing) or nil
+end
+
+local function sameReturnInstance(attempt)
+    local matches, listing = matchesInstance(attempt, true)
+    return matches and listing == attempt.returnListing
+end
+
+local function positionAtBoss(map)
+    local x, y, z, reportedMap = app.Forever.read(UnitPosition, "player")
+    if reportedMap == map and E.finite(x) and E.finite(y) and E.finite(z) then
+        return { map = map, x = x, y = y, z = z }
+    end
+end
+
+local function matchesBossArea(position, other)
+    if not position or type(other) ~= "table" or position.map ~= other.map
+        or not (E.finite(other.x) and E.finite(other.y) and E.finite(other.z)) then return false end
+    return (position.x - other.x)^2 + (position.y - other.y)^2 + (position.z - other.z)^2 <= app.Routes.arrivalRange^2
 end
 
 function DungeonTiming.arm(state, context, snapshot, step)
@@ -107,6 +126,7 @@ function DungeonTiming.leave(context)
             or F.read(GetDungeonDifficultyID) ~= attempt.difficulty then return end
         attempt.phase, attempt.startedAt = "entering", now
     elseif attempt.phase == "inside" and attempt.defeatedAt and matchesInstance(attempt) then
+        if attempt.defeatPoint and not sameReturnInstance(attempt) then attempt.defeatPoint = nil end
         attempt.phase = "exiting"
     else
         return
@@ -132,6 +152,7 @@ function DungeonTiming.arrive(state, context, snapshot)
         local earlierDefeat = E.integer(completed) and completed > 0
         if not earlierDefeat and inside and liveScope(attempt) and matchesInstance(attempt) then
             attempt.phase, attempt.lastAt = "inside", clock
+            attempt.returnScoped, attempt.returnListing = matchesInstance(attempt, true)
         else
             context.dungeonVisit = nil
         end
@@ -149,6 +170,8 @@ function DungeonTiming.arrive(state, context, snapshot)
         encounter = target.encounter, wing = target.wing, gate = target.gate, size = attempt.size, raid = attempt.raid,
         build = attempt.build, faction = attempt.faction, mode = attempt.mode, difficulty = attempt.difficulty,
         role = attempt.role, seconds = seconds, observedAt = observedAt,
+        returnSeconds = attempt.defeatPoint and math.ceil(clock - attempt.defeatedAt),
+        defeatPoint = attempt.defeatPoint, listing = attempt.returnListing, pack = app.Pack.revision,
     })
 end
 
@@ -162,8 +185,14 @@ function DungeonTiming.encounter(context, event, id, difficulty, success)
     end
     if event == "ENCOUNTER_START" then
         attempt.engagedAt = now
+        attempt.returnScoped = attempt.returnScoped and sameReturnInstance(attempt)
     else
-        if success == 1 and attempt.engagedAt and now > attempt.engagedAt then attempt.defeatedAt = now end
+        if success == 1 and attempt.engagedAt and now > attempt.engagedAt then
+            attempt.defeatedAt = now
+            if attempt.returnScoped and sameReturnInstance(attempt) then
+                attempt.defeatPoint = positionAtBoss(attempt.target.map)
+            end
+        end
         attempt.engagedAt = nil
     end
     attempt.lastAt = now
@@ -175,6 +204,42 @@ function DungeonTiming.rosterChanged(context)
     if attempt and not liveScope(attempt) then context.dungeonVisit = nil end
 end
 
+local function sameVisit(sample, target, difficulty, size, raid, role)
+    return sample.encounter == target.encounter and sample.wing == target.wing
+        and sample.size == size and sample.raid == raid and sample.difficulty == difficulty and sample.role == role
+        and type(sample.gate) == "table" and app.Routes.distance(sample.gate, target.gate) == 0
+end
+
+function DungeonTiming.describeReturn(state, snapshot, context, moving)
+    local attempt = context.dungeonVisit
+    if not attempt or attempt.phase ~= "inside" or not attempt.defeatedAt or attempt.role ~= state.prefs.role
+        or state.finish or app.State.isPaused(state) or E.value(snapshot, "unsafe") ~= false then return end
+    local now = liveScope(attempt)
+    if not now or now - attempt.startedAt >= visitLimit or not matchesInstance(attempt) then return end
+    local result = { boss = attempt.target.boss }
+    local target = attempt.target
+    local position = not moving and attempt.defeatPoint and positionAtBoss(target.map)
+    if not matchesBossArea(position, attempt.defeatPoint) or not sameReturnInstance(attempt) then return result end
+    local estimate = app.Timing.estimate(state.dungeonSamples, snapshot, function(sample)
+        return sameVisit(sample, target, attempt.difficulty, attempt.size, attempt.raid, attempt.role)
+            and sample.pack == app.Pack.revision and sample.listing == attempt.returnListing
+            and E.integer(sample.seconds) and sample.returnSeconds <= sample.seconds
+            and matchesBossArea(attempt.defeatPoint, sample.defeatPoint) and matchesBossArea(position, sample.defeatPoint)
+    end, nil, nil, "returnSeconds")
+    if not estimate then return result end
+    result.timing = estimate
+    local recheckIn = math.min(estimate.expiresAt - snapshot.serverTime, visitLimit - (now - attempt.startedAt))
+    if estimate.count >= sampleMinimum then
+        result.allowance = estimate.maximum + planningMargin
+        result.remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+        if result.remaining and result.remaining > result.allowance then
+            recheckIn = math.min(recheckIn, result.remaining - result.allowance)
+        end
+    end
+    if E.finite(snapshot.observedAt) then result.recheckAt = snapshot.observedAt + recheckIn end
+    return result
+end
+
 function DungeonTiming.describe(state, snapshot, step)
     local target = step.dungeonVisit
     local position = E.value(snapshot, "position")
@@ -184,9 +249,7 @@ function DungeonTiming.describe(state, snapshot, step)
     local roster, size, raid = currentParty()
     if not roster then return end
     local estimate = app.Timing.estimate(state.dungeonSamples, snapshot, function(sample)
-        return sample.encounter == target.encounter and sample.wing == target.wing
-            and sample.size == size and sample.raid == raid and sample.difficulty == difficulty and sample.role == state.prefs.role
-            and type(sample.gate) == "table" and app.Routes.distance(sample.gate, target.gate) == 0
+        return sameVisit(sample, target, difficulty, size, raid, state.prefs.role)
     end)
     if not estimate then return end
     step.dungeonTiming = estimate
