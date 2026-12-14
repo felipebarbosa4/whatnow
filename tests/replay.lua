@@ -31252,6 +31252,109 @@ do
     for _ = 1, 2 do roleButton.scripts.OnClick() end
     assert(roleButton:GetText() == "Role: Hybrid")
     assert(hud() ~= "Review carried weapon")
+    local equippedStaff = "|Hitem:88012:0:|h[Worn casting staff]|h"
+    local enchantedStaff = "|Hitem:88012:31:|h[Worn casting staff]|h"
+    local castingBlade = "|Hitem:88013:0:|h[Carried casting blade]|h"
+    local tome = "|Hitem:88014:0:|h[Carried focus]|h"
+    local spareBlade = "|Hitem:88015:0:|h[Second carried blade]|h"
+    models[equippedStaff] = {88012, "Worn casting staff", "INVTYPE_2HWEAPON", 10, 58, 4, 8}
+    models[enchantedStaff] = models[equippedStaff]
+    models[castingBlade] = {88013, "Carried casting blade", "INVTYPE_WEAPON", 7, 31, 3, 6}
+    models[tome] = {88014, "Carried focus", "INVTYPE_HOLDABLE", 0, nil, 2, 7}
+    models[spareBlade] = {88015, "Second carried blade", "INVTYPE_WEAPON", 7, 25, 2, 7}
+    Enum.TooltipDataLineType = { ItemSpellTriggerOnUse = 41, ItemSpellTriggerOnEquip = 42, ItemSpellTriggerOnProc = 43 }
+    local effect, unreadable
+    local priorTooltip = C_TooltipInfo.GetHyperlink
+    C_TooltipInfo.GetHyperlink = function(link)
+        local item = models[link]
+        if not item or item[1] < 88012 then return priorTooltip(link) end
+        if unreadable == link then return end
+        local lines = {{ type = 0, leftText = item[2] }}
+        if effect == link then lines[2] = { type = 42, leftText = "Equip: Synthetic current bonus." } end
+        return { type = 0, id = item[1], hyperlink = link, lines = lines }
+    end
+    class, WhatNowCharacter, form, ranged = "MAGE", nil, nil, false
+    carried, extra, equipped = castingBlade, tome, { [16] = equippedStaff }
+    event = boot()
+    inspectPlan()
+    expect("No verified task")
+    SlashCmdList.WHATNOW("gearplan")
+    roleButton = assert(namedFrame("WhatNowGearPlanRole"))
+    local function hands()
+        for _, row in ipairs(snapshot.gearPlan.rows) do
+            if row.action and row.action.gearHandPair then return row end
+        end
+    end
+    local comparison = assert(hands(), "The Journal should compare both carried hands against the worn staff")
+    assert(comparison.action.gearPlanReviewOnly and not comparison.pinnable)
+    assert(comparison.reason:find("Main hand  Carried casting blade", 1, true)
+        and comparison.reason:find("Off hand  Carried focus", 1, true)
+        and comparison.reason:find("Intellect +5", 1, true)
+        and not comparison.reason:find("Listed weapon DPS", 1, true))
+    for _ = 1, 5 do roleButton.scripts.OnClick() end
+    assert(roleButton:GetText() == "Role: Caster")
+    expect("Review hand pair", castingBlade)
+    SlashCmdList.WHATNOW("pin")
+    assert(not WhatNowCharacter.pinned and not next(WhatNowCharacter.progress))
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("Equip the main-hand item before using the off hand.", 1, true))
+    app.Locale.use("ptBR")
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Comparar duas mãos"
+        and namedFrame("WhatNowDetailsSummary").text:find("Atributos somados  Agilidade +1, Intelecto +5", 1, true))
+    app.Locale.use("enUS")
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("gearplan")
+
+    models[tome][7] = nil
+    event("ITEM_DATA_LOAD_RESULT", 88014, true)
+    assert(hud() ~= "Review hand pair" and hands().action.gearPlanReviewOnly,
+        "A missing off-hand stat cannot become zero or prove a gain")
+    models[tome][7], unreadable = 7, tome
+    event("ITEM_DATA_LOAD_RESULT", 88014, true)
+    assert(hud() ~= "Review hand pair" and hands().action.gearPlanReviewOnly)
+    unreadable, effect = nil, equippedStaff
+    event("ITEM_DATA_LOAD_RESULT", 88012, true)
+    assert(hud() ~= "Review hand pair" and hands().reason:find("Synthetic current bonus", 1, true))
+    effect, equipped[16] = nil, enchantedStaff
+    event("PLAYER_EQUIPMENT_CHANGED", 16)
+    assert(hud() ~= "Review hand pair" and hands().reason:find("permanent enchant", 1, true))
+    equipped[16] = equippedStaff
+    SlashCmdList.WHATNOW("keep 88014 1")
+    assert(not hands() and hud() ~= "Review hand pair")
+    SlashCmdList.WHATNOW("keep 88014 0")
+    expect("Review hand pair", castingBlade)
+    locked = secret
+    event("ITEM_LOCK_CHANGED", 0, 2)
+    assert(not hands())
+    locked, limit = false, true
+    event("ITEM_DATA_LOAD_RESULT", 88014, true)
+    assert(not hands())
+    limit, extra, dual = false, castingBlade, true
+    event("BAG_UPDATE_DELAYED")
+    assert(not hands(), "One carried variant cannot fill both hand slots")
+    extra, dual = spareBlade, false
+    event("BAG_UPDATE_DELAYED")
+    assert(not hands(), "A second weapon requires observed dual wield")
+    dual = true
+    event("SPELLS_CHANGED")
+    assert(hands() and hands().action.gearPlanReviewOnly and hud() ~= "Review hand pair")
+    dual, extra = false, tome
+    event("BAG_UPDATE_DELAYED")
+    expect("Review hand pair", castingBlade)
+    carried, equipped[16] = nil, castingBlade
+    event("PLAYER_EQUIPMENT_CHANGED", 16)
+    event("BAG_UPDATE_DELAYED")
+    expect("Review off-hand", tome)
+    assert(not hands() and not next(WhatNowCharacter.progress))
+    carried, extra, equipped = castingBlade, tome, { [16] = equippedStaff }
+    if arg[2] then
+        boot(arg[2])
+        assert(hud() ~= "Review hand pair" and not next(WhatNowCharacter.progress))
+    end
+    event = boot()
+    expect("Review hand pair", castingBlade)
+    print("PASS two exact carried hands compare with the worn staff, preserve role and limits, and recheck after equip")
     assert(writes == 0)
     for _, name in ipairs(globals) do _G[name] = old[name] end
     WhatNowCharacter, quests, class = original, oldQuests, oldClass

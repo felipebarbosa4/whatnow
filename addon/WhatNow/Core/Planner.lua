@@ -553,11 +553,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local sameGearSlot = current and (current.gearOffer or step.gearOffer or (current.carriedWeapon and step.carriedWeapon))
             and current.gearSlot
             and current.gearSlot == step.gearSlot
+        local pairConflict = current and ((current.gearHandPair and step.gearSlot == "SecondaryHandSlot")
+            or (step.gearHandPair and current.gearSlot == "SecondaryHandSlot"))
         local slack = followUpSlack(current, step)
         local positionDependentTime = current and timedFit[step]
             and (step.activeObjectiveTiming or (current.activeObjectiveTiming and timedFit[current]))
         if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateActiveQuests[step]))
-            and not (positionDependentTime or sameMatch or sameVisit or sameGearSlot
+            and not (positionDependentTime or sameMatch or sameVisit or sameGearSlot or pairConflict
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
