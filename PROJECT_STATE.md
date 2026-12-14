@@ -78,6 +78,8 @@ Alpha.340 keeps the PvP invite visible and waits for three compatible invite-to-
 
 Alpha.341 translates Battlemaster directions, Field of Honor objectives and PvP reward progress in Brazilian Portuguese. The packaged panel replay preserves the English fallback, quest, requested marks, item, destination and amounts. [Localization #611](https://github.com/felipebarbosa4/whatnow/issues/611)
 
+The alpha.342 candidate checks dungeon entry progress, elapsed time and compatible gate history. The published alpha.341 replay counted a visit without a readable entry counter. Full verification and installation are pending. [Dungeon visit evidence #702](https://github.com/felipebarbosa4/whatnow/issues/702)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).

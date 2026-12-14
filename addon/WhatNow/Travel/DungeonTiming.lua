@@ -78,13 +78,21 @@ local function currentParty()
 end
 DungeonTiming.party = currentParty
 
-local function liveScope(attempt)
+local function visitClock(attempt, now, server)
+    return E.integer(server) and server > 0 and E.finite(now) and now >= attempt.lastAt
+        and now - attempt.startedAt <= visitLimit
+        and math.abs(server - attempt.serverStart - (now - attempt.startedAt)) <= 3
+end
+
+local function liveScope(attempt, snapshot)
     local F = app.Forever
     local compatible, build = F.compatibility()
-    local now = F.read(GetTime)
+    -- Arrival and Details already checked both clocks from the same snapshot.
+    local now = snapshot and snapshot.observedAt or F.read(GetTime)
     if not compatible or build ~= attempt.build or not E.finite(now) or now < attempt.lastAt
         or F.read(UnitFactionGroup, "player") ~= attempt.faction
         or F.read(C_GameRules and C_GameRules.GetActiveGameMode) ~= attempt.mode then return end
+    if attempt.startedAt and not snapshot and not visitClock(attempt, now, F.read(GetServerTime)) then return end
     local roster, _, raid = currentParty()
     if roster == attempt.roster and raid == attempt.raid then return now end
 end
@@ -150,9 +158,11 @@ function DungeonTiming.leave(context)
     if attempt.phase == "gate" then
         local F = app.Forever
         local position = F.playerPosition(F.playerMap())
+        local server = F.read(GetServerTime)
         if F.travelState() ~= false or not atGate(attempt.target.gate, position)
-            or F.read(GetDungeonDifficultyID) ~= attempt.difficulty then return end
-        attempt.phase, attempt.startedAt = "entering", now
+            or F.read(GetDungeonDifficultyID) ~= attempt.difficulty
+            or not E.integer(server) or server == 0 then return end
+        attempt.phase, attempt.startedAt, attempt.serverStart = "entering", now, server
     elseif attempt.phase == "inside" and attempt.defeatedAt and matchesInstance(attempt) then
         if attempt.defeatPoint and not sameReturnInstance(attempt) then attempt.defeatPoint = nil end
         attempt.phase = "exiting"
@@ -167,8 +177,8 @@ function DungeonTiming.arrive(state, context, snapshot)
     local attempt = context.dungeonVisit
     if not attempt or (attempt.phase ~= "entering" and attempt.phase ~= "exiting") then return end
     local clock = snapshot.observedAt
-    if state.prefs.role ~= attempt.role or not E.finite(clock) or clock < attempt.lastAt or clock - attempt.lastAt > transitionLimit
-        or clock - attempt.startedAt > visitLimit then
+    if state.prefs.role ~= attempt.role or not visitClock(attempt, clock, snapshot.serverTime)
+        or clock - attempt.lastAt > transitionLimit then
         context.dungeonVisit = nil
         return
     end
@@ -177,8 +187,7 @@ function DungeonTiming.arrive(state, context, snapshot)
     if inside == nil then return end
     if attempt.phase == "entering" then
         local _, _, _, completed = F.read(GetInstanceLockTimeRemaining)
-        local earlierDefeat = E.integer(completed) and completed > 0
-        if not earlierDefeat and inside and liveScope(attempt) and matchesInstance(attempt) then
+        if completed == 0 and inside and liveScope(attempt, snapshot) and matchesInstance(attempt) then
             attempt.phase, attempt.lastAt = "inside", clock
             attempt.returnScoped, attempt.returnListing = matchesInstance(attempt, true)
         else
@@ -189,7 +198,7 @@ function DungeonTiming.arrive(state, context, snapshot)
     local position = E.value(snapshot, "position")
     if not inside and not position then return end
     context.dungeonVisit = nil
-    if inside or not atGate(attempt.target.gate, position) or not liveScope(attempt) then return end
+    if inside or not atGate(attempt.target.gate, position) or not liveScope(attempt, snapshot) then return end
     local seconds = math.ceil(clock - attempt.startedAt)
     local observedAt = snapshot.serverTime
     if seconds < 1 or not E.integer(observedAt) or observedAt == 0 then return end
@@ -269,8 +278,12 @@ function DungeonTiming.rosterChanged(context)
 end
 
 local function sameVisit(sample, target, difficulty, size, raid, role)
+    -- Older full visits can predate pack tags. Never reuse a conflicting tag or wing.
+    if not E.integer(sample.seconds) or sample.seconds == 0 or sample.seconds > visitLimit
+        or (sample.pack ~= nil and not app.Timing.matchesPack(sample.pack)) then return false end
+    if target.listing and (target.strictListing or sample.listing ~= nil)
+        and sample.listing ~= target.listing then return false end
     return sample.encounter == target.encounter and sample.creature == target.creature and sample.wing == target.wing
-        and (not target.creature or sample.listing == target.listing)
         and sample.size == size and sample.raid == raid and sample.difficulty == difficulty and sample.role == role
         and type(sample.gate) == "table" and app.Routes.distance(sample.gate, target.gate) == 0
 end
@@ -315,8 +328,13 @@ function DungeonTiming.describeRemaining(state, snapshot, context, moving)
     local attempt = context.dungeonVisit
     if not attempt or attempt.phase ~= "inside" or attempt.role ~= state.prefs.role
         or state.finish or app.State.isPaused(state) or E.value(snapshot, "unsafe") ~= false then return end
-    local now = liveScope(attempt)
+    if not visitClock(attempt, snapshot.observedAt, snapshot.serverTime) then
+        context.dungeonVisit = nil
+        return
+    end
+    local now = liveScope(attempt, snapshot)
     if not now or now - attempt.startedAt >= visitLimit or not matchesInstance(attempt) then return end
+    attempt.lastAt = now
     local result, phaseRecheck
     if attempt.defeatedAt then
         result = { defeated = true, timing = returnEstimate(state, snapshot, attempt, moving) }
