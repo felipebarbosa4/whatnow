@@ -22195,7 +22195,11 @@ do
 
         event("MERCHANT_CLOSED")
         SlashCmdList.WHATNOW("goal auto")
+        assert(hud() ~= "Review carried gear" and not detailsShown(),
+            "An explicit keep survives closing the merchant and switching to Auto with no other task")
+        SlashCmdList.WHATNOW("goal gear")
         assert(hud() == "Review carried gear" and currentPlan.current.fallback and not detailsShown())
+        assert(currentPlan.current.reason:find("marked this item type to keep", 1, true))
         carried = gearLink(foundCape.id, 9)
         event("PLAYER_STOPPED_MOVING")
         assert(hud() ~= "Review carried gear", "An old exact link cannot authorize advice before the bag update")
