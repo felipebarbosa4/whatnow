@@ -581,14 +581,14 @@ local function objectiveRemaining(api, id, required)
     end
 end
 
-local function shareableQuestStop(api, quest)
+local function shareableQuestStop(api, quest, captureProgress)
     local location = quest.location
     if not location or not location.questWaypoint or not location.point or quest.failed ~= false
         or quest.task ~= false or quest.elite ~= false or (quest.groupSize ~= 0 and quest.groupSize ~= 1)
         or not (quest.ready == true or (quest.ready == false and quest.complete == false)) then return end
     local rows = read(api.GetQuestObjectives, quest.id)
     if type(rows) ~= "table" or #rows == 0 then return end
-    local finished = true
+    local finished, progress = true
     for index = 1, #rows do
         local row = plain(rows[index])
         local count = field(row, "numFulfilled", "number")
@@ -597,8 +597,11 @@ local function shareableQuestStop(api, quest)
             or not E.integer(count) or count > required
             or field(row, "finished", "boolean") ~= (count == required) then return end
         finished = finished and count == required
+        if captureProgress and #rows == 1 and count < required then
+            progress = { done = count, required = required, waypoint = location.point }
+        end
     end
-    return finished == quest.ready and quest.requiredMoney == 0
+    if finished == quest.ready and quest.requiredMoney == 0 then return true, progress end
 end
 
 local function questTrackerItem(api, index, quest)
@@ -1204,8 +1207,15 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 supplyContainerCount = supplyContainerCount,
                 tradeFollowUp = tradeFollowUp,
             }
+            local timedObjective = not (journey or weekly or (authored and (authored.group or supplies or authored.handInItems)))
+                and ((quest.calendar and quest.calendar.boundary) or (entry and entry.chain.rewardItem))
+                and (context.questTiming and context.questTiming[id] or (context.questTimingHistory and prefs.sessionSeconds))
+            if not weekly and (not entry or timedObjective) then
+                local shareable, progress = shareableQuestStop(api, quest, timedObjective)
+                quest.timingObjective = progress
+                quest.shareable = not entry and shareable or nil
+            end
             if not entry and not weekly then
-                quest.shareable = shareableQuestStop(api, quest)
                 quest.trackerItem = questTrackerItem(api, index, quest)
             end
             result[#result + 1] = quest

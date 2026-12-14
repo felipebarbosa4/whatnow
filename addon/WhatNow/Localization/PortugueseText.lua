@@ -503,6 +503,7 @@ app.Locale.registerPortuguese({
     { "Economic surplus is %i copper after %d copper of carried supplies.", "O resultado líquido é de {1} cobres após descontar {2} cobres em materiais do estoque." },
     { "Estimated net %i to %i copper with vendoring.", "Ganho líquido estimado de {1} a {2} cobres com venda ao vendedor." },
     { "For the remaining play window, the local vendor estimate is up to %i copper.", "No tempo de jogo restante, a estimativa de venda ao vendedor no local é de até {1} cobres." },
+    { "From %d of %d objective kills through turn-in.", "Medição a partir de {1} de {2} alvos derrotados até a entrega." },
     { "Local sample count is %d.", "Total de medições locais: {1}." },
     { "Manual farm attribution for %d of %d measured %s.", "Venda vinculada manualmente a {1} das {2} unidades de {3} medidas na coleta." },
     { "Net sale proceeds are %d copper.", "A venda rendeu {1} cobres líquidos." },
