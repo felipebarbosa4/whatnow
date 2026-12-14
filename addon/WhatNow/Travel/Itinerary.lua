@@ -64,7 +64,7 @@ local function option(first, middle, last, wait, limits)
     low, high = low + last.minimum, high + last.maximum
     if limits.cap and (high > limits.cap or not (first.covered and middle.covered and last.covered)) then return end
     local expiresAt = math.min(first.expiresAt, middle.expiresAt or math.huge, last.expiresAt)
-    return { first = first.mode, last = last.mode, minimum = low, maximum = high, fare = fare,
+    return { first = first.mode, offer = first.offer, last = last.mode, minimum = low, maximum = high, fare = fare,
         fixedSeconds = fixed + last.maximum, secondSeconds = handIns, ready = expectedReady, expiresAt = expiresAt }
 end
 
@@ -89,29 +89,37 @@ local function describe(label, route)
         label, route.minimum, route.maximum, route.fare)
 end
 
-function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearthTimes, limits)
+function Itinerary.choose(state, plan, snapshot, home, firstLegs, hearthTimes, limits)
     local path, step = plan.itinerary, plan.current
     local from = path.second or step.point
     if not crossesMapOrShore(snapshot, from, path.finish) then return end
     local radius = app.Routes.arrivalRange
-    local arrival = taxi and app.Routes.distance(taxi.point, step.point)
-    local currentFlight = near(arrival, app.Routes.flightMasterRange)
-        and trip(flightTimes, "taxi", taxi.fare, near(arrival, radius))
+    local sameStop = path.second and near(app.Routes.distance(step.point, path.second), radius)
+    -- shorter keeps the first of two equal time and fare totals.
+    table.sort(firstLegs, function(a, b)
+        if a.distance ~= b.distance then return a.distance < b.distance end
+        return a.node.id < b.node.id
+    end)
+    local currentFlights = {}
+    for _, offer in ipairs(firstLegs) do
+        local covered = near(offer.distance, radius)
+            and (not sameStop or near(app.Routes.distance(offer.node.point, path.second), radius))
+        local flight = trip(offer.estimate, "taxi", offer.node.fare, covered)
+        flight.offer = offer
+        currentFlights[#currentFlights + 1] = flight
+    end
     local backDistance = home and app.Routes.distance(home.point, path.finish)
     local hearth = E.value(snapshot, "hearth")
     local canForecastHearth = not state.prefs.saveHearth and hearth and hearth.usable == true
         and E.finite(hearth.remaining) and near(backDistance, radius)
     local firstHearth = path.second and canForecastHearth and hearth.ready
         and near(app.Routes.distance(home.point, step.point), radius) and trip(hearthTimes, "hearth", 0, true)
-    if not currentFlight and not firstHearth then return end
+    if #currentFlights == 0 and not firstHearth then return end
 
     local flights = not path.returnFlights and app.Timing.flightConnections(state, snapshot)
     local onward = { { minimum = 0, maximum = 0, fare = 0, covered = true } }
     if path.second then
-        if near(app.Routes.distance(step.point, path.second), radius) then
-            if currentFlight then
-                currentFlight.covered = currentFlight.covered and near(app.Routes.distance(taxi.point, path.second), radius)
-            end
+        if sameStop then
             if firstHearth then
                 firstHearth.covered = firstHearth.covered and near(app.Routes.distance(home.point, path.second), radius)
             end
@@ -129,11 +137,13 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
     local cooldown = firstHearth and hearthTimes.cooldown
     local nextWait = cooldown and { minimum = cooldown.minimum, maximum = cooldown.maximum, afterFirst = true }
     local preserve, use
-    for _, middle in ipairs(onward) do
-        if currentFlight then
+    for _, currentFlight in ipairs(currentFlights) do
+        for _, middle in ipairs(onward) do
             preserve = shorter(preserve, throughReturn(currentFlight, middle, backHearth, currentWait, backFlights, limits, true))
         end
-        if firstHearth then
+    end
+    if firstHearth then
+        for _, middle in ipairs(onward) do
             use = shorter(use, throughReturn(firstHearth, middle, nextWait and backHearth, nextWait, backFlights, limits, false))
         end
     end
@@ -154,5 +164,5 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
     plan.travelEvidenceExpiresAt = math.min(plan.travelEvidenceExpiresAt or math.huge,
         preserve and preserve.expiresAt or math.huge, use and use.expiresAt or math.huge)
     if limits.secondResetLimit then plan.itinerarySecondSeconds = choice.secondSeconds end
-    return choice.first
+    return choice.first, choice.offer
 end

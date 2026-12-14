@@ -110,21 +110,6 @@ function Routes.find(edges, origin, goal, limits)
     return best
 end
 
-local function taxiOption(taxi, goal, budget, prefs, cash, protected, fits)
-    if not taxi or not taxi.origin then return end
-    local picked, bestDistance
-    for _, node in ipairs(taxi.nodes) do
-        local distance = Routes.distance(node.point, goal)
-        if node.state == "reachable" and distance
-            and app.Budget.canReserve(budget, prefs, node.fare, cash, protected)
-            and (not bestDistance or distance < bestDistance or (distance == bestDistance and node.id < picked.id))
-            and (not fits or fits(node, distance)) then
-            picked, bestDistance = node, distance
-        end
-    end
-    return picked
-end
-
 local function flightMasterCue(step, position, master, label, reason, limit, pin)
     local npcPoint, npcName = app.FlightNetwork.masterApproach(master)
     local point = npcPoint or master.point
@@ -741,7 +726,18 @@ local function includingApproach(estimate, ground)
     }
 end
 
-local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, questApproach)
+local function nearer(node, distance, other)
+    return not other or distance < other.distance or (distance == other.distance and node.id < other.node.id)
+end
+
+local function faster(offer, best)
+    if not best then return true end
+    if offer.seconds ~= best.seconds then return offer.seconds < best.seconds end
+    if offer.node.fare ~= best.node.fare then return offer.node.fare < best.node.fare end
+    return nearer(offer.node, offer.distance, best)
+end
+
+local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, questApproach, firstLegs)
     local offers = snapshot.taxi
     if not offers or not offers.origin then return end
     local cash = E.value(snapshot, "cash")
@@ -752,23 +748,33 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
         if not estimate or estimate.count < 2 then return estimate end
         return app.Timing.includeHandIn(state, snapshot, questApproach, estimate, node.point)
     end
-    if limit and limit > 0 then
-        local timing, seconds
-        local function fits(node, distance)
-            if (distance > Routes.arrivalRange and not questApproach) or (acceptLanding and not acceptLanding(node)) then return false end
-            local estimate = timingFor(node)
-            local duration = travelSeconds(estimate, distance)
-            if duration and duration <= limit then
-                timing, seconds = estimate, duration
-                return true
+    local best, nearest
+    for _, node in ipairs(offers.nodes) do
+        local distance = Routes.distance(node.point, point)
+        if node.state == "reachable" and distance and (not acceptLanding or acceptLanding(node))
+            and app.Budget.canReserve(budget, state.prefs, node.fare, cash, protected) then
+            local direct = limit and limit > 0 and (distance <= Routes.arrivalRange or questApproach)
+            local onward = firstLegs and distance <= Routes.flightMasterRange
+            local closest = nearer(node, distance, nearest)
+            if direct or onward or closest then
+                local offer = { node = node, distance = distance }
+                if closest then nearest = offer end
+                if direct or onward then
+                    offer.estimate = timingFor(node)
+                    offer.seconds = travelSeconds(offer.estimate, distance)
+                    if direct and offer.seconds and offer.seconds <= limit and faster(offer, best) then best = offer end
+                    -- A slower first leg may be the only one that leaves enough for the return.
+                    if onward and offer.estimate and offer.estimate.count >= 2 then
+                        firstLegs[#firstLegs + 1] = offer
+                    end
+                end
             end
         end
-        local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected, fits)
-        if taxi then return taxi, timing, seconds end
     end
-    local taxi = taxiOption(offers, point, budget, state.prefs, cash, protected, acceptLanding)
-    local estimate = taxi and timingFor(taxi)
-    return taxi, estimate, travelSeconds(estimate, taxi and Routes.distance(taxi.point, point))
+    if best then return best.node, best.estimate, best.seconds end
+    if not nearest then return end
+    local estimate = nearest.estimate or timingFor(nearest.node)
+    return nearest.node, estimate, travelSeconds(estimate, nearest.distance)
 end
 
 local function hearthTravel(state, snapshot, point, position, home, reserved, questApproach)
@@ -1126,28 +1132,24 @@ function Routes.guidance(state, plan, snapshot, home)
         if home and Routes.ferryShore(home.point) ~= ferryTarget then home = nil end
     end
     local taxi, flightEstimate, flightSeconds
+    local firstLegs = plan.itinerary and not unknownLimit and {}
     if not access then
-        taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, questApproach)
+        taxi, flightEstimate, flightSeconds =
+            flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, questApproach, firstLegs)
     end
     local directHome = home
     if access and home and not atMoteSite(access, home.point, home.subzone) then directHome = nil end
     local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
         hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary, questApproach)
     local chosen
-    if plan.itinerary and not unknownLimit then
-        local itineraryCap = earlier(sessionLimit, firstLimit)
-        local firstTaxi, firstEstimate, firstSeconds = taxi, flightEstimate, flightSeconds
-        if cap ~= itineraryCap and (not flightSeconds or flightSeconds > cap) then
-            firstTaxi, firstEstimate, firstSeconds =
-                flightTravel(state, snapshot, step.point, budget, protected, itineraryCap, acceptLanding, questApproach)
-        end
-        chosen = app.Itinerary.choose(state, plan, snapshot, returnHome, firstTaxi, firstEstimate, hearthEstimate, {
+    if firstLegs then
+        local offer
+        chosen, offer = app.Itinerary.choose(state, plan, snapshot, returnHome, firstLegs, hearthEstimate, {
             budget = budget, prefs = prefs, cash = cash, protected = protected, cap = sessionLimit,
             firstResetLimit = firstLimit, secondResetLimit = secondLimit,
         })
-        if chosen then
-            taxi, flightEstimate, flightSeconds, cap = firstTaxi, firstEstimate, firstSeconds, itineraryCap
-        end
+        if chosen then cap = earlier(sessionLimit, firstLimit) end
+        if offer then taxi, flightEstimate, flightSeconds = offer.node, offer.estimate, offer.seconds end
     end
     local needsReturn = sessionLimit and plan.finishTravelPending and plan.returnSeconds == nil
     local lacksReturnTime = not chosen and (needsReturn or secondLimit)

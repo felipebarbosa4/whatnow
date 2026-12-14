@@ -349,6 +349,65 @@ do
 end
 
 do
+    local E, state = app.Evidence, app.State.open(nil)
+    local now = 1800000000
+    local function point(map, x) return { map = map, x = x, y = 0.5, width = 1000, height = 1000 } end
+    local here, goal = point(900601, 0.5), point(900602, 0.5)
+    local near = { id = 901, name = "Near", state = "reachable", slot = 1, fare = 50, point = goal }
+    local alt = { id = 902, name = "Other", state = "reachable", slot = 2, fare = 60, point = point(goal.map, 0.52) }
+    local snapshot = { revision = 1, observedAt = 1, serverTime = now, build = 71346, taxi = { origin = 900, nodes = {near, alt} },
+        facts = { position = E.observed(here, "fixture", 1), cash = E.observed(10000, "fixture", 1),
+            faction = E.observed("Alliance", "fixture", 1), gameMode = E.observed(1, "fixture", 1) } }
+    local function sample(node, seconds)
+        return { origin = 900, landing = node.id, point = node.point, seconds = seconds, fare = node.fare,
+            build = 71346, mode = 1, faction = "Alliance", observedAt = now - 60 }
+    end
+    state.prefs.flightBudget = 100
+    app.State.setSessionTime(state, 1800, now)
+    state.flightSamples = { sample(near, 80), sample(near, 100), sample(alt, 60), sample(alt, 70) }
+    local function pick(backFare)
+        local plan = { current = { key = "test", label = "Go to destination", point = goal, reason = "Fixture" },
+            budgetIntent = "test", reservations = {} }
+        if backFare then
+            plan.finishTravelPending = true
+            plan.itinerary = { finish = here, note = "Return", returnFlights = {
+                { mode = "taxi", minimum = 30, maximum = 40, fare = backFare, covered = true, expiresAt = now + 60 },
+            } }
+        end
+        app.Routes.guidance(state, plan, snapshot)
+        local offer = state.flight.reservation
+        assert(state.flight.spent == 0 and not state.flight.pending and (not offer or plan.current.label == "Take flight"))
+        return offer and offer.id, plan.itinerarySeconds
+    end
+    assert(pick() == alt.id, "Use the faster measured flight even if its landing is slightly farther")
+    snapshot.taxi.nodes = {alt, near}
+    assert(pick() == alt.id)
+    state.flightSamples[4].seconds = 100
+    assert(pick() == near.id)
+    alt.fare = 30
+    assert(pick() == alt.id, "Use the cheaper live quote when measured upper bounds tie")
+    alt.fare = near.fare
+    assert(pick() == near.id)
+    alt.point, alt.id = goal, 899
+    state.flightSamples[3], state.flightSamples[4] = sample(alt, 80), sample(alt, 100)
+    assert(pick() == alt.id and pick(40) == alt.id, "A complete tie uses the stable node ID")
+    snapshot.taxi.nodes = {near, alt}
+    assert(pick() == alt.id and pick(40) == alt.id)
+    alt.fare, state.flightSamples[4].seconds = 30, 120
+    local id, seconds = pick(70)
+    assert(id == alt.id and seconds == 160 and state.flight.reservation.fare == 30,
+        "Only the slower outbound fits the total allowance. Reserve its current fare alone")
+    assert(not pick(71))
+    state.flightSamples[4].seconds = 70
+    state.flightSamples[4].observedAt = now - 8 * 86400
+    assert(pick() == near.id and not pick(70))
+    state.flightSamples[4].observedAt = now - 60
+    alt.point = point(goal.map, 0.57)
+    assert(pick() == near.id and not pick(70), "Old landing coordinates cannot prove the new route")
+    print("PASS Auto compares every covered flight and checks total fares before reserving the first leg")
+end
+
+do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local original, log, maps, clock, oldClass = quests, C_QuestLog, C_Map, GetServerTime, class
     class, quests = "HUNTER", {}
