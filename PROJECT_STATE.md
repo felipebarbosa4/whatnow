@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+- WN-T17 passed the [TomTom publisher integration replay](docs/plan/ACCEPTANCE_MATRIX.md#tomtom-provider-replay) on the exact alpha.354 package. Auto suppressed its direction, preserved the provider target through handoff and resumed on release. A signed-in handoff remains open in [#570](https://github.com/felipebarbosa4/whatnow/issues/570).
+
 - Alpha.354 parses objective descriptions on demand. The [34-quest simulation](docs/validation/FOREVER_71346.md#auto-refresh-cost) retained all objective reads. Recheck actual timing and guidance in-game. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
 - Alpha.353 favors less remaining work on matching single objectives at the same nearby waypoint. Verify the native progress line, explanation and separate receipt on the client. [#729](https://github.com/felipebarbosa4/whatnow/issues/729)
 - Alpha.352 adds 118 Brazilian Portuguese messages and templates for crafting, prices, equipment and travel. Verify Details and the active cue in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)

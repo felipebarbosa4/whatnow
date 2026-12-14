@@ -79,6 +79,8 @@ The alpha.290 WN-T17 replay covers TomTom v4.5.0 at startup and after late
 loading. It covers target and arrow-control changes, unreadable observations,
 native markers, Pause and explicit handoff. Signed-in provider behavior
 remains open. [TomTom ownership #570](https://github.com/felipebarbosa4/whatnow/issues/570)
+The [alpha.354 provider replay](#tomtom-provider-replay) also runs the
+publisher's arrow and callback code.
 
 Alpha.291 covers the commodity listing deposit for WN-G02, WN-G03 and WN-G05.
 The replay separates the asking amount from the cash locked at posting,
@@ -153,6 +155,27 @@ remain available. [Advisory affordability #588](https://github.com/felipebarbosa
 | Controlled route/session | Verified steps, costs and state transitions in the tested route | Universal gold/hour, sale liquidity or a globally optimal plan |
 
 An execution record needs case ID, Issue/PR, exact commit and catalog/policy version, environment/ruleset/class/context, input basis, expected/actual result and evidence. Status may become PASS, FAIL, BLOCKED or NOT_APPLICABLE with a recorded reason. Only a defined scope may be Not Applicable; unavailable evidence is Blocked or Unknown, not a pass.
+
+### TomTom provider replay
+
+For WN-T17, use Python with `lupa.lua51` and a local copy of the
+[publisher's TomTom v4.5.0 release](https://www.curseforge.com/wow/addons/tomtom/files/9964066).
+From the repository root, run
+`python tests/run_tomtom.py /path/to/TomTom-v4.5.0-release.zip`.
+The runner checks the ZIP digest recorded in [#570](https://github.com/felipebarbosa4/whatnow/issues/570)
+before loading any modules. The archive stays outside Git and the WhatNow package.
+The standard replay and CI run without this optional dependency.
+
+On 2026-12-14 the locally built alpha.354 from `2102562` matched the public
+ZIP digest in [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7707399033).
+The test runs TomTom's LibStub, CallbackHandler, AddonCore, public callbacks
+and arrow module with synthetic frames, theme, settings, timer and game APIs
+for a level-60 Mage on simulated Forever 71346. A target present at startup
+suppressed WhatNow's direction even when hidden. Explicit handoff preserved
+the target. A same-frame target change queued one refresh and respected the
+last target. External control, release, Pause and resume produced the expected
+single cue. Native rendering, secure execution and a signed-in handoff remain
+open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
 ### Existing baseline, kept separate
 
