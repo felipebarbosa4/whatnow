@@ -66,6 +66,15 @@ local function translatedParagraph(line)
     local result = translatedLine(line)
     if result ~= line then return result end
     local sections, start = {}, 1
+    for separator, nextPart in line:gmatch("() +· +()") do
+        sections[#sections + 1] = translatedParagraph(line:sub(start, separator - 1))
+        sections[#sections + 1] = line:sub(separator, nextPart - 1)
+        start = nextPart
+    end
+    if start > 1 then
+        sections[#sections + 1] = translatedParagraph(line:sub(start))
+        return table.concat(sections)
+    end
     while true do
         local punctuation, space = line:find("[.!?]+%s+", start)
         if not punctuation then break end

@@ -761,6 +761,46 @@ do
 end
 
 do
+    local previousClient, previousLanguage = app.Locale.client, app.Locale.language
+    local previousMode = app.Locale.mode
+    local snapshot = { revision = 1, compatible = true, facts = {} }
+    local state = app.State.open(nil)
+    local step = {
+        key = "localized-gear", label = "Compare weapons", title = "Marauders of Darrowshire", destination = "Scholomance",
+        reason = "Dungeon enemies · Scholomance\nNot found  ·  In bank  ·  General profile",
+    }
+    local firstFrame = #frames + 1
+    app.Locale.use("ptBR")
+    local view = app.Guidance.create(function() end, state.prefs)
+    view.toggle("details")
+    view.render({ current = step }, state, snapshot)
+    local summary, cue, cueLabel
+    for index = firstFrame, #frames do
+        local frame = frames[index]
+        if frame.name == "WhatNowDetailsSummary" then summary = frame.text end
+        if frame.name == "WhatNowGuidance" then cue = frame end
+        if frame.parent == cue and frame.kind == "FontString" and frame.text == "Comparar armas" then cueLabel = frame.text end
+    end
+    assert(cueLabel == "Comparar armas", "The compact equip action should render in Portuguese")
+    assert(summary:find("Comparar armas  ·  Scholomance", 1, true))
+    assert(summary:find("Inimigos da masmorra · Scholomance", 1, true))
+    assert(summary:find("Não encontrado  ·  No banco  ·  Perfil geral", 1, true),
+        "Each addon-authored status in a composed row should be translated")
+    assert(app.Locale.text("Batch 5  ·  Take +1  ·  Bank") == "Lote 5  ·  Retirar +1  ·  Banco")
+    assert(app.Locale.text("Role: Ranged\nFocus: Group dungeons (Settings)") == "Função: À distância\nFoco: Masmorras (config.)")
+    assert(app.Locale.text("Est. outlay 0g 15s 00c\nEst. spread -0g 01s 25c before fees")
+        == "Desembolso estimado de 0g 15s 00c\nMargem estimada de -0g 01s 25c antes das taxas")
+    assert(app.Locale.text("Game confirmed  ·  Quest completed") == "Confirmado pelo jogo  ·  Missão concluída")
+    assert(app.Locale.text("Use /whatnow for details or /whatnow settings for controls.")
+        == "Use /whatnow para ver detalhes ou /whatnow settings para configurar.")
+    assert(app.Locale.text("Marauders of Darrowshire") == step.title and app.Locale.text("300 yd") == "300 jardas")
+    app.Locale.use("enGB")
+    assert(app.Locale.text(step.reason) == step.reason and app.Locale.cue(step.label) == step.label)
+    app.Locale.use(previousClient, previousMode == "manual" and previousLanguage or nil)
+    print("PASS Portuguese Details localizes composed statuses, craft estimates and compact actions")
+end
+
+do
     local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
     local oldEnum, oldConstants = Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
@@ -25762,7 +25802,7 @@ do
     assert(hud() == "Coletar couro", "The remaining space in the tracked stack is usable")
     stock[leather], now = 20, now + 15
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Review bag room" and #WhatNowCharacter.ruggedLeatherSamples == 2)
+    assert(hud() == "Ver espaço" and #WhatNowCharacter.ruggedLeatherSamples == 2)
 
     SlashCmdList.WHATNOW("farm clear")
     map, x, y, subzone, faction, rank = 1423, 0.60, 0.40, "Torre do Muro Leste", "Horde", 279
@@ -25777,7 +25817,7 @@ do
     stock[leather], now = 21, now + 60
     update("BAG_UPDATE_DELAYED")
     sample = WhatNowCharacter.ruggedLeatherSamples[3]
-    assert(hud() == "Session time elapsed" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
+    assert(hud() == "Sessão encerrada" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
         and sample.subzone == "Eastwall Tower", "The shorter play window ends the current target")
     SlashCmdList.WHATNOW("session auto")
 
@@ -25789,11 +25829,11 @@ do
     update("TRADE_SKILL_SHOW")
     assert(hud() == "Coletar pele" and not WhatNowCharacter.progress[key])
     SlashCmdList.WHATNOW("details")
-    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Skin Un'Goro", 1, true))
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Esfole Un'Goro", 1, true))
     SlashCmdList.WHATNOW("details")
     stock[hide] = 4
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Cure rugged hides" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Curtir pele grossa" and not WhatNowCharacter.progress[key])
     stock[cured], stock[hide], stock[salt] = 2, 3, 0
     update("BAG_UPDATE_DELAYED")
     assert(WhatNowCharacter.progress[key].client)

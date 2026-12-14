@@ -10,6 +10,8 @@ Alpha.306 addresses a signed-in report of an ordinary quest with no confirmed de
 
 Alpha.307 checks the combined measured budgets before reserving a follow-up. It rechecks the follow-up at the first window, reset or freshness boundary. Details distinguishes recorded activity time from the travel and eligibility checks to run before the next step. [Cumulative time #618](https://github.com/felipebarbosa4/whatnow/issues/618)
 
+The alpha.308 candidate translates additional Portuguese action cues, status rows, crafting estimates and travel text. Labels composed with a middle dot can localize each part while preserving game names, numbers and commands. The focused Details replay reproduces the untranslated cue in the published alpha.307 package and passes on the candidate. Complete copy coverage and signed-in locale confirmation remain open. [Localization #611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).
