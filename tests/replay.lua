@@ -2690,13 +2690,27 @@ do
         local function advance(seconds)
             now, clock = now + seconds, clock + seconds
         end
-        local function attempt(seconds, interrupt, readySeconds)
+        local originalObjectives = C_QuestLog.GetQuestObjectives
+        local kills, required = nil, 5
+        C_QuestLog.GetQuestObjectives = function(id)
+            if id == marker and kills ~= nil then
+                return {{ type = "monster", numFulfilled = kills, numRequired = required, finished = kills == required }}
+            end
+            if originalObjectives then return originalObjectives(id) end
+        end
+        local function attempt(seconds, interrupt, readySeconds, objectiveSeconds)
             quests = {{ id = marker, title = title, map = 90001, ready = false }}
+            kills = objectiveSeconds and 0 or nil
             QuestFrameDetailPanel.shown = false
             update("QUEST_ACCEPTED", marker)
-            advance(seconds - (readySeconds or 0))
+            advance(seconds - (objectiveSeconds or readySeconds or 0))
+            if objectiveSeconds then
+                kills = 3
+                update("QUEST_LOG_UPDATE")
+                advance(objectiveSeconds - (readySeconds or 0))
+            end
             if readySeconds then
-                quests[1].ready = true
+                kills, quests[1].ready = required, true
                 update("QUEST_LOG_UPDATE")
                 advance(readySeconds)
             end
@@ -2725,13 +2739,13 @@ do
             advance(reset - now + 3)
             reset = reset + 86400
         end
-        attempt(240, "afk")
+        attempt(240, "afk", nil, 50)
         attempt(240, "reload")
         attempt(240, "abandon")
         assert(not WhatNowCharacter.questTimingSamples)
-        attempt(180, nil, 30)
-        attempt(240, nil, 40)
-        attempt(360, nil, 50)
+        attempt(180, nil, 30, 90)
+        attempt(240, nil, 40, 100)
+        attempt(360, nil, 50, 110)
         local samples = assert(WhatNowCharacter.questTimingSamples)
         local daily = assert(samples.daily)
         assert(#daily == 3 and daily[1].seconds == 180 and daily[2].seconds == 240 and daily[3].seconds == 360,
@@ -2762,12 +2776,86 @@ do
             "Observe the exact native readiness split without changing full quest time")
         QuestFrameDetailPanel.shown = false
         quests = {{ id = marker, title = title, map = 90001, ready = false }}
+        kills = 0
         update("QUEST_ACCEPTED", marker)
-        quests[1].ready = true
+        advance(15)
+        kills = 3
+        update("QUEST_LOG_UPDATE")
+        assert(daily[1].objectiveSeconds == 90 and daily[2].objectiveSeconds == 100 and daily[3].objectiveSeconds == 110,
+            "The exact recurring receipts must retain the time from the matching partial objective count")
+        SlashCmdList.WHATNOW("session 4")
+        SlashCmdList.WHATNOW("details")
+        local function detail() return assert(namedFrame("WhatNowDetailsSummary")):GetText() end
+        assert(hud() == "Do quest objectives"
+            and detail():find("Average 1 min 40 sec (1 min 30 sec to 1 min 50 sec, 3 recent visits). From 3 of 5 objective kills through turn-in.", 1, true)
+            and detail():find("Allow 3 min 50 sec with the planning margin.", 1, true),
+            "Use only the measured remainder and keep the estimate in Details")
+        update("PLAYER_STARTED_MOVING")
+        x = 0.55
+        ticker.run()
+        assert(hud() == "Go to destination" and not detail():find("objective kills through turn-in", 1, true),
+            "Moving out of the matching area withdraws the estimate while the quest remains active")
+        x = 0.4
+        update("PLAYER_STOPPED_MOVING")
+        assert(detail():find("From 3 of 5 objective kills through turn-in.", 1, true))
+        app.Locale.use("ptBR")
+        update("QUEST_LOG_UPDATE")
+        assert(detail():find("Medição a partir de 3 de 5 alvos derrotados até a entrega.", 1, true))
+        app.Locale.use("enUS")
+        local currentOccurrence = assert(WhatNowCharacter.accepted[marker]).key
+        at(10)
+        assert(hud() == "Check quest time" and not WhatNowCharacter.progress[currentOccurrence],
+            "The current objective allowance expires at the exact play-window boundary without changing quest progress")
+        local plan = app.Planner.plan
+        local objectiveStep, displayed
+        app.Planner.plan = function(state, snapshot, candidates, ...)
+            for _, step in ipairs(candidates) do if step.key == currentOccurrence then objectiveStep = step end end
+            candidates[#candidates + 1] = { key = "feasible-alternative", title = "Available quest",
+                goal = "quests", priority = 0, label = "Check route" }
+            displayed = plan(state, snapshot, candidates, ...)
+            return displayed
+        end
+        update("QUEST_LOG_UPDATE")
+        assert(displayed.current.key == "feasible-alternative" and not displayed.next
+            and objectiveStep.activeObjectiveTiming.allowance == 230)
+        SlashCmdList.WHATNOW("session 4")
+        assert(displayed.current.key == currentOccurrence and displayed.next.key == "feasible-alternative")
+        SlashCmdList.WHATNOW("pin")
+        SlashCmdList.WHATNOW("session 3")
+        assert(displayed.current.key == currentOccurrence and not displayed.next and WhatNowCharacter.pinned == currentOccurrence)
+        SlashCmdList.WHATNOW("pin")
+        app.Planner.plan = plan
+        advance(reset - now - 230)
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Check quest time" and detail():find("The reset leaves too little time", 1, true))
+        x = 0.55
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Go to destination" and not detail():find("objective kills through turn-in", 1, true))
+        x, kills = 0.4, secret
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Do quest objectives" and not detail():find("objective kills through turn-in", 1, true))
+        kills, required = 3, 6
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Do quest objectives" and not detail():find("objective kills through turn-in", 1, true))
+        kills, required = 3, 5
+        local matching = table.remove(daily)
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Do quest objectives" and not detail():find("Allow 3 min 50 sec", 1, true),
+            "Two matching objective checkpoints are insufficient to defer a quest")
+        daily[3] = matching
+        advance(reset - now + 3)
+        reset = reset + 86400
+        quests = {}
+        update("QUEST_REMOVED", marker)
+        SlashCmdList.WHATNOW("details")
+        quests = {{ id = marker, title = title, map = 90001, ready = false }}
+        kills = 0
+        update("QUEST_ACCEPTED", marker)
+        print("PASS measured active quest objectives use confirmed partial progress, bilingual Details and time-fit boundaries")
+        kills, quests[1].ready = required, true
         update("QUEST_LOG_UPDATE")
         SlashCmdList.WHATNOW("session 3")
         SlashCmdList.WHATNOW("details")
-        local function detail() return assert(namedFrame("WhatNowDetailsSummary")):GetText() end
         assert(detail():find("Average 40 sec (30 sec to 50 sec, 3 recent visits). From a ready quest through turn-in.", 1, true)
             and detail():find("Allow 2 min 50 sec with the planning margin.", 1, true)
             and detail():find("This estimate fits your remaining play time.", 1, true))
@@ -2811,6 +2899,7 @@ do
         update = boot()
         assert(WhatNowCharacter.questTimingSamples == samples)
         UnitIsAFK, GetNumGroupMembers, C_QuestLog.GetLogIndexForQuestID = oldAFK, oldGroup, nil
+        C_QuestLog.GetQuestObjectives = originalObjectives
         print("PASS measured solo daily quest means and conservative fitting exclude interrupted occurrences")
         update("PLAYER_LEAVING_WORLD")
         GetTime, GetServerTime, C_DateAndTime, QuestIsDaily = oldClock, oldServer, oldCalendar, oldDaily

@@ -261,17 +261,23 @@ function Planner.questElapsedNote(step)
     end
 end
 
+local function activeQuestTiming(step)
+    return step.readyHandIn or step.activeObjectiveTiming
+end
+
 local function questTimeNote(step, remaining, deferred)
-    local handIn = step.readyHandIn
-    if handIn and not handIn.moving then
-        local note = Planner.timingSummary(handIn.timing) .. " From a ready quest through turn-in."
-        local allowance = handIn.allowance
+    local active = activeQuestTiming(step)
+    if active and not active.moving then
+        local segment = active.done and (" From " .. active.done .. " of " .. active.required
+            .. " objective kills through turn-in.") or " From a ready quest through turn-in."
+        local note = Planner.timingSummary(active.timing) .. segment
+        local allowance = active.allowance
         if allowance then
             note = note .. " Allow " .. clockText(allowance) .. " with the planning margin."
             if deferred then return note end
-            if not step.resetIn then
+            if not step.resetIn and step.timingKind ~= "attunement" then
                 note = note .. " The reset time is unconfirmed."
-            elseif step.resetIn <= allowance then
+            elseif step.resetIn and step.resetIn <= allowance then
                 note = note .. " The reset leaves too little time for this allowance."
             elseif remaining then
                 note = note .. (remaining > allowance and " This estimate fits your remaining play time."
@@ -297,15 +303,16 @@ local function questTimeNote(step, remaining, deferred)
     return duration
 end
 
-local function handInBudget(step)
-    return step.readyHandIn and step.resetIn and step.readyHandIn.allowance
+local function activeQuestBudget(step)
+    local active = activeQuestTiming(step)
+    return active and (step.resetIn or step.timingKind == "attunement") and active.allowance
 end
 
 local function plannedTime(step, travel)
     if step.matchBudget then return step.matchTiming.mean end
     if step.dungeonBudget then return step.dungeonTiming.mean end
     if step.questBudget then return step.questTiming.mean + (travel and travel.maximum or 0) end
-    if handInBudget(step) then return step.readyHandIn.timing.mean end
+    if activeQuestBudget(step) then return activeQuestTiming(step).timing.mean end
     return math.huge
 end
 
@@ -319,8 +326,8 @@ local function measuredWork(step, travel)
         end
         return step.questBudget, expiresAt, step.timingResetIn
     end
-    local allowance = handInBudget(step)
-    if allowance then return allowance, step.readyHandIn.timing.expiresAt, step.resetIn end
+    local allowance = activeQuestBudget(step)
+    if allowance then return allowance, activeQuestTiming(step).timing.expiresAt, step.resetIn end
 end
 
 function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home)
@@ -344,7 +351,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards, timedFit, pickupTravel = {}, {}, {}, {}, {}
-    local lateHandIns = {}
+    local lateActiveQuests = {}
     local preference = state.prefs.goal
     local selectedKey = app.Shadowforge.selected(state.prefs) and app.Pack.shadowforge.id
     local keyTarget = state.prefs.sessionSeconds and app.Quests.keyTarget(state.prefs)
@@ -482,28 +489,28 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     end
                 end
                 local workBudget, evidenceUntil = measuredWork(step, pickupTravel[step])
-                local readyBudget = handInBudget(step)
+                local activeBudget = activeQuestBudget(step)
                 local resetIn = step.dungeonVisit and step.weekly and (step.resetIn or 0)
-                    or (readyBudget and step.resetIn) or step.timingResetIn
+                    or (activeBudget and step.resetIn) or step.timingResetIn
                 local resetFits = not resetIn or (workBudget and resetIn > workBudget)
-                local freshWork = not (step.attunementStage or readyBudget)
+                local freshWork = not (step.attunementStage or activeBudget)
                     or (evidenceUntil and snapshot.serverTime and evidenceUntil > snapshot.serverTime)
                 local workFits = limited and workBudget and remaining and remaining > workBudget and resetFits
                     and pickupTravel[step] ~= false and freshWork
                     and not (state.finish or committedTravel)
-                local lateHandIn = limited and readyBudget and freshWork
-                    and (not resetFits or (remaining and remaining <= readyBudget))
-                lateHandIns[step] = lateHandIn or nil
-                if lateHandIn and plan.sessionRecheckAt then
+                local lateQuest = limited and activeBudget and freshWork
+                    and (not resetFits or (remaining and remaining <= activeBudget))
+                lateActiveQuests[step] = lateQuest or nil
+                if lateQuest and plan.sessionRecheckAt then
                     local expiry = snapshot.observedAt + evidenceUntil - snapshot.serverTime
-                    if step.resetIn > 0 then expiry = math.min(expiry, snapshot.observedAt + step.resetIn) end
+                    if step.resetIn and step.resetIn > 0 then expiry = math.min(expiry, snapshot.observedAt + step.resetIn) end
                     plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, expiry)
                 end
-                local keepHandIn = step.key == state.pinned or state.finish or committedTravel or hasPaidRoute
+                local keepActiveQuest = step.key == state.pinned or state.finish or committedTravel or hasPaidRoute
                     or step.handInContinuation or step.key == companion
                 if (limited and (step.sessionWork or step.timedPickupOnly) and not workFits)
-                    or (lateHandIn and not keepHandIn) then
-                    if (step.sessionWork or lateHandIn) and (not deferred or ahead(step, deferred)) then deferred = step end
+                    or (lateQuest and not keepActiveQuest) then
+                    if (step.sessionWork or lateQuest) and (not deferred or ahead(step, deferred)) then deferred = step end
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
                     timedFit[step] = workFits and true or nil
                     eligible[#eligible + 1] = step
@@ -516,7 +523,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         handInLimits[step] = limit
                         measured[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
                     end
-                    if (nearby[step] or measured[step] or step.handInContinuation or (readyBudget and workFits)) and step.resetIn
+                    if (nearby[step] or measured[step] or step.handInContinuation or (activeBudget and workFits)) and step.resetIn
                         and (not limited or (remaining and step.resetIn <= remaining)) then deadlines[step] = step.resetIn end
                 end
             end
@@ -547,13 +554,16 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and current.gearSlot
             and current.gearSlot == step.gearSlot
         local slack = followUpSlack(current, step)
-        if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateHandIns[step])) and not (sameMatch or sameVisit or sameGearSlot
+        local positionDependentTime = current and timedFit[step]
+            and (step.activeObjectiveTiming or (current.activeObjectiveTiming and timedFit[current]))
+        if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateActiveQuests[step]))
+            and not (positionDependentTime or sameMatch or sameVisit or sameGearSlot
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
-            if step.finish or lateHandIns[step] or (pendingFinish and step.flightIntent == pendingFinish)
+            if step.finish or lateActiveQuests[step] or (pendingFinish and step.flightIntent == pendingFinish)
                 or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip or pickupTravel[step])) then break end
             if #plan.queue == 2 then
                 nextIndex = index
@@ -600,7 +610,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         for _, step in ipairs(plan.queue) do
             local budget, expiresAt, resetIn = measuredWork(step, pickupTravel[step])
-            if budget and (not handInBudget(step) or timedFit[step]) then
+            if budget and (not activeQuestBudget(step) or timedFit[step]) then
                 local recheckIn = math.min(remaining, resetIn or remaining) - budget
                 recheckIn = math.min(recheckIn, expiresAt - snapshot.serverTime)
                 plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
@@ -622,8 +632,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         local reset = deadlines[current]
         if limited and remaining and remaining > 0 and not (current.finish or current.key == state.pinned
-            or committedTravel or activeActivity(current) or lateHandIns[current]) then
-            if timedFit[current] and handInBudget(current) then
+            or committedTravel or activeActivity(current) or lateActiveQuests[current]) then
+            if timedFit[current] and activeQuestBudget(current) then
                 plan.selectionNote = "Your recorded time supports choosing this activity within the current window."
             elseif reset and nearby[current] then
                 plan.selectionNote = "The reward is ready nearby and its reset is approaching."
@@ -731,8 +741,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local activity = work == "match" and (deferred.matchName or deferred.destination) or deferred.title
             local reason = "Time for " .. activity
                 .. " is unconfirmed. Allow for preparation, the activity and any travel or return before starting."
-            if lateHandIns[deferred] then
-                reason = deferred.resetIn <= handInBudget(deferred) and "The reset leaves too little time for this allowance."
+            if lateActiveQuests[deferred] then
+                reason = deferred.resetIn and deferred.resetIn <= activeQuestBudget(deferred)
+                    and "The reset leaves too little time for this allowance."
                     or "This estimate needs a longer play window."
             elseif deferred.matchBudget then
                 local budget = "Allow " .. clockText(deferred.matchBudget) .. " based on your longest recent run plus two minutes."
@@ -779,9 +790,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("Check " .. work .. " time", reason)
             plan.status.lootPath = deferred.lootPath
             plan.status.pvpObjective = deferred.pvpObjective
-            plan.deferredHandIn = lateHandIns[deferred]
+            plan.deferredActiveQuest = lateActiveQuests[deferred]
             plan.priorityNote = matchTimeNote(deferred) or dungeonTimeNote(deferred)
-                or questTimeNote(deferred, remaining, lateHandIns[deferred])
+                or questTimeNote(deferred, remaining, lateActiveQuests[deferred])
             if work == "dungeon" and (deferred.weekly or deferred.dungeonVisit or deferred.goal == "tier") then
                 plan.deferredDungeon = deferred
             end

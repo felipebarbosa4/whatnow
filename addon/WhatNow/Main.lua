@@ -114,7 +114,7 @@ end
 local function watchMovement()
     local step = plan and plan.current
     local search = context.farm and context.farm.searchPoint
-    if not (canGuide() and playerMoving and ((step and step.approachPoint) or search)) then
+    if not (canGuide() and playerMoving and ((step and (step.approachPoint or step.activeObjectiveTiming)) or search)) then
         if movementTicker then
             movementTicker:Cancel()
             movementTicker = nil
@@ -127,15 +127,20 @@ local function watchMovement()
         if movementTicker ~= ticker or scheduled then return end
         local current = plan.current
         local F = app.Forever
-        local changed, position
+        local changed, position, guideBearing
         local farm = context.farm
         local boundary = farm and farm.searchPoint
-        if F.travelState() == false and (boundary or not F.otherWaypoint(state.prefs)) then
-            local indoor = current and current.indoor
-            if indoor then
-                position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map, indoor.raid)
-            else
-                position = F.playerPosition(F.playerMap())
+        local objective = current and current.activeObjectiveTiming
+        local approachPoint = current and current.approachPoint
+        if F.travelState() == false then
+            guideBearing = approachPoint and not F.otherWaypoint(state.prefs)
+            if boundary or objective or guideBearing then
+                local indoor = current and current.indoor
+                if indoor then
+                    position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map, indoor.raid)
+                else
+                    position = F.playerPosition(F.playerMap())
+                end
             end
         end
         if boundary then
@@ -145,10 +150,17 @@ local function watchMovement()
                 schedule()
                 return
             end
-            if not (current and current.approachPoint) then return end
-            if F.otherWaypoint(state.prefs) then position = nil end
+            if not (approachPoint or objective) then return end
         end
-        if position and current and current.approachPoint then
+        if objective then
+            local distance = app.Routes.distance(position, objective.origin)
+            if not distance or distance > objective.radius then
+                schedule()
+                return
+            end
+            if not approachPoint then return end
+        end
+        if position and guideBearing then
             local approach = context.questApproach
             if approach and approach.phase == "pickup" then
                 local distance = app.Routes.distance(position, approach.target)
@@ -739,7 +751,7 @@ refresh = function()
     context.pinnedQuestOffer = state and tonumber((state.pinned or ""):match("^quest%-offer:(%d+)$"))
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     snapshot.playerMoving = playerMoving
-    app.Timing.observeQuestReady(context, snapshot)
+    app.Timing.observeQuestProgress(context, snapshot)
     if state and snapshot.pvpGiverEmptyUpdate ~= nil then state.pvpGiverEmpty = snapshot.pvpGiverEmptyUpdate or nil end
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.hyjalRaidOffer or snapshot.hyjalRaidHandIn
@@ -1390,9 +1402,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         watchMovement()
         if state then
             local forecast = plan and plan.current and plan.current.attunementForecast
-            local readyHandIn = plan and (plan.deferredHandIn or (plan.current and plan.current.readyHandIn))
+            local activeQuestTiming = plan and (plan.deferredActiveQuest
+                or (plan.current and (plan.current.readyHandIn or plan.current.activeObjectiveTiming)))
             if not playerMoving or (plan and plan.dungeonReturnNote and view.detailsVisible())
-                or readyHandIn or (forecast and forecast.fromReady)
+                or activeQuestTiming or (forecast and forecast.fromReady)
                 or (context.questTimingHistory and view and view.attunementsVisible()) then
                 schedule()
             end

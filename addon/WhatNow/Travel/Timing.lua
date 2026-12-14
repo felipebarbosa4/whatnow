@@ -609,26 +609,42 @@ function Timing.interruptQuestReady(context)
     end
 end
 
-function Timing.observeQuestReady(context, snapshot)
+local function observeQuestObjective(attempt, quest, elapsed, position, ready)
+    if attempt.objectiveSpoiled then return end
+    local prior = attempt.objective
+    local progress = quest and quest.timingObjective
+    if prior and (not elapsed or (not ready and (not progress or progress.required ~= prior.required
+        or progress.done < prior.done))) then
+        attempt.objective, attempt.objectiveSpoiled = nil, true
+    elseif elapsed and progress and progress.done > 0 and (not prior or progress.done > prior.done) then
+        attempt.objective = { done = progress.done, required = progress.required, waypoint = progress.waypoint,
+            point = position, elapsed = elapsed }
+    end
+end
+
+function Timing.observeQuestProgress(context, snapshot)
     local attempts = context.questTiming
     if not attempts then return end
-    local ready = {}
+    local visible = {}
     for _, quest in ipairs(snapshot.quests or {}) do
-        if attempts[quest.id] and Timing.questReady(quest) then
-            ready[quest.id] = true
-        end
+        if attempts[quest.id] then visible[quest.id] = quest end
     end
     local position = E.value(snapshot, "position")
     local class = E.value(snapshot, "class")
     for id, attempt in pairs(attempts) do
-        if attempt.class and not attempt.removedAt and not attempt.readySpoiled then
-            local elapsed = ready[id] and attempt.class == class and position and questAttemptElapsed(attempt, snapshot)
-            if attempt.ready then
-                if not elapsed or not app.Routes.distance(attempt.ready.point, position) then
-                    attempt.ready, attempt.readySpoiled = nil, true
+        if attempt.class and not attempt.removedAt then
+            local quest = visible[id]
+            local ready = Timing.questReady(quest)
+            local elapsed = attempt.class == class and position and questAttemptElapsed(attempt, snapshot)
+            observeQuestObjective(attempt, quest, elapsed, position, ready)
+            if not attempt.readySpoiled then
+                if attempt.ready then
+                    if not ready or not elapsed or not app.Routes.distance(attempt.ready.point, position) then
+                        attempt.ready, attempt.readySpoiled = nil, true
+                    end
+                elseif ready and elapsed then
+                    attempt.ready = { point = position, elapsed = elapsed }
                 end
-            elseif elapsed then
-                attempt.ready = { point = position, elapsed = elapsed }
             end
         end
     end
@@ -658,6 +674,12 @@ function Timing.completeQuest(state, context, id, rewarded)
             local ready = attempt.ready
             if ready and seconds > ready.elapsed and app.Routes.distance(ready.point, turnIn) then
                 sample.readyPoint, sample.readySeconds = ready.point, seconds - ready.elapsed
+            end
+            local progress = attempt.objective
+            if progress and seconds > progress.elapsed then
+                sample.objective = { done = progress.done, required = progress.required,
+                    point = progress.point, waypoint = progress.waypoint }
+                sample.objectiveSeconds = seconds - progress.elapsed
             end
         end
     end
@@ -700,6 +722,40 @@ function Timing.segmentAllowance(estimate, startsAt, quest)
     end
 end
 
+local function activeObjectiveEstimate(state, snapshot, step)
+    local progress = step.timingObjective
+    local position, class = E.value(snapshot, "position"), E.value(snapshot, "class")
+    if not (progress and position and class and E.value(snapshot, "unsafe") == false
+        and E.value(snapshot, "groupSize") == 0 and E.integer(snapshot.serverTime)
+        and not (app.State.isPaused(state) or state.finish)) then return end
+    local radius = app.Routes.arrivalRange
+    local turnIn, maxDistance, incompatible = nil, 0, false
+    local estimate = Timing.estimate(state.questTimingSamples[step.timingKind], snapshot, function(sample)
+        local observed = sample.objective
+        if sample.quest ~= step.quest or sample.kind ~= step.timingKind or sample.class ~= class
+            or not Timing.matchesPack(sample.pack) or type(observed) ~= "table"
+            or observed.done ~= progress.done or observed.required ~= progress.required
+            or type(observed.point) ~= "table" or type(observed.waypoint) ~= "table" or type(sample.turnIn) ~= "table"
+            or not E.finite(sample.seconds) or sample.objectiveSeconds > sample.seconds then return false end
+        local distance = app.Routes.distance(position, observed.point)
+        local toWaypoint = app.Routes.distance(progress.waypoint, observed.waypoint)
+        if not distance or distance > radius or not toWaypoint or toWaypoint > radius
+            or not app.Routes.distance(sample.turnIn, sample.turnIn) then return false end
+        local target = turnIn or sample.turnIn
+        local toReward = app.Routes.distance(target, sample.turnIn)
+        if not toReward or toReward > radius then
+            incompatible = true
+            return false
+        end
+        turnIn, maxDistance = target, math.max(maxDistance, distance)
+        return true
+    end, questHistoryLimit, questFreshness[step.timingKind], "objectiveSeconds")
+    if estimate and not incompatible then
+        return { timing = estimate, allowance = Timing.segmentAllowance(estimate, snapshot.serverTime, true),
+            origin = position, radius = radius - maxDistance, done = progress.done, required = progress.required }
+    end
+end
+
 local function questElapsed(attempt, snapshot, step)
     if not attempt or attempt.key ~= step.key or attempt.kind ~= step.timingKind then return end
     local seconds = questAttemptElapsed(attempt, snapshot)
@@ -716,6 +772,7 @@ function Timing.describeQuest(state, snapshot, step, context)
     local estimate = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, position or nil)
     if not estimate then return end
     step.questTiming = estimate
+    if step.timingObjective then step.activeObjectiveTiming = activeObjectiveEstimate(state, snapshot, step) end
     if step.timingKind ~= "attunement" and step.readyForTiming and (not snapshot.playerMoving or state.prefs.sessionSeconds)
         and not app.State.isPaused(state) and not state.finish and E.value(snapshot, "unsafe") == false
         and E.value(snapshot, "groupSize") == 0 and E.integer(snapshot.serverTime) then

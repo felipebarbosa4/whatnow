@@ -589,6 +589,8 @@ local function candidate(quest, occurrence, snapshot, state)
         timingKind = not (journey or weeklyQuest or group) and (quest.calendar and quest.calendar.kind
             or (quest.ordinaryFrequency and entry and entry.chain.rewardItem and "attunement")) or nil,
         readyForTiming = app.Timing.questReady(quest) and phase == "turnIn" and not conflict,
+        timingObjective = not (conflict or fallback or group) and phase == "objectives" and location
+            and location.questWaypoint and quest.timingObjective or nil,
         pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
         journeyReturn = journeyReturn and not conflict,
         battlemasterTravel = location and location.battlemasterTravel,
