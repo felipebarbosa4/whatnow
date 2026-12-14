@@ -2703,8 +2703,11 @@ do
             kills = objectiveSeconds and 0 or nil
             QuestFrameDetailPanel.shown = false
             update("QUEST_ACCEPTED", marker)
-            advance(seconds - (objectiveSeconds or readySeconds or 0))
+            advance(seconds - (objectiveSeconds or readySeconds or 0) - (objectiveSeconds and 55 or 0))
             if objectiveSeconds then
+                kills = 1
+                update("QUEST_LOG_UPDATE")
+                advance(55)
                 kills = 3
                 update("QUEST_LOG_UPDATE")
                 advance(objectiveSeconds - (readySeconds or 0))
@@ -2779,13 +2782,41 @@ do
         kills = 0
         update("QUEST_ACCEPTED", marker)
         advance(15)
+        kills = 1
+        update("QUEST_LOG_UPDATE")
+        SlashCmdList.WHATNOW("session 4")
+        SlashCmdList.WHATNOW("details")
+        local function detail() return assert(namedFrame("WhatNowDetailsSummary")):GetText() end
+        if arg[3] == "alpha.328" then
+            assert(not daily[1].earlierObjectives and hud() == "Do quest objectives"
+                and not detail():find("From 1 of 5 objective kills through turn-in.", 1, true))
+            print("PASS alpha.328 reproduces lost earlier solo quest timing")
+        else
+            assert(hud() == "Check quest time"
+                and detail():find("Average 2 min 35 sec (2 min 25 sec to 2 min 45 sec, 3 recent visits). From 1 of 5 objective kills through turn-in.", 1, true)
+                and detail():find("Allow 4 min 45 sec with the planning margin.", 1, true),
+                "Later objective observations must preserve timing from the earlier count")
+            local earlyPoint = daily[3].earlierObjectives[1].point
+            daily[3].earlierObjectives[1].point = app.Forever.mapPoint(90001, 0.65, 0.5)
+            update("QUEST_LOG_UPDATE")
+            assert(hud() == "Do quest objectives" and not detail():find("Allow 4 min 45 sec", 1, true),
+                "Two matching visits and an observation in a different area cannot qualify the earlier count")
+            daily[3].earlierObjectives[1].point = earlyPoint
+            SlashCmdList.WHATNOW("session 5")
+            assert(hud() == "Do quest objectives", "The same earlier count should qualify under the longer window")
+            kills = 2
+            update("QUEST_LOG_UPDATE")
+            assert(hud() == "Do quest objectives" and not detail():find("objective kills through turn-in", 1, true),
+                "An unobserved intermediate count must remain unmeasured")
+            print("PASS earlier solo quest counts retain separate measured remainders for the same rewarded visit")
+        end
+        SlashCmdList.WHATNOW("details")
         kills = 3
         update("QUEST_LOG_UPDATE")
         assert(daily[1].objectiveSeconds == 90 and daily[2].objectiveSeconds == 100 and daily[3].objectiveSeconds == 110,
             "The exact recurring receipts must retain the time from the matching partial objective count")
         SlashCmdList.WHATNOW("session 4")
         SlashCmdList.WHATNOW("details")
-        local function detail() return assert(namedFrame("WhatNowDetailsSummary")):GetText() end
         assert(hud() == "Do quest objectives"
             and detail():find("Average 1 min 40 sec (1 min 30 sec to 1 min 50 sec, 3 recent visits). From 3 of 5 objective kills through turn-in.", 1, true)
             and detail():find("Allow 3 min 50 sec with the planning margin.", 1, true),

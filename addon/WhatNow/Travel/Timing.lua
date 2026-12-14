@@ -6,6 +6,7 @@ local timingPredecessor = app.Pack.timingPredecessor
 
 local historyLimit = 24
 local questHistoryLimit, questVisitLimit = 96, 6 * 60 * 60
+local earlierObjectiveLimit = 23
 local freshness = 7 * 24 * 60 * 60
 local questFreshness = { daily = freshness, weekly = 4 * freshness, attunement = 4 * freshness }
 local hearthArrivalWindow = 120
@@ -187,12 +188,14 @@ function Timing.estimate(history, snapshot, matches, limit, ageLimit, durationFi
     local result = { count = 0, minimum = math.huge, maximum = 0 }
     ageLimit = ageLimit or freshness
     durationField = durationField or "seconds"
+    local readDuration = type(durationField) == "function" and durationField
+        or function(sample) return sample[durationField] end
     local total, matchTotal, matchCount = 0, 0, 0
     local fareCount, highFare = 0, 0
     local cooldownCount, lowCooldown, highCooldown = 0, math.huge, 0
     for index = math.max(1, #history - (limit or historyLimit) + 1), #history do
         local sample = history[index]
-        local seconds = type(sample) == "table" and sample[durationField]
+        local seconds = type(sample) == "table" and readDuration(sample)
         if type(sample) == "table" and sample.build == snapshot.build and sample.faction == faction and sample.mode == mode
             and E.integer(sample.observedAt) and sample.observedAt > 0 and now >= sample.observedAt
             and now - sample.observedAt < ageLimit and E.finite(seconds) and seconds > 0
@@ -702,10 +705,17 @@ local function observeQuestObjective(attempt, quest, elapsed, position, ready)
     if attempt.objectiveSpoiled then return end
     local prior = attempt.objective
     local progress = quest and quest.timingObjective
-    if prior and (not elapsed or (not ready and (not progress or progress.required ~= prior.required
+    if prior and (not elapsed or elapsed < prior.elapsed or (not ready and (not progress or progress.required ~= prior.required
         or progress.done < prior.done))) then
-        attempt.objective, attempt.objectiveSpoiled = nil, true
+        attempt.objective, attempt.earlierObjectives, attempt.objectiveSpoiled = nil, nil, true
     elseif elapsed and progress and progress.done > 0 and (not prior or progress.done > prior.done) then
+        if prior then
+            local earlier = attempt.earlierObjectives or {}
+            -- Retain the first observed count and the most recent counts on long quests.
+            if #earlier == earlierObjectiveLimit then table.remove(earlier, 2) end
+            earlier[#earlier + 1] = prior
+            attempt.earlierObjectives = earlier
+        end
         attempt.objective = { done = progress.done, required = progress.required, waypoint = progress.waypoint,
             point = position, elapsed = elapsed }
     end
@@ -739,6 +749,11 @@ function Timing.observeQuestProgress(context, snapshot)
     end
 end
 
+local function questObjectiveSample(progress, seconds)
+    return { done = progress.done, required = progress.required, point = progress.point,
+        waypoint = progress.waypoint, seconds = seconds }
+end
+
 function Timing.completeQuest(state, context, id, rewarded)
     local attempt = context.questTiming and context.questTiming[id]
     if not attempt then return end
@@ -766,9 +781,15 @@ function Timing.completeQuest(state, context, id, rewarded)
             end
             local progress = attempt.objective
             if progress and seconds > progress.elapsed then
-                sample.objective = { done = progress.done, required = progress.required,
-                    point = progress.point, waypoint = progress.waypoint }
+                -- Keep the last observation in the format read by older packages.
+                sample.objective = questObjectiveSample(progress)
                 sample.objectiveSeconds = seconds - progress.elapsed
+            end
+            for _, earlier in ipairs(attempt.earlierObjectives or {}) do
+                if seconds > earlier.elapsed then
+                    sample.earlierObjectives = sample.earlierObjectives or {}
+                    sample.earlierObjectives[earlier.done] = questObjectiveSample(earlier, seconds - earlier.elapsed)
+                end
             end
         end
     end
@@ -817,15 +838,25 @@ local function activeObjectiveEstimate(state, snapshot, step)
     if not (progress and position and class and E.value(snapshot, "unsafe") == false
         and E.value(snapshot, "groupSize") == 0 and E.integer(snapshot.serverTime)
         and not (app.State.isPaused(state) or state.finish)) then return end
+    local function matchingObservation(sample)
+        local latest = sample.objective
+        if type(latest) == "table" and latest.done == progress.done then return latest, sample.objectiveSeconds end
+        local earlier = type(sample.earlierObjectives) == "table" and sample.earlierObjectives[progress.done]
+        if type(earlier) == "table" then return earlier, earlier.seconds end
+    end
+    local function matchingDuration(sample)
+        local _, duration = matchingObservation(sample)
+        return duration
+    end
     local radius = app.Routes.arrivalRange
     local turnIn, maxDistance, incompatible = nil, 0, false
     local estimate = Timing.estimate(state.questTimingSamples[step.timingKind], snapshot, function(sample)
-        local observed = sample.objective
+        local observed, seconds = matchingObservation(sample)
         if sample.quest ~= step.quest or sample.kind ~= step.timingKind or sample.class ~= class
-            or not Timing.matchesPack(sample.pack) or type(observed) ~= "table"
+            or not Timing.matchesPack(sample.pack) or not observed
             or observed.done ~= progress.done or observed.required ~= progress.required
             or type(observed.point) ~= "table" or type(observed.waypoint) ~= "table" or type(sample.turnIn) ~= "table"
-            or not E.finite(sample.seconds) or sample.objectiveSeconds > sample.seconds then return false end
+            or not E.finite(sample.seconds) or seconds > sample.seconds then return false end
         local distance = app.Routes.distance(position, observed.point)
         local toWaypoint = app.Routes.distance(progress.waypoint, observed.waypoint)
         if not distance or distance > radius or not toWaypoint or toWaypoint > radius
@@ -838,7 +869,7 @@ local function activeObjectiveEstimate(state, snapshot, step)
         end
         turnIn, maxDistance = target, math.max(maxDistance, distance)
         return true
-    end, questHistoryLimit, questFreshness[step.timingKind], "objectiveSeconds")
+    end, questHistoryLimit, questFreshness[step.timingKind], matchingDuration)
     if estimate and not incompatible then
         return { timing = estimate, allowance = Timing.segmentAllowance(estimate, snapshot.serverTime, true),
             origin = position, radius = radius - maxDistance, done = progress.done, required = progress.required }
