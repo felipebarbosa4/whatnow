@@ -28365,6 +28365,91 @@ if arg[3] then
 end
 
 do
+    local saved, log, rows, oldEnum = WhatNowCharacter, C_QuestLog, quests, Enum
+    local oldReward, oldLocale, oldTimer, oldMap = GetQuestLogRewardMoney, GetLocale, C_Timer, C_Map
+    local small = { id = 973471, title = "Synthetic smaller reward", ready = true, reward = 40 }
+    local other = { id = 973472, title = "Synthetic separate point", ready = true, reward = 900, x = 0.401 }
+    local large = { id = 973473, title = "Synthetic larger reward", ready = true, reward = 300 }
+    local middle = { id = 973474, title = "Synthetic middle reward", ready = true, reward = 80 }
+    local locale = "enUS"
+    GetLocale = function() return locale end
+    WhatNowCharacter, quests, C_Timer = nil, { small, other, large, middle }, nil
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, { __index = oldMap })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = log.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetNextWaypoint = function(id) return 90001, questByID(id).x or 0.4, 0.5 end,
+        GetRequiredMoney = function(id) return questByID(id).fee or 0 end,
+        GetQuestObjectives = function(id)
+            return {{ type = questByID(id).kind or "monster", finished = true, numFulfilled = 2, numRequired = 2 }}
+        end,
+    }, { __index = log })
+    GetQuestLogRewardMoney = function(id) return questByID(id).reward end
+    local event, plan
+    local function start()
+        event = boot()
+        local planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = planner(...)
+            return plan
+        end
+        event("QUEST_LOG_UPDATE")
+    end
+    start()
+    assert(plan.current.quest == large.id and plan.next.quest == middle.id and plan.sharedQuestStop,
+        "Auto should put the two larger comparable rewards first at this stop")
+    assert(hud() == "Turn in quest" and not detailsShown())
+    assert(plan.priorityNote:find("300 copper", 1, true) and plan.priorityNote:find("pays more", 1, true))
+    quests = { middle, large, other, small }
+    SlashCmdList.WHATNOW("session 30")
+    assert(plan.current.quest == large.id and plan.next.quest == middle.id and plan.sharedQuestStop)
+    SlashCmdList.WHATNOW("goal quests")
+    assert(plan.current.quest == small.id and not plan.current.coinReward)
+    SlashCmdList.WHATNOW("goal auto")
+    assert(plan.current.quest == large.id)
+    large.reward, middle.reward = secret, 40
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.quest == small.id and not plan.priorityNote:find("pays more", 1, true))
+    SlashCmdList.WHATNOW("pin")
+    large.reward = 300
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.quest == small.id and not plan.priorityNote:find("pays more", 1, true))
+    local flight = WhatNowCharacter.flight
+    flight.intent, flight.spent = plan.current.flightIntent, 3
+    SlashCmdList.WHATNOW("pin")
+    assert(plan.current.quest == small.id and flight.spent == 3)
+    flight.spent = 0
+    large.fee = 1
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.quest == small.id)
+    large.fee, large.kind = nil, "item"
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.quest == small.id)
+    large.kind, locale = nil, "ptBR"
+    start()
+    assert(hud() == "Entregar missão" and plan.current.quest == large.id)
+    SlashCmdList.WHATNOW("details")
+    local detail = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(detail:find("paga mais", 1, true) and detail:find("300 cobres", 1, true), detail)
+    SlashCmdList.WHATNOW("details")
+    local key = plan.current.key
+    quests = { small, other, middle }
+    event("QUEST_TURNED_IN", large.id, 0, 300)
+    assert(WhatNowCharacter.progress[key].cashAward == 300 and plan.current.quest == small.id)
+    WhatNowCharacter, C_QuestLog, quests, Enum = saved, log, rows, oldEnum
+    GetQuestLogRewardMoney, GetLocale, C_Timer, C_Map = oldReward, oldLocale, oldTimer, oldMap
+    print("PASS comparable Auto coin rewards at a shared ready quest stop")
+end
+
+do
     local names = { "Enum", "C_QuestLog", "C_Map", "C_DateAndTime", "C_PvP", "GetServerTime", "GetLocale", "GetNumGroupMembers",
         "GetQuestLogRewardMoney", "GetMaxBattlefieldID", "GetNumBattlegroundTypes", "GetBattlefieldStatus", "C_Timer" }
     local original = {}

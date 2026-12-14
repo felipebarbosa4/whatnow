@@ -385,3 +385,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.343](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.343) | Ranks blocked quest offers behind usable objectives in Auto | A full or unreadable log no longer puts those checks ahead of real work or in Next. |
 | [alpha.344](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.344) | Translates quest offer explanations in Brazilian Portuguese | Details explains missing prerequisites and available rewards while preserving names. |
 | [alpha.345](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.345) | Estimates the remaining queue and match time from comparable solo runs | Auto protects the current queue and reserves a timed follow-up only if both activities fit. |
+
+## In verification
+
+| Version | What changed | What improved |
+| --- | --- | --- |
+| [alpha.346 candidate](https://github.com/felipebarbosa4/whatnow/issues/710) | Compares tied coin rewards at the same nearby quest stop | Auto puts the larger confirmed reward first and explains the choice in Details. |

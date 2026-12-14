@@ -478,7 +478,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.key == state.current and not step.fallback then return 10 end
         return 11
     end
-    local function ahead(col, other)
+    local function priorityOrder(col, other)
         local first, second = tier(col), tier(other)
         if first ~= second then return first < second end
         if continuingQuestStop and first == 3 then
@@ -505,6 +505,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if (col.setRealBoss ~= nil) ~= (other.setRealBoss ~= nil) then return col.setRealBoss ~= nil end
         local firstOffer, secondOffer = col.gearOfferOrder or 0, other.gearOfferOrder or 0
         if firstOffer ~= secondOffer then return firstOffer < secondOffer end
+    end
+    local function ahead(col, other)
+        local order = priorityOrder(col, other)
+        if order ~= nil then return order end
         return col.key < other.key
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
@@ -615,6 +619,37 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     table.sort(eligible, ahead)
+    -- Comparing coins pairwise inside ahead would give conflicting orders when
+    -- an unrelated stop falls between two keys. Reorder only the matching slots.
+    local function comparableReward(step)
+        return step and immediateRewards[step] and step.coinReward and step.soloQuest
+            and step.goal == "quests" and step.shareable and not (step.costs or step.progressionGoal
+                or (step.readyHandIn and not activeQuestBudget(step))
+                or (state.flight and state.flight.intent == step.flightIntent and (state.flight.spent or 0) > 0)
+                or step.legacyPoint or step.attunement or step.handInContinuation or step.key == companion)
+    end
+    local firstReward, betterReward = eligible[1]
+    if comparableReward(firstReward) and firstReward.key ~= state.pinned and not state.finish then
+        local slots, rewards = { 1 }, { firstReward }
+        for index = 2, #eligible do
+            local step = eligible[index]
+            if priorityOrder(firstReward, step) ~= nil then break end
+            if comparableReward(step) and sharesQuestStop(firstReward, step)
+                and step.resetKind == firstReward.resetKind and step.resetIn == firstReward.resetIn
+                and activeQuestBudget(step) == activeQuestBudget(firstReward)
+                and plannedTime(step) == plannedTime(firstReward) then
+                slots[#slots + 1], rewards[#rewards + 1] = index, step
+            end
+        end
+        if #rewards > 1 then
+            table.sort(rewards, function(a, b)
+                if a.coinReward ~= b.coinReward then return a.coinReward > b.coinReward end
+                return a.key < b.key
+            end)
+            for index, slot in ipairs(slots) do eligible[slot] = rewards[index] end
+            if rewards[1].coinReward > rewards[#rewards].coinReward then betterReward = rewards[1] end
+        end
+    end
     local function followUpSlack(first, second)
         if not (first and timedFit[second]) or second.inQueue then return end
         local commitment = liveMatchBudget(first)
@@ -853,6 +888,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         if immediateRewards[current] and current.coinReward then
             local reward = "The quest log shows a reward of " .. current.coinReward .. " copper."
+            if current == betterReward then
+                reward = reward .. " This quest pays more than another ready quest at this stop."
+            end
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. reward) or reward
         end
     else

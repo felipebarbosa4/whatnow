@@ -125,6 +125,8 @@ Use the existing explainable ordering among feasible actions:
 6. Time, money, risk, travel and resource opportunity cost.
 7. Stable identifiers for deterministic ties.
 
+In Auto, break a tie between free solo quest hand-ins at the same confirmed nearby stop by the larger known coin reward. Compare only matching priorities, reset windows and timing allowances. Keep protected travel, gear and progression decisions separate. Show the amount and comparison in Details. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
+
 Do not turn all rewards into an invented universal gold or DPS score. Where options trade off, on-demand details present a short comparison such as **Fastest**, **Cheapest** and **Most reliable**. An unsupported comparison is **Not enough data**, with an actionable way to improve it.
 
 A short-horizon planner selects a bounded queue rather than claiming a globally optimal schedule. It includes preparation and a return allowance. A small ranking fluctuation does not replace the current arrow; confirmed invalidation or a meaningful benefit does. Any numerical thresholds are product settings to measure and tune, not game facts.

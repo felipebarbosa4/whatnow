@@ -360,6 +360,7 @@ app.Locale.registerPortuguese({
     { "Evidence  %s", "Evidência  {1}" },
     { "The hand-in costs %d copper.", "A entrega custa {1} cobres." },
     { "The quest log shows a reward of %d copper.", "O diário mostra uma recompensa de {1} cobres." },
+    { "This quest pays more than another ready quest at this stop.", "Esta missão paga mais que outra pronta para entrega neste local." },
     { "Break-even %d crafts sold", "Venda de {1} unidades para cobrir os custos" },
     { "Est. %s for one craft", "Estimativa de {1} para uma unidade" },
     { "Est. materials %s", "Materiais estimados em {1}" },
