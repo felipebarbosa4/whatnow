@@ -3796,6 +3796,79 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldClass, oldQuests, oldSave = class, quests, WhatNowCharacter
+    local log, item, faction, clock, timer, locale, map = C_QuestLog, C_Item, UnitFactionGroup, GetServerTime, C_Timer, GetLocale, C_Map
+    class, C_Timer = "HUNTER", nil
+    C_Item = { GetItemCount = function() return 0 end }
+    GetServerTime = function() return 1800020000 end
+    C_QuestLog = setmetatable({}, { __index = log })
+    local function no() return false end
+    C_QuestLog.IsAccountQuest, C_QuestLog.IsRepeatableQuest, C_QuestLog.IsQuestTask = no, no, no
+    C_QuestLog.IsQuestDisabledForSession, C_QuestLog.IsQuestTrivial = no, no
+    C_QuestLog.GetQuestTagInfo = function() end
+    C_QuestLog.GetMaxNumQuestsCanAccept = function() return 25 end
+    local marker = 901123
+    C_QuestLog.GetTitleForQuestID = function(id) if id == marker then return "Local offer" end end
+    for _, path in ipairs({
+        { "Alliance", 5092, 5097, "scholomance-alliance", 1455, "enUS", "No verified task" },
+        { "Horde", 5096, 5098, "scholomance-horde", 1454, "ptBR", "Sem tarefa confirmada" },
+    }) do
+        local rows, plan, history = {}, nil, { [path[2]] = true, [path[3]] = false, [marker] = false }
+        local key = "history:" .. path[4] .. ":2"
+        GetLocale, UnitFactionGroup = function() return path[6] end, function() return path[1] end
+        C_Map = setmetatable({ GetBestMapForUnit = function() return path[5] end }, { __index = map })
+        C_QuestLog.IsQuestFlaggedCompleted = function(id) return history[id] end
+        C_QuestLog.GetQuestsOnMap = function() return rows end
+        quests, WhatNowCharacter = {}, nil
+        local event = boot()
+        local planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = planner(...)
+            return plan
+        end
+        local saved = WhatNowCharacter
+        saved.current = key
+        if path[1] == "Horde" then saved.prefs.content = "pve" end
+        SlashCmdList.WHATNOW("session 30")
+        assert(not plan.current and not plan.next and hud() == path[7], "Unexpected unlock guidance: " .. hud())
+        assert(plan.status.reason:find("next quest", 1, true))
+        local report = readDiagnostic()
+        assert(report:find("focus=auto") and report:find("content=" .. (saved.prefs.content or "both"))
+            and report:find("pinned=no") and not report:find(path[4], 1, true))
+        history[path[3]] = nil
+        saved.pinned = key
+        event("QUEST_LOG_UPDATE")
+        assert(plan.current and plan.current.key == key and readDiagnostic():find("pinned=yes"))
+        saved.pinned = nil
+        event("QUEST_LOG_UPDATE")
+        assert(not plan.current and hud() == path[7])
+        rows[1] = { questID = marker, mapID = path[5], x = 0.5, y = 0.5, isQuestStart = true,
+            inProgress = false, isDaily = false, isCombatAllyQuest = false, isMeta = false, isMapIndicatorQuest = false }
+        event("QUEST_LOG_UPDATE")
+        assert(plan.current and plan.current.quest == marker and plan.current.point and not plan.next, hud())
+        assert(plan.selectionNote:find("unconfirmed") and select(2, hud()))
+        quests[1] = { id = 901124, title = "Local reward", map = path[5], ready = true }
+        event("QUEST_LOG_UPDATE")
+        assert(plan.current.quest == quests[1].id and not plan.next)
+        quests = {}
+        SlashCmdList.WHATNOW("session 5")
+        assert(plan.current.quest == marker and plan.sessionRecheckAt == GetTime() + 1)
+        SlashCmdList.WHATNOW("session 1")
+        assert(not plan.current and hud() == path[7])
+        rows[1] = nil
+        history[path[3]] = false
+        quests[1] = { id = path[3], title = "Confirmed next stage", map = path[5], ready = true }
+        event("QUEST_LOG_UPDATE")
+        assert(plan.current and plan.current.quest == path[3] and plan.current.point)
+    end
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    class, quests, WhatNowCharacter = oldClass, oldQuests, oldSave
+    C_QuestLog, C_Item, UnitFactionGroup, GetServerTime, C_Timer, GetLocale, C_Map = log, item, faction, clock, timer, locale, map
+    print("PASS Auto excludes unresolved unlocks, preserves deliberate checks and uses nearby verified starts within scope")
+end
+
+do
     local E = app.Evidence
     for _, limited in ipairs({ false, true }) do
         local state = app.State.open(nil)
