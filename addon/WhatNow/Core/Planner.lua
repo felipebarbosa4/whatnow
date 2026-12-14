@@ -8,6 +8,10 @@ local function status(label, reason, canFollowWhatNow)
     return { label = label, reason = reason, canFollowWhatNow = canFollowWhatNow }
 end
 
+local function timeChoice(label, reason)
+    return { label = label, reason = reason, choosePlayTime = true }
+end
+
 local function blocked(state, snapshot)
     if not snapshot.compatible then
         return status("Unsupported client", "This client build is outside the data pack's coverage.")
@@ -27,7 +31,7 @@ local function blocked(state, snapshot)
     elseif Evidence.value(snapshot, "unsafe") ~= false then
         return status("Waiting", "Guidance will refresh when the character is ready.")
     elseif app.State.sessionToResume(state) then
-        return status("Choose play time", "Continue your saved play window or choose a new one.")
+        return timeChoice("Choose play time", "Continue your saved play window or choose a new one.")
     end
 end
 
@@ -1046,7 +1050,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     else
         if remaining == 0 then
-            plan.status = status("Session time elapsed", "Start another play window in Settings or choose Auto for open-ended planning.")
+            plan.status = timeChoice("Session time elapsed", "Click the cue to choose a new duration or play without a time limit.")
         elseif deferred then
             local work = deferred.sessionWork or "quest"
             local activity = work == "match" and (deferred.matchName or deferred.destination) or deferred.title

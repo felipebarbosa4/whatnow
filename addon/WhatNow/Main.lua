@@ -1165,6 +1165,9 @@ refresh = function()
         suspendPlayTime()
     elseif playTimePending then
         openPlayTime()
+    elseif playTimePrompt and playTimePrompt.visible() and state
+        and app.State.sessionRemaining(state, snapshot.serverTime) == 0 then
+        playTimePrompt.expire()
     end
     watchMovement()
     if started then recordPerformance(sample, started, candidates) end

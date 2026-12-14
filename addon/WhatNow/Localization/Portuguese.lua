@@ -289,8 +289,8 @@ app.Locale.registerPortuguese({
     ["Reach Dire Maul"] = "Ir ao Gládio",
     ["Your remaining play time is unavailable."] = "Seu tempo de jogo restante está indisponível.",
     ["Your play window has ended."] = "Seu tempo de jogo acabou.",
-    ["Start another play window in Settings or choose Auto for open-ended planning."]
-        = "Defina outro tempo de jogo nas configurações ou escolha Auto para jogar sem limite.",
+    ["Click the cue to choose a new duration or play without a time limit."]
+        = "Clique no aviso para definir outro tempo de jogo ou jogar sem limite.",
     ["Time to finish the quest is unknown."] = "O tempo para concluir a missão é desconhecido.",
     ["Time left on the current quest is unknown."] = "O tempo restante da missão atual é desconhecido.",
     ["Time to finish under current conditions is unconfirmed."] = "O tempo para concluir nas condições atuais ainda não foi confirmado.",

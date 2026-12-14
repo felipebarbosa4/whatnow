@@ -41,6 +41,8 @@ Guidance starts at the supported level cap, currently 60 on Forever. Below the c
 
 On the first confirmed cap-level visit, show a brief welcome when the character is ready. Explain the cue, the arrow, Auto and Details. The preferences page offers a default focus and content scope per character, with **Auto** and **Both** selected for a fresh character. **Start WhatNow** saves those choices and starts guidance. **Later** closes the welcome. Use `/whatnow` to resume setup. On each character login, show a compact play-time prompt once combat, travel and the first-use welcome are clear. Offer 15, 30 and 60 minutes, a custom value, and a way to skip. If a window exists, show its remaining time when readable and let the player keep it or choose No time limit. Reload and ordinary zone changes keep the current choice. [Login play-time prompt #607](https://github.com/felipebarbosa4/whatnow/issues/607)
 
+Left-click **Session time elapsed** or **Choose play time** to open the time choices. Right-click either cue for Details. Expiry alone leaves the prompt closed. If the prompt is already open, expiry replaces **Keep window** with **Close** and preserves the custom minutes field. Closing leaves the timer expired until the player chooses a new duration or **No time limit**. [Session cue #749](https://github.com/felipebarbosa4/whatnow/issues/749)
+
 If loading or an unavailable level interrupts a visible welcome, restore the same page and draft when the character is ready. An explicit dismissal stays in effect across loading. [Welcome recovery #543](https://github.com/felipebarbosa4/whatnow/issues/543)
 
 Conservative defaults are:
