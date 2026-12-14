@@ -80,11 +80,11 @@ function PvPObjective.render(card, objective, width, turnIn)
     if hasArt then card.art:Show() else card.art:Hide() end
     local target = PvPObjective.target(objective, turnIn)
     Icon.render(card.badge, target)
-    card.title:SetText(target.title)
-    card.objective:SetText(objective.text or target.description)
+    card.title:SetText(app.Locale.text(target.title))
+    card.objective:SetText(app.Locale.text(objective.text or target.description))
 
     local progress = progressText(objective)
-    card.progress:SetText(progress or (objective.text and "Progress unavailable") or "")
+    card.progress:SetText(app.Locale.text(progress or (objective.text and "Progress unavailable") or ""))
     local total, count = objective.total, objective.count
     local segmented = progress and total <= maxSegments
     local segments = progress and (segmented and total or 1) or 0
@@ -155,7 +155,7 @@ function PvPObjective.createJourney(parent)
         tile.caption:SetPoint("BOTTOMRIGHT", -6, 4)
         tile.amount:SetJustifyH("LEFT")
         tile.caption:SetJustifyH("LEFT")
-        tile.caption:SetText(kind.name)
+        tile.caption:SetText(app.Locale.text(kind.name))
         card.rewards[index] = tile
     end
     card:Hide()
@@ -185,10 +185,10 @@ function PvPObjective.renderJourney(card, step, width, offset)
     Icon.render(card.badge, { title = action, quest = not purchase, turnIn = step.phase == "turnIn" or step.handInPlace ~= nil,
         item = purchase and step.item, itemLink = purchase and step.itemLink, itemName = purchase and step.itemName,
         description = purchase and "Breaks movement impairments and crowd control." or destination })
-    card.action:SetText(action)
-    card.destination:SetText(destination or "")
+    card.action:SetText(app.Locale.text(action))
+    card.destination:SetText(app.Locale.text(destination or ""))
     local fee = step.journeyFee and step.journeyFee > 0 and ("Cost " .. step.journeyFee .. " copper")
-    card.fee:SetText(fee or "")
+    card.fee:SetText(app.Locale.text(fee or ""))
     local height = math.max(50, 37 + card.destination:GetStringHeight() + (fee and 13 or 0))
     card.purchase:SetText("")
     if purchase then
@@ -200,7 +200,7 @@ function PvPObjective.renderJourney(card, step, width, offset)
         if purchase.cash then amounts = amounts .. " · " .. coinText(purchase.cash) .. " in bags" end
         card.purchase:SetPoint("TOPLEFT", 10, -height)
         card.purchase:SetPoint("TOPRIGHT", -10, -height)
-        card.purchase:SetText(purchase.vendor .. " · " .. purchase.city .. "\n" .. amounts .. "\n" .. purchase.reason)
+        card.purchase:SetText(app.Locale.text(purchase.vendor .. " · " .. purchase.city .. "\n" .. amounts .. "\n" .. purchase.reason))
         height = height + card.purchase:GetStringHeight() + 9
     end
     local columns = width >= 236 and 2 or 1
@@ -216,7 +216,7 @@ function PvPObjective.renderJourney(card, step, width, offset)
             local inset = icon and 36 or 7
             tile.amount:SetPoint("TOPLEFT", inset, -3)
             tile.caption:SetPoint("BOTTOMLEFT", inset, 4)
-            tile.amount:SetText(tostring(amount))
+            tile.amount:SetText(app.Locale.text(tostring(amount)))
             tile:SetWidth(tileWidth)
             tile:SetPoint("TOPLEFT", 10 + (shown % columns) * (tileWidth + 6), -height - math.floor(shown / columns) * 40)
             tile:Show()

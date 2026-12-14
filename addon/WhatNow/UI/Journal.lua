@@ -62,7 +62,7 @@ function JournalView.create(openDetails, dispatch)
 
     local heading = font(panel, "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 16, -16)
-    heading:SetText("WhatNow Journal")
+    heading:SetText(app.Locale.text("WhatNow Journal"))
     local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -5, -4)
     close:SetScript("OnClick", function() panel:Hide() end)
@@ -91,7 +91,7 @@ function JournalView.create(openDetails, dispatch)
     local function control(name, label, size, click)
         local button = CreateFrame("Button", name, panel, "UIPanelButtonTemplate")
         button:SetSize(size, 23)
-        button:SetText(label)
+        button:SetText(app.Locale.text(label))
         button:SetScript("OnClick", click)
         return button
     end
@@ -224,8 +224,8 @@ function JournalView.create(openDetails, dispatch)
             pagination:SetText("")
             local model = currentSnapshot.gearPlan
             if model then
-                gearRole:SetText("Role: " .. model.role)
-                gearFocus:SetText("Focus: " .. model.focus .. (model.fixedFocus and " (Settings)" or ""))
+                gearRole:SetText(app.Locale.text("Role: " .. model.role))
+                gearFocus:SetText(app.Locale.text("Focus: " .. model.focus .. (model.fixedFocus and " (Settings)" or "")))
                 gearRole:Show()
                 gearFocus:Show()
                 local selectedRow
@@ -263,7 +263,7 @@ function JournalView.create(openDetails, dispatch)
                 enable(gearControls.follow, not model.active)
                 enable(gearControls.pin, selectedRow ~= nil
                     and (selectedRow.pinned or (not selectedRow.owned and selectedRow.pinnable ~= false)))
-                gearControls.pin:SetText(selectedRow and selectedRow.pinned and "Unpin" or "Pin")
+                gearControls.pin:SetText(app.Locale.text(selectedRow and selectedRow.pinned and "Unpin" or "Pin"))
                 enable(gearControls.later, selectedRow ~= nil and not selectedRow.pinned)
                 enable(gearControls.ignore, selectedRow ~= nil and not selectedRow.pinned)
                 enable(gearControls.waypoint, selectedRow ~= nil and selectedRow.point ~= nil)
@@ -280,7 +280,7 @@ function JournalView.create(openDetails, dispatch)
                 title = title .. "\nWaiting for the current daily reset."
             end
             for index = first, last do data[#data + 1] = items[index] end
-            pagination:SetText(first .. "–" .. last .. " of " .. #items)
+            pagination:SetText(app.Locale.text(first .. "–" .. last .. " of " .. #items))
             if first > 1 then previous:Show() else previous:Hide() end
             if last < #items then following:Show() else following:Hide() end
         elseif mode == "sets" then
@@ -313,21 +313,21 @@ function JournalView.create(openDetails, dispatch)
                 if set.upgrade and not set.upgrade.complete then
                     local chain = set.upgrade.entry.chain
                     upgrade:SetWidth(chain == "anthion" and 205 or chain == "bodley" and 157 or 135)
-                    upgrade:SetText(chain == "anthion" and "Upgrade boots, legs & shoulders"
-                        or chain == "bodley" and "Upgrade helm & chest" or "Follow belt & gloves")
+                    upgrade:SetText(app.Locale.text(chain == "anthion" and "Upgrade boots, legs & shoulders"
+                        or chain == "bodley" and "Upgrade helm & chest" or "Follow belt & gloves"))
                     upgrade:Show()
                 elseif not set.upgrade and set.wrist and not set.wrist.complete then
                     upgrade:SetWidth(135)
-                    upgrade:SetText("Follow wrist upgrade")
+                    upgrade:SetText(app.Locale.text("Follow wrist upgrade"))
                     upgrade:Show()
                 end
             end
             if set and canFollow and hasTarget then
-                follow:SetText(selected and "Follow piece" or "Follow set")
+                follow:SetText(app.Locale.text(selected and "Follow piece" or "Follow set"))
                 follow:Show()
                 pagination:SetText("")
             else
-                pagination:SetText(set and not canFollow and "Choose PvE or Both to follow a set." or "")
+                pagination:SetText(app.Locale.text(set and not canFollow and "Choose PvE or Both to follow a set." or ""))
             end
         elseif mode == "tier" then
             previous:Hide()
@@ -348,7 +348,7 @@ function JournalView.create(openDetails, dispatch)
             end
             local hasTarget, selectionAvailable, selectedExchange
             if set then
-                switchTier:SetText(craftedView and "Raid" or "Crafted")
+                switchTier:SetText(app.Locale.text(craftedView and "Raid" or "Crafted"))
                 switchTier:Show()
                 local profile = set.profile
                 local entries = craftedView and set.crafted or set.rows
@@ -396,14 +396,14 @@ function JournalView.create(openDetails, dispatch)
             end
             if not selectionAvailable then selected = nil end
             if selected or active or hasTarget then
-                follow:SetText(selected and (selected == seedItem and "Follow unlock"
+                follow:SetText(app.Locale.text(selected and (selected == seedItem and "Follow unlock"
                     or selectedPattern and "Follow pattern" or craftedView and "Follow craft"
                     or selectedExchange and "Follow exchange" or "Follow token")
-                    or active and "Stop following" or "Select a piece")
+                    or active and "Stop following" or "Select a piece"))
                 if not (selected or active) then follow:Disable() end
                 follow:Show()
             end
-            pagination:SetText(set and character.prefs.content == "pvp" and "Choose PvE or Both to follow a piece." or "")
+            pagination:SetText(app.Locale.text(set and character.prefs.content == "pvp" and "Choose PvE or Both to follow a piece." or ""))
         else
             local writs = mode == "writs" and currentSnapshot.writs
             local items = mode == "writs" and (writs and writs.journal or {}) or Journal.records(character)
@@ -415,7 +415,7 @@ function JournalView.create(openDetails, dispatch)
                     or "No completed steps recorded."
             end
             for index = first, last do data[#data + 1] = mode == "writs" and items[index] or Journal.describe(items[index]) end
-            pagination:SetText(#items > pageSize and (first .. "–" .. last .. " of " .. #items) or "")
+            pagination:SetText(app.Locale.text(#items > pageSize and (first .. "–" .. last .. " of " .. #items) or ""))
             if first > 1 then previous:Show() else previous:Hide() end
             if last < #items then following:Show() else following:Hide() end
         end
@@ -423,7 +423,7 @@ function JournalView.create(openDetails, dispatch)
             tab.background:SetColorTexture(unpack(key == mode and Theme.selected or Theme.inset))
             tab.label:SetTextColor(unpack(key == mode and Theme.cream or Theme.muted))
         end
-        subtitle:SetText(title)
+        subtitle:SetText(app.Locale.text(title))
         local offset = title ~= "" and math.max(25, subtitle:GetStringHeight() + 9) or 0
         for index, view in ipairs(data) do
             local row = rows[index]
@@ -455,10 +455,10 @@ function JournalView.create(openDetails, dispatch)
             row.detail:SetPoint("BOTTOMLEFT", inset, 8)
             row.detail:SetMaxLines(view.setPiece and 2 or 1)
             row.detail:SetWordWrap(view.setPiece == true)
-            row.title:SetText(view.heading or view.title)
+            row.title:SetText(app.Locale.text(view.heading or view.title))
             row.title:SetTextColor(unpack((view.date or view.heading) and Theme.muted or Theme.cream))
-            row.detail:SetText(view.date and (view.status .. (view.detail and "  ·  " .. view.detail or "")) or (view.detail or ""))
-            row.status:SetText(view.date or view.status or "")
+            row.detail:SetText(app.Locale.text(view.date and (view.status .. (view.detail and "  ·  " .. view.detail or "")) or (view.detail or "")))
+            row.status:SetText(app.Locale.text(view.date or view.status or ""))
             Icon.render(row.icon, view.icon)
             row:Show()
             offset = offset + height + 4
@@ -481,7 +481,7 @@ function JournalView.create(openDetails, dispatch)
         button.background = Theme.fill(button, Theme.inset)
         button.label = font(button, "GameFontHighlight")
         button.label:SetAllPoints()
-        button.label:SetText(label)
+        button.label:SetText(app.Locale.text(label))
         button:SetScript("OnClick", function()
             if key == "sets" or key == "writs" or key == "tier" or key == "reals" or key == "gearplan" then
                 if mode ~= key then dispatch(key) end

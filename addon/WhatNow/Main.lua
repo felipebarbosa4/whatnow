@@ -160,7 +160,7 @@ local function watchMovement()
 end
 
 local function line(message)
-    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WhatNow: " .. message) end
+    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WhatNow: " .. app.Locale.text(message)) end
 end
 
 local function addonVersion()
@@ -1215,6 +1215,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             schedule()
         end
         if value ~= addon then return end
+        app.Locale.use(app.Forever.read(GetLocale))
         SLASH_WHATNOW1 = "/whatnow"
         SlashCmdList.WHATNOW = function(input)
             local command, arg = input:match("^%s*(%S*)%s*(.-)%s*$")

@@ -701,6 +701,41 @@ assert(not detailsShown())
 print("PASS packaged Lua startup and one-cue interface")
 
 do
+    local originalLocale, originalSave, originalServer = GetLocale, WhatNowCharacter, GetServerTime
+    local now, clientLocale = 1800000000, "ptBR"
+    GetLocale, GetServerTime = function() return clientLocale end, function() return now end
+    local function shownText(text, parent)
+        for _, frame in ipairs(frames) do
+            if frame.text == text and (not parent or frame.parent == parent) then return true end
+        end
+        return false
+    end
+    local localizedEvent = boot()
+    local originalKey = WhatNowCharacter.current
+    assert(app.Locale.language == "ptBR" and hud() == "Entregar missão")
+    SlashCmdList.WHATNOW("session")
+    local playTime = assert(namedFrame("WhatNowPlayTime"))
+    assert(playTime:IsShown() and shownText("Quanto tempo você vai jogar?", playTime))
+    for _, control in ipairs(frames) do
+        if control.parent == playTime and control.text == "30 min" then control.scripts.OnClick(control) break end
+    end
+    assert(WhatNowCharacter.playWindow.start == now and WhatNowCharacter.current == originalKey)
+    assert(app.Locale.text("Average 12 min (8 min to 16 min, 3 recent visits).")
+        == "Média de 12 min (8 min a 16 min, 3 visitas recentes).")
+    SlashCmdList.WHATNOW("diagnose")
+    assert(shownText("Diagnóstico do WhatNow") and diagnosticReport():GetText():find("WhatNow diagnostic\n", 1, true))
+    localizedEvent("PLAYER_LEAVING_WORLD")
+    clientLocale = "esMX"
+    localizedEvent = boot()
+    assert(app.Locale.language == "enUS" and hud() == "Turn in quest"
+        and WhatNowCharacter.playWindow.start == now and WhatNowCharacter.current == originalKey)
+    localizedEvent("PLAYER_LEAVING_WORLD")
+    GetLocale, WhatNowCharacter, GetServerTime = originalLocale, originalSave, originalServer
+    event = boot()
+    print("PASS automatic Brazilian Portuguese, English fallback, localized play-time controls and stable diagnostics")
+end
+
+do
     local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
     local oldEnum, oldConstants = Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
@@ -25507,58 +25542,58 @@ do
     WhatNowCharacter, quests, cash = nil, {}, 1000
     local update = boot()
     local label, destination = hud()
-    assert(label == "Find rugged leather" and destination and destination:find("Fungal Rock", 1, true),
+    assert(label == "Encontrar couro" and destination and destination:find("Fungal Rock", 1, true),
         "A carried Skinning knife should expose the Fungal Rock approach")
     assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
     SlashCmdList.WHATNOW("goal gold")
-    assert(hud() == "Find rugged leather")
+    assert(hud() == "Encontrar couro")
     stock[knife] = secret
     update("BAG_UPDATE_DELAYED")
-    assert(hud() ~= "Find rugged leather", "A restricted ordinary knife count proves no available knife")
+    assert(hud() ~= "Encontrar couro", "A restricted ordinary knife count proves no available knife")
     stock[knife], stock[keen], rank = nil, 1, 264
     update("SKILL_LINES_CHANGED")
-    assert(hud() ~= "Find rugged leather")
+    assert(hud() ~= "Encontrar couro")
     rank = 265
     update("SKILL_LINES_CHANGED")
-    assert(hud() == "Find rugged leather", "An exact alternate carried knife and sufficient rank qualify")
+    assert(hud() == "Encontrar couro", "An exact alternate carried knife and sufficient rank qualify")
     SlashCmdList.WHATNOW("content pvp")
-    assert(hud() ~= "Find rugged leather")
+    assert(hud() ~= "Encontrar couro")
     SlashCmdList.WHATNOW("content pve")
 
     SlashCmdList.WHATNOW("farm start 2 5 8171")
-    assert(hud() == "Find rugged leather" and not WhatNowCharacter.ruggedHideSamples,
+    assert(hud() == "Encontrar couro" and not WhatNowCharacter.ruggedHideSamples,
         "The zone alone does not establish the requested collection site")
     x, y, subzone = 0.658, 0.164, "Rocha Fúngica"
     update("ZONE_CHANGED")
-    assert(hud() == "Gather rugged leather")
+    assert(hud() == "Coletar couro")
     SlashCmdList.WHATNOW("farm start 2 5")
     stock[leather], now = 2, now + 30
     update("BAG_UPDATE_DELAYED")
     local sample = WhatNowCharacter.ruggedLeatherSamples[1]
-    assert(hud() == "Review farm" and sample.ruggedLeatherDelta == 2 and sample.purseDelta == 0
+    assert(hud() == "Ver coleta" and sample.ruggedLeatherDelta == 2 and sample.purseDelta == 0
         and sample.unsoldVendorValue == 1000 and sample.subzone == "Fungal Rock" and sample.seconds == 30)
     SlashCmdList.WHATNOW("keep 8171 3")
     SlashCmdList.WHATNOW("farm start 2 5 8171")
-    assert(hud() == "Gather rugged hide", "Selecting hides measures them independently of the default leather")
+    assert(hud() == "Coletar pele", "Selecting hides measures them independently of the default leather")
     stock[hide], now = 3, now + 20
     update("BAG_UPDATE_DELAYED")
     sample = WhatNowCharacter.ruggedHideSamples[1]
-    assert(hud() == "Review farm" and sample.ruggedHideDelta == 2 and sample.unsoldVendorValue == 0)
+    assert(hud() == "Ver coleta" and sample.ruggedHideDelta == 2 and sample.unsoldVendorValue == 0)
     SlashCmdList.WHATNOW("farm start 2 5 8171")
     update("TRADE_SHOW")
     stock[hide], now = 5, now + 10
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Review farm" and #WhatNowCharacter.ruggedHideSamples == 1,
+    assert(hud() == "Ver coleta" and #WhatNowCharacter.ruggedHideSamples == 1,
         "Stock transferred during player trade must not be counted as a comparable run")
     update("TRADE_CLOSED")
     SlashCmdList.WHATNOW("farm start 5 5 8171")
     stock[keen], now = nil, now + 10
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Review farm" and #WhatNowCharacter.ruggedHideSamples == 1)
+    assert(hud() == "Ver coleta" and #WhatNowCharacter.ruggedHideSamples == 1)
 
     stock[keen], stock[leather], bagSlots = 1, 18, 0
     SlashCmdList.WHATNOW("farm start 5 5")
-    assert(hud() == "Gather rugged leather", "The remaining space in the tracked stack is usable")
+    assert(hud() == "Coletar couro", "The remaining space in the tracked stack is usable")
     stock[leather], now = 20, now + 15
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Review bag room" and #WhatNowCharacter.ruggedLeatherSamples == 2)
@@ -25566,11 +25601,11 @@ do
     SlashCmdList.WHATNOW("farm clear")
     map, x, y, subzone, faction, rank = 1423, 0.60, 0.40, "Torre do Muro Leste", "Horde", 279
     update("ZONE_CHANGED_NEW_AREA")
-    assert(hud() ~= "Gather rugged leather")
+    assert(hud() ~= "Coletar couro")
     rank, bagSlots = 280, 2
     update("SKILL_LINES_CHANGED")
     label, destination = hud()
-    assert(label == "Gather rugged leather" and destination == "Eastwall Tower")
+    assert(label == "Coletar couro" and destination == "Eastwall Tower")
     SlashCmdList.WHATNOW("session 1")
     SlashCmdList.WHATNOW("farm start 5 5")
     stock[leather], now = 21, now + 60
@@ -25586,7 +25621,7 @@ do
     SlashCmdList.WHATNOW("craft Cured Rugged Hide 2")
     local key = WhatNowCharacter.craft.key
     update("TRADE_SKILL_SHOW")
-    assert(hud() == "Gather rugged hide" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Coletar pele" and not WhatNowCharacter.progress[key])
     SlashCmdList.WHATNOW("details")
     assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Skin Un'Goro", 1, true))
     SlashCmdList.WHATNOW("details")
