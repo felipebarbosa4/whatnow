@@ -665,9 +665,10 @@ local function candidate(quest, occurrence, snapshot, state)
         step.reason = step.reason .. " The quest tracker shows this item for the current quest."
     end
     if entry and Quests.applies(entry.chain, snapshot) then attunementTarget(step, entry.chain) end
-    if step.ordinaryObjective and step.goal == "quests" and not (step.item or step.travelLabel or step.costs)
+    if step.ordinaryObjective and step.shareable and quest.objectiveText and step.goal == "quests"
+        and not (step.item or step.travelLabel or step.costs)
         and step.label == "Do quest objectives" then
-        step.countedObjective = quest.countedObjective
+        step.objectiveText, step.objectiveDone, step.objectiveTotal = quest.objectiveText, quest.objectiveDone, quest.objectiveTotal
     end
     return step
 end

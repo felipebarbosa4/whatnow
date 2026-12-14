@@ -624,8 +624,7 @@ local function objectiveRemaining(api, id, required)
 end
 
 -- Numeric fields supply progress. Reject conflicting or ambiguous visible counters.
-local function countedObjective(row, count, required)
-    local text = field(row, "text", "string")
+local function countedObjective(text, count, required)
     if not text or #text > 240 or text:find("[|%c]") then return end
     text = text:match("^%s*(.-)%s*$")
     local done, total, label = text:match("^(%d+)%s*/%s*(%d+)%s+(.+)$")
@@ -637,6 +636,16 @@ local function countedObjective(row, count, required)
     return { text = label, done = count, required = required }
 end
 
+-- Only the current display and actual comparisons need the parsed label.
+-- A candidate belongs to one scan. Never cache results by quest ID.
+function Forever.objectiveProgress(step)
+    if step.objectiveText then
+        step.countedObjective = countedObjective(step.objectiveText, step.objectiveDone, step.objectiveTotal)
+        step.objectiveText = nil
+    end
+    return step.countedObjective
+end
+
 local function shareableQuestStop(api, quest, captureProgress)
     local location = quest.location
     if not location or not location.questWaypoint or not location.point or quest.failed ~= false
@@ -644,7 +653,7 @@ local function shareableQuestStop(api, quest, captureProgress)
         or not (quest.ready == true or (quest.ready == false and quest.complete == false)) then return end
     local rows = read(api.GetQuestObjectives, quest.id)
     if type(rows) ~= "table" or #rows == 0 then return end
-    local finished, progress, objective = true
+    local finished, progress = true
     for index = 1, #rows do
         local row = plain(rows[index])
         local count = field(row, "numFulfilled", "number")
@@ -658,10 +667,13 @@ local function shareableQuestStop(api, quest, captureProgress)
         end
         if #rows == 1 and count < required and quest.ordinaryFrequency and quest.trivial == false
             and not quest.dungeonTag and quest.requiredMoney == 0 then
-            objective = countedObjective(row, count, required)
+            local text = field(row, "text", "string")
+            if text then
+                quest.objectiveText, quest.objectiveDone, quest.objectiveTotal = text, count, required
+            end
         end
     end
-    if finished == quest.ready and quest.requiredMoney == 0 then return true, progress, objective end
+    if finished == quest.ready and quest.requiredMoney == 0 then return true, progress end
 end
 
 local function questTrackerItem(api, index, quest)
@@ -1284,10 +1296,9 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 and ((quest.calendar and quest.calendar.boundary) or (entry and entry.chain.rewardItem))
                 and (context.questTiming and context.questTiming[id] or (context.questTimingHistory and prefs.sessionSeconds))
             if not weekly and (not entry or timedObjective) then
-                local shareable, progress, objective = shareableQuestStop(api, quest, timedObjective)
+                local shareable, progress = shareableQuestStop(api, quest, timedObjective)
                 quest.timingObjective = progress
                 quest.shareable = not entry and shareable or nil
-                quest.countedObjective = not (entry or journey) and objective or nil
             end
             if not entry and not weekly then
                 quest.trackerItem = questTrackerItem(api, index, quest)

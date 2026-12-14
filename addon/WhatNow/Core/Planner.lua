@@ -121,14 +121,15 @@ local function preferLocalObjectives(eligible, ranks, position, snapshot, state)
 end
 
 local function comparableObjective(first, other)
-    local a, b = first.countedObjective, other.countedObjective
-    return a and b and a.required == b.required and a.text == b.text
-        and first.priority == other.priority and plainObjective(other) and sharesQuestStop(first, other)
+    if first.priority ~= other.priority or not plainObjective(other) or not sharesQuestStop(first, other)
+        or first.objectiveTotal ~= other.objectiveTotal then return end
+    local a, b = app.Forever.objectiveProgress(first), app.Forever.objectiveProgress(other)
+    return a and b and a.text == b.text
 end
 
 -- Break only the ID tie at the selected stop. Keep active work stable.
 local function preferProgress(eligible, ranks, first)
-    if not first.countedObjective or ranks[first] ~= 11 then return first end
+    if ranks[first] ~= 11 or not first.objectiveTotal then return first end
     local best = 1
     for index = 2, #eligible do
         local step = eligible[index]

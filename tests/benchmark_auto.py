@@ -34,10 +34,30 @@ C_QuestLog.IsRepeatableQuest = function() return false end
 C_QuestLog.GetMaxNumQuestsCanAccept = function() return 40 end
 C_Item = { GetItemCount = function() return 0 end }
 GetServerTime = function() return 1800000000 end
+local probes = 0
+if benchmark_objectives then
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = Enum or {} })
+    local baseInfo = C_QuestLog.GetInfo
+    C_QuestLog.GetInfo = function(index)
+        local data = baseInfo(index)
+        data.frequency = 0
+        return data
+    end
+    GetNumGroupMembers = function() return 0 end
+    C_QuestLog.IsQuestTrivial = function() return false end
+    C_QuestLog.GetQuestObjectives = function(id)
+        probes = probes + 1
+        local count = questByID(id).ready and 5 or id % 5
+        return {{ text = "Marsh prowlers: " .. count .. "/5", type = "monster", finished = count == 5,
+            numFulfilled = count, numRequired = 5 }}
+    end
+end
 local event = boot()
 SlashCmdList.WHATNOW("session 30")
 local function refresh()
+    probes = 0
     event("QUEST_LOG_UPDATE")
+    assert(not benchmark_objectives or probes == 34)
     assert(hud() == "Turn in quest" and not detailsShown())
 end
 for i = 1, 5 do refresh() end
@@ -62,7 +82,7 @@ return labelReads, sizeReads, times[4], heaps[4]
 """
 
 
-def benchmark(package):
+def benchmark(package, objectives=False):
     verify(package)
     source = (ROOT / "tests/replay.lua").read_text(encoding="utf-8")
     prefix, separator, _ = source.partition("\ndo\n    local timers, logReads = {}, 0")
@@ -74,14 +94,18 @@ def benchmark(package):
         lua = LuaRuntime()
         lua.globals().arg = lua.table_from([str(Path(directory).resolve() / "WhatNow")])
         lua.globals().benchmark_now = perf_counter
+        lua.globals().benchmark_objectives = objectives
         labels, sizes, elapsed, allocated = lua.execute(prefix + WORKLOAD, name="Auto benchmark")
     print(package.name, hashlib.sha256(package.read_bytes()).hexdigest())
-    print(f"34 rows, 34 waypoints, {labels} map names, {sizes} map sizes, "
+    counter = "34 objective reads, " if objectives else ""
+    print(f"34 rows, 34 waypoints, {counter}{labels} map names, {sizes} map sizes, "
           f"{elapsed:.3f} ms and {allocated:.2f} KiB per synthetic refresh (median batch)")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--objectives", action="store_true", help="Include monster counters behind a ready hand-in")
     parser.add_argument("packages", type=Path, nargs="+")
-    for package in parser.parse_args().packages:
-        benchmark(package)
+    args = parser.parse_args()
+    for package in args.packages:
+        benchmark(package, args.objectives)

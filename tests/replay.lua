@@ -672,6 +672,12 @@ do
     high.text = secret
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Do quest objectives" and not details():find("2/5", 1, true))
+    high.text = "3/5 Reed stalkers"
+    high.done = 3
+    event("QUEST_LOG_UPDATE")
+    text = details()
+    assert(text:find("3/5  Reed stalkers", 1, true) and not text:find("Marsh prowlers", 1, true)
+        and not text:find("left vs", 1, true), "A new scan must replace hidden or superseded objective text")
     high.done, high.text = 1, nil
     start({high, low})
     assert(selected(low) and not details():find("left vs", 1, true))
