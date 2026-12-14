@@ -5181,7 +5181,7 @@ do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local globals = { "UnitGUID", "GetInventorySlotInfo", "ItemLocation", "C_Item", "C_Map", "GetNumGroupMembers",
         "IsInRaid", "IsInInstance", "GetInstanceInfo", "GetDungeonDifficultyID", "GetInstanceLockTimeRemaining",
-        "GetTime", "GetServerTime", "UnitFactionGroup", "UnitPosition" }
+        "GetTime", "GetServerTime", "UnitFactionGroup", "UnitPosition", "C_QuestLog", "C_DateAndTime", "Enum" }
     local originals = {}
     for _, name in ipairs(globals) do originals[name] = _G[name] end
     local clock, origin, x, instanceMap, difficulty = 100, 1800000000, 0.697, nil, 1
@@ -5224,9 +5224,14 @@ do
     local function encounter(kind, id)
         event(kind, id, "Synthetic boss", difficulty, 5, kind == "ENCOUNTER_END" and 1 or nil)
     end
-    local function visit(seconds, interruption)
+    local function visit(seconds, interruption, handIn)
         if interruption == "origin" then x = 0.3 end
         SlashCmdList.WHATNOW("group ready")
+        if handIn then
+            quests = {handIn}
+            event("QUEST_ACCEPTED", handIn.id)
+            assert(hud() == "Turn in quest", "Keep the nearby ready quest ahead of the unmeasured group visit")
+        end
         local samples = sampleCount()
         local startAt = clock
         event("PLAYER_LEAVING_WORLD")
@@ -5249,7 +5254,8 @@ do
         clock, instanceMap, difficulty = startAt + seconds, nil, 1
         x = interruption == "exit" and 0.3 or 0.697
         event("PLAYER_ENTERING_WORLD", false, false)
-        assert(sampleCount() == samples + (interruption and 0 or 1),
+        local measured = not interruption and not (handIn and arg[3] == "alpha.329")
+        assert(sampleCount() == samples + (measured and 1 or 0),
             "Only a complete scoped visit is counted: " .. (interruption or "complete visit"))
         changedMember, x = false, 0.697
         event("GROUP_ROSTER_UPDATE")
@@ -5390,6 +5396,74 @@ do
         assert(#WhatNowCharacter.dungeonSamples == 3 and WhatNowCharacter.prefs.setItem == 16677)
         boot()
         assert(#WhatNowCharacter.dungeonSamples == 3 and not WhatNowCharacter.progress["set:16677:found"])
+    end
+    local delivery = { id = 990459, title = "Synthetic ready delivery at the gate", map = 1422, ready = true }
+    Enum = setmetatable({ QuestFrequency = { Default = 0, Daily = 1, Weekly = 2 } }, { __index = originals.Enum })
+    local resetAt = origin + clock + 6 * 60 * 60
+    C_DateAndTime = { GetSecondsUntilDailyReset = function() return resetAt - GetServerTime() end }
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local row = originals.C_QuestLog.GetInfo(index)
+            if row.questID == delivery.id then row.frequency = Enum.QuestFrequency.Daily end
+            return row
+        end,
+        GetNextWaypoint = function(id)
+            if id == delivery.id then return 1422, 0.697, 0.732 end
+            return originals.C_QuestLog.GetNextWaypoint(id)
+        end,
+    }, { __index = originals.C_QuestLog })
+    WhatNowCharacter.dungeonSamples = nil
+    event = boot()
+    local function prepareAttempt()
+        quests = {}
+        event("QUEST_LOG_UPDATE")
+        SlashCmdList.WHATNOW("session 20")
+    end
+    prepareAttempt()
+    visit(1020, nil, delivery)
+    if arg[3] == "alpha.329" then
+        assert(sampleCount() == 0)
+        print("PASS alpha.329 reproduces losing the group duration while a nearby hand-in is current")
+    else
+        local originalPlan, extraBoss = app.Planner.plan, "Ras Frostwhisper"
+        app.Planner.plan = function(state, snapshot, candidates, ...)
+            if #quests > 0 and not instanceMap then
+                for _, step in ipairs(candidates) do
+                    local target = step.dungeonVisit
+                    if target then
+                        local extra = {}
+                        for key, value in pairs(step) do extra[key] = value end
+                        extra.key = step.key .. ":second-candidate"
+                        extra.dungeonVisit = assert(app.DungeonTiming.target(target.map, target.wing, target.listing,
+                            extraBoss or target.boss, target.gate, target.strictListing))
+                        candidates[#candidates + 1] = extra
+                        break
+                    end
+                end
+            end
+            return originalPlan(state, snapshot, candidates, ...)
+        end
+        prepareAttempt()
+        visit(1000, "ambiguous", delivery)
+        extraBoss = nil
+        prepareAttempt()
+        visit(1140, nil, delivery)
+        app.Planner.plan = originalPlan
+        prepareAttempt()
+        visit(1200, nil, delivery)
+        assert(sampleCount() == 3)
+        local key = assert(WhatNowCharacter.accepted[delivery.id]).key
+        assert(not WhatNowCharacter.progress[key] and not WhatNowCharacter.progress["set:16677:found"])
+        quests = {}
+        event("QUEST_LOG_UPDATE")
+        SlashCmdList.WHATNOW("session 30")
+        SlashCmdList.WHATNOW("group ready")
+        assert(hud() == "Enter dungeon", "The observed visits qualify a later timed dungeon choice")
+        if arg[2] then
+            boot(arg[2])
+            assert(sampleCount() == 3 and not WhatNowCharacter.progress[key])
+        end
+        print("PASS group visit timings survive a competing ready hand-in and qualify a later timed visit")
     end
     for _, name in ipairs(globals) do _G[name] = originals[name] end
     WhatNowCharacter, quests, class = oldState, oldQuests, oldClass

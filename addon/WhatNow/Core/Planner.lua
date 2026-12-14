@@ -433,7 +433,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if firstOffer ~= secondOffer then return firstOffer < secondOffer end
         return col.key < other.key
     end
-    local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination
+    local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, dungeonObservation
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -478,6 +478,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 missingDestination = true
                 if retainedQuest then retainedDestination = true end
             elseif not incidental then
+                if step.dungeonVisit and remaining ~= 0 and not (state.finish or committedTravel) then
+                    dungeonObservation = app.DungeonTiming.gateCandidate(dungeonObservation, step.dungeonVisit, position)
+                end
                 if step.pickupContinuation then
                     pickupTravel[step] = step.pickupWalk
                 elseif limited and step.attunementStage and step.questBudget and step.phase == "pickup"
@@ -829,6 +832,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("No verified task", "No covered step currently matches your progress and content choices.")
         end
     end
+    plan.dungeonObservation = dungeonObservation or nil
     return plan
 end
 

@@ -260,6 +260,8 @@ Details shows the character's observed average, range and sample count for compa
 
 For a covered active solo kill quest, a rewarded occurrence can retain its first and recent incomplete counts with the observed location and remaining time. Each comparable visit contributes once to the duration at the current count. An unobserved count has unknown remaining time. [#608](https://github.com/felipebarbosa4/whatnow/issues/608)
 
+A single eligible dungeon objective at the verified gate can be measured while a ready task remains the current recommendation. Entry, the exact encounter and return with the same group govern the sample. A later play window can use that sample when enough comparable visits are available. [#285](https://github.com/felipebarbosa4/whatnow/issues/285)
+
 When the current and follow-up activities both have a measured budget, the follow-up needs room for both activities. It must finish before its own known reset and its timing evidence must still apply at the forecast start. Details explains the recorded time fit. Travel and eligibility are checked again before the follow-up becomes current. [#618](https://github.com/felipebarbosa4/whatnow/issues/618)
 
 After a confirmed dungeon boss defeat, Details can estimate time back to the original entrance from compatible visits. The character must be stopped in the observed defeat area, and the same current visit and group must still be confirmed. A play-window comparison needs three matching return observations. [#285](https://github.com/felipebarbosa4/whatnow/issues/285)

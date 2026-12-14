@@ -46,6 +46,16 @@ local function atGate(gate, position)
     return distance and distance <= app.Routes.arrivalRange
 end
 
+function DungeonTiming.gateCandidate(chosen, target, position)
+    if chosen == false or not target or not atGate(target.gate, position) then return chosen end
+    if not chosen then return target end
+    if chosen.map == target.map and chosen.wing == target.wing and chosen.listing == target.listing
+        and chosen.encounter == target.encounter and chosen.creature == target.creature
+        and (chosen.strictListing == true) == (target.strictListing == true)
+        and app.Routes.distance(chosen.gate, target.gate) == 0 then return chosen end
+    return false
+end
+
 local function currentParty()
     local read = app.Forever.read
     local size, raid = read(GetNumGroupMembers), read(IsInRaid)
@@ -110,12 +120,14 @@ local function matchesBossArea(position, other)
     return (position.x - other.x)^2 + (position.y - other.y)^2 + (position.z - other.z)^2 <= app.Routes.arrivalRange^2
 end
 
-function DungeonTiming.arm(state, context, snapshot, step)
+function DungeonTiming.arm(state, context, snapshot, step, observation)
     local attempt = context.dungeonVisit
     if attempt and attempt.phase ~= "gate" then return end
     context.dungeonVisit = nil
     local target = step and step.dungeonVisit
-    if not target or E.value(snapshot, "unsafe") ~= false or not atGate(target.gate, E.value(snapshot, "position")) then return end
+    local position = E.value(snapshot, "position")
+    if not target or not atGate(target.gate, position) then target = observation end
+    if not target or E.value(snapshot, "unsafe") ~= false or not atGate(target.gate, position) then return end
     local faction, mode = E.value(snapshot, "faction"), E.value(snapshot, "gameMode")
     local difficulty = app.Forever.read(GetDungeonDifficultyID)
     if (faction ~= "Alliance" and faction ~= "Horde") or not E.integer(mode) or not E.finite(snapshot.observedAt)
