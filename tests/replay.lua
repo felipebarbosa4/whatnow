@@ -843,6 +843,82 @@ do
 end
 
 do
+    local previousClient, previousLanguage, previousMode = app.Locale.client, app.Locale.language, app.Locale.mode
+    local state = app.State.open(nil)
+    local snapshot = {
+        revision = 1, compatible = true, quests = {}, dungeonKeys = { crescent = { count = 0 } },
+        facts = {
+            faction = app.Evidence.observed("Alliance", "synthetic faction", 1),
+            level = app.Evidence.observed(60, "synthetic level", 1),
+        },
+    }
+    local tracks, notice = app.Quests.attunements(state, snapshot)
+    local firstFrame = #frames + 1
+    local function hasText(text)
+        for index = firstFrame, #frames do
+            local frame = frames[index]
+            if type(frame.text) == "string" and frame.text:find(text, 1, true) then return true end
+        end
+        return false
+    end
+    app.Locale.use("ptBR")
+    local attunements = app.Attunements.create(function() end)
+    attunements.toggle("crescent")
+    attunements.render(tracks, notice)
+    assert(hasText("Chegar a Dire Maul East"), "Translate the attunement verb and keep the dungeon name")
+    assert(hasText("Coletar Crescent Key") and hasText("Pendente"))
+
+    firstFrame = #frames + 1
+    local nextStage = app.Pack.pvpJourney.stages[2]
+    local step = { key = "synthetic-journey", label = "Check PvP queue", nextStage = nextStage }
+    local view = app.Guidance.create(function() end, state.prefs)
+    view.toggle("details")
+    view.render({ current = step }, state, snapshot)
+    assert(hasText("Complete três batalhas em Warsong Gulch."))
+    assert(hasText("Recompensas publicadas  ·  300 de Honra · 500 pontos de classificação"))
+    assert(hasText("Verifique a oferta com Wizzik."))
+
+    local native = "Complete three Warsong Gulch battles."
+    local objective = { title = "Warsong Gulch", text = native, nativeText = true, count = 1, total = 3 }
+    local card = app.PvPObjective.create(UIParent)
+    app.PvPObjective.render(card, objective, 260)
+    assert(card.objective:GetText() == native and card.progress:GetText() == "1/3",
+        "The active objective uses native text even when its words match translated authored copy")
+    local previousTooltip = GameTooltip
+    local tooltip = frame("Tooltip")
+    function tooltip:SetOwner(owner) self.owner = owner end
+    function tooltip:GetOwner() return self.owner end
+    function tooltip:ClearLines() self.line = nil end
+    function tooltip:AddLine(line) self.line = line end
+    GameTooltip = tooltip
+    card.badge.scripts.OnEnter(card.badge)
+    assert(tooltip.line == native .. "\n1/3")
+    card.badge.scripts.OnLeave(card.badge)
+    GameTooltip = previousTooltip
+
+    firstFrame = #frames + 1
+    step.pvpObjective = objective
+    local journal = app.JournalView.create(function() end, function() end)
+    journal.toggle("today")
+    journal.render({ current = step }, state, snapshot)
+    assert(hasText("Agora  1/3"), "Translate the journal status and keep its confirmed progress")
+
+    firstFrame = #frames + 1
+    view.toggle("settings")
+    view.render({ current = step }, state, snapshot)
+    assert(hasText("Meta de profissão  Desligado"))
+
+    firstFrame = #frames + 1
+    app.Locale.use("enUS")
+    local english = app.Attunements.create(function() end)
+    english.toggle("crescent")
+    english.render(tracks, notice)
+    assert(hasText("Reach Dire Maul East") and hasText("Collect Crescent Key"))
+    app.Locale.use(previousClient, previousMode == "manual" and previousLanguage or nil)
+    print("PASS Portuguese progression views localize authored routes, rewards and progress while preserving native objectives")
+end
+
+do
     local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
     local oldEnum, oldConstants = Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
@@ -21708,7 +21784,8 @@ do
     end
     assert(card:IsShown() and card.art.texture == 131883 and card.title:GetText() == row.name
         and card.badge.art.texture == 236396 and card.objective:GetText() == warsongObjective
-        and card.progress:GetText() == "0/3" and detailsContain("Honor and Rank Points"))
+        and card.progress:GetText() == "0/3" and card.badge.target.nativeDescription
+        and detailsContain("Honor and Rank Points"))
     local summary, extra = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
     assert(summary.text == "" and namedFrame("WhatNowFieldHonorAction"):GetText() == "Review battleground"
         and namedFrame("WhatNowFieldHonorDestination"):GetText() == row.name and not extra:IsShown())

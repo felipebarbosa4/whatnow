@@ -53,7 +53,10 @@ local function showTooltip(button)
         tip:SetText(app.Locale.text(title or "Current objective"))
     end
     local r, g, b = unpack(Theme.cream)
-    if target.description and target.description ~= title then tip:AddLine(app.Locale.text(target.description), r, g, b, true) end
+    if target.description and target.description ~= title then
+        local description = target.nativeDescription and target.description or app.Locale.text(target.description)
+        tip:AddLine(description, r, g, b, true)
+    end
     if target.attunement then tip:AddLine(app.Locale.text("Click for attunement steps."), r, g, b, true) end
     tip:Show()
 end

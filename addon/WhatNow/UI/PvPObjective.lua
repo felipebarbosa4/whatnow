@@ -13,7 +13,8 @@ function PvPObjective.target(objective, turnIn)
     local progress = progressText(objective)
     if progress then text = text .. "\n" .. progress end
     return {
-        title = objective.title, texture = objective.icon, description = text, quest = true, turnIn = turnIn,
+        title = objective.title, texture = objective.icon, description = text, nativeDescription = objective.nativeText,
+        quest = true, turnIn = turnIn,
     }
 end
 
@@ -81,7 +82,8 @@ function PvPObjective.render(card, objective, width, turnIn)
     local target = PvPObjective.target(objective, turnIn)
     Icon.render(card.badge, target)
     card.title:SetText(app.Locale.text(target.title))
-    card.objective:SetText(app.Locale.text(objective.text or target.description))
+    local text = objective.text or target.description
+    card.objective:SetText(objective.nativeText and text or app.Locale.text(text))
 
     local progress = progressText(objective)
     card.progress:SetText(app.Locale.text(progress or (objective.text and "Progress unavailable") or ""))
