@@ -43,7 +43,7 @@ end
 
 function FarmTravel.approachEstimate(state, snapshot, site, point, landing, bind)
     local estimate = app.Timing.estimate(state.farmApproachSamples, snapshot, function(sample)
-        if sample.site ~= site or sample.pack ~= app.Pack.revision or sample.landing ~= landing
+        if sample.site ~= site or not app.Timing.matchesPack(sample.pack) or sample.landing ~= landing
             or sample.bind ~= bind or type(sample.point) ~= "table" then return false end
         local distance = Routes.distance(point, sample.point)
         return distance and distance <= Routes.arrivalRange

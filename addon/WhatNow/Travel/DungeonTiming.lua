@@ -274,7 +274,7 @@ function DungeonTiming.describeReturn(state, snapshot, context, moving)
     if not matchesBossArea(position, attempt.defeatPoint) or not sameReturnInstance(attempt) then return result end
     local estimate = app.Timing.estimate(state.dungeonSamples, snapshot, function(sample)
         return sameVisit(sample, target, attempt.difficulty, attempt.size, attempt.raid, attempt.role)
-            and sample.pack == app.Pack.revision and sample.listing == attempt.returnListing
+            and app.Timing.matchesPack(sample.pack) and sample.listing == attempt.returnListing
             and E.integer(sample.seconds) and sample.returnSeconds <= sample.seconds
             and matchesBossArea(attempt.defeatPoint, sample.defeatPoint) and matchesBossArea(position, sample.defeatPoint)
     end, nil, nil, "returnSeconds")

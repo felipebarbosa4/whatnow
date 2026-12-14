@@ -134,6 +134,17 @@ def check_route_pack_update(stage, manifest):
             corridor for corridor in retired["flightCorridors"]
             if 6 not in (corridor.get("fromID"), corridor.get("toID"))
         ]
+        if retired.get("timingPredecessor"):
+            fixture.write_text(json.dumps(retired), encoding="utf-8")
+            try:
+                compile_pack(manifest["interface"])
+            except ValueError as error:
+                if "existing timing inputs changed" not in str(error):
+                    raise
+            else:
+                raise RuntimeError("Timing compatibility accepted a changed flight network.")
+            retired.pop("timingPredecessor")
+            print("PASS compatible timing pack declarations reject changed routing inputs", flush=True)
         prefix, number = retired["revision"].rsplit(".", 1)
         retired["predecessor"] = retired["revision"]
         retired["revision"] = f"{prefix}.{int(number) + 1}"
