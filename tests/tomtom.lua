@@ -1,5 +1,5 @@
 -- WN-T17. Only run_tomtom.py supplies these reviewed provider modules.
-local modules, toc = ...
+local modules, toc, marker = ...
 local version = assert(toc:match("## Version: (%S+)"))
 local function noop() end
 
@@ -52,6 +52,14 @@ end
 
 return function(boot, hud, detailsShown, namedFrame)
     local arrow = loadProvider()
+    local writes, now = 0, 1800000000
+    local function recordWrite() writes = writes + 1 end
+    C_Map.HasUserWaypoint = function() return marker end
+    C_Map.SetUserWaypoint, C_Map.ClearUserWaypoint = recordWrite, recordWrite
+    if marker then
+        GetServerTime = function() return now end
+        C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.3, 0.5 end } end
+    end
     local pending = {}
     C_Timer = { After = function(delay, callback)
         assert(delay == 0)
@@ -64,19 +72,68 @@ return function(boot, hud, detailsShown, namedFrame)
         assert(#pending == 0, "Navigation refresh loop")
         local actual, destination = hud()
         assert(actual == phrase, "Expected " .. phrase .. ", got " .. actual)
-        if phrase == "TomTom route active" then
+        if phrase == "TomTom route active" or phrase == "Map marker active" or phrase == "Paused" then
             assert(not destination and not namedFrame("WhatNowDirectionArrow"):IsShown(),
                 "Competing guidance while the provider owns the route")
         end
         assert(TomTom.private.GetCrazyArrowTarget() == target, "Provider target changed")
         assert((TomTom:CrazyArrowIsHijacked() == true) == controlled, "Arrow control changed")
-        assert(not C_Map.HasUserWaypoint())
+        assert(writes == 0 and C_Map.HasUserWaypoint() == marker, "Native marker changed")
     end
 
     local first, second = {}, {}
     TomTom:SetCrazyArrow(first, 10, "First synthetic stop")
-    boot()
+    local event = boot()
     assert(not detailsShown())
+    if marker then
+        expect("Map marker active", first, false)
+        SlashCmdList.WHATNOW("session 30")
+        expect("Map marker active", first, false)
+        local start = now
+        assert(WhatNowCharacter.playWindow.seconds == 1800 and WhatNowCharacter.playWindow.start == start)
+        local function setMarker(active)
+            marker = active
+            event("USER_WAYPOINT_UPDATED")
+        end
+        local function guided(target)
+            expect("Go to destination", target, false)
+            assert(namedFrame("WhatNowDirectionArrow"):IsShown(), "The quest direction did not resume")
+        end
+        SlashCmdList.WHATNOW("owner whatnow")
+        guided(first)
+        local key = WhatNowCharacter.accepted[900001].key
+        assert(WhatNowCharacter.current == key)
+        SlashCmdList.WHATNOW("owner auto")
+        expect("Map marker active", first, false)
+        now = now + 300
+        setMarker(false)
+        expect("TomTom route active", first, false)
+        TomTom:ClearCrazyArrowPoint(false)
+        guided(nil)
+        TomTom:SetCrazyArrow(second, 10, "Second synthetic stop")
+        setMarker(true)
+        expect("Map marker active", second, false)
+        TomTom:ClearCrazyArrowPoint(false)
+        expect("Map marker active", nil, false)
+        SlashCmdList.WHATNOW("pause")
+        setMarker(false)
+        expect("Paused", nil, false)
+        now = now + 300
+        SlashCmdList.WHATNOW("pause")
+        guided(nil)
+        local resumed = WhatNowCharacter.playWindow
+        assert(resumed.start == start and resumed.seconds == 1800 and resumed.latest == now)
+        assert(WhatNowCharacter.current == key and not WhatNowCharacter.progress[key])
+        now = start + 1799
+        TomTom:SetCrazyArrow(first, 10, "First synthetic stop")
+        expect("TomTom route active", first, false)
+        now = start + 1800
+        TomTom:ClearCrazyArrowPoint(false)
+        expect("Session time elapsed", nil, false)
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not WhatNowCharacter.progress[key])
+        print("PASS timed Auto respects both marker release orders, handoff, Pause, the original quest and expiry")
+        return
+    end
     expect("TomTom route active", first, false)
     arrow:Hide()
     expect("TomTom route active", first, false)

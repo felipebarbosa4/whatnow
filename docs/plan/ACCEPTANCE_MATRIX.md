@@ -177,6 +177,44 @@ last target. External control, release, Pause and resume produced the expected
 single cue. Native rendering, secure execution and a signed-in handoff remain
 open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+The [alpha.363 package](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7711770679)
+also passed [the combined navigation test](../../tests/tomtom.lua). The runner
+starts a second Lua VM with both a native marker and a TomTom target active.
+In a 30-minute window the Mage has a ready quest 100 yards away. An explicit
+handoff shows its direction. Restoring Auto hides it again. Releasing either
+external target first leaves the other in control. Pause survives the last
+release. Resume restores the same quest and preserves the original deadline.
+Releasing TomTom at exactly 30 minutes shows the elapsed cue with no arrow or
+quest receipt. No native waypoint write was attempted. The marker, server
+clock and UI are simulated. The separate signed-in handoff stays in [#570](https://github.com/felipebarbosa4/whatnow/issues/570).
+
+### Acceptance evidence through alpha.363
+
+The [alpha.282 trace](../validation/ALPHA_282_ACCEPTANCE.md) lists all 80 IDs.
+Its 46 passes plus the ten additions in [alpha.296](../validation/ALPHA_296_ACCEPTANCE.md)
+give 56. [WN-G01](../validation/ALPHA_301_MARKET_SCOPE.md),
+[WN-C07](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682516168)
+and [WN-S08](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+bring that to 59. WN-T17 meets the provider integration minimum above.
+This gives **60 of 80 at the listed minimum** across the recorded versions.
+The 20 IDs below still lack minimum evidence. The extra signed-in TomTom
+check keeps the number of IDs with outstanding in-game observations at 21.
+
+| Area | Minimum met | IDs still missing minimum evidence |
+| --- | ---: | --- |
+| Compatibility | 8/10 | WN-C02, WN-C03 |
+| Planning | 8/10 | WN-P01, WN-P02 |
+| Professions and equipment | 10/12 | WN-A11, WN-A12 |
+| Quests | 8/10 | WN-Q03, WN-Q08 |
+| Gold | 8/8 | None at the listed minimum. Live market checks remain in [#554](https://github.com/felipebarbosa4/whatnow/issues/554). |
+| Travel | 10/18 | WN-T02, WN-T04, WN-T05, WN-T06, WN-T09, WN-T11, WN-T14, WN-T15 |
+| State and interface | 8/12 | WN-S01, WN-S02, WN-S04, WN-S11 |
+
+Use the [signed-in checklist](../validation/ALPHA_296_ACCEPTANCE.md#signed-in-evidence-still-needed)
+for the observations behind these IDs. Keep the newer WN-C07 and WN-S08
+results above when using that historical checklist. [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
+also tracks current-build checks for individual features and native providers.
+
 ### Existing baseline, kept separate
 
 The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pull/14) records **26 catalog evidence/identity regressions, 5 preview state groups and 11 Issue-workflow checks**. Those are existing automated checks with their own scope. The first [planner specification](../design/PLANNER_SPEC.md) also lists 31 design acceptance cases; those are not all implemented tests. The cases below extend and group that behavior for the larger product rather than claiming additional passed tests.
