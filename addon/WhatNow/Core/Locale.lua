@@ -63,6 +63,17 @@ local function translatedLine(text)
 end
 
 local function translatedParagraph(line)
+    local exact = Locale.portuguese[line]
+    if exact then return exact end
+    -- Finish a known sentence before a template can capture the following one.
+    for punctuation, nextSentence in line:gmatch("()[.!?]+%s+()") do
+        local stop = line:find("%s", punctuation) - 1
+        local first = line:sub(1, stop)
+        local translated = translatedLine(first)
+        if translated ~= first then
+            return translated .. line:sub(stop + 1, nextSentence - 1) .. translatedParagraph(line:sub(nextSentence))
+        end
+    end
     local result = translatedLine(line)
     if result ~= line then return result end
     local sections, start = {}, 1

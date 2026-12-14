@@ -801,6 +801,48 @@ do
 end
 
 do
+    local previousClient, previousLanguage, previousMode = app.Locale.client, app.Locale.language, app.Locale.mode
+    local snapshot = {
+        revision = 1, compatible = true, facts = {}, auctionOpen = true,
+        commodityMarket = { item = app.Pack.felcloth.item, rows = {{ quantity = 3, price = 3500 }} },
+    }
+    local state = app.State.open(nil)
+    state.prefs.goal = "gold"
+    local step = assert(app.Economy.marketReview(state, snapshot))
+    local firstFrame = #frames + 1
+    app.Locale.use("ptBR")
+    local view = app.Guidance.create(function() end, state.prefs)
+    view.toggle("details")
+    view.render({ current = step }, state, snapshot)
+    local cue, action, summary
+    for index = firstFrame, #frames do
+        local frame = frames[index]
+        if frame.name == "WhatNowDetailsSummary" then summary = frame end
+        if frame.name == "WhatNowGuidance" then cue = frame end
+        if cue and frame.parent == cue and frame.kind == "FontString" then action = frame end
+    end
+    assert(action.text == "Preço de Felcloth", "Show the localized market action in the default cue")
+    assert(summary.text:find("Preço de Felcloth  ·  Casa de leilões", 1, true))
+    assert(summary.text:find("A casa de leilões oferece uma unidade de Felcloth por 3500 cobres.", 1, true),
+        "Preserve the live item and price when translating the optional rationale")
+    assert(app.Locale.text("Check the ferry to Feathermoon Stronghold. Departure and travel time are unknown.")
+        == "Confira a balsa para Feathermoon Stronghold. O horário de partida e a duração da viagem são desconhecidos.")
+    assert(app.Locale.text("The crossing to Feathermoon Stronghold has no confirmed travel time for this deadline.")
+        == "O tempo da travessia para Feathermoon Stronghold ainda não foi confirmado para esta sessão.")
+    assert(app.Locale.text("Enter Dire Maul from Feralas. Form a dungeon party.")
+        == "Entre em Dire Maul a partir de Feralas. Forme um grupo para a masmorra.")
+    assert(app.Locale.text("Opens Scholomance. Stage 1 of 3.") == "Abre o acesso a Scholomance. Etapa 1 de 3.",
+        "An earlier template cannot take a complete later sentence as part of the name")
+    assert(app.Locale.cue("Check target item") == "Conferir item")
+    assert(app.Locale.cue("Gather Arcane Crystal") == "Coletar Arcane Crystal")
+    app.Locale.use("enUS")
+    view.render({ current = step }, state, snapshot)
+    assert(action.text == "Review Felcloth prices" and summary.text:find("one buyable Felcloth at 3500 copper", 1, true))
+    app.Locale.use(previousClient, previousMode == "manual" and previousLanguage or nil)
+    print("PASS Portuguese gathering, market and travel guidance preserves native names, prices and uncertainty")
+end
+
+do
     local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
     local oldEnum, oldConstants = Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW

@@ -12,6 +12,8 @@ Alpha.307 checks the combined measured budgets before reserving a follow-up. It 
 
 Alpha.308 translates additional Portuguese action cues, status rows, crafting estimates and travel text. Labels composed with a middle dot can localize each part while preserving game names, numbers and commands. The focused Details replay reproduces the untranslated cue in the published alpha.307 package and passes on alpha.308. Complete copy coverage and signed-in locale confirmation remain open. [Localization #611](https://github.com/felipebarbosa4/whatnow/issues/611)
 
+The alpha.309 candidate localizes remaining cues from the alpha.308 rendering probe and extends Portuguese Details for gathering, dungeon access, market reviews and transport. The sentence regression on alpha.308 reproduces the English stage after a translated unlock name. The candidate translates both sentences and keeps the values and game names. [Localization #611](https://github.com/felipebarbosa4/whatnow/issues/611) · [Composed sentences #623](https://github.com/felipebarbosa4/whatnow/issues/623)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).
