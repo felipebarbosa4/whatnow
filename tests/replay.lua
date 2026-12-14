@@ -215,6 +215,89 @@ local function readDiagnostic()
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldSave, oldTimer, oldLocale, oldTime, oldQuests = WhatNowCharacter, C_Timer, GetLocale, GetServerTime, quests
+    local client, now = "enUS", 1800003500
+    GetLocale, GetServerTime = function() return client end, function() return now end
+    WhatNowCharacter, C_Timer = nil, nil
+    quests = {{ id = 901828, title = "PRIVATE test title", ready = true, map = 90001 }}
+    local event = boot()
+    SlashCmdList.WHATNOW("session 30")
+    SlashCmdList.WHATNOW("pin")
+    local saved = WhatNowCharacter
+    local key = assert(saved.pinned)
+    local ledger = assert(saved.flight)
+    ledger.spent, ledger.totalSpent = 7, 15
+    local function option(parent, text)
+        for _, control in ipairs(frames) do
+            if control.parent == parent and control.kind == "Button" and control:IsShown()
+                and control.text == text then return control end
+        end
+    end
+    local function inspect(reason)
+        local edit, dialog = diagnosticReport()
+        assert(edit and dialog:IsShown() and edit.focused and edit.selection)
+        local report = edit:GetText()
+        assert(report:find("WhatNow feedback\nreason=" .. reason .. "\n", 1, true), report)
+        assert(report:find("build=71346") and report:find("pack=forever%-71346") and report:find("addon="))
+        for _, private in ipairs({ "PRIVATE", "901828", "90001", key, "1800003500", "cash=", "spent=", "class=" }) do
+            assert(not report:find(private, 1, true), "Private context in player report")
+        end
+        edit.scripts.OnEscapePressed(edit)
+        return report
+    end
+    SlashCmdList.WHATNOW("report")
+    local menu = assert(namedFrame("WhatNowFeedback"), "Missing feedback reason picker")
+    assert(menu:IsShown() and not detailsShown())
+    local location = assert(option(menu, "Wrong location"))
+    SlashCmdList.WHATNOW("pause")
+    location.scripts.OnClick()
+    local text = inspect("Wrong location")
+    assert(not menu:IsShown() and text:find("guidance=quest hand%-in") and text:find("direction="), text)
+    SlashCmdList.WHATNOW("report access")
+    assert(inspect("Cannot access"):find("guidance=status") and app.State.isPaused(saved))
+    SlashCmdList.WHATNOW("pause")
+    local cue = hud()
+    SlashCmdList.WHATNOW("report done")
+    assert(inspect("Already done"):find("guidance=quest hand%-in"))
+    SlashCmdList.WHATNOW("report time")
+    local timing = inspect("Bad estimate")
+    assert(timing:find("play window=active") and timing:find("timing="), timing)
+    SlashCmdList.WHATNOW("report interest")
+    assert(inspect("Not interested"):find("pinned=yes"))
+    assert(saved.flight == ledger and ledger.spent == 7 and ledger.totalSpent == 15 and saved.pinned == key)
+    assert(saved.current == key and not saved.progress[key] and not saved.later[key] and hud() == cue)
+    SlashCmdList.WHATNOW("report PRIVATE")
+    assert(menu:IsShown() and not detailsShown())
+    assert(readDiagnostic():find("WhatNow diagnostic") and not menu:IsShown())
+    client = "ptBR"
+    event = boot(nil, nil, nil, nil, {false, true})
+    SlashCmdList.WHATNOW("settings")
+    local settings = assert(namedFrame("WhatNowSettings"))
+    local function settingsButton(text)
+        for _, widget in ipairs(frames) do
+            if widget.kind == "Button" and widget.text == text then
+                local parent = widget.parent
+                while parent and parent ~= settings do parent = parent.parent end
+                if parent then return widget end
+            end
+        end
+    end
+    assert(settingsButton("Comandos")).scripts.OnClick()
+    assert(settingsButton("Relatar")).scripts.OnClick()
+    menu = assert(namedFrame("WhatNowFeedback"))
+    for _, label in ipairs({"Local errado", "Sem acesso", "Já concluí", "Estimativa errada", "Sem interesse"}) do
+        assert(option(menu, label), label)
+    end
+    option(menu, "Já concluí").scripts.OnClick()
+    assert(inspect("Already done"):find("guidance=quest hand%-in"))
+    assert(not WhatNowCharacter.progress[key] and WhatNowCharacter.pinned == key)
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    WhatNowCharacter, C_Timer, GetLocale, GetServerTime, quests = oldSave, oldTimer, oldLocale, oldTime, oldQuests
+    print("PASS five private feedback choices capture the original cue and leave guidance, spending and completion intact")
+end
+
+do
     local timers, logReads = {}, 0
     local timerAPI, getInfo, getCounts = C_Timer, C_QuestLog.GetInfo, C_QuestLog.GetNumQuestLogEntries
     C_Timer = { After = function(_, callback) timers[#timers + 1] = callback end }

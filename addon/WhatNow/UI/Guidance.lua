@@ -151,7 +151,6 @@ local function diagnosticWindow()
 
     local title = dialog:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText(app.Locale.text("WhatNow diagnostic"))
     local close = button(dialog, "Close", 60, function() dialog:Hide() end)
     close:SetPoint("TOPRIGHT", -10, -10)
 
@@ -179,17 +178,22 @@ local function diagnosticWindow()
         end
     end)
     dialog:SetScript("OnHide", function() edit:ClearFocus() end)
-    local select = button(dialog, "Select all", 78, selectAll)
+    local select = button(dialog, "Select all", 112, selectAll)
     select:SetPoint("BOTTOMRIGHT", -12, 10)
     local hint = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     hint:SetPoint("LEFT", dialog, "BOTTOMLEFT", 16, 22)
+    hint:SetPoint("RIGHT", select, "LEFT", -6, 0)
+    hint:SetJustifyH("LEFT")
     local shortcut = app.Forever.read(IsMacClient) == true and "Command+C" or "Ctrl+C"
     hint:SetText(app.Locale.text("Press " .. shortcut .. " to copy the report."))
 
-    return function(text)
+    return function(text, heading)
+        if not text then dialog:Hide() return end
+        title:SetText(app.Locale.text(heading or "WhatNow diagnostic"))
         report = text
-        local width = math.min(465, UIParent:GetWidth() - 24)
-        dialog:SetSize(width, math.min(430, UIParent:GetHeight() - 24))
+        local width = 465
+        dialog:SetSize(width, 430)
+        dialog:SetScale(math.min(1, (UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / 430))
         edit:SetWidth(width - 49)
         local _, breaks = text:gsub("\n", "")
         edit:SetHeight((breaks + 2) * 18)
@@ -208,10 +212,58 @@ local function diagnosticWindow()
     end
 end
 
-local showDiagnostic
-function Guidance.diagnose(text)
+local showDiagnostic, feedbackPicker
+function Guidance.diagnose(text, heading)
+    if feedbackPicker then feedbackPicker:Hide() end
     showDiagnostic = showDiagnostic or diagnosticWindow()
-    showDiagnostic(text)
+    showDiagnostic(text, heading)
+end
+
+local feedbackReasons = {
+    { "location", "Wrong location" }, { "access", "Cannot access" }, { "done", "Already done" },
+    { "time", "Bad estimate" }, { "interest", "Not interested" },
+}
+
+local function showFeedback(fields, choice)
+    local text = "WhatNow feedback\nreason=" .. choice[2] .. fields.header .. fields[choice[1]]
+    Guidance.diagnose(text, "Review feedback")
+end
+
+function Guidance.feedback(fields, reason)
+    for _, choice in ipairs(feedbackReasons) do
+        if reason == choice[1] then return showFeedback(fields, choice) end
+    end
+    if showDiagnostic then showDiagnostic(nil) end
+    if not feedbackPicker then
+        local picker = CreateFrame("Frame", "WhatNowFeedback", UIParent)
+        feedbackPicker = picker
+        picker:SetSize(340, 254)
+        picker:SetPoint("CENTER", UIParent, "CENTER")
+        picker:SetFrameStrata("FULLSCREEN_DIALOG")
+        picker:SetClampedToScreen(true)
+        picker:EnableMouse(true)
+        Theme.panel(picker)
+        picker:SetScript("OnHide", function() picker.fields = nil end)
+        if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowFeedback") end
+        local title = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        title:SetPoint("TOPLEFT", 16, -16)
+        title:SetText(app.Locale.text("Report a suggestion"))
+        local close = button(picker, "Close", 60, function() picker:Hide() end)
+        close:SetPoint("TOPRIGHT", -10, -10)
+        local note = picker:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        note:SetPoint("TOPLEFT", 16, -48)
+        note:SetPoint("TOPRIGHT", -16, -48)
+        note:SetText(app.Locale.text("Choose a reason to review the report. Nothing is sent automatically."))
+        for index, choice in ipairs(feedbackReasons) do
+            local control = button(picker, choice[2], 252, function()
+                if picker.fields then showFeedback(picker.fields, choice) end
+            end)
+            control:SetPoint("TOP", 0, -86 - (index - 1) * 30)
+        end
+    end
+    feedbackPicker.fields = fields
+    feedbackPicker:SetScale(math.min(1, (UIParent:GetWidth() - 24) / 340, (UIParent:GetHeight() - 24) / 254))
+    feedbackPicker:Show()
 end
 
 function Guidance.createPlayTime(onChoose)

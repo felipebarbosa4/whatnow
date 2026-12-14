@@ -317,6 +317,8 @@ function Settings.create(parent, dispatch, makeButton)
         .. "Enter additional items, minutes and an optional item ID.", 300)
     local diagnostic = makeButton(commands.frame, "Diagnostics", 104, function() dispatch("diagnose") end)
     diagnostic:SetPoint("TOPLEFT", 0, -commands.offset)
+    local report = makeButton(commands.frame, "Report", 85, function() dispatch("report") end)
+    report:SetPoint("LEFT", diagnostic, "RIGHT", 6, 0)
     commands.offset = commands.offset + 28
 
     local activePage, width, plan, state, snapshot

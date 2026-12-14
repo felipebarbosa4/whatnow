@@ -323,6 +323,39 @@ local function diagnosticOutcomes(step)
     return report .. (lastFlightReport or "")
 end
 
+-- Freeze only fixed categories at the time of the request. The plan may change while the picker is open.
+local function feedbackContext(step)
+    local activity = "status"
+    if step then
+        activity = step.attunement and "unlock" or step.sessionWork == "match" and "battleground"
+            or (step.sessionWork == "dungeon" or step.dungeonVisit) and "dungeon" or step.goal == "gold" and "gold"
+            or step.goal == "professions" and "profession" or step.goal == "gear" and "gear"
+            or step.quest and "quest" or "other"
+    end
+    local prefs = state and state.prefs
+    local remaining = state and app.State.sessionRemaining(state, snapshot.serverTime)
+    local window = not prefs and "unknown" or not prefs.sessionSeconds and "open"
+        or not remaining and "unknown" or remaining == 0 and "expired" or "active"
+    local timing = step and (step.activeObjectiveTiming and "objective" or step.readyHandIn and "hand-in"
+        or step.questBudget and "quest" or step.inviteBudget and "invitation" or step.matchBudget and "match"
+        or step.dungeonBudget and "dungeon") or "unconfirmed"
+    local group = app.Evidence.value(snapshot, "groupSize")
+    local route = "\ndirection=" .. (step and step.bearing and "mapped" or "none")
+        .. "\ndestination=" .. (step and step.destination and "named" or "unconfirmed")
+        .. "\nmap target=" .. (step and step.worldPin and "available" or "unconfirmed")
+    return {
+        header = "\nbuild=" .. tostring(snapshot.build or "unknown") .. "\npack=" .. app.Pack.revision
+            .. "\naddon=" .. addonVersion() .. "\nactivity=" .. activity .. diagnosticGuidance(step):gsub(" | ", "\n"),
+        location = route,
+        access = route .. "\nparty=" .. (not app.Evidence.integer(group) and "unknown" or group == 0 and "solo" or "group"),
+        done = "\nlast confirmed quest reward=" .. (not (lastRewardKey and step and step.quest) and "unknown"
+            or step.key == lastRewardKey and "same occurrence" or "other occurrence"),
+        time = "\nplay window=" .. window .. "\nactivity timing=" .. timing,
+        interest = "\nfocus=" .. (not prefs and "unknown" or prefs.goal and "selected" or "auto")
+            .. "\npinned=" .. (not (state and step and step.key) and "unknown" or state.pinned == step.key and "yes" or "no"),
+    }
+end
+
 local function dispatch(command, arg, extra)
     if not (canGuide() and view and plan) then return end
     local step = plan.current
@@ -365,6 +398,9 @@ local function dispatch(command, arg, extra)
         end
     elseif command == "attune" then
         view.toggleAttunements(arg and arg ~= "" and arg or (step and step.attunement))
+    elseif command == "report" then
+        app.Guidance.feedback(feedbackContext(step), arg)
+        return
     elseif command == "diagnose" then
         if arg == "performance" then startPerformanceSample() end
         local loadout = app.Evidence.value(snapshot, "loadout")

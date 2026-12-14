@@ -298,7 +298,7 @@ After a solo attunement quest is ready to turn in, the forecast can start at a m
 
 The Devout Mantle visit uses a live observation of Solakar Flamewreath followed by the native death event for the same creature. The entrance, wing, group and return requirements apply to the visit. Item acquisition uses the observed inventory receipt. [#285](https://github.com/felipebarbosa4/whatnow/issues/285)
 
-The player can report **Wrong location**, **Cannot access**, **Already done**, **Bad estimate** or **Not interested**. Capture only the minimal relevant context and let the player inspect the report. Corrections belong in linked GitHub Issues; no background upload of private gameplay or chat is part of v1.
+The player can report **Wrong location**, **Cannot access**, **Already done**, **Bad estimate** or **Not interested**. The [report commands](../INSTALL.md) capture only fixed categories for the original cue and selected reason. The player reviews the text and decides whether to share it. Corrections belong in linked GitHub Issues. Feedback never changes progress, timing samples, route data or preferences. [#752](https://github.com/felipebarbosa4/whatnow/issues/752)
 
 ## 14. Data acquisition and updates
 

@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.361 candidate lets players review and copy a report about the current recommendation. Release and signed-in verification are pending. [#752](https://github.com/felipebarbosa4/whatnow/issues/752)
+
 - Alpha.360 opens the time choices from an expired or pending session cue. Verify left-click, right-click for Details and a dismissed resume question on a real login. [#749](https://github.com/felipebarbosa4/whatnow/issues/749)
 - Alpha.359 checks bag slots and partial stacks before local gathering in Auto, Gold and crafting. Verify the action after a bag fills and a compatible stack unlocks. [#746](https://github.com/felipebarbosa4/whatnow/issues/746)
 - Alpha.358 uses the native quest category for ready NPC deliveries without a waypoint, including PvP. Verify a matching hand-in and a controlled flight using the [redacted diagnostic](docs/INSTALL.md). [Content scope #170](https://github.com/felipebarbosa4/whatnow/issues/170) [#743](https://github.com/felipebarbosa4/whatnow/issues/743)
