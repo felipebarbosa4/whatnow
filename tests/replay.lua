@@ -15427,14 +15427,6 @@ do
         [12300] = 0, [12323] = 0, [12324] = 0, [ring] = 0 }
     local questLog, gossipInfo, gossipFrame = C_QuestLog, C_GossipInfo, GossipFrame
     local getFaction, getLevel, getItemCount = UnitFactionGroup, UnitLevel, C_Item.GetItemCount
-    local originalMap = C_Map
-    local localMap = 90001
-    C_Map = setmetatable({
-        GetBestMapForUnit = function() return localMap end,
-        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
-        GetMapInfo = function(id) return { name = "Synthetic zone " .. id } end,
-        GetMapWorldSize = function() return 1000, 1000 end,
-    }, { __index = originalMap })
     local includesBank = false
     C_QuestLog = setmetatable({}, { __index = questLog })
     C_QuestLog.IsAccountQuest = function() return false end
@@ -15443,10 +15435,6 @@ do
     end
     C_QuestLog.GetNumQuestLogEntries = function()
         return #quests, full and Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT or #quests
-    end
-    C_QuestLog.GetNextWaypoint = function(id)
-        local quest = questByID(id)
-        if quest and quest.map then return quest.map, 0.4, 0.5 end
     end
     C_GossipInfo = { GetAvailableQuests = function()
         return {{ questID = offer, title = "Synthetic seal offer" }}
@@ -15512,7 +15500,7 @@ do
     carried[12219], carried[12336] = 0, 0
     SlashCmdList.WHATNOW("goal auto")
     detail = false
-    quests = {{ id = first, title = "Synthetic seal gems", ready = false, map = localMap }}
+    quests = {{ id = first, title = "Synthetic seal gems", ready = false, map = 90001, x = 0.4 }}
     event("QUEST_ACCEPTED", first)
     local gems = WhatNowCharacter.accepted[first].key
     local objective = assert(namedFrame("WhatNowObjectiveIcon"))
@@ -15557,7 +15545,7 @@ do
     event("QUEST_DETAIL")
     assert(hud() == "Accept quest")
 
-    quests = {{ id = second, title = "Synthetic seal forge", ready = false, map = localMap }}
+    quests = {{ id = second, title = "Synthetic seal forge", ready = false, map = 90001, x = 0.4 }}
     detail = false
     carried[12339] = 1
     event("QUEST_ACCEPTED", second)
@@ -15597,7 +15585,6 @@ do
     QuestFrameDetailPanel, QuestFrameAcceptButton = priorDetail, priorAccept
     GetQuestID, GetTitleText, QuestGetAutoAccept = priorID, priorTitle, priorAutoAccept
     UnitFactionGroup, UnitLevel, C_Item.GetItemCount = getFaction, getLevel, getItemCount
-    C_Map = originalMap
     print("PASS Seal of Ascension item cues, observed material counts, group readiness and separate completion")
 end
 
@@ -15649,7 +15636,7 @@ do
         assert(selectedTab.points.TOPLEFT[2] < otherTab.points.TOPLEFT[2], "The third tab should wrap in a narrow panel")
 
         local function accept(id, ready)
-            quests, offer = {{ id = id, title = "Synthetic key quest " .. id, map = 90001, ready = ready }}, nil
+            quests, offer = {{ id = id, title = "Synthetic key quest " .. id, map = 90001, x = 0.4, ready = ready }}, nil
             event("QUEST_ACCEPTED", id)
             return WhatNowCharacter.accepted[id].key
         end
