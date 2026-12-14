@@ -72,6 +72,8 @@ Alpha.337 estimates the remaining time in a witnessed dungeon visit through retu
 
 Alpha.338 revises Auto across both session modes and all content scopes. It ranks actionable work ahead of journal-only checks, recognizes when an attunement only has a place name, compares safe carried gear using confirmed committed talents, and puts Settings behind More in standard Auto Details. Remote hand-in timing has a separate preserved local draft. [Auto decision quality #615](https://github.com/felipebarbosa4/whatnow/issues/615) · [Class profiles #16](https://github.com/felipebarbosa4/whatnow/issues/16) · [Remote hand-in timing #693](https://github.com/felipebarbosa4/whatnow/issues/693)
 
+The alpha.339 candidate adds measured hand-in time to remote travel for timed Auto. Both published predecessors reproduced the early departure. Full verification and installation are pending. [Remote hand-in timing #693](https://github.com/felipebarbosa4/whatnow/issues/693)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).
