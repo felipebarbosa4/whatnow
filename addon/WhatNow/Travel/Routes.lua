@@ -528,7 +528,24 @@ end
 local tramCities = {}
 for _, city in ipairs(app.Pack.deeprunTram.cities) do tramCities[city.map] = city end
 
-local function guideTramEntrance(step, position, faction)
+function Routes.tramEntrance(position, range)
+    local city = position and tramCities[position.map]
+    local entrance = city and city.entrance
+    local point = entrance and {
+        map = city.map, x = entrance.x, y = entrance.y, width = position.width, height = position.height,
+    }
+    local distance = Routes.distance(position, point)
+    if distance and distance <= range then return city end
+end
+
+function Routes.tramPlatform(position, city)
+    if not position or not position.north then return end
+    local exit = city.exit
+    local east, south = position.west - exit.west, position.north - exit.north
+    return math.sqrt(east * east + south * south), east, south, math.abs(position.height - exit.height) <= 12
+end
+
+local function guideTramEntrance(step, position, faction, measured)
     local origin = position and tramCities[position.map]
     local target = tramCities[step.point.map]
     if faction ~= "Alliance" or not origin or not target or origin == target then return end
@@ -537,9 +554,16 @@ local function guideTramEntrance(step, position, faction)
     if not guideApproach(step, position, point) then return end
     step.label = step.direction and "Find tram entrance" or "Enter tram station"
     step.destination, step.worldPin = origin.district, point
+    local timing = measured and ("Allow " .. measured.maximum .. " seconds for your measured tram trip and the planning margin.")
+        or "Wait and ride times are unknown."
+    if measured and measured.ground then
+        timing = "Allow " .. measured.maximum .. " seconds for the measured tram trip, final approach and planning margin."
+    end
+    if measured then
+        timing = app.Planner.timingSummary(measured.ride) .. " From one city entrance to the opposite exit. " .. timing
+    end
     step.reason = "Use the Deeprun Tram to " .. target.name
-        .. ". Board at the platform and use the exit at the other station. Wait and ride times are unknown.\n\n"
-        .. step.reason
+        .. ". Board at the platform and use the exit at the other station. " .. timing .. "\n\n" .. step.reason
     return true
 end
 
@@ -549,14 +573,12 @@ local function guideTramInterior(step, snapshot)
     step.worldPin, step.destination = nil, city.name
     step.label = "Check tram platform"
     local reason = "Check the station before leaving the tram. Use the exit at the " .. city.name .. " platform."
-    if position.north then
-        local exit = city.exit
-        local east, south = position.west - exit.west, position.north - exit.north
-        local distance = math.sqrt(east * east + south * south)
+    local distance, east, south, sameLevel = Routes.tramPlatform(position, city)
+    if distance then
         if distance > 80 then
             step.label = "Ride tram"
             reason = "The Deeprun Tram leads to " .. city.name .. ". Leave through the portal at that station."
-        elseif math.abs(position.height - exit.height) <= 12 then
+        elseif sameLevel then
             step.direction, step.bearing = bearing(distance, east, south)
             step.routeYards = distance
             step.label = step.direction and "Find exit portal" or "Use exit portal"
@@ -736,6 +758,22 @@ local function hearthTravel(state, snapshot, point, position, home, reserved, qu
     return hearth, label, distance, available, includingApproach(estimate, ground)
 end
 
+local function tramTravel(state, snapshot, point, position, questApproach)
+    if not position or snapshot.deeprunTram or E.value(snapshot, "faction") ~= "Alliance"
+        or E.value(snapshot, "groupSize") ~= 0 or position.map == point.map or not tramCities[point.map]
+        or not Routes.tramEntrance(position, Routes.arrivalRange) then return end
+    local ride, landing, spread = app.Timing.tramEstimate(state, snapshot, position.map, point.map)
+    local allowance = app.Timing.segmentAllowance(ride, snapshot.serverTime, true)
+    if not allowance or not landing then return end
+    local distance = Routes.distance(landing, point)
+    if not distance then return end
+    local ground = questApproach and app.Timing.questApproachEstimate(state, snapshot, questApproach, landing, nil, nil, position.map)
+    if distance + spread > Routes.arrivalRange and not ground then return end
+    local timing = includingApproach(ride, ground)
+    return { tram = position.map, point = landing, ride = ride, maximum = allowance + (timing.ground or 0),
+        ground = timing.ground, groundExpiresAt = timing.groundExpiresAt, expiresAt = timing.expiresAt }
+end
+
 function Routes.canReachHyjal(state, snapshot, step, home)
     local limit, unknown = app.State.sessionRemaining(state, snapshot.serverTime)
     if unknown or limit == 0 or not step.point then return false end
@@ -840,11 +878,14 @@ function Routes.measuredApproach(state, snapshot, step, position, home, limit)
     local _, _, distance, _, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false, step)
     local seconds = travelSeconds(hearthEstimate, distance)
     if seconds and seconds <= limit then return hearthEstimate end
-    if not snapshot.taxi then return end
-    local protected = (step.costs and step.costs.cash or 0) + (step.destinationCash or 0)
-    local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
-    local _, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit, nil, step)
-    if flightSeconds and flightSeconds <= limit then return flightEstimate end
+    if snapshot.taxi then
+        local protected = (step.costs and step.costs.cash or 0) + (step.destinationCash or 0)
+        local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
+        local _, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit, nil, step)
+        if flightSeconds and flightSeconds <= limit then return flightEstimate end
+    end
+    local tram = tramTravel(state, snapshot, step.point, position, step)
+    if tram and tram.maximum <= limit then return tram end
 end
 
 function Routes.resetLimit(step)
@@ -1041,6 +1082,8 @@ function Routes.guidance(state, plan, snapshot, home)
     local hearthSeconds = travelSeconds(hearthEstimate, atHomeGoal)
     local clearlyFasterFlight = hearthSeconds and flightSeconds and flightSeconds < hearthEstimate.minimum
     local preferFreeReturn = cap and hearthSeconds and hearthSeconds <= cap and not clearlyFasterFlight
+    local tram = cap and not (plan.itinerary or plan.finishTravelPending or access or ferryTarget)
+        and tramTravel(state, snapshot, step.point, position, questApproach)
     local edges = {}
     if taxi and (chosen == "taxi" or (not chosen and not preferFreeReturn)) then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare,
@@ -1050,6 +1093,7 @@ function Routes.guidance(state, plan, snapshot, home)
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0,
             seconds = (cap or secondLimit or clearlyFasterFlight) and hearthSeconds or nil }
     end
+    if tram then edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "tram", fare = 0, seconds = tram.maximum } end
     local mage = app.Pack.mageTeleports
     local rune = app.Professions.resource(mage.reagent)
     local reservedRunes = plan.reservations[rune] or 0
@@ -1061,11 +1105,13 @@ function Routes.guidance(state, plan, snapshot, home)
     })
     if route and route.seconds and E.finite(snapshot.observedAt) then
         local now = snapshot.observedAt
-        local byHearth = route.edges[1].mode == "hearth"
-        local timing = byHearth and hearthEstimate or flightEstimate
+        local mode = route.edges[1].mode
+        local byHearth = mode == "hearth"
+        local timing = mode == "tram" and tram or (byHearth and hearthEstimate or flightEstimate)
         if sessionLimit and timing and step.attunement and step.phase == "pickup" then step.attunementApproach = timing end
         if timing and ((timing.ground and step.phase == "turnIn") or (sessionLimit and step.measurePickupApproach)) then
-            local ride = byHearth and { point = home.point, bind = home.bind } or { point = taxi.point, landing = taxi.id }
+            local ride = mode == "tram" and { point = tram.point, tram = tram.tram }
+                or (byHearth and { point = home.point, bind = home.bind } or { point = taxi.point, landing = taxi.id })
             ride.ground = timing.ground or 0
             if step.phase == "turnIn" then
                 step.handInRide = ride
@@ -1100,6 +1146,8 @@ function Routes.guidance(state, plan, snapshot, home)
             plan.reservations[rune] = reservedRunes + mage.reagentCount
         end
         if prefs.saveHearth then step.reason = step.reason .. " Your Hearthstone is reserved for later." end
+    elseif route and route.edges[1].mode == "tram" then
+        guideTramEntrance(step, position, E.value(snapshot, "faction"), tram)
     elseif route and taxi then
         step.label, step.destination = "Take flight", taxi.name
         step.reason = "This flight is offered here and fits the remaining fare allowance."
@@ -1142,9 +1190,12 @@ function Routes.guidance(state, plan, snapshot, home)
         unconfirmed = timedHandIn or not checkAvailable
     end
     if route and battlemasterReason then step.reason = step.reason .. "\n\n" .. battlemasterReason end
-    if flightEstimate or hearthEstimate then
-        local expiresAt = earlier(flightEstimate and flightEstimate.expiresAt, hearthEstimate and hearthEstimate.expiresAt)
+    if flightEstimate or hearthEstimate or tram then
+        local expiresAt = earlier(earlier(flightEstimate and flightEstimate.expiresAt, hearthEstimate and hearthEstimate.expiresAt),
+            tram and tram.expiresAt)
         plan.travelEvidenceExpiresAt = earlier(plan.travelEvidenceExpiresAt, expiresAt)
+    end
+    if flightEstimate or hearthEstimate then
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
             .. timingDetails(hearthEstimate, hearthSeconds, cap, "Hearthstone trip", "Hearthstone trips")
         if (flightEstimate and flightEstimate.ground) or (hearthEstimate and hearthEstimate.ground) then

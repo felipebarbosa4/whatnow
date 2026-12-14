@@ -418,6 +418,7 @@ local function dispatch(command, arg, extra)
             app.State.togglePause(state)
             if app.State.isPaused(state) then
                 context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
+                context.tramTiming = nil
             end
         elseif command == "later" and step and not (step.finish or step.realLoot or step.gearPlanPinned) then
             state.later[step.key] = true
@@ -814,6 +815,8 @@ refresh = function()
             transitArrival, departed = hearthArrival, hearthGoal
         end
         app.FarmTravel.observeApproach(state, snapshot, context, transitArrival)
+        local tramArrival, tramGoal = app.Timing.observeTram(state, context, snapshot, plan and plan.current, transitArrival)
+        if tramArrival then transitArrival, departed = tramArrival, tramGoal end
         local changed
         currentHome, changed = app.Timing.currentHearthHome(home, snapshot)
         if changed then home = nil end
@@ -1337,6 +1340,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
         if initialLogin == true or reload == true then
             context.hearthTiming = nil
+            context.tramTiming = nil
             context.battlegroundTiming = nil
             context.dungeonVisit = nil
             context.questTiming, context.attunementHandoff = nil, nil
@@ -1378,7 +1382,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
         context = {
             hearthTiming = context.hearthTiming, flightAttempt = attempt, battlegroundTiming = match,
-            dungeonVisit = dungeonVisit,
+            dungeonVisit = dungeonVisit, tramTiming = context.tramTiming,
         }
     elseif event == "PLAYER_LOGOUT" then
         if state and state.prefs.sessionSeconds then
@@ -1428,13 +1432,16 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
             observeBattlefieldQueue()
         elseif event == "PLAYER_FLAGS_CHANGED" then
-            if (context.questTiming or context.attunementHandoff or context.questApproach) and app.Forever.plain(value) == "player"
+            if (context.questTiming or context.attunementHandoff or context.questApproach or context.tramTiming)
+                and app.Forever.plain(value) == "player"
                 and app.Forever.read(UnitIsAFK, "player") ~= false then
                 context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
+                context.tramTiming = nil
             end
             return
         elseif event == "PLAYER_REGEN_DISABLED" then
             context.attunementHandoff, context.questApproach = nil, nil
+            context.tramTiming = nil
             app.Timing.interruptQuestReady(context)
         elseif event == "BATTLEFIELDS_SHOW" then
             app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))
@@ -1541,6 +1548,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "PLAYER_DEAD" then
             context.flightTiming, context.hearthTiming = nil, nil
             context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
+            context.tramTiming = nil
             context.flightAttempt, context.taxiRefusal = nil, nil
             context.setGroup, context.dungeonVisit = nil, nil
             if context.farm then context.farm.interrupted = true end
@@ -1609,9 +1617,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "GROUP_ROSTER_UPDATE" then
                 context.gearGroupAccess = nil
                 app.DungeonTiming.rosterChanged(context)
-                if (context.questTiming or context.attunementHandoff or context.questApproach)
+                if (context.questTiming or context.attunementHandoff or context.questApproach or context.tramTiming)
                     and app.Forever.read(GetNumGroupMembers) ~= 0 then
                     context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
+                    context.tramTiming = nil
                 end
             else
                 context.dungeonVisit = nil
@@ -1642,6 +1651,15 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local class = app.Evidence.value(snapshot, "class")
             local travelCast = (castEvents[event] and class == app.Pack.mageTeleports.class)
                 or (class == app.Pack.druidTeleport.class and spell == app.Pack.druidTeleport.spell)
+            if context.tramTiming and event == "UNIT_SPELLCAST_SUCCEEDED" then
+                if tracked or spell == app.Forever.hearthSpell() or spell == app.Pack.druidTeleport.spell then
+                    context.tramTiming = nil
+                elseif class == app.Pack.mageTeleports.class then
+                    for _, destination in ipairs(app.Pack.mageTeleports.destinations) do
+                        if spell == destination.spell then context.tramTiming = nil break end
+                    end
+                end
+            end
             if not tracked and not travelCast and not studyCast and not saltCast and not crafted and not seedCast then return end
         elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_USABLE" then
             local class = snapshot and app.Evidence.value(snapshot, "class")

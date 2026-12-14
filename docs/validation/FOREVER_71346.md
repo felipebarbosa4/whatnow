@@ -546,6 +546,15 @@ pending. Signed-in platform and map behavior remains in QA.
 [Build-pinned town and exit triggers](https://wago.tools/db2/AreaTrigger/csv?build=1.60.1.71346) ·
 [Build-pinned city map assignments](https://wago.tools/db2/UiMapAssignment/csv?build=1.60.1.71346)
 
+Alpha.327 measures complete entrance-to-exit trips through the two reviewed
+platforms. Three recent observations in the same direction and at matching
+exit points qualify the longest interval plus two minutes when the character
+is near the entrance. For a more distant supported quest stop, the planner
+requires a timed local approach from that exit. Details presents the measured
+range and allowance. The underlying catalog and signed-in acceptance remain
+unchanged. [Tram scope and QA #375](https://github.com/felipebarbosa4/whatnow/issues/375) ·
+[Build-pinned interior position fields](https://raw.githubusercontent.com/Gethe/wow-ui-source/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L2567)
+
 The current plan can guide a first flight into a covered ferry departure
 from another map. A reachable normal offer must match the terminal node,
 faction, landing map and fare limits. The terminal's native zone listing

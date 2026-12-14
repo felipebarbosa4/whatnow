@@ -31349,8 +31349,11 @@ do
     assert(not hands() and not next(WhatNowCharacter.progress))
     carried, extra, equipped = castingBlade, tome, { [16] = equippedStaff }
     if arg[2] then
+        local savedProfiles = WhatNowCharacter.gearProfiles
         boot(arg[2])
-        assert(hud() ~= "Review hand pair" and not next(WhatNowCharacter.progress))
+        assert(WhatNowCharacter.gearProfiles == savedProfiles and not WhatNowCharacter.pinned
+            and not next(WhatNowCharacter.progress) and equipped[16] == equippedStaff and writes == 0,
+            "Rollback must preserve the role profile, actual equipment and unrecorded progress")
     end
     event = boot()
     expect("Review hand pair", castingBlade)
@@ -31981,7 +31984,8 @@ end
 
 do
     local globals = { "C_Map", "C_Minimap", "C_CVar", "WorldMapFrame", "MinimapCluster", "MapCanvasDataProviderMixin", "CreateFromMixins",
-        "C_Timer", "C_QuestLog", "IsInInstance", "GetInstanceInfo", "UnitPosition", "UnitFactionGroup", "GetPlayerFacing", "GetServerTime" }
+        "C_Timer", "C_QuestLog", "IsInInstance", "GetInstanceInfo", "UnitPosition", "UnitFactionGroup", "GetPlayerFacing", "GetServerTime",
+        "GetTime", "GetNumGroupMembers", "UnitIsAFK" }
     local old, saved, oldQuests = {}, WhatNowCharacter, quests
     for _, key in ipairs(globals) do old[key] = _G[key] end
     local map, x, y, faction, marked = 1453, 0.45, 0.55, "Alliance", false
@@ -32023,7 +32027,7 @@ do
     C_QuestLog = setmetatable({
         GetInfo = function() return { questID = task.id, title = task.title, frequency = 0, level = 60,
             isHeader = false, isTask = false, isHidden = false, suggestedGroup = 0 } end,
-        GetNextWaypoint = function(id) if id == task.id then return task.map, 0.4, 0.5 end end,
+        GetNextWaypoint = function(id) if id == task.id then return task.map, task.x or 0.4, task.y or 0.5 end end,
         IsOnQuest = function(id) return questByID(id) ~= nil end,
         IsQuestFlaggedCompleted = function() return false end,
     }, { __index = old.C_QuestLog })
@@ -32123,6 +32127,132 @@ do
         boot(arg[2])
         assert(WhatNowCharacter.progress[key].client)
     end
+    local now, clock, away = 1900000000, 200, false
+    GetTime, GetServerTime = function() return clock end, function() return now end
+    GetNumGroupMembers, UnitIsAFK = function() return 0 end, function() return away end
+    local function advance(seconds)
+        now, clock = now + seconds, clock + seconds
+    end
+    local rails = app.Pack.deeprunTram
+    local east, westCity = rails.cities[1], rails.cities[2]
+    local function outside(city)
+        map, x, y, instance = city.map, city.entrance.x, city.entrance.y, 0
+    end
+    local function platform(city, frame)
+        instance, interiorMap = rails.instance, frame or rails.instance
+        north, west, height = city.exit.north, city.exit.west, city.exit.height
+    end
+    local function markGoal(city)
+        task.map, task.x, task.y = city.map, 0.48, 0.50
+    end
+    outside(east)
+    markGoal(westCity)
+    WhatNowCharacter, quests = nil, {task}
+    update = boot()
+    local function ride(from, to, seconds, fault)
+        outside(from)
+        markGoal(to)
+        update("ZONE_CHANGED_NEW_AREA")
+        advance(2)
+        update("PLAYER_LEAVING_WORLD")
+        platform(fault == "wrong platform" and to or from, fault == "wrong frame" and 0 or nil)
+        update("PLAYER_ENTERING_WORLD", false, false)
+        if fault == "afk" then
+            away = true
+            update("PLAYER_FLAGS_CHANGED", "player")
+            away = false
+        elseif fault == "reload" then
+            update = boot()
+        end
+        advance(seconds - 5)
+        platform(to)
+        update("ZONE_CHANGED_INDOORS")
+        advance(3)
+        update("PLAYER_LEAVING_WORLD")
+        outside(fault == "wrong exit" and from or to)
+        update("PLAYER_ENTERING_WORLD", false, false)
+        if not fault then
+            advance(40)
+            x, y = task.x, task.y
+            update("PLAYER_STOPPED_MOVING")
+        end
+    end
+    for _, fault in ipairs({ "wrong platform", "wrong frame", "wrong exit", "afk", "reload" }) do
+        ride(east, westCity, 60, fault)
+        assert(not WhatNowCharacter.tramSamples and not WhatNowCharacter.tramHandInApproachSamples, fault)
+    end
+    ride(east, westCity, 60)
+    ride(east, westCity, 80)
+    local trips, walks = WhatNowCharacter.tramSamples, WhatNowCharacter.tramHandInApproachSamples
+    assert(trips and #trips == 2 and walks and #walks == 2 and trips[2].seconds == 80,
+        "Observed loading, waiting and the opposite exit must produce separate tram and walking samples")
+    outside(east)
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("session 10")
+    assert(hud() ~= "Enter tram station" and not WhatNowCharacter.flight.reservation,
+        "Two trips do not qualify a timed departure")
+    SlashCmdList.WHATNOW("session auto")
+    ride(east, westCity, 100)
+    outside(east)
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("session 4")
+    assert(hud() ~= "Enter tram station", "The measured longest visit, margin and walk exceed four minutes")
+    SlashCmdList.WHATNOW("session 5")
+    expect("Enter tram station", "Dwarven District")
+    assert(not WhatNowCharacter.flight.reservation and not next(WhatNowCharacter.progress))
+    SlashCmdList.WHATNOW("details")
+    local detail = assert(namedFrame("WhatNowDetailsSummary"))
+    assert(detail.text:find("Average 1 min 20 sec (1 min to 1 min 40 sec, 3 recent visits).", 1, true)
+        and detail.text:find("Allow 260 seconds for the measured tram trip, final approach and planning margin.", 1, true))
+    app.Locale.use("ptBR")
+    update("PLAYER_STOPPED_MOVING")
+    assert(detail.text:find("Reserve 260 segundos para a viagem de metrô medida e o trecho final, incluindo a margem.", 1, true))
+    app.Locale.use("enUS")
+    SlashCmdList.WHATNOW("details")
+
+    local state = WhatNowCharacter
+    local timed = app.Forever.capture(89, state.prefs, {})
+    local point = assert(app.Forever.mapPoint(task.map, task.x, task.y))
+    local function deadline(seconds)
+        local attempt = { current = { label = "Turn in quest", point = point, phase = "turnIn", quest = task.id,
+            destination = "Ironforge", reason = "Synthetic ready quest", flightIntent = state.current, resetIn = seconds },
+            reservations = {} }
+        app.Routes.guidance(state, attempt, timed)
+        return attempt.current.label, attempt
+    end
+    assert(deadline(260) ~= "Enter tram station")
+    local atLimit, attempt = deadline(261)
+    assert(atLimit == "Enter tram station" and attempt.sessionRecheckAt == clock + 1
+        and attempt.travelEvidenceExpiresAt > now)
+    advance(40)
+    update("QUEST_LOG_UPDATE")
+    expect("Enter tram station")
+    advance(1)
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Enter tram station" and not WhatNowCharacter.flight.reservation,
+        "Timed tram guidance is withdrawn at the exact remaining-time threshold")
+    SlashCmdList.WHATNOW("session auto")
+    ride(westCity, east, 70)
+    ride(westCity, east, 95)
+    outside(westCity)
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("session 5")
+    assert(hud() ~= "Enter tram station", "A timed reverse route cannot borrow forward samples")
+    SlashCmdList.WHATNOW("session auto")
+    ride(westCity, east, 110)
+    outside(westCity)
+    update("ZONE_CHANGED_NEW_AREA")
+    SlashCmdList.WHATNOW("session 5")
+    expect("Enter tram station", "Tinker Town")
+    assert(not next(WhatNowCharacter.progress))
+    local reverse = { WhatNowCharacter.tramSamples[4], WhatNowCharacter.tramSamples[5], WhatNowCharacter.tramSamples[6] }
+    for _, sample in ipairs(reverse) do sample.observedAt = sample.observedAt - 7 * 86400 end
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Enter tram station")
+    if arg[2] then boot(arg[2]) end
+    update = boot()
+    assert(#WhatNowCharacter.tramSamples == 6 and not next(WhatNowCharacter.progress))
+    print("PASS measured tram trips and final approaches fit exact play and reset limits in each direction")
     for _, name in ipairs(globals) do _G[name] = old[name] end
     WhatNowCharacter, quests = saved, oldQuests
     print("PASS Deeprun Tram city pins, scoped underground exits, competing flight and native quest receipt")
