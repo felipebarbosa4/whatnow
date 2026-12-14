@@ -6891,9 +6891,9 @@ do
     SlashCmdList.WHATNOW("role healer")
     assert(WhatNowCharacter.prefs.role == "healer" and hud() == "Prepare dungeon")
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Accept quest")
+    assert(hud() == "Review quest offer")
     event("TRAIT_CONFIG_UPDATED", 94002)
-    assert(hud() == "Accept quest", "Editing an inactive loadout preserves group confirmation")
+    assert(hud() == "Review quest offer", "Editing an inactive loadout preserves group confirmation")
     event("TRAIT_CONFIG_UPDATED", 94001)
     assert(hud() == "Prepare dungeon" and WhatNowCharacter.prefs.role == "healer")
     SlashCmdList.WHATNOW("group ready")
@@ -14343,6 +14343,9 @@ end
 do
     local first, second, ring = 4742, 4743, 12344
     local faction, level, offer, full = "Alliance", 60, first, false
+    local detail = false
+    local priorDetail, priorAccept = QuestFrameDetailPanel, QuestFrameAcceptButton
+    local priorID, priorTitle, priorAutoAccept = GetQuestID, GetTitleText, QuestGetAutoAccept
     local carried = { [12219] = 0, [12335] = 0, [12336] = 0, [12337] = 0, [12339] = 0,
         [12300] = 0, [12323] = 0, [12324] = 0, [ring] = 0 }
     local questLog, gossipInfo, gossipFrame = C_QuestLog, C_GossipInfo, GossipFrame
@@ -14360,6 +14363,10 @@ do
         return {{ questID = offer, title = "Synthetic seal offer" }}
     end }
     GossipFrame = { IsVisible = function() return true end }
+    QuestFrameDetailPanel = { IsVisible = function() return detail end }
+    QuestFrameAcceptButton = { IsVisible = function() return detail end, IsEnabled = function() return true end }
+    GetQuestID, GetTitleText = function() return offer end, function() return "Synthetic seal offer" end
+    QuestGetAutoAccept = function() return false end
     UnitFactionGroup = function() return faction end
     UnitLevel = function() return level end
     C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
@@ -14375,7 +14382,7 @@ do
         quests, WhatNowCharacter = {}, nil
         event = boot()
         event("GOSSIP_SHOW")
-        assert(hud() == "Accept quest" and not detailsShown())
+        assert(hud() == "Review quest offer" and not detailsShown())
     end
     full = true
     event("QUEST_LOG_UPDATE")
@@ -14385,6 +14392,9 @@ do
     assert(hud() == "No verified task", "A later offer cannot skip the first seal quest")
     offer = first
     event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Review quest offer")
+    detail = true
+    event("QUEST_DETAIL")
     assert(hud() == "Accept quest")
     carried[12219], carried[12336] = 1, secret
     SlashCmdList.WHATNOW("goal unlocks")
@@ -14412,6 +14422,7 @@ do
     SlashCmdList.WHATNOW("details")
     carried[12219], carried[12336] = 0, 0
     SlashCmdList.WHATNOW("goal auto")
+    detail = false
     quests = {{ id = first, title = "Synthetic seal gems", ready = false }}
     event("QUEST_ACCEPTED", first)
     local gems = WhatNowCharacter.accepted[first].key
@@ -14452,9 +14463,13 @@ do
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[gems])
     quests, offer = {}, second
     event("QUEST_TURNED_IN", first)
-    assert(hud() == "Accept quest" and WhatNowCharacter.progress[gems].client)
+    assert(WhatNowCharacter.progress[gems].client)
+    detail = true
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept quest")
 
     quests = {{ id = second, title = "Synthetic seal forge", ready = false }}
+    detail = false
     carried[12339] = 1
     event("QUEST_ACCEPTED", second)
     local forge = WhatNowCharacter.accepted[second].key
@@ -14490,6 +14505,8 @@ do
     assert(WhatNowCharacter.progress[intent].client and not includesBank)
 
     C_QuestLog, C_GossipInfo, GossipFrame = questLog, gossipInfo, gossipFrame
+    QuestFrameDetailPanel, QuestFrameAcceptButton = priorDetail, priorAccept
+    GetQuestID, GetTitleText, QuestGetAutoAccept = priorID, priorTitle, priorAutoAccept
     UnitFactionGroup, UnitLevel, C_Item.GetItemCount = getFaction, getLevel, getItemCount
     print("PASS Seal of Ascension item cues, observed material counts, group readiness and separate completion")
 end
@@ -14527,7 +14544,7 @@ do
         quests, WhatNowCharacter, offer = {}, nil, starter
         local event = boot()
         event("GOSSIP_SHOW")
-        assert(hud() == "Accept quest" and not detailsShown(), "A current faction key starter should be offered")
+        assert(hud() == "Review quest offer" and not detailsShown(), "A current faction key starter should be available for review")
         local objective = assert(namedFrame("WhatNowObjectiveIcon"))
         assert(objective.target.item == 13704 and objective.target.attunement == track)
         objective.scripts.OnClick(objective)
@@ -20223,7 +20240,7 @@ do
     assert(detailContains("Gemstone of Spirestone  0/1"))
     SlashCmdList.WHATNOW("details")
     event("GOSSIP_SHOW")
-    assert(hud() == "Accept quest" and namedFrame("WhatNowObjectiveIcon").target.item == seal and not detailsShown())
+    assert(hud() == "Review quest offer" and namedFrame("WhatNowObjectiveIcon").target.item == seal and not detailsShown())
     class = "MAGE"
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(hud() == "Check item class")
@@ -20232,7 +20249,7 @@ do
     SlashCmdList.WHATNOW("group access")
     assert(hud() == "Prepare dungeon" and not WhatNowCharacter.progress["quest-chain:seal-of-ascension"])
     event("GROUP_ROSTER_UPDATE")
-    assert(hud() == "Accept quest", "A roster change rechecks group access")
+    assert(hud() == "Review quest offer", "A roster change rechecks group access")
     wornKey = "|Hitem:12344:0|h[Synthetic worn seal]|h"
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(hud() == "Prepare dungeon", "Wearing the key avoids repeating the own-key chain")
