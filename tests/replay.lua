@@ -3862,6 +3862,53 @@ do
 end
 
 do
+    local locale, language, mode = app.Locale.client, app.Locale.language, app.Locale.mode
+    local state = app.State.open(nil)
+    local snapshot = app.Forever.capture(19, state.prefs, {})
+    snapshot.facts.level = app.Evidence.observed(60, "fixture", 19)
+    snapshot.facts.faction = app.Evidence.observed("Alliance", "fixture", 19)
+    snapshot.facts.questSlots = app.Evidence.observed(1, "fixture", 19)
+    snapshot.quests, snapshot.questStarts, snapshot.chainItems, snapshot.chainTitles = {}, {}, {}, {}
+    snapshot.completedQuests = { [4182] = false, [93197] = false, [93406] = false }
+    snapshot.activeChainQuests = { [4182] = false, [93406] = false }
+    snapshot.offers = { [4182] = { title = "Synthetic chain", ready = true }, [93406] = { title = "Synthetic mail" } }
+    snapshot.weeklyOffers, snapshot.weeklyWindow = { [96087] = { title = "Synthetic weekly" } }, nil
+    local function verify(key, translated)
+        local step
+        for _, candidate in ipairs(app.Quests.candidates(state, snapshot)) do
+            if candidate.key == key then step = candidate end
+        end
+        local reason = assert(step).reason
+        for _, client in ipairs({ "enUS", "ptBR" }) do
+            app.Locale.use(client)
+            local start = #frames + 1
+            local view = app.Guidance.create(function() end, state.prefs)
+            view.toggle("details")
+            view.render({ current = step }, state, snapshot)
+            local expected = client == "enUS" and reason or translated
+            local found
+            for index = start, #frames do
+                local text = frames[index].text
+                if text and text:find(expected, 1, true) then found = true end
+                if client == "ptBR" and text then assert(not text:find(reason, 1, true), "Untranslated reason: " .. reason) end
+            end
+            assert(found and step.reason == reason and step.key == key, "Check Details for " .. key .. " in " .. client)
+        end
+    end
+    local weekly = app.Pack.weeklyDungeons
+    verify("offer:93406", "Confirme a conclusão da missão anterior da série de correio antes de aceitar esta.")
+    verify("weekly-offer:96087:unknown", "Não foi possível confirmar o período de renovação desta semana.")
+    verify("pickup:4182", "Esta missão obrigatória está disponível.")
+    snapshot.completedQuests[93197], snapshot.weeklyWindow = true, 4600
+    verify("offer:93406", "A próxima missão da série de correio está disponível.")
+    verify("weekly-offer:96087:4600", "Colete três itens de masmorra para " .. weekly.giver .. " e receba " .. weekly.reward.name .. ".")
+    snapshot.offers[4182] = nil
+    verify("pickup:4182", "Seu histórico de missões indica esta etapa. Ao chegar, veja se o NPC oferece a missão.")
+    app.Locale.use(locale, mode == "manual" and language or nil)
+    print("PASS English and Portuguese offer explanations in Details preserve quest identity and weekly names")
+end
+
+do
     local E = app.Evidence
     local state = app.State.open(nil)
     local snapshot = { revision = 1, compatible = true, facts = { unsafe = E.observed(false, "fixture", 1) } }

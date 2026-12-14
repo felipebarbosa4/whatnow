@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.344 candidate translates blocked and available quest offers in Brazilian Portuguese. The packaged alpha.343 Details panel reproduced a mail prerequisite in English. Full verification and installation are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
 - Alpha.343 passed 442 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.342 rollback files were verified. Its ZIP SHA-256 is `6ae6272485c4e2a24bd15fef0b87289043d142bf865a3ccc4c074b5b16f237fd`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7699881333)
 - The packaged Lua 5.1 replay includes common startup and quest flow for all nine base classes. Live evidence currently covers a level-60 Hunter on alpha.301. The character's partial snapshot during flight recovered after landing.
