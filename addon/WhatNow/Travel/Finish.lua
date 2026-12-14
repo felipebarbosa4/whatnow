@@ -192,6 +192,11 @@ function Finish.update(state, snapshot, plan, pending, home, candidates)
         return
     end
 
+    if point and readyHandIn(step) and not (step.fallback or step.indoor or step.npcApproach or step.inDungeon)
+        and E.value(snapshot, "groupSize") == 0 then
+        plan.flightFinish = { finish = point, note = plan.finishNote }
+    end
+
     local hearth = E.value(snapshot, "hearth")
     if origin and point and returnsToBind and not state.prefs.saveHearth
         and hearth and hearth.usable == true and E.finite(hearth.remaining)

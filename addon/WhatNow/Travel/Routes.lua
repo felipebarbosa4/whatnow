@@ -1079,9 +1079,18 @@ function Routes.guidance(state, plan, snapshot, home)
     local outboundLimit = sessionLimit and sessionLimit - (plan.returnSeconds or 0)
     local resetLimit = Routes.resetLimit(step)
     local handInLimit = earlier(plan.handInTravelLimit, resetLimit)
+    if plan.flightFinish and not plan.itinerary and snapshot.taxi and not (unknownLimit or access) then
+        local flights = app.Itinerary.returnFlights(state, snapshot, step.point, plan.flightFinish.finish)
+        if #flights > 0 then
+            plan.itinerary = plan.flightFinish
+            plan.itinerary.returnFlights = flights
+        end
+    end
     local secondLimit = plan.itinerary and plan.itinerary.secondResetLimit
-    local cap = earlier(earlier(outboundLimit, handInLimit), plan.pickupTravelLimit)
-    local questApproach = cap and not plan.itinerary and (step.phase == "turnIn" or step.measurePickupApproach) and step or nil
+    local firstLimit = earlier(handInLimit, plan.pickupTravelLimit)
+    local cap = earlier(outboundLimit, firstLimit)
+    local approachAllowed = not plan.itinerary or plan.itinerary.returnFlights
+    local questApproach = cap and approachAllowed and (step.phase == "turnIn" or step.measurePickupApproach) and step or nil
     local acceptLanding, returnHome = nil, home
     if ferryTarget then
         plan.ferryOrigin = ferryOrigin
@@ -1098,14 +1107,23 @@ function Routes.guidance(state, plan, snapshot, home)
         hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary, questApproach)
     local chosen
     if plan.itinerary and not unknownLimit then
-        chosen = app.Itinerary.choose(state, plan, snapshot, returnHome, taxi, flightEstimate, hearthEstimate, {
+        local itineraryCap = earlier(sessionLimit, firstLimit)
+        local firstTaxi, firstEstimate, firstSeconds = taxi, flightEstimate, flightSeconds
+        if cap ~= itineraryCap and (not flightSeconds or flightSeconds > cap) then
+            firstTaxi, firstEstimate, firstSeconds =
+                flightTravel(state, snapshot, step.point, budget, protected, itineraryCap, acceptLanding, questApproach)
+        end
+        chosen = app.Itinerary.choose(state, plan, snapshot, returnHome, firstTaxi, firstEstimate, hearthEstimate, {
             budget = budget, prefs = prefs, cash = cash, protected = protected, cap = sessionLimit,
-            firstResetLimit = resetLimit, secondResetLimit = secondLimit,
+            firstResetLimit = firstLimit, secondResetLimit = secondLimit,
         })
+        if chosen then
+            taxi, flightEstimate, flightSeconds, cap = firstTaxi, firstEstimate, firstSeconds, itineraryCap
+        end
     end
     local needsReturn = sessionLimit and plan.finishTravelPending and plan.returnSeconds == nil
     local lacksReturnTime = not chosen and (needsReturn or secondLimit)
-    local returnMissesLimit = outboundLimit and plan.returnReadyIn and plan.returnReadyIn > outboundLimit
+    local returnMissesLimit = not chosen and outboundLimit and plan.returnReadyIn and plan.returnReadyIn > outboundLimit
     local canReturn = possibleReturn and (chosen == "hearth" or (not chosen and not plan.reserveHearth))
     hearthEstimate = canReturn and hearthEstimate
     local hearthSeconds = travelSeconds(hearthEstimate, atHomeGoal)
@@ -1188,7 +1206,7 @@ function Routes.guidance(state, plan, snapshot, home)
         elseif not flightEstimate then
             step.reason = step.reason .. " Travel time is unknown."
         end
-        if plan.returnReadyIn and flightSeconds then
+        if not chosen and plan.returnReadyIn and flightSeconds then
             local total = math.max(flightSeconds, plan.returnReadyIn) + plan.returnSeconds
             local outbound = flightEstimate.ground and "flight and final approach" or "flight"
             plan.finishNote = plan.finishNote .. "\nAllow about " .. total .. " seconds for the " .. outbound

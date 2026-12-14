@@ -9836,6 +9836,96 @@ do
         print("PASS paired recurring hand-ins use separate reset deadlines and a measured return")
     end
 
+    do
+        local priorCash = cash
+        playerMap, playerX, WhatNowCharacter, cooldownStart, cash = field, 0.52, nil, nil, 10000
+        quests = { cityQuest }
+        event = boot()
+        SlashCmdList.WHATNOW("finish here")
+        local marked = assert(WhatNowCharacter.finish)
+        assert(marked.anchor == WhatNowCharacter.accepted[cityQuest.id].key)
+        local returnA, returnB = flightSample(7102, 7101, 30, 35), flightSample(7102, 7101, 40, 35)
+        WhatNowCharacter.flightSamples = {
+            flightSample(7101, 7102, 50, 30), flightSample(7101, 7102, 60, 30), returnA, returnB,
+        }
+        SlashCmdList.WHATNOW("flightbudget 65")
+        SlashCmdList.WHATNOW("session 2")
+        fare = 30
+        event("TAXIMAP_OPENED")
+        if arg[3] == "alpha.333" then
+            assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+            print("PASS alpha.333 drops the measured flight to a marked finish")
+            return
+        end
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 30,
+            "A verified flight can return to the mark even without a known bind")
+        assert(WhatNowCharacter.flight.spent == 0 and not WhatNowCharacter.progress[marked.anchor])
+        SlashCmdList.WHATNOW("")
+        assert(detailHas("Fly to the hand-in. 80 to 100") and detailHas("65 copper in fares")
+            and detailHas("The forecast ends with a flight"))
+        SlashCmdList.WHATNOW("")
+
+        clock = clock + 20
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight", "A route that exactly fits the play window qualifies")
+        clock = clock + 1
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        SlashCmdList.WHATNOW("session 2")
+
+        local returnPoint, returnDate = returnB.point, returnB.observedAt
+        returnB.point = hub
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        returnB.point, returnB.observedAt = returnPoint, epoch + clock - 8 * 86400
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        returnB.observedAt, cash = returnDate, 64
+        event("PLAYER_MONEY")
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        cash = 65
+        event("PLAYER_MONEY")
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 30)
+
+        SlashCmdList.WHATNOW("bind")
+        local hearthA, hearthB = hearthSample(city, 20, 1770), hearthSample(city, 25, 1790)
+        hearthA.point, hearthB.point = fieldLanding, fieldLanding
+        WhatNowCharacter.hearthSamples = { hearthA, hearthB }
+        cooldownStart = clock - 3485
+        event("BAG_UPDATE_COOLDOWN")
+        SlashCmdList.WHATNOW("")
+        assert(hud() == "Take flight" and detailHas("The forecast ends with a flight"),
+            "A long Hearthstone wait does not rule out the measured return flight")
+        SlashCmdList.WHATNOW("")
+        cooldownStart = nil
+        event("BAG_UPDATE_COOLDOWN")
+        SlashCmdList.WHATNOW("")
+        assert(hud() == "Take flight" and detailHas("The forecast ends with Hearthstone"),
+            "The shorter Hearthstone route is preferred when its matching cooldown permits it")
+        SlashCmdList.WHATNOW("")
+        SlashCmdList.WHATNOW("hearth save")
+
+        depart(fare)
+        land(52, city, 0.65)
+        assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[marked.key])
+        quests = {}
+        event("QUEST_TURNED_IN", cityQuest.id, 0, 0)
+        assert(WhatNowCharacter.progress[marked.anchor].client and not WhatNowCharacter.progress[marked.key])
+        assert(not WhatNowCharacter.flight.reservation and WhatNowCharacter.flight.spent == 30)
+        fare = 36
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        fare = 35
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 35)
+        depart(fare)
+        land(34, field, 0.52)
+        assert(hud() == "Session complete" and WhatNowCharacter.progress[marked.key].client)
+        assert(WhatNowCharacter.flight.spent == 65 and WhatNowCharacter.flight.totalSpent == 65)
+        cash = priorCash
+        print("PASS a timed hand-in uses measured return flights and rechecks the real fare and separate receipts")
+    end
+
     C_TaxiMap.GetAllTaxiNodes, GetTaxiMapID, C_Map.GetMapInfoAtPosition = oldOffer, oldTaxiMap, oldMapAt
     GetNumGroupMembers, C_QuestLog.GetQuestObjectives, C_QuestLog.GetRequiredMoney = oldGroup, oldObjectives, oldRequiredMoney
 
