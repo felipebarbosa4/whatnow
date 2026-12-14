@@ -510,7 +510,7 @@ function Timing.completeAttunementHandoff(state, context, id, ordinary)
     })
 end
 
-function Timing.attunementHandoffEstimate(state, snapshot, chain, fromID, toID)
+function Timing.attunementHandoffEstimate(state, snapshot, chain, fromID, toID, turnIn)
     local class = E.value(snapshot, "class")
     if not class or not app.Quests.applies(chain, snapshot) then return end
     local first, incompatible
@@ -521,6 +521,13 @@ function Timing.attunementHandoffEstimate(state, snapshot, chain, fromID, toID)
             or not app.Routes.distance(sample.fromPoint, sample.fromPoint) or not app.Routes.distance(sample.toPoint, sample.toPoint) then
             return false
         end
+        if turnIn then
+            local distance = app.Routes.distance(turnIn, sample.fromPoint)
+            local length = app.Routes.distance(sample.fromPoint, sample.toPoint)
+            if not distance or distance > app.Routes.arrivalRange or not length or length > app.Routes.serviceRange then
+                return false
+            end
+        end
         first = first or sample
         local fromDistance = app.Routes.distance(first.fromPoint, sample.fromPoint)
         local toDistance = app.Routes.distance(first.toPoint, sample.toPoint)
@@ -528,7 +535,7 @@ function Timing.attunementHandoffEstimate(state, snapshot, chain, fromID, toID)
             or not toDistance or toDistance > app.Routes.arrivalRange then incompatible = true end
         return not incompatible
     end)
-    if not incompatible then return estimate end
+    if not incompatible then return estimate, first and first.toPoint end
 end
 
 function Timing.beginQuest(state, context, snapshot, id, period, ordinary)
@@ -557,7 +564,9 @@ function Timing.beginQuest(state, context, snapshot, id, period, ordinary)
     end
     local prior = attempts[id]
     if prior and prior.key == occurrence.key then return end
+    local class = kind == "attunement" and F.travelState() == false and F.read(UnitClassBase, "player")
     attempts[id] = { key = occurrence.key, kind = kind, point = point, calendar = window or nil,
+        class = type(class) == "string" and class or nil,
         build = build, faction = faction, mode = mode, startedAt = now, serverStart = at }
     context.questTiming = attempts
 end
@@ -583,20 +592,46 @@ function Timing.completeQuest(state, context, id, rewarded)
     if seconds <= 0 or seconds > questVisitLimit or math.abs(at - attempt.serverStart - seconds) > 3
         or (attempt.removedAt and (now < attempt.removedAt or now - attempt.removedAt > 5)) then return end
     local history = type(state.questTimingSamples) == "table" and state.questTimingSamples or {}
-    history[attempt.kind] = Timing.append(history[attempt.kind], {
+    local sample = {
         quest = id, kind = attempt.kind, point = attempt.point, build = build, faction = faction,
         mode = mode, seconds = seconds, observedAt = at,
-    }, questHistoryLimit)
+    }
+    local F = app.Forever
+    if attempt.class and F.read(UnitClassBase, "player") == attempt.class and F.travelState() == false then
+        local turnIn = F.playerPosition(F.playerMap())
+        if turnIn then sample.turnIn, sample.class, sample.pack = turnIn, attempt.class, app.Pack.revision end
+    end
+    history[attempt.kind] = Timing.append(history[attempt.kind], sample, questHistoryLimit)
     state.questTimingSamples = history
 end
 
-function Timing.questEstimate(state, snapshot, id, kind, position)
+function Timing.questEstimate(state, snapshot, id, kind, position, connect)
     local histories = state.questTimingSamples
     if type(histories) ~= "table" or not questFreshness[kind] then return end
-    return Timing.estimate(histories[kind], snapshot, function(sample)
+    local class = connect and E.value(snapshot, "class")
+    if connect and (not class or not position) then return end
+    local turnIn, incompatible
+    local estimate = Timing.estimate(histories[kind], snapshot, function(sample)
         local distance = position and type(sample.point) == "table" and app.Routes.distance(position, sample.point)
-        return sample.quest == id and sample.kind == kind and (not position or (distance and distance <= app.Routes.arrivalRange))
+        if sample.quest ~= id or sample.kind ~= kind or (position and (not distance or distance > app.Routes.arrivalRange)) then
+            return false
+        end
+        if not connect then return true end
+        local target = sample.turnIn
+        if sample.class ~= class or sample.pack ~= app.Pack.revision
+            or type(target) ~= "table" or not app.Routes.distance(target, target) then return false end
+        turnIn = turnIn or target
+        distance = app.Routes.distance(turnIn, target)
+        if not distance or distance > app.Routes.arrivalRange then incompatible = true end
+        return not incompatible
     end, questHistoryLimit, questFreshness[kind])
+    if not incompatible then return estimate, turnIn end
+end
+
+function Timing.segmentAllowance(estimate, startsAt, quest)
+    if estimate and estimate.count >= matchSampleMinimum and estimate.expiresAt > startsAt then
+        return estimate.maximum + (quest and matchMargin or 0)
+    end
 end
 
 local function questElapsed(attempt, snapshot, step)
@@ -620,10 +655,11 @@ function Timing.describeQuest(state, snapshot, step, context)
     local estimate = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, position or nil)
     if not estimate then return end
     step.questTiming = estimate
-    if (step.phase == "pickup" or (step.attunementStage and step.phase == "offer")) and estimate.count >= matchSampleMinimum
+    local budget = Timing.segmentAllowance(estimate, snapshot.serverTime, true)
+    if budget and (step.phase == "pickup" or (step.attunementStage and step.phase == "offer"))
         and E.value(snapshot, "groupSize") == 0 then
         step.sessionWork = "quest"
-        step.questBudget = estimate.maximum + matchMargin
+        step.questBudget = budget
     end
 end
 

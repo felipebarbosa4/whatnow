@@ -679,7 +679,8 @@ local function dispatch(command, arg, extra)
         refresh()
         return
     end
-    view.render(plan, state, snapshot)
+    local forecastRecheck = view.render(plan, state, snapshot)
+    if forecastRecheck and (not cooldownCheck or forecastRecheck < cooldownCheck.at) then watchRecheck(forecastRecheck) end
 end
 
 openPlayTime = function()
@@ -1070,10 +1071,11 @@ refresh = function()
     if darkmoonRecheck and (not recheck or darkmoonRecheck < recheck) then recheck = darkmoonRecheck end
     local gearRecheck = snapshot.gearPlan and snapshot.gearPlan.recheckAt
     if gearRecheck and (not recheck or gearRecheck < recheck) then recheck = gearRecheck end
-    watchRecheck(recheck)
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
-    view.render(plan, state, snapshot)
+    local forecastRecheck = view.render(plan, state, snapshot)
+    if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
+    watchRecheck(recheck)
     if app.Evidence.value(snapshot, "unsafe") ~= false then
         suspendPlayTime()
     elseif playTimePending then
@@ -1502,7 +1504,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.taxi = false
         elseif event == "PLAYER_DEAD" then
             context.flightTiming, context.hearthTiming = nil, nil
-            context.attunementHandoff, context.questApproach = nil, nil
+            context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
             context.flightAttempt, context.taxiRefusal = nil, nil
             context.setGroup, context.dungeonVisit = nil, nil
             if context.farm then context.farm.interrupted = true end

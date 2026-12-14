@@ -2556,6 +2556,29 @@ own native observations. Native verification remains open in #11.
 [Issue #643](https://github.com/felipebarbosa4/whatnow/issues/643) ·
 [Quest detail and its Accept control](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L566)
 
+The optional Attunements view can forecast from an exact ready solo offer.
+It links the current position to compatible accept-through-turn-in samples
+and joins each turn-in to the next acceptance through a nearby same-frame
+handoff. New quest samples record a readable native turn-in position, class
+and current pack. Older samples still inform the historical subtotal.
+Each forecast segment needs three compatible observations that remain
+fresh at its projected start. The allowance adds the longest observed time
+for each included segment and two minutes per quest. Finishing the chain is
+estimated only when the connected forecast reaches its final turn-in.
+Group work, unconfirmed branches, material requirements and unqualified
+handoffs can leave a shorter forecast with the remainder unknown. Direct
+deliveries can qualify with their combined requirements confirmed in
+unprotected carried stock, including the two Barrow Deeps deliveries. Future
+offers and requirements are checked as the character reaches them. Details
+for a current offer and the Attunements view show the same forecast.
+An open view refreshes when the allowance stops fitting or when a segment's
+evidence reaches the limit for its projected start. Death discards the ongoing
+quest timer while the quest's eventual receipt remains independent.
+Signed-in validation remains open in #11.
+[Timing #608](https://github.com/felipebarbosa4/whatnow/issues/608) ·
+[Native quest receipt](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1326) ·
+[Native map position](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L410)
+
 The material row uses the existing quest and item identities. Current
 carried counts drive the missing item icon. A restricted count appears as
 unknown in the chain view. The read excludes bank and reagent-bank stock.

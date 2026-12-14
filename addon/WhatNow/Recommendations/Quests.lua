@@ -1293,6 +1293,76 @@ local function withKeyTiming(track, current)
     return track
 end
 
+local function forecastDelivery(state, snapshot, items, ledger)
+    local costs = {}
+    for _, item in ipairs(items) do
+        local _, resource = app.Forever.handInStock(snapshot, state.prefs, item.id)
+        costs[resource] = (costs[resource] or 0) + item.quantity
+    end
+    return app.Planner.reserve(snapshot, ledger, costs, 0)
+end
+
+local function attunementForecast(state, snapshot, chain, first, history, active, visible)
+    local now = snapshot.serverTime
+    local position = E.value(snapshot, "position")
+    local slots = E.value(snapshot, "questSlots")
+    if not first or not E.integer(now) or not position or not E.integer(slots) or slots == 0
+        or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "unsafe") ~= false
+        or stageComplete(chain.stages[#chain.stages], history) == true then return end
+    local offer = (snapshot.offers or {})[chain.stages[first].quests[1].id]
+    if not offer or offer.ready ~= true then return end
+
+    local timing, level = app.Timing, E.value(snapshot, "level")
+    local forecast = { quests = 0, mean = 0, minimum = 0, maximum = 0, allowance = 0 }
+    local priorQuest, materials = nil, {}
+    for index = first, #chain.stages do
+        local stage = chain.stages[index]
+        local quest = stage.quests[1]
+        local id = quest.id
+        if stage.any or #stage.quests ~= 1 or quest.group or quest.objectiveSupplies
+            or (quest.minimumLevel and quest.minimumLevel > level)
+            or history[id] ~= false or active[id] ~= false or visible[id] then break end
+        if quest.handInItems and (quest.objectives or (quest.pickup ~= quest.handIn and not (index == first and quest.startItem))) then
+            break
+        end
+        local startAt = now + forecast.allowance
+        local handoff, handoffAllowance
+        if priorQuest then
+            if Quests.attunementSuccessor(byID[priorQuest]) ~= id then break end
+            handoff, position = timing.attunementHandoffEstimate(state, snapshot, chain, priorQuest, id, position)
+            handoffAllowance = timing.segmentAllowance(handoff, startAt)
+            if not handoffAllowance then break end
+            startAt = startAt + handoffAllowance
+        end
+        local estimate, turnIn = timing.questEstimate(state, snapshot, id, "attunement", position, true)
+        local allowance = timing.segmentAllowance(estimate, startAt, true)
+        if not allowance then break end
+        if quest.handInItems and not forecastDelivery(state, snapshot, quest.handInItems, materials) then
+            forecast.nextMaterials = true
+            break
+        end
+        forecast.quests = forecast.quests + 1
+        local expiresAt = estimate.expiresAt - (startAt - now)
+        if handoff then expiresAt = math.min(expiresAt, handoff.expiresAt - forecast.allowance) end
+        forecast.expiresAt = math.min(forecast.expiresAt or expiresAt, expiresAt)
+        forecast.mean = forecast.mean + estimate.mean + (handoff and handoff.mean or 0)
+        forecast.minimum = forecast.minimum + estimate.minimum + (handoff and handoff.minimum or 0)
+        forecast.maximum = forecast.maximum + estimate.maximum + (handoff and handoff.maximum or 0)
+        forecast.allowance = forecast.allowance + allowance + (handoffAllowance or 0)
+        position, priorQuest = turnIn, id
+        forecast.complete = index == #chain.stages
+    end
+    if forecast.quests > 0 then
+        local remaining = app.State.sessionRemaining(state, now)
+        local recheckIn = math.min(forecast.expiresAt - now, 24 * 60 * 60)
+        if forecast.complete and remaining and remaining > forecast.allowance then
+            recheckIn = math.min(recheckIn, remaining - forecast.allowance)
+        end
+        if E.finite(snapshot.observedAt) then forecast.recheckAt = snapshot.observedAt + recheckIn end
+        return forecast
+    end
+end
+
 function Quests.attunements(state, snapshot, current)
     if not snapshot.compatible then return {}, "This client is outside the current pack's coverage." end
     if not state then return {}, "Saved progress is unavailable." end
@@ -1322,9 +1392,11 @@ function Quests.attunements(state, snapshot, current)
                 track.summary = "Earn " .. chain.rewardName .. "."
             end
             local ready = true
+            local firstRemaining
             local timingTotal = { quests = 0, workSeconds = 0, unknownQuests = 0, handoffs = 0, handoffSeconds = 0 }
             for index, stage in ipairs(chain.stages) do
                 local done, bypassed = stageProgress(chain, index, history, active, visible, items)
+                if done ~= true and not firstRemaining then firstRemaining = index end
                 local row = { quests = {}, rule = stage.any and "Choose one quest"
                     or (#stage.quests > 1 and "Complete all quests" or nil) }
                 if stage.any and done ~= true then timingTotal.unknownQuests = timingTotal.unknownQuests + 1 end
@@ -1378,7 +1450,11 @@ function Quests.attunements(state, snapshot, current)
                 track.stages[#track.stages + 1] = row
             end
             if Quests.applies(chain, snapshot) and not (E.integer(carried) and carried > 0) then
-                track.timingNote = app.Planner.attunementTimingSummary(timingTotal)
+                local forecast = current and current.attunement == chain.id and current.attunementForecast
+                    or attunementForecast(state, snapshot, chain, firstRemaining, history, active, visible)
+                track.timingNote = app.Planner.attunementTimingSummary(timingTotal, forecast,
+                    forecast and app.State.sessionRemaining(state, snapshot.serverTime))
+                track.timingRecheckAt = forecast and forecast.recheckAt
             end
             if chain == Watchers.chain then wardensTrack = track else tracks[#tracks + 1] = track end
         end
@@ -1504,6 +1580,9 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
                         local step = nextPickup(chain, quest, state, snapshot)
                         step.goal = goal
                         if chain.reputation then tradeDetails(step, snapshot) end
+                        if chain.rewardItem and step.phase == "offer" and type(state.questTimingSamples) == "table" then
+                            step.attunementForecast = attunementForecast(state, snapshot, chain, index, history, active, visible)
+                        end
                         if knownPickup or (step.attunementStage and step.measurePickupApproach) then
                             step.timedPickupOnly = not knownPickup or nil
                             if stage.any then

@@ -786,12 +786,13 @@ function Guidance.create(dispatch, prefs)
         view.updateDirection(plan.current or plan.status, indoor and indoor.position or app.Evidence.value(snapshot, "position"))
         view.reflowCue()
         Icon.render(objective, model.icon)
+        local forecastRecheck
         if timeline and timeline.visible() then
             local tracks, notice = app.Quests.attunements(state, snapshot, plan.current or plan.deferredDungeon)
-            timeline.render(tracks, notice, plan.current and plan.current.quest)
+            forecastRecheck = timeline.render(tracks, notice, plan.current and plan.current.quest)
         end
         if journal and journal.visible() then journal.render(plan, state, snapshot) end
-        if not details:IsShown() then return end
+        if not details:IsShown() then return forecastRecheck end
         local step = plan.current or plan.status
         if view.mode == "rewards" and not step.questRewards then view.mode = "details" end
         local settings = view.mode == "settings"
@@ -920,6 +921,7 @@ function Guidance.create(dispatch, prefs)
         setEnabled(controls.later, plan.current and not (step.finish or step.realLoot or step.gearPlanPinned))
         setEnabled(controls.done, plan.current and plan.current.manual)
         setEnabled(controls.undo, state and state.lastManual ~= nil)
+        if view.mode == "details" and step.attunementForecast then return step.attunementForecast.recheckAt end
     end
 
     function view.settingsVisible()

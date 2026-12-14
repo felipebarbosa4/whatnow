@@ -150,9 +150,10 @@ function Attunements.create(dispatch)
         local width = math.min(552, UIParent:GetWidth() - 24)
         panel:SetSize(width, math.min(520, UIParent:GetHeight() - 24))
         canvas:SetWidth(width - 54)
-        local chosen
+        local chosen, recheckAt
         for _, track in ipairs(tracks) do
             if track.id == selected then chosen = track end
+            if track.timingRecheckAt then recheckAt = math.min(recheckAt or track.timingRecheckAt, track.timingRecheckAt) end
         end
         chosen = chosen or tracks[1]
         selected = chosen and chosen.id
@@ -240,6 +241,7 @@ function Attunements.create(dispatch)
         connector:SetPoint("TOPLEFT", 14, -timingHeight - 14)
         connector:SetSize(2, math.max(1, height - timingHeight - 30))
         if rowCount > 1 then connector:Show() else connector:Hide() end
+        return recheckAt
     end
 
     pcall(panel.RegisterEvent, panel, "QUEST_DATA_LOAD_RESULT")
@@ -273,7 +275,7 @@ function Attunements.create(dispatch)
     end
     function timeline.render(list, message, quest)
         tracks, notice, activeQuest = list, message, quest
-        render()
+        return render()
     end
     return timeline
 end
