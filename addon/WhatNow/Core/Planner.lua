@@ -230,6 +230,18 @@ local function matchTimeNote(step)
     return subject .. range .. " from queue to match completion." .. average
 end
 
+local function inviteTimeNote(step, remaining)
+    local note = "Recorded time from invite to match completion. " .. Planner.timingSummary(step.inviteTiming)
+    if step.inviteBudget then
+        note = note .. " Allow " .. clockText(step.inviteBudget) .. " from the invite with the planning margin."
+        if remaining then
+            note = note .. (remaining > step.inviteBudget and " This estimate fits your remaining play time."
+                or " This estimate needs a longer play window.")
+        end
+    end
+    return note
+end
+
 local function dungeonTimeNote(step)
     local timing = step.dungeonTiming
     if not timing then return end
@@ -317,6 +329,7 @@ local function plannedTime(step, travel)
 end
 
 local function measuredWork(step, travel)
+    if step.inviteBudget then return step.inviteBudget, step.inviteTiming.expiresAt end
     if step.matchBudget then return step.matchBudget, step.matchTiming.expiresAt end
     if step.dungeonBudget then return step.dungeonBudget, step.dungeonTiming.expiresAt, step.resetIn end
     if step.questBudget then
@@ -534,7 +547,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     table.sort(eligible, ahead)
     local function followUpSlack(first, second)
-        if not (timedFit[first] and timedFit[second]) then return end
+        if not (timedFit[second] and (timedFit[first] or (first and first.inviteBudget))) then return end
         local firstBudget = measuredWork(first, pickupTravel[first])
         local secondBudget, expiresAt, resetIn = measuredWork(second, pickupTravel[second])
         local finishSlack = math.min(remaining, resetIn or remaining) - firstBudget - secondBudget
@@ -617,6 +630,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local budget, expiresAt, resetIn = measuredWork(step, pickupTravel[step])
             if budget and (not activeQuestBudget(step) or timedFit[step]) then
                 local recheckIn = math.min(remaining, resetIn or remaining) - budget
+                if step.inviteBudget and recheckIn <= 0 then recheckIn = math.huge end
                 recheckIn = math.min(recheckIn, expiresAt - snapshot.serverTime)
                 plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
             end
@@ -667,7 +681,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local windowEnd = snapshot.observedAt + current.pickupWalk.maximum
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, windowEnd)
         end
-        if current.matchTiming then
+        if current.inviteTiming then
+            plan.priorityNote = inviteTimeNote(current, remaining)
+        elseif current.matchTiming then
             plan.priorityNote = matchTimeNote(current)
             if timedFit[current] and current.matchBudget then
                 plan.priorityNote = plan.priorityNote .. " The longest run plus two minutes fits your remaining play time."

@@ -22476,6 +22476,72 @@ do
     assert(hud() == "Check match time" and #WhatNowCharacter.battlegroundSamples == 3)
     event("BATTLEFIELDS_SHOW", false, 2)
     assert(hud() == "Review battleground")
+
+    local capturedInvite, inviteSnapshot
+    local originalPlan = app.Planner.plan
+    app.Planner.plan = function(state, snapshot, candidates, ...)
+        for _, step in ipairs(candidates) do
+            if step.matchInvite then capturedInvite, inviteSnapshot = step, snapshot end
+        end
+        return originalPlan(state, snapshot, candidates, ...)
+    end
+    durationInQueue, queued = 1000, "queued"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    now, queued = now + 45, "confirm"
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    SlashCmdList.WHATNOW("session 16")
+    assert(hud() == "Review match invite" and not detailsShown())
+    SlashCmdList.WHATNOW("details")
+    local function inviteDetails() return namedFrame("WhatNowDetailsSummary").text end
+    if arg[3] == "alpha.330" then
+        assert(not learned[1].inviteSeconds and not capturedInvite.inviteTiming)
+        assert(inviteDetails():find("from queue to match completion.", 1, true))
+        print("PASS alpha.330 reproduces counting the completed battleground queue in invite Details")
+    else
+        assert(learned[1].inviteSeconds == 680 and learned[3].inviteSeconds == 800)
+        assert(inviteDetails():find("Recorded time from invite to match completion.", 1, true)
+            and inviteDetails():find("Average 12 min 20 sec (11 min 20 sec to 13 min 20 sec, 3 recent visits).", 1, true)
+            and inviteDetails():find("Allow 15 min 20 sec from the invite with the planning margin.", 1, true)
+            and inviteDetails():find("This estimate fits your remaining play time.", 1, true)
+            and wake.delay == 40, "Compare the separate invitation interval without charging for the completed queue")
+        local followUp = { key = "measured-pvp-follow-up", goal = "pvp", content = "pvp", priority = 0,
+            title = "Measured PvP follow-up", label = "Review follow-up", sessionWork = "quest",
+            questBudget = 240, questTiming = { mean = 120, expiresAt = GetServerTime() + 3600 } }
+        assert(not originalPlan(WhatNowCharacter, inviteSnapshot, {capturedInvite, followUp}).next)
+        local inviteWake = wake
+        now = now + inviteWake.delay
+        inviteWake.callback()
+        assert(hud() == "Review match invite" and inviteDetails():find("This estimate needs a longer play window.", 1, true))
+        assert(not originalPlan(WhatNowCharacter, inviteSnapshot, {capturedInvite, followUp}).next)
+        SlashCmdList.WHATNOW("session 20")
+        assert(originalPlan(WhatNowCharacter, inviteSnapshot, {capturedInvite, followUp}).next == followUp)
+        local inviteSplit = learned[3].inviteSeconds
+        learned[3].inviteSeconds = nil
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Review match invite" and not capturedInvite.inviteBudget,
+            "Two matches with a measured invitation interval cannot establish an allowance")
+        learned[3].inviteSeconds = inviteSplit
+        otherQueue = true
+        event("PLAYER_STOPPED_MOVING")
+        assert(hud() == "Review match invite" and not inviteDetails():find("Recorded time from invite", 1, true))
+        otherQueue = false
+        app.Locale.use("ptBR")
+        event("PLAYER_STOPPED_MOVING")
+        assert(inviteDetails():find("Tempo registrado do convite ao fim da partida.", 1, true)
+            and inviteDetails():find("Reserve 15 min 20 s desde o convite", 1, true), inviteDetails())
+        app.Locale.use("enUS")
+        event("PLAYER_STOPPED_MOVING")
+        print("PASS live battleground invite timing excludes completed queue time and compares measured follow-ups")
+    end
+    local armorCandidate, armorQueue = app.PvPArmor.candidate, app.PvPArmor.queue
+    app.PvPArmor.candidate = function() return nil, { honorShort = 0, markShort = 0 } end
+    app.PvPArmor.queue = function() return nil end
+    event("UPDATE_BATTLEFIELD_STATUS", 1)
+    assert((hud() == "Review match invite") == (arg[3] ~= "alpha.330"),
+        "The live game invite takes precedence over a planned armor queue")
+    app.PvPArmor.candidate, app.PvPArmor.queue = armorCandidate, armorQueue
+    app.Planner.plan = originalPlan
+    SlashCmdList.WHATNOW("details")
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.battlegroundSamples == learned, "Rollback preserves the additive history")

@@ -935,17 +935,20 @@ refresh = function()
             not (pvpReward or pursuit or armor or seal or armorProgress))
         local legacyPvP = app.Legacy.pvpOpportunities(state, snapshot)
         local panel = state.prefs.sessionSeconds and context.battlegroundPanel
+        local liveBattleground = snapshot.battleground and snapshot.battleground.status ~= "available"
         local preferred, checkBattlemaster
-        if pursuit then
-            preferred, checkBattlemaster = app.PvPArmor.queue(snapshot, pursuit)
-        else
-            preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward or weaponProgress or epic)
-            if not (preferred or checkBattlemaster) then
-                preferred, checkBattlemaster = app.Legacy.preferredPvPQueue(snapshot, legacyPvP, panel)
+        if not liveBattleground then
+            if pursuit then
+                preferred, checkBattlemaster = app.PvPArmor.queue(snapshot, pursuit)
+            else
+                preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward or weaponProgress or epic)
+                if not (preferred or checkBattlemaster) then
+                    preferred, checkBattlemaster = app.Legacy.preferredPvPQueue(snapshot, legacyPvP, panel)
+                end
             end
         end
-        local awaitingQueue = pursuit and not (preferred or checkBattlemaster)
-        if not awaitingQueue and panel and not (preferred or checkBattlemaster) and snapshot.battlegroundOffers then
+        local awaitingQueue = not liveBattleground and pursuit and not (preferred or checkBattlemaster)
+        if not (liveBattleground or awaitingQueue) and panel and not (preferred or checkBattlemaster) and snapshot.battlegroundOffers then
             local stop = snapshot.battlemasters and snapshot.battlemasters[panel]
             if stop and stop.distance <= app.Routes.arrivalRange then
                 preferred = snapshot.battlegroundOffers[panel] or nil

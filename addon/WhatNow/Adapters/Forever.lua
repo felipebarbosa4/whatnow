@@ -2216,7 +2216,10 @@ local function battlegroundSnapshot(groupSize, wanted, collectOffers)
             map = E.integer(map) and map > 0 and map or nil }
     end
     local queue, unknown = Forever.battlefieldQueue()
-    if queue then return queue end
+    if queue then
+        queue.ambiguous = unknown
+        return queue
+    end
     if unknown or groupSize ~= 0 or read(IsInInstance) ~= false then return end
     local count = read(GetNumBattlegroundTypes)
     if not E.integer(count) or count > 32 then return end
