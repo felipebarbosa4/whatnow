@@ -51,7 +51,7 @@ local function line(page, value, height, template)
     label:SetPoint("TOPRIGHT", 0, -page.offset)
     label:SetJustifyH("LEFT")
     label:SetWordWrap(true)
-    label:SetText(value)
+    label:SetText(app.Locale.text(value))
     page.offset = page.offset + height
     return label
 end
@@ -146,7 +146,7 @@ function Settings.create(parent, dispatch, makeButton)
             if not value then
                 local message = command == "session" and "Enter 1 to 600 minutes or Auto."
                     or ("Use whole copper" .. (field.reset and (" or " .. field.reset) or "") .. ".")
-                page.error:SetText(message)
+                page.error:SetText(app.Locale.text(message))
                 return
             end
             field.dirty = false
@@ -322,11 +322,11 @@ function Settings.create(parent, dispatch, makeButton)
     local function renderCenarion(contentWidth, wanted)
         local canChoose = state and state.prefs.content ~= "pvp"
         local available = canChoose and app.Cenarion.eligibleProfiles(snapshot) or {}
-        stockHelp:SetText("Choose the finished piece to follow its pattern, reputation and materials.")
+        stockHelp:SetText(app.Locale.text("Choose the finished piece to follow its pattern, reputation and materials."))
         cenarionHelp:SetPoint("TOPLEFT", 0, -stockStatusHeight)
         cenarionHelp:SetPoint("TOPRIGHT", 0, -stockStatusHeight)
-        cenarionHelp:SetText(canChoose and "Available for learned Tailoring, Leatherworking or Blacksmithing."
-            or "Choose PvE or Both to follow these recipes.")
+        cenarionHelp:SetText(app.Locale.text(canChoose and "Available for learned Tailoring, Leatherworking or Blacksmithing."
+            or "Choose PvE or Both to follow these recipes."))
         if #available == 0 then cenarionHelp:Show() else cenarionHelp:Hide() end
         for index, recipe in ipairs(available) do
             local option = cenarionChoices[index]
@@ -346,7 +346,7 @@ function Settings.create(parent, dispatch, makeButton)
                 description = app.Cenarion.requirements(recipe) })
             option.button:SetPoint("TOPLEFT", 30, offset)
             option.button:SetWidth(contentWidth - 30)
-            option.button:SetText(recipe.name)
+            option.button:SetText(app.Locale.text(recipe.name))
             setEnabled(option.button, app.Cenarion.profile(wanted) ~= recipe or (state.progress[wanted.key] or {}).client == true)
             option.button:Show()
         end
@@ -368,15 +368,15 @@ function Settings.create(parent, dispatch, makeButton)
             local recipe = active or app.Cenarion.profile(wanted)
             if wanted.cenarion and (state.progress[wanted.key] or {}).client then progress = "Acquired" end
             local name = (recipe and recipe.name) or (snapshot.itemNames or {})[wanted.output] or "Saved stock goal"
-            stockTarget:SetText(name .. "  " .. progress)
+            stockTarget:SetText(app.Locale.text(name .. "  " .. progress))
             clearStock:Enable()
             clearStock:Show()
         else
-            stockTarget:SetText("No stock goal")
+            stockTarget:SetText(app.Locale.text("No stock goal"))
             clearStock:Hide()
         end
 
-        cenarionToggle:SetText(showCenarion and "Learned recipes" or "Cenarion gear")
+        cenarionToggle:SetText(app.Locale.text(showCenarion and "Learned recipes" or "Cenarion gear"))
         if showCenarion then
             for _, option in ipairs(stockChoices) do option.recipe = nil option.button:Hide() end
             quantityLabel:Hide()
@@ -408,7 +408,7 @@ function Settings.create(parent, dispatch, makeButton)
                     if not chosen then return end
                     local amount = inputValue(stockLimits, stockAmount:GetText())
                     if not amount then
-                        stock.error:SetText("Enter a whole number from 1 to 10.")
+                        stock.error:SetText(app.Locale.text("Enter a whole number from 1 to 10."))
                         return
                     end
                     stock.error:SetText("")
@@ -418,7 +418,7 @@ function Settings.create(parent, dispatch, makeButton)
                 stockChoices[index] = option
             end
             option.recipe = recipe
-            option.button:SetText(recipe.name)
+            option.button:SetText(app.Locale.text(recipe.name))
             option.button:SetWidth(contentWidth)
             option.button:SetPoint("TOPLEFT", 0, -stock.offset - (index - 1) * 29)
             option.button:Enable()
@@ -431,16 +431,16 @@ function Settings.create(parent, dispatch, makeButton)
             option.button:Hide()
         end
         if count > 0 then
-            stockHelp:SetText(live[app.Pack.saltShaker.recipe]
+            stockHelp:SetText(app.Locale.text(live[app.Pack.saltShaker.recipe]
                 and "Choose a learned recipe or a carried tool to plan more items."
-                or "Choose a learned recipe to plan more items.")
+                or "Choose a learned recipe to plan more items."))
             quantityLabel:Show()
             stockAmount:Show()
             stock.error:Show()
             return stock.offset + count * 29
         end
-        stockHelp:SetText(live and "Select a learned item recipe in your profession window."
-            or "Open your own profession window and select a recipe.")
+        stockHelp:SetText(app.Locale.text(live and "Select a learned item recipe in your profession window."
+            or "Open your own profession window and select a recipe."))
         quantityLabel:Hide()
         stockAmount:ClearFocus()
         stockAmount:Hide()
@@ -475,26 +475,26 @@ function Settings.create(parent, dispatch, makeButton)
         local contentHeight = page.offset
         if page == goals then
             local focus = state and state.prefs.goal or "auto"
-            goalDescription:SetText(goalHelp[focus])
+            goalDescription:SetText(app.Locale.text(goalHelp[focus]))
             local content = state and state.prefs.content or "both"
-            contentDescription:SetText(contentHelp[content] or contentHelp.both)
+            contentDescription:SetText(app.Locale.text(contentHelp[content] or contentHelp.both))
         elseif page == travel then
             local talents = app.Evidence.value(snapshot, "talentPoints")
             if talents then
                 local groups = {}
                 for _, branch in ipairs(talents.groups) do groups[#groups + 1] = branch.name .. " " .. branch.points end
-                talentContext:SetText("Active talents  " .. table.concat(groups, "  ·  "))
+                talentContext:SetText(app.Locale.text("Active talents  " .. table.concat(groups, "  ·  ")))
             else
-                talentContext:SetText("Active talent points unavailable.")
+                talentContext:SetText(app.Locale.text("Active talent points unavailable."))
             end
-            sessionDescription:SetText(plan.sessionNote or "Open-ended planning.")
+            sessionDescription:SetText(app.Locale.text(plan.sessionNote or "Open-ended planning."))
         elseif page == stock then
             contentHeight = renderStock(contentWidth)
         end
         canvas:SetSize(contentWidth, contentHeight)
         for _, group in ipairs(page.groups) do
             local active, current = selectedGroup(group, state)
-            group.label:SetText(current and (group.title .. "  " .. current) or group.title)
+            group.label:SetText(app.Locale.text(current and (group.title .. "  " .. current) or group.title))
             local buttonWidth = (contentWidth - 6 * (group.columns - 1)) / group.columns
             for index, option in ipairs(group.buttons) do
                 local column, row = (index - 1) % group.columns, math.floor((index - 1) / group.columns)

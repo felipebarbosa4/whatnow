@@ -39,10 +39,10 @@ function MapPins.create()
         local item = F.name(step.itemName)
         tip:SetOwner(pin, "ANCHOR_RIGHT")
         tip:ClearLines()
-        tip:SetText(destination)
-        if action and action ~= destination then tip:AddLine(action, 0.92, 0.94, 1, true) end
+        tip:SetText(app.Locale.text(destination))
+        if action and action ~= destination then tip:AddLine(app.Locale.text(action), 0.92, 0.94, 1, true) end
         if objective and objective ~= destination and objective ~= action then
-            tip:AddLine(objective, 0.82, 0.87, 0.92, true)
+            tip:AddLine(app.Locale.text(objective), 0.82, 0.87, 0.92, true)
         end
         if item and item ~= objective and item ~= destination and item ~= action then
             tip:AddLine(item, 0.82, 0.87, 0.92, true)

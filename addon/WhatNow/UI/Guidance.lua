@@ -7,7 +7,9 @@ local RecipeCard = app.RecipeCard
 
 local function destinationText(step, playerRelative)
     if not step then return end
-    if not playerRelative and step.direction and step.destination then return step.direction .. "  " .. step.destination end
+    if not playerRelative and step.direction and step.destination then
+        return app.Locale.direction(step.direction) .. "  " .. app.Locale.text(step.destination)
+    end
     return step.destination
 end
 
@@ -35,9 +37,14 @@ end
 local function button(parent, label, width, action)
     local control = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     control:SetSize(width, 24)
-    control:SetText(label)
+    control:SetText(app.Locale.text(label))
     control:SetScript("OnClick", action)
     return control
+end
+
+local function settingsButtonText(label)
+    if label == "Settings" and app.Locale.language == "ptBR" then return "Config." end
+    return app.Locale.text(label)
 end
 
 local function journeyStageDetails(stage, currentRewards, objectiveShown)
@@ -132,7 +139,7 @@ local function diagnosticWindow()
 
     local title = dialog:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("WhatNow diagnostic")
+    title:SetText(app.Locale.text("WhatNow diagnostic"))
     local close = button(dialog, "Close", 60, function() dialog:Hide() end)
     close:SetPoint("TOPRIGHT", -10, -10)
 
@@ -165,7 +172,7 @@ local function diagnosticWindow()
     local hint = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     hint:SetPoint("LEFT", dialog, "BOTTOMLEFT", 16, 22)
     local shortcut = app.Forever.read(IsMacClient) == true and "Command+C" or "Ctrl+C"
-    hint:SetText("Press " .. shortcut .. " to copy the report.")
+    hint:SetText(app.Locale.text("Press " .. shortcut .. " to copy the report."))
 
     return function(text)
         report = text
@@ -209,10 +216,10 @@ function Guidance.createPlayTime(onChoose)
 
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("How long will you play?")
+    title:SetText(app.Locale.text("How long will you play?"))
     local label = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("TOPLEFT", 16, -83)
-    label:SetText("Minutes")
+    label:SetText(app.Locale.text("Minutes"))
     local note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     note:SetPoint("TOPLEFT", 16, -111)
     note:SetPoint("TOPRIGHT", -16, -111)
@@ -230,7 +237,7 @@ function Guidance.createPlayTime(onChoose)
         local input = edit:GetText()
         local minutes = input and input:match("^%d+$") and tonumber(input)
         if not minutes or minutes < 1 or minutes > 600 then
-            note:SetText("Enter 1 to 600 minutes.")
+            note:SetText(app.Locale.text("Enter 1 to 600 minutes."))
             return
         end
         choose(tostring(minutes))
@@ -253,16 +260,16 @@ function Guidance.createPlayTime(onChoose)
             if frame:IsShown() then return end
             edit:SetText("")
             if hasWindow then
-                skip:SetText("Keep window")
+                skip:SetText(app.Locale.text("Keep window"))
                 auto:Show()
             else
-                skip:SetText("Skip")
+                skip:SetText(app.Locale.text("Skip"))
                 auto:Hide()
             end
             if remaining == 0 then
-                note:SetText("Your previous window ended.")
+                note:SetText(app.Locale.text("Your previous window ended."))
             elseif remaining and remaining > 0 then
-                note:SetText("Current window: " .. math.ceil(remaining / 60) .. " min left.")
+                note:SetText(app.Locale.text("Current window: " .. math.ceil(remaining / 60) .. " min left."))
             else
                 note:SetText("")
             end
@@ -295,7 +302,7 @@ function Guidance.createWelcome(onStart)
         label:SetPoint("TOPRIGHT", -21, -y)
         label:SetJustifyH("LEFT")
         label:SetWordWrap(true)
-        label:SetText(value)
+        label:SetText(app.Locale.text(value))
         return label
     end
     text(intro, "Congratulations on level " .. app.Pack.levelCap .. "!", 24, "GameFontNormalLarge")
@@ -317,7 +324,7 @@ function Guidance.createWelcome(onStart)
                     choice.button:Enable()
                 end
             end
-            group.heading:SetText(selected and (group.title .. "   " .. selected) or group.title)
+            group.heading:SetText(app.Locale.text(selected and (group.title .. "   " .. selected) or group.title))
         end
     end
     local function choices(title, key, options, default, y)
@@ -499,7 +506,7 @@ function Guidance.create(dispatch, prefs)
     local function showDestination(step, playerRelative)
         local text = destinationText(step, playerRelative) or ""
         if text ~= displayedDestination then
-            destination:SetText(text)
+            destination:SetText(app.Locale.text(text))
             displayedDestination = text
             view.reflowCue()
         end
@@ -654,7 +661,7 @@ function Guidance.create(dispatch, prefs)
             text = text .. "\n\nThe game reports no unfinished Legacy Challenges."
         end
         if challenges and challenges.partial then text = text .. "\nSome Legacy Challenges could not be read." end
-        body:SetText(text)
+        body:SetText(app.Locale.text(text))
         local height = math.max(1, body:GetStringHeight())
         for index, challenge in ipairs(challenges and challenges.rows or {}) do
             local row = legacyRows[index]
@@ -676,7 +683,7 @@ function Guidance.create(dispatch, prefs)
                 if #open > 0 then label = label .. "\nRemaining  " .. table.concat(open, ", ") end
                 if #check > 0 then label = label .. "\nCheck credit  " .. table.concat(check, ", ") end
             end
-            row:SetText(label)
+            row:SetText(app.Locale.text(label))
             row:Show()
             height = height + math.max(1, row:GetStringHeight()) + 7
         end
@@ -692,7 +699,8 @@ function Guidance.create(dispatch, prefs)
     local controls = {}
     for index, spec in ipairs(actions) do
         local command = spec[2]
-        local control = button(details, spec[1], spec[3], function() dispatch(command) end)
+        local label = command == "settings" and settingsButtonText(spec[1]) or spec[1]
+        local control = button(details, label, spec[3], function() dispatch(command) end)
         controls[command] = control
         local row = index <= 4 and 1 or 2
         if index == 1 or index == 5 then
@@ -725,7 +733,7 @@ function Guidance.create(dispatch, prefs)
             directedStep = nil
             showDestination(step)
         end
-        distanceText:SetText(directedStep and app.Evidence.finite(distance) and string.format("%.0f yd", distance) or "")
+        distanceText:SetText(app.Locale.text(directedStep and app.Evidence.finite(distance) and string.format("%.0f yd", distance) or ""))
         updatePins(step, distance)
         npcMarker.update(step and step.approachPoint, position)
     end
@@ -739,7 +747,7 @@ function Guidance.create(dispatch, prefs)
         hud:SetWidth(model.icon and 258 or 232)
         local inset = model.icon and 54 or 12
         label:SetPoint("BOTTOMLEFT", inset, 8)
-        label:SetText(model.label)
+        label:SetText(app.Locale.cue(model.label))
         destination:SetPoint("TOPLEFT", inset, -8)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         local indoor = plan.current and plan.current.indoor
@@ -764,10 +772,10 @@ function Guidance.create(dispatch, prefs)
         heading:SetPoint("TOPRIGHT", -headerInset, -16)
         drag:SetPoint("TOPRIGHT", 6 - headerInset, -6)
         if showLearningButton then learningButton:Show() else learningButton:Hide() end
-        heading:SetText(settings and "Settings" or comparing and "Quest rewards"
-            or reviewingLegacy and "Legacy Points" or (step.title or step.label))
+        heading:SetText(app.Locale.text(settings and "Settings" or comparing and "Quest rewards"
+            or reviewingLegacy and "Legacy Points" or (step.title or step.label)))
         if showRewardsButton then
-            rewardsButton:SetText(comparing and "Details" or "Rewards")
+            rewardsButton:SetText(app.Locale.text(comparing and "Details" or "Rewards"))
             rewardsButton:Show()
         else
             rewardsButton:Hide()
@@ -834,9 +842,9 @@ function Guidance.create(dispatch, prefs)
                     text = text .. "\n\nCheck the pending flight fare. Use /whatnow fare paid if you paid,"
                         .. " or /whatnow fare release if no charge was made."
                 end
-                body:SetText(text)
+                body:SetText(app.Locale.text(text))
                 local height = offset + math.max(1, body:GetStringHeight())
-                extra:SetText(notes and ("|cfff2b85eAdditional details|r\n" .. notes) or "")
+                extra:SetText(app.Locale.text(notes and ("|cfff2b85eAdditional details|r\n" .. notes) or ""))
                 if notes and moreInfo then
                     extra:SetPoint("TOPLEFT", 0, -height - 16)
                     extra:SetPoint("TOPRIGHT", 0, -height - 16)
@@ -845,7 +853,7 @@ function Guidance.create(dispatch, prefs)
                 else
                     extra:Hide()
                 end
-                more:SetText(moreInfo and "Less" or "More")
+                more:SetText(app.Locale.text(moreInfo and "Less" or "More"))
                 if notes then more:Show() else more:Hide() end
                 bodyContent:SetHeight(height + 6)
                 if compactJourney and not moreInfo then
@@ -869,11 +877,11 @@ function Guidance.create(dispatch, prefs)
         follow:SetWidth(123 * controlScale)
         more:SetWidth(53 * controlScale)
         if canFollow then follow:Show() else follow:Hide() end
-        controls.settings:SetText(settings and "Details" or "Settings")
-        controls.pause:SetText(app.State.isPaused(state) and "Resume" or "Pause")
+        controls.settings:SetText(settingsButtonText(settings and "Details" or "Settings"))
+        controls.pause:SetText(app.Locale.text(app.State.isPaused(state) and "Resume" or "Pause"))
         local pinned = plan.current and (step.gearPlanPinned
             or (state and state.pinned == (step.realFunding or step.key)))
-        controls.pin:SetText(pinned and "Unpin" or "Pin")
+        controls.pin:SetText(app.Locale.text(pinned and "Unpin" or "Pin"))
         setEnabled(controls.pause, state ~= nil)
         setEnabled(controls.pin, plan.current and not (plan.current.finish or plan.current.repair or plan.current.realLoot))
         setEnabled(controls.later, plan.current and not (step.finish or step.realLoot or step.gearPlanPinned))

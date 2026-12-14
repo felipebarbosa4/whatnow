@@ -10,6 +10,11 @@ For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.
 
+WhatNow uses Brazilian Portuguese when the WoW client reports `ptBR`. English
+is the fallback for other client languages and lines that lack a Portuguese
+translation. Slash commands and the copyable diagnostic report use the same
+syntax in both languages.
+
 1. Find Forever's own `_forever_/Interface/AddOns` directory. For a first
    installation, close Forever before adding the addon.
 2. If `AddOns/WhatNow` exists, move a backup of that folder outside `AddOns`.

@@ -56,7 +56,7 @@ function QuestRewards.create(parent)
         end
         local message = "Effects and role-specific performance need review."
         if snapshot.groupRole then message = "Planned role  " .. snapshot.groupRole .. ". " .. message end
-        note:SetText(message)
+        note:SetText(app.Locale.text(message))
         note:Show()
         scroll:SetPoint("TOPLEFT", 17, -58 - note:GetStringHeight())
         scroll:Show()
@@ -66,7 +66,7 @@ function QuestRewards.create(parent)
             local items, heading = step.questRewards[group.key], group.heading
             if items then
                 heading:SetPoint("TOPLEFT", 0, -y)
-                heading:SetText(group.label)
+                heading:SetText(app.Locale.text(group.label))
                 heading:Show()
                 y = y + 23
                 for _, item in ipairs(items) do
@@ -75,8 +75,8 @@ function QuestRewards.create(parent)
                     rows[index] = row
                     row.frame:SetWidth(width)
                     row.frame:SetPoint("TOPLEFT", 0, -y)
-                    row.name:SetText(item.title)
-                    row.comparison:SetText(app.Gear.equipmentDetails(item, snapshot, state.prefs, "on reward"))
+                    row.name:SetText(app.Locale.text(item.title))
+                    row.comparison:SetText(app.Locale.text(app.Gear.equipmentDetails(item, snapshot, state.prefs, "on reward")))
                     Icon.render(row.icon, { item = item.id, itemLink = item.link, itemName = item.title })
                     row.frame:Show()
                     local height = math.max(36, 22 + row.comparison:GetStringHeight())

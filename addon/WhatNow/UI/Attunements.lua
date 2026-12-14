@@ -56,7 +56,7 @@ local function renderMaterials(row, requirements)
             if quantity ~= "" then quantity = quantity .. "/" .. requirement.quantity end
         end
         Icon.render(material.icon, { item = requirement.id, itemName = requirement.name, description = description })
-        material.quantity:SetText(quantity)
+        material.quantity:SetText(app.Locale.text(quantity))
     end
     for index = #requirements + 1, #row.materials do
         local material = row.materials[index]
@@ -77,14 +77,14 @@ function Attunements.create(dispatch)
 
     local heading = font(panel, "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 18, -15)
-    heading:SetText("Attunements")
+    heading:SetText(app.Locale.text("Attunements"))
     local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -5, -5)
     close:SetScript("OnClick", function() panel:Hide() end)
     local follow = CreateFrame("Button", "WhatNowFollowAttunement", panel, "UIPanelButtonTemplate")
     follow:SetPoint("BOTTOMRIGHT", -18, 10)
     follow:SetSize(106, 24)
-    follow:SetText("Follow key")
+    follow:SetText(app.Locale.text("Follow key"))
     follow:SetScript("OnClick", function(button)
         if not button.track then return end
         panel:Hide()
@@ -171,7 +171,7 @@ function Attunements.create(dispatch)
             tab:SetPoint("TOPLEFT", 18 + column * (tabWidth + 8), -45 - row * 52)
             tab:SetSize(tabWidth, 44)
             tab.background:SetColorTexture(unpack(track == chosen and Theme.selected or Theme.inset))
-            tab.text:SetText(track.name)
+            tab.text:SetText(app.Locale.text(track.name))
             Icon.render(tab.icon, { item = track.item, itemName = track.itemName, description = track.summary })
             tab:Show()
         end
@@ -181,7 +181,7 @@ function Attunements.create(dispatch)
         end
         local summaryText = chosen and chosen.summary or notice
         if chosen and chosen.timingNote then summaryText = summaryText .. "\n" .. chosen.timingNote end
-        summary:SetText(summaryText)
+        summary:SetText(app.Locale.text(summaryText))
         local height, rowCount, headingCount = 0, 0, 0
         rowByQuest = {}
         for _, stage in ipairs(chosen and chosen.stages or {}) do
@@ -190,7 +190,7 @@ function Attunements.create(dispatch)
                 local label = headings[headingCount] or font(canvas, "GameFontNormal")
                 headings[headingCount] = label
                 label:SetPoint("TOPLEFT", 42, -height - 4)
-                label:SetText(stage.rule)
+                label:SetText(app.Locale.text(stage.rule))
                 label:Show()
                 height = height + 22
             end
@@ -206,8 +206,8 @@ function Attunements.create(dispatch)
                 if quest then rowByQuest[quest] = row end
                 row.background:SetColorTexture(unpack(quest and quest == activeQuest and Theme.selected or Theme.inset))
                 local title = entry.title or (quest and questTitle(quest))
-                row.title:SetText(title or ("Quest " .. quest))
-                row.status:SetText(entry.status)
+                row.title:SetText(app.Locale.text(title or ("Quest " .. quest)))
+                row.status:SetText(app.Locale.text(entry.status))
                 row.status:SetTextColor(unpack(entry.status == "Completed" and Theme.cream or Theme.muted))
                 Icon.render(row.icon, { quest = quest ~= nil, item = entry.item, itemName = entry.itemName,
                     title = row.title:GetText(), description = stepTooltip(entry),
@@ -239,7 +239,7 @@ function Attunements.create(dispatch)
         local row = rowByQuest[id]
         local title = row and questTitle(id)
         if title then
-            row.title:SetText(title)
+            row.title:SetText(app.Locale.text(title))
             row.icon.target.title = title
             Icon.render(row.icon, row.icon.target)
         end
