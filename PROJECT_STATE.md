@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.348` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.349` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
-[Alpha.348](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.348) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.347. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7704227418) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.349](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.349) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.348. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7704724858) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,15 +12,14 @@
 
 ## Current changes and evidence
 
-The alpha.349 candidate reduces repeated map queries and priority calculations during Auto refreshes. Release and signed-in checks are pending. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
-
+- Alpha.349 avoids repeated map reads and ranking work inside a refresh. Compare the live cue and timing with the [synthetic benchmark](docs/validation/FOREVER_71346.md#auto-refresh-cost). [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
 - Alpha.348 keeps unconfirmed unlocks out of Auto. Check the guidance to a local offer, a ready hand-in and the next confirmed stage after a reward. · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 - Alpha.347 compares carried role gains for all nine classes and keeps competing replacements out of Next. Check a protected slot, a live PvP queue and the comparison in Details. [Class replay matrix](docs/validation/FOREVER_71346.md#carried-gear-in-auto) · [#713](https://github.com/felipebarbosa4/whatnow/issues/713)
 - Alpha.346 prefers the larger confirmed coin reward between otherwise tied free solo hand-ins at the same nearby waypoint. Check the amount, Details and progression after a real hand-in. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.348 passed 447 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.347 rollback files were verified. Its ZIP SHA-256 is `2c9c3da6f93bb56081c1b1ee9e75b2a645e81651a5e5e9053e32c6aba90d479e`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7704227418)
+- Alpha.349 passed 448 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.348 rollback files were verified. Its ZIP SHA-256 is `007c632882fcee40e97f2d41950a8ad08a194dca46a55de76e3d5a58c7da6da4`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7704724858)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
