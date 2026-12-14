@@ -31,6 +31,26 @@ client under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
 ### Auto refresh cost
 
+Alpha.354 keeps fresh numeric counts and descriptions from the current scan.
+It parses text when the planner compares matching objectives or the selected
+step needs its cue or Details. The result lasts only for that candidate.
+The replay replaces a readable description with a restricted one, then a
+different description and count. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
+
+Run `python tests/benchmark_auto.py --objectives <alpha.353.zip> <alpha.354.zip>`
+with the trusted packages. The additional workload uses 34 monster objectives
+behind a ready hand-in in the 30-minute Hunter simulation. On 2026-12-14,
+four median batches per package in A B B A B A A B order gave the following results.
+
+| Package | Median refresh (ms) | Batch medians (ms) | Heap growth per refresh (KiB) |
+| --- | ---: | --- | ---: |
+| A · alpha.353 | 3.832 | 3.714, 3.942, 4.391, 3.722 | 230.93 |
+| B · alpha.354 | 3.347 | 3.466, 3.402, 3.292, 3.157 | 223.70 |
+
+Both runs retained the hand-in cue, 34 waypoint reads and 34 objective reads per
+refresh. Heap growth was measured with garbage collection suspended during each
+batch. The simulation does not establish client frame time or retained memory.
+
 Alpha.349 reads each quest's [waypoint](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L237)
 and [turn-in readiness](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1113)
 on every log scan. Confirmed names and positive dimensions are shared only within

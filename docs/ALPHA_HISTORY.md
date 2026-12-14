@@ -393,3 +393,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.351](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.351) | Requires usable quest coordinates and checks nearby current-map markers | Auto avoids a hand-in with only a zone name and never counts arrival as a reward. |
 | [alpha.352](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.352) | Translates more Details text into Brazilian Portuguese | Prices, profession progress, gear comparisons and travel estimates keep their values and are easier to read. |
 | [alpha.353](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.353) | Compares matching objectives at one nearby quest stop | Auto picks the one with less left and shows both remaining counts in Details. |
+
+## In verification
+
+| Version | What changed | What improved |
+| --- | --- | --- |
+| [alpha.354](https://github.com/felipebarbosa4/whatnow/issues/718) | Parses objective descriptions only when needed | Auto does less work during a refresh while keeping the current quest counts and guidance. |

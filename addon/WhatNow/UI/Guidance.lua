@@ -877,7 +877,7 @@ function Guidance.create(dispatch, prefs)
                         .. " or /whatnow fare release if no charge was made."
                 end
                 text = app.Locale.text(text)
-                local progress = step.countedObjective
+                local progress = app.Forever.objectiveProgress(step)
                 if progress then
                     -- The objective description already follows the game locale.
                     text = progress.done .. "/" .. progress.required .. "  " .. progress.text .. "\n\n" .. text
