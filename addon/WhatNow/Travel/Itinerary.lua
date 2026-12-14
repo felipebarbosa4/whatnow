@@ -84,7 +84,8 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
     local path, step = plan.itinerary, plan.current
     if not path or not home then return end
     local from = path.second or step.point
-    if from.map == path.finish.map then return end
+    if from.map == path.finish.map
+        and not app.Routes.ferryOriginBetween(from, path.finish, E.value(snapshot, "faction")) then return end
     local radius = app.Routes.arrivalRange
     local arrival = taxi and app.Routes.distance(taxi.point, step.point)
     local currentFlight = near(arrival, app.Routes.flightMasterRange)
@@ -100,12 +101,21 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
     local flights = app.Timing.flightConnections(state, snapshot)
     local onward = { { minimum = 0, maximum = 0, fare = 0, covered = true } }
     if path.second then
-        onward = forecastFlights(state, snapshot, flights, step.point, path.second)
-        if #onward == 0 then return end
+        if near(app.Routes.distance(step.point, path.second), radius) then
+            if currentFlight then
+                currentFlight.covered = currentFlight.covered and near(app.Routes.distance(taxi.point, path.second), radius)
+            end
+            if firstHearth then
+                firstHearth.covered = firstHearth.covered and near(app.Routes.distance(home.point, path.second), radius)
+            end
+        else
+            onward = forecastFlights(state, snapshot, flights, step.point, path.second)
+            if #onward == 0 then return end
+        end
     end
     local backHearth, currentWait
     if canForecastHearth then
-        backHearth = trip(app.Timing.hearthEstimate(state, snapshot, home, from.map), "hearth", 0, true)
+        backHearth = trip(app.Timing.finishHearthEstimate(state, snapshot, home, from), "hearth", 0, true)
         currentWait = { minimum = math.floor(hearth.remaining), maximum = math.ceil(hearth.remaining) }
     end
     local backFlights = forecastFlights(state, snapshot, flights, from, path.finish)

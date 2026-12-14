@@ -510,6 +510,12 @@ function Routes.oppositeFerryShore(position, point, faction)
     return origin
 end
 
+function Routes.ferryOriginBetween(origin, landing, faction)
+    if faction ~= "Alliance" or not Routes.distance(origin, landing) then return end
+    local departure, destination = Routes.ferryShore(origin), Routes.ferryShore(landing)
+    if departure and destination and departure ~= destination then return departure end
+end
+
 function Routes.requiresApproach(position, point, snapshot)
     return position and point and (position.map ~= point.map
         or Routes.oppositeFerryShore(position, point, E.value(snapshot, "faction")) ~= nil)
@@ -1076,7 +1082,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local secondLimit = plan.itinerary and plan.itinerary.secondResetLimit
     local cap = earlier(earlier(outboundLimit, handInLimit), plan.pickupTravelLimit)
     local questApproach = cap and not plan.itinerary and (step.phase == "turnIn" or step.measurePickupApproach) and step or nil
-    local acceptLanding
+    local acceptLanding, returnHome = nil, home
     if ferryTarget then
         plan.ferryOrigin = ferryOrigin
         acceptLanding = function(node) return Routes.ferryShore(node.point) == ferryTarget end
@@ -1092,7 +1098,7 @@ function Routes.guidance(state, plan, snapshot, home)
         hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary, questApproach)
     local chosen
     if plan.itinerary and not unknownLimit then
-        chosen = app.Itinerary.choose(state, plan, snapshot, home, taxi, flightEstimate, hearthEstimate, {
+        chosen = app.Itinerary.choose(state, plan, snapshot, returnHome, taxi, flightEstimate, hearthEstimate, {
             budget = budget, prefs = prefs, cash = cash, protected = protected, cap = sessionLimit,
             firstResetLimit = resetLimit, secondResetLimit = secondLimit,
         })
