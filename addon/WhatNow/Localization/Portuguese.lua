@@ -22,6 +22,7 @@ app.Locale.registerPortuguese({
     ["Your recorded time supports choosing this activity within the current window."] = "O tempo das suas tentativas recentes indica que esta atividade cabe na sessão.",
     ["The measured travel fits. The time to turn in the quest is unconfirmed."] = "O trajeto medido cabe na sessão. O tempo para entregar a missão ainda não foi confirmado.",
     ["You can check this nearby quest offer. Its completion time is unconfirmed."] = "Você pode conferir esta oferta de missão aqui perto. O tempo para concluí-la ainda não foi confirmado.",
+    ["The open quest pane offers this quest. Check the requirements there."] = "Confira os requisitos da missão na janela aberta.",
     ["This is a confirmed next step. The time to finish the quest is unknown."] = "Esta etapa está confirmada. O tempo para terminar a missão ainda é desconhecido.",
     ["WhatNow chooses your next step. Click the cue to see why."] = "O WhatNow escolhe o próximo passo. Clique na indicação para ver o motivo.",
     ["Preferences"] = "Preferências",

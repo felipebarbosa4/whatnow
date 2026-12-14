@@ -1719,6 +1719,142 @@ do
 end
 
 do
+    local names = { "C_QuestLog", "C_GossipInfo", "GossipFrame", "QuestFrameDetailPanel", "QuestFrameAcceptButton",
+        "GetQuestID", "GetTitleText", "QuestGetAutoAccept", "GetServerTime", "GetNumGroupMembers",
+        "UnitIsAFK", "hooksecurefunc", "AcceptQuest", "C_Timer", "Constants" }
+    local originals = {}
+    for _, name in ipairs(names) do originals[name] = _G[name] end
+    local oldState, oldQuests, oldApp, oldFrames, oldSlash = WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW
+
+    local id, previous, now = 4183, 4182, 1800000000
+    local shownID, autoAccept, slotCount = id, false, 0
+    local name = "Synthetic attunement offer"
+    C_Timer = nil
+    Constants = setmetatable({ QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } },
+        { __index = Constants or {} })
+    GetServerTime = function() return now end
+    GetNumGroupMembers = function() return 0 end
+    UnitIsAFK = function() return false end
+    C_QuestLog = setmetatable({
+        IsQuestFlaggedCompleted = function(quest) return quest == previous end,
+        IsAccountQuest = function() return false end,
+        GetSuggestedGroupSize = function() return 0 end,
+        GetQuestTagInfo = function() end,
+        IsQuestTask = function() return false end,
+        GetNumQuestLogEntries = function() return #quests, math.max(slotCount, #quests) end,
+    }, { __index = C_QuestLog })
+    local function pane()
+        return {
+            shown = false,
+            IsVisible = function(self) return self.shown end,
+            HookScript = function(self, script, hook) self[script] = hook end,
+            Hide = function(self)
+                self.shown = false
+                if self.OnHide then self:OnHide() end
+            end,
+        }
+    end
+    GossipFrame, QuestFrameDetailPanel = pane(), pane()
+    C_GossipInfo = { GetAvailableQuests = function() return {{ questID = id, title = name }} end }
+    GetQuestID, GetTitleText = function() return shownID end, function() return name end
+    QuestGetAutoAccept = function() return autoAccept end
+    AcceptQuest = function() error("Only the player may accept a quest") end
+    local button = {
+        enabled = false,
+        IsVisible = function() return QuestFrameDetailPanel:IsVisible() end,
+        IsEnabled = function(self) return self.enabled end,
+        Enable = function(self) self.enabled = true end,
+        Disable = function(self) self.enabled = false end,
+    }
+    QuestFrameAcceptButton = button
+    hooksecurefunc = function(object, method, hook)
+        if object == button then
+            local original = object[method]
+            object[method] = function(self)
+                original(self)
+                hook(self)
+            end
+        end
+    end
+    WhatNowCharacter, quests = nil, {}
+    local update = boot()
+    local state = WhatNowCharacter
+    app.State.setSessionTime(state, 15 * 60, now)
+    local point = app.Forever.mapPoint(90001, 0.4, 0.5)
+    local samples = {}
+    for _, seconds in ipairs({210, 240, 270}) do
+        samples[#samples + 1] = {
+            quest = id, kind = "attunement", point = point, build = 71346, faction = "Alliance",
+            mode = 123, seconds = seconds, observedAt = now - 15,
+        }
+    end
+    state.questTimingSamples = { attunement = samples }
+    local function currentOffer()
+        local snapshot = app.Forever.capture(1, state.prefs, { questDetail = true, gossip = true })
+        for _, step in ipairs(app.Quests.candidates(state, snapshot)) do
+            if step.quest == id then
+                app.Timing.describeQuest(state, snapshot, step)
+                return step, snapshot
+            end
+        end
+        return nil, snapshot
+    end
+    GossipFrame.shown = true
+    update("GOSSIP_SHOW")
+    local listed = assert(currentOffer())
+    assert(listed.label == "Review quest offer" and not listed.costs and not listed.questBudget,
+        "Attunement gossip should prompt review without asserting native acceptance readiness")
+    QuestFrameDetailPanel.shown = true
+    update("QUEST_DETAIL")
+    local blocked = assert(currentOffer())
+    assert(blocked.label == "Review quest offer" and not blocked.questBudget and not state.accepted[id])
+    button:Enable()
+    assert(hud() == "Accept quest", "An enabled attunement Accept control must refresh its cue without another quest event")
+    local ready, snapshot = currentOffer()
+    assert(ready and ready.questBudget == 390 and ready.costs.questSlots == 1 and not state.accepted[id])
+    local alternative = { key = "synthetic-ready-upgrade", label = "Upgrade weapon", goal = "gear", priority = 1 }
+    assert(app.Planner.plan(state, snapshot, {ready, alternative}).current == ready)
+    app.State.setSessionTime(state, 6 * 60, now)
+    assert(app.Planner.plan(state, snapshot, {ready, alternative}).current == alternative,
+        "The observed longest run plus margin must fit before timed Auto favors the quest")
+    app.State.setSessionTime(state, 15 * 60, now)
+    slotCount = 25
+    update("QUEST_LOG_UPDATE")
+    assert(currentOffer().label == "Check quest log" and not currentOffer().costs)
+    slotCount = 0
+    button:Disable()
+    assert(hud() ~= "Accept quest" and not currentOffer().costs)
+    button:Enable()
+    autoAccept = true
+    update("QUEST_DETAIL")
+    assert(currentOffer().label == "Review quest offer")
+    autoAccept, shownID = false, 900399
+    update("QUEST_DETAIL")
+    local mismatch, mismatchedSnapshot = currentOffer()
+    assert(not mismatchedSnapshot.offers[id] and (not mismatch or not mismatch.questBudget) and hud() ~= "Accept quest",
+        "A different open detail cannot confirm the gossip quest")
+    shownID = id
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept quest")
+    QuestFrameDetailPanel:Hide()
+    assert(hud() ~= "Accept quest", "Closing the detail retracts readiness while gossip is still visible")
+    GossipFrame:Hide()
+    QuestFrameDetailPanel.shown = true
+    update("QUEST_DETAIL")
+    quests = {{ id = id, title = name, map = 90001, ready = false }}
+    update("QUEST_ACCEPTED", id)
+    local occurrence = assert(state.accepted[id])
+    assert(not occurrence.rewarded and hud() ~= "Accept quest")
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.accepted[id].key == occurrence.key and #WhatNowCharacter.questTimingSamples.attunement == 3)
+    end
+    for _, key in ipairs(names) do _G[key] = originals[key] end
+    WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW = oldState, oldQuests, oldApp, oldFrames, oldSlash
+    print("PASS exact attunement Accept readiness, timed choices, native acceptance and rollback")
+end
+
+do
     local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
     local oldEnum, oldConstants = Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
@@ -6211,9 +6347,10 @@ print("PASS manual-evidence conflict and incompatible game variant")
 
 do
     local faction, level, visibleOffer, hidden = "Alliance", 60, false, nil
+    local oldGossip, oldAcceptButton, oldAutoAccept = GossipFrame, QuestFrameAcceptButton, QuestGetAutoAccept
     local history, offers, starts = {}, {}, {}
     local actualOnQuest = C_QuestLog.IsOnQuest
-    local accountQuest
+    local accountQuest, detailID = nil, 4264
     UnitLevel = function() return level end
     UnitFactionGroup = function() return faction end
     C_QuestLog.IsOnQuest = function(id) return hidden == id or actualOnQuest(id) end
@@ -6221,8 +6358,11 @@ do
     C_QuestLog.IsQuestFlaggedCompleted = function(id) return history[id] end
     C_QuestLog.GetQuestsOnMap = function() return starts end
     C_GossipInfo.GetAvailableQuests = function() return offers end
+    GossipFrame = { IsVisible = function() return true end }
     QuestFrameDetailPanel = { IsVisible = function() return visibleOffer end }
-    GetQuestID = function() return 4264 end
+    QuestFrameAcceptButton = { IsVisible = function() return visibleOffer end, IsEnabled = function() return true end }
+    QuestGetAutoAccept = function() return false end
+    GetQuestID = function() return detailID end
     GetTitleText = function() return "Synthetic item offer" end
 
     quests = {}
@@ -6279,10 +6419,10 @@ do
     offers = {{questID = 4322, title = "Synthetic escort"}}
     assert(options({gossip = true})[1].label == "Prepare dungeon")
     groups = 4
-    assert(options({gossip = true, groupQuest = 4322})[1].label == "Accept quest")
+    assert(options({gossip = true, groupQuest = 4322})[1].label == "Review quest offer")
     history[4322], history[6402], history[6403], history[99435], history[6501] = true, true, false, false, false
     offers = {{questID = 99435, title = "Synthetic alternative"}}
-    assert(options({gossip = true})[1].quest == 99435 and options({gossip = true})[1].label == "Accept quest")
+    assert(options({gossip = true})[1].quest == 99435 and options({gossip = true})[1].label == "Review quest offer")
     hidden = 6403
     assert(options({gossip = true})[1].label == "Check quest log" and not options({gossip = true})[1].quest)
     hidden = nil
@@ -6331,7 +6471,12 @@ do
     assert(parallelRows[6582].rule == "Complete all quests" and parallelRows[6582].status == "Completed"
         and parallelRows[6583].status == "Offered")
     plan = app.Planner.plan(state, withRoom, parallel)
-    assert(plan.current.quest == 6583 and not plan.next and plan.reservations.questSlots == 1)
+    assert(plan.current.quest == 6583 and not plan.reservations.questSlots)
+    detailID, visibleOffer = 6583, true
+    local confirmed, withDetail = options({gossip = true, questDetail = true})
+    plan = app.Planner.plan(state, withDetail, confirmed)
+    assert(plan.current.quest == 6583 and plan.current.label == "Accept quest" and plan.reservations.questSlots == 1)
+    detailID, visibleOffer = 4264, false
     C_QuestLog.GetNumQuestLogEntries = actualCount
     history[6583] = true
     quests = {{ id = 6584, title = "Synthetic third skull", ready = false }}
@@ -6410,9 +6555,10 @@ do
     event("GOSSIP_SHOW")
     assert(hud() == "Prepare dungeon")
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Accept quest")
+    assert(hud() == "Review quest offer")
     event("GROUP_ROSTER_UPDATE")
     assert(hud() == "Prepare dungeon")
+    GossipFrame, QuestFrameAcceptButton, QuestGetAutoAccept = oldGossip, oldAcceptButton, oldAutoAccept
     print("PASS native-shaped offer events and automatic attunement advance after reward")
 end
 
@@ -6719,6 +6865,9 @@ end
 
 do
     local group, configAvailable = 1, true
+    local savedGossip = GossipFrame
+    GossipFrame = { IsVisible = function() return true end }
+    event("GOSSIP_SHOW")
     C_SpecializationInfo = {
         GetActiveSpecGroup = function() return group end,
         GetCombatConfigIDForSpecGroup = function(index) return 94000 + index end,
@@ -6743,11 +6892,11 @@ do
     group, configAvailable = 1, true
     event("PLAYER_TALENT_UPDATE")
     SlashCmdList.WHATNOW("role healer")
-    assert(WhatNowCharacter.prefs.role == "healer" and hud() == "Prepare dungeon")
+    assert(WhatNowCharacter.prefs.role == "healer" and hud() == "Prepare dungeon", hud())
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Accept quest")
+    assert(hud() == "Review quest offer")
     event("TRAIT_CONFIG_UPDATED", 94002)
-    assert(hud() == "Accept quest", "Editing an inactive loadout preserves group confirmation")
+    assert(hud() == "Review quest offer", "Editing an inactive loadout preserves group confirmation")
     event("TRAIT_CONFIG_UPDATED", 94001)
     assert(hud() == "Prepare dungeon" and WhatNowCharacter.prefs.role == "healer")
     SlashCmdList.WHATNOW("group ready")
@@ -6759,6 +6908,7 @@ do
     assert(hud() == "Prepare dungeon" and WhatNowCharacter.prefs.role == "damage")
     local report = readDiagnostic()
     assert(report:find("talent config=readable", 1, true) and not report:find("94002", 1, true))
+    GossipFrame = savedGossip
     print("PASS all-class loadout reads, intended role and scoped group revalidation")
 end
 
@@ -14197,6 +14347,9 @@ end
 do
     local first, second, ring = 4742, 4743, 12344
     local faction, level, offer, full = "Alliance", 60, first, false
+    local detail = false
+    local priorDetail, priorAccept = QuestFrameDetailPanel, QuestFrameAcceptButton
+    local priorID, priorTitle, priorAutoAccept = GetQuestID, GetTitleText, QuestGetAutoAccept
     local carried = { [12219] = 0, [12335] = 0, [12336] = 0, [12337] = 0, [12339] = 0,
         [12300] = 0, [12323] = 0, [12324] = 0, [ring] = 0 }
     local questLog, gossipInfo, gossipFrame = C_QuestLog, C_GossipInfo, GossipFrame
@@ -14214,6 +14367,10 @@ do
         return {{ questID = offer, title = "Synthetic seal offer" }}
     end }
     GossipFrame = { IsVisible = function() return true end }
+    QuestFrameDetailPanel = { IsVisible = function() return detail end }
+    QuestFrameAcceptButton = { IsVisible = function() return detail end, IsEnabled = function() return true end }
+    GetQuestID, GetTitleText = function() return offer end, function() return "Synthetic seal offer" end
+    QuestGetAutoAccept = function() return false end
     UnitFactionGroup = function() return faction end
     UnitLevel = function() return level end
     C_Item.GetItemCount = function(id, bank, uses, reagentBank, accountBank)
@@ -14229,7 +14386,7 @@ do
         quests, WhatNowCharacter = {}, nil
         event = boot()
         event("GOSSIP_SHOW")
-        assert(hud() == "Accept quest" and not detailsShown())
+        assert(hud() == "Review quest offer" and not detailsShown())
     end
     full = true
     event("QUEST_LOG_UPDATE")
@@ -14239,6 +14396,9 @@ do
     assert(hud() == "No verified task", "A later offer cannot skip the first seal quest")
     offer = first
     event("GOSSIP_OPTIONS_REFRESHED")
+    assert(hud() == "Review quest offer")
+    detail = true
+    event("QUEST_DETAIL")
     assert(hud() == "Accept quest")
     carried[12219], carried[12336] = 1, secret
     SlashCmdList.WHATNOW("goal unlocks")
@@ -14266,6 +14426,7 @@ do
     SlashCmdList.WHATNOW("details")
     carried[12219], carried[12336] = 0, 0
     SlashCmdList.WHATNOW("goal auto")
+    detail = false
     quests = {{ id = first, title = "Synthetic seal gems", ready = false }}
     event("QUEST_ACCEPTED", first)
     local gems = WhatNowCharacter.accepted[first].key
@@ -14306,9 +14467,13 @@ do
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[gems])
     quests, offer = {}, second
     event("QUEST_TURNED_IN", first)
-    assert(hud() == "Accept quest" and WhatNowCharacter.progress[gems].client)
+    assert(WhatNowCharacter.progress[gems].client)
+    detail = true
+    event("QUEST_DETAIL")
+    assert(hud() == "Accept quest")
 
     quests = {{ id = second, title = "Synthetic seal forge", ready = false }}
+    detail = false
     carried[12339] = 1
     event("QUEST_ACCEPTED", second)
     local forge = WhatNowCharacter.accepted[second].key
@@ -14344,6 +14509,8 @@ do
     assert(WhatNowCharacter.progress[intent].client and not includesBank)
 
     C_QuestLog, C_GossipInfo, GossipFrame = questLog, gossipInfo, gossipFrame
+    QuestFrameDetailPanel, QuestFrameAcceptButton = priorDetail, priorAccept
+    GetQuestID, GetTitleText, QuestGetAutoAccept = priorID, priorTitle, priorAutoAccept
     UnitFactionGroup, UnitLevel, C_Item.GetItemCount = getFaction, getLevel, getItemCount
     print("PASS Seal of Ascension item cues, observed material counts, group readiness and separate completion")
 end
@@ -14381,7 +14548,7 @@ do
         quests, WhatNowCharacter, offer = {}, nil, starter
         local event = boot()
         event("GOSSIP_SHOW")
-        assert(hud() == "Accept quest" and not detailsShown(), "A current faction key starter should be offered")
+        assert(hud() == "Review quest offer" and not detailsShown(), "A current faction key starter should be available for review")
         local objective = assert(namedFrame("WhatNowObjectiveIcon"))
         assert(objective.target.item == 13704 and objective.target.attunement == track)
         objective.scripts.OnClick(objective)
@@ -20077,7 +20244,7 @@ do
     assert(detailContains("Gemstone of Spirestone  0/1"))
     SlashCmdList.WHATNOW("details")
     event("GOSSIP_SHOW")
-    assert(hud() == "Accept quest" and namedFrame("WhatNowObjectiveIcon").target.item == seal and not detailsShown())
+    assert(hud() == "Review quest offer" and namedFrame("WhatNowObjectiveIcon").target.item == seal and not detailsShown())
     class = "MAGE"
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(hud() == "Check item class")
@@ -20086,7 +20253,7 @@ do
     SlashCmdList.WHATNOW("group access")
     assert(hud() == "Prepare dungeon" and not WhatNowCharacter.progress["quest-chain:seal-of-ascension"])
     event("GROUP_ROSTER_UPDATE")
-    assert(hud() == "Accept quest", "A roster change rechecks group access")
+    assert(hud() == "Review quest offer", "A roster change rechecks group access")
     wornKey = "|Hitem:12344:0|h[Synthetic worn seal]|h"
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(hud() == "Prepare dungeon", "Wearing the key avoids repeating the own-key chain")

@@ -2547,6 +2547,15 @@ still require their own evidence. The selected chain can request missing
 titles from the client and update its rows as they arrive.
 [Quest log API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua)
 
+A listed attunement offer can prompt a review. Acceptance guidance and its
+quest-slot reservation require the exact visible detail pane and a readable,
+enabled native Accept button for manual acceptance. Changes to the button
+or pane refresh guidance. Scoped historical timings can qualify a ready
+solo stage for the play window. Accepted quests and rewards still use their
+own native observations. Native verification remains open in #11.
+[Issue #643](https://github.com/felipebarbosa4/whatnow/issues/643) ·
+[Quest detail and its Accept control](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L566)
+
 The material row uses the existing quest and item identities. Current
 carried counts drive the missing item icon. A restricted count appears as
 unknown in the chain view. The read excludes bank and reagent-bank stock.

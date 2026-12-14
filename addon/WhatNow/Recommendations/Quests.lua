@@ -1047,13 +1047,13 @@ local function nextPickup(chain, quest, state, snapshot, currentFollowUp)
         step.label, step.priority = "Check quest log", 0
         step.reason = roomReason(slots)
         step.questSpace = slots == 0
-    elseif wardens and offer and not offer.ready then
-        step.label, step.priority = "Review quest offer", 4
-        step.reason = "Review the current quest window to continue the prison key."
     elseif offer and quest.group == "escort" and snapshot.groupQuest ~= id then
         step.label, step.priority, step.destination = "Prepare dungeon", 3, quest.objectives
         step.reason = "The escort is offered. Confirm that your current group is ready before starting it."
         if snapshot.groupRole then step.reason = step.reason .. " Your planned role is " .. snapshot.groupRole .. "." end
+    elseif chain.rewardItem and offer and offer.ready ~= true then
+        step.label, step.phase, step.priority, step.fallback = "Review quest offer", "review", 3, true
+        step.reason = "The open quest pane offers this quest. Check the requirements there."
     elseif offer then
         step.label, step.priority, step.phase = "Accept quest", 5, "offer"
         step.reason, step.evidence = "The game is offering this required quest.", "Current quest offer and character history"

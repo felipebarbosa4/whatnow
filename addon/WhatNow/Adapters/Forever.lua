@@ -1243,6 +1243,12 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
     return result, coverage, total, questStarts
 end
 
+local function acceptReady()
+    local button = plain(QuestFrameAcceptButton)
+    return read(QuestGetAutoAccept) == false and read(field(button, "IsVisible", "function"), button) == true
+        and read(field(button, "IsEnabled", "function"), button) == true
+end
+
 local function questOffers(context, playerMap)
     local offers, weeklies = {}, {}
     local rows, visible, detail
@@ -1252,10 +1258,18 @@ local function questOffers(context, playerMap)
         local entry = app.Quests.chainByID[id]
         if entry and not entry.followUp then
             if entry.chain == app.Watchers.chain and not app.Watchers.offer(id, fromDetail, playerMap) then return end
+            if entry.chain.rewardItem and not fromDetail and (not visible or detail) then return end
             offers[id] = { title = title }
+            if entry.chain.rewardItem and fromDetail then offers[id].ready = acceptReady() end
         elseif app.Quests.weeklyDungeon[id] and currentWeeklyOffer and read(C_QuestLog.IsOnQuest, id) == false then
             weeklies[id] = { title = title }
         end
+    end
+    if context.questDetail and QuestFrameDetailPanel
+        and read(function() return QuestFrameDetailPanel:IsVisible() end) == true then
+        local id = Forever.eventQuestID(read(GetQuestID))
+        local title = read(GetTitleText)
+        detail = { id = id, title = title }
     end
     if context.gossip then
         visible = GossipFrame and read(function() return GossipFrame:IsVisible() end) == true
@@ -1270,20 +1284,10 @@ local function questOffers(context, playerMap)
             end
         end
     end
-    if context.questDetail and QuestFrameDetailPanel
-        and read(function() return QuestFrameDetailPanel:IsVisible() end) == true then
-        local id = Forever.eventQuestID(read(GetQuestID))
-        local title = read(GetTitleText)
-        detail = { id = id, title = title }
-        capture(id, name(title), true, true)
+    if detail then
+        capture(detail.id, name(detail.title), true, true)
     end
     return offers, weeklies, visible, rows, detail
-end
-
-local function acceptReady()
-    local button = plain(QuestFrameAcceptButton)
-    return read(QuestGetAutoAccept) == false and read(field(button, "IsVisible", "function"), button) == true
-        and read(field(button, "IsEnabled", "function"), button) == true
 end
 
 local function weeklyMenu(snapshot, context, visible, rows)
@@ -2585,13 +2589,12 @@ function Forever.capture(revision, prefs, context, home)
             snapshot.moteProgressVisible = not id or id == context.moteHandIn
         end
         snapshot.questDialogue = gossipVisible or detail ~= nil or progressVisible
-        local wardens = detail and app.Quests.chainByID[detail.id]
-        if wardens and wardens.chain == app.Watchers.chain and snapshot.offers[detail.id] then
-            snapshot.watchersQuestPane = true
-            snapshot.offers[detail.id].ready = acceptReady()
+        local attunement = detail and app.Quests.chainByID[detail.id]
+        if attunement and attunement.chain.rewardItem and snapshot.offers[detail.id] then
+            snapshot.attunementQuestPane = true
         end
         if detail and detail.id == app.Watchers.owlQuest and name(detail.title) and app.Watchers.offer(detail.id, true, playerMap) then
-            snapshot.watchersQuestPane = true
+            snapshot.attunementQuestPane = true
             snapshot.watchersOwlOffer = acceptReady()
         end
         if detail and app.Writs.byQuest[detail.id] and name(detail.title) then
