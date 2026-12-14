@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.345**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.346**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **340 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.345 are the published updates after project recovery.
+GitHub lists **341 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.346 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.345
+## Alpha.271–alpha.346
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -385,9 +385,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.343](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.343) | Ranks blocked quest offers behind usable objectives in Auto | A full or unreadable log no longer puts those checks ahead of real work or in Next. |
 | [alpha.344](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.344) | Translates quest offer explanations in Brazilian Portuguese | Details explains missing prerequisites and available rewards while preserving names. |
 | [alpha.345](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.345) | Estimates the remaining queue and match time from comparable solo runs | Auto protects the current queue and reserves a timed follow-up only if both activities fit. |
-
-## In verification
-
-| Version | What changed | What improved |
-| --- | --- | --- |
-| [alpha.346 candidate](https://github.com/felipebarbosa4/whatnow/issues/710) | Compares tied coin rewards at the same nearby quest stop | Auto puts the larger confirmed reward first and explains the choice in Details. |
+| [alpha.346](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.346) | Compares tied coin rewards at the same nearby quest stop | Auto puts the larger confirmed reward first and explains the choice in Details. |

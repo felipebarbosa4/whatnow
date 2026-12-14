@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.345` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.301 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682468773)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.346` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.301 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682468773)
 
-[Alpha.345](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.345) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.344. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7700571021) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.346](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.346) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.345. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7702861683) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,12 +12,11 @@
 
 ## Current changes and evidence
 
-The alpha.346 candidate compares otherwise tied free quest rewards at one nearby stop. The alpha.345 replay selected 40 copper before 300. Release and signed-in checks are pending. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
-
+- Alpha.346 prefers the larger confirmed coin reward between otherwise tied free solo hand-ins at the same nearby waypoint. Check the amount, Details and progression after a real hand-in. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.345 passed 444 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.344 rollback files were verified. Its ZIP SHA-256 is `4eb5a7443610f96826fcf23c32e00abeb6b6cea259524d1431ec71d396f95ecc`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7700571021)
+- Alpha.346 passed 445 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.345 rollback files were verified. Its ZIP SHA-256 is `28ac4763b8a48c78116fd87c92b45cc1dfa89f8082eef5817f644c9b18dc9aac`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7702861683)
 - The packaged Lua 5.1 replay includes common startup and quest flow for all nine base classes. Live evidence currently covers a level-60 Hunter on alpha.301. The character's partial snapshot during flight recovered after landing.
 
 ## Known bugs and pending checks
