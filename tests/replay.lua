@@ -261,6 +261,80 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local original, log, maps, clock, oldClass = quests, C_QuestLog, C_Map, GetServerTime, class
+    class, quests = "HUNTER", {}
+    local labels, sizes, waypoints = {}, {}, {}
+    local first, second = 901301, 901302
+    local label, size, ready = "West", 1000, 1
+    for index = 1, 34 do
+        quests[index] = { id = 911000 + index, title = "Synthetic quest " .. index, map = index <= 30 and first or second }
+    end
+    C_QuestLog = setmetatable({
+        ReadyForTurnIn = function(id)
+            if id == 911001 and ready ~= 1 then return secret end
+            if id == 911002 and ready == 3 then error("restricted") end
+            return id == 911000 + ready
+        end,
+        IsComplete = function() return false end,
+        GetNextWaypoint = function(id)
+            waypoints[id] = (waypoints[id] or 0) + 1
+            return quests[id - 911000].map, (id - 911000) / 100, 0.5
+        end,
+    }, { __index = log })
+    C_Map = setmetatable({
+        GetMapInfo = function(id)
+            labels[id] = (labels[id] or 0) + 1
+            return { name = id == first and label or "East" }
+        end,
+        GetMapWorldSize = function(id)
+            sizes[id] = (sizes[id] or 0) + 1
+            if id == first then return size, 1100 end
+            return 2000, 2100
+        end,
+    }, { __index = maps })
+    GetServerTime = function() return 1800010000 end
+    local event = boot()
+    local planner, snapshot, current = app.Planner.plan
+    app.Planner.plan = function(state, observed, ...)
+        local result = planner(state, observed, ...)
+        snapshot, current = observed, result.current
+        return result
+    end
+    local function verify()
+        assert(#snapshot.quests == 34)
+        assert(labels[first] == 1 and labels[second] == 1 and sizes[first] == 1 and sizes[second] == 1,
+            "Repeated quest map reads " .. labels[first] .. "/" .. sizes[first])
+        for index, quest in ipairs(snapshot.quests) do
+            local here = index <= 30
+            assert(waypoints[quest.id] == 1 and quest.location.point.x == index / 100)
+            assert(quest.location.name == (here and label or "East"))
+            assert(quest.location.point.width == (here and size or 2000))
+        end
+        assert(current.quest == 911000 + ready and current.phase == "turnIn")
+    end
+    labels, sizes, waypoints = {}, {}, {}
+    SlashCmdList.WHATNOW("session 30")
+    verify()
+    labels, sizes, waypoints = {}, {}, {}
+    label, size, ready = "Updated", 1250, 2
+    event("QUEST_LOG_UPDATE")
+    verify()
+    assert(snapshot.quests[1].ready == nil)
+    size, ready = secret, 3
+    event("BAG_UPDATE_DELAYED")
+    assert(snapshot.quests[2].ready == nil and not snapshot.quests[3].location.point)
+    assert(snapshot.quests[34].location.point.width == 2000)
+    labels, sizes, waypoints = {}, {}, {}
+    size = 1500
+    event("QUEST_LOG_UPDATE")
+    verify()
+    quests, C_QuestLog, C_Map, GetServerTime, class = original, log, maps, clock, oldClass
+    app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, nil
+    print("PASS Auto refresh shares map metadata within one snapshot and reranks fresh rewards after restricted reads")
+end
+
+do
     local originalTimer, getPosition, getCounts, getSpeed = C_Timer, C_Map.GetPlayerMapPosition,
         C_QuestLog.GetNumQuestLogEntries, GetUnitSpeed
     local originalQuests, originalSave = quests, WhatNowCharacter

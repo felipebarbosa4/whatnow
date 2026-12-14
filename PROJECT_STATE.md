@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.349 candidate reduces repeated map queries and priority calculations during Auto refreshes. Release and signed-in checks are pending. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
+
 - Alpha.348 keeps unconfirmed unlocks out of Auto. Check the guidance to a local offer, a ready hand-in and the next confirmed stage after a reward. · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 - Alpha.347 compares carried role gains for all nine classes and keeps competing replacements out of Next. Check a protected slot, a live PvP queue and the comparison in Details. [Class replay matrix](docs/validation/FOREVER_71346.md#carried-gear-in-auto) · [#713](https://github.com/felipebarbosa4/whatnow/issues/713)
 - Alpha.346 prefers the larger confirmed coin reward between otherwise tied free solo hand-ins at the same nearby waypoint. Check the amount, Details and progression after a real hand-in. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
