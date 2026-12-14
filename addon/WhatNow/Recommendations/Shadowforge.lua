@@ -124,6 +124,9 @@ function Forge.accepted(state, snapshot, quest, occurrence)
                 step.destination = portal and "Blackrock Depths" or gate.name
                 step.fallback, step.flightIntent, step.sessionWork = false, intent, "dungeon"
                 step.reason = "Your current party is confirmed. Enter through Blackrock Mountain. " .. benefit
+                if portal and quest.ready == false and quest.complete == false and F.itemCount(hammer.item) == 0 then
+                    step.dungeonVisit = app.DungeonTiming.target(gate.instance, "Blackrock Depths", nil, hammer.boss, portal)
+                end
             end
         end
         return step

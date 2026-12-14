@@ -149,7 +149,7 @@ function Forever.publicDungeonApproach(instanceMap)
     if approach then return mapPoint(approach.map, approach.x, approach.y), approach.name end
 end
 
-function Forever.instanceEntrance(position, instanceMap, rows)
+function Forever.instanceEntrance(position, instanceMap, rows, nearbyOnly)
     local api = C_EncounterJournal
     local journal = read(api and api.GetInstanceForGameMap, instanceMap)
     if not E.integer(journal) or journal == 0 then return end
@@ -162,9 +162,12 @@ function Forever.instanceEntrance(position, instanceMap, rows)
             local id = field(row, "areaPoiID", "number")
             local x, y = vector(plain(row.position))
             local point = mapPoint(position.map, x, y)
-            if not E.integer(id) or id == 0 or not app.Routes.distance(position, point) then return end
-            if found and (id ~= foundID or app.Routes.distance(found, point) ~= 0) then return end
-            found, foundID = point, id
+            local distance = app.Routes.distance(position, point)
+            if not E.integer(id) or id == 0 or not distance then return end
+            if not nearbyOnly or distance <= app.Routes.arrivalRange then
+                if found and (id ~= foundID or app.Routes.distance(found, point) ~= 0) then return end
+                found, foundID = point, id
+            end
         end
     end
     return found

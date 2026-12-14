@@ -2883,6 +2883,26 @@ item and quest receipts continue to govern loot and quest progression.
 The packaged replay covers exact entry, wrong map and difficulty, a roster
 change of the same size, unmatched and partial encounters, a different exit,
 the measured range, timer and reset boundaries, and compatible rollback.
+
+Pack `forever-71346.153` extends this evidence model to the Fineous Darkvire
+visit for Ironfel and the Pusillin visit for the Crescent Key. The accepted
+Dark Iron Legacy step needs its confirmed party and the actual Blackrock
+Depths entrance. Dire Maul needs a unique nearby native entrance and positive
+East listing evidence at entry, engagement, defeat and exit. A public
+approach does not become a timing origin. Measured time covers the selected
+boss and the return to the same portal. The loot, carried key and monument
+hand-in are separate observations.
+
+The 2026-12-13 retrieval of the [Forever 71346 encounter table](https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346)
+had SHA-256 `94dc2cf194436b4c887d988933b8479dc1b167d76e2ee20ca6aa18f8aa84d03b`.
+It identifies Fineous as encounter 234 on map 230 and Pusillin as encounter
+2792 on map 429. The [Forever 71346 dungeon listings](https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346)
+name listing 33 as East and supply no entrance position. The
+[Ironfel quest](https://foreverdb.net/quest/3802-dark-iron-legacy) and
+[Pusillin creature entry](https://db.icy-veins.com/wow-forever/npcs/14354)
+identify the respective objectives. Solakar Flamewreath still lacks a reviewed
+encounter identity for timed Dungeon Set 1 guidance. Signed-in timing remains
+open in [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11).
 Sign-in is required to confirm that the current client supplies these
 observations during an actual party visit.
 

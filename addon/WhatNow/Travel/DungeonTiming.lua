@@ -13,10 +13,11 @@ for _, encounter in ipairs(app.Pack.dungeonTiming.encounters) do
     for _, alias in ipairs(encounter.aliases or {}) do map[alias.name] = encounter end
 end
 
-function DungeonTiming.target(map, wing, listing, boss, gate)
+function DungeonTiming.target(map, wing, listing, boss, gate, strictListing)
     local encounter = encounters[map] and encounters[map][boss]
     if gate and encounter then
-        return { map = map, wing = wing, listing = listing, encounter = encounter.id, boss = encounter.name, gate = gate }
+        return { map = map, wing = wing, listing = listing, encounter = encounter.id, boss = encounter.name, gate = gate,
+            strictListing = strictListing }
     end
 end
 
@@ -69,8 +70,10 @@ local function matchesInstance(attempt)
     if inside ~= true or (kind ~= "party" and (kind ~= "raid" or not attempt.raid)) then return false end
     local _, reportedType, difficulty, _, _, _, _, map, _, listing = read(GetInstanceInfo)
     local target = attempt.target
+    local listingMatches = target.listing == listing
+        or (not target.strictListing and (not target.listing or not E.integer(listing) or listing == 0))
     return reportedType == kind and map == target.map and difficulty == attempt.difficulty
-        and (not target.listing or not E.integer(listing) or listing == 0 or listing == target.listing)
+        and listingMatches
 end
 
 function DungeonTiming.arm(state, context, snapshot, step)

@@ -1518,6 +1518,126 @@ do
 end
 
 do
+    local globals = { "C_Map", "C_EncounterJournal", "C_QuestLog", "C_Item", "C_Timer", "GetDungeonDifficultyID",
+        "GetInstanceLockTimeRemaining", "GetInstanceInfo", "GetNumGroupMembers", "IsInInstance", "IsInRaid",
+        "GetServerTime", "GetTime", "UnitFactionGroup", "UnitGUID" }
+    local originals = {}
+    for _, name in ipairs(globals) do originals[name] = _G[name] end
+    local oldState, oldQuests, oldApp, oldFrames, oldSlash = WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW
+    local route, instance, listing, ambiguous
+    local time, x, stock = 400, 0.4, {}
+    C_Timer = nil
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return route.zone end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end,
+    }, { __index = originals.C_Map })
+    C_EncounterJournal = {
+        GetInstanceForGameMap = function(map) return map + 20000 end,
+        GetDungeonEntrancesForMap = function()
+            local function entrance(id, position)
+                return { journalInstanceID = route.instance + 20000, areaPoiID = id,
+                    position = { GetXY = function() return position, 0.5 end } }
+            end
+            local rows = { entrance(1, 0.4) }
+            if route.key == "crescent" then rows[2] = entrance(2, ambiguous and 0.41 or 0.7) end
+            return rows
+        end,
+    }
+    C_QuestLog = setmetatable({
+        GetQuestTagInfo = function() end,
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestFlaggedCompleted = function() return false end,
+        IsQuestTask = function() return false end,
+    }, { __index = originals.C_QuestLog })
+    C_Item = setmetatable({ GetItemCount = function(id) return stock[id] or 0 end }, { __index = originals.C_Item })
+    GetDungeonDifficultyID = function() return 1 end
+    GetInstanceLockTimeRemaining = function() return 0, false, 20, 0 end
+    GetNumGroupMembers, IsInRaid = function() return 5 end, function() return false end
+    IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
+    GetInstanceInfo = function() return "Fixture instance", "party", 1, nil, 5, nil, nil, instance, 5, listing end
+    GetServerTime, GetTime = function() return 1800000000 + time end, function() return time end
+    UnitFactionGroup = function() return "Alliance" end
+    UnitGUID = function(unit) return "Player-fixture-" .. unit end
+
+    for _, target in ipairs({
+        { key = "shadowforge", quest = 3802, boss = 234, zone = 1427, instance = 230, item = 10999 },
+        { key = "crescent", boss = 2792, zone = 1444, instance = 429, listing = 33, item = 18249 },
+    }) do
+        route, instance, listing, x, stock, WhatNowCharacter = target, nil, nil, 0.4, {}, nil
+        quests = target.quest and {{ id = target.quest, title = "Fixture Dark Iron Legacy", ready = false }} or {}
+        local update = boot()
+        SlashCmdList.WHATNOW("key " .. target.key)
+        local function confirm()
+            if target.quest then SlashCmdList.WHATNOW("group ready") else update("QUEST_LOG_UPDATE") end
+        end
+        local function count() return #(WhatNowCharacter.dungeonSamples or {}) end
+        local function visit(seconds, interruption)
+            confirm()
+            local start, before = time, count()
+            update("PLAYER_LEAVING_WORLD")
+            time, instance = start + 5, target.instance
+            listing = target.listing
+            if interruption == "wrong wing" then listing = 35 end
+            if interruption == "unknown wing" then listing = nil end
+            update("PLAYER_ENTERING_WORLD", false, false)
+            time = start + 20
+            update("ENCOUNTER_START", target.boss, "Fixture boss", 1, 5)
+            time = start + 32
+            update("ENCOUNTER_END", target.boss, "Fixture boss", 1, 5, 1)
+            assert(count() == before and not WhatNowCharacter.progress["dungeon-key:crescent"]
+                and not WhatNowCharacter.progress["shadowforge:key"], "Defeat cannot establish the visit or give key credit")
+            time = start + seconds - 5
+            update("PLAYER_LEAVING_WORLD")
+            time, instance, listing = start + seconds, nil, nil
+            x = interruption == "wrong exit" and 0.6 or 0.4
+            update("PLAYER_ENTERING_WORLD", false, false)
+            assert(count() == before + (interruption and 0 or 1),
+                "The exact " .. target.key .. " visit needs the same gate and the required wing evidence")
+            x = 0.4
+            update("ZONE_CHANGED_NEW_AREA")
+        end
+        if target.listing then
+            ambiguous = true
+            visit(90, "ambiguous gate")
+            ambiguous = false
+            visit(90, "unknown wing")
+            visit(90, "wrong wing")
+        end
+        visit(90, "wrong exit")
+        for _, seconds in ipairs({90, 130, 179}) do visit(seconds) end
+        local durations = WhatNowCharacter.dungeonSamples
+        assert(durations[1].encounter == target.boss and durations[1].seconds == 90 and durations[3].seconds == 179)
+        confirm()
+        SlashCmdList.WHATNOW("session 4")
+        assert(hud() == "Check dungeon time", target.key .. ": the visit and planning margin must exceed four minutes; got " .. hud())
+        SlashCmdList.WHATNOW("session 6")
+        local label = hud()
+        assert(label == (target.quest and "Enter Blackrock Depths" or "Find East entrance"))
+        SlashCmdList.WHATNOW("attune " .. target.key)
+        local explanation
+        for _, frame in ipairs(frames) do
+            if type(frame.text) == "string" and frame.text:find("From the dungeon gate to the objective and back.", 1, true) then
+                explanation = frame
+            end
+        end
+        assert(explanation and explanation:IsShown(), "Attunements explains the measured boss visit")
+        stock[target.item] = 1
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() ~= label, "Observed ownership withdraws the measured item objective")
+        if arg[2] then
+            boot(arg[2])
+            assert(#WhatNowCharacter.dungeonSamples == 3 and WhatNowCharacter.prefs.dungeonKey == target.key,
+                "The predecessor keeps visit samples and the chosen key independent of newly supported timing")
+        end
+    end
+    for _, name in ipairs(globals) do _G[name] = originals[name] end
+    WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW = oldState, oldQuests, oldApp, oldFrames, oldSlash
+    print("PASS timed visits for Fineous and Pusillin keep exact dungeon gates and key evidence separate")
+end
+
+do
     local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
     local oldEnum, oldConstants = Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW

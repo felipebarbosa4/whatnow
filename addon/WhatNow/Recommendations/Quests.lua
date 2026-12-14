@@ -1243,7 +1243,7 @@ local function keyCandidate(entrance, snapshot)
         .. entrance.name .. " after the encounter."
     local label, destination = "Reach Dire Maul", route.dungeon
     local reason = "Enter " .. route.dungeon .. " from " .. route.area .. ". " .. encounter
-    local inDungeon, sessionWork
+    local inDungeon, sessionWork, dungeonVisit
     if not observed.count then
         label, reason, destination = "Check inventory", "Confirm your current carried key.", entrance.name
     elseif (faction ~= "Alliance" and faction ~= "Horde") or not E.integer(level) then
@@ -1269,16 +1269,28 @@ local function keyCandidate(entrance, snapshot)
         if not party then
             label = "Prepare group"
             reason = "Form a dungeon party. " .. reason
+        elseif app.Forever.read(IsInRaid) == false then
+            local position = E.value(snapshot, "position")
+            local gate = position and app.Forever.instanceEntrance(position, route.map, nil, true)
+            dungeonVisit = app.DungeonTiming.target(route.map, route.dungeon, route.dungeonID, route.boss, gate, true)
+            if dungeonVisit then label = "Find East entrance" end
         end
     end
     return {
         key = "dungeon-key:" .. route.id, goal = "unlocks", title = entrance.name, priority = 9,
         item = entrance.item, itemName = entrance.name, attunement = route.id,
         unlockDestination = accessDestinations[entrance.item],
-        inDungeon = inDungeon, sessionWork = sessionWork,
+        inDungeon = inDungeon, sessionWork = sessionWork, dungeonVisit = dungeonVisit,
         label = label, destination = destination, reason = reason,
         evidence = "Forever key source and current character observations",
     }
+end
+
+local function withKeyTiming(track, current)
+    if current and current.attunement == track.id and current.dungeonTiming then
+        track.timingNote = app.Planner.timingSummary(current.dungeonTiming) .. " From the dungeon gate to the objective and back."
+    end
+    return track
 end
 
 function Quests.attunements(state, snapshot, current)
@@ -1373,9 +1385,9 @@ function Quests.attunements(state, snapshot, current)
     end
     if faction == "Alliance" or faction == "Horde" then
         for _, entrance in ipairs(weekly.entrances) do
-            if entrance.acquisition then tracks[#tracks + 1] = keyTrack(entrance, snapshot) end
+            if entrance.acquisition then tracks[#tracks + 1] = withKeyTiming(keyTrack(entrance, snapshot), current) end
         end
-        tracks[#tracks + 1] = app.Shadowforge.track(state, snapshot)
+        tracks[#tracks + 1] = withKeyTiming(app.Shadowforge.track(state, snapshot), current)
     end
     if wardensTrack then tracks[#tracks + 1] = wardensTrack end
     return tracks, "Confirm your character's faction to view its attunements."
