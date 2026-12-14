@@ -594,6 +594,144 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash, oldCharacter = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
+    local orig, log, maps, clock, oldClass, oldEnum = quests, C_QuestLog, C_Map, GetServerTime, class, Enum
+    local oldGroup, oldLocale = GetNumGroupMembers, GetLocale
+    local locale, x, reads = "enUS", 0.4, 0
+    local low = { id = 911401, title = "Earlier ID", done = 1 }
+    local high = { id = 911402, title = "Closer to completion", done = 4 }
+    local last = { id = 911403, title = "Third objective", done = 3 }
+    GetNumGroupMembers = function() return 0 end
+    GetLocale = function() return locale end
+    GetServerTime = function() return 1800024000 end
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
+    C_Map = setmetatable({ GetPlayerMapPosition = function()
+        return { GetXY = function() return x, 0.5 end }
+    end }, { __index = maps })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = log.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetNextWaypoint = function(id) return 90001, questByID(id).x or 0.53, 0.5 end,
+        IsQuestTrivial = function() return false end,
+        GetRequiredMoney = function(id) return questByID(id).fee or 0 end,
+        IsComplete = function(id) return questByID(id).ready == true end,
+        ReadyForTurnIn = function(id) return questByID(id).ready == true end,
+        GetQuestObjectives = function(id)
+            reads = reads + 1
+            local row = questByID(id)
+            local n, total = row.done, row.total or 5
+            local count = tostring(n) .. "/" .. total
+            local line = row.text or (row == low and (count .. " Marsh prowlers") or ("Marsh prowlers: " .. count))
+            return {{ type = row.kind or "monster", numFulfilled = n, numRequired = total, finished = row.ready == true,
+                text = line }, row.extra}
+        end,
+    }, { __index = log })
+    local function start(rows)
+        quests, WhatNowCharacter = rows or { low, high }, nil
+        local update = boot()
+        SlashCmdList.WHATNOW("session 30")
+        return update
+    end
+    local function selected(row)
+        return WhatNowCharacter.current == WhatNowCharacter.accepted[row.id].key
+    end
+    local function details()
+        SlashCmdList.WHATNOW("details")
+        local body = namedFrame("WhatNowDetailsSummary"):GetText()
+        SlashCmdList.WHATNOW("details")
+        return body
+    end
+    class = "HUNTER"
+    local event = start()
+    assert(selected(high), "Auto chose " .. tostring(WhatNowCharacter.current) .. " over 4/5 at the same stop")
+    assert(hud() == "Reach objective" and select(2, hud()):match("^E  ") and not detailsShown())
+    local text = details()
+    assert(text:find("Marsh prowlers", 1, true) and text:find("4/5", 1, true)
+        and text:find("1 left vs 4", 1, true) and text:find("unknown", 1, true) and text:find(low.title, 1, true), text)
+    local report = readDiagnostic()
+    assert(not report:find("Marsh prowlers", 1, true) and not report:find(high.title, 1, true))
+    local classes = app.Pack.classes
+    assert(#classes == 9)
+    for _, token in ipairs(classes) do
+        class = token
+        event = start({last, high, low})
+        assert(selected(high), token)
+        reads = 0
+        event("QUEST_LOG_UPDATE")
+        assert(reads == 3 and selected(high), "The comparison must share the current objective scan")
+    end
+    x = 0.53
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Finish objective" and not next(WhatNowCharacter.progress))
+    high.done = 2
+    event("QUEST_LOG_UPDATE")
+    assert(selected(high) and hud() == "Continue quest" and details():find("2/5", 1, true))
+    high.text = secret
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Do quest objectives" and not details():find("2/5", 1, true))
+    high.done, high.text = 1, nil
+    start({high, low})
+    assert(selected(low) and not details():find("left vs", 1, true))
+    high.done = 4
+    for _, bad in ipairs({secret, "Marsh prowlers: 1/5", "Other prowlers: 4/5", "4/5", "Marsh|r prowlers", "Marsh prowlers 4/5 1/5"}) do
+        high.text = bad
+        start()
+        assert(selected(low) and not details():find("left vs", 1, true), "Unverified progress changed the tie")
+    end
+    high.text, high.extra = nil, { type = "monster", numFulfilled = 2, numRequired = 5, finished = false }
+    start()
+    assert(selected(low))
+    high.extra, high.total = nil, 6
+    start()
+    assert(selected(low))
+    high.total, high.x = nil, 0.531
+    start()
+    assert(selected(low))
+    high.x, high.fee = nil, 1
+    start()
+    assert(selected(low))
+    high.fee, high.kind = nil, "item"
+    start()
+    assert(selected(low))
+    high.kind = nil
+    event = start({low})
+    SlashCmdList.WHATNOW("pin")
+    quests[2] = high
+    event("QUEST_LOG_UPDATE")
+    assert(selected(low) and not details():find("left vs", 1, true))
+    event = start({low})
+    local savedFlight = WhatNowCharacter.flight
+    savedFlight.spent, savedFlight.totalSpent = 6, 11
+    quests[2] = high
+    event("QUEST_LOG_UPDATE")
+    assert(selected(low) and WhatNowCharacter.flight == savedFlight and savedFlight.spent == 6 and savedFlight.totalSpent == 11)
+    low.ready, low.done = true, 5
+    start()
+    assert(selected(low) and hud() == "Turn in quest")
+    low.ready, low.done = nil, 1
+    locale, high.text = "ptBR", "Marsh prowlers (4/5)"
+    event = start({ high, low })
+    assert(selected(high) and hud() == "Concluir objetivo")
+    text = details()
+    assert(text:find("Marsh prowlers", 1, true) and text:find("1 contra 4", 1, true), text)
+    local highKey = WhatNowCharacter.current
+    high.done, high.ready, high.text = 5, true, nil
+    event("QUEST_LOG_UPDATE")
+    assert(not WhatNowCharacter.progress[highKey] and not details():find("1 contra 4", 1, true))
+    quests = { low }
+    event("QUEST_TURNED_IN", high.id, 0, 0)
+    assert(WhatNowCharacter.progress[highKey].client and selected(low)
+        and not WhatNowCharacter.progress[WhatNowCharacter.current])
+    quests, C_QuestLog, C_Map, GetServerTime, class, Enum = orig, log, maps, clock, oldClass, oldEnum
+    GetNumGroupMembers, GetLocale = oldGroup, oldLocale
+    app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, oldCharacter
+    print("PASS Auto compares matching objective progress at one stop across nine classes without assuming rewards")
+end
+
+do
     local originalTimer, getPosition, getCounts, getSpeed = C_Timer, C_Map.GetPlayerMapPosition,
         C_QuestLog.GetNumQuestLogEntries, GetUnitSpeed
     local originalQuests, originalSave = quests, WhatNowCharacter

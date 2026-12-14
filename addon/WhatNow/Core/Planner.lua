@@ -120,6 +120,27 @@ local function preferLocalObjectives(eligible, ranks, position, snapshot, state)
     end
 end
 
+local function comparableObjective(first, other)
+    local a, b = first.countedObjective, other.countedObjective
+    return a and b and a.required == b.required and a.text == b.text
+        and first.priority == other.priority and plainObjective(other) and sharesQuestStop(first, other)
+end
+
+-- Break only the ID tie at the selected stop. Keep active work stable.
+local function preferProgress(eligible, ranks, first)
+    if not first.countedObjective or ranks[first] ~= 11 then return first end
+    local best = 1
+    for index = 2, #eligible do
+        local step = eligible[index]
+        if ranks[step] ~= 11 or step.priority ~= first.priority then break end
+        if comparableObjective(first, step) and step.countedObjective.done > eligible[best].countedObjective.done then
+            best = index
+        end
+    end
+    if best > 1 then table.insert(eligible, 1, table.remove(eligible, best)) end
+    return eligible[1]
+end
+
 local function sharesSetEntrance(first, other)
     return first and first.setDungeon and first.setDungeon == other.setDungeon
         and first.sessionWork == "dungeon" and other.sessionWork == "dungeon"
@@ -726,6 +747,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local localObjective = canImproveRoutine and not (state.pinned or state.finish or itemGoal or selectedKey)
         and (not limited or (remaining and remaining > 0))
         and preferLocalObjectives(eligible, ranks, position, snapshot, state)
+    if localObjective then localObjective = preferProgress(eligible, ranks, localObjective) end
     -- Comparing coins pairwise inside ahead would give conflicting orders when
     -- an unrelated stop falls between two keys. Reorder only the matching slots.
     local function comparableReward(step)
@@ -906,6 +928,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.selectionNote = plan.sharedQuestStop
                 and "Two solo quests have objectives at the same nearby waypoint. Completion time is unknown."
                 or "This nearby objective is within 250 yards on your map. Completion time is unknown."
+            if plan.sharedQuestStop and comparableObjective(current, plan.next)
+                and current.countedObjective.done > plan.next.countedObjective.done then
+                local a, b = current.countedObjective, plan.next.countedObjective
+                plan.selectionNote = "Both quests list the same objective here. This one needs less progress ("
+                    .. (a.required - a.done) .. " left vs " .. (b.required - b.done) .. "). Completion time is unknown."
+            end
         end
         if not plan.selectionNote and canImproveRoutine and nearby[current] then
             plan.selectionNote = reset and "The reward is ready nearby and its reset is approaching."

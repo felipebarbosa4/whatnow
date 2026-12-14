@@ -876,7 +876,13 @@ function Guidance.create(dispatch, prefs)
                     text = text .. "\n\nCheck the pending flight fare. Use /whatnow fare paid if you paid,"
                         .. " or /whatnow fare release if no charge was made."
                 end
-                body:SetText(app.Locale.text(text))
+                text = app.Locale.text(text)
+                local progress = step.countedObjective
+                if progress then
+                    -- The objective description already follows the game locale.
+                    text = progress.done .. "/" .. progress.required .. "  " .. progress.text .. "\n\n" .. text
+                end
+                body:SetText(text)
                 local height = offset + math.max(1, body:GetStringHeight())
                 extra:SetText(app.Locale.text(notes and ("|cfff2b85eAdditional details|r\n" .. notes) or ""))
                 if notes and moreInfo then
