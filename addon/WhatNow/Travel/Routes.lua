@@ -50,6 +50,15 @@ function Routes.localGuidance(step, position, point)
         step.approachAction = step.label
         step.label = step.travelLabel or "Go to destination"
     end
+    local objective = not point and app.Forever.objectiveProgress(step)
+    if objective and Routes.distance(position, step.point) <= Routes.serviceRange then
+        local action = objective.required - objective.done == 1 and "Finish objective" or "Continue quest"
+        if step.direction then
+            step.approachAction, step.label = action, "Reach objective"
+        else
+            step.label = action
+        end
+    end
     return true
 end
 
@@ -1074,15 +1083,6 @@ function Routes.guidance(state, plan, snapshot, home)
     local ferryTarget, ferryOrigin = ferryCrossing(position, step.point, E.value(snapshot, "faction"))
     local access = moteAccess(step, snapshot, position)
     if not ferryTarget and not access and Routes.localGuidance(step, position) then
-        local objective = app.Forever.objectiveProgress(step)
-        if objective and Routes.distance(position, step.point) <= Routes.serviceRange then
-            local action = objective.required - objective.done == 1 and "Finish objective" or "Continue quest"
-            if step.direction then
-                step.approachAction, step.label = action, "Reach objective"
-            else
-                step.label = action
-            end
-        end
         if step.journeyReturn then step.worldPin = step.point end
         return
     end

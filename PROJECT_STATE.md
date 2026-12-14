@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.356 candidate offers a temporary solo objective already in reach during an unconfirmed trip. Release and signed-in verification are pending. [#198](https://github.com/felipebarbosa4/whatnow/issues/198)
+
 - Alpha.355 translates the current and next unlock and access tabs in Brazilian Portuguese. Check native titles, unknown counts and tab width in-game. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - WN-T17 passed the [TomTom publisher integration replay](docs/plan/ACCEPTANCE_MATRIX.md#tomtom-provider-replay) on the exact alpha.354 package. Auto suppressed its direction, preserved the provider target through handoff and resumed on release. A signed-in handoff remains open in [#570](https://github.com/felipebarbosa4/whatnow/issues/570).
 
