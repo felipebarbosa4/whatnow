@@ -703,6 +703,8 @@ do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local saved, prior, log, api, panel = WhatNowCharacter, quests, C_QuestLog, C_GossipInfo, GossipFrame
     local group, time, locale, enums, timer = GetNumGroupMembers, GetServerTime, GetLocale, Enum, C_Timer
+    local previousMessages = messages
+    messages = {}
     local other = { id = 910625, title = "Synthetic errand", map = 90001, ready = false }
     local hand = { id = 910626, title = "Synthetic delivery", ready = true }
     local row = { questID = hand.id, title = hand.title, isComplete = true, isTrivial = false, isIgnored = false }
@@ -818,6 +820,7 @@ do
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     WhatNowCharacter, quests, C_QuestLog, C_GossipInfo, GossipFrame = saved, prior, log, api, panel
     GetNumGroupMembers, GetServerTime, GetLocale, Enum, C_Timer = group, time, locale, enums, timer
+    messages = previousMessages
     print("PASS Auto recognizes an open free hand-in without a waypoint only while the matching dialogue is confirmed")
 end
 
