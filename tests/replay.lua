@@ -3797,6 +3797,72 @@ end
 
 do
     local E = app.Evidence
+    for _, limited in ipairs({ false, true }) do
+        local state = app.State.open(nil)
+        local snapshot = app.Forever.capture(19, state.prefs, {})
+        snapshot.serverTime, snapshot.observedAt = 1000, 10
+        if limited then app.State.setSessionTime(state, 1800, snapshot.serverTime) end
+        snapshot.facts.level = E.observed(60, "fixture", 19)
+        snapshot.facts.faction = E.observed("Alliance", "fixture", 19)
+        snapshot.quests, snapshot.questStarts, snapshot.chainItems, snapshot.chainTitles = {}, {}, {}, {}
+        snapshot.completedQuests = { [4182] = false, [93197] = true, [93406] = false }
+        snapshot.activeChainQuests = { [4182] = false, [93406] = false }
+        snapshot.offers = { [4182] = { title = "Synthetic chain", ready = true }, [93406] = { title = "Synthetic mail" } }
+        snapshot.weeklyWindow = snapshot.serverTime + 3600
+        snapshot.weeklyOffers = { [96087] = { title = "Synthetic weekly" } }
+        local function candidate(key)
+            for _, step in ipairs(app.Quests.candidates(state, snapshot)) do
+                if step.key == key then return step end
+            end
+            error("Missing offered quest " .. key)
+        end
+        local action = { key = "action", quest = 901111, goal = "quests", content = "pve",
+            label = "Do quest objectives", phase = "objectives", priority = 1,
+            point = { map = 90001, x = 0.6, y = 0.5, width = 1000, height = 1000 } }
+        local function check(key)
+            state.current = key
+            local blocked = candidate(key)
+            assert(not blocked.costs)
+            local plan = app.Planner.plan(state, snapshot, { blocked, action })
+            assert(plan.current == action and not plan.next and not plan.reservations.questSlots,
+                "A blocked offer displaced an objective or took Next: " .. key)
+            assert(app.Planner.plan(state, snapshot, { blocked }).current == blocked)
+            state.pinned = key
+            assert(app.Planner.plan(state, snapshot, { action, blocked }).current == blocked)
+            state.pinned = nil
+            assert(state.current == key and not state.progress[key])
+        end
+        local weekly = "weekly-offer:96087:" .. snapshot.weeklyWindow
+        local keys = { "pickup:4182", "offer:93406", weekly }
+        local book = { key = "book", goal = "gear", content = "pve", item = 901112, priority = 4,
+            phase = "verify", fallback = true, label = "Check quest space" }
+        local blockedBook = app.Planner.plan(state, snapshot, { book, action })
+        assert(blockedBook.current == action and not blockedBook.next)
+        book.label = "Open class book"
+        assert(app.Planner.plan(state, snapshot, { book, action }).current == book,
+            "A readable class book remains actionable")
+        for _, slots in ipairs({ false, 0 }) do
+            snapshot.facts.questSlots = slots and E.observed(slots, "fixture", 19) or nil
+            for _, key in ipairs(keys) do check(key) end
+        end
+        snapshot.facts.questSlots = E.observed(1, "fixture", 19)
+        snapshot.completedQuests[93197] = false
+        check("offer:93406")
+        snapshot.completedQuests[93197], snapshot.weeklyWindow = true, nil
+        check("weekly-offer:96087:unknown")
+        snapshot.weeklyWindow = snapshot.serverTime + 3600
+        for _, key in ipairs(keys) do
+            state.current = key
+            local ready = candidate(key)
+            local plan = app.Planner.plan(state, snapshot, { ready, action })
+            assert(plan.current == ready and plan.reservations.questSlots == 1 and not state.progress[key])
+        end
+    end
+    print("PASS Auto keeps blocked chain, mail and weekly offers behind real objectives until eligible")
+end
+
+do
+    local E = app.Evidence
     local state = app.State.open(nil)
     local snapshot = { revision = 1, compatible = true, facts = { unsafe = E.observed(false, "fixture", 1) } }
     local function compare(classToken, skill, stat, expect, role)
