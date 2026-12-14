@@ -384,3 +384,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.342](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.342) | Checks reported progress at dungeon entry, elapsed time and wing identity | Auto excludes unreliable visits from new timing estimates and keeps the current objective. |
 | [alpha.343](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.343) | Ranks blocked quest offers behind usable objectives in Auto | A full or unreadable log no longer puts those checks ahead of real work or in Next. |
 | [alpha.344](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.344) | Translates quest offer explanations in Brazilian Portuguese | Details explains missing prerequisites and available rewards while preserving names. |
+
+## In verification
+
+| Version | What changed | What improved |
+| --- | --- | --- |
+| [alpha.345 candidate](https://github.com/felipebarbosa4/whatnow/issues/233) | Estimates the remaining queue and match time from comparable solo runs | Auto protects the current queue and reserves a timed follow-up only if both activities fit. |

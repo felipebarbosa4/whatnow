@@ -336,6 +336,9 @@ local function journeyObjective(quest, stage, snapshot)
         end
         local eligible = (snapshot.journeyMatches or {})[stage.id]
         local stop = (snapshot.battlemasters or {})[stage.id]
+        if match and match.status == "queued" and match.specificID == stage.id then
+            return "PvP queue active", "You are queued for this quest's battleground.", { name = match.name, inQueue = true }
+        end
         if stop and (not eligible or stop.distance > app.Routes.arrivalRange) then
             return "Check PvP queue", "Speak with " .. stop.name .. " to check the " .. stop.queue .. " queue for this quest.",
                 { name = stop.name, point = stop.point, travelLabel = "Find Battlemaster", reviewed = true }
@@ -597,6 +600,7 @@ local function candidate(quest, occurrence, snapshot, state)
         timingObjective = not (conflict or fallback or group) and phase == "objectives" and location
             and location.questWaypoint and quest.timingObjective or nil,
         pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
+        inQueue = location and location.inQueue and not conflict,
         journeyReturn = journeyReturn and not conflict,
         battlemasterTravel = location and location.battlemasterTravel,
         journeyStage = not conflict and journeyStages[quest.id] or nil,

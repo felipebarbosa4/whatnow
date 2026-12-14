@@ -2108,7 +2108,15 @@ associates that slot and the native specific queue with the same invite,
 opening match state, active match and completion event. It keeps up to 24
 complete queue-to-finish observations per character. An ambiguous queue,
 late entry, interrupted run, mismatched map or unreadable clock leaves the
-history unchanged. [Native queue display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_QueueStatusFrame/Mainline/QueueStatusFrame.lua#L801) · [Build-pinned match events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L1422)
+history unchanged. [Native queue display](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_QueueStatusFrame/Mainline/QueueStatusFrame.lua#L739-L748) · [Build-pinned match events](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua#L1422)
+
+The build-pinned queue display reads the slot's wait in milliseconds and
+checks suspension. The [queue menu](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_QueueStatusFrame/Mainline/QueueStatusFrame.lua#L1022)
+also reads the group flag. Reviewed 2026-12-14. WhatNow requires readable
+solo and unsuspended status for timing. The recorded wait is the difference
+between the queue and invitation totals for the same completed match.
+Only longer waits qualify for estimating the remaining time. A live check
+of the wait, invite and match transitions is still open in [#233](https://github.com/felipebarbosa4/whatnow/issues/233).
 
 A finite play window can suggest reviewing a currently eligible queue at
 the matching open local Battlemaster. The estimate requires three or more

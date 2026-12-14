@@ -2177,8 +2177,7 @@ function Forever.battlefieldQueue()
         if priority then
             if queue then ambiguous = true end
             if not queue or priority > queueOrder[queue.status] then
-                queue = { slot = slot, status = status, name = name(mapName), suspended = suspended == true,
-                    grouped = grouped == true }
+                queue = { slot = slot, status = status, name = name(mapName), suspended = suspended, grouped = grouped }
             end
         elseif status ~= "none" then
             ambiguous = true
@@ -2218,6 +2217,13 @@ local function battlegroundSnapshot(groupSize, wanted, collectOffers)
     local queue, unknown = Forever.battlefieldQueue()
     if queue then
         queue.ambiguous = unknown
+        if queue.status == "queued" and not unknown and queue.suspended == false then
+            queue.specificID = Forever.battlegroundQueueID(queue.name)
+            if queue.specificID and queue.grouped == false and groupSize == 0 and read(IsInInstance) == false
+                and read(C_GameRules and C_GameRules.IsHardcoreActive) == false then
+                queue.waitedMilliseconds = read(GetBattlefieldTimeWaited, queue.slot)
+            end
+        end
         return queue
     end
     if unknown or groupSize ~= 0 or read(IsInInstance) ~= false then return end

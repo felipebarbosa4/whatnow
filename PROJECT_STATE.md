@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.345 candidate subtracts elapsed queue time and checks the remainder before reserving a follow-up. Alpha.344 reproduced the full queue estimate while waiting. Package and live checks are pending. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
+
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
 - Alpha.344 passed 443 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.343 rollback files were verified. Its ZIP SHA-256 is `61d0f89140fc132c5285f44654a759a0b6bffc616c67d1d7d82bd4065c39f030`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7700149087)
