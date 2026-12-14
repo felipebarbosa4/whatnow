@@ -43,6 +43,7 @@ function State.observeSessionTime(state, now, legacyStart)
     local seconds = state.prefs.sessionSeconds
     if not seconds or not serverClock(now) then return end
     local window = sessionWindow(state)
+    if window and window.resume then return end
     if not window then
         local start = serverClock(legacyStart) and legacyStart <= now and legacyStart or now
         state.playWindow = { seconds = seconds, start = start, latest = now }
@@ -56,12 +57,48 @@ end
 function State.sessionRemaining(state, now)
     local window = sessionWindow(state)
     if not state.prefs.sessionSeconds then return end
+    if window and window.resume then return nil, true end
     if not window or not serverClock(window.start) or not serverClock(window.latest)
         or window.latest < window.start then return nil, true end
     local deadline = window.start + window.seconds
     if window.latest >= deadline then return 0, nil, deadline end
     if not serverClock(now) or now < window.latest then return nil, true end
     return math.max(0, deadline - now), nil, deadline
+end
+
+function State.recordSessionExit(state, now)
+    local window = sessionWindow(state)
+    if not window or window.resume then return end
+    local remaining = State.sessionRemaining(state, now)
+    window.stoppedAt = remaining and remaining > 0 and now or nil
+end
+
+function State.prepareSessionEntry(state, initialLogin)
+    local window = sessionWindow(state)
+    if not window or State.sessionToResume(state) then return end
+    window.resume = nil
+    local stoppedAt = window.stoppedAt
+    window.stoppedAt = nil
+    if initialLogin and serverClock(stoppedAt) then
+        local remaining = State.sessionRemaining(state, stoppedAt)
+        if remaining and remaining > 0 then window.resume = stoppedAt end
+    end
+end
+
+function State.sessionToResume(state)
+    local window = sessionWindow(state)
+    if not window or not serverClock(window.resume) or not serverClock(window.start)
+        or not serverClock(window.latest) or window.latest < window.start or window.resume < window.latest then return end
+    local remaining = window.start + window.seconds - window.resume
+    if E.integer(remaining) and remaining > 0 then return remaining end
+end
+
+function State.resumeSession(state, now)
+    local remaining = State.sessionToResume(state)
+    if not remaining or not serverClock(now) or now < state.playWindow.resume then return false end
+    local window = state.playWindow
+    window.start, window.latest, window.resume = now - (window.seconds - remaining), now, nil
+    return true
 end
 
 local function count(value)

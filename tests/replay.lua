@@ -131,7 +131,7 @@ C_QuestLog = {
     GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
 }
 
-local function boot(addonPath, editPack, firstUse, damagePack)
+local function boot(addonPath, editPack, firstUse, damagePack, worldEntry)
     addonPath = addonPath or root
     frames, app = {}, {}
     local tocFile = assert(io.open(addonPath .. "/WhatNow.toc"))
@@ -158,7 +158,7 @@ local function boot(addonPath, editPack, firstUse, damagePack)
         if listener.events[name] then listener.scripts.OnEvent(listener, name, ...) end
     end
     event("ADDON_LOADED", "WhatNow")
-    event("PLAYER_ENTERING_WORLD")
+    event("PLAYER_ENTERING_WORLD", unpack(worldEntry or {}))
     return event
 end
 
@@ -746,6 +746,8 @@ do
     clientLocale = "ptBR"
     localizedEvent = boot()
     assert(app.Locale.language == "enUS" and WhatNowCharacter.prefs.language == "enUS")
+    local manualReport = readDiagnostic()
+    assert(manualReport:find("game language=ptBR\naddon language=enUS\nlanguage mode=manual", 1, true))
     SlashCmdList.WHATNOW("language auto")
     localizedEvent("PLAYER_LEAVING_WORLD")
     localizedEvent = boot()
@@ -1080,7 +1082,7 @@ do
     QuestFrameDetailPanel:Hide()
     x = 0.62
     event("PLAYER_STOPPED_MOVING")
-    assert(hud() == "Check quest log", "The timed alternative is limited to the current arrival area")
+    assert(hud() == "No verified task", "A quest with no destination cannot replace a departed local offer")
     x, epoch = 0.55, epoch + 60
     event("PLAYER_STOPPED_MOVING")
     assert(hud() == "Session time elapsed" and held.current == timedIntent)
@@ -9700,8 +9702,8 @@ do
         assert(hud() == "Do quest objectives")
         dailyBoundary = nil
         event("QUEST_LOG_UPDATE")
-        assert(hud() == "Check quest log" and saved.flight == budget and not saved.progress[activeKey],
-            "A restricted reset leaves the original check available")
+        assert(hud() == "Check quest reset" and saved.current == activeKey and saved.flight == budget
+            and not saved.progress[activeKey], "A restricted reset can be checked without treating the unreachable quest as the plan")
         C_QuestLog.GetNextWaypoint = originalWaypoint
         print("PASS timed local daily objective requires current recurrence, range and content scope")
     end
@@ -24024,12 +24026,12 @@ do
         end
         error("Welcome button missing: " .. label)
     end
-    welcomeButton("Continue").scripts.OnClick()
+    welcomeButton("Preferences").scripts.OnClick()
     assert(not welcomeButton("Quests").enabled and not welcomeButton("PvE").enabled, "The welcome prefills existing choices")
     welcomeButton("PvP").scripts.OnClick()
     welcomeButton("Auto").scripts.OnClick()
     welcomeButton("Back").scripts.OnClick()
-    welcomeButton("Continue").scripts.OnClick()
+    welcomeButton("Preferences").scripts.OnClick()
     assert(not welcomeButton("Auto").enabled and not welcomeButton("PvP").enabled
         and WhatNowCharacter.prefs.goal == "quests" and WhatNowCharacter.prefs.content == "pve")
     event("PLAYER_LEAVING_WORLD")
@@ -24065,7 +24067,7 @@ do
     event("PLAYER_ENTERING_WORLD", false, false)
     assert(not welcome:IsShown() and not WhatNowCharacter.onboardingComplete and observed == 0)
     SlashCmdList.WHATNOW("")
-    welcomeButton("Continue").scripts.OnClick()
+    welcomeButton("Preferences").scripts.OnClick()
     welcomeButton("Both").scripts.OnClick()
     welcomeButton("Start WhatNow").scripts.OnClick()
     assert(not welcome:IsShown() and WhatNowCharacter.onboardingComplete and WhatNowCharacter.prefs.goal == "quests"
@@ -24087,8 +24089,7 @@ do
     event("PLAYER_ENTERING_WORLD", true, false)
     welcome = assert(namedFrame("WhatNowWelcome"))
     assert(not namedFrame("WhatNowPlayTime"), "Finish the welcome before choosing a play window")
-    welcomeButton("Continue").scripts.OnClick()
-    assert(not welcomeButton("Auto").enabled and not welcomeButton("Both").enabled)
+    assert(welcomeButton("Start WhatNow").parent:IsShown(), "Starting with Auto does not require opening preferences")
     welcomeButton("Start WhatNow").scripts.OnClick()
     assert(WhatNowCharacter.onboardingComplete and not WhatNowCharacter.prefs.goal and not WhatNowCharacter.prefs.content)
     assert(hud() == "Turn in quest" and not detailsShown())
@@ -24158,6 +24159,95 @@ do
 
     WhatNowCharacter, combat, onTaxi = savedState, savedCombat, savedTaxi
     print("PASS the login play-time prompt waits for safety, keeps the play window on reload and preserves manual pause")
+end
+
+do
+    local savedState, savedServer, savedLocale = WhatNowCharacter, GetServerTime, GetLocale
+    local now, client = 1800003000, "enUS"
+    GetServerTime, GetLocale = function() return now end, function() return client end
+    WhatNowCharacter = nil
+    local event = boot()
+    SlashCmdList.WHATNOW("session 30")
+    local savedKey = WhatNowCharacter.current
+    local function exitWorld()
+        event("PLAYER_LEAVING_WORLD")
+        event("PLAYER_LOGOUT")
+    end
+    now = now + 300
+    exitWorld()
+    now = now + 2
+    event = boot(nil, nil, nil, nil, {false, true})
+    assert(not namedFrame("WhatNowPlayTime") and app.State.sessionRemaining(WhatNowCharacter, now) == 1498)
+    now = now + 298
+    exitWorld()
+    now, client = now + 7200, "ptBR"
+    event = boot(nil, nil, nil, nil, {true, false})
+    local prompt = assert(namedFrame("WhatNowPlayTime"))
+    local function labeled(label, controlType)
+        for _, control in ipairs(frames) do
+            if control.parent == prompt and control.text == label and control:IsShown()
+                and (not controlType or control.kind == controlType) then return control end
+        end
+    end
+    assert(labeled("Continuar a sessão anterior?") and labeled("Tempo restante: 20 min 0 s."))
+    assert(not labeled("30 min", "Button") and WhatNowCharacter.current == savedKey and app.Locale.language == "ptBR")
+    assert(app.State.sessionToResume(WhatNowCharacter) == 1200 and app.State.sessionRemaining(WhatNowCharacter, now) == nil)
+    now = now + 120
+    labeled("Continuar", "Button").scripts.OnClick()
+    assert(not prompt:IsShown() and app.State.sessionRemaining(WhatNowCharacter, now) == 1200)
+    local report = readDiagnostic()
+    assert(report:find("game language=ptBR\naddon language=ptBR\nlanguage mode=auto", 1, true))
+    now = now + 60
+    exitWorld()
+    now = now + 7200
+    event = boot(nil, nil, nil, nil, {true, false})
+    prompt = assert(namedFrame("WhatNowPlayTime"))
+    labeled("Nova sessão", "Button").scripts.OnClick()
+    assert(labeled("Quanto tempo você vai jogar?") and labeled("30 min", "Button"))
+    assert(not WhatNowCharacter.playWindow and WhatNowCharacter.current == savedKey)
+    labeled("30 min", "Button").scripts.OnClick()
+    assert(app.State.sessionRemaining(WhatNowCharacter, now) == 1800 and not prompt:IsShown())
+    SlashCmdList.WHATNOW("details")
+    local details = assert(namedFrame("WhatNowDetails"))
+    local function detailButton(label)
+        for _, control in ipairs(frames) do
+            if control.parent == details and control.text == label and control.scripts.OnClick then return control end
+        end
+    end
+    assert(not detailButton("Fixar"):IsShown() and not detailButton("Diário"):IsShown())
+    detailButton("Mais").scripts.OnClick()
+    assert(detailButton("Fixar"):IsShown() and detailButton("Diário"):IsShown())
+    WhatNowCharacter, GetServerTime, GetLocale = savedState, savedServer, savedLocale
+    print("PASS logout pauses the exact play window, new login offers two choices and Details keeps advanced buttons optional")
+end
+
+do
+    local now = 1800000000
+    local snapshot = { revision = 1, compatible = true, facts = {}, serverTime = now, observedAt = 100 }
+    snapshot.facts.unsafe = app.Evidence.observed(false, "synthetic safe state", 1)
+    local state = app.State.open(nil)
+    app.State.setSessionTime(state, 1800, now)
+    state.prefs.goal = "quests"
+    local blocked = { key = "quest:lost", title = "Synthetic unavailable quest", goal = "quests", quest = 800001,
+        label = "Check quest log", phase = "objectives", priority = 20, ordinaryCheck = true, missingOrdinaryDestination = true }
+    local reachable = { key = "quest:reachable", title = "Synthetic reachable quest", goal = "quests", quest = 800002,
+        label = "Do quest objectives", phase = "objectives", priority = 1 }
+    local plan = app.Planner.plan(state, snapshot, {blocked, reachable})
+    assert(plan.current == reachable and not plan.next and plan.selectionNote:find("confirmed next step", 1, true),
+        "An ordinary quest without a destination must not outrank a confirmed next action")
+    plan = app.Planner.plan(state, snapshot, {blocked})
+    assert(not plan.current and plan.status.label == "No verified task")
+    state.pinned = blocked.key
+    assert(app.Planner.plan(state, snapshot, {blocked, reachable}).current == blocked)
+    state.prefs.goal, state.pinned, state.current = nil, nil, reachable.key
+    local timed = { key = "quest:measured", title = "Synthetic timed quest", goal = "quests", quest = 800003,
+        label = "Accept daily quest", phase = "pickup", sessionWork = "quest", timingOffer = true, priority = 0,
+        questBudget = 800, questTiming = { count = 3, mean = 660, minimum = 600, maximum = 680, expiresAt = now + 4000 } }
+    plan = app.Planner.plan(state, snapshot, {reachable, timed})
+    assert(plan.current == timed and plan.selectionNote:find("recorded time", 1, true))
+    snapshot.serverTime = now + 1050
+    assert(app.Planner.plan(state, snapshot, {reachable, timed}).current == reachable)
+    print("PASS timed guidance rejects a quest with no destination and prefers measured work that fits")
 end
 
 do
