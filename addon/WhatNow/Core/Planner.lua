@@ -487,7 +487,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if firstOffer ~= secondOffer then return firstOffer < secondOffer end
         return col.key < other.key
     end
-    local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, dungeonObservation
+    local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -534,6 +534,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 missingDestination = true
                 if retainedQuest then retainedDestination = true end
             elseif not incidental then
+                if canImproveRoutine and retainedQuest and hasPaidRoute and evidenceCheck(step) then
+                    retainedPaidCheck = step
+                end
                 if step.dungeonVisit and remaining ~= 0 and not (state.finish or committedTravel) then
                     dungeonObservation = app.DungeonTiming.gateCandidate(dungeonObservation, step.dungeonVisit, position)
                 end
@@ -692,7 +695,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if current then
         local nearbyDaily = current.soloQuest and current.resetIn
             and (app.Routes.distance(position, current.point) or math.huge) <= app.Routes.arrivalRange
-        if retainedDestination and (current.fallback or nearbyDaily) then
+        if (retainedDestination and (current.fallback or nearbyDaily))
+            or (retainedPaidCheck and current ~= retainedPaidCheck and current.key ~= state.pinned and not current.finish) then
             plan.preserveCurrent = true
         end
         if current.questSpace then

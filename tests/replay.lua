@@ -3773,6 +3773,12 @@ do
         end
     end
     state.prefs.content, state.prefs.sessionSeconds = nil, nil
+    history.flightIntent = history.key
+    state.flight = { intent = history.key, allowance = 100, spent = 20, totalSpent = 20 }
+    state.currentQuestDestination = history.key
+    local localWork = app.Planner.plan(state, snapshot, { history, action })
+    assert(localWork.current == action and localWork.preserveCurrent)
+    assert(app.Planner.commit(state, localWork, snapshot.revision) and state.current == history.key)
     missing.missingAttunementDestination, missing.point, missing.label = nil, point, "Do quest objectives"
     assert(app.Planner.plan(state, snapshot, { missing, history }).current == missing)
     print("PASS Auto ranks tangible actions across both session modes and content scopes, preserving deliberate pins")
