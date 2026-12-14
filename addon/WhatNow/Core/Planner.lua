@@ -25,6 +25,8 @@ local function blocked(state, snapshot)
             .. "Choose Follow WhatNow to use its arrow when a route is available.", true)
     elseif Evidence.value(snapshot, "unsafe") ~= false then
         return status("Waiting", "Guidance will refresh when the character is ready.")
+    elseif app.State.sessionToResume(state) then
+        return status("Choose play time", "Continue your saved play window or choose a new one.")
     end
 end
 
@@ -225,7 +227,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         plan.sessionRecheckAt = snapshot.observedAt + remaining
     end
     local eligible, nearby, deadlines = {}, {}, {}
-    local handInLimits, measured, immediateRewards = {}, {}, {}
+    local handInLimits, measured, immediateRewards, timedFit = {}, {}, {}, {}
     local preference = state.prefs.goal
     local shadowforge = app.Shadowforge.selected(state.prefs)
     local pvpAuto = state.prefs.content == "pvp"
@@ -265,6 +267,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and (step.merchantGearReview or step.readyBankGear or step.study or step.transmuteReview or step.saltReview
                 or step.argentReward or step.blastedReady
                 or step.fishingTournament or step.darkmoonReady or (step.writForDelivery and not step.fallback))) then return 9 end
+        if timedFit[step] and canImproveRoutine then return 9 end
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
         if step.key == state.current and not step.fallback then return 10 end
@@ -282,6 +285,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if expiry ~= otherExpiry then return expiry < otherExpiry end
         if col.handInContinuation ~= other.handInContinuation then return col.handInContinuation == true end
         if immediateRewards[col] ~= immediateRewards[other] then return immediateRewards[col] == true end
+        if canImproveRoutine and timedFit[col] ~= timedFit[other] then return timedFit[col] == true end
         local firstPriority = col.priority + (col.gearRoleWeight or 0) * 0.1
         local secondPriority = other.priority + (other.gearRoleWeight or 0) * 0.1
         if firstPriority ~= secondPriority then return firstPriority > secondPriority end
@@ -298,7 +302,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if firstOffer ~= secondOffer then return firstOffer < secondOffer end
         return col.key < other.key
     end
-    local deferred, needsEvidence, missingEvidence
+    local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -324,9 +328,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local unqualified = not preference and (journalCheck or pickupCheck or unpreparedGroup)
             and step.key ~= state.pinned
             and not (itemGoal or finishing or currentFlight or retainedQuest or step.progressionGoal or step.legacyPoint)
+        local distantOffer = limited and step.ordinaryPickup and step.fallback and step.point
+            and (app.Routes.distance(position, step.point) or math.huge) > app.Routes.arrivalRange
+            and step.key ~= state.pinned
         if (finishing or nearbySetHandIn or (matchesTarget and servesGoal(step, preference)))
             and (step.explicitHyjal or Planner.servesContent(step, state.prefs.content))
-            and not unqualified and not (step.autoRaid and committedTravel)
+            and not unqualified and not distantOffer and not (step.autoRaid and committedTravel)
             and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and (step.requires == nil or qualifies(step)) then
@@ -336,7 +343,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local close = yards and yards <= app.Routes.arrivalRange and not (step.costs and step.costs.cash)
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
-            if not incidental then
+            if limited and step.missingOrdinaryDestination and not (step.key == state.pinned or finishing or currentFlight) then
+                missingDestination = true
+                if retainedQuest then retainedDestination = true end
+            elseif not incidental then
                 local workBudget = step.matchBudget or step.dungeonBudget or step.questBudget
                 local resetIn = step.dungeonVisit and step.weekly and (step.resetIn or 0) or step.timingResetIn
                 local resetFits = not resetIn or (workBudget and resetIn > workBudget)
@@ -345,6 +355,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 if limited and step.sessionWork and not workFits then
                     if not deferred or ahead(step, deferred) then deferred = step end
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
+                    timedFit[step] = workFits and true or nil
                     eligible[#eligible + 1] = step
                     continuingHandIn = continuingHandIn or step.handInContinuation
                     if close then
@@ -437,6 +448,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     if current then
+        local nearbyDaily = current.soloQuest and current.resetIn
+            and (app.Routes.distance(position, current.point) or math.huge) <= app.Routes.arrivalRange
+        if retainedDestination and (current.fallback or nearbyDaily) then
+            plan.preserveCurrent = true
+        end
         if current.questSpace then
             local handIn = questSpaceRecovery(snapshot, eligible, position)
             if handIn then
@@ -445,19 +461,35 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         end
         local reset = deadlines[current]
+        if limited and remaining and remaining > 0 and not (current.finish or current.key == state.pinned
+            or committedTravel or activeActivity(current)) then
+            if reset and nearby[current] then
+                plan.selectionNote = "The reward is ready nearby and its reset is approaching."
+            elseif nearby[current] then
+                plan.selectionNote = "This is a nearby hand-in you can complete now."
+            elseif timedFit[current] then
+                plan.selectionNote = "Your recorded time supports choosing this activity within the current window."
+            elseif measured[current] then
+                plan.selectionNote = "The measured travel fits. The time to turn in the quest is unconfirmed."
+            elseif current.ordinaryPickup then
+                plan.selectionNote = "You can check this nearby quest offer. Its completion time is unconfirmed."
+            elseif current.quest and not current.fallback and current.phase == "objectives" and not current.questTiming then
+                plan.selectionNote = "This is a confirmed next step. The time to finish the quest is unknown."
+            end
+        end
         plan.handInTravelLimit = handInLimits[current]
         if current.handInContinuationUntil then
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, current.handInContinuationUntil)
         end
         if current.matchTiming then
             plan.priorityNote = matchTimeNote(current)
-            if limited and current.matchBudget then
+            if timedFit[current] and current.matchBudget then
                 plan.priorityNote = plan.priorityNote .. " The longest run plus two minutes fits your remaining play time."
                 if current.quest then plan.priorityNote = plan.priorityNote .. " This estimate covers one match." end
             end
         elseif current.dungeonTiming then
             plan.priorityNote = dungeonTimeNote(current)
-            if limited and current.dungeonBudget then
+            if timedFit[current] and current.dungeonBudget then
                 plan.priorityNote = plan.priorityNote .. " The longest visit plus two minutes fits. Current loot still determines progress."
             end
         elseif current.fishingTournament and current.resetIn then
@@ -499,7 +531,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         local timing = questTimeNote(current)
         if timing then
-            if limited and current.questBudget then
+            if timedFit[current] and current.questBudget then
                 timing = timing .. " The longest visit plus two minutes fits the time and reset windows."
             end
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. timing) or timing
@@ -578,6 +610,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
             end
             plan.status = status("Check requirements", reason)
+        elseif missingDestination then
+            plan.status = status("No verified task", "There is no confirmed destination for this quest. The planner will check for other work.")
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference == "legacy" then
@@ -604,7 +638,7 @@ function Planner.commit(state, plan, currentRevision)
         or current.fishingTournament or current.blasted or current.realLoot or current.bankedGear or current.carriedWeapon
         or current.carriedAccessory or current.autoRaid or current.saleReview
         or (not state.prefs.goal and (current.merchantGearReview or current.pvpPurchase)))
-    if current and not current.repair and (not temporary or state.pinned == current.key) then
+    if current and not plan.preserveCurrent and not current.repair and (not temporary or state.pinned == current.key) then
         if current.key ~= state.current then state.currentQuestDestination = nil end
         if current.quest and current.point and current.flightIntent == current.key then
             state.currentQuestDestination = current.key

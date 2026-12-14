@@ -514,7 +514,9 @@ local function candidate(quest, occurrence, snapshot, state)
             phase, label, detail, priority, location = "verify", "Check quest cost", costCheck, 0, nil
         end
     end
-    if not conflict and not location and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey))) then
+    local missingDestination = not conflict and not location
+        and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey)))
+    if missingDestination then
         label = journey and "Check turn-in" or "Check quest log"
         detail = detail .. " A usable destination is unavailable."
     end
@@ -600,6 +602,7 @@ local function candidate(quest, occurrence, snapshot, state)
         soloQuest = not journey and solo and questAction,
         questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
         ordinaryCheck = ordinaryCheck and not conflict,
+        missingOrdinaryDestination = missingDestination and not (entry or journey or weeklyQuest),
         trivialQuest = quest.trivial == true and not groupReady,
     }
     if questAction then

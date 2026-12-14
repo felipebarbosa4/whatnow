@@ -73,6 +73,9 @@ local function detailText(step, plan, marketNote, compactJourney)
     reason = reason or rationale
     if step.unlockSummary then reason = step.unlockSummary .. "\n" .. reason end
     if step.unlockStock then reason = reason .. "\n" .. step.unlockStock end
+    if plan.selectionNote then
+        reason = (plan.sessionNote and (plan.sessionNote .. "\n") or "") .. plan.selectionNote .. "\n" .. reason
+    end
     if plan.priorityNote then reason = reason .. "\n" .. plan.priorityNote end
     if plan.sameSetVisit then reason = reason .. "\nThis wing can also drop " .. table.concat(plan.sameSetVisit, " / ") .. "." end
     if plan.sameSetRealBoss then reason = reason .. "\nCheck " .. plan.sameSetRealBoss .. " for today's Tarnished Undermine Reals." end
@@ -115,7 +118,7 @@ local function detailText(step, plan, marketNote, compactJourney)
     add(step.pvpMilestone)
     add(step.craftComparison)
     add(step.raidProgress)
-    add(plan.sessionNote)
+    if not plan.selectionNote then add(plan.sessionNote) end
     add(plan.marketComparison)
     add(plan.saleNote)
     add(marketNote)
@@ -242,35 +245,60 @@ function Guidance.createPlayTime(onChoose)
         end
         choose(tostring(minutes))
     end
+    local durationControls = { label, edit }
     for index, minutes in ipairs({ 15, 30, 60 }) do
-        button(frame, minutes .. " min", 106, function() choose(tostring(minutes)) end)
-            :SetPoint("TOPLEFT", 16 + (index - 1) * 114, -45)
+        local preset = button(frame, minutes .. " min", 106, function() choose(tostring(minutes)) end)
+        preset:SetPoint("TOPLEFT", 16 + (index - 1) * 114, -45)
+        durationControls[#durationControls + 1] = preset
     end
-    button(frame, "Start", 72, startCustom):SetPoint("TOPLEFT", 195, -76)
+    local start = button(frame, "Start", 72, startCustom)
+    start:SetPoint("TOPLEFT", 195, -76)
+    durationControls[#durationControls + 1] = start
     local skip = button(frame, "Skip", 106, function() frame:Hide() end)
     skip:SetPoint("BOTTOMLEFT", 16, 13)
     local auto = button(frame, "No time limit", 106, function() choose("auto") end)
     auto:SetPoint("BOTTOMRIGHT", -16, 13)
+    local resume = button(frame, "Continue", 135, function() choose("resume") end)
+    resume:SetPoint("BOTTOMLEFT", 16, 13)
+    local new = button(frame, "New session", 135, function() choose("new") end)
+    new:SetPoint("BOTTOMRIGHT", -16, 13)
     edit:SetScript("OnEnterPressed", startCustom)
     edit:SetScript("OnEscapePressed", function() frame:Hide() end)
     frame:SetScript("OnHide", function() edit:ClearFocus() end)
 
     return {
-        show = function(hasWindow, remaining)
+        show = function(hasWindow, remaining, resumeSeconds)
             if frame:IsShown() then return end
             edit:SetText("")
-            if hasWindow then
+            for _, control in ipairs(durationControls) do
+                if resumeSeconds then control:Hide() else control:Show() end
+            end
+            if resumeSeconds then
+                title:SetText(app.Locale.text("Continue previous session?"))
+                note:SetText(app.Locale.text("Time left: " .. math.floor(resumeSeconds / 60)
+                    .. " min " .. resumeSeconds % 60 .. " sec."))
+                skip:Hide()
+                auto:Hide()
+                resume:Show()
+                new:Show()
+            else
+                title:SetText(app.Locale.text("How long will you play?"))
+                resume:Hide()
+                new:Hide()
+                skip:Show()
+            end
+            if not resumeSeconds and hasWindow then
                 skip:SetText(app.Locale.text("Keep window"))
                 auto:Show()
-            else
+            elseif not resumeSeconds then
                 skip:SetText(app.Locale.text("Skip"))
                 auto:Hide()
             end
-            if remaining == 0 then
+            if not resumeSeconds and remaining == 0 then
                 note:SetText(app.Locale.text("Your previous window ended."))
-            elseif remaining and remaining > 0 then
+            elseif not resumeSeconds and remaining and remaining > 0 then
                 note:SetText(app.Locale.text("Current window: " .. math.ceil(remaining / 60) .. " min left."))
-            else
+            elseif not resumeSeconds then
                 note:SetText("")
             end
             frame:SetScale(math.min(1, (UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height))
@@ -307,7 +335,7 @@ function Guidance.createWelcome(onStart)
     end
     text(intro, "Congratulations on level " .. app.Pack.levelCap .. "!", 24, "GameFontNormalLarge")
     text(intro, "Let's get started. WhatNow shows one next action and an arrow when there is a verified direction.", 69)
-    text(intro, "Auto chooses from the activities it can confirm for you. Click the cue for the reason, the next step and Settings.", 127)
+    text(intro, "WhatNow chooses your next step. Click the cue to see why.", 127)
     text(setup, "Your preferences", 24, "GameFontNormalLarge")
     text(setup, "These choices apply to this character. Change them or set today's play time in Settings.", 55)
 
@@ -355,7 +383,8 @@ function Guidance.createWelcome(onStart)
             intro:Show()
         end
     end
-    button(intro, "Continue", 113, function() page(true) end):SetPoint("BOTTOMRIGHT", -21, 17)
+    button(intro, "Start WhatNow", 113, function() onStart(draft) end):SetPoint("BOTTOMRIGHT", -21, 17)
+    button(intro, "Preferences", 108, function() page(true) end):SetPoint("BOTTOMRIGHT", -140, 17)
     button(setup, "Start WhatNow", 113, function() onStart(draft) end):SetPoint("BOTTOMRIGHT", -21, 17)
     button(setup, "Back", 75, function() page(false) end):SetPoint("BOTTOMRIGHT", -140, 17)
     button(frame, "Later", 75, function() frame:Hide() end):SetPoint("BOTTOMLEFT", 21, 17)
@@ -854,7 +883,7 @@ function Guidance.create(dispatch, prefs)
                     extra:Hide()
                 end
                 more:SetText(app.Locale.text(moreInfo and "Less" or "More"))
-                if notes then more:Show() else more:Hide() end
+                if view.mode == "details" then more:Show() else more:Hide() end
                 bodyContent:SetHeight(height + 6)
                 if compactJourney and not moreInfo then
                     details:SetHeight(math.min(math.max(245, height + 136), 379, UIParent:GetHeight() - 20))
@@ -868,6 +897,7 @@ function Guidance.create(dispatch, prefs)
             local control = controls[action]
             control:SetWidth(spec[3] * controlScale)
             if comparing or ((settings or reviewingLegacy) and action ~= "settings" and action ~= "pause")
+                or (view.mode == "details" and not moreInfo and action ~= "settings" and action ~= "pause")
                 or (canFollow and (action == "later" or action == "pin")) then
                 control:Hide()
             else

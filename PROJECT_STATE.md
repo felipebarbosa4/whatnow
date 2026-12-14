@@ -6,6 +6,8 @@ The scoped M0–M5 addon targets WoW: Forever 1.60.1 build 71346, interface 1600
 
 Alpha.305 adds `/whatnow language enUS|ptBR|auto`. The per-character choice applies at reload and preserves the selected play window. Automatic client language remains the default.
 
+Alpha.306 addresses a signed-in report of an ordinary quest with no confirmed destination occupying the timed recommendation. It adds an orderly logout checkpoint with a resume choice, simpler first use and Details controls, an explanation of the timed selection, and a redacted game/addon language report. [Reproduction and acceptance #615](https://github.com/felipebarbosa4/whatnow/issues/615) · [Resume #607](https://github.com/felipebarbosa4/whatnow/issues/607)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).

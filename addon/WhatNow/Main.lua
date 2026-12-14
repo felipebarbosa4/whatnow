@@ -3,6 +3,7 @@ local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
 local level, welcome, welcomeOffered
 local playTimePrompt, playTimePending
+local worldExitClock
 local context = {}
 local home
 -- These three events can also change the active Mage teleport cue.
@@ -163,6 +164,12 @@ local function line(message)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WhatNow: " .. app.Locale.text(message)) end
 end
 
+local function diagnosticLanguage(separator)
+    local locale = app.Locale
+    return separator .. "game language=" .. (locale.client or "unknown")
+        .. separator .. "addon language=" .. locale.language .. separator .. "language mode=" .. (locale.mode or "auto")
+end
+
 local function languageCommand(option)
     local names = { enus = "enUS", ptbr = "ptBR" }
     local selected = names[option]
@@ -319,6 +326,7 @@ local function dispatch(command, arg, extra)
             .. " | addon=" .. addonVersion()
             .. " | level=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
             .. " | class=" .. (class or (snapshot.classOutsideCoverage and "outside coverage" or "unknown"))
+            .. diagnosticLanguage(" | ")
             .. " | direction=" .. (step and step.bearing and "mapped" or "none")
             .. (state and " | navigation=" .. navigation or "")
             .. " | map waypoint=" .. (mapWaypoint == true and "active" or mapWaypoint == false and "clear" or "unknown")
@@ -669,10 +677,25 @@ openPlayTime = function()
     playTimePending = false
     playTimePrompt = playTimePrompt or app.Guidance.createPlayTime(function(value)
         if not canGuide() or app.Forever.travelState() ~= false then return end
+        if value == "resume" then
+            if not app.State.resumeSession(state, app.Forever.read(GetServerTime)) then
+                line("Your remaining play time is unavailable.")
+                return
+            end
+            refresh()
+            return true
+        elseif value == "new" then
+            app.State.setSessionTime(state)
+            playTimePrompt.hide()
+            playTimePending = true
+            refresh()
+            return
+        end
         dispatch("session", value)
         return true
     end)
-    playTimePrompt.show(state.prefs.sessionSeconds ~= nil, app.State.sessionRemaining(state, snapshot.serverTime))
+    playTimePrompt.show(state.prefs.sessionSeconds ~= nil, app.State.sessionRemaining(state, snapshot.serverTime),
+        app.State.sessionToResume(state))
 end
 
 local function suspendPlayTime()
@@ -1092,6 +1115,7 @@ end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
+events:RegisterEvent("PLAYER_LOGOUT")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_LEAVING_WORLD")
 
@@ -1251,6 +1275,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 app.Guidance.diagnose("WhatNow diagnostic\nbuild=" .. tostring(build or "outside coverage")
                     .. "\npack=" .. app.Pack.revision .. "\naddon=" .. addonVersion()
                     .. "\nlevel=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
+                    .. diagnosticLanguage("\n")
                     .. "\n" .. inactiveMessage())
             elseif canGuide() then
                 if welcome and welcome.visible() then return end
@@ -1265,9 +1290,14 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
     elseif event == "PLAYER_ENTERING_WORLD" then
         inWorld = true
+        worldExitClock = nil
         local initialLogin, reload = app.Forever.plain(value), app.Forever.plain(...)
         if initialLogin == true and reload == false then playTimePending = true end
         local ready = startIfEligible()
+        if state and (initialLogin == true or reload == true) then
+            app.State.prepareSessionEntry(state, initialLogin == true and reload == false)
+            if app.State.sessionToResume(state) then playTimePending = true end
+        end
         if initialLogin == true or reload == true then
             context.hearthTiming = nil
             context.battlegroundTiming = nil
@@ -1284,6 +1314,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
         local dungeonVisit = app.DungeonTiming.leave(context)
+        if state and state.prefs.sessionSeconds then worldExitClock = app.Forever.read(GetServerTime) end
         inWorld = false
         suspendWelcome()
         suspendPlayTime()
@@ -1312,6 +1343,11 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             hearthTiming = context.hearthTiming, flightAttempt = attempt, battlegroundTiming = match,
             dungeonVisit = dungeonVisit,
         }
+    elseif event == "PLAYER_LOGOUT" then
+        if state and state.prefs.sessionSeconds then
+            local now = app.Forever.read(GetServerTime)
+            app.State.recordSessionExit(state, app.Evidence.integer(now) and now > 0 and now or worldExitClock)
+        end
     elseif inWorld and activationEvents[event] and (not view or not canGuide()
         or event == "PLAYER_LEVEL_UP" or event == "UNIT_LEVEL") then
         if startIfEligible() then

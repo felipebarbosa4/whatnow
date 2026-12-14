@@ -3,8 +3,11 @@ local Locale = { language = "enUS", portuguese = {}, templates = {} }
 app.Locale = Locale
 
 function Locale.use(clientLocale, preference)
+    Locale.client = type(clientLocale) == "string" and clientLocale:match("^[a-z][a-z][A-Z][A-Z]$") and clientLocale or "unknown"
+    Locale.mode = "auto"
     if preference == "ptBR" or preference == "enUS" then
         Locale.language = preference
+        Locale.mode = "manual"
         return
     end
     Locale.language = clientLocale == "ptBR" and "ptBR" or "enUS"
