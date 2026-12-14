@@ -153,27 +153,29 @@ function Timing.currentHearthHome(home, snapshot)
     if bind == home.bind and mode == home.mode and faction == home.faction then return home end
 end
 
-function Timing.estimate(history, snapshot, matches, limit, ageLimit)
+function Timing.estimate(history, snapshot, matches, limit, ageLimit, durationField)
     local now, faction = snapshot.serverTime, E.value(snapshot, "faction")
     local mode = E.value(snapshot, "gameMode")
     if type(history) ~= "table" or not E.integer(now) or now == 0 or not E.integer(mode)
         or (faction ~= "Alliance" and faction ~= "Horde") then return end
     local result = { count = 0, minimum = math.huge, maximum = 0 }
     ageLimit = ageLimit or freshness
+    durationField = durationField or "seconds"
     local total, matchTotal, matchCount = 0, 0, 0
     local fareCount, highFare = 0, 0
     local cooldownCount, lowCooldown, highCooldown = 0, math.huge, 0
     for index = math.max(1, #history - (limit or historyLimit) + 1), #history do
         local sample = history[index]
+        local seconds = type(sample) == "table" and sample[durationField]
         if type(sample) == "table" and sample.build == snapshot.build and sample.faction == faction and sample.mode == mode
             and E.integer(sample.observedAt) and sample.observedAt > 0 and now >= sample.observedAt
-            and now - sample.observedAt < ageLimit and E.finite(sample.seconds) and sample.seconds > 0
+            and now - sample.observedAt < ageLimit and E.finite(seconds) and seconds > 0
             and matches(sample) then
             result.count = result.count + 1
-            result.minimum = math.min(result.minimum, sample.seconds)
-            result.maximum = math.max(result.maximum, sample.seconds)
-            total = total + sample.seconds
-            if E.integer(sample.matchSeconds) and sample.matchSeconds > 0 and sample.matchSeconds <= sample.seconds then
+            result.minimum = math.min(result.minimum, seconds)
+            result.maximum = math.max(result.maximum, seconds)
+            total = total + seconds
+            if E.integer(sample.matchSeconds) and sample.matchSeconds > 0 and sample.matchSeconds <= seconds then
                 matchCount, matchTotal = matchCount + 1, matchTotal + sample.matchSeconds
             end
             local expiresAt = sample.observedAt + ageLimit

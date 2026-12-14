@@ -2916,6 +2916,19 @@ The packaged replay covers exact entry, wrong map and difficulty, a roster
 change of the same size, unmatched and partial encounters, a different exit,
 the measured range, timer and reset boundaries, and compatible rollback.
 
+Alpha.320 records the split from a successful matching encounter end until
+the observed return to the same exterior gate. The split includes the time
+spent inside after the defeat. It requires native three-dimensional position
+in the tracked instance map at defeat. A listing specified by the objective
+must be confirmed. Any positively reported listing must stay the same across
+the visit and must match the samples. Details uses comparable observations
+from the same encounter, entrance, pack, difficulty, role and group size and type.
+The character must be stationary within 30 yards of both recorded defeat
+positions for a sample to apply. Three matching observations within seven
+days qualify the longest return plus 120 seconds for comparison. A tie with
+the remaining play window requires a longer session.
+[Issue #285](https://github.com/felipebarbosa4/whatnow/issues/285) · [Forever 71346 UnitPosition](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L2567)
+
 Pack `forever-71346.153` extends this evidence model to the Fineous Darkvire
 visit for Ironfel and the Pusillin visit for the Crescent Key. The accepted
 Dark Iron Legacy step needs its confirmed party and the actual Blackrock

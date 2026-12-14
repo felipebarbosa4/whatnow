@@ -276,10 +276,11 @@ end
 local function dispatch(command, arg, extra)
     if not (canGuide() and view and plan) then return end
     local step = plan.current
+    local dungeonReturn = context.dungeonVisit and context.dungeonVisit.defeatedAt
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")
-        if view.detailsVisible() and step and (step.craftRecipe or step.legacyPoint) then refresh() return end
+        if view.detailsVisible() and (dungeonReturn or (step and (step.craftRecipe or step.legacyPoint))) then refresh() return end
     elseif command == "detailmore" then
         view.toggleMore()
     elseif command == "journal" or command == "history" or command == "sets" or command == "writs"
@@ -301,7 +302,7 @@ local function dispatch(command, arg, extra)
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
         if view.settingsVisible() then refresh() return end
-        if step and (step.craftRecipe or step.legacyPoint) and view.detailsVisible() then refresh() return end
+        if view.detailsVisible() and (dungeonReturn or (step and (step.craftRecipe or step.legacyPoint))) then refresh() return end
     elseif command == "legacy" then
         view.toggle("legacy")
         if view.legacyVisible() then
@@ -1073,6 +1074,11 @@ refresh = function()
     if gearRecheck and (not recheck or gearRecheck < recheck) then recheck = gearRecheck end
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
+    local dungeonReturn = state and view.detailsVisible() and app.DungeonTiming.describeReturn(state, snapshot, context, playerMoving)
+    if dungeonReturn then
+        plan.dungeonReturnNote = app.Planner.dungeonReturnNote(dungeonReturn)
+        if dungeonReturn.recheckAt and (not recheck or dungeonReturn.recheckAt < recheck) then recheck = dungeonReturn.recheckAt end
+    end
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
     watchRecheck(recheck)
@@ -1378,7 +1384,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STOPPED_MOVING" then
         playerMoving = event == "PLAYER_STARTED_MOVING"
         watchMovement()
-        if state and not playerMoving then schedule() end
+        if state and (not playerMoving or (plan and plan.dungeonReturnNote and view.detailsVisible())) then schedule() end
     elseif event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
         if view and canGuide() then view.nameplateChanged(app.Forever.plain(value), event == "NAME_PLATE_UNIT_REMOVED") end
     elseif view and state and canGuide() then
