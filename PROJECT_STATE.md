@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.363` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.364` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
-[Alpha.363](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.363) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.362. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7711770679) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.364](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.364) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.363. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7712654879) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.364 candidate translates session, quest, profession, Gold and gear explanations in Brazilian Portuguese. Release and signed-in verification are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
-
+- Alpha.364 translates 498 guidance sentences and six templates. Verify the end of a play window, crafting limits and gear comparisons in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.363 translates 65 travel explanations. Check flight, return and cooldown messages in both client languages. Native names, fares and commands should remain unchanged. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.362 compares timed flights and checks the total fare for a return. Only the current offer is reserved. Confirm multiple available landings at a live flight master. [#756](https://github.com/felipebarbosa4/whatnow/issues/756)
 - The [timed gear matrix](docs/validation/FOREVER_71346.md#timed-comparison-by-talent-group) exercises all 27 committed groups on alpha.361. It covers 81 synthetic scope comparisons and 27 staged talent checks. Five groups retain neutral comparisons. Signed-in class and role checks remain open in [#713](https://github.com/felipebarbosa4/whatnow/issues/713).
@@ -38,7 +37,7 @@ The alpha.364 candidate translates session, quest, profession, Gold and gear exp
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.363 passed 462 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.362 rollback files were verified. Its ZIP SHA-256 is `3ef6e79589fd694445dddf8c10cc355595a00b17e1e1ea8e08a15865781c0a50`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7711770679)
+- Alpha.364 passed 463 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.363 rollback files were verified. Its ZIP SHA-256 is `13adfd906e7de75f54fcf1e990c11b222c42002f5350e01016f26fea755d463f`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7712654879)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks

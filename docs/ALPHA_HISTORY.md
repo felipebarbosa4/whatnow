@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.363**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.364**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **358 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.363 are the published updates after project recovery.
+GitHub lists **359 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.364 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.363
+## Alpha.271–alpha.364
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -403,9 +403,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.361](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.361) | Adds five feedback reasons for the current recommendation | Review a short report before sharing. The cue can change without changing the report. |
 | [alpha.362](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.362) | Compares timed flights and checks the full journey fare | A closer landing can no longer hide a faster ride or the only affordable round trip. |
 | [alpha.363](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.363) | Translates 65 travel explanations into Brazilian Portuguese | Flight, return and cooldown details keep their times, fares, names and commands. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.364 | Adds Brazilian Portuguese for 498 sentences and six templates | Session completion, crafting limits and gear comparisons keep the commands, numbers and game names visible. |
+| [alpha.364](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.364) | Adds Brazilian Portuguese for 498 sentences and six templates | Session completion, crafting limits and gear comparisons keep the commands, numbers and game names visible. |
