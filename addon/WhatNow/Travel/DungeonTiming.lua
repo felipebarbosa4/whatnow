@@ -137,6 +137,7 @@ function DungeonTiming.arm(state, context, snapshot, step, observation)
         context.dungeonVisit = {
             phase = "gate", target = target, roster = roster, size = size, raid = raid, difficulty = difficulty,
             faction = faction, mode = mode, build = snapshot.build, role = state.prefs.role, lastAt = snapshot.observedAt,
+            key = step and step.dungeonVisit == target and step.key or nil,
         }
     end
 end
@@ -274,29 +275,63 @@ local function sameVisit(sample, target, difficulty, size, raid, role)
         and type(sample.gate) == "table" and app.Routes.distance(sample.gate, target.gate) == 0
 end
 
-function DungeonTiming.describeReturn(state, snapshot, context, moving)
-    local attempt = context.dungeonVisit
-    if not attempt or attempt.phase ~= "inside" or not attempt.defeatedAt or attempt.role ~= state.prefs.role
-        or state.finish or app.State.isPaused(state) or E.value(snapshot, "unsafe") ~= false then return end
-    local now = liveScope(attempt)
-    if not now or now - attempt.startedAt >= visitLimit or not matchesInstance(attempt) then return end
-    local result = { boss = attempt.target.boss }
+local function activeVisitEstimate(state, snapshot, attempt, now)
+    local elapsed = math.floor(now - attempt.startedAt)
+    local result = { elapsed = elapsed }
+    if not (attempt.returnScoped and sameReturnInstance(attempt)) then return result end
+    local earliestDefeat = math.huge
+    local function defeatBoundary(sample)
+        if E.integer(sample.seconds) and E.integer(sample.returnSeconds) and sample.returnSeconds > 0 then
+            -- Both stored durations round up. Their difference minus one bounds the earliest defeat.
+            return sample.seconds - sample.returnSeconds - 1
+        end
+    end
+    result.timing = app.Timing.estimate(state.dungeonSamples, snapshot, function(sample)
+        if sameVisit(sample, attempt.target, attempt.difficulty, attempt.size, attempt.raid, attempt.role)
+            and app.Timing.matchesPack(sample.pack) and sample.listing == attempt.returnListing then
+            earliestDefeat = math.min(earliestDefeat, defeatBoundary(sample))
+            return true
+        end
+    end, nil, nil, function(sample)
+        local defeat = defeatBoundary(sample)
+        if defeat and elapsed < defeat then return sample.seconds - elapsed end
+    end)
+    return result, attempt.startedAt + earliestDefeat - now
+end
+
+local function returnEstimate(state, snapshot, attempt, moving)
     local target = attempt.target
     local position = not moving and attempt.defeatPoint and positionAtBoss(target.map)
-    if not matchesBossArea(position, attempt.defeatPoint) or not sameReturnInstance(attempt) then return result end
-    local estimate = app.Timing.estimate(state.dungeonSamples, snapshot, function(sample)
+    if not matchesBossArea(position, attempt.defeatPoint) or not sameReturnInstance(attempt) then return end
+    return app.Timing.estimate(state.dungeonSamples, snapshot, function(sample)
         return sameVisit(sample, target, attempt.difficulty, attempt.size, attempt.raid, attempt.role)
             and app.Timing.matchesPack(sample.pack) and sample.listing == attempt.returnListing
             and E.integer(sample.seconds) and sample.returnSeconds <= sample.seconds
             and matchesBossArea(attempt.defeatPoint, sample.defeatPoint) and matchesBossArea(position, sample.defeatPoint)
     end, nil, nil, "returnSeconds")
+end
+
+function DungeonTiming.describeRemaining(state, snapshot, context, moving)
+    local attempt = context.dungeonVisit
+    if not attempt or attempt.phase ~= "inside" or attempt.role ~= state.prefs.role
+        or state.finish or app.State.isPaused(state) or E.value(snapshot, "unsafe") ~= false then return end
+    local now = liveScope(attempt)
+    if not now or now - attempt.startedAt >= visitLimit or not matchesInstance(attempt) then return end
+    local result, phaseRecheck
+    if attempt.defeatedAt then
+        result = { defeated = true, timing = returnEstimate(state, snapshot, attempt, moving) }
+    else
+        result, phaseRecheck = activeVisitEstimate(state, snapshot, attempt, now)
+    end
+    result.boss, result.key, result.encounter = attempt.target.boss, attempt.key, attempt.target.encounter
+    local estimate = result.timing
     if not estimate then return result end
-    result.timing = estimate
-    local recheckIn = math.min(estimate.expiresAt - snapshot.serverTime, visitLimit - (now - attempt.startedAt))
+    local recheckIn = math.min(estimate.expiresAt - snapshot.serverTime, visitLimit - (now - attempt.startedAt),
+        phaseRecheck or math.huge)
     if estimate.count >= sampleMinimum then
         result.allowance = estimate.maximum + planningMargin
         result.remaining = app.State.sessionRemaining(state, snapshot.serverTime)
-        if result.remaining and result.remaining > result.allowance then
+        if result.defeated and result.remaining and result.remaining > result.allowance then
             recheckIn = math.min(recheckIn, result.remaining - result.allowance)
         end
     end

@@ -5401,22 +5401,79 @@ do
     -- Abandon this fourth run after testing the fit so rollback still sees the three completed visits.
     assert(history[1].returnSeconds == 320 and history[2].returnSeconds == 440 and history[3].returnSeconds == 500,
         "Save the time from exact defeat to the observed exterior gate")
+    local originalPlan, planned = app.Planner.plan
+    local followUp = {
+        key = "synthetic-after-dungeon", title = "Synthetic work after the dungeon", label = "Accept quest",
+        goal = "sets", phase = "pickup", priority = 30, sessionWork = "quest", questBudget = 80,
+        questTiming = { count = 3, mean = 40, minimum = 30, maximum = 50, expiresAt = GetServerTime() + 3600 },
+    }
+    app.Planner.plan = function(state, snapshot, candidates, ...)
+        for _, step in ipairs(candidates) do
+            if step.inDungeon then
+                candidates[#candidates + 1] = followUp
+                break
+            end
+        end
+        planned = originalPlan(state, snapshot, candidates, ...)
+        return planned
+    end
     local startAt = clock
     event("PLAYER_LEAVING_WORLD")
     clock, instanceMap = startAt + 5, 289
     event("PLAYER_ENTERING_WORLD", false, false)
-    clock = startAt + 500
-    encounter("ENCOUNTER_START", 2801)
-    clock = startAt + 700
-    encounter("ENCOUNTER_END", 2801)
     local function summary() return assert(namedFrame("WhatNowDetailsSummary")).text end
     local function shows(text) return summary():find(text, 1, true) ~= nil end
+    SlashCmdList.WHATNOW("session 22")
+    SlashCmdList.WHATNOW("details")
+    if arg[3] == "alpha.336" then
+        assert(planned.current.inDungeon and planned.next == followUp and not planned.timedFollowUp
+            and not shows("Waiting for a confirmed defeat"))
+        print("PASS alpha.336 omits the witnessed dungeon time when offering measured work afterwards")
+        return
+    end
+    assert(planned.current.inDungeon and not planned.next and not planned.timedFollowUp)
+    assert(shows("Observed 5 sec since starting the visit at the entrance.")
+        and shows("Waiting for a confirmed defeat of Darkmaster Gandling.")
+        and shows("Average 18 min 35 sec (16 min 55 sec to 19 min 55 sec, 3 recent visits).")
+        and shows("Allow 21 min 55 sec for the rest of the visit, including the return and planning margin."))
+    local selectedLocale = app.Locale.language
+    app.Locale.use("ptBR")
+    event("PLAYER_STOPPED_MOVING")
+    assert(shows("Aguardando a confirmação da derrota de Darkmaster Gandling.")
+        and shows("Reserve 21 min 55 s para o restante da visita, incluindo o retorno e a margem."))
+    app.Locale.use(selectedLocale)
+    SlashCmdList.WHATNOW("session 24")
+    assert(planned.next == followUp and planned.timedFollowUp)
+    SlashCmdList.WHATNOW("details")
+    clock = startAt + 500
+    encounter("ENCOUNTER_START", 2801)
+    local firstReturn = history[1].returnSeconds
+    history[1].returnSeconds = 560
+    SlashCmdList.WHATNOW("details")
+    assert(shows("Average 11 min 10 sec (10 min 40 sec to 11 min 40 sec, 2 recent visits).")
+        and not planned.next, "A visit past its recorded defeat drops out of the average and allowance")
+    SlashCmdList.WHATNOW("details")
+    history[1].returnSeconds = firstReturn
+    clock = startAt + 699
+    event("PLAYER_STOPPED_MOVING")
+    assert(planned.current.inDungeon and not planned.next,
+        "Visits that no longer match the witnessed phase cannot support a follow-up")
+    clock = startAt + 700
+    encounter("ENCOUNTER_END", 2801)
     local openCue = hud()
     SlashCmdList.WHATNOW("details")
     assert(shows("Recorded returns after defeating Darkmaster Gandling.")
         and shows("Average 7 min (5 min 20 sec to 8 min 20 sec, 3 recent visits).")
         and shows("Allow 10 min 20 sec to reach this entrance with the planning margin.")
         and shows("This estimate fits your remaining play time."))
+    assert(planned.next == followUp and planned.timedFollowUp, "The observed boss-to-gate route now bounds the follow-up")
+    followUp.questBudget = 125
+    event("PLAYER_STOPPED_MOVING")
+    assert(not planned.next, "The exact combined boundary leaves no slack")
+    followUp.questBudget = 124
+    event("PLAYER_STOPPED_MOVING")
+    assert(planned.next == followUp and planned.timedFollowUp)
+    followUp.questBudget = 80
     assert(hud() == openCue and sampleCount() == 3 and not WhatNowCharacter.progress["set:16677:found"])
     local originalLanguage = app.Locale.language
     app.Locale.use("ptBR")
@@ -5430,6 +5487,7 @@ do
     clock = windowAt + 580
     event("PLAYER_STOPPED_MOVING")
     assert(shows("This estimate needs a longer play window."), "An exact return boundary leaves no slack")
+    assert(not planned.next)
 
     event("PLAYER_STARTED_MOVING")
     assert(shows("Time to return from your current position is unconfirmed.") and not shows("Allow 10 min"))
@@ -5455,7 +5513,9 @@ do
     changedMember = true
     event("GROUP_ROSTER_UPDATE")
     assert(not shows("Recorded returns"))
+    app.Planner.plan = originalPlan
     changedMember, instanceMap = false, nil
+    print("PASS measured active dungeon time and the confirmed return bound an outside follow-up")
     print("PASS active dungeon return uses measured boss-to-gate splits only while current evidence matches")
 
     if arg[2] then

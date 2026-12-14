@@ -77,7 +77,7 @@ local function detailText(step, plan, marketNote, compactJourney)
         reason = (plan.sessionNote and (plan.sessionNote .. "\n") or "") .. plan.selectionNote .. "\n" .. reason
     end
     if plan.priorityNote then reason = reason .. "\n" .. plan.priorityNote end
-    if plan.dungeonReturnNote then reason = reason .. "\n" .. plan.dungeonReturnNote end
+    if plan.dungeonRemainderNote then reason = reason .. "\n" .. plan.dungeonRemainderNote end
     if plan.sameSetVisit then reason = reason .. "\nThis wing can also drop " .. table.concat(plan.sameSetVisit, " / ") .. "." end
     if plan.sameSetRealBoss then reason = reason .. "\nCheck " .. plan.sameSetRealBoss .. " for today's Tarnished Undermine Reals." end
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
