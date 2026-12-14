@@ -383,3 +383,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.341](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.341) | Translates PvP queue directions, objectives, Honor, marks and rank requirements into Brazilian Portuguese | Details explains the reward and destination while preserving names and numbers. |
 | [alpha.342](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.342) | Checks reported progress at dungeon entry, elapsed time and wing identity | Auto excludes unreliable visits from new timing estimates and keeps the current objective. |
 | [alpha.343](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.343) | Ranks blocked quest offers behind usable objectives in Auto | A full or unreadable log no longer puts those checks ahead of real work or in Next. |
+
+## In verification
+
+| Version | What changed | What improved |
+| --- | --- | --- |
+| [alpha.344 candidate](https://github.com/felipebarbosa4/whatnow/issues/611) | Translates quest offer explanations in Brazilian Portuguese | Details explains missing prerequisites and available rewards while preserving names. |
