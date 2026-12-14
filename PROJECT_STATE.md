@@ -76,6 +76,8 @@ Alpha.339 adds a compatible hand-in allowance to the measured flight, Hearthston
 
 Alpha.340 keeps the PvP invite visible and waits for three compatible invite-to-completion observations before reserving a measured follow-up. Details shows partial history until it expires and separates completed queue time from the invitation and active match. [Battleground timing #233](https://github.com/felipebarbosa4/whatnow/issues/233)
 
+The alpha.341 candidate translates additional PvP directions and reward explanations in Portuguese Details. The alpha.340 package reproduced the missing translations. Full replay, integration and installation are pending. [Localization #611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).
