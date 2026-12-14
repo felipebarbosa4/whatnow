@@ -5234,6 +5234,156 @@ do
 end
 
 do
+    local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local globals = { "UnitGUID", "UnitIsDeadOrGhost", "GetInventorySlotInfo", "ItemLocation", "C_Item", "C_Map",
+        "C_EncounterJournal", "GetNumGroupMembers", "IsInRaid", "IsInInstance", "GetInstanceInfo",
+        "GetDungeonDifficultyID", "GetInstanceLockTimeRemaining", "GetTime", "GetServerTime",
+        "UnitFactionGroup", "UnitPosition" }
+    local original = {}
+    for _, name in ipairs(globals) do original[name] = _G[name] end
+    local solakar = "Creature-0-0-0-0-10264-AAAA01"
+    local clock, origin, exterior, x = 100, 1800000000, 1428, 0.4
+    local inside, listing, gateMode, deadTarget, creature, changedMember
+    local slots = { HeadSlot = 1, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7,
+        FeetSlot = 8, WristSlot = 9, HandsSlot = 10 }
+    class, quests, WhatNowCharacter = "PRIEST", {}, nil
+    UnitFactionGroup = function() return "Alliance" end
+    GetInventorySlotInfo = function(slot) return slots[slot] end
+    ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return slot end }
+    C_Item = { DoesItemExist = function() return false end, GetItemCount = function(id) return id == 12344 and 1 or 0 end }
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return exterior end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end,
+    }, { __index = original.C_Map })
+    local function entrance(pin, mapX)
+        return { journalInstanceID = 77, areaPoiID = pin, position = { GetXY = function() return mapX, 0.5 end } }
+    end
+    C_EncounterJournal = {
+        GetInstanceForGameMap = function(map) if map == 229 then return 77 end end,
+        GetDungeonEntrancesForMap = function(map)
+            if map ~= exterior or gateMode == "unknown" then return end
+            if gateMode == "ambiguous" then return { entrance(801, 0.4), entrance(802, 0.41) } end
+            return { entrance(801, 0.4) }
+        end,
+    }
+    GetNumGroupMembers = function() return 8 end
+    IsInRaid = function() return true end
+    IsInInstance = function() return inside == true, inside and "party" or "none" end
+    GetInstanceInfo = function() return "Synthetic dungeon", "party", 1, nil, 8, nil, nil, inside and 229 or nil, 8, listing end
+    GetDungeonDifficultyID = function() return 1 end
+    GetInstanceLockTimeRemaining = function() return 0, false, 15, 0 end
+    GetTime, GetServerTime = function() return clock end, function() return origin + clock end
+    UnitGUID = function(unit)
+        if unit == "target" or unit == "nameplate1" then return creature end
+        if unit == "raid1" and changedMember then return "Player-synthetic-replacement" end
+        return "Player-synthetic-" .. unit
+    end
+    UnitIsDeadOrGhost = function(unit) return (unit == "target" or unit == "nameplate1") and deadTarget == true or false end
+    UnitPosition = function(unit)
+        if unit == "player" and inside then return 160, 90, 40, 229 end
+    end
+
+    local event = boot()
+    SlashCmdList.WHATNOW("sets")
+    SlashCmdList.WHATNOW("followset 16695")
+    assert(hud() == "Prepare dungeon group")
+    local function sampleCount() return #(WhatNowCharacter.dungeonSamples or {}) end
+    local function enter(failure)
+        gateMode, x = failure, failure == "distant" and 0.55 or 0.4
+        event("PLAYER_STOPPED_MOVING")
+        SlashCmdList.WHATNOW("group ready")
+        local startAt = clock
+        event("PLAYER_LEAVING_WORLD")
+        clock, inside, listing = startAt + 5, true, failure == "lower" and 31 or 43
+        if failure == "missing listing" then listing = nil end
+        event("PLAYER_ENTERING_WORLD", false, false)
+        return startAt
+    end
+    local function defeat(startAt, failure, nameplate)
+        clock, creature, deadTarget = startAt + 600, solakar, failure == "already dead"
+        if failure == "secret guid" then creature = secret end
+        if failure ~= "unseen" then event(nameplate and "NAME_PLATE_UNIT_ADDED" or "PLAYER_TARGET_CHANGED", "nameplate1") end
+        if failure == "party" then
+            changedMember = true
+            event("GROUP_ROSTER_UPDATE")
+        end
+        clock, creature, deadTarget = startAt + 700, solakar, true
+        local reported = failure == "different spawn" and "Creature-0-0-0-0-10264-AAAA02" or solakar
+        if failure == "secret death" then reported = secret end
+        if failure == "unsupported event" then
+            event("ENCOUNTER_START", 3062, "Synthetic other boss", 1, 8)
+            event("ENCOUNTER_END", 3062, "Synthetic other boss", 1, 8, 1)
+        else
+            event("UNIT_DIED", reported)
+            event("UNIT_DIED", reported)
+        end
+    end
+    local function exitAt(startAt, seconds, sameGate)
+        clock = startAt + seconds - 5
+        event("PLAYER_LEAVING_WORLD")
+        clock, inside, listing, creature, deadTarget = startAt + seconds, false, nil, nil, false
+        x = sameGate and 0.4 or 0.65
+        event("PLAYER_ENTERING_WORLD", false, false)
+        changedMember, gateMode, x = false, nil, 0.4
+        event("GROUP_ROSTER_UPDATE")
+    end
+    local function visit(seconds, failure, nameplate)
+        local before = sampleCount()
+        local startAt = enter(failure)
+        defeat(startAt, failure, nameplate)
+        assert(sampleCount() == before and not WhatNowCharacter.progress["set:16695:found"],
+            "A creature death alone establishes neither a full visit nor item ownership")
+        if not failure and nameplate then
+            creature = nil
+            event("PLAYER_TARGET_CHANGED")
+            assert(hud() == "Check set loot", "A witnessed death updates the set cue independently of the selected target")
+        end
+        exitAt(startAt, seconds, failure ~= "different exit")
+        assert(sampleCount() == before + (failure and 0 or 1),
+            "Only a verified visit to Solakar and back may be measured: " .. (failure or "complete visit"))
+    end
+    for _, failure in ipairs({ "unseen", "already dead", "different spawn", "secret guid", "secret death", "unsupported event",
+        "lower", "missing listing", "distant", "unknown", "ambiguous", "different exit", "party" }) do
+        visit(900, failure)
+    end
+    visit(900)
+    visit(1000, nil, true)
+    visit(1100)
+    local history = WhatNowCharacter.dungeonSamples
+    assert(#history == 3 and history[1].seconds == 900 and history[3].returnSeconds == 400)
+    for _, sample in ipairs(history) do
+        assert(sample.creature == 10264 and not sample.encounter and sample.listing == 43 and sample.size == 8
+            and sample.raid == true and not sample.creatureGUID and not sample.targetGUID and not sample.roster)
+    end
+    SlashCmdList.WHATNOW("group ready")
+    SlashCmdList.WHATNOW("session 20")
+    assert(hud() == "Check dungeon time", "The measured longest visit plus two minutes exceeds 20 minutes")
+    SlashCmdList.WHATNOW("session 25")
+    assert(hud() == "Enter dungeon")
+    local startAt = enter()
+    defeat(startAt, nil, true)
+    SlashCmdList.WHATNOW("details")
+    local summary = assert(namedFrame("WhatNowDetailsSummary")):GetText()
+    assert(summary:find("Recorded returns after defeating Solakar Flamewreath.", 1, true)
+        and summary:find("Allow 8 min 40 sec to reach this entrance", 1, true))
+    changedMember = true
+    event("GROUP_ROSTER_UPDATE")
+    exitAt(startAt, 1000, true)
+    assert(sampleCount() == 3)
+    if arg[2] then
+        boot(arg[2])
+        assert(sampleCount() == 3 and WhatNowCharacter.prefs.setItem == 16695 and not WhatNowCharacter.progress["set:16695:found"])
+        boot()
+        assert(sampleCount() == 3 and WhatNowCharacter.dungeonSamples[1].creature == 10264)
+    end
+    for _, name in ipairs(globals) do _G[name] = original[name] end
+    WhatNowCharacter, quests, class = oldState, oldQuests, oldClass
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS Solakar set visit uses witnessed native creature death, exact gate, timed choices, return and rollback")
+end
+
+do
     local oldSave, oldQuests, oldLog = WhatNowCharacter, quests, C_QuestLog
     local oldItem, oldRep, oldEnum, oldConstants = C_Item, C_Reputation, Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW

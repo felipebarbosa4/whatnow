@@ -2,7 +2,7 @@ local _, app = ...
 local DungeonTiming = {}
 app.DungeonTiming = DungeonTiming
 local E = app.Evidence
-local encounters = {}
+local encounters, creatures = {}, {}
 local sampleMinimum, planningMargin = 3, 120
 local transitionLimit, visitLimit = 120, 6 * 60 * 60
 
@@ -13,11 +13,26 @@ for _, encounter in ipairs(app.Pack.dungeonTiming.encounters) do
     for _, alias in ipairs(encounter.aliases or {}) do map[alias.name] = encounter end
 end
 
+for _, creature in ipairs(app.Pack.dungeonTiming.creatures or {}) do
+    local map = creatures[creature.map] or {}
+    creatures[creature.map], map[creature.name] = map, creature
+end
+
 function DungeonTiming.target(map, wing, listing, boss, gate, strictListing)
     local encounter = encounters[map] and encounters[map][boss]
     if gate and encounter then
         return { map = map, wing = wing, listing = listing, encounter = encounter.id, boss = encounter.name, gate = gate,
             strictListing = strictListing }
+    end
+end
+
+function DungeonTiming.creatureTarget(map, wing, listing, boss, position)
+    local creature = creatures[map] and creatures[map][boss]
+    if not creature or creature.listing ~= listing or not position then return end
+    local gate = app.Forever.instanceEntrance(position, map, nil, true)
+    if gate then
+        return { map = map, wing = wing, listing = listing, creature = creature.creature, boss = boss,
+            gate = gate, strictListing = true }
     end
 end
 
@@ -167,7 +182,8 @@ function DungeonTiming.arrive(state, context, snapshot)
     if seconds < 1 or not E.integer(observedAt) or observedAt == 0 then return end
     local target = attempt.target
     state.dungeonSamples = app.Timing.append(state.dungeonSamples, {
-        encounter = target.encounter, wing = target.wing, gate = target.gate, size = attempt.size, raid = attempt.raid,
+        encounter = target.encounter, creature = target.creature, wing = target.wing, gate = target.gate,
+        size = attempt.size, raid = attempt.raid,
         build = attempt.build, faction = attempt.faction, mode = attempt.mode, difficulty = attempt.difficulty,
         role = attempt.role, seconds = seconds, observedAt = observedAt,
         returnSeconds = attempt.defeatPoint and math.ceil(clock - attempt.defeatedAt),
@@ -175,9 +191,17 @@ function DungeonTiming.arrive(state, context, snapshot)
     })
 end
 
+local function observeDefeat(attempt, now)
+    attempt.defeatedAt = now
+    if attempt.returnScoped and sameReturnInstance(attempt) then
+        attempt.defeatPoint = positionAtBoss(attempt.target.map)
+    end
+end
+
 function DungeonTiming.encounter(context, event, id, difficulty, success)
     local attempt = context.dungeonVisit
-    if not attempt or attempt.phase ~= "inside" or attempt.defeatedAt or id ~= attempt.target.encounter then return end
+    if not attempt or attempt.phase ~= "inside" or attempt.defeatedAt or not attempt.target.encounter
+        or id ~= attempt.target.encounter then return end
     local now = liveScope(attempt)
     if not now or now - attempt.startedAt > visitLimit or difficulty ~= attempt.difficulty or not matchesInstance(attempt) then
         context.dungeonVisit = nil
@@ -188,15 +212,42 @@ function DungeonTiming.encounter(context, event, id, difficulty, success)
         attempt.returnScoped = attempt.returnScoped and sameReturnInstance(attempt)
     else
         if success == 1 and attempt.engagedAt and now > attempt.engagedAt then
-            attempt.defeatedAt = now
-            if attempt.returnScoped and sameReturnInstance(attempt) then
-                attempt.defeatPoint = positionAtBoss(attempt.target.map)
-            end
+            observeDefeat(attempt, now)
         end
         attempt.engagedAt = nil
     end
     attempt.lastAt = now
     return true
+end
+
+function DungeonTiming.observeCreature(context, unit)
+    local attempt = context.dungeonVisit
+    if not attempt or attempt.phase ~= "inside" or not attempt.target.creature or attempt.defeatedAt or type(unit) ~= "string" then return end
+    local F = app.Forever
+    local guid = F.read(UnitGUID, unit)
+    if F.creatureFromGUID(guid) ~= attempt.target.creature or F.read(UnitIsDeadOrGhost, unit) ~= false then return end
+    local now = liveScope(attempt)
+    if not now or now - attempt.startedAt > visitLimit or not sameReturnInstance(attempt) then
+        context.dungeonVisit = nil
+    elseif guid ~= attempt.creatureGUID then
+        attempt.creatureGUID, attempt.creatureSeenAt, attempt.lastAt = guid, now, now
+    end
+end
+
+function DungeonTiming.creatureDied(context, guid)
+    local attempt = context.dungeonVisit
+    if not attempt or attempt.phase ~= "inside" or attempt.defeatedAt or not attempt.creatureGUID
+        or guid ~= attempt.creatureGUID then return end
+    local now = liveScope(attempt)
+    if not now or now - attempt.startedAt > visitLimit or not sameReturnInstance(attempt) then
+        context.dungeonVisit = nil
+        return
+    end
+    if now > attempt.creatureSeenAt then
+        observeDefeat(attempt, now)
+        attempt.lastAt = now
+        return true
+    end
 end
 
 function DungeonTiming.rosterChanged(context)
@@ -205,7 +256,8 @@ function DungeonTiming.rosterChanged(context)
 end
 
 local function sameVisit(sample, target, difficulty, size, raid, role)
-    return sample.encounter == target.encounter and sample.wing == target.wing
+    return sample.encounter == target.encounter and sample.creature == target.creature and sample.wing == target.wing
+        and (not target.creature or sample.listing == target.listing)
         and sample.size == size and sample.raid == raid and sample.difficulty == difficulty and sample.role == role
         and type(sample.gate) == "table" and app.Routes.distance(sample.gate, target.gate) == 0
 end

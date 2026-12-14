@@ -1,7 +1,7 @@
 {
   "contract": 1,
-  "revision": "forever-71346.153",
-  "predecessor": "forever-71346.152",
+  "revision": "forever-71346.154",
+  "predecessor": "forever-71346.153",
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
@@ -2150,8 +2150,12 @@
       "identities": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346",
       "events": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L35",
       "instance": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L80",
-      "party": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L1168"
+      "party": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L1168",
+      "creatureDeath": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L4029"
     },
+    "creatures": [
+      {"creature": 10264, "map": 229, "listing": 43, "name": "Solakar Flamewreath", "source": "https://wowcensus.io/forever/npc/solakar-flamewreath"}
+    ],
     "encounters": [
       {"id": 2735, "map": 389, "name": "Bazzalan"},
       {"id": 3496, "map": 3065, "name": "Durgen Dirgehammer"},
@@ -3642,6 +3646,7 @@
     "54 documented Tier 1 quest identities across six raid slots, with matched current quest items, scoped dungeon entry and ready return to Loren",
     "72 exact crafted Tier 1 alternatives across all nine classes with native recipe and stock guidance for the selected piece",
     "locally measured round trips through a verified dungeon gate for supported boss objectives",
+    "Solakar Flamewreath visit timing for Devout Mantle with a matching live creature observation and native death event",
     "measured portal return visits for Fineous Darkvire and Pusillin with separate Ironfel, monument and Crescent Key receipts",
     "Dungeon Set 1 checklist and reviewed acquisition routes for 72 exact base pieces across nine classes and both factions",
     "same-visit Dungeon Set 1 boss continuation using exact encounter and loot observations, with item acquisition tracked separately",
@@ -4051,6 +4056,24 @@
       "reviewed": "2026-12-10",
       "scope": "Rookery event for Solakar Flamewreath in Upper Blackrock Spire",
       "reuse": "Route and identity facts only. No guide text, drop rates, maps or media redistributed."
+    },
+    {
+      "url": "https://wowcensus.io/forever/npc/solakar-flamewreath",
+      "reviewed": "2026-12-14",
+      "scope": "Forever Solakar Flamewreath creature 10264, Upper Blackrock Spire and Devout Mantle association",
+      "reuse": "Individual creature and item association only. No drop estimates."
+    },
+    {
+      "url": "https://theforeverera.com/en/dungeons/upper-blackrock-spire/",
+      "reviewed": "2026-12-14",
+      "scope": "Build 71346 corroboration for the Solakar loot source and absence of a client encounter entry",
+      "reuse": "Individual creature and item association only. No drop estimates."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L4029",
+      "reviewed": "2026-12-14",
+      "scope": "Build-pinned UNIT_DIED event, synchronous delivery and restricted unit GUID payload",
+      "reuse": "Interface signature and restrictions only."
     },
     {
       "url": "https://www.wowhead.com/forever/guide/dungeons-overview-locations-details",
