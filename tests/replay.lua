@@ -18803,9 +18803,9 @@ do
     WhatNowCharacter = nil
     local update = boot()
     local saved = WhatNowCharacter
-    local ledger = { intent = saved.current, allowance = 30, spent = 7, totalSpent = 18 }
-    saved.flight = ledger
     SlashCmdList.WHATNOW("goal quests")
+    local ledger = { intent = assert(saved.current), allowance = 30, spent = 7, totalSpent = 18 }
+    saved.flight = ledger
     SlashCmdList.WHATNOW("keep 14047 4")
     local current
     local originalPlan = app.Planner.plan
