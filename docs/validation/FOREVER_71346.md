@@ -3150,6 +3150,37 @@ These profiles are comparison policy. A saved loadout role takes precedence. Wit
 
 Build 71346 declarations checked on 2026-12-14 include the [item link stat query](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L949) and [group currency query](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L264).
 
+#### Timed comparison by talent group
+
+The [#713 replay](https://github.com/felipebarbosa4/whatnow/issues/713) also
+exercises all 27 skill lines in the build 71346 class manifest. A level-60
+character has 35 committed points in one group and eight in each other
+group. Each row uses a 30-minute window and the same synthetic cloak
+comparison in PvE, PvP and Both. This test is independent of faction and
+region. The table describes WhatNow comparison policy for these fixtures.
+
+| Class | Skill line and expected comparison | Neutral skill lines |
+| --- | --- | --- |
+| Druid | 574 caster, 573 healer | 134 |
+| Hunter | 163 ranged | 50, 51 |
+| Mage | 237, 8, 6 caster | — |
+| Paladin | 267 tank, 184 melee | 594 |
+| Priest | 56 healer, 78 caster | 613 |
+| Rogue | 253, 38, 39 melee | — |
+| Shaman | 375 caster, 373 melee, 374 healer | — |
+| Warlock | 355, 354, 593 caster | — |
+| Warrior | 26, 256 melee, 257 tank | — |
+
+The comparison varies spell damage for casters, spell healing for healers,
+melee or ranged attack power for the corresponding damage profiles,
+defense for the Paladin tank and block value for the Warrior tank.
+Neutral cases use a ranged attack power gain to check for unintended
+Hunter assumptions. They retain a generic comparison in PvE and Both
+and withhold the unsupported PvP suggestion. Pending talent edits also
+withhold that inference for every group. These checks cover a carried
+upgrade, with no claim about best equipment, combat performance or live
+class validation. Signed-in observations remain in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ### Coverage by domain
 
 | Domain | Faction, level and geography | Packaged behavior |
