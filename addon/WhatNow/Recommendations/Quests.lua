@@ -530,6 +530,16 @@ local function candidate(quest, occurrence, snapshot, state)
     local ordinary = not (entry or journey or weeklyQuest)
     local incompleteWaypoint = ordinary and location and location.questWaypoint and not location.point
     if incompleteWaypoint then location = nil end
+    local conversation = not location and not conflict and phase == "turnIn" and ordinary and solo
+        and quest.complete == true and quest.ordinaryFrequency and quest.trivial == false and quest.requiredMoney == 0
+        and snapshot.questCoverage == "visible log" and snapshot.conversationHandIns
+        and snapshot.conversationHandIns[quest.id] == quest.title and E.value(snapshot, "groupSize") == 0
+        and state.prefs.content ~= "pvp" and not (state.prefs.goal or state.finish or state.pinned
+            or (state.flight and (state.flight.pending or state.flight.reservation)))
+    if conversation then
+        location = { name = quest.title }
+        detail = "Select this quest in the open conversation to review its reward."
+    end
     local missingDestination = not conflict and not location
         and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey)))
     if missingDestination and ordinary and solo and quest.mapMarker and snapshot.questCoverage == "visible log"
@@ -574,7 +584,7 @@ local function candidate(quest, occurrence, snapshot, state)
     local weeklyCheck = weeklyQuest and phase == "verify" and not costCheck
     local fallback = weeklyCheck or costCheck ~= nil or (journeyReturn and not ready)
     local questAction = phase == "objectives" or phase == "turnIn"
-    local ordinaryCheck = solo and quest.ordinaryFrequency and not entry and not costCheck
+    local ordinaryCheck = solo and quest.ordinaryFrequency and not entry and not costCheck and not conversation
         and (not ready or quest.requiredMoney == 0)
         and (phase == "verify" or phase == "completeObjectives" or (questAction and not (location and location.point)))
     local groupCheck = group and phase == "prepare" and not groupReady
@@ -604,8 +614,9 @@ local function candidate(quest, occurrence, snapshot, state)
         item = location and location.item, itemName = location and location.itemName,
         attunement = location and location.attunement,
         label = label, priority = priority + (location and 1 or 0), reason = detail,
-        evidence = evidence, phase = phase, manual = not conflict and not fallback, conflict = conflict,
-        flightIntent = not weeklyCheck and occurrence.key or nil, fallback = fallback, costs = costs,
+        evidence = evidence, phase = phase, manual = not conflict and not fallback and not conversation, conflict = conflict,
+        conversationHandIn = conversation,
+        flightIntent = not (weeklyCheck or conversation) and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
         timingKind = not (journey or weeklyQuest or group) and (quest.calendar and quest.calendar.kind
             or (quest.ordinaryFrequency and entry and entry.chain.rewardItem and "attunement")) or nil,

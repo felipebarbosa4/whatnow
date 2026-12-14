@@ -547,6 +547,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if activeActivity(step) then return 3 end
         if deadlines[step] then return 3 end
         if step.handInContinuation or step.pickupContinuation or step.key == companion then return 4 end
+        if step.conversationHandIn and canImproveRoutine then return 5 end
         if limited and nearby[step] then return 5 end
         if limited and step.inQueue and canImproveRoutine then return 6 end
         if step.gearPlanPinned and not committedTravel then return 6 end
@@ -893,7 +894,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         -- Do not let a temporary objective outrank a ready hand-in when its map becomes readable again.
         if (pendingHandIn and state.current and canImproveRoutine and current.goal == "quests" and current.phase == "objectives"
             and not (current.key == state.pinned or current.finish or current.progressionGoal))
-            or (retainedDestination and (current.fallback or nearbyDaily))
+            or current.conversationHandIn or (retainedDestination and (current.fallback or nearbyDaily))
             or (retainedPaidCheck and current ~= retainedPaidCheck and current.key ~= state.pinned and not current.finish) then
             plan.preserveCurrent = true
         end

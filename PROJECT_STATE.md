@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.357 candidate recognizes a ready solo quest in an open NPC conversation without a map point. Release and signed-in verification are pending. [#739](https://github.com/felipebarbosa4/whatnow/issues/739)
+
 - Alpha.356 offers a free, nontrivial solo objective within 30 yards when a timed Auto route is unconfirmed and no local hand-in, recurring task or offer qualifies. Verify the native cue and route recovery after moving. [#198](https://github.com/felipebarbosa4/whatnow/issues/198)
 - Alpha.355 translates the current and next unlock and access tabs in Brazilian Portuguese. Check native titles, unknown counts and tab width in-game. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - WN-T17 passed the [TomTom publisher integration replay](docs/plan/ACCEPTANCE_MATRIX.md#tomtom-provider-replay) on the exact alpha.354 package. Auto suppressed its direction, preserved the provider target through handoff and resumed on release. A signed-in handoff remains open in [#570](https://github.com/felipebarbosa4/whatnow/issues/570).
