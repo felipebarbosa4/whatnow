@@ -101,6 +101,9 @@ local function detailText(step, plan, marketNote, compactJourney)
     elseif plan.next then
         text = text .. "\n\n|cfff2b85eNext|r\n" .. (plan.next.title or plan.next.label)
         if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
+        if plan.timedFollowUp then
+            text = text .. "\nBoth activities fit by recorded time. Travel and requirements will be checked again."
+        end
     end
     local extra = {}
     local function add(value)

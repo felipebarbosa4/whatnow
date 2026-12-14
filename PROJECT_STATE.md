@@ -8,6 +8,8 @@ Alpha.305 adds `/whatnow language enUS|ptBR|auto`. The per-character choice appl
 
 Alpha.306 addresses a signed-in report of an ordinary quest with no confirmed destination occupying the timed recommendation. It adds an orderly logout checkpoint with a resume choice, simpler first use and Details controls, an explanation of the timed selection, and a redacted game/addon language report. [Reproduction and acceptance #615](https://github.com/felipebarbosa4/whatnow/issues/615) · [Resume #607](https://github.com/felipebarbosa4/whatnow/issues/607)
 
+The alpha.307 candidate checks the combined measured budgets before reserving a follow-up. It rechecks the follow-up at the first window, reset or freshness boundary. The focused replay fails on the published alpha.306 ZIP and passes on the rebuilt candidate. Signed-in confirmation remains in [#11](https://github.com/felipebarbosa4/whatnow/issues/11). [Cumulative time #618](https://github.com/felipebarbosa4/whatnow/issues/618)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).

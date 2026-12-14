@@ -24251,6 +24251,59 @@ do
 end
 
 do
+    local now = 1800000000
+    local snapshot = { revision = 1, compatible = true, facts = {}, serverTime = now, observedAt = 100 }
+    snapshot.facts.unsafe = app.Evidence.observed(false, "synthetic safe state", 1)
+    snapshot.facts.cash = app.Evidence.observed(1000, "synthetic cash", 1)
+    local state = app.State.open(nil)
+    app.State.setSessionTime(state, 1800, now)
+    local function estimate(budget)
+        return { count = 3, mean = budget - 140, minimum = budget - 160, maximum = budget - 120, expiresAt = now + 4000 }
+    end
+    local first = { key = "first", title = "Synthetic battleground", label = "Queue battleground", goal = "pvp", priority = 3,
+        sessionWork = "match", matchBudget = 1000, matchTiming = estimate(1000), costs = { cash = 20 } }
+    local long = { key = "long", title = "Synthetic dungeon", label = "Enter dungeon", goal = "dungeons", priority = 2,
+        dungeonVisit = {}, weekly = true, resetIn = 4000, sessionWork = "dungeon", dungeonBudget = 850,
+        dungeonTiming = estimate(850), costs = { cash = 100 } }
+    local short = { key = "short", title = "Synthetic quest", label = "Accept daily quest", goal = "quests", priority = 1,
+        sessionWork = "quest", questBudget = 750, questTiming = estimate(750), costs = { cash = 40 } }
+    local plan = app.Planner.plan(state, snapshot, {long, short, first})
+    assert(plan.current == first and plan.next == short and plan.reservations.cash == 60,
+        "Reject a follow-up that fits alone and reserve only the shorter feasible alternative")
+    assert(plan.timedFollowUp and plan.sessionRecheckAt == 150, "Recheck at the shared window boundary")
+    snapshot.serverTime, snapshot.observedAt = now + 50, 150
+    plan = app.Planner.plan(state, snapshot, {first, short})
+    assert(plan.current == first and not plan.next and plan.reservations.cash == 20,
+        "Expire the follow-up without removing the current step")
+    snapshot.serverTime, snapshot.observedAt = now, 100
+    long.dungeonBudget, long.dungeonTiming, long.resetIn = 700, estimate(700), 1650
+    plan = app.Planner.plan(state, snapshot, {first, long})
+    assert(plan.current == first and not plan.next and plan.reservations.cash == 20, "Finish the follow-up before its reset")
+    long.resetIn = 1725
+    plan = app.Planner.plan(state, snapshot, {first, long})
+    assert(plan.next == long and plan.sessionRecheckAt == 125, "Recheck when the follow-up's reset becomes too close")
+    long.resetIn, long.dungeonTiming.expiresAt = 4000, now + 1015
+    plan = app.Planner.plan(state, snapshot, {first, long})
+    assert(plan.next == long and plan.sessionRecheckAt == 115, "Evidence must be fresh at the later start and trigger a recheck")
+    long.dungeonTiming.expiresAt = now + first.matchBudget
+    assert(not app.Planner.plan(state, snapshot, {first, long}).next, "Expiry at the later start cannot qualify")
+    long.dungeonBudget, long.dungeonTiming = 800, estimate(800)
+    assert(not app.Planner.plan(state, snapshot, {first, long}).next, "The pair must leave room before the window ends")
+    local point = { map = 1429, x = 0.4, y = 0.5 }
+    first.goal, first.phase, first.shareable, first.point, first.costs = "quests", "pickup", true, point, nil
+    short.phase, short.costs = "pickup", nil
+    local sameStop = { key = "too-long", title = "Synthetic quest at the same stop", label = "Accept daily quest",
+        goal = "quests", priority = 1, phase = "pickup", shareable = true, point = point,
+        sessionWork = "quest", questBudget = 850, questTiming = estimate(850) }
+    plan = app.Planner.plan(state, snapshot, {first, short, sameStop})
+    assert(plan.next == short and not plan.sharedQuestStop, "A shared stop must still fit the window")
+    app.State.setSessionTime(state, nil, now)
+    plan = app.Planner.plan(state, snapshot, {first, long})
+    assert(plan.current == first and plan.next == long and not plan.timedFollowUp and not plan.sessionRecheckAt)
+    print("PASS measured follow-ups respect cumulative budgets, freshness, reset and reservations")
+end
+
+do
     local savedState, savedQuests, savedMap, savedLog = WhatNowCharacter, quests, C_Map, C_QuestLog
     local savedFacing, savedTimer, savedParty, savedLocale = GetPlayerFacing, C_Timer, GetNumGroupMembers, GetLocale
     local savedFrequency, savedName = Enum.QuestFrequency, C_Item.GetItemNameByID
