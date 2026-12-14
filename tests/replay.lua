@@ -1134,6 +1134,62 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldLocale, oldCharacter = GetLocale, WhatNowCharacter
+    GetLocale = function() return "ptBR" end
+    WhatNowCharacter = nil
+    boot()
+    local market = "Auctionator prices are cached from today or yesterday. The original market is unconfirmed.\n"
+        .. "Sale estimates are before fees and deposits. An item may take time to sell."
+    local craft = "Leatherworking 248/300. Reach 300 for a Legacy Point.\n"
+        .. "Materials for 3 attempts\nEstimated outlay  1g 02s 30c\nCast time only. Recheck the recipe after each craft."
+    local route = "Check the boat to Auberdine docks. After arrival, check a flight to Stormwind, Elwynn."
+        .. " Boarding availability, wait and travel time are unknown.\nYour 2 recent matching flights took 72–84 seconds."
+    local function render(reason)
+        local first = #frames
+        local ui = app.Guidance.create(function() end, app.State.open(nil).prefs)
+        ui.toggle("details")
+        ui.render({current = {key = "review", label = "Check materials", title = "Blue Linen Shirt",
+            reason = reason}}, app.State.open(nil), {revision = 1, compatible = true, facts = {}})
+        for i = first + 1, #frames do
+            if frames[i].name == "WhatNowDetailsSummary" then return frames[i].text end
+        end
+        error("Expected Details summary")
+    end
+    local prices = render(market)
+    assert(prices:find("Auctionator", 1, true) and prices:find("hoje ou ontem", 1, true)
+        and prices:find("mercado de origem", 1, true) and prices:find("taxas e depósitos", 1, true)
+        and not prices:find("Sale", 1, true), prices)
+    local batch = render(craft)
+    assert(batch:find("Couraria 248/300", 1, true) and batch:find("300 para ganhar", 1, true)
+        and batch:find("3 tentativas", 1, true) and batch:find("1g 02s 30c", 1, true)
+        and batch:find("após cada fabricação", 1, true), batch)
+    local travel = render(route)
+    assert(travel:find("barco para Auberdine docks", 1, true)
+        and travel:find("voo para Stormwind, Elwynn", 1, true) and travel:find("72–84 segundos", 1, true)
+        and travel:find("2 voos", 1, true) and not travel:find("unknown", 1, true), travel)
+    local text = app.Locale.text
+    assert(text("Keep Engineering 260/300 to preserve your training. Your saved craft uses this profession.")
+        == "Mantenha Engenharia 260/300 para preservar seu progresso. O item que você planeja fabricar usa essa profissão.")
+    assert(text("Your last matching Hearthstone trip took about 74 seconds."):find("74 segundos", 1, true))
+    assert(text("Compare replacing both hands."):find("duas mãos", 1, true))
+    assert(text("Check room in your regular bags for the full output of one craft."):find("bolsas comuns", 1, true))
+    assert(text("Check the trinket in the open merchant window for its current price, requirements and stock.")
+        :find("berloque na janela do vendedor", 1, true))
+    assert(text("Set or review your cap with /whatnow materialbudget copper.")
+        :find("/whatnow materialbudget copper.", 1, true))
+    assert(text("Blue Linen Shirt") == "Blue Linen Shirt")
+    assert(text("This slot is empty. Agility 6 on the carried item.") == "Este espaço está vazio. Agilidade 6 no item da bolsa.")
+    assert(text("The open trainer lists 30 copper for the first rank. Learning this recipe requires Alchemy 290 and its recipe item.")
+        :find("Alquimia 290", 1, true))
+    app.Locale.use("enUS")
+    assert(text(market) == market and text(craft) == craft and text(route) == route)
+    GetLocale, WhatNowCharacter = oldLocale, oldCharacter
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS Portuguese pricing caveats, craft progress, equipment and travel preserve names and values in Details")
+end
+
+do
     local previousClient, previousLanguage, previousMode = app.Locale.client, app.Locale.language, app.Locale.mode
     local savedTooltip = GameTooltip
     local title, lines

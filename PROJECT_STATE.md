@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.352 candidate translates more cost, crafting, gear and travel explanations in Details. Release and signed-in checks are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 - Alpha.351 skips ordinary hand-ins without a usable quest point. Verify the nearby marker, redacted guidance and separate reward after reload. [#724](https://github.com/felipebarbosa4/whatnow/issues/724)
 - Alpha.350 prefers nearby ordinary objectives and compatible shared waypoints in Auto. Check the 30-minute choice, independent progress and hand-in after reload. [#721](https://github.com/felipebarbosa4/whatnow/issues/721)
 - Alpha.349 avoids repeated map reads and ranking work inside a refresh. Compare the live cue and timing with the [synthetic benchmark](docs/validation/FOREVER_71346.md#auto-refresh-cost). [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
