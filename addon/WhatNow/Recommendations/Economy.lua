@@ -549,7 +549,7 @@ local function measuredLocalFarm(state, snapshot, area, profile)
     local reserves = state.prefs.materialReserve or {}
     for _, option in ipairs(Economy.materials) do
         local id = option.item
-        local room = snapshot.goldBagRoom
+        local room = (snapshot.farmRoom or {})[id]
         if option.herb then room = (snapshot.herbRoom or {})[id] end
         if option.mining then room = (snapshot.miningRoom or {})[id] end
         if option ~= profile and room == true and E.integer(snapshot[option.stockField])
@@ -813,6 +813,15 @@ function Economy.candidate(state, snapshot)
     local betterArea, betterProfile, betterRange, baseline = measuredLocalFarm(state, snapshot, area, profile)
     local original = profile
     if betterArea then area, profile = betterArea, betterProfile end
+    if snapshot.farmRoom and snapshot.farmRoom[profile.item] == false and not (snapshot.farmActive or recentRun) then
+        if not goal and state.pinned ~= area.id then return end
+        return {
+            key = area.id, goal = "gold", item = profile.item, itemName = profile.name,
+            label = "Check bag space", priority = -1, fallback = true,
+            reason = "Confirm space for " .. profile.name .. " before gathering.",
+            evidence = "Current carried bags",
+        }
+    end
     local material, deltaKey = profile.term, profile.deltaField
     local units = profile.gathering and material or "cloth"
     local stock = snapshot[profile.stockField]

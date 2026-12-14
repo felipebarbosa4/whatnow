@@ -1922,7 +1922,7 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
     if offer and offer.ready then return describeMerchantMaterials(step, state, snapshot, offer) end
     if bankBlocked then return checkBankRoom(step, snapshot, bankBlocked) end
     local market = snapshot.commodityMarket
-    local source, localNeed, auctionNeed, noRoom, miningRoom
+    local source, localNeed, auctionNeed, noRoom, miningRoom, farmRoom
     local herbs = snapshot.herbGathering or {}
     for _, missing in ipairs(options) do
         if market and market.item == missing.id and state.prefs.goal == "professions" then
@@ -1939,6 +1939,8 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
                 elseif not (snapshot.miningRoom or {})[missing.id] then
                     miningRoom, source = miningRoom or missing, nil
                 end
+            elseif source and snapshot.farmRoom and snapshot.farmRoom[missing.id] == false then
+                farmRoom, source = farmRoom or missing, nil
             end
             if source then localNeed = missing end
         end
@@ -1954,6 +1956,11 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
         if not localNeed and miningRoom then
             step.label, step.item = "Check bag space", miningRoom.id
             step.reason = "Confirm space for " .. app.Economy.byItem[miningRoom.id].name .. " before mining."
+            return step
+        end
+        if not localNeed and farmRoom then
+            step.label, step.item = "Check bag space", farmRoom.id
+            step.reason = "Confirm space for " .. app.Economy.byItem[farmRoom.id].name .. " before gathering."
             return step
         end
     end

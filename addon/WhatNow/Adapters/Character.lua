@@ -1691,6 +1691,13 @@ function Character.reagentBagRoom(materials, carried, itemFamily)
     return nil, partial
 end
 
+function Character.materialRoom(item, count)
+    if not E.integer(count) then return end
+    local family = read(C_Item and C_Item.GetItemFamily, item)
+    local free, partial = Character.reagentBagRoom({ [item] = true }, { [item] = count }, family)
+    return free == true or next(partial) ~= nil
+end
+
 local function gatheringRecipeKnown(snapshot, context, recipe)
     if context.trade or recipe.id == shaker.recipe then return (snapshot.recipes or {})[recipe.id] ~= nil end
     if context.materialRecipes and context.materialRecipes[recipe.id] then return true end
@@ -2542,9 +2549,7 @@ function Character.capture(snapshot, state, context)
                 local profile, count = app.Economy.byItem[id], bagCount(id)
                 snapshot[profile.stockField] = count
                 if E.integer(count) then
-                    local family = read(C_Item and C_Item.GetItemFamily, id)
-                    local empty, stacks = Character.reagentBagRoom({ [id] = true }, { [id] = count }, family)
-                    snapshot.herbRoom[id] = empty == true or next(stacks) ~= nil
+                    snapshot.herbRoom[id] = Character.materialRoom(id, count)
                 end
             end
         end
@@ -2595,10 +2600,15 @@ function Character.capture(snapshot, state, context)
         end
         local count = snapshot[profile.stockField]
         if localMine and E.integer(count) then
-            local family = read(C_Item and C_Item.GetItemFamily, item)
-            local empty, stacks = Character.reagentBagRoom({ [item] = true }, { [item] = count }, family)
             snapshot.miningRoom = snapshot.miningRoom or {}
-            snapshot.miningRoom[item] = empty == true or next(stacks) ~= nil
+            snapshot.miningRoom[item] = Character.materialRoom(item, count)
+        elseif not (profile.mining or profile.herb or snapshot.farmActive) then
+            local forCraft = activeCraft and snapshot.carried and snapshot.carried[item]
+                and app.Economy.materialArea(snapshot, item, true)
+            if forCraft or (farming and (profile == localMaterial or localGathering or goldAreas[item])) then
+                snapshot.farmRoom = snapshot.farmRoom or {}
+                snapshot.farmRoom[item] = Character.materialRoom(item, count or snapshot.carried and snapshot.carried[item])
+            end
         end
     end
     local measured = farm and farm.target and app.Economy.byItem[farm.item]

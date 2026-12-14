@@ -398,3 +398,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.356](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.356) | Uses a nearby solo objective when a route is unconfirmed | Timed Auto can suggest progress within 30 yards while keeping the original route and flight spending. |
 | [alpha.357](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.357) | Recognizes ready hand-ins in an open NPC conversation | Auto can suggest a free delivery without a waypoint and keeps the previous route when the conversation closes. |
 | [alpha.358](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.358) | Recognizes ready PvP deliveries without a waypoint and adds diagnostic results | Auto respects the selected scope. The report separates quest rewards, flight charges and landings. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.359 | Checks slots and partial stacks before suggesting local cloth or leather | Auto skips blocked gathering. Gold and crafting can resume after room becomes available. |

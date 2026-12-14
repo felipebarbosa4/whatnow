@@ -1814,7 +1814,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 or (context.merchant and context.recipeShopping)
                 or (plan and plan.current and plan.current.skillBatch and plan.current.craftRecipe.output)
                 or context.enchantForm
-                or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))
+                or (snapshot and (snapshot.herbGathering or snapshot.herbRoom or snapshot.farmRoom
+                    or snapshot.miningRoom or snapshot.merchantValues or snapshot.goldBagRoom == false))
                 or (snapshot and (snapshot.pinnedCoin or snapshot.pinnedReal)
                     and app.Character.isCarriedBag(app.Forever.plain(value)))
                 or (context.carriedGearLocations and #context.carriedGearLocations > 0))) then
