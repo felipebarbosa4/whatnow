@@ -294,6 +294,8 @@ end
 local function questTimeNote(step, remaining, deferred)
     local active = activeQuestTiming(step)
     if active and not active.moving then
+        local forecast = step.attunementForecast
+        if not deferred and forecast and forecast.fromReady and forecast.complete and forecast.quests == 1 then return end
         local segment = active.done and (" From " .. active.done .. " of " .. active.required
             .. " objective kills through turn-in.") or " From a ready quest through turn-in."
         local note = Planner.timingSummary(active.timing) .. segment

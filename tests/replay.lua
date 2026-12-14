@@ -1293,18 +1293,18 @@ do
     panel.hide()
     app.Locale.use(locale, mode == "manual" and language or nil)
 
-    local function readyRecord(id)
+    local function readyRecord(id, handIn)
         return { id = id, title = "Synthetic current hand-in", ready = true, failed = false, task = false,
             elite = false, ordinaryFrequency = true, groupSize = 0, requiredMoney = 0,
-            location = { point = position, name = "Synthetic hand-in" }, carriesHandInItems = true }
+            location = { point = handIn, name = "Synthetic hand-in" }, carriesHandInItems = true }
     end
-    local finalReady = readyRecord(final)
+    local finalReady = readyRecord(final, position)
     snapshot.quests, snapshot.activeChainQuests[final] = {finalReady}, true
     snapshot.offers = {}
     snapshot.facts.questSlots = E.observed(0, "synthetic full log", 1)
     for index, duration in ipairs({30, 45, 60}) do
         local sample = histories[#histories - 3 + index]
-        sample.readyPoint, sample.readySeconds = position, duration
+        sample.readyPoint, sample.readySeconds, sample.turnIn = position, duration, position
     end
     app.State.setSessionTime(state, 181, now)
     text = note(scholomance)
@@ -1320,6 +1320,65 @@ do
     assert(scheduled.current == activeCandidate and activeCandidate.attunementForecast.recheckAt == 501
         and scheduled.priorityNote:find("From your current position", 1, true)
         and not scheduled.priorityNote:find("Time left on the current quest is unknown", 1, true))
+
+    local alternate = { key = "synthetic-short-work", title = "Synthetic short work",
+        label = "Accept quest", goal = "quests", phase = "pickup", priority = 1, sessionWork = "quest",
+        questBudget = 40, questTiming = { count = 3, minimum = 20, maximum = 30, mean = 25, expiresAt = now + 600 } }
+    local function currentHandIn(seconds)
+        app.State.setSessionTime(state, seconds, now)
+        for _, candidate in ipairs(app.Quests.candidates(state, snapshot)) do
+            if candidate.quest == final then
+                assert(candidate.readyForTiming and candidate.timingKind == "attunement" and candidate.point)
+                app.Timing.describeQuest(state, snapshot, candidate, {})
+                return candidate
+            end
+        end
+        error("Expected the active attunement hand-in")
+    end
+    for index = #histories - 2, #histories do histories[index].turnIn = activeCandidate.point end
+    local handIn = currentHandIn(180)
+    scheduled = app.Planner.plan(state, snapshot, {handIn, alternate})
+    if arg[3] == "alpha.335" then
+        assert(scheduled.current == handIn and not handIn.readyHandIn)
+        print("PASS alpha.335 shows a ready attunement estimate but recommends the hand-in at its time limit")
+        return
+    end
+    assert(handIn.readyHandIn.allowance == 180 and scheduled.current == alternate,
+        "The already-ready attunement needs room before the play window ends")
+    local deferred = app.Planner.plan(state, snapshot, {handIn})
+    assert(deferred.status.label == "Check quest time" and deferred.deferredActiveQuest
+        and deferred.status.reason == "This estimate needs a longer play window.")
+    state.pinned = handIn.key
+    handIn = currentHandIn(180)
+    scheduled = app.Planner.plan(state, snapshot, {handIn, alternate})
+    assert(scheduled.current == handIn and not scheduled.next and not state.progress[handIn.key])
+    state.pinned = nil
+
+    handIn = currentHandIn(181)
+    scheduled = app.Planner.plan(state, snapshot, {handIn, alternate})
+    assert(scheduled.current == handIn and not scheduled.next and scheduled.sessionRecheckAt == 501)
+    handIn = currentHandIn(220)
+    scheduled = app.Planner.plan(state, snapshot, {handIn, alternate})
+    assert(scheduled.current == handIn and not scheduled.next, "The two allowances must fit together")
+    handIn = currentHandIn(221)
+    scheduled = app.Planner.plan(state, snapshot, {handIn, alternate})
+    assert(scheduled.current == handIn and scheduled.next == alternate and scheduled.timedFollowUp
+        and scheduled.sessionRecheckAt == 501)
+
+    local sample = histories[#histories]
+    local savedDate, savedTarget = sample.observedAt, sample.turnIn
+    sample.observedAt = now - 29 * 86400
+    assert(not currentHandIn(181).readyHandIn.allowance, "An expired sample cannot establish the measured allowance")
+    sample.observedAt, sample.turnIn = savedDate, wrongPoint
+    local unmatched = currentHandIn(181)
+    assert(not unmatched.readyHandIn.allowance and not unmatched.attunementForecast,
+        "A different hand-in destination cannot qualify the allowance or forecast")
+    sample.turnIn = savedTarget
+    snapshot.playerMoving = true
+    assert(not currentHandIn(181).readyHandIn)
+    snapshot.playerMoving = false
+    print("PASS measured active attunement hand-ins compete within the play window and count toward a follow-up")
+
     app.State.setSessionTime(state, 180, now)
     assert(note(scholomance):find("This estimate needs a longer play window.", 1, true))
     app.Locale.use("ptBR")
@@ -1380,7 +1439,7 @@ do
         histories[firstSplit + index - 1].readyPoint, histories[firstSplit + index - 1].readySeconds = camp, duration
     end
     snapshot.facts.position = E.observed(camp, "synthetic ready checkpoint", 1)
-    snapshot.quests, snapshot.activeChainQuests[initial] = {readyRecord(initial)}, true
+    snapshot.quests, snapshot.activeChainQuests[initial] = {readyRecord(initial, camp)}, true
     text = note(brooch)
     assert(text:find("From your current position with this quest ready to turn in.", 1, true)
         and text:find("Through the final turn-in.", 1, true)
