@@ -1357,6 +1357,21 @@ local function carriedWeaponComparison(item, kind, slot, unique)
     if worn.empty or item.comparableWeapon or (not item.weaponSkill and worn.kind == item.slot) then return item end
 end
 
+local function observeHandLayout(layout, slots, item, entry, hand)
+    if not (item and item.id == entry.id and item.slot == entry.kind and item.title and item.link
+        and item.setID ~= nil and not item.limited) then return end
+    local worn, empty = slots.MainHandSlot, slots.SecondaryHandSlot
+    if not (worn and worn.kind == "INVTYPE_2HWEAPON" and worn.link and empty and empty.empty) then return end
+    if hand == "off" then
+        if item.check ~= "offHand" or (item.weaponSkill and read(CanDualWield) ~= true) then return end
+    elseif hand ~= "main" or item.check then
+        return
+    end
+    item.reference = entry.reference
+    layout.worn = worn
+    layout[hand][#layout[hand] + 1] = item
+end
+
 local function discoverCarriedEquipment(container, indexes)
     local entries = {}
     for _, key in ipairs(carriedBags) do
@@ -1386,6 +1401,7 @@ local function captureCarriedEquipment(snapshot, context)
     -- The cache locates potential items. The row and equipment checks below govern each new cue.
     if not context.carriedGearLocations then context.carriedGearLocations = discoverCarriedEquipment(container, indexes) end
     local items, weapons, accessories, seen, slots = {}, {}, {}, {}, {}
+    local layout = { main = {}, off = {} }
     for _, entry in ipairs(context.carriedGearLocations) do
         if not seen[entry.reference] then
             local row = read(container.GetContainerItemInfo, entry.bag, entry.slot)
@@ -1398,14 +1414,17 @@ local function captureCarriedEquipment(snapshot, context)
                     local simple, unique = simpleItemLimit(C_Item, entry.link)
                     if simple == true then
                         local slot = mode == "both" and handSlots.main or handSlots[mode]
-                        local normal = carriedWeaponComparison(compareEquipment(entry.link, snapshot, slots), entry.kind, slot, unique)
+                        local compared = compareEquipment(entry.link, snapshot, slots)
+                        observeHandLayout(layout, slots, compared, entry, mode)
+                        local normal = carriedWeaponComparison(compared, entry.kind, slot, unique)
                         if normal then
                             normal.reference = entry.reference
                             weapons[#weapons + 1] = normal
                         end
                         if entry.kind == "INVTYPE_WEAPON" and read(CanDualWield) == true then
-                            local off = carriedWeaponComparison(compareEquipment(entry.link, snapshot, slots, true),
-                                entry.kind, handSlots.off, unique)
+                            local comparedOff = compareEquipment(entry.link, snapshot, slots, true)
+                            observeHandLayout(layout, slots, comparedOff, entry, "off")
+                            local off = carriedWeaponComparison(comparedOff, entry.kind, handSlots.off, unique)
                             if off then
                                 off.reference = entry.reference
                                 weapons[#weapons + 1] = off
@@ -1427,6 +1446,7 @@ local function captureCarriedEquipment(snapshot, context)
     end
     if #items > 0 then snapshot.carriedEquipment = items end
     if #weapons > 0 then snapshot.carriedWeapons = weapons end
+    if #layout.main > 0 and #layout.off > 0 then snapshot.carriedHandLayout = layout end
     if #accessories > 0 then snapshot.carriedAccessories = accessories end
 end
 
@@ -2459,7 +2479,7 @@ function Character.capture(snapshot, state, context)
         end
     end
     local comparison = snapshot.gearComparison
-    if snapshot.questGear or snapshot.carriedEquipment or snapshot.carriedWeapons or snapshot.carriedAccessories
+    if snapshot.questGear or snapshot.carriedEquipment or snapshot.carriedWeapons or snapshot.carriedHandLayout or snapshot.carriedAccessories
         or snapshot.undermineOwned or (prefs.goal == "gear" and snapshot.vendorEquipment and #snapshot.vendorEquipment > 0)
         or (snapshot.undermineGear and next(snapshot.undermineGear.offers or {}))
         or (comparison and comparison.worn and not comparison.check) then

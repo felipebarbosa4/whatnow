@@ -424,7 +424,7 @@ local function dispatch(command, arg, extra)
             app.State.releasePin(state, step.key)
         elseif command == "restore" then
             state.later = {}
-        elseif command == "pin" and step and not (step.finish or step.repair or step.realLoot) then
+        elseif command == "pin" and step and not (step.finish or step.repair or step.realLoot or step.gearHandPair) then
             local key = step.realFunding or step.key
             if step.gearPlanPinned then
                 app.GearPlan.change(state, snapshot, "pin", step.realFunding or step.gearAcquisition or step.key)

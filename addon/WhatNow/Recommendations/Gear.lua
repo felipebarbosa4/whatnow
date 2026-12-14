@@ -99,6 +99,7 @@ end
 Gear.statValue = statValue
 
 local function baseStats(candidate, worn, subject)
+    local translate = app.Locale.text
     local wornUnavailable = type(worn) ~= "table" and "Worn stats are unavailable."
     local summary = {}
     local paired = false
@@ -108,21 +109,21 @@ local function baseStats(candidate, worn, subject)
         if before ~= nil and after ~= nil then
             paired = true
             if before ~= after then
-                summary[#summary + 1] = stat[2] .. " " .. string.format("%+g", after - before)
+                summary[#summary + 1] = translate(stat[2]) .. " " .. string.format("%+g", after - before)
             end
         elseif after ~= nil then
-            summary[#summary + 1] = stat[2] .. " " .. after .. " " .. (subject or "carried")
+            summary[#summary + 1] = translate(stat[2]) .. " " .. after .. " " .. translate(subject or "carried")
         elseif before ~= nil then
-            summary[#summary + 1] = stat[2] .. " " .. before .. " worn"
+            summary[#summary + 1] = translate(stat[2]) .. " " .. before .. " " .. translate("worn")
         elseif stat.guarded and (beforeUnknown or afterUnknown) then
-            summary[#summary + 1] = stat[2] .. " unavailable"
+            summary[#summary + 1] = translate(stat[2]) .. " " .. translate("unavailable")
         end
     end
     if #summary > 0 then
-        local prefix = wornUnavailable and (wornUnavailable .. " ") or ""
+        local prefix = wornUnavailable and (translate(wornUnavailable) .. " ") or ""
         return prefix .. table.concat(summary, ", ") .. "."
     end
-    return wornUnavailable or (paired and "Compared item stats are equal." or "Item stat comparison is unavailable.")
+    return translate(wornUnavailable or (paired and "Compared item stats are equal." or "Item stat comparison is unavailable."))
 end
 
 local function observedStat(slot, key)
@@ -836,6 +837,104 @@ local function carriedWeapons(state, snapshot, candidates, reviewing)
     end
 end
 
+local function handPairStats(main, off)
+    local total, restricted = {}, false
+    for token, raw in pairs(main.stats) do
+        local key = app.Forever.plain(token)
+        if key ~= weaponDPSToken then
+            local value = app.Forever.plain(raw)
+            local other, unknown = statValue(off.stats, key)
+            if type(key) ~= "string" or not E.finite(value) or unknown then
+                restricted = true
+            elseif other ~= nil then
+                local combined = value + other
+                if E.finite(combined) then total[key] = combined else restricted = true end
+            end
+        end
+    end
+    for token, raw in pairs(off.stats) do
+        if type(app.Forever.plain(token)) ~= "string" or not E.finite(app.Forever.plain(raw)) then restricted = true end
+    end
+    return total, restricted
+end
+
+local function pairDominates(stats, previous)
+    local gain
+    for token, value in pairs(previous) do
+        if not stats[token] or stats[token] < value then return false end
+        gain = gain or stats[token] > value
+    end
+    return gain
+end
+
+local function carriedHandPair(state, snapshot, reviewing)
+    local layout = snapshot.carriedHandLayout
+    if not layout or not canReviewCarriedUpgrade(state) then return end
+    local role = app.GearPlan.role(state, snapshot)
+    local class = E.value(snapshot, "class")
+    if role == "Unassigned" and snapshot.groupRole == "healer" then role = "Healer" end
+    local spellRole = class and (role == "Caster" or role == "Healer")
+    local worn = layout.worn
+    local wornEffect
+    if spellRole and worn.setID == false and type(worn.stats) == "table"
+        and not keepReason(worn, snapshot, state.prefs) and Gear.permanentEnchant(worn.link) == 0 then
+        wornEffect = app.Character.equipmentEffects(worn.link, snapshot)
+    end
+    local canSuggest = wornEffect and wornEffect.complete and not wornEffect.restricted and #wornEffect.effects == 0
+    if not canSuggest and not reviewing then return end
+    local kept, questItems = state.prefs.materialReserve or {}, snapshot.questHandInItems or {}
+    local selected
+    for _, main in ipairs(layout.main) do
+        if (kept[main.id] or 0) == 0 and not questItems[main.id] then
+            for _, off in ipairs(layout.off) do
+                if off.id ~= main.id and (kept[off.id] or 0) == 0 and not questItems[off.id] then
+                    local key = "carried-hands:" .. main.reference .. ":" .. off.reference
+                    if not state.later[key] then
+                        local total, restricted = handPairStats(main, off)
+                        local combined = { stats = total, setID = false, weaponSkill = main.weaponSkill }
+                        local ready = canSuggest and not restricted and not off.weaponSkill and main.setID == false
+                            and off.setID == false and app.GearPlan.hasRoleStatGain(role, worn.stats, total)
+                            and canReviewBaseStatGain(combined, worn, snapshot, state.prefs)
+                        if ready then
+                            local mainEffects = app.Character.equipmentEffects(main.link, snapshot)
+                            local offEffects = app.Character.equipmentEffects(off.link, snapshot)
+                            ready = mainEffects and mainEffects.complete and not mainEffects.restricted
+                                and offEffects and offEffects.complete and not offEffects.restricted
+                        end
+                        if (ready or reviewing) and (not selected or (ready and not selected.ready)
+                            or ((ready == true) == selected.ready and (pairDominates(total, selected.stats)
+                                or (not pairDominates(selected.stats, total) and key < selected.key)))) then
+                            selected = { key = key, main = main, off = off, stats = total, ready = ready == true }
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if not selected then return end
+    local main, off = selected.main, selected.off
+    local translate = app.Locale.text
+    local note = translate("Equipped two-handed item") .. "  " .. slotName(worn)
+        .. "\n" .. translate("Main hand") .. "  " .. main.title .. "\n" .. translate("Off hand") .. "  " .. off.title
+        .. "\n" .. translate("Combined reported stats") .. "  " .. baseStats(selected.stats, worn.stats, "in the pair")
+        .. "\nTotals use stats readable on both carried items. Weapon damage is compared in the item tooltips."
+        .. "\nEquip the main-hand item before using the off hand."
+    local enchant = enchantChange(main.link, worn)
+    if enchant then note = note .. "\n" .. enchant end
+    if worn.setID ~= false or main.setID ~= false or off.setID ~= false then
+        note = note .. "\nReview the set bonuses before changing hands."
+    end
+    note = note .. retentionNotes({ worn }, snapshot, state.prefs) .. effectLines(translate("Equipped effect"), worn.link, snapshot)
+        .. effectLines(translate("Main hand effect"), main.link, snapshot) .. effectLines(translate("Off hand effect"), off.link, snapshot)
+    return {
+        key = selected.key, goal = "gear", title = main.title .. " + " .. off.title, item = main.id, itemLink = main.link,
+        label = "Review hand pair", priority = selected.ready and 3 or 0, fallback = true, phase = "verify",
+        carriedWeapon = selected.ready, gearCarried = true, gearHandPair = true, gearSlot = "MainHandSlot",
+        gearPlanReviewOnly = not selected.ready, gearPinnable = false, reason = note,
+        evidence = "Two exact carried variants and the current two-handed setup",
+    }
+end
+
 local function accessorySlotPriority(item, worn, retained, snapshot, prefs, reviewing)
     local _, retainedID = Gear.itemReference(retained.link)
     if item.unique and retainedID == item.id then return end
@@ -1411,6 +1510,8 @@ function Gear.candidates(state, snapshot, candidates, reviewing)
         end
         local filled, carriedSlots = carriedEquipment(state, snapshot, candidates, reservedSlot, reviewing)
         carriedWeapons(state, snapshot, candidates, reviewing)
+        local pair = carriedHandPair(state, snapshot, reviewing)
+        if pair then candidates[#candidates + 1] = pair end
         local accessory = carriedAccessory(state, snapshot, reviewing)
         if accessory then candidates[#candidates + 1] = accessory end
         local banked, bankSlot = bankedEquipment(state, snapshot, reservedSlot, carriedSlots)

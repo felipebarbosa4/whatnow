@@ -59,6 +59,14 @@ function GearPlan.role(state, snapshot)
     return role
 end
 
+function GearPlan.hasRoleStatGain(role, before, after)
+    for _, token in ipairs(statsByRole[role] or {}) do
+        local prior = Gear.statValue(before, token)
+        local candidate = Gear.statValue(after, token)
+        if prior ~= nil and candidate ~= nil and candidate > prior then return true end
+    end
+end
+
 function GearPlan.realPin(state, snapshot)
     if state.prefs.goal ~= "gear" or GearPlan.focus(state, snapshot) == "pvp" then return end
     local saved = profile(state, snapshot)
