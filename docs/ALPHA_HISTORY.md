@@ -404,3 +404,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.362](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.362) | Compares timed flights and checks the full journey fare | A closer landing can no longer hide a faster ride or the only affordable round trip. |
 | [alpha.363](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.363) | Translates 65 travel explanations into Brazilian Portuguese | Flight, return and cooldown details keep their times, fares, names and commands. |
 | [alpha.364](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.364) | Adds Brazilian Portuguese for 498 sentences and six templates | Session completion, crafting limits and gear comparisons keep the commands, numbers and game names visible. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.365 | Prefers the nearby hand-in when two free solo quests tie at the same reset | Auto avoids an unnecessary trip before the local reward and rechecks the route afterward. |

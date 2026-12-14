@@ -55,6 +55,31 @@ local function sharesQuestStop(first, nextStep)
         and app.Routes.distance(first.point, nextStep.point) == 0
 end
 
+-- Only move a tied local turn-in to the front. A pairwise exception in the
+-- general sort would be inconsistent with unrelated tasks between the keys.
+local function preferLocalDeadline(eligible, deadlines, nearby, measured, priorityOrder, state)
+    local first = eligible[1]
+    if not (first and deadlines[first] and (nearby[first] or measured[first])) then return end
+    local function comparable(step)
+        return step.soloQuest and step.phase == "turnIn" and step.goal == "quests"
+            and not (step.costs or step.attunement or step.progressionGoal or step.legacyPoint
+                or step.handInContinuation or (state.flight and state.flight.intent == step.flightIntent
+                    and (state.flight.spent or 0) > 0))
+    end
+    if not comparable(first) then return end
+    for index = 2, #eligible do
+        local step = eligible[index]
+        if priorityOrder(first, step) ~= nil then break end
+        if step.resetKind == first.resetKind and comparable(step) then
+            if nearby[first] and measured[step] then return first end
+            if measured[first] and nearby[step] then
+                table.insert(eligible, 1, table.remove(eligible, index))
+                return step
+            end
+        end
+    end
+end
+
 local function plainObjective(step)
     return step.ordinaryObjective and step.goal == "quests" and step.phase == "objectives" and step.point
         and not (step.costs or step.resetKind or step.questTiming or step.progressionGoal or step.legacyPoint
@@ -750,6 +775,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         for _, step in ipairs(eligible) do ranks[step] = tier(step) end
         table.sort(eligible, ahead)
     end
+    local localDeadline = timedTravel and canImproveRoutine and not (itemGoal or selectedKey)
+        and preferLocalDeadline(eligible, deadlines, nearby, measured, priorityOrder, state)
     local localObjective = canImproveRoutine and not (state.pinned or state.finish or itemGoal or selectedKey)
         and (not limited or (remaining and remaining > 0))
         and preferLocalObjectives(eligible, ranks, position, snapshot, state)
@@ -912,7 +939,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local reset = deadlines[current]
         if limited and remaining and remaining > 0 and not (current.finish or current.key == state.pinned
             or committedTravel or activeActivity(current) or current.inQueue or lateActiveQuests[current]) then
-            if timedFit[current] and activeQuestBudget(current) then
+            if current == localDeadline then
+                plan.selectionNote = "Turn this in nearby before traveling. Both quests reset together and there may not be time for both."
+            elseif timedFit[current] and activeQuestBudget(current) then
                 plan.selectionNote = "Your recorded time supports choosing this activity within the current window."
             elseif reset and nearby[current] then
                 plan.selectionNote = "The reward is ready nearby and its reset is approaching."

@@ -37,6 +37,7 @@ app.Locale.registerPortuguese({
     ["The game shows a nearby marker for this quest. The final destination and completion time are unknown."] = "O jogo indica um marcador próximo para esta missão. O destino final e o tempo de conclusão ainda são desconhecidos.",
     ["This is a solo-eligible quest in your current log."] = "Esta missão solo está no seu diário.",
     ["There is no confirmed destination for this quest. The planner will check for other work."] = "Esta missão ainda não tem destino confirmado. O WhatNow vai procurar outras opções.",
+    ["Turn this in nearby before traveling. Both quests reset together and there may not be time for both."] = "Entregue esta missão aqui perto antes de viajar. As duas missões reiniciam juntas e talvez só dê tempo de entregar uma.",
     ["The reward is ready nearby and its reset is approaching."] = "A recompensa está pronta por perto e falta pouco para o reset.",
     ["Your committed talents favor these stats."] = "Seus talentos ativos favorecem estes atributos.",
     ["Review enhancements, effects and role-specific value before changing gear."] = "Confira as melhorias, os efeitos e a utilidade para sua função antes de trocar de equipamento.",

@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.365 candidate favors a nearby turn-in over travel when two free solo quests tie at the same reset. Release and signed-in verification are pending. [#763](https://github.com/felipebarbosa4/whatnow/issues/763)
+
 - Alpha.364 translates 498 guidance sentences and six templates. Verify the end of a play window, crafting limits and gear comparisons in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.363 translates 65 travel explanations. Check flight, return and cooldown messages in both client languages. Native names, fares and commands should remain unchanged. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.362 compares timed flights and checks the total fare for a return. Only the current offer is reserved. Confirm multiple available landings at a live flight master. [#756](https://github.com/felipebarbosa4/whatnow/issues/756)
