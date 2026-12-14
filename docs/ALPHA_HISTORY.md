@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.357**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.358**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **352 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.357 are the published updates after project recovery.
+GitHub lists **353 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.358 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.357
+## Alpha.271–alpha.358
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -397,9 +397,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.355](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.355) | Translates access routes and key checks in Brazilian Portuguese | Details and the access tabs explain the current and next unlock while keeping native quest titles. |
 | [alpha.356](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.356) | Uses a nearby solo objective when a route is unconfirmed | Timed Auto can suggest progress within 30 yards while keeping the original route and flight spending. |
 | [alpha.357](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.357) | Recognizes ready hand-ins in an open NPC conversation | Auto can suggest a free delivery without a waypoint and keeps the previous route when the conversation closes. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.358 | Recognizes confirmed PvP hand-ins without a waypoint and separates quest and flight outcomes in the diagnostic | Auto can suggest a ready delivery in the selected scope. The report distinguishes payment from landing and readiness from reward. |
+| [alpha.358](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.358) | Recognizes ready PvP deliveries without a waypoint and adds diagnostic results | Auto respects the selected scope. The report separates quest rewards, flight charges and landings. |
