@@ -14,10 +14,14 @@ local function trip(estimate, mode, fare, covered)
     end
 end
 
-local function forecastFlights(state, snapshot, flights, from, to)
+local function crossesMapOrShore(snapshot, from, to)
+    return from.map ~= to.map or app.Routes.ferryOriginBetween(from, to, E.value(snapshot, "faction"))
+end
+
+local function forecastFlights(state, snapshot, flights, from, to, coveredOnly)
     local options = {}
     local radius = app.Routes.arrivalRange
-    local range = app.Routes.flightMasterRange
+    local range = coveredOnly and radius or app.Routes.flightMasterRange
     for _, flight in ipairs(flights) do
         local origin, landing = app.Forever.flightConnection(snapshot, from, to, flight.origin, flight.landing)
         if origin and landing then
@@ -33,6 +37,11 @@ local function forecastFlights(state, snapshot, flights, from, to)
         end
     end
     return options
+end
+
+function Itinerary.returnFlights(state, snapshot, from, to)
+    if not crossesMapOrShore(snapshot, from, to) then return {} end
+    return forecastFlights(state, snapshot, app.Timing.flightConnections(state, snapshot), from, to, true)
 end
 
 local function option(first, middle, last, wait, limits)
@@ -82,15 +91,13 @@ end
 
 function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearthTimes, limits)
     local path, step = plan.itinerary, plan.current
-    if not path or not home then return end
     local from = path.second or step.point
-    if from.map == path.finish.map
-        and not app.Routes.ferryOriginBetween(from, path.finish, E.value(snapshot, "faction")) then return end
+    if not crossesMapOrShore(snapshot, from, path.finish) then return end
     local radius = app.Routes.arrivalRange
     local arrival = taxi and app.Routes.distance(taxi.point, step.point)
     local currentFlight = near(arrival, app.Routes.flightMasterRange)
         and trip(flightTimes, "taxi", taxi.fare, near(arrival, radius))
-    local backDistance = app.Routes.distance(home.point, path.finish)
+    local backDistance = home and app.Routes.distance(home.point, path.finish)
     local hearth = E.value(snapshot, "hearth")
     local canForecastHearth = not state.prefs.saveHearth and hearth and hearth.usable == true
         and E.finite(hearth.remaining) and near(backDistance, radius)
@@ -98,7 +105,7 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
         and near(app.Routes.distance(home.point, step.point), radius) and trip(hearthTimes, "hearth", 0, true)
     if not currentFlight and not firstHearth then return end
 
-    local flights = app.Timing.flightConnections(state, snapshot)
+    local flights = not path.returnFlights and app.Timing.flightConnections(state, snapshot)
     local onward = { { minimum = 0, maximum = 0, fare = 0, covered = true } }
     if path.second then
         if near(app.Routes.distance(step.point, path.second), radius) then
@@ -118,7 +125,7 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
         backHearth = trip(app.Timing.finishHearthEstimate(state, snapshot, home, from), "hearth", 0, true)
         currentWait = { minimum = math.floor(hearth.remaining), maximum = math.ceil(hearth.remaining) }
     end
-    local backFlights = forecastFlights(state, snapshot, flights, from, path.finish)
+    local backFlights = path.returnFlights or forecastFlights(state, snapshot, flights, from, path.finish)
     local cooldown = firstHearth and hearthTimes.cooldown
     local nextWait = cooldown and { minimum = cooldown.minimum, maximum = cooldown.maximum, afterFirst = true }
     local preserve, use
@@ -134,6 +141,7 @@ function Itinerary.choose(state, plan, snapshot, home, taxi, flightTimes, hearth
     local choice = preserve
     if use and (not preserve or use.maximum < preserve.minimum) then choice = use end
     if not choice then return end
+    plan.finishNote = path.note or plan.finishNote
     if preserve then
         plan.finishNote = plan.finishNote .. describe(path.second and "Keep Hearthstone for later" or "Fly to the hand-in", preserve)
     end
