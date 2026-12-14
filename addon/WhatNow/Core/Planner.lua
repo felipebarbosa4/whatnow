@@ -2,6 +2,7 @@ local _, app = ...
 local Planner = {}
 app.Planner = Planner
 local Evidence = app.Evidence
+local localStartMinimum = 5 * 60
 
 local function status(label, reason, canFollowWhatNow)
     return { label = label, reason = reason, canFollowWhatNow = canFollowWhatNow }
@@ -512,6 +513,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         return col.key < other.key
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
+    local missingStage, localStart
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -539,14 +541,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local unqualified = not preference and (journalCheck or pickupCheck or unpreparedGroup)
             and step.key ~= state.pinned
             and not (itemGoal or finishing or currentFlight or retainedQuest or step.progressionGoal or step.legacyPoint)
-        local distantOffer = limited and step.ordinaryPickup and step.fallback and step.point
-            and (app.Routes.distance(position, step.point) or math.huge) > app.Routes.arrivalRange
-            and step.key ~= state.pinned
+        local marker = limited and step.ordinaryPickup and step.fallback and step.point and step.key ~= state.pinned
+        local markerYards = marker and app.Routes.distance(position, step.point)
         local pvpReview = pvpAuto and canImproveRoutine and not step.content and step.autoRoleStats
             and not (snapshot.battleground and snapshot.battleground.status ~= "available")
         if (finishing or nearbySetHandIn or (matchesTarget and servesGoal(step, preference)))
             and (pvpReview or step.explicitHyjal or Planner.servesContent(step, state.prefs.content))
-            and not unqualified and not distantOffer and not (step.autoRaid and committedTravel)
+            and not unqualified and not (step.autoRaid and committedTravel)
             and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and (step.requires == nil or qualifies(step)) then
@@ -556,7 +557,16 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local close = yards and yards <= app.Routes.arrivalRange and not (step.costs and step.costs.cash)
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
-            if routeMissing and not (step.key == state.pinned or finishing or currentFlight) then
+            if step.unconfirmedStage and not (preference or step.key == state.pinned or finishing or currentFlight or hasPaidRoute) then
+                missingStage = true
+            elseif marker and (not markerYards or markerYards > app.Routes.arrivalRange) then
+                -- Reserve a short local check only as a last resort. This is no estimate of quest duration.
+                if canImproveRoutine and timedTravel and remaining >= localStartMinimum and markerYards and step.localRange
+                    and markerYards <= step.localRange and position.map == step.point.map
+                    and not (state.flight and (state.flight.spent or 0) > 0) then
+                    localStart = step
+                end
+            elseif routeMissing and not (step.key == state.pinned or finishing or currentFlight) then
                 missingDestination = true
                 if retainedQuest then retainedDestination = true end
             elseif not incidental then
@@ -618,6 +628,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         and (not limited or (remaining and step.resetIn <= remaining)) then deadlines[step] = step.resetIn end
                 end
             end
+        end
+    end
+    if #eligible == 0 and localStart then
+        eligible[1] = localStart
+        if plan.sessionRecheckAt then
+            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - localStartMinimum + 1)
         end
     end
     table.sort(eligible, ahead)
@@ -975,6 +991,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
             end
             plan.status = status("Check requirements", reason)
+        elseif missingStage then
+            plan.status = status("No verified task", "The next quest for this unlock is unclear. Auto will check again when a quest marker or offer appears.")
         elseif missingDestination then
             plan.status = status("No verified task", "There is no confirmed destination for this quest. The planner will check for other work.")
         elseif preference == "gear" then

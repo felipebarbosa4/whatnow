@@ -1633,6 +1633,7 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
             if not added and not accepted and needsCheck then
                 candidates[#candidates + 1] = attunementTarget({
                     key = "history:" .. chain.id .. ":" .. index, goal = goal, title = chain.title,
+                    unconfirmedStage = true,
                     label = "Check quest log", priority = 0, phase = "verify",
                     reason = "The log or character history could not confirm the next required quest.",
                 }, chain)

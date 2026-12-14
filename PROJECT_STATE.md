@@ -1,16 +1,18 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.347` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.301 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682468773)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.347` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 [Alpha.347](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.347) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.346. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703600631) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
 1. Check `git status`, `git worktree list`, the [Epic](https://github.com/felipebarbosa4/whatnow/issues/2) and the latest [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11). The uncommitted replay draft on `fix/693-budget-remote-hand-ins` was preserved separately. The integrated remote hand-in fix is [#696](https://github.com/felipebarbosa4/whatnow/pull/696).
-2. On a level-60 character, use `/reload` then `/whatnow diagnose`. Confirm version, class, build, pack, game language, addon language and mode. Start `/whatnow diagnose performance`, close the panel, play for 30 seconds and reopen the diagnostic. Record only redacted results in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+2. On a level-60 character, use `/reload` then `/whatnow diagnose`. Confirm version, class, build, pack, automatic language, focus, content and pin state. Verify the Auto cue and Details after choosing 30 minutes with incomplete unlock history. Record only redacted results in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 3. Check the session prompt on a real login. Choose 30 minutes, log out normally and verify that resuming preserves the unused time. Compare open and timed Auto with a blocked offer and a mapped objective. Recheck after freeing a quest slot and with a deliberate pin. Verify one default cue, the reason and follow-up in Details, and progress after the real reward. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 
 ## Current changes and evidence
+
+The alpha.348 candidate keeps unresolved unlock history out of Auto and checks a local quest marker only when no stronger option qualifies. Release and signed-in checks are pending. [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 
 - Alpha.347 compares carried role gains for all nine classes and keeps competing replacements out of Next. Check a protected slot, a live PvP queue and the comparison in Details. [Class replay matrix](docs/validation/FOREVER_71346.md#carried-gear-in-auto) · [#713](https://github.com/felipebarbosa4/whatnow/issues/713)
 - Alpha.346 prefers the larger confirmed coin reward between otherwise tied free solo hand-ins at the same nearby waypoint. Check the amount, Details and progression after a real hand-in. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
@@ -18,7 +20,7 @@
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
 - Alpha.347 passed 446 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.346 rollback files were verified. Its ZIP SHA-256 is `3433bea5ee64cdd9fd9f1790da42193ccb5841814e6e5f0c43c686f95b9e1dd9`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703600631)
-- The packaged Lua 5.1 replay includes common startup and quest flow for all nine base classes. Live evidence currently covers a level-60 Hunter on alpha.301. The character's partial snapshot during flight recovered after landing.
+- The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
 
@@ -39,7 +41,7 @@
 | M4c Gold | Covered farm measurement, timing, expense and sale evidence, and alternative review | Signed-in timed Gold run and Details review on the current candidate [#178](https://github.com/felipebarbosa4/whatnow/issues/178) |
 | M5 release | Versioned deterministic package, provenance checks and compatible upgrade/rollback [#9](https://github.com/felipebarbosa4/whatnow/issues/9) | Case-level acceptance, signed-in smoke and timing, and release coverage sign-off [#11](https://github.com/felipebarbosa4/whatnow/issues/11) |
 
-The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content. The [alpha.296 acceptance refresh](docs/validation/ALPHA_296_ACCEPTANCE.md) relates the published package to all 80 planned cases. The [alpha.301 market review](docs/validation/ALPHA_301_MARKET_SCOPE.md) adds WN-G01 at Core scope. The [Hunter flight and landing reports](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682516168) cover WN-C07 with the packaged adapter replay, bringing the total to 58 scoped passes and 22 awaiting signed-in evidence. Native provider behavior and individual import provenance remain open in [#554](https://github.com/felipebarbosa4/whatnow/issues/554).
+The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content. The [alpha.296 acceptance refresh](docs/validation/ALPHA_296_ACCEPTANCE.md) relates the package to all 80 cases. The [alpha.301 market review](docs/validation/ALPHA_301_MARKET_SCOPE.md) adds WN-G01 at Core scope. The [Hunter flight and landing reports](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682516168) cover WN-C07. The [alpha.347 performance report](https://github.com/felipebarbosa4/whatnow/issues/161) and packaged burst and cancellation replay cover WN-S08, bringing the total to 59 scoped passes and 21 awaiting signed-in evidence. Native providers and individual import provenance remain open in [#554](https://github.com/felipebarbosa4/whatnow/issues/554).
 
 ## Focused in-game checks
 

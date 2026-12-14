@@ -165,6 +165,7 @@ app.Locale.registerPortuguese({
     ["Ready to turn in"] = "Pronta para entregar",
     ["Objectives complete"] = "Objetivos concluídos",
     ["No verified task"] = "Sem tarefa confirmada",
+    ["The next quest for this unlock is unclear. Auto will check again when a quest marker or offer appears."] = "Ainda não dá para identificar a próxima missão desse acesso. O Auto vai conferir de novo quando aparecer um marcador ou uma oferta de missão.",
     ["Waiting for data"] = "Aguardando dados",
     ["Wait for safety"] = "Aguarde em segurança",
     ["Resume after combat"] = "Retome após combate",
