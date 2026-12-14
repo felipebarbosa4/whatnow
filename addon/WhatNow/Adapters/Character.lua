@@ -47,7 +47,7 @@ local function talentPoints(api, profile, configID)
             or field(native, "groupID", "number") ~= expected.id or field(native, "skillLineID", "number") ~= expected.skill
             or field(native, "orderIndex", "number") ~= index - 1 then return end
         groupIDs[index] = expected.id
-        rows[expected.id] = { name = displayName, sets = expected.sets }
+        rows[expected.id] = { name = displayName, sets = expected.sets, skill = expected.skill }
     end
 
     local spent = read(api.GetGroupCurrencyInfo, configID, groupIDs)

@@ -783,7 +783,8 @@ refresh = function()
         local raidGear = (reviewingGear or state.prefs.goal == "gear") and app.GearPlan.focus(state, snapshot) == "raid"
         local pvpGear = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp"
         if pvpGear then app.Forever.captureGearPvP(snapshot, state.prefs, context, home) end
-        if view.settingsVisible() or view.tierVisible() or reviewingGear or raidGear then
+        local autoEquipment = not state.prefs.goal and snapshot.carriedEquipment and #snapshot.carriedEquipment > 0
+        if view.settingsVisible() or view.tierVisible() or reviewingGear or raidGear or autoEquipment then
             app.Character.captureTalentProfile(snapshot)
         end
         app.Cenarion.capture(state, snapshot, context)

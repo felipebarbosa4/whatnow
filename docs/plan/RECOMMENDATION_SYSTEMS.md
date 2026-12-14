@@ -99,6 +99,26 @@ The default HUD communicates the direction/current destination and one English a
 
 Do not blend uncertain inputs into an impressive-looking universal score. If optional estimates or weights are later added, label them as versioned design policy, expose assumptions and run sensitivity checks. A small uncertain estimated improvement cannot justify an expensive profession replacement by itself.
 
+### Auto priorities on Forever build 71346
+
+Auto compares the activities it can verify for the current character. Active play and deliberate commitments stay protected. The planner can favor an approaching reset on a ready reward, measured work that fits the play window, or a tangible improvement from carried gear. It filters candidates against the selected PvE/PvP scope. It ranks a check with no usable action behind eligible work and keeps such checks out of the automatic follow-up. For an ordinary quest or an attunement that requires travel, a place name alone provides no usable route. A verified marker, an already active encounter or a live interaction can provide the next action. These rules apply across quest chains. Questie exposes objective and quest-giver markers. Attune exposes the next chain stage and its location. WhatNow uses the same action-and-place principle in its single-cue flow. [Questie](https://github.com/Questie/Questie) · [Attune](https://www.curseforge.com/wow/addons/attune)
+
+For a covered PvE dungeon or raid, actual party, entrance and access evidence define what the character can do now. PvP uses current queue, invitation or match evidence and the applicable reward. Blizzard documents Honor and Rank Points as distinct rewards and the Forever raid launch lists encounter-specific group requirements. Recent official changes affect class abilities and encounters, so a static class tier list cannot establish today's activity priority. [PvP progression](https://worldofwarcraft.blizzard.com/en-us/news/24303316) · [Raid launch and group sizes](https://worldofwarcraft.blizzard.com/en-gb/news/24320506/world-of-warcraft-forever-raids-go-live-december-9) · [Forever update notes](https://worldofwarcraft.blizzard.com/en-us/news/24315281)
+
+For two otherwise comparable safe carried upgrades, Auto can prefer a verified stat gain that fits the dominant committed talent group. The user-selected gear role takes precedence. Here a role is a limited gear comparison profile. Live group role, required access, enchantments, set bonuses, item effects and protected gear have their own checks. Use the following mappings only after the client confirms a single dominant group with build-scoped IDs. The neutral cases continue to use the other available item evidence. [Forever talent group data, build 71346](https://wago.tools/db2/TraitNodeGroupDisplayInfo/csv?build=1.60.1.71346)
+
+| Class | Comparison for a verified dominant tree | Forever class overview |
+| --- | --- | --- |
+| Druid | Balance caster, Restoration healer, Feral neutral | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24301515) |
+| Hunter | Marksmanship ranged, Beast Mastery and Survival neutral | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24301515) |
+| Mage | Arcane, Fire and Frost caster | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24302097/world-of-warcraft-forever-class-deep-dives-mage-and-shaman) |
+| Paladin | Protection tank, Retribution melee, Holy neutral | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24302099) |
+| Priest | Holy healer, Shadow caster, Discipline neutral | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24301514) |
+| Rogue | Assassination, Combat and Subtlety melee | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24310968) |
+| Shaman | Elemental caster, Enhancement melee, Restoration healer | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24302097/world-of-warcraft-forever-class-deep-dives-mage-and-shaman) |
+| Warlock | Affliction, Demonology and Destruction caster | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24310968) |
+| Warrior | Arms and Fury melee, Protection tank | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24301514) |
+
 ## 4. Professions: keep, improve, complement or switch
 
 ### Supported profession model

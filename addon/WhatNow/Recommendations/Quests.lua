@@ -526,8 +526,13 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     local missingDestination = not conflict and not location
         and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey)))
+    local missingAttunementDestination = not conflict and entry and entry.chain.rewardItem ~= nil
+        and (phase == "turnIn" or phase == "objectives")
+        and not (location and (location.point or location.inDungeon or location.npcApproach))
     if missingDestination then
         label = journey and "Check turn-in" or "Check quest log"
+    end
+    if missingDestination or missingAttunementDestination then
         detail = detail .. " A usable destination is unavailable."
     end
     local pvpObjective
@@ -618,6 +623,7 @@ local function candidate(quest, occurrence, snapshot, state)
         questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
         ordinaryCheck = ordinaryCheck and not conflict,
         missingOrdinaryDestination = missingDestination and not (entry or journey or weeklyQuest),
+        missingAttunementDestination = missingAttunementDestination,
         trivialQuest = quest.trivial == true and not groupReady,
     }
     if questAction then
@@ -1095,7 +1101,10 @@ local function nextPickup(chain, quest, state, snapshot, currentFollowUp)
                 step.measurePickupApproach = chain.rewardItem and quest.pickup ~= nil and not quest.startItem or nil
             end
         end
-        if not step.point then step.fallback = true end
+        if not step.point then
+            step.fallback = true
+            step.missingAttunementDestination = chain.rewardItem ~= nil
+        end
     end
     if quest.tip then step.reason = step.reason .. " " .. quest.tip end
     if (quest.group == "escort" and offer) or (quest.group == "dungeon" and step.point) then
