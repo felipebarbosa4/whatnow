@@ -2727,16 +2727,24 @@ do
         assert(detail():find("Average 40 sec (30 sec to 50 sec, 3 recent visits). From a ready quest through turn-in.", 1, true)
             and detail():find("Allow 2 min 50 sec with the planning margin.", 1, true)
             and detail():find("This estimate fits your remaining play time.", 1, true))
-        advance(10)
-        update("QUEST_LOG_UPDATE")
-        assert(detail():find("This estimate needs a longer play window.", 1, true))
+        at(10)
+        assert(hud() == "Check quest time" and detail():find("This estimate needs a longer play window.", 1, true),
+            "A measured recurring hand-in at the play-time limit must stop being the current action")
         update("PLAYER_STARTED_MOVING")
         assert(not detail():find("From a ready quest through turn-in.", 1, true))
         update("PLAYER_STOPPED_MOVING")
         assert(detail():find("From a ready quest through turn-in.", 1, true))
+        local farPoint = app.Forever.mapPoint(90001, 0.7, 0.5)
+        local turnIn = daily[1].turnIn
+        for _, sample in ipairs(daily) do sample.turnIn = farPoint end
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and not detail():find("From a ready quest through turn-in.", 1, true),
+            "Timing from a different destination cannot block a ready hand-in")
+        for _, sample in ipairs(daily) do sample.turnIn = turnIn end
+        update("QUEST_LOG_UPDATE")
         advance(reset - now - 170)
         SlashCmdList.WHATNOW("session 30")
-        assert(detail():find("The reset leaves too little time for this allowance.", 1, true))
+        assert(hud() == "Check quest time" and detail():find("The reset leaves too little time for this allowance.", 1, true))
         quests = {}
         update("QUEST_REMOVED", marker)
         QuestFrameDetailPanel.shown = true
@@ -25789,6 +25797,69 @@ do
     plan = app.Planner.plan(state, snapshot, {first, long})
     assert(plan.current == first and plan.next == long and not plan.timedFollowUp and not plan.sessionRecheckAt)
     print("PASS measured follow-ups respect cumulative budgets, freshness, reset and reservations")
+end
+
+do
+    local now, elapsed = 1800000000, 100
+    local point = assert(app.Forever.mapPoint(1429, 0.4, 0.5))
+    local snapshot = { revision = 1, compatible = true, facts = {}, serverTime = now, observedAt = elapsed }
+    local E = app.Evidence
+    snapshot.facts.unsafe = E.observed(false, "synthetic safe state", 1)
+    snapshot.facts.cash = E.observed(1000, "synthetic cash", 1)
+    snapshot.facts.position = E.observed(point, "synthetic hand-in area", 1)
+    local state = app.State.open(nil)
+    app.State.setSessionTime(state, 600, now)
+    local function ready(key, allowance, reset)
+        return { key = key, title = key, label = "Turn in quest", goal = "quests", phase = "turnIn",
+            point = point, priority = 5, resetKind = "daily", resetIn = reset, coinReward = 100,
+            readyHandIn = { allowance = allowance,
+                timing = { count = 3, mean = allowance - 140, minimum = allowance - 150,
+                    maximum = allowance - 120, expiresAt = now + 2000 } },
+        }
+    end
+    local urgent = ready("urgent", 240, 240)
+    local brief = ready("brief", 205, 700)
+    local first = { key = "first", title = "Synthetic station visit", label = "Enter dungeon", goal = "dungeons",
+        priority = 4, sessionWork = "dungeon", dungeonBudget = 400,
+        dungeonVisit = { boss = "Synthetic boss" },
+        dungeonTiming = { count = 3, mean = 275, minimum = 270, maximum = 280, expiresAt = now + 2000 },
+        costs = { cash = 20 },
+    }
+    local plan = app.Planner.plan(state, snapshot, {urgent, brief, first})
+    assert(plan.current == brief and not plan.next and plan.reservations.cash == nil,
+        "Defer the ready reward that misses its reset and omit work that exceeds the combined window")
+    plan = app.Planner.plan(state, snapshot, {urgent})
+    assert(not plan.current and plan.status.label == "Check quest time"
+        and plan.status.reason:find("reset leaves too little time", 1, true))
+    state.pinned = urgent.key
+    plan = app.Planner.plan(state, snapshot, {urgent, brief, first})
+    assert(plan.current == urgent and not plan.next and state.pinned == urgent.key,
+        "Preserve an explicit pin without reserving another step behind its known overrun")
+    state.pinned = nil
+    urgent.handInContinuation = true
+    assert(app.Planner.plan(state, snapshot, {urgent, brief}).current == urgent,
+        "Keep the ready hand-in that justified a committed trip")
+    urgent.handInContinuation = nil
+    urgent.resetIn, urgent.readyHandIn.timing.expiresAt = 241, now + 30
+    plan = app.Planner.plan(state, snapshot, {urgent, brief})
+    assert(plan.current == urgent and plan.next == brief and plan.timedFollowUp and plan.sessionRecheckAt == elapsed + 1,
+        "A fitting urgent hand-in uses its measured allowance and rechecks at the reset boundary")
+    urgent.resetIn, urgent.readyHandIn.allowance = 590, 390
+    urgent.readyHandIn.timing.expiresAt = now + 20
+    plan = app.Planner.plan(state, snapshot, {urgent, brief})
+    assert(plan.current == urgent and plan.next == brief and plan.timedFollowUp and plan.sessionRecheckAt == elapsed + 5,
+        "Recheck when the pair reaches the end of the combined window")
+    brief.readyHandIn.timing.expiresAt = now + 390
+    plan = app.Planner.plan(state, snapshot, {urgent, brief})
+    assert(plan.current == urgent and not plan.next, "A follow-up hand-in needs fresh observations at its projected start")
+    brief.readyHandIn.timing.expiresAt, brief.resetIn = now + 2000, 595
+    plan = app.Planner.plan(state, snapshot, {urgent, brief})
+    assert(plan.current == urgent and not plan.next, "A follow-up must finish before its own reset")
+    urgent.resetIn, urgent.readyHandIn.allowance = nil, 620
+    plan = app.Planner.plan(state, snapshot, {urgent})
+    assert(plan.current == urgent and not plan.timedFollowUp
+        and plan.priorityNote:find("The reset time is unconfirmed.", 1, true))
+    print("PASS measured ready hand-ins rank against feasible work, keep overrides and use the combined budget")
 end
 
 do

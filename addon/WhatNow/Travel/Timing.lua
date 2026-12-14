@@ -660,7 +660,7 @@ function Timing.completeQuest(state, context, id, rewarded)
     state.questTimingSamples = history
 end
 
-function Timing.questEstimate(state, snapshot, id, kind, position, connect)
+function Timing.questEstimate(state, snapshot, id, kind, position, connect, destination)
     local histories = state.questTimingSamples
     if type(histories) ~= "table" or not questFreshness[kind] then return end
     local class = connect and E.value(snapshot, "class")
@@ -678,6 +678,7 @@ function Timing.questEstimate(state, snapshot, id, kind, position, connect)
         local target = sample.turnIn
         if sample.class ~= class or sample.pack ~= app.Pack.revision
             or type(target) ~= "table" or not app.Routes.distance(target, target) then return false end
+        if destination and (app.Routes.distance(destination, target) or math.huge) > app.Routes.arrivalRange then return false end
         if ready and (not E.finite(sample.seconds) or sample.readySeconds > sample.seconds
             or not app.Routes.distance(point, target)) then return false end
         turnIn = turnIn or target
@@ -710,21 +711,18 @@ function Timing.describeQuest(state, snapshot, step, context)
     local estimate = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, position or nil)
     if not estimate then return end
     step.questTiming = estimate
-    if step.timingKind ~= "attunement" and step.readyForTiming and not snapshot.playerMoving
+    if step.timingKind ~= "attunement" and step.readyForTiming and (not snapshot.playerMoving or state.prefs.sessionSeconds)
         and not app.State.isPaused(state) and not state.finish and E.value(snapshot, "unsafe") == false
         and E.value(snapshot, "groupSize") == 0 and E.integer(snapshot.serverTime) then
         local from = E.value(snapshot, "position")
-        local ready = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, from, "ready")
+        local ready = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, from, "ready", step.point)
         if ready then
-            step.questReadyTiming = ready
-            local allowance = Timing.segmentAllowance(ready, snapshot.serverTime, true)
+            local allowance = step.point and Timing.segmentAllowance(ready, snapshot.serverTime, true)
+            step.readyHandIn = { timing = ready, allowance = allowance, moving = snapshot.playerMoving }
             local recheck = ready.expiresAt - snapshot.serverTime
             if allowance then
-                step.questReadyAllowance = allowance
-                step.questReadyRemaining = app.State.sessionRemaining(state, snapshot.serverTime)
-                if step.questReadyRemaining and step.questReadyRemaining > allowance then
-                    recheck = math.min(recheck, step.questReadyRemaining - allowance)
-                end
+                local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+                if remaining and remaining > allowance then recheck = math.min(recheck, remaining - allowance) end
                 if step.resetIn and step.resetIn > allowance then recheck = math.min(recheck, step.resetIn - allowance) end
             end
             if E.finite(snapshot.observedAt) then
