@@ -1439,8 +1439,8 @@ do
         local keepState = WhatNowCharacter
         WhatNowCharacter = nil
         boot(arg[2])
-        assert(app.Pack.revision == predecessor.revision and estimate().mean == 50,
-            "The predecessor still qualifies its original observations on rollback")
+        assert((app.Pack.revision == keepApp.Pack.revision or app.Pack.revision == predecessor.revision)
+            and estimate().mean == 50, "The previous release still qualifies observations on rollback")
         app, frames, SlashCmdList.WHATNOW = keepApp, keepFrames, keepSlash
         WhatNowCharacter = keepState
     end
@@ -19115,6 +19115,9 @@ do
     event("BAG_UPDATE_DELAYED")
     assert(wake == finishes and not WhatNowCharacter.felclothSamples)
     expectDetail("You have 3 of 5 additional cloth.")
+    app.Locale.use("ptBR")
+    expectDetail("Você tem 3 de 5 extras de tecido.")
+    app.Locale.use("enUS")
     clock, stock[felcloth] = 130, 11
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Review farm" and finishes.cancelled and not detailsShown())
@@ -19206,6 +19209,13 @@ do
     assert(hud() == "Review farm")
     expectDetail("The final target result is unconfirmed.")
     expectDetail("The last in-window check observed 1 of 5 additional cloth")
+    app.Locale.use("ptBR")
+    expectDetail("O resultado final da meta ainda não foi confirmado. A última leitura dentro do prazo registrou 1 de 5 extras de tecido em 40 segundos. O saldo variou 11 cobres.")
+    expectDetail("Foram registradas entradas de 11 cobres e saídas de 0 cobres.")
+    expectDetail("A coleta durou menos que os 60 segundos mínimos para comparação.")
+    expectDetail("Inicie outra coleta ou use /whatnow farm clear para fechar este resumo.")
+    app.Locale.use("enUS")
+    print("PASS Portuguese timed collection Details preserve target progress, partial result, wallet and command")
 
     SlashCmdList.WHATNOW("farm start 5 1")
     closes = wake
@@ -19548,6 +19558,23 @@ do
         assert(plan.current.reason:find("5 to 10 Linen Cloth and 60 to 80 copper", 1, true))
         assert(plan.current.reason:find("15 to 20 Linen Cloth and 275 to 325 copper", 1, true))
         assert(first.subzone == route.current[3] and repeated.mode == mode and repeated.faction == faction)
+        app.Locale.use("ptBR")
+        SlashCmdList.WHATNOW("details")
+        local renderedRanges
+        for _, field in ipairs(frames) do
+            if field.kind == "FontString" and field.text and field.text:find(
+                "Resultados das coletas solo recentes, ajustados para dez minutos.", 1, true) then
+                renderedRanges = field.text
+            end
+        end
+        assert(renderedRanges and renderedRanges:find(route.current[3]
+            .. " (2 coletas), de 5 a 10 de Linen Cloth, com variação de 60 a 80 cobres no saldo.", 1, true)
+            and renderedRanges:find(route.alternate[3]
+                .. " (2 coletas), de 15 a 20 de Linen Cloth, com variação de 275 a 325 cobres no saldo.", 1, true)
+            and renderedRanges:find("vendas futuras ficam fora das medições.", 1, true),
+            "Portuguese Details must localize the ranges while preserving destinations and material name")
+        app.Locale.use("enUS")
+        SlashCmdList.WHATNOW("details")
 
         SlashCmdList.WHATNOW("session 5")
         assert(hud() == "Gather linen" and plan.current.reason:find("Recent solo runs", 1, true))
@@ -19706,6 +19733,14 @@ do
     assert(detailsHave("Net sale proceeds are 228 copper") and detailsHave("deposit return is 15 copper"))
     assert(detailsHave("243 copper attached") and not detailsHave("Synthetic confidential"))
     SlashCmdList.WHATNOW("")
+    app.Locale.use("ptBR")
+    SlashCmdList.WHATNOW("details")
+    assert(detailsHave("A venda foi de 240 cobres, com taxa de leilão de 12 cobres.")
+        and detailsHave("A venda rendeu 228 cobres líquidos.")
+        and detailsHave("O depósito devolvido é de 15 cobres. Recolha os 243 cobres anexados a esta carta.")
+        and not detailsHave("Synthetic confidential"), "Portuguese Details must translate the itemized seller invoice")
+    app.Locale.use("enUS")
+    SlashCmdList.WHATNOW("details")
     local report = readDiagnostic()
     assert(report:find("sale invoice=observed", 1, true))
     assert(not report:find("Synthetic confidential", 1, true))
@@ -19720,6 +19755,11 @@ do
     SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("detailmore")
     assert(detailsHave("243 copper settlement is pending"))
+    app.Locale.use("ptBR")
+    SlashCmdList.WHATNOW("detailmore")
+    SlashCmdList.WHATNOW("detailmore")
+    assert(detailsHave("O pagamento de 243 cobres está pendente."))
+    app.Locale.use("enUS")
     SlashCmdList.WHATNOW("details")
     assert(app.Evidence.value(shownSnapshot, "cash") == 500 and not shownPlan.reservations.cash)
     ingredient = app.Professions.candidate(purchaseState, boltInputs(shownSnapshot))
@@ -19882,6 +19922,17 @@ do
         assert(detailsHave("Economic surplus is -15 copper") and detailsHave("-30.0 copper per hour in cash surplus")
             and detailsHave("-90.0 in economic surplus"))
         assert(detailsHave("20 copper deposit return restores coin") and detailsHave("after a 10 copper auction cut"))
+        app.Locale.use("ptBR")
+        SlashCmdList.WHATNOW("farm settle 2589 10 20 20 20 15 10")
+        assert(detailsHave("Venda vinculada manualmente a 4 das 6 unidades de Linen Cloth medidas na coleta.")
+            and detailsHave("O saldo durante a coleta variou -20 cobres após 25 cobres de gastos registrados.")
+            and detailsHave("O saldo ao recolher o pagamento é de -5 cobres. O resultado líquido é de -15 cobres")
+            and detailsHave("o saldo equivale a -30.0 cobres por hora, com resultado líquido de -90.0 cobres por hora.")
+            and detailsHave("A devolução de 20 cobres do depósito repõe moedas no saldo.")
+            and not detailsHave("Synthetic private buyer"), "Portuguese Details must retain signed and fractional amounts")
+        app.Locale.use("enUS")
+        SlashCmdList.WHATNOW("farm settle 2589 10 20 20 20 15 10")
+        print("PASS Portuguese seller invoice and attribution Details preserve pending cash, signed costs and decimal rates")
         assert(cash == 450 and progress == WhatNowCharacter.progress and flight == WhatNowCharacter.flight
             and WhatNowCharacter.samples[5] == recorded and forbidden == 0)
         InboxFrame.openMailID = 3

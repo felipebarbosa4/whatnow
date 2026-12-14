@@ -17,14 +17,16 @@ local function literalPattern(text)
     return (text:gsub("([^%w])", "%%%1"))
 end
 
+local captures = { s = "(.+)", d = "(%d+)", i = "(-?%d+)" }
+
 function Locale.registerPortuguese(messages, templates)
     for english, translated in pairs(messages) do Locale.portuguese[english] = translated end
     if not templates then return end
     for _, template in ipairs(templates) do
         local sections, start = {}, 1
-        for index, after in template[1]:gmatch("()%%[sd]()") do
+        for index, kind, after in template[1]:gmatch("()%%([sdi])()") do
             sections[#sections + 1] = literalPattern(template[1]:sub(start, index - 1))
-            sections[#sections + 1] = template[1]:sub(index + 1, index + 1) == "d" and "(%d+)" or "(.+)"
+            sections[#sections + 1] = captures[kind]
             start = after
         end
         sections[#sections + 1] = literalPattern(template[1]:sub(start))
