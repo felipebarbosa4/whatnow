@@ -26992,7 +26992,8 @@ do
     assert(select(2, hud()) == "Synthetic zone 1449" and not arrow:IsShown(), "A usable native point wins")
     sticky.map, item = nil, "Different objective"
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest log" and not arrow:IsShown())
+    assert(hud() == "No verified task" and not arrow:IsShown(),
+        "Auto withholds the quest when neither the native point nor the reviewed objective matches")
     sticky.ready = true
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Reach zone road" and select(2, hud()):match("Road to Tanaris") and arrow:IsShown())
