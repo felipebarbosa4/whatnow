@@ -1161,6 +1161,12 @@ do
     accept(event, second)
     assert(not WhatNowCharacter.attunementHandoffSamples, "Leaving and returning from AFK cannot produce a sample")
     event = start()
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    combat = false
+    accept(event, second)
+    assert(not WhatNowCharacter.attunementHandoffSamples, "A combat interruption cannot produce a handoff sample")
+    event = start()
     event("PLAYER_LEAVING_WORLD")
     event("PLAYER_ENTERING_WORLD", false, false)
     accept(event, second)

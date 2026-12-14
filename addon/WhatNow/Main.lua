@@ -1385,9 +1385,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 and app.Forever.read(UnitIsAFK, "player") ~= false then
                 context.questTiming, context.attunementHandoff = nil, nil
             end
+            return
         elseif event == "PLAYER_REGEN_DISABLED" then
             context.attunementHandoff = nil
-            return
         elseif event == "BATTLEFIELDS_SHOW" then
             app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))
         elseif event == "BATTLEFIELDS_CLOSED" then
