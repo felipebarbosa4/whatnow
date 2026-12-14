@@ -5149,6 +5149,58 @@ do
         assert(not selected())
         staged, links = false, { lower, higher }
     end
+    -- Every committed group also gets a timed comparison. False denotes an intentionally neutral profile.
+    local caster, healer, melee = "SPELL_DAMAGE_DONE", "SPELL_HEALING_DONE", "MELEE_ATTACK_POWER"
+    local expected = {
+        DRUID = { [574] = caster, [573] = healer, [134] = false },
+        HUNTER = { [50] = false, [163] = "RANGED_ATTACK_POWER", [51] = false },
+        MAGE = { [237] = caster, [8] = caster, [6] = caster },
+        PALADIN = { [594] = false, [267] = "DEFENSE_SKILL_RATING", [184] = melee },
+        PRIEST = { [613] = false, [56] = healer, [78] = caster },
+        ROGUE = { [253] = melee, [38] = melee, [39] = melee },
+        SHAMAN = { [375] = caster, [373] = melee, [374] = healer },
+        WARLOCK = { [355] = caster, [354] = caster, [593] = caster },
+        WARRIOR = { [26] = melee, [256] = melee, [257] = "BLOCK_VALUE" },
+    }
+    local supported, neutral = 0, 0
+    for _, token in ipairs(app.Pack.classes) do
+        class = token
+        for _, branch in ipairs(profile().groups) do
+            talent = branch.skill
+            local variable = expected[class][talent]
+            local identity = class .. " skill " .. talent
+            assert(variable ~= nil, "Missing talent case for " .. identity)
+            expected[class][talent] = nil
+            stat = "ITEM_MOD_" .. (variable or "RANGED_ATTACK_POWER") .. "_SHORT"
+            WhatNowCharacter = nil
+            start()
+            SlashCmdList.WHATNOW("session 30")
+            if variable then
+                supported = supported + 1
+                for _, scope in ipairs({ "pve", "pvp", "both" }) do
+                    check(scope)
+                    local compared = assert(plan.current.autoRoleStats)
+                    assert(compared.deltas[stat] == 5, identity .. " must compare the role gain in " .. scope)
+                end
+            else
+                neutral = neutral + 1
+                for _, scope in ipairs({ "pve", "both" }) do
+                    SlashCmdList.WHATNOW("content " .. scope)
+                    assert(selected() and not (plan.current.gearRoleWeight or plan.current.autoRoleStats), identity .. " must stay generic in " .. scope)
+                end
+                SlashCmdList.WHATNOW("content pvp")
+                assert(not selected(), identity .. " cannot infer a PvP role from this group")
+            end
+            staged = true
+            event("TRAIT_CONFIG_UPDATED", 98001)
+            SlashCmdList.WHATNOW("content pvp")
+            assert(not selected(), identity .. " cannot infer a PvP role from pending changes")
+            staged = false
+        end
+    end
+    assert(supported == 22 and neutral == 5, "Recheck the 71346 class comparison matrix")
+    print("PASS 27 talent groups in timed Auto across PvE, PvP and Both with staged configuration checks")
+
     class, talent, stat, WhatNowCharacter = "HUNTER", 163, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", nil
     start()
     other = 5

@@ -12,6 +12,7 @@
 
 ## Current changes and evidence
 
+- The [timed gear matrix](docs/validation/FOREVER_71346.md#timed-comparison-by-talent-group) exercises all 27 committed groups on alpha.361. It covers 81 synthetic scope comparisons and 27 staged talent checks. Five groups retain neutral comparisons. Signed-in class and role checks remain open in [#713](https://github.com/felipebarbosa4/whatnow/issues/713).
 - Alpha.361 adds `/whatnow report` and a Report button under Commands. Check the five reasons and manual copy on the live client. Feedback stays local and leaves the plan intact. [#752](https://github.com/felipebarbosa4/whatnow/issues/752)
 - Alpha.360 opens the time choices from an expired or pending session cue. Verify left-click, right-click for Details and a dismissed resume question on a real login. [#749](https://github.com/felipebarbosa4/whatnow/issues/749)
 - Alpha.359 checks bag slots and partial stacks before local gathering in Auto, Gold and crafting. Verify the action after a bag fills and a compatible stack unlocks. [#746](https://github.com/felipebarbosa4/whatnow/issues/746)
