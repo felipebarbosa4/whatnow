@@ -2,6 +2,7 @@ local _, app = ...
 local Timing = {}
 app.Timing = Timing
 local E = app.Evidence
+local timingPredecessor = app.Pack.timingPredecessor
 
 local historyLimit = 24
 local questHistoryLimit, questVisitLimit = 96, 6 * 60 * 60
@@ -12,6 +13,10 @@ local matchSampleMinimum, matchMargin = 3, 120
 local battlegroundMaps = {}
 for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
     battlegroundMaps[battleground.id] = battleground.map
+end
+
+function Timing.matchesPack(revision)
+    return revision == app.Pack.revision or (timingPredecessor ~= nil and revision == timingPredecessor.revision)
 end
 
 function Timing.append(prior, sample, limit)
@@ -299,7 +304,7 @@ local function questStopContinuation(state, snapshot, departed, arrival, field, 
         or (state.pinned and state.pinned ~= saved.key) or not E.integer(saved.endsAt)
         or not E.integer(saved.startedAt) or now < saved.startedAt
         or saved.build ~= snapshot.build or saved.mode ~= E.value(snapshot, "gameMode")
-        or saved.faction ~= E.value(snapshot, "faction") or saved.pack ~= app.Pack.revision
+        or saved.faction ~= E.value(snapshot, "faction") or not Timing.matchesPack(saved.pack)
         or saved.goal ~= state.prefs.goal or saved.content ~= state.prefs.content
         or E.value(snapshot, "groupSize") ~= 0 or state.finish then return end
     if app.State.isPaused(state) or app.Forever.otherWaypoint(state.prefs) then
@@ -392,7 +397,7 @@ function Timing.questApproachEstimate(state, snapshot, step, landingPoint, node,
         or (step.phase == "turnIn" and distance > app.Routes.serviceRange) then return end
 
     local estimate = Timing.estimate(state[approachHistory(step)], snapshot, function(sample)
-        return sample.quest == step.quest and sample.pack == app.Pack.revision and sample.landing == node
+        return sample.quest == step.quest and Timing.matchesPack(sample.pack) and sample.landing == node
             and sample.bind == bind and (step.phase == "turnIn" or sample.chain == step.attunement)
             and sameQuestPoint(point, sample.target)
             and samePoint(landingPoint, sample.point)
@@ -518,7 +523,7 @@ function Timing.attunementHandoffEstimate(state, snapshot, chain, fromID, toID, 
     local first, incompatible
     local estimate = Timing.estimate(state.attunementHandoffSamples, snapshot, function(sample)
         if sample.chain ~= chain.id or sample.fromQuest ~= fromID or sample.toQuest ~= toID
-            or sample.pack ~= app.Pack.revision or sample.class ~= class
+            or not Timing.matchesPack(sample.pack) or sample.class ~= class
             or type(sample.fromPoint) ~= "table" or type(sample.toPoint) ~= "table"
             or not app.Routes.distance(sample.fromPoint, sample.fromPoint) or not app.Routes.distance(sample.toPoint, sample.toPoint) then
             return false
@@ -676,7 +681,7 @@ function Timing.questEstimate(state, snapshot, id, kind, position, connect, dest
         end
         if not connect then return true end
         local target = sample.turnIn
-        if sample.class ~= class or sample.pack ~= app.Pack.revision
+        if sample.class ~= class or not Timing.matchesPack(sample.pack)
             or type(target) ~= "table" or not app.Routes.distance(target, target) then return false end
         if destination and (app.Routes.distance(destination, target) or math.huge) > app.Routes.arrivalRange then return false end
         if ready and (not E.finite(sample.seconds) or sample.readySeconds > sample.seconds

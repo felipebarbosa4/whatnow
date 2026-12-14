@@ -2999,6 +2999,16 @@ of signed-in QA.
 [Creature alive/dead observation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L1822) ·
 [#285](https://github.com/felipebarbosa4/whatnow/issues/285)
 
+Pack forever-71346.154 accepts measured data made on its immediate
+predecessor, forever-71346.153. The compiler checks the digest of the
+existing data after excluding only the explicitly added Solakar creature
+record and release metadata. Verification against the previous ZIP checks
+the same digest on the previous data, including any previously timed
+creatures. A change to an established route or another runtime input fails
+the declaration. Build, position, class, faction, mode, receipt and
+freshness checks still apply to each observation.
+[Compatible timing data #656](https://github.com/felipebarbosa4/whatnow/issues/656)
+
 ## Candidate evidence
 
 Package `0.1.0-alpha.152`, game interface 16001, data pack `forever-71346.88`.

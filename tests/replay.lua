@@ -1404,6 +1404,50 @@ do
 end
 
 do
+    local predecessor = assert(app.Pack.timingPredecessor)
+    local E, now = app.Evidence, 1800000050
+    local point = assert(app.Forever.mapPoint(1452, 0.5, 0.5))
+    local quest = 96265
+    local snapshot = { build = 71346, revision = 1, serverTime = now, facts = {
+        faction = E.observed("Alliance", "synthetic faction", 1),
+        gameMode = E.observed(1, "synthetic mode", 1),
+        class = E.observed("PRIEST", "synthetic class", 1),
+    } }
+    local rows = {}
+    for _, duration in ipairs({40, 50, 60}) do
+        rows[#rows + 1] = { quest = quest, kind = "attunement", class = "PRIEST",
+            build = 71346, mode = 1, faction = "Alliance", point = point, turnIn = point,
+            pack = predecessor.revision, seconds = duration, observedAt = now - 10 }
+    end
+    local foreign = { quest = quest, kind = "attunement", class = "PRIEST",
+        build = 71346, mode = 1, faction = "Alliance", point = point, turnIn = point,
+        pack = "forever-unreviewed", seconds = 1, observedAt = now - 10 }
+    rows[#rows + 1] = foreign
+    local state = { questTimingSamples = { attunement = rows } }
+    local function estimate()
+        return app.Timing.questEstimate(state, snapshot, quest, "attunement", point, "accepted")
+    end
+    local selected = estimate()
+    assert(selected and selected.count == 3 and selected.mean == 50,
+        "Prior pack timings must still qualify when the timing inputs are compatible")
+    assert(app.Timing.matchesPack(app.Pack.revision) and not app.Timing.matchesPack(nil))
+    snapshot.facts.class = E.observed("MAGE", "synthetic different class", 1)
+    assert(not estimate(), "Pack compatibility cannot override class matching")
+    snapshot.facts.class = E.observed("PRIEST", "synthetic class", 1)
+    if arg[2] then
+        local keepApp, keepFrames, keepSlash = app, frames, SlashCmdList.WHATNOW
+        local keepState = WhatNowCharacter
+        WhatNowCharacter = nil
+        boot(arg[2])
+        assert(app.Pack.revision == predecessor.revision and estimate().mean == 50,
+            "The predecessor still qualifies its original observations on rollback")
+        app, frames, SlashCmdList.WHATNOW = keepApp, keepFrames, keepSlash
+        WhatNowCharacter = keepState
+    end
+    print("PASS connected timing accepts the verified predecessor and preserves class and rollback scope")
+end
+
+do
     local keys = { "C_Map", "C_QuestLog", "Enum", "GetServerTime", "GetTime", "GetNumGroupMembers", "UnitIsAFK" }
     local prior = {}
     for _, key in ipairs(keys) do prior[key] = _G[key] end

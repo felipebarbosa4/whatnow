@@ -2,6 +2,11 @@
   "contract": 1,
   "revision": "forever-71346.154",
   "predecessor": "forever-71346.153",
+  "timingPredecessor": {
+    "revision": "forever-71346.153",
+    "digest": "35efee5debcda33792e260d59add4b2392de34a76528d0771c9c4e1e334db971",
+    "addedCreatures": [10264]
+  },
   "edition": "Forever",
   "interface": 16001,
   "builds": [71346],
