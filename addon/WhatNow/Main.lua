@@ -1390,9 +1390,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         watchMovement()
         if state then
             local forecast = plan and plan.current and plan.current.attunementForecast
-            local questReadyTiming = plan and plan.current and plan.current.questReadyTiming
+            local readyHandIn = plan and (plan.deferredHandIn or (plan.current and plan.current.readyHandIn))
             if not playerMoving or (plan and plan.dungeonReturnNote and view.detailsVisible())
-                or questReadyTiming or (forecast and forecast.fromReady)
+                or readyHandIn or (forecast and forecast.fromReady)
                 or (context.questTimingHistory and view and view.attunementsVisible()) then
                 schedule()
             end

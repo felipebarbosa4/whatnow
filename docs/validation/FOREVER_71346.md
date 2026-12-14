@@ -2595,6 +2595,15 @@ split remain historical.
 [Timing #608](https://github.com/felipebarbosa4/whatnow/issues/608) ·
 [Quest readiness](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1113)
 
+Alpha.322 uses the matching ready-to-reward allowance when choosing timed
+recurring work. Each contributing sample must match the current start and
+the known turn-in point. A qualified hand-in needs time before both the play
+window and reset, including when it follows another measured activity.
+An incompatible endpoint or an unreadable reset leaves the timing decision
+unconfirmed. An explicit pin and committed travel keep their guidance when a
+measured hand-in has too little time, with the conflict shown in Details.
+[Timed hand-in selection #652](https://github.com/felipebarbosa4/whatnow/issues/652)
+
 The material row uses the existing quest and item identities. Current
 carried counts drive the missing item icon. A restricted count appears as
 unknown in the chain view. The read excludes bank and reagent-bank stock.
