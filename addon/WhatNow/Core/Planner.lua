@@ -228,23 +228,29 @@ local function questTimeNote(step)
     local duration = Planner.timingSummary(step.questTiming) .. " From solo acceptance through turn-in."
     if not step.timingOffer then
         return duration .. " " .. (elapsed or "Time left on the current quest is unknown.")
-    elseif step.phase == "pickup" and not step.questBudget then
+    elseif (step.phase == "pickup" or step.attunementStage) and not step.questBudget then
         return duration .. " Time to finish under current conditions is unconfirmed."
     end
     return duration
 end
 
-local function plannedTime(step)
+local function plannedTime(step, travel)
     if step.matchBudget then return step.matchTiming.mean end
     if step.dungeonBudget then return step.dungeonTiming.mean end
-    if step.questBudget then return step.questTiming.mean end
+    if step.questBudget then return step.questTiming.mean + (travel and travel.maximum or 0) end
     return math.huge
 end
 
-local function measuredWork(step)
-    if step.matchBudget then return step.matchBudget, step.matchTiming end
-    if step.dungeonBudget then return step.dungeonBudget, step.dungeonTiming, step.resetIn end
-    if step.questBudget then return step.questBudget, step.questTiming, step.timingResetIn end
+local function measuredWork(step, travel)
+    if step.matchBudget then return step.matchBudget, step.matchTiming.expiresAt end
+    if step.dungeonBudget then return step.dungeonBudget, step.dungeonTiming.expiresAt, step.resetIn end
+    if step.questBudget then
+        local expiresAt = step.questTiming.expiresAt
+        if travel then
+            return step.questBudget + travel.maximum, math.min(expiresAt - travel.maximum, travel.expiresAt), step.timingResetIn
+        end
+        return step.questBudget, expiresAt, step.timingResetIn
+    end
 end
 
 function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home)
@@ -267,7 +273,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         plan.sessionRecheckAt = snapshot.observedAt + remaining
     end
     local eligible, nearby, deadlines = {}, {}, {}
-    local handInLimits, measured, immediateRewards, timedFit = {}, {}, {}, {}
+    local handInLimits, measured, immediateRewards, timedFit, pickupTravel = {}, {}, {}, {}, {}
     local preference = state.prefs.goal
     local shadowforge = app.Shadowforge.selected(state.prefs)
     local pvpAuto = state.prefs.content == "pvp"
@@ -306,7 +312,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if immediateRewards[step] or (canImproveRoutine
             and (step.merchantGearReview or step.readyBankGear or step.study or step.transmuteReview or step.saltReview
                 or step.argentReward or step.blastedReady
-                or step.fishingTournament or step.darkmoonReady or (step.writForDelivery and not step.fallback))) then return 9 end
+                or step.fishingTournament or step.darkmoonReady or (limited and step.readyAttunementOffer)
+                or (step.writForDelivery and not step.fallback))) then return 9 end
         if timedFit[step] and canImproveRoutine then return 9 end
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
@@ -330,7 +337,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local secondPriority = other.priority + (other.gearRoleWeight or 0) * 0.1
         if firstPriority ~= secondPriority then return firstPriority > secondPriority end
         if limited and first >= 8 and first ~= 10 then
-            local firstTime, secondTime = plannedTime(col), plannedTime(other)
+            local firstTime, secondTime = plannedTime(col, pickupTravel[col]), plannedTime(other, pickupTravel[other])
             if firstTime ~= secondTime then return firstTime < secondTime end
         end
         if (col.gearRoleDominated == true) ~= (other.gearRoleDominated == true) then return not col.gearRoleDominated end
@@ -387,13 +394,22 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 missingDestination = true
                 if retainedQuest then retainedDestination = true end
             elseif not incidental then
-                local workBudget = measuredWork(step)
+                if limited and step.attunementStage and step.questBudget and step.phase == "pickup"
+                    and (app.Routes.distance(position, step.point) or math.huge) > app.Routes.arrivalRange then
+                    pickupTravel[step] = false
+                    if not (state.finish or committedTravel) and position and step.point and position.map ~= step.point.map and remaining then
+                        local limit = math.min(remaining - step.questBudget, step.questTiming.expiresAt - snapshot.serverTime) - 1
+                        pickupTravel[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit) or false
+                    end
+                end
+                local workBudget, evidenceUntil = measuredWork(step, pickupTravel[step])
                 local resetIn = step.dungeonVisit and step.weekly and (step.resetIn or 0) or step.timingResetIn
                 local resetFits = not resetIn or (workBudget and resetIn > workBudget)
                 local workFits = limited and workBudget and remaining and remaining > workBudget and resetFits
+                    and pickupTravel[step] ~= false and (not step.attunementStage or evidenceUntil > snapshot.serverTime)
                     and not (state.finish or committedTravel)
-                if limited and step.sessionWork and not workFits then
-                    if not deferred or ahead(step, deferred) then deferred = step end
+                if limited and (step.sessionWork or step.timedPickupOnly) and not workFits then
+                    if step.sessionWork and (not deferred or ahead(step, deferred)) then deferred = step end
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
                     timedFit[step] = workFits and true or nil
                     eligible[#eligible + 1] = step
@@ -415,10 +431,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     table.sort(eligible, ahead)
     local function followUpSlack(first, second)
         if not (timedFit[first] and timedFit[second]) then return end
-        local firstBudget = measuredWork(first)
-        local secondBudget, timing, resetIn = measuredWork(second)
+        local firstBudget = measuredWork(first, pickupTravel[first])
+        local secondBudget, expiresAt, resetIn = measuredWork(second, pickupTravel[second])
         local finishSlack = math.min(remaining, resetIn or remaining) - firstBudget - secondBudget
-        local startSlack = timing.expiresAt - snapshot.serverTime - firstBudget
+        local startSlack = expiresAt - snapshot.serverTime - firstBudget
         return math.min(finishSlack, startSlack)
     end
     local used = {}
@@ -437,14 +453,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and current.gearSlot
             and current.gearSlot == step.gearSlot
         local slack = followUpSlack(current, step)
-        if sameUnlock and not (current and step.pendingSale) and not (sameMatch or sameVisit or sameGearSlot
+        if sameUnlock and not (current and (step.pendingSale or pickupTravel[step])) and not (sameMatch or sameVisit or sameGearSlot
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
             if step.finish or (pendingFinish and step.flightIntent == pendingFinish)
-                or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip)) then break end
+                or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip or pickupTravel[step])) then break end
             if #plan.queue == 2 then
                 nextIndex = index
                 break
@@ -461,7 +477,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local step = eligible[index]
             if tier(step) ~= nextTier or step.priority ~= nextPriority or deadlines[step] ~= nextDeadline then break end
             local slack = followUpSlack(plan.current, step)
-            if not step.costs and (not slack or slack > 0) and sharesQuestStop(plan.current, step) then
+            if not step.costs and not pickupTravel[step] and (not slack or slack > 0) and sharesQuestStop(plan.current, step) then
                 plan.next, plan.queue[2], plan.sharedQuestStop = step, step, true
                 break
             end
@@ -489,10 +505,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + followUpRecheck)
         end
         for _, step in ipairs(plan.queue) do
-            local budget, timing, resetIn = measuredWork(step)
+            local budget, expiresAt, resetIn = measuredWork(step, pickupTravel[step])
             if budget then
                 local recheckIn = math.min(remaining, resetIn or remaining) - budget
-                recheckIn = math.min(recheckIn, timing.expiresAt - snapshot.serverTime)
+                recheckIn = math.min(recheckIn, expiresAt - snapshot.serverTime)
                 plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
             end
         end
@@ -519,6 +535,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 plan.selectionNote = "This is a nearby hand-in you can complete now."
             elseif timedFit[current] then
                 plan.selectionNote = "Your recorded time supports choosing this activity within the current window."
+            elseif current.readyAttunementOffer then
+                plan.selectionNote = "The giver is offering this required quest and you carry its delivery items."
             elseif measured[current] then
                 plan.selectionNote = "The measured travel fits. The time to turn in the quest is unconfirmed."
             elseif current.ordinaryPickup then
@@ -528,6 +546,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         end
         plan.handInTravelLimit = handInLimits[current]
+        plan.pickupTravelLimit = pickupTravel[current] and pickupTravel[current].maximum or nil
         if current.handInContinuationUntil then
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, current.handInContinuationUntil)
         end
@@ -581,7 +600,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         local timing = questTimeNote(current)
         if timing then
-            if timedFit[current] and current.questBudget then
+            if timedFit[current] and current.attunementStage then
+                local budget = measuredWork(current, pickupTravel[current])
+                timing = timing .. " Allow " .. clockText(budget) .. (pickupTravel[current] and " for travel and this stage with the planning margin."
+                    or " for this stage with the planning margin.")
+            elseif timedFit[current] and current.questBudget then
                 timing = timing .. " The longest visit plus two minutes fits the time and reset windows."
             end
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. timing) or timing
@@ -628,6 +651,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     reason = reason .. " The current reset leaves insufficient confirmed time."
                 elseif state.finish or committedTravel then
                     reason = reason .. " Keep time for your current finish or travel."
+                elseif pickupTravel[deferred] == false and remaining and remaining > deferred.questBudget then
+                    reason = reason .. " A matching route must fit before the quest timing expires and leave enough play time for the work."
                 elseif remaining then
                     reason = reason .. " Your remaining window is too short."
                 else

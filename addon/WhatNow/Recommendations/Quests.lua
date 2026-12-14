@@ -1005,7 +1005,26 @@ local function stageComplete(stage, history)
     if not unknown then return not decisive end
 end
 
-local function nextPickup(chain, quest, snapshot, currentFollowUp)
+local function qualifyAttunementStage(state, snapshot, chain, quest, step, offer)
+    if not state.prefs.sessionSeconds or not chain.rewardItem or quest.group or quest.startItem or quest.objectiveSupplies then return end
+    local live = step.phase == "offer" and offer and offer.ready == true
+    if not (live or step.measurePickupApproach) then return end
+    if quest.handInItems then
+        if quest.objectives or not quest.pickup or quest.pickup ~= quest.handIn then return end
+        local costs = { questSlots = 1 }
+        for _, item in ipairs(quest.handInItems) do
+            local available, resource = app.Forever.handInStock(snapshot, state.prefs, item.id)
+            local needed = (costs[resource] or 0) + item.quantity
+            if not available or available < needed then return end
+            costs[resource] = needed
+        end
+        step.costs = costs
+        step.readyAttunementOffer = live or nil
+    end
+    step.timingKind, step.timingOffer, step.attunementStage = "attunement", true, true
+end
+
+local function nextPickup(chain, quest, state, snapshot, currentFollowUp)
     local id, offer = quest.id, snapshot.offers[quest.id]
     local wardens = chain == Watchers.chain
     if currentFollowUp then offer = currentFollowUp.offer end
@@ -1079,6 +1098,7 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
     if (quest.group == "escort" and offer) or (quest.group == "dungeon" and step.point) then
         step.sessionWork = "dungeon"
     end
+    qualifyAttunementStage(state, snapshot, chain, quest, step, offer)
     return attunementTarget(step, chain)
 end
 
@@ -1381,7 +1401,7 @@ local function tradeFollowUpCandidate(candidates, chain, state, snapshot, visibl
         return "guiding"
     end
     if followUp.offer or (focused and followUp.active == false and followUp.completed == false) then
-        step = nextPickup(chain, quest, snapshot, followUp)
+        step = nextPickup(chain, quest, state, snapshot, followUp)
         step.destination = quest.pickup
         step.flightIntent = step.point and intent or nil
         candidates[#candidates + 1] = tradeDetails(step, snapshot)
@@ -1466,17 +1486,21 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
                 for _, quest in ipairs(stage.quests) do
                     local count = quest.startItem and snapshot.chainItems[quest.startItem]
                     local observed = snapshot.offers[quest.id] or snapshot.questStarts[quest.id] or (count and count > 0)
-                    if history[quest.id] == false and active[quest.id] == false
-                        and (focused or observed or not (chain.reputation or chain.requiresPickupEvidence)) then
-                        local step = nextPickup(chain, quest, snapshot)
+                    local knownPickup = focused or observed or not (chain.reputation or chain.requiresPickupEvidence)
+                    local timedCamp = not state.prefs.goal and state.prefs.sessionSeconds and wardens
+                    if history[quest.id] == false and active[quest.id] == false and (knownPickup or timedCamp) then
+                        local step = nextPickup(chain, quest, state, snapshot)
                         step.goal = goal
                         if chain.reputation then tradeDetails(step, snapshot) end
-                        if stage.any then
-                            if not alternate or step.priority > alternate.priority then alternate = step end
-                        else
-                            candidates[#candidates + 1] = step
+                        if knownPickup or (step.attunementStage and step.measurePickupApproach) then
+                            step.timedPickupOnly = not knownPickup or nil
+                            if stage.any then
+                                if not alternate or step.priority > alternate.priority then alternate = step end
+                            else
+                                candidates[#candidates + 1] = step
+                            end
+                            added = true
                         end
-                        added = true
                     end
                 end
                 if alternate then candidates[#candidates + 1] = alternate end

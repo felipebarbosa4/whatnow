@@ -1010,7 +1010,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local resetLimit = Routes.resetLimit(step)
     local handInLimit = earlier(plan.handInTravelLimit, resetLimit)
     local secondLimit = plan.itinerary and plan.itinerary.secondResetLimit
-    local cap = earlier(outboundLimit, handInLimit)
+    local cap = earlier(earlier(outboundLimit, handInLimit), plan.pickupTravelLimit)
     local questApproach = cap and not plan.itinerary and (step.phase == "turnIn" or step.measurePickupApproach) and step or nil
     local acceptLanding
     if ferryTarget then
