@@ -2630,6 +2630,14 @@ do
         button.enabled = true
         update("QUEST_DETAIL")
         assert(hud() == "Accept daily quest")
+        app.Locale.use("ptBR")
+        SlashCmdList.WHATNOW("details")
+        local offerDetails = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(offerDetails:find("A missão pode ser aceita e há espaço no seu diário.", 1, true)
+            and offerDetails:find("O jogo confirma que o período diário está ativo.", 1, true)
+            and not WhatNowCharacter.accepted[marker])
+        app.Locale.use("enUS")
+        SlashCmdList.WHATNOW("details")
         mapRows, QuestIsDaily = {}, function() return true end
         update("QUEST_POI_UPDATE")
         assert(hud() == "Accept daily quest", "A readable native daily detail works independently of the map marker")
@@ -11250,6 +11258,18 @@ do
         SlashCmdList.WHATNOW("details")
         assert(noteContains("This daily hand-in is ready") and noteContains("reset is in 2 min 20 sec"))
         SlashCmdList.WHATNOW("details")
+        local function checkPortugueseTravel(recurrence, deadline)
+            app.Locale.use("ptBR")
+            SlashCmdList.WHATNOW("details")
+            local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+            assert(summary:find("A missão " .. recurrence .. " está pronta para entrega.", 1, true)
+                and summary:find("O trajeto medido até um ponto de desembarque próximo cabe antes da renovação", 1, true)
+                and summary:find("A próxima renovação acontece em " .. deadline .. ".", 1, true)
+                and summary:find("Reserve tempo para a entrega.", 1, true))
+            app.Locale.use("enUS")
+            SlashCmdList.WHATNOW("details")
+        end
+        checkPortugueseTravel("diária", "2 min 20 s")
         SlashCmdList.WHATNOW("hearth save")
         assert(hud() == "Turn in quest", "A saved Hearthstone cannot qualify the remote hand-in")
         SlashCmdList.WHATNOW("hearth auto")
@@ -11276,6 +11296,7 @@ do
         assert(hud() == "Turn in quest" and saved.current == ordinaryKey, "A historical taxi price is not a current offer")
         event("TAXIMAP_OPENED")
         assert(hud() == "Take flight" and saved.current == weeklyKey and saved.flight.reservation.fare == 48)
+        checkPortugueseTravel("semanal", "2 min 35 s")
         assert(saved.flight == ledger and ledger.intent == dailyKey and ledger.spent == 20 and ledger.allowance == allowance)
         for _, kind in ipairs({ "id", "slot", "restricted", "origin" }) do
             conflict = kind
@@ -27828,6 +27849,39 @@ do
         checkOrder()
         checkLedger()
     end
+    SlashCmdList.WHATNOW("session 5")
+    local playWindow = WhatNowCharacter.playWindow
+    GetLocale = function() return "ptBR" end
+    event = boot()
+    trackPlan()
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Entregar missão" and not detailsShown() and plan.current.quest == daily.id)
+    assert(app.Locale.mode == "auto" and WhatNowCharacter.playWindow.seconds == playWindow.seconds
+        and WhatNowCharacter.playWindow.start == playWindow.start)
+    checkLedger()
+    SlashCmdList.WHATNOW("details")
+    local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+    if arg[3] == "alpha.334" then
+        assert(summary:find("The current daily window resets in 2 min.", 1, true))
+        print("PASS alpha.334 leaves the daily deadline in English on a ptBR client")
+        return
+    end
+    assert(summary:find("A entrega está pronta ali perto.", 1, true)
+        and summary:find("A próxima renovação diária acontece em 2 min.", 1, true)
+        and summary:find(weekly.title, 1, true)
+        and not summary:find("window resets", 1, true))
+    dailyRemaining = nil
+    event("QUEST_LOG_UPDATE")
+    summary = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(plan.current.quest == weekly.id
+        and summary:find("A próxima renovação semanal acontece em 4 min.", 1, true)
+        and summary:find("O diário mostra uma recompensa de 400 cobres.", 1, true))
+    GetLocale = function() return "enUS" end
+    dailyRemaining = 120
+    event = boot()
+    assert(WhatNowCharacter.playWindow.seconds == playWindow.seconds and app.Locale.language == "enUS")
+    print("PASS automatic Portuguese Details explain timed daily and weekly rewards without changing the plan or window")
+
     daily.ready, weekly.ready = false, false
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Review match invite" and not detailsShown())
