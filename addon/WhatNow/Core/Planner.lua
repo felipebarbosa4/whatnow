@@ -684,6 +684,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.priorityNote = "This is the hand-in you traveled here for."
         elseif current.pickupContinuation then
             plan.priorityNote = "This is the quest pickup you traveled here for."
+        elseif measured[current] and measured[current].tram then
+            plan.priorityNote = "Your measured tram trip fits the remaining play window. Allow time to turn it in."
         elseif measured[current] and measured[current].ground then
             plan.priorityNote = "Your measured travel to the hand-in fits the remaining play window."
             if current.resetIn then

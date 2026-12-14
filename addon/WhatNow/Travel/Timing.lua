@@ -211,6 +211,67 @@ local function samePoint(first, second)
     return distance and distance <= 1
 end
 
+function Timing.observeTram(state, context, snapshot, step, otherArrival)
+    local trip = context.tramTiming
+    context.tramTiming = nil
+    local R, F = app.Routes, app.Forever
+    local position, interior = E.value(snapshot, "position"), snapshot.deeprunTram
+    local city = not interior and R.tramEntrance(position, trip and trip.entered and R.serviceRange or R.arrivalRange)
+    if not (trip or city) or otherArrival or context.hearthTiming
+        or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "groupSize") ~= 0
+        or E.value(snapshot, "faction") ~= "Alliance" or app.State.isPaused(state)
+        or F.read(UnitIsAFK, "player") ~= false then return end
+    local clock, mode = snapshot.observedAt, E.value(snapshot, "gameMode")
+    local now = snapshot.serverTime or F.read(GetServerTime)
+    if not E.integer(mode) or not E.finite(clock) or clock < 0 or not E.integer(now) or now == 0 then return end
+    local seconds = trip and clock - trip.startedAt
+    if trip and (snapshot.build ~= trip.build or mode ~= trip.mode or clock < trip.lastAt
+        or seconds > 20 * 60 or math.abs(now - trip.serverStart - seconds) > 3) then return end
+    if interior then
+        if not (trip and interior.north) then return end
+        local terminal = trip.entered and trip.destination or trip.origin
+        local distance, _, _, sameLevel = R.tramPlatform(interior, terminal)
+        local atPlatform = sameLevel and distance <= R.arrivalRange
+        if not (trip.entered or atPlatform) then return end
+        trip.exitSeen = trip.entered and atPlatform and clock or nil
+        trip.entered, trip.lastAt = true, clock
+        context.tramTiming = trip
+        return
+    end
+    if not city or F.read(IsInInstance) ~= false then return end
+    if trip and trip.entered then
+        if not (trip.exitSeen and clock - trip.exitSeen <= 30 and city == trip.destination and seconds > 0) then return end
+        local sample = { tram = trip.origin.map, point = position, pack = app.Pack.revision, seconds = seconds,
+            build = snapshot.build, faction = "Alliance", mode = mode, observedAt = now }
+        state.tramSamples = Timing.append(state.tramSamples, sample)
+        return sample, trip.goal
+    end
+    for _, other in ipairs(app.Pack.deeprunTram.cities) do
+        if other ~= city then
+            context.tramTiming = { origin = city, destination = other, build = snapshot.build, mode = mode,
+                startedAt = clock, lastAt = clock, serverStart = now,
+                goal = step and step.point and step.point.map == other.map and step or nil }
+            return
+        end
+    end
+end
+
+function Timing.tramEstimate(state, snapshot, origin, destination)
+    local landing, incompatible, spread = nil, false, 0
+    local routes = app.Routes
+    local estimate = Timing.estimate(state.tramSamples, snapshot, function(sample)
+        local point = sample.point
+        if sample.tram ~= origin or not Timing.matchesPack(sample.pack) or type(point) ~= "table"
+            or point.map ~= destination or not routes.tramEntrance(point, routes.serviceRange) then return false end
+        landing = landing or point
+        local distance = routes.distance(landing, point)
+        if not distance or distance > routes.arrivalRange then incompatible = true
+        else spread = math.max(spread, distance) end
+        return not incompatible
+    end)
+    if not incompatible then return estimate, landing, spread end
+end
+
 function Timing.flightEstimate(state, snapshot, origin, landing, point)
     if type(point) ~= "table" then return end
     return Timing.estimate(state.flightSamples, snapshot, function(sample)
@@ -276,12 +337,14 @@ end
 
 local function arrivedFromQuestRide(snapshot, departed, arrival, ride)
     local distance = ride and app.Routes.distance(E.value(snapshot, "position"), ride.point)
-    if not (ride and ride.landing == arrival.landing and ride.bind == arrival.bind
-        and samePoint(ride.point, arrival.point) and distance and distance <= app.Routes.arrivalRange) then return end
+    local matching = ride and (ride.tram and (app.Routes.distance(ride.point, arrival.point) or math.huge) <= app.Routes.arrivalRange
+        or (not ride.tram and samePoint(ride.point, arrival.point)))
+    if not (ride and ride.landing == arrival.landing and ride.bind == arrival.bind and ride.tram == arrival.tram
+        and matching and distance and distance <= app.Routes.arrivalRange) then return end
     local endsAt = snapshot.serverTime + ride.ground
     return {
         key = departed.key, quest = departed.quest, attunement = departed.attunement, point = departed.point,
-        startedAt = snapshot.serverTime, endsAt = math.min(endsAt, ride.expiresAt or endsAt),
+        startedAt = snapshot.serverTime, endsAt = math.min(endsAt, ride.expiresAt or endsAt), tram = ride.tram,
         build = arrival.build, mode = arrival.mode, faction = arrival.faction, pack = app.Pack.revision,
         resetKind = departed.resetKind, timedWork = ride.timedWork, goal = ride.goal, content = ride.content,
     }
@@ -333,7 +396,7 @@ local function continueHandIn(state, snapshot, candidates, departed, arrival)
             local timeLeft = saved.endsAt - now
             if saved.reached then
                 if yards > app.Routes.arrivalRange then return end
-            elseif yards > app.Routes.serviceRange or timeLeft <= 0 or (remaining and timeLeft > remaining)
+            elseif (not saved.tram and yards > app.Routes.serviceRange) or timeLeft <= 0 or (remaining and timeLeft > remaining)
                 or (step.resetIn and timeLeft >= step.resetIn) then
                 return
             else
@@ -385,22 +448,24 @@ local function questApproachPoint(snapshot, step)
     if point and readyHandIn(snapshot, step) then return point end
 end
 
-local function approachHistory(step)
+local function approachHistory(step, tram)
     -- Older packages must never use pickup approaches as hand-in samples.
+    if tram then return step.phase == "pickup" and "tramPickupApproachSamples" or "tramHandInApproachSamples" end
     return step.phase == "pickup" and "pickupApproachSamples" or "handInApproachSamples"
 end
 
-function Timing.questApproachEstimate(state, snapshot, step, landingPoint, node, bind)
+function Timing.questApproachEstimate(state, snapshot, step, landingPoint, node, bind, tram)
     local point = questApproachPoint(snapshot, step)
     local distance = point and app.Routes.distance(landingPoint, point)
     if not distance or distance <= app.Routes.arrivalRange
-        or (step.phase == "turnIn" and distance > app.Routes.serviceRange) then return end
+        or (not tram and step.phase == "turnIn" and distance > app.Routes.serviceRange) then return end
 
-    local estimate = Timing.estimate(state[approachHistory(step)], snapshot, function(sample)
+    local estimate = Timing.estimate(state[approachHistory(step, tram)], snapshot, function(sample)
         return sample.quest == step.quest and Timing.matchesPack(sample.pack) and sample.landing == node
-            and sample.bind == bind and (step.phase == "turnIn" or sample.chain == step.attunement)
+            and sample.bind == bind and sample.tram == tram and (step.phase == "turnIn" or sample.chain == step.attunement)
             and sameQuestPoint(point, sample.target)
-            and samePoint(landingPoint, sample.point)
+            and (tram and type(sample.point) == "table" and (app.Routes.distance(landingPoint, sample.point) or math.huge) <= app.Routes.arrivalRange
+                or (not tram and samePoint(landingPoint, sample.point)))
     end)
     if estimate and estimate.count >= 2 then return estimate end
 end
@@ -413,7 +478,8 @@ function Timing.observeQuestApproach(state, context, snapshot, step, departed, a
     local position = E.value(snapshot, "position")
     local distance = point and app.Routes.distance(position, point)
     local now = snapshot.observedAt
-    if not distance or (step.phase == "turnIn" and distance > app.Routes.serviceRange) or not E.finite(now)
+    local tram = arrival and arrival.tram or (approach and approach.arrival.tram)
+    if not distance or (not tram and step.phase == "turnIn" and distance > app.Routes.serviceRange) or not E.finite(now)
         or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "groupSize") ~= 0
         or E.value(snapshot, "flying") ~= false or app.Forever.otherWaypoint(state.prefs) then return end
 
@@ -422,8 +488,8 @@ function Timing.observeQuestApproach(state, context, snapshot, step, departed, a
         local length = app.Routes.distance(arrival.point, point)
         local departedPoint = questApproachPoint(snapshot, departed)
         local landingDistance = app.Routes.distance(position, arrival.point)
-        local completeApproach = step.phase == "turnIn" and length and length <= app.Routes.serviceRange
-            or step.phase == "pickup" and landingDistance and landingDistance <= app.Routes.arrivalRange
+        local completeApproach = (tram or step.phase == "pickup") and landingDistance and landingDistance <= app.Routes.arrivalRange
+            or (not tram and step.phase == "turnIn" and length and length <= app.Routes.serviceRange)
         if departedPoint and departed.key == step.key and departed.phase == step.phase
             and sameQuestPoint(point, departedPoint)
             and length and length > app.Routes.arrivalRange and completeApproach
@@ -445,11 +511,12 @@ function Timing.observeQuestApproach(state, context, snapshot, step, departed, a
     end
     local observedAt = snapshot.serverTime
     if not E.integer(observedAt) or observedAt <= 0 or elapsed <= 0 then return end
-    local history = approachHistory(step)
+    local history = approachHistory(step, arrival.tram)
     state[history] = Timing.append(state[history], {
         quest = step.quest, chain = step.phase == "pickup" and step.attunement or nil,
         target = approach.target, pack = app.Pack.revision,
-        point = arrival.point, landing = arrival.landing, bind = arrival.bind, seconds = elapsed, observedAt = observedAt,
+        point = arrival.point, landing = arrival.landing, bind = arrival.bind, tram = arrival.tram,
+        seconds = elapsed, observedAt = observedAt,
         build = arrival.build, mode = arrival.mode, faction = arrival.faction,
     })
 end
