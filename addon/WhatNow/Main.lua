@@ -1039,6 +1039,7 @@ refresh = function()
         local localPlan = app.Planner.localQuest(state, snapshot, candidates, plan)
         if localPlan then
             -- Keep the saved focus and flight intent during a temporary local step.
+            localPlan.dungeonObservation = plan.dungeonObservation
             plan = localPlan
             if committed then app.Quests.trackCurrentHandIn(state, snapshot, plan.current) end
         end
@@ -1092,7 +1093,7 @@ refresh = function()
     local gearRecheck = snapshot.gearPlan and snapshot.gearPlan.recheckAt
     if gearRecheck and (not recheck or gearRecheck < recheck) then recheck = gearRecheck end
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
-    if state then app.DungeonTiming.arm(state, context, snapshot, current or plan.deferredDungeon) end
+    if state then app.DungeonTiming.arm(state, context, snapshot, current, plan.dungeonObservation) end
     local dungeonReturn = state and view.detailsVisible() and app.DungeonTiming.describeReturn(state, snapshot, context, playerMoving)
     if dungeonReturn then
         plan.dungeonReturnNote = app.Planner.dungeonReturnNote(dungeonReturn)
