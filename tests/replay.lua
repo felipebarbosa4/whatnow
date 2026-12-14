@@ -729,6 +729,29 @@ do
     localizedEvent = boot()
     assert(app.Locale.language == "enUS" and hud() == "Turn in quest"
         and WhatNowCharacter.playWindow.start == now and WhatNowCharacter.current == originalKey)
+    SlashCmdList.WHATNOW("language ptBR")
+    assert(WhatNowCharacter.prefs.language == "ptBR" and app.Locale.language == "enUS")
+    SlashCmdList.WHATNOW("language invalid")
+    assert(WhatNowCharacter.prefs.language == "ptBR")
+    localizedEvent("PLAYER_LEAVING_WORLD")
+    if arg[2] then
+        localizedEvent = boot(arg[2])
+        assert(WhatNowCharacter.prefs.language == "ptBR" and WhatNowCharacter.playWindow.start == now)
+        localizedEvent("PLAYER_LEAVING_WORLD")
+    end
+    localizedEvent = boot()
+    assert(app.Locale.language == "ptBR" and hud() == "Entregar missão" and WhatNowCharacter.current == originalKey)
+    SlashCmdList.WHATNOW("lang enUS")
+    localizedEvent("PLAYER_LEAVING_WORLD")
+    clientLocale = "ptBR"
+    localizedEvent = boot()
+    assert(app.Locale.language == "enUS" and WhatNowCharacter.prefs.language == "enUS")
+    SlashCmdList.WHATNOW("language auto")
+    localizedEvent("PLAYER_LEAVING_WORLD")
+    localizedEvent = boot()
+    assert(app.Locale.language == "ptBR" and not WhatNowCharacter.prefs.language
+        and WhatNowCharacter.playWindow.start == now and WhatNowCharacter.current == originalKey)
+    print("PASS language commands preserve the character and deadline through reload and rollback")
     localizedEvent("PLAYER_LEAVING_WORLD")
     GetLocale, WhatNowCharacter, GetServerTime = originalLocale, originalSave, originalServer
     event = boot()

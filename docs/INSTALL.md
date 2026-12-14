@@ -12,8 +12,10 @@ use `/reload` and verify the new version with `/whatnow diagnose`.
 
 WhatNow uses Brazilian Portuguese when the WoW client reports `ptBR`. English
 is the fallback for other client languages and lines that lack a Portuguese
-translation. Slash commands and the copyable diagnostic report use the same
-syntax in both languages.
+translation. Use `/whatnow language enUS` or `/whatnow language ptBR` to choose
+a language for this character, then `/reload` to apply it. Use
+`/whatnow language auto` and `/reload` to follow the WoW client again. Slash
+commands and the copyable diagnostic report use the same syntax in both languages.
 
 1. Find Forever's own `_forever_/Interface/AddOns` directory. For a first
    installation, close Forever before adding the addon.
@@ -519,6 +521,7 @@ closes when the invoice changes.
 | `/whatnow owner auto\|whatnow\|other` | Choose where navigation belongs. Auto yields to a readable active game waypoint. |
 | `/whatnow bind`, `/whatnow hearth save\|auto` | Confirm your bind position while standing at it, or reserve your return to that bind. The bind location is session-scoped. Shamans can use a ready, learned Astral Recall when appropriate. |
 | `/whatnow session minutes\|auto` | Set or clear a prospective travel limit. Details identify which travel and activity durations remain unknown. |
+| `/whatnow language enUS\|ptBR\|auto` | Save a character's display language or follow the game client. Apply the choice with `/reload`. |
 | `/whatnow finish bind\|here\|now\|auto` | Finish at your confirmed bind or current outdoor location, start the chosen return now, or clear it. |
 | `/whatnow flightbudget copper\|auto`, `/whatnow reserve copper` | Replace the active flight cap explicitly, or protect liquid cash. Auto starts at 10% of known unreserved cash per finite intent. |
 | `/whatnow fare paid\|release` | Check the payment first, then reconcile an uncertain fare after landing or a failed boarding. WhatNow rechecks the current flight and any confirmed payment before applying your choice. A confirmed refusal before departure can release the fare automatically. |

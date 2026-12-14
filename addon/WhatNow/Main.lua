@@ -163,6 +163,23 @@ local function line(message)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WhatNow: " .. app.Locale.text(message)) end
 end
 
+local function languageCommand(option)
+    local names = { enus = "enUS", ptbr = "ptBR" }
+    local selected = names[option]
+    if option == "" then
+        local preferred = state and state.prefs.language
+        local mode = (preferred == "ptBR" or preferred == "enUS") and preferred or "Auto"
+        line("Display language: " .. app.Locale.language .. ". Setting: " .. mode .. ".")
+    elseif not selected and option ~= "auto" then
+        line("Use /whatnow language enUS, ptBR or auto.")
+    elseif state then
+        state.prefs.language = selected
+        line("Language setting saved. Use /reload to apply it.")
+    else
+        line("Set the language on a supported level-60 character.")
+    end
+end
+
 local function addonVersion()
     local version = app.Forever.read(C_AddOns and C_AddOns.GetAddOnMetadata, addon, "Version")
     if type(version) == "string" and #version <= 40 and version:match("^%d+%.%d+%.%d+[A-Za-z0-9.%-]*$") then
@@ -1177,7 +1194,10 @@ local function startIfEligible()
     if not state and app.Forever.compatibility() then
         local writable
         state, writable = app.State.open(WhatNowCharacter)
-        if writable then WhatNowCharacter = state end
+        if writable then
+            WhatNowCharacter = state
+            app.Locale.use(app.Forever.read(GetLocale), state.prefs.language)
+        end
     end
     if state and state.onboardingComplete ~= true then
         if not welcomeOffered and app.Forever.travelState() == false then
@@ -1222,7 +1242,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             command = command:lower()
             if command ~= "compare" then arg = arg:lower() end
             if command == "" then command = "details" end
-            if canGuide() and view and plan then
+            if command == "language" or command == "lang" then
+                languageCommand(arg)
+            elseif canGuide() and view and plan then
                 dispatch(command, arg)
             elseif command == "diagnose" then
                 local _, build = app.Forever.compatibility()
