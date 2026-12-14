@@ -588,6 +588,7 @@ local function candidate(quest, occurrence, snapshot, state)
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
         timingKind = not (journey or weeklyQuest or group) and (quest.calendar and quest.calendar.kind
             or (quest.ordinaryFrequency and entry and entry.chain.rewardItem and "attunement")) or nil,
+        readyForTiming = app.Timing.questReady(quest) and phase == "turnIn" and not conflict,
         pvpJourney = journey ~= nil, pvpObjective = pvpObjective, inBattleground = followingMatch and not conflict,
         journeyReturn = journeyReturn and not conflict,
         battlemasterTravel = location and location.battlemasterTravel,
@@ -1306,23 +1307,31 @@ local function attunementForecast(state, snapshot, chain, first, history, active
     local now = snapshot.serverTime
     local position = E.value(snapshot, "position")
     local slots = E.value(snapshot, "questSlots")
-    if not first or not E.integer(now) or not position or not E.integer(slots) or slots == 0
+    if not first or not E.integer(now) or not position
         or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "unsafe") ~= false
         or stageComplete(chain.stages[#chain.stages], history) == true then return end
-    local offer = (snapshot.offers or {})[chain.stages[first].quests[1].id]
-    if not offer or offer.ready ~= true then return end
-
     local timing, level = app.Timing, E.value(snapshot, "level")
-    local forecast = { quests = 0, mean = 0, minimum = 0, maximum = 0, allowance = 0 }
+    local firstID = chain.stages[first].quests[1].id
+    local live = visible[firstID]
+    local ready = active[firstID] == true and live and (live.readyForTiming or timing.questReady(live))
+    if ready then
+        if snapshot.playerMoving or app.State.isPaused(state) or state.finish then return end
+    else
+        local offer = (snapshot.offers or {})[firstID]
+        if not offer or offer.ready ~= true or not E.integer(slots) or slots == 0 then return end
+    end
+    local forecast = { quests = 0, mean = 0, minimum = 0, maximum = 0, allowance = 0, fromReady = ready }
     local priorQuest, materials = nil, {}
     for index = first, #chain.stages do
         local stage = chain.stages[index]
         local quest = stage.quests[1]
         local id = quest.id
+        local currentReady = index == first and ready
         if stage.any or #stage.quests ~= 1 or quest.group or quest.objectiveSupplies
             or (quest.minimumLevel and quest.minimumLevel > level)
-            or history[id] ~= false or active[id] ~= false or visible[id] then break end
-        if quest.handInItems and (quest.objectives or (quest.pickup ~= quest.handIn and not (index == first and quest.startItem))) then
+            or history[id] ~= false or (not currentReady and (active[id] ~= false or visible[id])) then break end
+        if not currentReady and quest.handInItems
+            and (quest.objectives or (quest.pickup ~= quest.handIn and not (index == first and quest.startItem))) then
             break
         end
         local startAt = now + forecast.allowance
@@ -1334,7 +1343,8 @@ local function attunementForecast(state, snapshot, chain, first, history, active
             if not handoffAllowance then break end
             startAt = startAt + handoffAllowance
         end
-        local estimate, turnIn = timing.questEstimate(state, snapshot, id, "attunement", position, true)
+        local segment = currentReady and "ready" or "accepted"
+        local estimate, turnIn = timing.questEstimate(state, snapshot, id, "attunement", position, segment)
         local allowance = timing.segmentAllowance(estimate, startAt, true)
         if not allowance then break end
         if quest.handInItems and not forecastDelivery(state, snapshot, quest.handInItems, materials) then
@@ -1567,6 +1577,9 @@ local function progressionCandidates(candidates, chain, state, snapshot, visible
                     if step.goal == "quests" then step.goal = goal end
                     step.flightIntent = intent
                     if chain.reputation then tradeDetails(step, snapshot) end
+                    if chain.rewardItem and step.readyForTiming and type(state.questTimingSamples) == "table" then
+                        step.attunementForecast = attunementForecast(state, snapshot, chain, index, history, active, visible)
+                    end
                 end
             end
             if complete == false and not competing then

@@ -2579,6 +2579,22 @@ Signed-in validation remains open in #11.
 [Native quest receipt](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1326) ·
 [Native map position](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L410)
 
+Alpha.321 also records the interval from an observed ready state on the
+exact accepted solo attunement quest to its native reward. This split
+requires readable coordinates in the same map frame and remains scoped to
+the build, ruleset, faction, class and pack. An observed interruption or
+loss of readiness spoils the split. Acceptance-to-reward history and the
+reward receipt retain their existing evidence requirements. Three recent
+matching splits can start a forecast from the current position for a
+stationary character with a confirmed, solo hand-in that costs no coin.
+Later stages still need their own compatible samples and shared material
+checks. The same readiness split also applies to supported solo daily and
+weekly occurrences. Their Details compare a qualified allowance with the
+play window and the verified reset. Older samples without the readiness
+split remain historical.
+[Timing #608](https://github.com/felipebarbosa4/whatnow/issues/608) ·
+[Quest readiness](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1113)
+
 The material row uses the existing quest and item identities. Current
 carried counts drive the missing item icon. A restricted count appears as
 unknown in the chain view. The read excludes bank and reagent-bank stock.

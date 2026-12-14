@@ -264,6 +264,8 @@ The Attunements view sums recorded averages for known required solo quests that 
 
 From a ready solo offer, the Attunements view can also show a connected forecast for required unstarted quests with matching turn-ins and nearby handoffs. It compares the allowance with the remaining play window when it reaches the last required quest. It rechecks later stages as they become current. [#608](https://github.com/felipebarbosa4/whatnow/issues/608)
 
+After a solo attunement quest is ready to turn in, the forecast can start at a matching position in that ready phase. It uses observed time from readiness to the quest reward, then joins any supported later stages. A current hand-in with unavailable or incompatible timing keeps its remaining time unconfirmed. [#608](https://github.com/felipebarbosa4/whatnow/issues/608)
+
 The player can report **Wrong location**, **Cannot access**, **Already done**, **Bad estimate** or **Not interested**. Capture only the minimal relevant context and let the player inspect the report. Corrections belong in linked GitHub Issues; no background upload of private gameplay or chat is part of v1.
 
 ## 14. Data acquisition and updates
