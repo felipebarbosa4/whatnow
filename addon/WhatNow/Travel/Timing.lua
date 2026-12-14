@@ -839,6 +839,28 @@ function Timing.segmentAllowance(estimate, startsAt, quest)
     end
 end
 
+-- The travel estimate belongs to this route. A measured walk already ends at the giver.
+function Timing.includeHandIn(state, snapshot, step, travel, landing)
+    if not (travel and step and step.phase == "turnIn" and step.readyForTiming and step.timingKind
+        and handInPoint(step) and state.prefs.sessionSeconds and not state.finish
+        and E.integer(snapshot.serverTime) and E.value(snapshot, "unsafe") == false
+        and E.value(snapshot, "groupSize") == 0 and not app.State.isPaused(state)) then return travel end
+    local origin = travel.ground and step.point or landing
+    if (app.Routes.distance(origin, step.point) or math.huge) > app.Routes.arrivalRange then return travel end
+    local ready = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, origin, "ready", step.point)
+    local allowance = Timing.segmentAllowance(ready, snapshot.serverTime + travel.maximum, true)
+    if not allowance then return travel end
+    travel.travelMaximum = travel.maximum
+    travel.expiresAt = math.min(travel.expiresAt, ready.expiresAt - travel.maximum)
+    travel.maximum = travel.maximum + allowance
+    -- Reconsider a rejected journey too, even if another task currently wins.
+    if E.finite(snapshot.observedAt) then
+        local recheck = snapshot.observedAt + travel.expiresAt - snapshot.serverTime
+        step.questRecheckAt = math.min(step.questRecheckAt or recheck, recheck)
+    end
+    return travel
+end
+
 local function activeObjectiveEstimate(state, snapshot, step)
     local progress = step.timingObjective
     local position, class = E.value(snapshot, "position"), E.value(snapshot, "class")

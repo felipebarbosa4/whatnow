@@ -11485,6 +11485,60 @@ do
             SlashCmdList.WHATNOW("details")
         end
         checkPortugueseTravel("diária", "2 min 20 s")
+        local function handInSamples(quest, kind)
+            local arrival = assert(app.Forever.mapPoint(handInMap, quest.x, 0.5))
+            local records = {}
+            for _, seconds in ipairs({10, 20, 30}) do
+                records[#records + 1] = { quest = quest.id, kind = kind, seconds = 180, readySeconds = seconds,
+                    class = class, pack = app.Pack.revision, build = 71346, mode = mode, faction = "Alliance",
+                    observedAt = epoch - 120, point = arrival, readyPoint = arrival, turnIn = arrival }
+            end
+            return records
+        end
+        local dailySamples = handInSamples(first, "daily")
+        saved.questTimingSamples = { daily = dailySamples }
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and saved.current == ordinaryKey,
+            "The measured 90-second trip plus 150-second hand-in allowance exceed the reset")
+        dailySamples[1].observedAt = epoch - 7 * 86400 + 91
+        event("QUEST_LOG_UPDATE")
+        assert(saved.current == ordinaryKey and wake.at == uptime + 1,
+            "Recheck the deferred quest when its evidence will expire on arrival")
+        dailySamples[1].observedAt = epoch - 7 * 86400 + 90
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Use Hearthstone", "Expired arrival evidence only supports travel")
+        dailySamples[1].observedAt = epoch - 120
+        -- Each case supplies a matching accepted occurrence and native reset window.
+        dailyBoundary = epoch + 300
+        saved.accepted[first.id].calendar.boundary = dailyBoundary
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest", "A journey ending at the exact session boundary cannot fit")
+        SlashCmdList.WHATNOW("session 5")
+        dailyBoundary = epoch + 241
+        saved.accepted[first.id].calendar.boundary = dailyBoundary
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Use Hearthstone" and saved.current == dailyKey and wake.at == uptime + 1)
+        SlashCmdList.WHATNOW("details")
+        assert(noteContains("Allow 240 seconds for the measured travel and hand-in."))
+        app.Locale.use("ptBR")
+        event("QUEST_LOG_UPDATE")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Reserve 240 segundos para o trajeto e a entrega medidos.", 1, true))
+        app.Locale.use("enUS")
+        SlashCmdList.WHATNOW("details")
+        dailyBoundary = epoch + 240
+        saved.accepted[first.id].calendar.boundary = dailyBoundary
+        event("QUEST_LOG_UPDATE")
+        assert(saved.current == ordinaryKey and not saved.progress[dailyKey] and ledger.spent == 20)
+        dailyBoundary = epoch + 140
+        saved.accepted[first.id].calendar.boundary = dailyBoundary
+        local originalPoint = dailySamples[3].readyPoint
+        dailySamples[3].readyPoint = app.Forever.mapPoint(handInMap, first.x + 0.1, 0.5)
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Use Hearthstone", "An unmatched arrival cannot establish a combined overrun")
+        dailySamples[3].readyPoint = originalPoint
+        saved.questTimingSamples = nil
+        SlashCmdList.WHATNOW("session 4")
+
         SlashCmdList.WHATNOW("hearth save")
         assert(hud() == "Turn in quest", "A saved Hearthstone cannot qualify the remote hand-in")
         SlashCmdList.WHATNOW("hearth auto")
@@ -11512,6 +11566,30 @@ do
         event("TAXIMAP_OPENED")
         assert(hud() == "Take flight" and saved.current == weeklyKey and saved.flight.reservation.fare == 48)
         checkPortugueseTravel("semanal", "2 min 35 s")
+        saved.questTimingSamples = { weekly = handInSamples(weekly, "weekly") }
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Turn in quest" and saved.current == ordinaryKey and not ledger.reservation)
+        nextWeek, weekStart = epoch + 226, epoch + 226 - 604800
+        saved.accepted[weekly.id].calendar.boundary, saved.accepted[weekly.id].weeklyWindow = weekStart, weekStart
+        SlashCmdList.WHATNOW("session 4")
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and saved.flight.reservation.fare == 48 and not saved.progress[weeklyKey])
+        hearthReady = true
+        event("BAG_UPDATE_COOLDOWN")
+        assert(hud() == "Take flight" and ledger.reservation.fare == 48,
+            "Only the flight leaves enough time to finish the hand-in")
+        hearthReady = false
+        quests = { weekly }
+        nextWeek, weekStart = epoch + 225, epoch + 225 - 604800
+        saved.accepted[weekly.id].calendar.boundary, saved.accepted[weekly.id].weeklyWindow = weekStart, weekStart
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Check route" and not ledger.reservation, "A late flight cannot reserve a fare even as the sole task")
+        quests = { weekly, second }
+        nextWeek, weekStart = epoch + 155, epoch + 155 - 604800
+        saved.accepted[weekly.id].calendar.boundary, saved.accepted[weekly.id].weeklyWindow = weekStart, weekStart
+        saved.questTimingSamples = nil
+        event("TAXI_NODE_STATUS_CHANGED")
+        print("PASS the measured ready-to-reward segment bounds timed Hearthstone and taxi hand-ins")
         assert(saved.flight == ledger and ledger.intent == dailyKey and ledger.spent == 20 and ledger.allowance == allowance)
         for _, kind in ipairs({ "id", "slot", "restricted", "origin" }) do
             conflict = kind
@@ -32799,8 +32877,9 @@ do
     local state = WhatNowCharacter
     local timed = app.Forever.capture(89, state.prefs, {})
     local point = assert(app.Forever.mapPoint(task.map, task.x, task.y))
-    local function deadline(seconds)
+    local function deadline(seconds, ready)
         local attempt = { current = { label = "Turn in quest", point = point, phase = "turnIn", quest = task.id,
+            readyForTiming = ready, timingKind = ready and "daily", resetKind = "daily",
             destination = "Ironforge", reason = "Synthetic ready quest", flightIntent = state.current, resetIn = seconds },
             reservations = {} }
         app.Routes.guidance(state, attempt, timed)
@@ -32810,6 +32889,23 @@ do
     local atLimit, attempt = deadline(261)
     assert(atLimit == "Enter tram station" and attempt.sessionRecheckAt == clock + 1
         and attempt.travelEvidenceExpiresAt > now)
+    local samples = {}
+    for _, duration in ipairs({10, 15, 20}) do
+        samples[#samples + 1] = { quest = task.id, kind = "daily", pack = app.Pack.revision,
+            class = app.Evidence.value(timed, "class"), mode = app.Evidence.value(timed, "gameMode"),
+            build = timed.build, faction = "Alliance", observedAt = now - 40, seconds = 300,
+            readySeconds = duration, point = point, readyPoint = point, turnIn = point }
+    end
+    state.questTimingSamples = { daily = samples }
+    app.State.setSessionTime(state, 600, now)
+    assert(deadline(400, true) ~= "Enter tram station")
+    local tramLabel, withHandIn = deadline(401, true)
+    assert(tramLabel == "Enter tram station" and withHandIn.sessionRecheckAt == clock + 1
+        and withHandIn.selectionNote == "Allow 400 seconds for the measured travel and hand-in.",
+        "Count the 260-second tram and walk once, then include 140 seconds for the hand-in")
+    state.questTimingSamples = nil
+    app.State.setSessionTime(state, 300, now)
+    print("PASS tram travel and measured final walk share one budget with the ready quest")
     advance(40)
     update("QUEST_LOG_UPDATE")
     expect("Enter tram station")

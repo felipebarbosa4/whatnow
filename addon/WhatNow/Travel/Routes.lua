@@ -573,10 +573,11 @@ local function guideTramEntrance(step, position, faction, measured)
     if not guideApproach(step, position, point) then return end
     step.label = step.direction and "Find tram entrance" or "Enter tram station"
     step.destination, step.worldPin = origin.district, point
-    local timing = measured and ("Allow " .. measured.maximum .. " seconds for your measured tram trip and the planning margin.")
+    local travel = measured and (measured.travelMaximum or measured.maximum)
+    local timing = measured and ("Allow " .. travel .. " seconds for your measured tram trip and the planning margin.")
         or "Wait and ride times are unknown."
     if measured and measured.ground then
-        timing = "Allow " .. measured.maximum .. " seconds for the measured tram trip, final approach and planning margin."
+        timing = "Allow " .. travel .. " seconds for the measured tram trip, final approach and planning margin."
     end
     if measured then
         timing = app.Planner.timingSummary(measured.ride) .. " From one city entrance to the opposite exit. " .. timing
@@ -738,7 +739,9 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
     local function timingFor(node)
         local ground = questApproach and app.Timing.questApproachEstimate(state, snapshot, questApproach, node.point, node.id)
         local trip = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id, node.point)
-        return includingApproach(trip, ground)
+        local estimate = includingApproach(trip, ground)
+        if not estimate or estimate.count < 2 then return estimate end
+        return app.Timing.includeHandIn(state, snapshot, questApproach, estimate, node.point)
     end
     if limit and limit > 0 then
         local timing, seconds
@@ -776,7 +779,11 @@ local function hearthTravel(state, snapshot, point, position, home, reserved, qu
         and app.Timing.questApproachEstimate(state, snapshot, questApproach, home.point, nil, home.bind)
     local estimate = available and not reserved and label == "Use Hearthstone" and (not sameMap or origin)
         and app.Timing.hearthEstimate(state, snapshot, home, nil, ground, origin and origin.stop or nil)
-    return hearth, label, distance, available, includingApproach(estimate, ground)
+    estimate = includingApproach(estimate, ground)
+    if estimate and estimate.count >= 2 then
+        estimate = app.Timing.includeHandIn(state, snapshot, questApproach, estimate, home.point)
+    end
+    return hearth, label, distance, available, estimate
 end
 
 local function tramTravel(state, snapshot, point, position, questApproach)
@@ -791,8 +798,9 @@ local function tramTravel(state, snapshot, point, position, questApproach)
     local ground = questApproach and app.Timing.questApproachEstimate(state, snapshot, questApproach, landing, nil, nil, position.map)
     if distance + spread > Routes.arrivalRange and not ground then return end
     local timing = includingApproach(ride, ground)
-    return { tram = position.map, point = landing, ride = ride, maximum = allowance + (timing.ground or 0),
+    local travel = { tram = position.map, point = landing, ride = ride, maximum = allowance + (timing.ground or 0),
         ground = timing.ground, groundExpiresAt = timing.groundExpiresAt, expiresAt = timing.expiresAt }
+    return app.Timing.includeHandIn(state, snapshot, questApproach, travel, landing)
 end
 
 function Routes.canReachHyjal(state, snapshot, step, home)
@@ -1006,16 +1014,19 @@ end
 
 local function timingDetails(estimate, seconds, cap, singular, plural)
     if not estimate then return "" end
-    local count, minimum, maximum = estimate.count, estimate.minimum, estimate.maximum
+    local count, minimum, maximum = estimate.count, estimate.minimum, estimate.travelMaximum or estimate.maximum
     local line
     if estimate.ground then
         line = "\nThe measured " .. singular .. " and final approach took up to " .. maximum
-            .. " seconds in total. Allow time to interact."
+            .. " seconds in total." .. (estimate.travelMaximum and "" or " Allow time to interact.")
     elseif count == 1 then
         line = "\nYour last matching " .. singular .. " took about " .. maximum .. " seconds."
     else
         local duration = minimum == maximum and tostring(maximum) or (minimum .. "–" .. maximum)
         line = "\nYour " .. count .. " recent matching " .. plural .. " took " .. duration .. " seconds."
+    end
+    if estimate.travelMaximum and cap and seconds and seconds > cap then
+        return line .. " The measured travel and hand-in exceed your time limit."
     end
     if cap and not seconds then
         return line .. " The observations do not establish travel time to this destination."
@@ -1079,6 +1090,9 @@ function Routes.guidance(state, plan, snapshot, home)
     local outboundLimit = sessionLimit and sessionLimit - (plan.returnSeconds or 0)
     local resetLimit = Routes.resetLimit(step)
     local handInLimit = earlier(plan.handInTravelLimit, resetLimit)
+    if sessionLimit and step.readyForTiming and step.timingKind and not state.finish then
+        handInLimit = earlier(handInLimit, sessionLimit - 1)
+    end
     if plan.flightFinish and not plan.itinerary and snapshot.taxi and not (unknownLimit or access) then
         local flights = app.Itinerary.returnFlights(state, snapshot, step.point, plan.flightFinish.finish)
         if #flights > 0 then
@@ -1127,7 +1141,8 @@ function Routes.guidance(state, plan, snapshot, home)
     local canReturn = possibleReturn and (chosen == "hearth" or (not chosen and not plan.reserveHearth))
     hearthEstimate = canReturn and hearthEstimate
     local hearthSeconds = travelSeconds(hearthEstimate, atHomeGoal)
-    local clearlyFasterFlight = hearthSeconds and flightSeconds and flightSeconds < hearthEstimate.minimum
+    local clearlyFasterFlight = hearthSeconds and flightSeconds
+        and (flightEstimate.travelMaximum or flightSeconds) < hearthEstimate.minimum
     local preferFreeReturn = cap and hearthSeconds and hearthSeconds <= cap and not clearlyFasterFlight
     local tram = cap and not (plan.itinerary or plan.finishTravelPending or access or ferryTarget)
         and tramTravel(state, snapshot, step.point, position, questApproach)
@@ -1155,6 +1170,10 @@ function Routes.guidance(state, plan, snapshot, home)
         local mode = route.edges[1].mode
         local byHearth = mode == "hearth"
         local timing = mode == "tram" and tram or (byHearth and hearthEstimate or flightEstimate)
+        if timing and timing.travelMaximum then
+            plan.selectionNote = "Allow " .. timing.maximum .. " seconds for the measured travel and hand-in."
+            plan.priorityNote = app.Planner.handInResetNote(step)
+        end
         if sessionLimit and timing and step.attunement and step.phase == "pickup" then step.attunementApproach = timing end
         if timing and ((timing.ground and step.phase == "turnIn") or (sessionLimit and step.measurePickupApproach)) then
             local ride = mode == "tram" and { point = tram.point, tram = tram.tram }
@@ -1245,7 +1264,8 @@ function Routes.guidance(state, plan, snapshot, home)
     if flightEstimate or hearthEstimate then
         step.reason = step.reason .. timingDetails(flightEstimate, flightSeconds, cap, "flight", "flights")
             .. timingDetails(hearthEstimate, hearthSeconds, cap, "Hearthstone trip", "Hearthstone trips")
-        if (flightEstimate and flightEstimate.ground) or (hearthEstimate and hearthEstimate.ground) then
+        if (flightEstimate and (flightEstimate.ground or flightEstimate.travelMaximum))
+            or (hearthEstimate and (hearthEstimate.ground or hearthEstimate.travelMaximum)) then
             step.reason = step.reason .. "\nTravel conditions can change."
         else
             step.reason = step.reason .. "\nTravel conditions can change. Time beyond the landing is unknown."

@@ -169,6 +169,8 @@ A cooldown becoming ready does not by itself justify using it. Saving it forever
 
 When a verified Feralas hand-in and the chosen bind finish are on opposite reviewed shores, a matching observed Hearthstone return can count as a later leg. Classify the hand-in from its own coordinates. Two ready hand-ins can share an arrival when the verified landing is within the arrival range of both. Travel, the current cooldown and applicable deadlines still have separate checks. [#679](https://github.com/felipebarbosa4/whatnow/issues/679)
 
+For a single ready quest in a timed solo session without a requested finish, Auto checks the expected arrival point after a measured flight, Hearthstone trip or tram ride and any measured final walk. If three compatible ready-to-reward observations remain fresh on arrival, include the hand-in allowance once. The combined time must end before both the session boundary and any applicable reset. With insufficient evidence, only the travel estimate is available. Arrival never confirms a reward. [#693](https://github.com/felipebarbosa4/whatnow/issues/693)
+
 | Situation | Result |
 | --- | --- |
 | Ready, correct bind, saves a meaningful amount over the entire plan | **Use Hearthstone** |

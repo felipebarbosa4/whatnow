@@ -154,6 +154,13 @@ local function clockText(seconds)
     return minutes .. " min " .. (seconds % 60) .. " sec"
 end
 
+function Planner.handInResetNote(step)
+    if step.resetIn then
+        local kind = step.resetKind and (step.resetKind .. " ") or ""
+        return "The " .. kind .. "reset is in " .. clockText(step.resetIn) .. "."
+    end
+end
+
 function Planner.timingSummary(timing)
     local range = clockText(timing.minimum)
     if timing.maximum ~= timing.minimum then range = range .. " to " .. clockText(timing.maximum) end
@@ -584,6 +591,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         local limit = math.min(remaining, step.resetIn or remaining) - 1
                         handInLimits[step] = limit
                         measured[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
+                        if step.questRecheckAt and plan.sessionRecheckAt then
+                            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, step.questRecheckAt)
+                        end
                     end
                     if (nearby[step] or measured[step] or step.handInContinuation or (activeBudget and workFits)) and step.resetIn
                         and (not limited or (remaining and step.resetIn <= remaining)) then deadlines[step] = step.resetIn end
