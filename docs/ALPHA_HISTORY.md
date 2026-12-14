@@ -400,3 +400,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.358](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.358) | Recognizes ready PvP deliveries without a waypoint and adds diagnostic results | Auto respects the selected scope. The report separates quest rewards, flight charges and landings. |
 | [alpha.359](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.359) | Checks slots and partial stacks before suggesting local cloth or leather | Auto skips blocked gathering. Gold and crafting can resume after room becomes available. |
 | [alpha.360](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.360) | Left-click an expired or pending session cue to choose play time | Restart or resume directly. Expiry preserves typed minutes and removes the obsolete Keep window choice. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.361 | Adds five feedback reasons for the current recommendation | Review a short report before sharing. The cue can change without changing the report. |

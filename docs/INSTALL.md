@@ -70,6 +70,26 @@ flight or refusal until another selection or reload. Saved pending
 fares still survive reload. Missing lines supply no evidence of an
 outcome. The addon never sends this report.
 
+To flag a suggestion, type `/whatnow report` or choose **Report** under
+**Settings → Commands**. This captures the cue at that moment, even if
+the plan changes while you choose a reason. Keyboard shortcuts also work.
+
+| Reason | Command |
+| --- | --- |
+| Wrong location | `/whatnow report location` |
+| Cannot access | `/whatnow report access` |
+| Already done | `/whatnow report done` |
+| Bad estimate | `/whatnow report time` |
+| Not interested | `/whatnow report interest` |
+
+The controls follow the addon language. The copyable text uses stable
+English categories. Review it before sharing. If you choose to report an
+issue, copy the text into a matching [GitHub Issue](https://github.com/felipebarbosa4/whatnow/issues)
+and describe what you expected and what happened. For a route issue you
+can add the public name of the missing stop. Keep player names and private
+logs out of the report. WhatNow does not save or send feedback. Reporting
+an activity leaves it in the plan. Use **Later** to defer it.
+
 For a performance smoke check, use `/whatnow diagnose performance`. Close
 the window and play normally for 30 seconds. Open `/whatnow diagnose` again
 and copy the report. The sample measures up to 24 ordinary refreshes within
