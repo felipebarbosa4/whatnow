@@ -191,6 +191,7 @@ app.Locale.registerPortuguese({
     ["From acceptance through turn-in."] = "Da aceitação à entrega.",
     ["From the prior turn-in to accepting this quest."] = "Da entrega anterior até a aceitação desta missão.",
     ["The giver is offering this required quest and you carry its delivery items."] = "O NPC está oferecendo esta missão obrigatória e você tem os itens de entrega nas bolsas.",
+    ["This is the quest pickup you traveled here for."] = "Esta é a missão que você veio aceitar.",
     ["A matching route must fit before the quest timing expires and leave enough play time for the work."] = "O trajeto confirmado precisa caber antes de as medições vencerem e deixar tempo para fazer a missão.",
     ["Allow time to interact."] = "Reserve tempo para interagir.",
     ["This flight is offered here and fits the remaining fare allowance."] = "Este voo está disponível aqui e cabe no orçamento de viagens.",

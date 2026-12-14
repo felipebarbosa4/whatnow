@@ -2491,7 +2491,7 @@ function Forever.capture(revision, prefs, context, home)
         or context.battlegroundHistory or context.dungeonHistory or context.dungeonVisit or context.questTimingHistory
         or context.attunementHandoffHistory
         or (context.questTiming and next(context.questTiming))
-        or context.handInContinuation
+        or context.questStopContinuation
         or context.finishTiming or context.farm or context.hyjalTrip or prefs.sessionSeconds
         or prefs.goal == "raids" or prefs.goal == "gold" or prefs.goal == "skill" then
         local serverTime = read(GetServerTime)

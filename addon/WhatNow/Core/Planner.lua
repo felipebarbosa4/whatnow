@@ -287,7 +287,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local position = Evidence.value(snapshot, "position")
     local waitingHandIn = app.Finish.waitingHandIn(state, pendingFinish)
     local companion = resumeAtQuestStop(previous, state, snapshot, candidates)
-    local continuingHandIn
+    local continuingQuestStop
     local function activeActivity(step)
         if step.matchInvite or step.inDungeon or step.inBattleground or step.autoRaid then return true end
     end
@@ -298,7 +298,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
         if activeActivity(step) then return 3 end
         if deadlines[step] then return 3 end
-        if step.handInContinuation or step.key == companion then return 4 end
+        if step.handInContinuation or step.pickupContinuation or step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
         if step.gearPlanPinned and not committedTravel then return 6 end
         if step.insigniaPriority and not committedTravel then return 6 end
@@ -323,7 +323,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local function ahead(col, other)
         local first, second = tier(col), tier(other)
         if first ~= second then return first < second end
-        if continuingHandIn and first == 3 then
+        if continuingQuestStop and first == 3 then
             local active, otherActive = activeActivity(col), activeActivity(other)
             if active ~= otherActive then return active == true end
         end
@@ -394,7 +394,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 missingDestination = true
                 if retainedQuest then retainedDestination = true end
             elseif not incidental then
-                if limited and step.attunementStage and step.questBudget and step.phase == "pickup"
+                if step.pickupContinuation then
+                    pickupTravel[step] = step.pickupWalk
+                elseif limited and step.attunementStage and step.questBudget and step.phase == "pickup"
                     and (app.Routes.distance(position, step.point) or math.huge) > app.Routes.arrivalRange then
                     pickupTravel[step] = false
                     if not (state.finish or committedTravel) and position and step.point and position.map ~= step.point.map and remaining then
@@ -413,7 +415,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
                     timedFit[step] = workFits and true or nil
                     eligible[#eligible + 1] = step
-                    continuingHandIn = continuingHandIn or step.handInContinuation
+                    continuingQuestStop = continuingQuestStop or step.handInContinuation or step.pickupContinuation
                     if close then
                         nearby[step], immediateRewards[step] = true, reward or nil
                     elseif timedTravel and step.point and position and step.point.map ~= position.map
@@ -546,9 +548,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         end
         plan.handInTravelLimit = handInLimits[current]
-        plan.pickupTravelLimit = pickupTravel[current] and pickupTravel[current].maximum or nil
+        if not current.pickupContinuation and pickupTravel[current] then
+            plan.pickupTravelLimit = pickupTravel[current].maximum
+        end
         if current.handInContinuationUntil then
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, current.handInContinuationUntil)
+        end
+        if current.pickupWalk and Evidence.finite(snapshot.observedAt) then
+            local windowEnd = snapshot.observedAt + current.pickupWalk.maximum
+            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, windowEnd)
         end
         if current.matchTiming then
             plan.priorityNote = matchTimeNote(current)
@@ -568,6 +576,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.priorityNote = "Your measured travel fits the remaining play window. Allow time to check the live offer."
         elseif current.handInContinuation then
             plan.priorityNote = "This is the hand-in you traveled here for."
+        elseif current.pickupContinuation then
+            plan.priorityNote = "This is the quest pickup you traveled here for."
         elseif measured[current] and measured[current].ground then
             plan.priorityNote = "Your measured travel to the hand-in fits the remaining play window."
             if current.resetIn then

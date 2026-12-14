@@ -1249,7 +1249,7 @@ do
         map, x = originMap, 0.35
         update("ZONE_CHANGED_NEW_AREA")
     end
-    local function flight(seconds, offset)
+    local function flight(seconds, offset, beforeLanding)
         atOrigin()
         update("TAXIMAP_OPENED")
         assert(hud() == "Take flight", "The player can take the current offered flight in an open-ended window")
@@ -1259,8 +1259,9 @@ do
         update("TAXIMAP_CLOSED")
         now = now + seconds
         map, x, onTaxi = campMap, landingX + (offset or 0), false
+        if beforeLanding then beforeLanding() end
         update("PLAYER_CONTROL_GAINED")
-        assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+        if not beforeLanding then assert(namedFrame("WhatNowDirectionArrow"):IsShown()) end
     end
     local function walk(seconds, keepMoving)
         if keepMoving then update("PLAYER_STARTED_MOVING") end
@@ -1362,12 +1363,19 @@ do
     print("PASS timed attunement pickup travel uses exact observed taxi and Hearthstone approaches")
 
     local currentPlan
-    local compute = app.Planner.plan
-    app.Planner.plan = function(...)
-        currentPlan = compute(...)
-        return currentPlan
+    local function capturePlan()
+        local compute = app.Planner.plan
+        app.Planner.plan = function(...)
+            currentPlan = compute(...)
+            return currentPlan
+        end
     end
+    capturePlan()
     local ordinary = { id = 900701, title = "Fixture local work", map = originMap, ready = false }
+    C_QuestLog.GetNextWaypoint = function(id)
+        if id == ordinary.id and ordinary.map == campMap then return campMap, landingX, campY end
+        return saved.C_QuestLog.GetNextWaypoint(id)
+    end
     stock[12360], stock[16203], stock[277153] = 2, 1, 1
     quests = { ordinary }
     update("QUEST_LOG_UPDATE")
@@ -1404,21 +1412,87 @@ do
     assert(hud() == "Use Hearthstone" and currentPlan.pickupTravelLimit == 70
         and currentPlan.sessionRecheckAt == now + 56,
         "The faster route can reach the pickup before the work evidence expires")
+    local cast = "fixture-timed-pickup"
+    update("UNIT_SPELLCAST_START", "player", cast, spell)
+    now = now + 10
+    cooldown = now
+    update("UNIT_SPELLCAST_SUCCEEDED", "player", cast, spell)
+    update("PLAYER_LEAVING_WORLD")
+    now, map, x = now + 10, campMap, landingX
+    ordinary.map, ordinary.ready = campMap, true
+    update("PLAYER_ENTERING_WORLD", false, false)
+    assert(currentPlan.current and currentPlan.current.quest == pickup and namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A confirmed timed landing must keep the chosen attunement pickup ahead of incidental nearby work")
+    local function redirectToNearbyQuest()
+        ordinary.map, ordinary.ready = campMap, true
+    end
+    local hold = assert(state.pickupContinuation)
+    assert(currentPlan.current.pickupWalk.maximum == 50 and not currentPlan.next and not state.accepted[pickup])
+    assert(app.Locale.text(currentPlan.priorityNote):find("quest pickup you traveled here for", 1, true))
+    app.Locale.use("ptBR")
+    assert(app.Locale.text(currentPlan.priorityNote):find("Esta é a missão que você veio aceitar.", 1, true))
+    app.Locale.use("enUS")
+    update = boot()
+    state = WhatNowCharacter
+    observations = state.questTimingSamples.attunement
+    capturePlan()
+    update("QUEST_LOG_UPDATE")
+    assert(state.pickupContinuation and state.pickupContinuation.endsAt == hold.endsAt and currentPlan.current.pickupContinuation,
+        "A reload during the walk can recover its confirmed landing independently of the old bind read")
+    now = now + hold.endsAt - GetServerTime()
+    update("QUEST_LOG_UPDATE")
+    assert(not (currentPlan.current and currentPlan.current.quest == pickup) and not state.pickupContinuation,
+        "An expired unfinished approach must release the hold")
+
+    ordinary.map, ordinary.ready = originMap, false
+    atOrigin()
+    cooldown = nil
+    SlashCmdList.WHATNOW("session 6")
     observations[3].point = app.Forever.mapPoint(campMap, campX - 0.02, campY)
     update("QUEST_LOG_UPDATE")
     assert(currentPlan.current.key == ordinaryKey, "Other acceptance locations cannot supply the third measurement")
+    observations[3] = sample(54)
+    SlashCmdList.WHATNOW("hearth save")
+    SlashCmdList.WHATNOW("session 6")
+    flight(76, 0.01, redirectToNearbyQuest)
+    assert(currentPlan.current.key == ordinaryKey and not state.pickupContinuation,
+        "A different landing must not bind the planned pickup to an unrelated arrival")
+    ordinary.map, ordinary.ready = originMap, false
+    SlashCmdList.WHATNOW("session 6")
+    local fareBefore = state.flight.totalSpent
+    flight(76, 0, redirectToNearbyQuest)
+    assert(currentPlan.current.quest == pickup and currentPlan.current.pickupContinuation
+        and state.flight.totalSpent == fareBefore + fare, "The exact paid landing keeps the pickup and its independent fare")
+    SlashCmdList.WHATNOW("session 3")
+    assert(currentPlan.current.key == ordinaryKey and not state.pickupContinuation and not state.accepted[pickup],
+        "A shorter window that cannot cover the remaining walk and quest releases the continuation")
+    ordinary.map, ordinary.ready = originMap, false
+    SlashCmdList.WHATNOW("session 6")
+    flight(76, 0, redirectToNearbyQuest)
+    walk(42)
+    assert(state.pickupContinuation and state.pickupContinuation.reached and not currentPlan.current.pickupWalk)
 
-    update("TAXIMAP_CLOSED")
-    state.questTimingSamples = nil
-    map, x, ordinary.map = campMap, campX, campMap
-    update("ZONE_CHANGED_NEW_AREA")
-    assert(currentPlan.current.key == ordinaryKey)
     UnitGUID = function(unit) if unit == "npc" then return "Creature-0-0-0-0-268606-000000001" end end
     QuestFrameDetailPanel = { IsVisible = function() return offerOpen end }
     QuestFrameAcceptButton = { IsVisible = function() return offerOpen end, IsEnabled = function() return true end }
     QuestGetAutoAccept = function() return false end
     GetQuestID = function() return offerOpen and pickup end
     GetTitleText = function() return "Fixture materials delivery" end
+    offerOpen = true
+    update("QUEST_DETAIL")
+    assert(hud() == "Accept quest" and currentPlan.current.pickupContinuation and not state.accepted[pickup],
+        "Confirming the live offer can change the action without accepting the quest")
+    offerOpen = false
+    update("QUEST_FINISHED")
+    atOrigin()
+    assert(not state.pickupContinuation and not state.accepted[pickup], "Leaving the pickup releases its verified arrival")
+    print("PASS a measured pickup continues after the exact taxi or Hearthstone landing and rechecks the remaining walk")
+
+    update("TAXIMAP_CLOSED")
+    state.questTimingSamples = nil
+    map, x, ordinary.map, ordinary.ready = campMap, campX, campMap, false
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(currentPlan.current.key == ordinaryKey)
     offerOpen = true
     update("QUEST_DETAIL")
     assert(hud() == "Accept quest" and currentPlan.current.quest == pickup
