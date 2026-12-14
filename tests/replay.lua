@@ -861,6 +861,96 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local prior, saved, oldMessages, maps = quests, WhatNowCharacter, messages, C_Map
+    local enums, container, items, timer = Enum, C_Container, C_Item, C_Timer
+    local faction, locale, group, clock = UnitFactionGroup, GetLocale, GetNumGroupMembers, GetServerTime
+    local free, count, locked, family, client = 0, 0, false, 0, "enUS"
+    local limit = 20
+    messages, quests, WhatNowCharacter, C_Timer = {}, {}, nil, nil
+    GetServerTime = function() return 1800000000 end
+    GetNumGroupMembers = function() return 0 end
+    GetLocale = function() return client end
+    UnitFactionGroup = function() return "Horde" end
+    Enum = { BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } }
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 1413 end,
+        GetMapInfo = function() return { name = "The Barrens" } end }, { __index = maps })
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 2 or bag == 1 and 1 or 0 end,
+        GetContainerNumFreeSlots = function(bag)
+            if bag == 1 then return 1, 32 end
+            if bag == 0 then return free, 0 end
+            return 0, 0
+        end,
+        GetContainerItemInfo = function(bag, slot)
+            if bag == 0 and slot == 1 and count > 0 then
+                return { itemID = 2589, stackCount = count, isBound = false, isLocked = locked, hyperlink = "item:2589" }
+            end
+            if bag == 0 and free == 0 then return { itemID = 910628, stackCount = 1 } end
+        end,
+    }
+    C_Item = {
+        GetItemCount = function(id) if id == 2589 then return count end end,
+        GetItemFamily = function(id) if id == 2589 then return family end end,
+        GetItemMaxStackSizeByID = function(id) if id == 2589 or id == "item:2589" then return limit end end,
+    }
+    local update = boot()
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() ~= "Gather linen", "Full backpack and incompatible bag still suggested linen")
+    local function refresh(expected)
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == expected, expected .. " expected, got " .. hud())
+        assert(not detailsShown())
+    end
+    free = 1
+    refresh("Gather linen")
+    SlashCmdList.WHATNOW("pin")
+    local pinned = assert(WhatNowCharacter.pinned)
+    free, count = 0, 20
+    refresh("Check bag space")
+    assert(WhatNowCharacter.pinned == pinned and not WhatNowCharacter.progress[pinned])
+    SlashCmdList.WHATNOW("pin")
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() ~= "Gather linen")
+    count = 19
+    refresh("Gather linen")
+    SlashCmdList.WHATNOW("goal gold")
+    refresh("Gather linen")
+    count = 20
+    refresh("Check bag space")
+    count = 19
+    refresh("Gather linen")
+    locked = true
+    update("ITEM_LOCK_CHANGED", 0, 1)
+    assert(hud() == "Check bag space", hud())
+    locked, limit = false, secret
+    refresh("Check bag space")
+    limit = 20
+    refresh("Gather linen")
+    count, client = 0, "ptBR"
+    update = boot(nil, nil, nil, nil, { false, true })
+    refresh("Conferir espaço")
+    free, client = 1, "enUS"
+    update = boot(nil, nil, nil, nil, { false, true })
+    refresh("Gather linen")
+    assert(not WhatNowCharacter.flight and not next(WhatNowCharacter.progress))
+    SlashCmdList.WHATNOW("later")
+    assert(hud() ~= "Gather linen" and WhatNowCharacter.later[pinned])
+    SlashCmdList.WHATNOW("restore")
+    refresh("Gather linen")
+    free = 0
+    SlashCmdList.WHATNOW("goal auto")
+    quests = { { id = 910629, title = "Synthetic alternative", map = 1413, ready = true } }
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[pinned], hud())
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    quests, WhatNowCharacter, messages, C_Map = prior, saved, oldMessages, maps
+    Enum, C_Container, C_Item, C_Timer = enums, container, items, timer
+    UnitFactionGroup, GetLocale, GetNumGroupMembers, GetServerTime = faction, locale, group, clock
+    print("PASS Auto and Gold replace a blocked local farm until a usable slot or partial stack is available")
+end
+
+do
     local oldApp, oldFrames, oldSlash, oldCharacter = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
     local orig, log, maps, clock, oldClass, oldEnum = quests, C_QuestLog, C_Map, GetServerTime, class, Enum
     local oldGroup, oldLocale = GetNumGroupMembers, GetLocale
@@ -9237,6 +9327,7 @@ end
 
 do
     local faction, level, map = "Horde", 60, 90031
+    local restoreBags = mockFreeOutputSlots()
     local zones = {[90031] = "The Barrens", [90032] = "Tirisfal Glades", [90033] = "Westfall", [90034] = "Loch Modan"}
     GetLocale = function() return "enUS" end
     UnitFactionGroup = function() return faction end
@@ -9323,6 +9414,7 @@ do
     now = 470
     SlashCmdList.WHATNOW("farm stop")
     assert(#WhatNowCharacter.samples == 1)
+    restoreBags()
     print("PASS one-cue farming, duplicate start protection and interrupted sample rejection")
 end
 
@@ -17101,6 +17193,7 @@ end
 do
     quests, WhatNowCharacter, cash = {}, nil, 100
     local now, timers = 500, {}
+    local restoreFarmSlots = mockFreeOutputSlots()
     local function advance(seconds)
         local untilTime = now + seconds
         while true do
@@ -17469,6 +17562,7 @@ do
     run("SKILL_LINES_CHANGED")
     assert(hud() == "Check materials" and not currentPlan.reservations.cash)
     closeMarket()
+    restoreFarmSlots()
     local restoreOutputSlots = mockFreeOutputSlots()
     run("TRADE_SKILL_SHOW")
     assert(hud() == "Check materials")
@@ -17526,6 +17620,16 @@ do
     stock[2589], stock[2996] = 5, 2
     run("BAG_UPDATE_DELAYED")
     assert(hud() == "Gather linen" and objective.target.item == 2589 and not WhatNowCharacter.progress[bagKey])
+    do
+        local readFree = C_Container.GetContainerNumFreeSlots
+        C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
+        run("BAG_UPDATE_DELAYED")
+        assert(hud() == "Check bag space" and objective.target.item == 2589 and not WhatNowCharacter.progress[bagKey],
+            "A missing ingredient cannot send the player to farm with no usable bag space: " .. hud())
+        C_Container.GetContainerNumFreeSlots = readFree
+        run("BAG_UPDATE_DELAYED")
+        assert(hud() == "Gather linen" and WhatNowCharacter.prefs.materialReserve[2589] == 5)
+    end
     stock[2320], stock[2996] = 3, 3
     run("BAG_UPDATE_DELAYED")
     assert(hud() == "Craft items" and currentPlan.reservations["bag:2996"] == 3
@@ -21223,6 +21327,7 @@ end
 do
     local globals = { "C_Map", "C_Item", "C_Timer", "GetTime", "GetServerTime", "GetLocale", "GetSubZoneText",
         "GetNumGroupMembers", "UnitFactionGroup" }
+    local restoreBags = mockFreeOutputSlots()
     local old, saved, previousQuests, previousCash = {}, WhatNowCharacter, quests, cash
     for _, name in ipairs(globals) do old[name] = _G[name] end
     local item, clock, stock = 14047, 200, 0
@@ -21381,11 +21486,13 @@ do
     event("PLAYER_LEAVING_WORLD")
     for _, name in ipairs(globals) do _G[name] = old[name] end
     WhatNowCharacter, quests, cash = saved, previousQuests, previousCash
+    restoreBags()
     print("PASS both endgame Runecloth approaches, timed payout and stock, scoped comparison and rollback")
 end
 
 do
     local getClock, getServer, timers, locale = GetTime, GetServerTime, C_Timer, GetLocale
+    local restoreBags = mockFreeOutputSlots()
     local getMap, getMapInfo, getSubzone = C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText
     local getLevel, getGroup, getFaction = UnitLevel, GetNumGroupMembers, UnitFactionGroup
     local getCount, getInfo, getMode = C_Item.GetItemCount, C_Item.GetItemInfo, C_GameRules.GetActiveGameMode
@@ -21527,11 +21634,13 @@ do
     C_Map.GetBestMapForUnit, C_Map.GetMapInfo, GetSubZoneText = getMap, getMapInfo, getSubzone
     UnitLevel, GetNumGroupMembers, UnitFactionGroup = getLevel, getGroup, getFaction
     C_Item.GetItemCount, C_Item.GetItemInfo, C_GameRules.GetActiveGameMode = getCount, getInfo, getMode
+    restoreBags()
 end
 
 do
     quests, WhatNowCharacter, cash = {}, nil, 500
     local now, stock, timers = 640, 0, {}
+    local restoreBags = mockFreeOutputSlots()
     local map = 1436
     local getTime, getFaction, getLevel = GetTime, UnitFactionGroup, UnitLevel
     local getMap, getMapInfo = C_Map.GetBestMapForUnit, C_Map.GetMapInfo
@@ -21857,6 +21966,7 @@ do
     C_Item.GetItemCount, C_Item.GetItemInfo = getItemCount, getItemInfo
     C_Timer, C_Mail, MailFrame, OpenMailFrame, OpenMailInvoiceFrame, InboxFrame = nil, nil, nil, nil, nil, nil
     GetInboxInvoiceInfo, GetInboxHeaderInfo, TakeInboxMoney, GetInboxNumItems, GetInboxText = nil, nil, nil, nil, nil
+    restoreBags()
 end
 
 do

@@ -125,11 +125,7 @@ local function materialReady(area, profile, slots, ranks)
         if not E.integer(rank) or rank < area.minimumSkill then return false end
     end
     local item = profile.item
-    local count = F.itemCount(item)
-    if not E.integer(count) then return false end
-    local family = F.read(C_Item and C_Item.GetItemFamily, item)
-    local free, partial = app.Character.reagentBagRoom({ [item] = true }, { [item] = count }, family)
-    return free == true or next(partial) ~= nil
+    return app.Character.materialRoom(item, F.itemCount(item)) == true
 end
 
 local function prefer(choice, best, active)

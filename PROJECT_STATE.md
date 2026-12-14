@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.359 candidate checks usable bag space before recommending local materials for Auto, Gold or a craft shortage. Release and signed-in verification are pending. [#746](https://github.com/felipebarbosa4/whatnow/issues/746)
+
 - Alpha.358 uses the native quest category for ready NPC deliveries without a waypoint, including PvP. Verify a matching hand-in and a controlled flight using the [redacted diagnostic](docs/INSTALL.md). [Content scope #170](https://github.com/felipebarbosa4/whatnow/issues/170) [#743](https://github.com/felipebarbosa4/whatnow/issues/743)
 - Alpha.357 suggests a free solo hand-in without a waypoint when the open NPC conversation and visible quest log agree. Verify the cue, return to the previous task and native reward confirmation in game. The [34-quest Hunter simulation](https://github.com/felipebarbosa4/whatnow/issues/718#issuecomment-7708822260) took 2.974 ms per refresh on alpha.357 and 3.983 ms on alpha.347 by median. Live timing remains open. [#739](https://github.com/felipebarbosa4/whatnow/issues/739)
 - Alpha.356 offers a free, nontrivial solo objective within 30 yards when a timed Auto route is unconfirmed and no local hand-in, recurring task or offer qualifies. Verify the native cue and route recovery after moving. [#198](https://github.com/felipebarbosa4/whatnow/issues/198)
