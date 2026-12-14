@@ -434,6 +434,66 @@ end
 
 do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldLocale, clock, saved, timer = GetLocale, GetServerTime, WhatNowCharacter, C_Timer
+    local priorMessages = messages
+    messages = {}
+    local client, now = "ptBR", 1800000000
+    GetLocale, GetServerTime = function() return client end, function() return now end
+    WhatNowCharacter, C_Timer = nil, nil
+    local event = boot()
+    SlashCmdList.WHATNOW("session 30")
+    local character = WhatNowCharacter
+    local quest = assert(character.current)
+    local function instructions()
+        SlashCmdList.WHATNOW("finish now")
+        return messages[#messages]
+    end
+    local pt = instructions()
+    assert(pt:find("Primeiro, escolha o destino final", 1, true) and pt:find("/whatnow finish bind", 1, true)
+        and pt:find("/whatnow finish here", 1, true), pt)
+    local function completed()
+        local state = app.State.open(nil)
+        state.finish = { kind = "bind", key = "finish:1" }
+        state.progress["finish:1"] = { client = true }
+        local snapshot = { compatible = true, revision = 1, serverTime = now, observedAt = 100,
+            facts = { unsafe = app.Evidence.observed(false, "fixture", 1) } }
+        local plan = app.Planner.plan(state, snapshot, {})
+        assert(plan.status.label == "Session complete" and not plan.current)
+        return app.Locale.text(plan.status.reason)
+    end
+    local finish = completed()
+    assert(finish:find("Você chegou ao destino final escolhido.", 1, true)
+        and finish:find("/whatnow finish auto para retomar.", 1, true), finish)
+    local L = app.Locale
+    local reason = "Synthetic Recipe. The materials are present. The current profession view still reports the recipe unavailable."
+        .. " Your remaining play time cannot fit this craft."
+    local translated = L.text(reason)
+    assert(translated:find("Synthetic Recipe. Você tem os materiais.", 1, true)
+        and translated:find("receita está indisponível.", 1, true)
+        and translated:find("O tempo restante da sessão", 1, true), translated)
+    assert(L.text("Listed weapon DPS 25.3 to 31.0.") == "DPS indicado da arma de 25,3 para 31,0.")
+    local bag = L.text("Replace a 12-slot bag with a 16-slot bag. You have 8 of the 45 Darkmoon Prize Tickets needed.")
+    assert(bag:find("de 12 espaços por uma de 16.", 1, true)
+        and bag:find("8 dos 45 Darkmoon Prize Tickets", 1, true), bag)
+    assert(L.text("You carry 10 of 40 Tastyfish for this goal."):find("10 de 40 Tastyfish", 1, true))
+    assert(L.text("Synthetic Vendor offers Intricate Filigree to characters with Honored Watchers standing.")
+        :find("Synthetic Vendor oferece Intricate Filigree", 1, true))
+    client = "enUS"
+    now = now + 600
+    event("PLAYER_LEAVING_WORLD")
+    boot(nil, nil, nil, nil, {false, true})
+    assert(instructions():find("Choose a finish with /whatnow finish bind or /whatnow finish here first.", 1, true))
+    assert(completed() == "You reached your chosen finish. Choose a new goal or use /whatnow finish auto to resume.")
+    assert(app.Locale.text(reason) == reason and WhatNowCharacter.current == quest and not WhatNowCharacter.progress[quest])
+    assert(app.State.sessionRemaining(WhatNowCharacter, now) == 1200)
+    messages = priorMessages
+    GetLocale, GetServerTime, WhatNowCharacter, C_Timer = oldLocale, clock, saved, timer
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS automatic language preserves the quest and deadline across finish guidance, crafting limits and numeric comparisons")
+end
+
+do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local original, log, maps, clock, oldClass = quests, C_QuestLog, C_Map, GetServerTime, class
     class, quests = "HUNTER", {}
     local labels, sizes, waypoints = {}, {}, {}
