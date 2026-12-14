@@ -2,7 +2,11 @@ local _, app = ...
 local Locale = { language = "enUS", portuguese = {}, templates = {} }
 app.Locale = Locale
 
-function Locale.use(clientLocale)
+function Locale.use(clientLocale, preference)
+    if preference == "ptBR" or preference == "enUS" then
+        Locale.language = preference
+        return
+    end
     Locale.language = clientLocale == "ptBR" and "ptBR" or "enUS"
 end
 

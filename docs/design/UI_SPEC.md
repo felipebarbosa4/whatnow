@@ -4,6 +4,8 @@
 
 This is the runtime interface contract. The HTML preview demonstrates the same minimal presentation with simulated inputs. English is the primary authoring language. WhatNow selects Brazilian Portuguese when the game reports `ptBR` and uses English for other clients. Recommendation state and slash commands use stable identifiers independent of the displayed language. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 
+Include English and Brazilian Portuguese whenever a change adds or revises player-facing addon text. Keep English source copy and its Portuguese translation together in the same change. Verify interpolation and the compact cue in both languages. Native game names follow the available game text. The copyable diagnostic payload keeps its stable labels for issue reports.
+
 ## Default display: one guidance cue
 
 Show only the current direction/action cue, its destination and **one benefit or action phrase of at most three words in the displayed language**. Examples of intended copy are **Earn gold**, **Learn recipe**, **Seek upgrade**, **Gain reputation**, **Unlock dungeon**, **Use Hearthstone** and **Turn in quest**. Use each label when the underlying step is applicable.

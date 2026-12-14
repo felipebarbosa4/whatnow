@@ -310,6 +310,7 @@ function Settings.create(parent, dispatch, makeButton)
         .. "Set a stock goal  /whatnow craft name or ID amount\n"
         .. "Protect carried stock  /whatnow keep item ID amount\n"
         .. "Review gear  /whatnow compare item ID or link\n"
+        .. "Choose the addon language  /whatnow language auto\n"
         .. "Review raid sets  /whatnow tier\n"
         .. "Measure gathering  /whatnow farm start or stop\n"
         .. "Time a gathering target  /whatnow farm start 12 5\n"
