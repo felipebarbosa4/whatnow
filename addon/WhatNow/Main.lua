@@ -288,11 +288,11 @@ end
 local function dispatch(command, arg, extra)
     if not (canGuide() and view and plan) then return end
     local step = plan.current
-    local dungeonReturn = context.dungeonVisit and context.dungeonVisit.defeatedAt
+    local dungeonInside = context.dungeonVisit and context.dungeonVisit.phase == "inside"
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")
-        if view.detailsVisible() and (dungeonReturn or (step and (step.craftRecipe or step.legacyPoint or step.inBattleground))) then
+        if view.detailsVisible() and (dungeonInside or (step and (step.craftRecipe or step.legacyPoint or step.inBattleground))) then
             refresh()
             return
         end
@@ -317,7 +317,7 @@ local function dispatch(command, arg, extra)
     elseif command == "settings" then
         view.toggle(view.mode == "settings" and "details" or "settings")
         if view.settingsVisible() then refresh() return end
-        if view.detailsVisible() and (dungeonReturn or (step and (step.craftRecipe or step.legacyPoint))) then refresh() return end
+        if view.detailsVisible() and (dungeonInside or (step and (step.craftRecipe or step.legacyPoint))) then refresh() return end
     elseif command == "legacy" then
         view.toggle("legacy")
         if view.legacyVisible() then
@@ -984,6 +984,9 @@ refresh = function()
     if state and app.Evidence.value(snapshot, "unsafe") == false then
         candidates = app.GearPlan.prepare(state, snapshot, candidates, view.gearPlanVisible())
         app.Timing.continueQuestStops(state, snapshot, candidates, departed, transitArrival)
+        if state.prefs.sessionSeconds or view.detailsVisible() then
+            snapshot.dungeonRemainder = app.DungeonTiming.describeRemaining(state, snapshot, context, playerMoving)
+        end
     end
     plan = app.Planner.plan(state, snapshot, candidates, plan, pendingFinish, currentHome)
     if app.Finish.arrive(state, snapshot, plan.current) then
@@ -1100,10 +1103,10 @@ refresh = function()
     if gearRecheck and (not recheck or gearRecheck < recheck) then recheck = gearRecheck end
     if state and view.legacyVisible() then app.LegacyPerks.observe(state, snapshot, current) end
     if state then app.DungeonTiming.arm(state, context, snapshot, current, plan.dungeonObservation) end
-    local dungeonReturn = state and view.detailsVisible() and app.DungeonTiming.describeReturn(state, snapshot, context, playerMoving)
-    if dungeonReturn then
-        plan.dungeonReturnNote = app.Planner.dungeonReturnNote(dungeonReturn)
-        if dungeonReturn.recheckAt and (not recheck or dungeonReturn.recheckAt < recheck) then recheck = dungeonReturn.recheckAt end
+    local dungeon = snapshot.dungeonRemainder
+    if dungeon then
+        plan.dungeonRemainderNote = app.Planner.dungeonRemainderNote(dungeon)
+        if dungeon.recheckAt and (not recheck or dungeon.recheckAt < recheck) then recheck = dungeon.recheckAt end
     end
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
@@ -1415,7 +1418,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local forecast = plan and plan.current and plan.current.attunementForecast
             local activeQuestTiming = plan and (plan.deferredActiveQuest
                 or (plan.current and (plan.current.readyHandIn or plan.current.activeObjectiveTiming)))
-            if not playerMoving or (plan and plan.dungeonReturnNote and view.detailsVisible())
+            if not playerMoving or (snapshot and snapshot.dungeonRemainder and snapshot.dungeonRemainder.defeated)
                 or activeQuestTiming or (forecast and forecast.fromReady)
                 or (context.questTimingHistory and view and view.attunementsVisible()) then
                 schedule()

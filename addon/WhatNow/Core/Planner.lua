@@ -266,11 +266,22 @@ local function dungeonTimeNote(step)
         .. clockText(timing.mean) .. "."
 end
 
-function Planner.dungeonReturnNote(result)
-    if not result.timing then return "Time to return from your current position is unconfirmed." end
-    local note = "Recorded returns after defeating " .. result.boss .. ". " .. Planner.timingSummary(result.timing)
+function Planner.dungeonRemainderNote(result)
+    local note, allowanceText
+    if result.defeated then
+        if not result.timing then return "Time to return from your current position is unconfirmed." end
+        note = "Recorded returns after defeating " .. result.boss .. "."
+        allowanceText = " to reach this entrance with the planning margin."
+    else
+        note = "Observed " .. clockText(result.elapsed) .. " since starting the visit at the entrance. Waiting for a confirmed defeat of "
+            .. result.boss .. "."
+        if not result.timing then return note .. " Time to defeat the boss and return is unconfirmed." end
+        note = note .. " Comparable visits were also before the boss defeat at this elapsed time."
+        allowanceText = " for the rest of the visit, including the return and planning margin."
+    end
+    note = note .. " " .. Planner.timingSummary(result.timing)
     if result.allowance then
-        note = note .. " Allow " .. clockText(result.allowance) .. " to reach this entrance with the planning margin."
+        note = note .. " Allow " .. clockText(result.allowance) .. allowanceText
         if result.remaining then
             note = note .. (result.remaining > result.allowance and " This estimate fits your remaining play time."
                 or " This estimate needs a longer play window.")
@@ -573,8 +584,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if not (first and timedFit[second]) then return end
         local commitment = liveMatchBudget(first)
         if first.inBattleground and not commitment then return 0 end
+        if first.inDungeon and not second.inDungeon then
+            local dungeon = snapshot.dungeonRemainder
+            if not (dungeon and dungeon.allowance and ((dungeon.key and dungeon.key == first.key)
+                or (dungeon.encounter and dungeon.encounter == first.setEncounter))) then return 0 end
+            commitment = dungeon.allowance
+        end
         if not (timedFit[first] or commitment) then return end
-        local firstBudget = measuredWork(first, pickupTravel[first])
+        local firstBudget = commitment or measuredWork(first, pickupTravel[first])
         local secondBudget, expiresAt, resetIn = measuredWork(second, pickupTravel[second])
         local finishSlack = math.min(remaining, resetIn or remaining) - firstBudget - secondBudget
         local startSlack = expiresAt - snapshot.serverTime - firstBudget
