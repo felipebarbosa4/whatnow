@@ -11479,6 +11479,12 @@ end
 do
     local oldCharacter, oldQuests, oldLog, oldEnum = WhatNowCharacter, quests, C_QuestLog, Enum
     local oldTime, oldServer, oldTimer, oldCalendar, oldDate = GetTime, GetServerTime, C_Timer, C_DateAndTime, date
+    -- This journal scenario begins at the two hand-ins, outside the preceding flight scenario.
+    local oldMap = C_Map
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.7, 0.5 end } end,
+    }, { __index = oldMap })
     local daily = { id = 900562, title = "Synthetic daily delivery", map = 90001, x = 0.7, frequency = 1, ready = true }
     local ordinary = { id = 900563, title = "Synthetic endgame task", map = 90001, x = 0.7, frequency = 0, ready = true }
     local epoch, uptime, reset, wake, readable = 1800000000, 510, 1800000020, nil, true
@@ -11604,6 +11610,7 @@ do
 
     WhatNowCharacter, quests, C_QuestLog, Enum = oldCharacter, oldQuests, oldLog, oldEnum
     GetTime, GetServerTime, C_Timer, C_DateAndTime, date = oldTime, oldServer, oldTimer, oldCalendar, oldDate
+    C_Map = oldMap
     print("PASS on-demand journal, native and manual history, day refresh, warm palette and exact rollback")
 end
 
