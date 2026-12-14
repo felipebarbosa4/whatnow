@@ -1174,7 +1174,7 @@ local function startRuntime()
         "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "RECEIVED_ACHIEVEMENT_LIST", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
         "TRAIT_NODE_CHANGED", "TRAIT_NODE_CHANGED_PARTIAL",
         "UPDATE_INSTANCE_INFO",
-        "ENCOUNTER_START", "ENCOUNTER_END",
+        "ENCOUNTER_START", "ENCOUNTER_END", "UNIT_DIED",
         "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED",
         "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
         "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "CURRENCY_DISPLAY_UPDATE",
@@ -1398,7 +1398,11 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             end
         end
     elseif event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
-        if view and canGuide() then view.nameplateChanged(app.Forever.plain(value), event == "NAME_PLATE_UNIT_REMOVED") end
+        if view and canGuide() then
+            local unit = app.Forever.plain(value)
+            if event == "NAME_PLATE_UNIT_ADDED" then app.DungeonTiming.observeCreature(context, unit) end
+            view.nameplateChanged(unit, event == "NAME_PLATE_UNIT_REMOVED")
+        end
     elseif view and state and canGuide() then
         if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
             view.reflowCue()
@@ -1543,6 +1547,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local set = app.DungeonSets.observeEncounter(state, snapshot, context, event, id, mode, result)
             if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success)
                 and not (raid or measured or set) then return end
+        elseif event == "UNIT_DIED" then
+            local guid = app.Forever.plain(value)
+            if not app.DungeonTiming.creatureDied(context, guid) then return end
+            app.DungeonSets.observeCreatureDefeat(state, snapshot, context, guid)
         elseif event == "LOOT_READY" then
             if not app.DungeonSets.observeLoot(state, snapshot, context, event) and not context.realLoot then return end
         elseif event == "LOOT_OPENED" then
@@ -1683,6 +1691,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "TRADE_SHOW" or event == "TRADE_CLOSED" then
             context.playerTrade = event == "TRADE_SHOW"
         elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
+            if event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" and app.Forever.plain(value) == "target" then
+                app.DungeonTiming.observeCreature(context, "target")
+            end
             local dungeonTargetChanged = event == "PLAYER_TARGET_CHANGED"
                 and (snapshot.weeklyTargetWatch or snapshot.spelunkerTargetWatch or (snapshot.tierPursuit and snapshot.setParty))
             local currentSetRun = snapshot.dungeonSet and snapshot.dungeonSet.instance

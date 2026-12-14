@@ -2970,11 +2970,34 @@ It identifies Fineous as encounter 234 on map 230 and Pusillin as encounter
 name listing 33 as East and supply no entrance position. The
 [Ironfel quest](https://foreverdb.net/quest/3802-dark-iron-legacy) and
 [Pusillin creature entry](https://db.icy-veins.com/wow-forever/npcs/14354)
-identify the respective objectives. Solakar Flamewreath still lacks a reviewed
-encounter identity for timed Dungeon Set 1 guidance. Signed-in timing remains
-open in [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11).
+identify the respective objectives. Signed-in timing remains open in
+[QA #11](https://github.com/felipebarbosa4/whatnow/issues/11).
 Sign-in is required to confirm that the current client supplies these
 observations during an actual party visit.
+
+Pack `forever-71346.154` adds Solakar Flamewreath for the Priest's Devout
+Mantle. The build's DungeonEncounter extract classifies timed encounter
+IDs separately from this Rookery creature. Forever sources identify
+creature 10264 and its Devout Mantle association. The build 71346 listings
+name Upper Blackrock Spire as listing 43. The 2026-12-13 listing extract
+had SHA-256 `5e41c3350d315d90059d99fac3b109c7fdde5c912dce2c5580b45d47eabb4611`.
+[Creature and loot evidence](https://wowcensus.io/forever/npc/solakar-flamewreath) ·
+[Build 71346 loot and encounter classification](https://theforeverera.com/en/dungeons/upper-blackrock-spire/) ·
+[Dungeon listings](https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71346)
+
+A timed Solakar visit requires a unique nearby native entrance, a confirmed
+group and actual Upper Blackrock Spire listing. In the same visit, a living
+target or nameplate identifies the reviewed creature. The GUID from the
+native death event must match that observation. The death time can anchor
+the return estimate when the client reports the native position. Returning
+to the same gate produces the visit sample. Creature and party GUIDs stay
+in memory during the visit. The saved sample contains the creature ID,
+scope and measured duration. The Devout Mantle receipt uses independent
+ownership evidence. Actual death-event availability in Forever remains part
+of signed-in QA.
+[Creature death event](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L4029) ·
+[Creature alive/dead observation](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L1822) ·
+[#285](https://github.com/felipebarbosa4/whatnow/issues/285)
 
 ## Candidate evidence
 

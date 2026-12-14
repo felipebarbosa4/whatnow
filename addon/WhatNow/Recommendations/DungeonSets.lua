@@ -108,6 +108,18 @@ function Sets.observeEncounter(state, snapshot, context, event, id, difficulty, 
     return true
 end
 
+function Sets.observeCreatureDefeat(state, snapshot, context, guid)
+    if not tracksSetVisit(state, snapshot) then return end
+    local instance = observeInstance()
+    local run = currentRun(context, instance, true)
+    if not run then return end
+    local source = sources[run.map].creatures[app.Forever.creatureFromGUID(guid)]
+    if source then
+        run.wing = source.location
+        observeDefeat(run, source, context.setMissing, guid)
+    end
+end
+
 local function observeLootSlot(run, instance, missing, ok, ...)
     if not ok then return end
     local F, dungeon = app.Forever, sources[run.map]
@@ -376,8 +388,11 @@ function Sets.candidate(state, snapshot, exact)
         step.label = "Enter dungeon"
         step.point = route.point
         step.dungeonVisit = app.DungeonTiming.target(location.map, location.name, location.listing, piece.boss, route.point)
+            or app.DungeonTiming.creatureTarget(location.map, location.name, location.listing, piece.boss, E.value(snapshot, "position"))
         step.setEncounter = step.dungeonVisit and step.dungeonVisit.encounter
-        if route.approach then
+        if step.dungeonVisit and step.dungeonVisit.creature then
+            step.point = step.dungeonVisit.gate
+        elseif route.approach then
             step.destination = route.approach
             if route.id == "scholo" then
                 step.travelLabel = "Reach Scholomance"

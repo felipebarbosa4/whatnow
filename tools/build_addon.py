@@ -535,14 +535,16 @@ def validate_spelunker(spelunker, urls):
 
 
 def validate_dungeon_timing(timing, sets, weekly, spelunker, key_targets, urls):
-    sources, encounters = timing["sources"], timing["encounters"]
-    if (set(sources) != {"identities", "events", "instance", "party"} or not set(sources.values()) <= urls
-            or not valid_item_ids([entry["id"] for entry in encounters])):
-        raise ValueError("Dungeon visit timing needs distinct native encounters and reviewed interfaces.")
+    sources, encounters, creatures = timing["sources"], timing["encounters"], timing["creatures"]
+    if (set(sources) != {"identities", "events", "instance", "party", "creatureDeath"} or not set(sources.values()) <= urls
+            or not valid_item_ids([entry["id"] for entry in encounters])
+            or not valid_item_ids([entry["creature"] for entry in creatures])):
+        raise ValueError("Dungeon visit timing needs distinct native identities and reviewed interfaces.")
     targets = {(target["map"], target["boss"]) for quest in weekly["quests"] for target in quest["targets"]}
-    targets.update((sets["locations"][stop]["map"], piece["boss"])
+    set_targets = {(sets["locations"][stop]["map"], piece["boss"], sets["locations"][stop].get("listing"), piece.get("creature"))
                    for profile in sets["classes"].values() for piece in profile["pieces"] if "boss" in piece
-                   for stop in piece["locations"])
+                   for stop in piece["locations"]}
+    targets.update((map_id, boss) for map_id, boss, _, _ in set_targets)
     targets.update((place["map"], place["boss"]) for place in spelunker)
     targets.update(key_targets)
     names = set()
@@ -558,6 +560,14 @@ def validate_dungeon_timing(timing, sets, weekly, spelunker, key_targets, urls):
                 or len(set(declared)) != len(declared) or names.intersection(declared)):
             raise ValueError("Dungeon visit timing needs a unique mapping to a sourced boss objective.")
         names.update(declared)
+    for creature in creatures:
+        map_id, name = creature["map"], creature["name"]
+        if (set(creature) != {"map", "name", "listing", "creature", "source"}
+                or (map_id, name) in names or not all(type(value) is int and value > 0 for value in (map_id, creature["listing"]))
+                or (map_id, name, creature["listing"], creature["creature"]) not in set_targets
+                or creature["source"] not in urls):
+            raise ValueError("Creature visit timing needs a reviewed set boss, creature identity and exact dungeon listing.")
+        names.add((map_id, name))
 
 
 def valid_pvp_mark_reward(reward, urls, battleground_ids):
