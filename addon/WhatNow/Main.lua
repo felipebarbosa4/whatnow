@@ -738,6 +738,8 @@ refresh = function()
     context.savedPvpGiverEmpty = state and state.pvpGiverEmpty
     context.pinnedQuestOffer = state and tonumber((state.pinned or ""):match("^quest%-offer:(%d+)$"))
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
+    snapshot.playerMoving = playerMoving
+    app.Timing.observeQuestReady(context, snapshot)
     if state and snapshot.pvpGiverEmptyUpdate ~= nil then state.pvpGiverEmpty = snapshot.pvpGiverEmptyUpdate or nil end
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.hyjalRaidOffer or snapshot.hyjalRaidHandIn
@@ -1040,6 +1042,8 @@ refresh = function()
         or current.fishingSkillRecheckAt or current.enchantRecheckAt)
     local recheck = plan.hearthRecheckAt
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
+    local attunementRecheck = current and current.attunementForecast and current.attunementForecast.recheckAt
+    if attunementRecheck and (not recheck or attunementRecheck < recheck) then recheck = attunementRecheck end
     local travelRecheck = current and current.travelRecheckAt
     if plan.travelEvidenceExpiresAt and app.Evidence.finite(snapshot.observedAt) and app.Evidence.integer(snapshot.serverTime) then
         local evidenceRecheck = snapshot.observedAt + plan.travelEvidenceExpiresAt - snapshot.serverTime
@@ -1384,7 +1388,15 @@ events:SetScript("OnEvent", function(_, event, value, ...)
     elseif event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STOPPED_MOVING" then
         playerMoving = event == "PLAYER_STARTED_MOVING"
         watchMovement()
-        if state and (not playerMoving or (plan and plan.dungeonReturnNote and view.detailsVisible())) then schedule() end
+        if state then
+            local forecast = plan and plan.current and plan.current.attunementForecast
+            local questReadyTiming = plan and plan.current and plan.current.questReadyTiming
+            if not playerMoving or (plan and plan.dungeonReturnNote and view.detailsVisible())
+                or questReadyTiming or (forecast and forecast.fromReady)
+                or (context.questTimingHistory and view and view.attunementsVisible()) then
+                schedule()
+            end
+        end
     elseif event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
         if view and canGuide() then view.nameplateChanged(app.Forever.plain(value), event == "NAME_PLATE_UNIT_REMOVED") end
     elseif view and state and canGuide() then
@@ -1406,6 +1418,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             return
         elseif event == "PLAYER_REGEN_DISABLED" then
             context.attunementHandoff, context.questApproach = nil, nil
+            app.Timing.interruptQuestReady(context)
         elseif event == "BATTLEFIELDS_SHOW" then
             app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))
         elseif event == "BATTLEFIELDS_CLOSED" then

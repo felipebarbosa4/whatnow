@@ -1293,6 +1293,51 @@ do
     panel.hide()
     app.Locale.use(locale, mode == "manual" and language or nil)
 
+    local function readyRecord(id)
+        return { id = id, title = "Synthetic current hand-in", ready = true, failed = false, task = false,
+            elite = false, ordinaryFrequency = true, groupSize = 0, requiredMoney = 0,
+            location = { point = position, name = "Synthetic hand-in" }, carriesHandInItems = true }
+    end
+    local finalReady = readyRecord(final)
+    snapshot.quests, snapshot.activeChainQuests[final] = {finalReady}, true
+    snapshot.offers = {}
+    snapshot.facts.questSlots = E.observed(0, "synthetic full log", 1)
+    for index, duration in ipairs({30, 45, 60}) do
+        local sample = histories[#histories - 3 + index]
+        sample.readyPoint, sample.readySeconds = position, duration
+    end
+    app.State.setSessionTime(state, 181, now)
+    text = note(scholomance)
+    assert(text:find("From your current position with this quest ready to turn in.", 1, true)
+        and text:find("Combined average 45 sec (range 30 sec to 1 min).", 1, true)
+        and text:find("This estimate fits your remaining play time.", 1, true),
+        "Use the active ready split even with a full log")
+    local activeCandidate
+    for _, step in ipairs(app.Quests.candidates(state, snapshot)) do
+        if step.quest == final then activeCandidate = step end
+    end
+    local scheduled = app.Planner.plan(state, snapshot, {assert(activeCandidate)})
+    assert(scheduled.current == activeCandidate and activeCandidate.attunementForecast.recheckAt == 501
+        and scheduled.priorityNote:find("From your current position", 1, true)
+        and not scheduled.priorityNote:find("Time left on the current quest is unknown", 1, true))
+    app.State.setSessionTime(state, 180, now)
+    assert(note(scholomance):find("This estimate needs a longer play window.", 1, true))
+    app.Locale.use("ptBR")
+    assert(app.Locale.text(note(scholomance)):find("Da sua posição atual, com esta missão pronta para entregar.", 1, true))
+    app.Locale.use(locale, mode == "manual" and language or nil)
+    finalReady.requiredMoney = nil
+    assert(not note(scholomance):find("From your current position", 1, true))
+    finalReady.requiredMoney, snapshot.playerMoving = 0, true
+    assert(not note(scholomance):find("From your current position", 1, true))
+    snapshot.playerMoving = false
+    snapshot.facts.position = E.observed(wrongPoint, "different hand-in approach", 1)
+    assert(not note(scholomance):find("From your current position", 1, true))
+    snapshot.facts.position = E.observed(position, "synthetic location", 1)
+    snapshot.quests, snapshot.activeChainQuests[final] = {}, false
+    snapshot.facts.questSlots = E.observed(1, "synthetic slots", 1)
+    app.State.setSessionTime(state, 480, now)
+    print("PASS active ready attunement uses matched split history, full-log readiness, bounds and localized Details")
+
     local initial, delivery = 96265, 96266
     local brooch = "brooch-of-the-wardens"
     local gemstoneStart = app.Forever.mapPoint(1452, 0.42, 0.404)
@@ -1302,6 +1347,7 @@ do
     snapshot.offers = { [initial] = { title = "Synthetic exact gemstone offer", ready = true } }
     snapshot.completedQuests[initial], snapshot.completedQuests[delivery] = false, false
     snapshot.activeChainQuests[initial], snapshot.activeChainQuests[delivery] = false, false
+    local firstSplit = #histories + 1
     recordWork(initial, gemstoneStart, camp, {65, 90, 100})
     recordWork(delivery, camp, camp, {15, 25, 35})
     for _, seconds in ipairs({20, 30, 40}) do
@@ -1330,10 +1376,22 @@ do
     assert(plan.current == candidate and plan.priorityNote:find("From the current offer through the final turn-in.", 1, true)
         and not plan.priorityNote:find("full attunement is unconfirmed", 1, true),
         "Details and the timeline should agree about the remainder of the current attunement")
+    for index, duration in ipairs({10, 20, 30}) do
+        histories[firstSplit + index - 1].readyPoint, histories[firstSplit + index - 1].readySeconds = camp, duration
+    end
+    snapshot.facts.position = E.observed(camp, "synthetic ready checkpoint", 1)
+    snapshot.quests, snapshot.activeChainQuests[initial] = {readyRecord(initial)}, true
+    text = note(brooch)
+    assert(text:find("From your current position with this quest ready to turn in.", 1, true)
+        and text:find("Through the final turn-in.", 1, true)
+        and text:find("Allow 5 min 45 sec with the planning margin.", 1, true),
+        "A matching active split connects to the next quest without charging completed work")
     state.prefs.materialReserve = { [16203] = 1 }
     snapshot.facts[app.Professions.resource(16203)] = nil
     assert(note(brooch):find("Confirm materials for the next delivery.", 1, true)
         and not note(brooch):find("final turn-in", 1, true), "Protected stock cannot qualify the next delivery")
+    snapshot.facts.position = E.observed(gemstoneStart, "synthetic starter location", 1)
+    snapshot.quests, snapshot.activeChainQuests[initial] = {}, false
     stock[277153], state.prefs.materialReserve = secret, {}
     snapshot.facts[app.Professions.resource(16203)] = nil
     snapshot.facts[app.Professions.resource(277153)] = nil
@@ -1374,7 +1432,7 @@ do
         GetQuestTagInfo = function() end,
         GetSuggestedGroupSize = function() return 0 end,
     }, { __index = prior.C_QuestLog })
-    local function start(interrupted)
+    local function start(interrupted, readyState)
         ticks, drift, afk, WhatNowCharacter, quests = 100, 0, false, nil, {{id = first, title = "First fixture"}}
         local event = boot()
         event("QUEST_ACCEPTED", first)
@@ -1383,6 +1441,16 @@ do
             event("PLAYER_DEAD")
             dead = false
             event("PLAYER_UNGHOST")
+        end
+        if readyState then
+            ticks, quests[1].ready = 160, true
+            event("QUEST_LOG_UPDATE")
+            if readyState == "combat" then
+                combat = true
+                event("PLAYER_REGEN_DISABLED")
+                combat = false
+                event("PLAYER_REGEN_ENABLED")
+            end
         end
         ticks = 200
         quests = {}
@@ -1416,6 +1484,12 @@ do
     end
     event = start(true)
     assert(not WhatNowCharacter.questTimingSamples, "A death before the turn-in spoils the quest time without removing the receipt")
+    event = start(false, "confirmed")
+    assert(WhatNowCharacter.questTimingSamples.attunement[1].readySeconds == 40)
+    event = start(false, "combat")
+    local interrupted = WhatNowCharacter.questTimingSamples.attunement[1]
+    assert(interrupted.seconds == 100 and not interrupted.readySeconds,
+        "Combat after readiness spoils its local split without dropping the full quest sample")
     event = start()
     accept(event, 900001)
     accept(event, second)
@@ -2572,11 +2646,16 @@ do
         local function advance(seconds)
             now, clock = now + seconds, clock + seconds
         end
-        local function attempt(seconds, interrupt)
+        local function attempt(seconds, interrupt, readySeconds)
             quests = {{ id = marker, title = title, map = 90001, ready = false }}
             QuestFrameDetailPanel.shown = false
             update("QUEST_ACCEPTED", marker)
-            advance(seconds)
+            advance(seconds - (readySeconds or 0))
+            if readySeconds then
+                quests[1].ready = true
+                update("QUEST_LOG_UPDATE")
+                advance(readySeconds)
+            end
             if interrupt == "afk" then
                 update("QUEST_LOG_UPDATE")
                 SlashCmdList.WHATNOW("details")
@@ -2606,9 +2685,9 @@ do
         attempt(240, "reload")
         attempt(240, "abandon")
         assert(not WhatNowCharacter.questTimingSamples)
-        attempt(180)
-        attempt(240)
-        attempt(360)
+        attempt(180, nil, 30)
+        attempt(240, nil, 40)
+        attempt(360, nil, 50)
         local samples = assert(WhatNowCharacter.questTimingSamples)
         local daily = assert(samples.daily)
         assert(#daily == 3 and daily[1].seconds == 180 and daily[2].seconds == 240 and daily[3].seconds == 360,
@@ -2635,6 +2714,33 @@ do
             title = "Ready daily", label = "Turn in quest", phase = "turnIn", point = app.Evidence.value(report, "position") }
         assert(app.Planner.plan(WhatNowCharacter, report, {longer, shorter, active}).current == active)
         assert(not app.Timing.questEstimate(WhatNowCharacter, report, marker, "weekly"))
+        assert(daily[1].readySeconds == 30 and daily[2].readySeconds == 40 and daily[3].readySeconds == 50,
+            "Observe the exact native readiness split without changing full quest time")
+        QuestFrameDetailPanel.shown = false
+        quests = {{ id = marker, title = title, map = 90001, ready = false }}
+        update("QUEST_ACCEPTED", marker)
+        quests[1].ready = true
+        update("QUEST_LOG_UPDATE")
+        SlashCmdList.WHATNOW("session 3")
+        SlashCmdList.WHATNOW("details")
+        local function detail() return assert(namedFrame("WhatNowDetailsSummary")):GetText() end
+        assert(detail():find("Average 40 sec (30 sec to 50 sec, 3 recent visits). From a ready quest through turn-in.", 1, true)
+            and detail():find("Allow 2 min 50 sec with the planning margin.", 1, true)
+            and detail():find("This estimate fits your remaining play time.", 1, true))
+        advance(10)
+        update("QUEST_LOG_UPDATE")
+        assert(detail():find("This estimate needs a longer play window.", 1, true))
+        update("PLAYER_STARTED_MOVING")
+        assert(not detail():find("From a ready quest through turn-in.", 1, true))
+        update("PLAYER_STOPPED_MOVING")
+        assert(detail():find("From a ready quest through turn-in.", 1, true))
+        advance(reset - now - 170)
+        SlashCmdList.WHATNOW("session 30")
+        assert(detail():find("The reset leaves too little time for this allowance.", 1, true))
+        quests = {}
+        update("QUEST_REMOVED", marker)
+        QuestFrameDetailPanel.shown = true
+        print("PASS recurring hand-in measures native readiness and checks remaining session and reset separately")
         local week = 7 * 86400
         samples.weekly = {}
         for index, age in ipairs({ 29 * 86400, 2 * week + 10, week + 10, 10 }) do

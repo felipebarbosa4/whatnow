@@ -164,7 +164,13 @@ end
 function Planner.attunementTimingSummary(total, forecast, remaining)
     local notes = {}
     if forecast then
-        if forecast.complete then
+        if forecast.fromReady then
+            notes[#notes + 1] = "From your current position with this quest ready to turn in."
+            if forecast.quests > 1 then
+                notes[#notes + 1] = forecast.complete and "Through the final turn-in."
+                    or ("Includes " .. forecast.quests .. " quests and their handoffs.")
+            end
+        elseif forecast.complete then
             notes[#notes + 1] = "From the current offer through the final turn-in."
         elseif forecast.quests == 1 then
             notes[#notes + 1] = "From the current offer through 1 quest."
@@ -249,12 +255,29 @@ end
 
 function Planner.questElapsedNote(step)
     if step.questElapsed then
-        return "Observed " .. clockText(step.questElapsed) .. " since accepting this quest."
-            .. " Time left on the current quest is unknown."
+        local elapsed = "Observed " .. clockText(step.questElapsed) .. " since accepting this quest."
+        if step.attunementForecast and step.attunementForecast.fromReady then return elapsed end
+        return elapsed .. " Time left on the current quest is unknown."
     end
 end
 
 local function questTimeNote(step)
+    if step.questReadyTiming then
+        local note = Planner.timingSummary(step.questReadyTiming) .. " From a ready quest through turn-in."
+        if step.questReadyAllowance then
+            local allowance = step.questReadyAllowance
+            note = note .. " Allow " .. clockText(allowance) .. " with the planning margin."
+            if not step.resetIn then
+                note = note .. " The reset time is unconfirmed."
+            elseif step.resetIn <= allowance then
+                note = note .. " The reset leaves too little time for this allowance."
+            elseif step.questReadyRemaining then
+                note = note .. (step.questReadyRemaining > allowance and " This estimate fits your remaining play time."
+                    or " This estimate needs a longer play window.")
+            end
+        end
+        return note
+    end
     local elapsed = Planner.questElapsedNote(step)
     if not step.questTiming then
         if step.timingOffer then return "Time to finish the quest is unknown." end
@@ -262,6 +285,9 @@ local function questTimeNote(step)
     end
     local duration = Planner.timingSummary(step.questTiming) .. " From solo acceptance through turn-in."
     if not step.timingOffer then
+        if step.attunementForecast and step.attunementForecast.fromReady then
+            return elapsed and (duration .. " " .. elapsed) or duration
+        end
         return duration .. " " .. (elapsed or "Time left on the current quest is unknown.")
     elseif (step.phase == "pickup" or step.attunementStage) and not step.questBudget then
         return duration .. " Time to finish under current conditions is unconfirmed."
@@ -660,8 +686,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. timing) or timing
         end
-        if current.attunement and limited then
-            local forecast = current.attunementForecast
+        local forecast = current.attunementForecast
+        if current.attunement and (limited or (forecast and forecast.fromReady)) then
             local note = forecast and Planner.attunementTimingSummary(nil, forecast, remaining)
                 or "Time to finish the full attunement is unconfirmed."
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. note) or note

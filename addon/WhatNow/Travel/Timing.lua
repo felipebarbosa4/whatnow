@@ -566,7 +566,7 @@ function Timing.beginQuest(state, context, snapshot, id, period, ordinary)
     end
     local prior = attempts[id]
     if prior and prior.key == occurrence.key then return end
-    local class = kind == "attunement" and F.travelState() == false and F.read(UnitClassBase, "player")
+    local class = F.travelState() == false and F.read(UnitClassBase, "player")
     attempts[id] = { key = occurrence.key, kind = kind, point = point, calendar = window or nil,
         class = type(class) == "string" and class or nil,
         build = build, faction = faction, mode = mode, startedAt = now, serverStart = at }
@@ -580,6 +580,53 @@ function Timing.removeQuest(context, id)
     local now = app.Forever.read(GetTime)
     if not E.finite(now) or now < attempt.startedAt then context.questTiming[id] = nil return end
     attempt.removedAt = attempt.removedAt or now
+end
+
+local function questAttemptElapsed(attempt, snapshot)
+    if attempt.removedAt or attempt.build ~= snapshot.build or attempt.faction ~= E.value(snapshot, "faction")
+        or attempt.mode ~= E.value(snapshot, "gameMode") or E.value(snapshot, "groupSize") ~= 0
+        or E.value(snapshot, "unsafe") ~= false or not E.finite(snapshot.observedAt)
+        or not E.integer(snapshot.serverTime) then return end
+    local seconds = snapshot.observedAt - attempt.startedAt
+    if seconds >= 0 and seconds <= questVisitLimit
+        and math.abs(snapshot.serverTime - attempt.serverStart - seconds) <= 3 then return seconds end
+end
+
+function Timing.questReady(quest)
+    return quest and quest.ready == true and quest.failed == false and quest.task == false
+        and (quest.ordinaryFrequency == true or quest.calendar) and quest.elite == false and not quest.dungeonTag
+        and (quest.groupSize == 0 or quest.groupSize == 1) and quest.requiredMoney == 0
+end
+
+function Timing.interruptQuestReady(context)
+    for _, attempt in pairs(context.questTiming or {}) do
+        if attempt.ready then attempt.ready, attempt.readySpoiled = nil, true end
+    end
+end
+
+function Timing.observeQuestReady(context, snapshot)
+    local attempts = context.questTiming
+    if not attempts then return end
+    local ready = {}
+    for _, quest in ipairs(snapshot.quests or {}) do
+        if attempts[quest.id] and Timing.questReady(quest) then
+            ready[quest.id] = true
+        end
+    end
+    local position = E.value(snapshot, "position")
+    local class = E.value(snapshot, "class")
+    for id, attempt in pairs(attempts) do
+        if attempt.class and not attempt.removedAt and not attempt.readySpoiled then
+            local elapsed = ready[id] and attempt.class == class and position and questAttemptElapsed(attempt, snapshot)
+            if attempt.ready then
+                if not elapsed or not app.Routes.distance(attempt.ready.point, position) then
+                    attempt.ready, attempt.readySpoiled = nil, true
+                end
+            elseif elapsed then
+                attempt.ready = { point = position, elapsed = elapsed }
+            end
+        end
+    end
 end
 
 function Timing.completeQuest(state, context, id, rewarded)
@@ -601,7 +648,13 @@ function Timing.completeQuest(state, context, id, rewarded)
     local F = app.Forever
     if attempt.class and F.read(UnitClassBase, "player") == attempt.class and F.travelState() == false then
         local turnIn = F.playerPosition(F.playerMap())
-        if turnIn then sample.turnIn, sample.class, sample.pack = turnIn, attempt.class, app.Pack.revision end
+        if turnIn then
+            sample.turnIn, sample.class, sample.pack = turnIn, attempt.class, app.Pack.revision
+            local ready = attempt.ready
+            if ready and seconds > ready.elapsed and app.Routes.distance(ready.point, turnIn) then
+                sample.readyPoint, sample.readySeconds = ready.point, seconds - ready.elapsed
+            end
+        end
     end
     history[attempt.kind] = Timing.append(history[attempt.kind], sample, questHistoryLimit)
     state.questTimingSamples = history
@@ -612,9 +665,12 @@ function Timing.questEstimate(state, snapshot, id, kind, position, connect)
     if type(histories) ~= "table" or not questFreshness[kind] then return end
     local class = connect and E.value(snapshot, "class")
     if connect and (not class or not position) then return end
+    local ready = connect == "ready"
+    local startField = ready and "readyPoint" or "point"
     local turnIn, incompatible
     local estimate = Timing.estimate(histories[kind], snapshot, function(sample)
-        local distance = position and type(sample.point) == "table" and app.Routes.distance(position, sample.point)
+        local point = sample[startField]
+        local distance = position and type(point) == "table" and app.Routes.distance(position, point)
         if sample.quest ~= id or sample.kind ~= kind or (position and (not distance or distance > app.Routes.arrivalRange)) then
             return false
         end
@@ -622,11 +678,13 @@ function Timing.questEstimate(state, snapshot, id, kind, position, connect)
         local target = sample.turnIn
         if sample.class ~= class or sample.pack ~= app.Pack.revision
             or type(target) ~= "table" or not app.Routes.distance(target, target) then return false end
+        if ready and (not E.finite(sample.seconds) or sample.readySeconds > sample.seconds
+            or not app.Routes.distance(point, target)) then return false end
         turnIn = turnIn or target
         distance = app.Routes.distance(turnIn, target)
         if not distance or distance > app.Routes.arrivalRange then incompatible = true end
         return not incompatible
-    end, questHistoryLimit, questFreshness[kind])
+    end, questHistoryLimit, questFreshness[kind], ready and "readySeconds" or nil)
     if not incompatible then return estimate, turnIn end
 end
 
@@ -637,14 +695,9 @@ function Timing.segmentAllowance(estimate, startsAt, quest)
 end
 
 local function questElapsed(attempt, snapshot, step)
-    if not attempt or attempt.key ~= step.key or attempt.kind ~= step.timingKind or attempt.removedAt
-        or attempt.build ~= snapshot.build or attempt.faction ~= E.value(snapshot, "faction")
-        or attempt.mode ~= E.value(snapshot, "gameMode") or E.value(snapshot, "groupSize") ~= 0
-        or E.value(snapshot, "unsafe") ~= false or not E.finite(snapshot.observedAt)
-        or not E.integer(snapshot.serverTime) then return end
-    local seconds = snapshot.observedAt - attempt.startedAt
-    if seconds > 0 and seconds <= questVisitLimit
-        and math.abs(snapshot.serverTime - attempt.serverStart - seconds) <= 3 then return seconds end
+    if not attempt or attempt.key ~= step.key or attempt.kind ~= step.timingKind then return end
+    local seconds = questAttemptElapsed(attempt, snapshot)
+    if seconds and seconds > 0 then return seconds end
 end
 
 function Timing.describeQuest(state, snapshot, step, context)
@@ -657,6 +710,29 @@ function Timing.describeQuest(state, snapshot, step, context)
     local estimate = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, position or nil)
     if not estimate then return end
     step.questTiming = estimate
+    if step.timingKind ~= "attunement" and step.readyForTiming and not snapshot.playerMoving
+        and not app.State.isPaused(state) and not state.finish and E.value(snapshot, "unsafe") == false
+        and E.value(snapshot, "groupSize") == 0 and E.integer(snapshot.serverTime) then
+        local from = E.value(snapshot, "position")
+        local ready = Timing.questEstimate(state, snapshot, step.quest, step.timingKind, from, "ready")
+        if ready then
+            step.questReadyTiming = ready
+            local allowance = Timing.segmentAllowance(ready, snapshot.serverTime, true)
+            local recheck = ready.expiresAt - snapshot.serverTime
+            if allowance then
+                step.questReadyAllowance = allowance
+                step.questReadyRemaining = app.State.sessionRemaining(state, snapshot.serverTime)
+                if step.questReadyRemaining and step.questReadyRemaining > allowance then
+                    recheck = math.min(recheck, step.questReadyRemaining - allowance)
+                end
+                if step.resetIn and step.resetIn > allowance then recheck = math.min(recheck, step.resetIn - allowance) end
+            end
+            if E.finite(snapshot.observedAt) then
+                recheck = snapshot.observedAt + recheck
+                step.questRecheckAt = math.min(step.questRecheckAt or recheck, recheck)
+            end
+        end
+    end
     local budget = Timing.segmentAllowance(estimate, snapshot.serverTime, true)
     if budget and (step.phase == "pickup" or (step.attunementStage and step.phase == "offer"))
         and E.value(snapshot, "groupSize") == 0 then

@@ -933,6 +933,10 @@ function Guidance.create(dispatch, prefs)
         return details:IsShown() and view.mode == "details"
     end
 
+    function view.attunementsVisible()
+        return timeline and timeline.visible()
+    end
+
     function view.legacyVisible()
         return details:IsShown() and view.mode == "legacy"
     end
