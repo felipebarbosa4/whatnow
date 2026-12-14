@@ -1385,6 +1385,29 @@ local function questOffers(context, playerMap)
     return offers, weeklies, visible, rows, detail
 end
 
+-- Only the current gossip page can substitute for a missing turn-in point.
+local function conversationHandIns(offers)
+    if type(offers) ~= "table" or #offers > 50 then return end
+    local active = readOne(field(C_GossipInfo, "GetActiveQuests", "function"))
+    if type(active) ~= "table" or #active == 0 or #active > 50 then return end
+    local titles, seen = {}, {}
+    for _, rows in ipairs({ offers, active }) do
+        for index = 1, #rows do
+            local row = plain(rows[index])
+            local id = Forever.eventQuestID(field(row, "questID", "number"))
+            if not id or seen[id] then return end
+            seen[id] = true
+            if rows == active and field(row, "isComplete", "boolean") == true
+                and field(row, "isIgnored", "boolean") == false and field(row, "isTrivial", "boolean") == false
+                and oneTimeFrequency(row) and not (issecretvalue and issecretvalue(row.repeatable))
+                and (row.repeatable == nil or row.repeatable == false) then
+                titles[id] = name(field(row, "title", "string"))
+            end
+        end
+    end
+    return titles
+end
+
 local function weeklyMenu(snapshot, context, visible, rows)
     local menu = context.weeklyMenu
     local npc = read(UnitGUID, "npc")
@@ -2693,6 +2716,9 @@ function Forever.capture(revision, prefs, context, home)
             snapshot.moteProgressVisible = not id or id == context.moteHandIn
         end
         snapshot.questDialogue = gossipVisible or detail ~= nil or progressVisible
+        if context.activeQuestPage and gossipVisible and not (detail or progressVisible) then
+            snapshot.conversationHandIns = conversationHandIns(gossipRows)
+        end
         local attunement = detail and app.Quests.chainByID[detail.id]
         if attunement and attunement.chain.rewardItem and snapshot.offers[detail.id] then
             snapshot.attunementQuestPane = true

@@ -1048,6 +1048,7 @@ end
 function Routes.guidance(state, plan, snapshot, home)
     if not state then return end
     local step = plan.current
+    if step and step.conversationHandIn then return end
     local budget = state.flight
     if budget then budget.reservation = nil end
     if not step then

@@ -700,6 +700,131 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local saved, prior, log, api, panel = WhatNowCharacter, quests, C_QuestLog, C_GossipInfo, GossipFrame
+    local group, time, locale, enums, timer = GetNumGroupMembers, GetServerTime, GetLocale, Enum, C_Timer
+    local previousMessages = messages
+    messages = {}
+    local other = { id = 910625, title = "Synthetic errand", map = 90001, ready = false }
+    local hand = { id = 910626, title = "Synthetic delivery", ready = true }
+    local row = { questID = hand.id, title = hand.title, isComplete = true, isTrivial = false, isIgnored = false }
+    local active, offers, visible, reads = { row }, {}, false, 0
+    local fee, client, complete = 0, "enUS", true
+    C_Timer, WhatNowCharacter, quests = nil, nil, { other, hand }
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = enums or {} })
+    GetNumGroupMembers = function() return 0 end
+    GetLocale = function() return client end
+    GetServerTime = function() return 1800000000 end
+    GossipFrame = { IsVisible = function() return visible end }
+    C_GossipInfo = {
+        GetAvailableQuests = function() return offers end,
+        GetActiveQuests = function() reads = reads + 1 return active end,
+    }
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = log.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetRequiredMoney = function(id) return id == hand.id and fee or 0 end,
+        IsQuestTrivial = function() return false end,
+        IsComplete = function(id) return id == hand.id and complete end,
+    }, { __index = log })
+    local update = boot()
+    SlashCmdList.WHATNOW("session 30")
+    local key, reward = WhatNowCharacter.accepted[other.id].key, WhatNowCharacter.accepted[hand.id].key
+    local normal = hud()
+    assert(normal == "Do quest objectives" and WhatNowCharacter.current == key, normal)
+    update("GOSSIP_SHOW")
+    assert(hud() == normal and reads == 0)
+    local ledger = assert(WhatNowCharacter.flight)
+    assert(ledger.intent == key)
+    ledger.spent, ledger.totalSpent = 3, 3
+    visible = true
+    update("GOSSIP_SHOW")
+    assert(hud() == "Turn in quest", "Visible hand-in missed: " .. hud())
+    assert(not detailsShown() and WhatNowCharacter.current == key)
+    assert(ledger == WhatNowCharacter.flight and ledger.spent == 3 and ledger.totalSpent == 3
+        and ledger.intent == key and not ledger.reservation)
+    SlashCmdList.WHATNOW("done")
+    assert(not WhatNowCharacter.progress[reward])
+    SlashCmdList.WHATNOW("details")
+    local body = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(body:find("open conversation", 1, true), body)
+    SlashCmdList.WHATNOW("details")
+    local function check(label)
+        update("GOSSIP_OPTIONS_REFRESHED")
+        assert(hud() == (label or normal), (label or normal) .. " expected, got " .. hud())
+        assert(not WhatNowCharacter.progress[reward] and WhatNowCharacter.current == key)
+    end
+    for _, field in ipairs({ "questID", "title", "isComplete", "isIgnored", "isTrivial" }) do
+        local value = row[field]
+        row[field] = nil
+        check()
+        row[field] = secret
+        check()
+        row[field] = value
+    end
+    row.repeatable = secret
+    check()
+    row.repeatable, row.frequency = nil, 1
+    check()
+    row.frequency = nil
+    row.title = other.title
+    check()
+    row.title, row.questID = hand.title, other.id
+    check()
+    row.questID, active[2] = hand.id, row
+    check()
+    active[2], offers[1] = nil, row
+    check()
+    offers[1], fee = nil, 1
+    check()
+    fee = secret
+    check()
+    fee, complete = 0, false
+    check()
+    complete, row.isComplete = true, false
+    check()
+    row.isComplete, visible = true, false
+    check()
+    SlashCmdList.WHATNOW("pin")
+    visible = true
+    check()
+    SlashCmdList.WHATNOW("pin")
+    check("Turn in quest")
+    update("QUEST_COMPLETE")
+    check()
+    update("GOSSIP_SHOW")
+    check("Turn in quest")
+    update("GOSSIP_CLOSED")
+    assert(hud() == normal and not WhatNowCharacter.progress[reward])
+    SlashCmdList.WHATNOW("content pvp")
+    update("GOSSIP_SHOW")
+    assert(hud() ~= "Turn in quest")
+    SlashCmdList.WHATNOW("content pve")
+    assert(hud() ~= "Turn in quest")
+    SlashCmdList.WHATNOW("content both")
+    check("Turn in quest")
+    client = "ptBR"
+    update = boot(nil, nil, nil, nil, { false, true })
+    assert(hud() == "Cumprir objetivos", hud())
+    update("GOSSIP_SHOW")
+    check("Entregar missão")
+    SlashCmdList.WHATNOW("details")
+    body = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(body:find("conversa aberta", 1, true), body)
+    SlashCmdList.WHATNOW("details")
+    update("QUEST_TURNED_IN", hand.id)
+    assert(WhatNowCharacter.progress[reward].client and not WhatNowCharacter.progress[key])
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    WhatNowCharacter, quests, C_QuestLog, C_GossipInfo, GossipFrame = saved, prior, log, api, panel
+    GetNumGroupMembers, GetServerTime, GetLocale, Enum, C_Timer = group, time, locale, enums, timer
+    messages = previousMessages
+    print("PASS Auto recognizes an open free hand-in without a waypoint only while the matching dialogue is confirmed")
+end
+
+do
     local oldApp, oldFrames, oldSlash, oldCharacter = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
     local orig, log, maps, clock, oldClass, oldEnum = quests, C_QuestLog, C_Map, GetServerTime, class, Enum
     local oldGroup, oldLocale = GetNumGroupMembers, GetLocale

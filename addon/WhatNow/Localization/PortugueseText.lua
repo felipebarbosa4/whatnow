@@ -356,6 +356,7 @@ app.Locale.registerPortuguese({
     ["The game lists this battleground as available. Review its queue with a Battlemaster."] = "O jogo mostra este campo de batalha como disponível. Consulte a fila com um mestre militar.",
     ["The game reports no unfinished Legacy Challenges."] = "O jogo não mostra desafios de Legado pendentes.",
     ["The game reports this accepted quest is ready to turn in."] = "O jogo indica que esta missão aceita está pronta para entrega.",
+    ["Select this quest in the open conversation to review its reward."] = "Selecione esta missão na conversa aberta para conferir a recompensa.",
     ["The game reports your Field of Honor quest is ready to turn in."] = "O jogo indica que sua missão do Campo da Honra está pronta para entrega.",
     ["The hand-in costs"] = "A entrega custa",
     ["The quest log shows a reward of"] = "O diário de missões mostra uma recompensa de",

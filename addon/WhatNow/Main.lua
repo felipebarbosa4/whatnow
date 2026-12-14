@@ -1381,6 +1381,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         playerMoving = app.Evidence.finite(speed) and speed > 0
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
+        context.activeQuestPage = nil
         local dungeonVisit = app.DungeonTiming.leave(context)
         if state and state.prefs.sessionSeconds then worldExitClock = app.Forever.read(GetServerTime) end
         inWorld = false
@@ -1624,18 +1625,22 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.realLoot = nil
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true
+            context.activeQuestPage = true
             context.questDetail = false
             context.weeklyMenu = nil
         elseif event == "GOSSIP_OPTIONS_REFRESHED" then
             if context.gossip then context.weeklyMenu = nil end
         elseif event == "GOSSIP_CLOSED" then
             context.gossip = false
+            context.activeQuestPage = nil
             if app.Forever.plain(value) ~= true then context.weeklyMenu = nil end
         elseif event == "QUEST_DETAIL" then
+            context.activeQuestPage = nil
             context.questDetail = true
             context.gossip = false
         elseif event == "QUEST_FINISHED" or event == "QUEST_GREETING"
             or event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" then
+            context.activeQuestPage = nil
             context.questDetail = false
             context.weeklyMenu = nil
         elseif event == "GROUP_ROSTER_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
