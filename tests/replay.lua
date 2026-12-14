@@ -787,7 +787,7 @@ do
     assert(summary:find("Não encontrado  ·  No banco  ·  Perfil geral", 1, true),
         "Each addon-authored status in a composed row should be translated")
     assert(app.Locale.text("Batch 5  ·  Take +1  ·  Bank") == "Lote 5  ·  Retirar +1  ·  Banco")
-    assert(app.Locale.text("Role: Ranged\nFocus: PvP (Settings)") == "Função: Combate à distância\nFoco: PvP (Configurações)")
+    assert(app.Locale.text("Role: Ranged\nFocus: Group dungeons (Settings)") == "Função: À distância\nFoco: Masmorras (config.)")
     assert(app.Locale.text("Est. outlay 0g 15s 00c\nEst. spread -0g 01s 25c before fees")
         == "Desembolso estimado de 0g 15s 00c\nMargem estimada de -0g 01s 25c antes das taxas")
     assert(app.Locale.text("Game confirmed  ·  Quest completed") == "Confirmado pelo jogo  ·  Missão concluída")

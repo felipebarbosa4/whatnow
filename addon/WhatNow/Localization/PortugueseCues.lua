@@ -39,7 +39,7 @@ app.Locale.registerPortuguese({
     ["Find Artisan trainer"] = "Buscar instrutor artesão",
     ["Find auction house"] = "Buscar leilão",
     ["Find Brerufa"] = "Encontrar Brerufa",
-    ["Find Deadwood Den"] = "Encontrar acampamento",
+    ["Find Deadwood Den"] = "Buscar Deadwood Den",
     ["Find Dreamfoil"] = "Buscar Dreamfoil",
     ["Find dungeon wing"] = "Encontrar ala",
     ["Find Evie"] = "Encontrar Evie",

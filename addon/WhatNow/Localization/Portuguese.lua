@@ -261,7 +261,7 @@ app.Locale.registerPortuguese({
     { "Match time averaged %s across 1 recorded match.", "A partida registrada durou {1}." },
     { "%d quests without remaining-time estimates.", "{1} missões sem estimativa de tempo restante." },
     { "Role: %s", "Função: {1}" },
-    { "Focus: %s (Settings)", "Foco: {1} (Configurações)" },
+    { "Focus: %s (Settings)", "Foco: {1} (config.)" },
     { "Focus: %s", "Foco: {1}" },
     { "%d yd", "{1} jardas" },
     { "Batch %d", "Lote {1}" },
