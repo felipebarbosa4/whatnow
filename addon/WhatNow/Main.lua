@@ -285,6 +285,17 @@ local function closeFarm()
     return finished
 end
 
+-- Only fixed categories belong in the copyable report. Titles, IDs and coordinates stay private.
+local function diagnosticGuidance(step)
+    if not step then return " | guidance=status" end
+    if not step.quest then return " | guidance=other" end
+    local action = step.mapMarker and "marker" or step.phase == "turnIn" and "hand-in"
+        or step.phase == "objectives" and "objective" or "other"
+    local source = step.mapMarker and "current map" or (step.point and step.questMapPin and "map pin")
+        or (step.questWaypoint and step.point and "waypoint") or (step.point and "other") or "unknown"
+    return " | guidance=quest " .. action .. " | quest point=" .. source
+end
+
 local function dispatch(command, arg, extra)
     if not (canGuide() and view and plan) then return end
     local step = plan.current
@@ -357,6 +368,7 @@ local function dispatch(command, arg, extra)
             .. (state and (" | focus=" .. (state.prefs.goal and "selected" or "auto")
                 .. " | content=" .. (state.prefs.content == "pvp" and "pvp" or state.prefs.content == "pve" and "pve" or "both")
                 .. " | pinned=" .. (state.pinned and "yes" or "no")) or "")
+            .. diagnosticGuidance(step)
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
             .. " | quest offer=" .. (snapshot.ordinaryOffers and next(snapshot.ordinaryOffers) and "observed" or "unknown")

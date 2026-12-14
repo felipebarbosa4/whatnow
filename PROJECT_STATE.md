@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.351 candidate checks ordinary quest destinations and offers a local marker when no stronger task qualifies. Release and signed-in checks are pending. [#724](https://github.com/felipebarbosa4/whatnow/issues/724)
+
 - Alpha.350 prefers nearby ordinary objectives and compatible shared waypoints in Auto. Check the 30-minute choice, independent progress and hand-in after reload. [#721](https://github.com/felipebarbosa4/whatnow/issues/721)
 - Alpha.349 avoids repeated map reads and ranking work inside a refresh. Compare the live cue and timing with the [synthetic benchmark](docs/validation/FOREVER_71346.md#auto-refresh-cost). [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
 - Alpha.348 keeps unconfirmed unlocks out of Auto. Check the guidance to a local offer, a ready hand-in and the next confirmed stage after a reward. · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)

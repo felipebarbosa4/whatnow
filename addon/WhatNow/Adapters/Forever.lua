@@ -241,7 +241,10 @@ function Forever.projectOutdoorPoint(position, target)
 end
 
 local function questLocation(questID, api, mapPOIs, maps, camp)
-    local map, x, y = read(api.GetNextWaypoint, questID)
+    -- Only an absent primary waypoint permits the secondary map query.
+    -- Preserve the distinction from failed, restricted and malformed reads.
+    local ok, rawMap, rawX, rawY = pcall(api.GetNextWaypoint, questID)
+    local map, x, y = ok and plain(rawMap), ok and plain(rawX), ok and plain(rawY)
     if camp then
         local waypointMap = E.integer(map) and map > 0 and map or nil
         local point = waypointMap == camp.map and mapPoint(map, x, y, nil, maps) or nil
@@ -252,7 +255,23 @@ local function questLocation(questID, api, mapPOIs, maps, camp)
     if app.Quests.weeklyDungeon[questID] and E.integer(map) and map > 0 then return { waypointMap = map } end
     local poi = mapPOIs[questID]
     label = poi and mapLabel(poi.map, maps)
-    if label then return { name = label, point = poi } end
+    if label then return { name = label, point = poi, mapPin = true } end
+    return nil, ok and type(rawMap) == "nil" and type(rawX) == "nil" and type(rawY) == "nil"
+end
+
+local function currentMapMarker(api, quest, snapshot, maps)
+    if not quest.ordinaryFrequency or quest.trivial ~= false or quest.failed ~= false or quest.task ~= false
+        or quest.elite ~= false or quest.dungeonTag or (quest.groupSize ~= 0 and quest.groupSize ~= 1)
+        or not (quest.ready == true or (quest.ready == false and quest.complete == false))
+        or quest.requiredMoney ~= 0 or E.value(snapshot, "groupSize") ~= 0 or readOne(IsInInstance) ~= false then return end
+    local origin = E.value(snapshot, "position")
+    if not origin or origin.map ~= snapshot.playerMap then return end
+    local x, y = read(api.GetNextWaypointForMap, quest.id, origin.map)
+    local point = mapPoint(origin.map, x, y, nil, maps)
+    local yards = app.Routes.distance(origin, point)
+    if yards and yards <= app.Routes.serviceRange and not app.Routes.requiresApproach(origin, point, snapshot) then
+        return point
+    end
 end
 
 local function taxiDestination(map, position)
@@ -1098,7 +1117,13 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 local isDaily = not journey and field(poi, "isDaily", "boolean")
                 local detailStart = detail and dailyScope and detail.id == id and isDaily == true
                 if inProgress == true and isStart == false then
-                    mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"), nil, maps)
+                    local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"), nil, maps)
+                    local prior = mapPOIs[id]
+                    if prior == nil then
+                        mapPOIs[id] = point or false
+                    elseif prior and (not point or prior.x ~= point.x or prior.y ~= point.y) then
+                        mapPOIs[id] = false
+                    end
                 elseif inProgress == false and isStart == true and (chainEntry or app.Twilight.quests[id]) then
                     local label = mapLabel(playerMap, maps)
                     local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"), nil, maps)
@@ -1194,6 +1219,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                     supplyContainerCount = Forever.itemCount(supplies.container)
                 end
             end
+            local location, absent = questLocation(id, api, ready == false and mapPOIs or {}, maps,
+                (entry and entry.chain.camp) or (id == app.Watchers.owlQuest and app.Watchers.chain.camp))
             local quest = {
                 id = id,
                 title = title,
@@ -1218,8 +1245,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 pvpObjective = journey and prefs.content ~= "pve"
                     and currentPvpObjective(api, id, ready == true or complete == true) or nil,
                 journeyRewards = journey and prefs.content ~= "pve" and currentJourneyRewards(id) or nil,
-                location = questLocation(id, api, ready == false and mapPOIs or {}, maps,
-                    (entry and entry.chain.camp) or (id == app.Watchers.owlQuest and app.Watchers.chain.camp)),
+                location = location,
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = (prefs.goal == "gold" or (not prefs.goal and ready == true and requiredMoney == 0))
                     and read(GetQuestLogRewardMoney, id) or nil,
@@ -1232,6 +1258,10 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 supplyContainerCount = supplyContainerCount,
                 tradeFollowUp = tradeFollowUp,
             }
+            if absent and mapPOIs[id] == nil and not (entry or weekly or journey or prefs.goal or snapshot.questDialogue)
+                and prefs.content ~= "pvp" and type(api.GetNextWaypointForMap) == "function" then
+                quest.mapMarker = currentMapMarker(api, quest, snapshot, maps)
+            end
             local timedObjective = not (journey or weekly or (authored and (authored.group or supplies or authored.handInItems)))
                 and ((quest.calendar and quest.calendar.boundary) or (entry and entry.chain.rewardItem))
                 and (context.questTiming and context.questTiming[id] or (context.questTimingHistory and prefs.sessionSeconds))

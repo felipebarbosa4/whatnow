@@ -324,6 +324,7 @@ do
     size, ready = secret, 3
     event("BAG_UPDATE_DELAYED")
     assert(snapshot.quests[2].ready == nil and not snapshot.quests[3].location.point)
+    assert(current.quest == 911031 and current.phase == "objectives")
     assert(snapshot.quests[34].location.point.width == 2000)
     labels, sizes, waypoints = {}, {}, {}
     size = 1500
@@ -465,6 +466,131 @@ do
     GetNumGroupMembers, GetLocale = oldGroup, oldLocale
     app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, nil
     print("PASS Auto prefers nearby solo quest stops, preserves paid intent and hands off only after confirmed progress")
+end
+
+do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local original, log, maps, clock, oldClass, oldEnum = quests, C_QuestLog, C_Map, GetServerTime, class, Enum
+    local oldGroup, oldLocale, oldInstance = GetNumGroupMembers, GetLocale, IsInInstance
+    local first = { id = 911321, title = "Private marker quest", ready = true }
+    local alternate = { id = 911322, title = "Usable alternative", ready = false }
+    local locale, x, group, map = "enUS", 0.4, 0, 90001
+    local target, marker, markers, probes, primary = map, 0.53, {}, 0, "invalid"
+    class = "HUNTER"
+    GetNumGroupMembers = function() return group end
+    IsInInstance = function() return false end
+    GetLocale = function() return locale end
+    GetServerTime = function() return 1800020000 end
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end,
+        SetUserWaypoint = function() error("No waypoint writes") end,
+    }, { __index = maps })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = log.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetNextWaypoint = function(id)
+            if id == alternate.id then return map, 0.55, 0.5 end
+            if primary == "invalid" then return target, secret, 0.5 end
+            if primary == "valid" then return target, 0.42, 0.5 end
+            if primary == "hidden" then return secret, secret, secret end
+            if primary == "error" then error("private failure") end
+        end,
+        GetNextWaypointForMap = function(id, requested)
+            probes = probes + 1
+            if id ~= first.id or requested ~= target then return end
+            if marker == "error" then error("private failure") end
+            return marker, 0.5
+        end,
+        GetQuestsOnMap = function() return markers end,
+        IsQuestTrivial = function() return false end,
+        GetRequiredMoney = function(id) return questByID(id).fee or 0 end,
+    }, { __index = log })
+    local function start()
+        quests, WhatNowCharacter = { first }, nil
+        local event = boot()
+        SlashCmdList.WHATNOW("session 30")
+        return event
+    end
+    local event = start()
+    assert(hud() == "No verified task", "A map name alone suggested " .. hud())
+    local saved = WhatNowCharacter
+    local key = saved.accepted[first.id].key
+    for _, kind in ipairs({ "hidden", "error" }) do
+        primary = kind
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "No verified task" and probes == 0)
+    end
+    primary = nil
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Follow quest marker" and select(2, hud()):match("^E  ") and not detailsShown())
+    assert(not saved.flight and not saved.progress[key])
+    local report = readDiagnostic()
+    assert(report:find("guidance=quest marker") and report:find("quest point=current map"))
+    assert(not report:find(first.title, 1, true) and not report:find(tostring(first.id))
+        and not report:find(tostring(map)) and not report:find("0.53", 1, true))
+    SlashCmdList.WHATNOW("pin")
+    assert(saved.pinned == key and hud() == "Follow quest marker")
+    SlashCmdList.WHATNOW("pin")
+    SlashCmdList.WHATNOW("session 4")
+    assert(hud() == "No verified task", hud())
+    SlashCmdList.WHATNOW("session 30")
+    x = marker
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Check quest marker" and select(2, hud()) == first.title and not saved.progress[key])
+    x = 0.4
+    for _, bad in ipairs({ secret, 0.99, -1, "error" }) do
+        marker = bad
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "No verified task" and not select(2, hud()), hud() .. " " .. tostring(select(2, hud())))
+    end
+    marker, map = 0.53, 90002
+    event("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "No verified task")
+    map, group = target, secret
+    event("GROUP_ROSTER_UPDATE")
+    assert(hud() == "No verified task")
+    group, first.fee = 0, 5
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "No verified task")
+    first.fee, quests[2] = nil, alternate
+    event("QUEST_LOG_UPDATE")
+    assert(saved.current == saved.accepted[alternate.id].key and hud() == "Go to destination")
+    assert(readDiagnostic():find("guidance=quest objective") and readDiagnostic():find("quest point=waypoint"))
+    local ledger = saved.flight
+    quests[2], first.ready = nil, false
+    local function pin(offset)
+        return { questID = first.id, mapID = map, inProgress = true, isQuestStart = false, x = offset, y = 0.5 }
+    end
+    markers = { pin(0.5), pin(0.61), pin(0.5) }
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "No verified task", "Conflicting map pins cannot supply an arbitrary destination")
+    markers = { pin(0.5), pin(0.5) }
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Go to destination" and readDiagnostic():find("quest point=map pin"))
+    assert(saved.flight == ledger and not saved.progress[key])
+    markers, locale = {}, "ptBR"
+    event = start()
+    saved = WhatNowCharacter
+    assert(hud() == "Seguir marcador")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("destino final", 1, true))
+    SlashCmdList.WHATNOW("details")
+    primary, first.ready = "valid", true
+    event("QUEST_LOG_UPDATE")
+    local handIn = saved.accepted[first.id].key
+    assert(readDiagnostic():find("guidance=quest hand%-in") and not saved.progress[handIn])
+    quests = {}
+    event("QUEST_TURNED_IN", first.id, 0, 0)
+    assert(saved.progress[handIn].client and not readDiagnostic():find("quest point=current map"))
+    quests, C_QuestLog, C_Map, GetServerTime, class, Enum = original, log, maps, clock, oldClass, oldEnum
+    GetNumGroupMembers, GetLocale, IsInInstance = oldGroup, oldLocale, oldInstance
+    app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, nil
+    print("PASS Auto verifies ordinary destinations, resolves local quest markers and separates arrival from reward")
 end
 
 do
@@ -11353,8 +11479,14 @@ end
 do
     local oldCharacter, oldQuests, oldLog, oldEnum = WhatNowCharacter, quests, C_QuestLog, Enum
     local oldTime, oldServer, oldTimer, oldCalendar, oldDate = GetTime, GetServerTime, C_Timer, C_DateAndTime, date
-    local daily = { id = 900562, title = "Synthetic daily delivery", map = 90001, frequency = 1, ready = true }
-    local ordinary = { id = 900563, title = "Synthetic endgame task", map = 90001, frequency = 0, ready = true }
+    -- This journal scenario begins at the two hand-ins, outside the preceding flight scenario.
+    local oldMap = C_Map
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.7, 0.5 end } end,
+    }, { __index = oldMap })
+    local daily = { id = 900562, title = "Synthetic daily delivery", map = 90001, x = 0.7, frequency = 1, ready = true }
+    local ordinary = { id = 900563, title = "Synthetic endgame task", map = 90001, x = 0.7, frequency = 0, ready = true }
     local epoch, uptime, reset, wake, readable = 1800000000, 510, 1800000020, nil, true
     GetTime = function() return uptime end
     GetServerTime = function() return readable and epoch or secret end
@@ -11478,6 +11610,7 @@ do
 
     WhatNowCharacter, quests, C_QuestLog, Enum = oldCharacter, oldQuests, oldLog, oldEnum
     GetTime, GetServerTime, C_Timer, C_DateAndTime, date = oldTime, oldServer, oldTimer, oldCalendar, oldDate
+    C_Map = oldMap
     print("PASS on-demand journal, native and manual history, day refresh, warm palette and exact rollback")
 end
 
@@ -19867,7 +20000,9 @@ do
     assert(hud() == "Gather Felcloth" and currentPlan.current.reason:find("wallet decreases", 1, true))
     local rewardMoney = GetQuestLogRewardMoney
     GetQuestLogRewardMoney = function(id) if id == 900207 then return 75 end end
-    quests = {{ id = 900207, title = "Synthetic cash quest", map = 1447, ready = true }}
+    local cashQuest = { id = 900207, title = "Synthetic cash quest", map = 1447, ready = true,
+        x = C_Map.GetPlayerMapPosition(1447, "player"):GetXY() }
+    quests = { cashQuest }
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest", "A current cash quest keeps priority over an optional Felcloth farm")
     quests, GetQuestLogRewardMoney = {}, rewardMoney
@@ -19961,7 +20096,7 @@ do
     trackPlan()
     assert(hud() == "Check Felcloth source" and not detailsShown())
     GetQuestLogRewardMoney = function(id) if id == 900207 then return 75 end end
-    quests = {{ id = 900207, title = "Synthetic cash quest", map = 1447, ready = true }}
+    quests = { cashQuest }
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and not detailsShown())
     quests, GetQuestLogRewardMoney = {}, rewardMoney
@@ -20373,7 +20508,8 @@ do
     local label, destination = hud()
     assert(label == "Check Felcloth source" and destination == "Ruins of Constellas" and #WhatNowCharacter.felclothSamples == 2)
     expectDetail("The run observed 1 of 5 additional cloth")
-    quests = {{ id = 930121, title = "Synthetic current cash reward", map = map, ready = true }}
+    quests = {{ id = 930121, title = "Synthetic current cash reward", map = map, ready = true,
+        x = C_Map.GetPlayerMapPosition(map, "player"):GetXY() }}
     GetQuestLogRewardMoney = function(id) if id == 930121 then return 80 end end
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and not detailsShown(), "A confirmed ready cash reward advances Gold")
@@ -21648,7 +21784,8 @@ do
     assert(hud() == "Review craft option")
     event("TRADE_SKILL_CLOSE")
     level = 60
-    quests = {{ id = 93269, title = "Synthetic fixed bag reward", map = 1436, ready = true }}
+    quests = {{ id = 93269, title = "Synthetic fixed bag reward", map = 1436, ready = true,
+        x = C_Map.GetPlayerMapPosition(1436, "player"):GetXY() }}
     GetNumQuestLogRewards = function(id) return id == 93269 and 1 or 0 end
     GetQuestLogRewardInfo = function(_, id)
         if id == 93269 then return "Synthetic satchel", nil, 1, nil, true, 260307 end

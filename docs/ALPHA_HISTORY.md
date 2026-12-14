@@ -390,3 +390,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.348](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.348) | Excludes unresolved unlock checks from Auto | A nearby quest marker can guide a short check when no better task qualifies. |
 | [alpha.349](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.349) | Reuses map metadata and priority decisions within one Auto refresh | The planner checks every quest waypoint with fewer repeated calls and comparisons. |
 | [alpha.350](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.350) | Compares local solo objectives before quest IDs in Auto | A nearby stop can advance two quests, and Details explains the choice without promising a finish time. |
+
+## In verification
+
+| Version | What changed | What improved |
+| --- | --- | --- |
+| [alpha.351](https://github.com/felipebarbosa4/whatnow/issues/724) | Requires usable quest coordinates and checks nearby current-map markers | Auto avoids a hand-in with only a zone name and never counts arrival as a reward. |
