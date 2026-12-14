@@ -1050,10 +1050,16 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
         local marker = snapshot.questStarts[id]
         if chain.camp then
             step.destination, step.travelLabel = quest.pickup, wardens and "Reach Watchers camp" or "Reach trade camp"
-            if marker and marker.point.map == chain.camp.map then
+            local camp = wardens and Watchers.campPoint()
+            local distance = marker and camp and app.Routes.distance(marker.point, camp)
+            if camp and quest.pickup == chain.camp.name and not quest.startItem
+                and (marker == nil or (distance and distance <= app.Routes.arrivalRange)) then
+                step.point, step.priority, step.measurePickupApproach = camp, 2, true
+                step.evidence = "Character quest history and reviewed Watchers camp"
+            elseif marker and marker.point.map == chain.camp.map then
                 step.point, step.priority = marker.point, 2
             elseif not marker and wardens then
-                step.point, step.priority = Watchers.campPoint(), 2
+                step.point, step.priority = camp, 2
                 step.evidence = "Character quest history and reviewed Watchers camp"
             elseif not marker and snapshot.tradeCamp then
                 step.point = snapshot.tradeCamp
@@ -1062,7 +1068,10 @@ local function nextPickup(chain, quest, snapshot, currentFollowUp)
             if step.point then step.flightIntent = chainIntent(chain) end
         else
             step.destination = marker and marker.name or quest.pickup
-            if marker then step.point, step.priority, step.flightIntent = marker.point, 2, chainIntent(chain) end
+            if marker then
+                step.point, step.priority, step.flightIntent = marker.point, 2, chainIntent(chain)
+                step.measurePickupApproach = chain.rewardItem and quest.pickup ~= nil and not quest.startItem or nil
+            end
         end
         if not step.point then step.fallback = true end
     end

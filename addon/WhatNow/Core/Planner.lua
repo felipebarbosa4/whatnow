@@ -178,7 +178,8 @@ function Planner.attunementTimingSummary(total)
         notes[#notes + 1] = basis .. clockText(seconds + total.handoffSeconds) .. "."
     end
     if total.approachSeconds then
-        notes[#notes + 1] = "Allow up to " .. clockText(total.approachSeconds) .. " for the selected route to the current pickup."
+        notes[#notes + 1] = "Allow up to " .. clockText(total.approachSeconds)
+            .. " for the selected route to the current pickup. Allow time to interact."
     end
     if #notes > 0 then
         notes[#notes + 1] = "Allow for any other travel between steps. Time to finish the full attunement is unconfirmed."

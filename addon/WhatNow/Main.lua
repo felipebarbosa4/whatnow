@@ -149,6 +149,14 @@ local function watchMovement()
             if F.otherWaypoint(state.prefs) then position = nil end
         end
         if position and current and current.approachPoint then
+            local approach = context.questApproach
+            if approach and approach.phase == "pickup" then
+                local distance = app.Routes.distance(position, approach.target)
+                if distance and distance <= app.Routes.arrivalRange then
+                    schedule()
+                    return
+                end
+            end
             changed = app.Routes.updateBearing(current, position)
         end
         if changed == nil then
@@ -395,7 +403,9 @@ local function dispatch(command, arg, extra)
                     or "Farm measurement ended at pause. The closing data was unavailable.")
             end
             app.State.togglePause(state)
-            if app.State.isPaused(state) then context.questTiming, context.attunementHandoff = nil, nil end
+            if app.State.isPaused(state) then
+                context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
+            end
         elseif command == "later" and step and not (step.finish or step.realLoot or step.gearPlanPinned) then
             state.later[step.key] = true
             app.State.releasePin(state, step.key)
@@ -1015,7 +1025,7 @@ refresh = function()
         end
     end
     local current = plan.current
-    if state then app.Timing.observeHandInApproach(state, context, snapshot, current, departed, transitArrival) end
+    if state then app.Timing.observeQuestApproach(state, context, snapshot, current, departed, transitArrival) end
     if plan.status and (plan.status.label == "Check PvP options" or plan.status.label == "Check match time") then
         plan.status.pvpMilestone = snapshot.pvpMilestone
     end
@@ -1381,13 +1391,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "UPDATE_BATTLEFIELD_STATUS" or event == "GROUP_ROSTER_UPDATE" then
             observeBattlefieldQueue()
         elseif event == "PLAYER_FLAGS_CHANGED" then
-            if (context.questTiming or context.attunementHandoff) and app.Forever.plain(value) == "player"
+            if (context.questTiming or context.attunementHandoff or context.questApproach) and app.Forever.plain(value) == "player"
                 and app.Forever.read(UnitIsAFK, "player") ~= false then
-                context.questTiming, context.attunementHandoff = nil, nil
+                context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
             end
             return
         elseif event == "PLAYER_REGEN_DISABLED" then
-            context.attunementHandoff = nil
+            context.attunementHandoff, context.questApproach = nil, nil
         elseif event == "BATTLEFIELDS_SHOW" then
             app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))
         elseif event == "BATTLEFIELDS_CLOSED" then
@@ -1492,7 +1502,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.taxi = false
         elseif event == "PLAYER_DEAD" then
             context.flightTiming, context.hearthTiming = nil, nil
-            context.attunementHandoff = nil
+            context.attunementHandoff, context.questApproach = nil, nil
             context.flightAttempt, context.taxiRefusal = nil, nil
             context.setGroup, context.dungeonVisit = nil, nil
             if context.farm then context.farm.interrupted = true end
@@ -1557,8 +1567,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if event == "GROUP_ROSTER_UPDATE" then
                 context.gearGroupAccess = nil
                 app.DungeonTiming.rosterChanged(context)
-                if (context.questTiming or context.attunementHandoff) and app.Forever.read(GetNumGroupMembers) ~= 0 then
-                    context.questTiming, context.attunementHandoff = nil, nil
+                if (context.questTiming or context.attunementHandoff or context.questApproach)
+                    and app.Forever.read(GetNumGroupMembers) ~= 0 then
+                    context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
                 end
             else
                 context.dungeonVisit = nil

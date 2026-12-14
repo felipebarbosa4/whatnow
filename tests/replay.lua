@@ -1181,6 +1181,193 @@ do
 end
 
 do
+    local keys = {
+        "C_Map", "C_QuestLog", "C_Item", "C_Timer", "C_TaxiMap", "Constants", "Enum", "GetBindLocation",
+        "GetServerTime", "GetTime", "GetNumGroupMembers", "GetTaxiMapID", "TaxiNodeCost", "TakeTaxiNode", "hooksecurefunc",
+    }
+    local saved = {}
+    for _, key in ipairs(keys) do saved[key] = _G[key] end
+    local oldSave, oldQuests, oldCash, oldApp, oldFrames, oldSlash =
+        WhatNowCharacter, quests, cash, app, frames, SlashCmdList.WHATNOW
+    local campMap, originMap, first, pickup = 1452, 94001, 96265, 96266
+    local campX, campY, landingX = 0.529, 0.404, 0.567
+    local map, x, now, cooldown, selectTaxi, markers, tick = campMap, landingX, 500
+    local startNode, landingNode, fare, spell = 940020, 940021, 48, 8690
+    C_Timer = { NewTicker = function(_, callback)
+        tick = callback
+        return { Cancel = function() tick = nil end }
+    end }
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return map end,
+        GetMapWorldSize = function() return 10000, 10000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, campY end } end,
+        GetMapInfoAtPosition = function() return { mapID = campMap, mapType = 3 } end,
+    }, { __index = saved.C_Map })
+    C_QuestLog = setmetatable({
+        IsAccountQuest = function() return false end,
+        IsRepeatableQuest = function() return false end,
+        IsQuestFlaggedCompleted = function(id)
+            if id == first then return true elseif id == pickup then return false end
+        end,
+        GetQuestsOnMap = function(id) if id == campMap then return markers end end,
+    }, { __index = saved.C_QuestLog })
+    C_Item = setmetatable({
+        GetItemCount = function(id) return id == 6948 and 1 or 0 end,
+        GetItemSpell = function(id) if id == 6948 then return "Fixture Hearthstone", spell end end,
+        IsUsableItem = function() return true end,
+        GetItemCooldown = function() return cooldown or 0, cooldown and 3600 or 0, true end,
+    }, { __index = saved.C_Item })
+    Enum = setmetatable({
+        UIMapType = { Zone = 3, Micro = 5 }, FlightPathState = { Current = 0, Reachable = 1 },
+    }, { __index = saved.Enum })
+    Constants = { QuestLogConsts = { MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT = 25 } }
+    C_TaxiMap = { GetAllTaxiNodes = function()
+        return {
+            { nodeID = startNode, name = "Fixture origin", state = 0 },
+            { nodeID = landingNode, name = "Fixture landing", state = 1, slotIndex = 2,
+                useSpecialIcon = false, isMapLayerTransition = false,
+                position = { GetXY = function() return landingX, campY end } },
+        }
+    end }
+    GetTime = function() return now end
+    GetServerTime = function() return 1800000000 + now end
+    GetNumGroupMembers = function() return 0 end
+    GetTaxiMapID, TaxiNodeCost = function() return campMap end, function() return fare end
+    GetBindLocation = function() return "Fixture inn" end
+    hooksecurefunc = function(method, callback) if method == "TakeTaxiNode" then selectTaxi = callback end end
+    TakeTaxiNode = function(slot) selectTaxi(slot) end
+    WhatNowCharacter, quests, cash = nil, {}, 10000
+    local update = boot()
+    update("HEARTHSTONE_BOUND")
+    SlashCmdList.WHATNOW("goal unlocks")
+    SlashCmdList.WHATNOW("hearth save")
+    local state = WhatNowCharacter
+    local function atOrigin()
+        map, x = originMap, 0.35
+        update("ZONE_CHANGED_NEW_AREA")
+    end
+    local function flight(seconds, offset)
+        atOrigin()
+        update("TAXIMAP_OPENED")
+        assert(hud() == "Take flight", "The player can take the current offered flight in an open-ended window")
+        TakeTaxiNode(2)
+        cash, onTaxi = cash - fare, true
+        update("PLAYER_CONTROL_LOST")
+        update("TAXIMAP_CLOSED")
+        now = now + seconds
+        map, x, onTaxi = campMap, landingX + (offset or 0), false
+        update("PLAYER_CONTROL_GAINED")
+        assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+    end
+    local function walk(seconds, keepMoving)
+        if keepMoving then update("PLAYER_STARTED_MOVING") end
+        now, x = now + seconds, campX + 0.002
+        if keepMoving then assert(tick)() else update("PLAYER_STOPPED_MOVING") end
+        assert(state.current == "pickup:" .. pickup and not state.accepted[pickup] and not state.progress[state.current],
+            "Walking to the pickup cannot start or complete the quest")
+    end
+    flight(75, -0.006)
+    walk(35)
+    assert(not state.pickupApproachSamples, "A late landing observation only sees part of the approach")
+    flight(75)
+    combat = true
+    update("PLAYER_REGEN_DISABLED")
+    combat = false
+    walk(35)
+    assert(not state.pickupApproachSamples)
+    flight(75)
+    markers = {
+        { questID = pickup, mapID = campMap, inProgress = false, isQuestStart = true, x = campX, y = campY },
+        { questID = pickup, mapID = campMap, inProgress = false, isQuestStart = true, x = campX + 0.04, y = campY },
+    }
+    update("QUEST_POI_UPDATE")
+    walk(35)
+    assert(not state.pickupApproachSamples, "Disagreeing native start points invalidate the approach")
+    markers = nil
+    flight(75)
+    walk(45, true)
+    local observations = state.pickupApproachSamples
+    assert(observations and #observations == 1 and observations[1].seconds == 45
+        and observations[1].landing == landingNode and observations[1].quest == pickup,
+        "A verified taxi landing and a completed ground approach must record the exact pickup")
+    update("PLAYER_STOPPED_MOVING")
+    atOrigin()
+    SlashCmdList.WHATNOW("session 3")
+    update("TAXIMAP_OPENED")
+    assert(hud() ~= "Take flight" and not state.flight.reservation, "One approach cannot qualify a timed flight")
+    update("TAXIMAP_CLOSED")
+    SlashCmdList.WHATNOW("session auto")
+    flight(76)
+    walk(50)
+    assert(#state.pickupApproachSamples == 2 and not state.handInApproachSamples)
+
+    atOrigin()
+    SlashCmdList.WHATNOW("session 2")
+    update("TAXIMAP_OPENED")
+    assert(hud() ~= "Take flight", "Two minutes do not cover the full 126-second route")
+    SlashCmdList.WHATNOW("session 3")
+    assert(hud() == "Take flight" and state.flight.reservation.fare == fare)
+    SlashCmdList.WHATNOW("attune brooch-of-the-wardens")
+    local timingShown
+    for _, widget in ipairs(frames) do
+        if type(widget.text) == "string" and widget.text:find("Allow up to 2 min 6 sec for the selected route", 1, true) then
+            timingShown = widget
+        end
+    end
+    assert(timingShown and timingShown:IsShown(), "Attunements should explain the selected full route")
+    app.Locale.use("ptBR")
+    update("QUEST_LOG_UPDATE")
+    assert(timingShown.text:find("Reserve até 2 min 6 s para chegar ao local de aceitação", 1, true)
+        and timingShown.text:find("Reserve tempo para interagir.", 1, true))
+    app.Locale.use("enUS")
+    landingX = landingX + 0.004
+    update("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() ~= "Take flight" and not state.flight.reservation)
+    landingX = landingX - 0.004
+    local observed = state.pickupApproachSamples[1].observedAt
+    state.pickupApproachSamples[1].observedAt = GetServerTime() - 7 * 86400
+    update("TAXI_NODE_STATUS_CHANGED")
+    assert(hud() ~= "Take flight", "Expired approaches cannot authorize travel")
+    state.pickupApproachSamples[1].observedAt = observed
+    update("TAXIMAP_CLOSED")
+    SlashCmdList.WHATNOW("session auto")
+    SlashCmdList.WHATNOW("hearth auto")
+    for index, walkTime in ipairs({ 45, 50 }) do
+        atOrigin()
+        cooldown = nil
+        update("BAG_UPDATE_COOLDOWN")
+        assert(hud() == "Use Hearthstone")
+        local cast = "fixture-pickup-" .. index
+        update("UNIT_SPELLCAST_START", "player", cast, spell)
+        now = now + 10
+        cooldown = now
+        update("UNIT_SPELLCAST_SUCCEEDED", "player", cast, spell)
+        update("PLAYER_LEAVING_WORLD")
+        now, map, x = now + 10, campMap, landingX
+        update("PLAYER_ENTERING_WORLD", false, false)
+        walk(walkTime)
+    end
+    assert(#state.pickupApproachSamples == 4 and state.pickupApproachSamples[4].bind == GetBindLocation())
+    atOrigin()
+    cooldown = nil
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() ~= "Use Hearthstone")
+    SlashCmdList.WHATNOW("session 2")
+    assert(hud() == "Use Hearthstone")
+    SlashCmdList.WHATNOW("hearth save")
+    assert(hud() ~= "Use Hearthstone")
+    local approaches, paid = state.pickupApproachSamples, state.flight.totalSpent
+    if arg[2] then
+        boot(arg[2])
+        assert(WhatNowCharacter.pickupApproachSamples == approaches and not WhatNowCharacter.handInApproachSamples
+            and WhatNowCharacter.flight.totalSpent == paid and not WhatNowCharacter.accepted[pickup])
+    end
+    for _, key in ipairs(keys) do _G[key] = saved[key] end
+    WhatNowCharacter, quests, cash, app, frames, SlashCmdList.WHATNOW = oldSave, oldQuests, oldCash, oldApp, oldFrames, oldSlash
+    print("PASS timed attunement pickup travel uses exact observed taxi and Hearthstone approaches")
+end
+
+do
     local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
     local oldEnum, oldConstants = Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW

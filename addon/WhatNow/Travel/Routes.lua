@@ -690,19 +690,19 @@ local function includingApproach(estimate, ground)
     }
 end
 
-local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, handIn)
+local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, questApproach)
     local offers = snapshot.taxi
     if not offers or not offers.origin then return end
     local cash = E.value(snapshot, "cash")
     local function timingFor(node)
-        local ground = handIn and app.Timing.handInApproachEstimate(state, snapshot, handIn, node.point, node.id)
+        local ground = questApproach and app.Timing.questApproachEstimate(state, snapshot, questApproach, node.point, node.id)
         local trip = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id, node.point)
         return includingApproach(trip, ground)
     end
     if limit and limit > 0 then
         local timing, seconds
         local function fits(node, distance)
-            if (distance > Routes.arrivalRange and not handIn) or (acceptLanding and not acceptLanding(node)) then return false end
+            if (distance > Routes.arrivalRange and not questApproach) or (acceptLanding and not acceptLanding(node)) then return false end
             local estimate = timingFor(node)
             local duration = travelSeconds(estimate, distance)
             if duration and duration <= limit then
@@ -718,7 +718,7 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
     return taxi, estimate, travelSeconds(estimate, taxi and Routes.distance(taxi.point, point))
 end
 
-local function hearthTravel(state, snapshot, point, position, home, reserved, handIn)
+local function hearthTravel(state, snapshot, point, position, home, reserved, questApproach)
     local hearth = E.value(snapshot, "hearth")
     local recall = E.value(snapshot, "astralRecall")
     local label
@@ -729,8 +729,8 @@ local function hearthTravel(state, snapshot, point, position, home, reserved, ha
     end
     local distance = home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, point)
     local available = label and distance and position and not state.prefs.saveHearth
-    local ground = available and not reserved and label == "Use Hearthstone" and handIn
-        and app.Timing.handInApproachEstimate(state, snapshot, handIn, home.point, nil, home.bind)
+    local ground = available and not reserved and label == "Use Hearthstone" and questApproach
+        and app.Timing.questApproachEstimate(state, snapshot, questApproach, home.point, nil, home.bind)
     local estimate = available and not reserved and label == "Use Hearthstone"
         and app.Timing.hearthEstimate(state, snapshot, home, nil, ground)
     return hearth, label, distance, available, includingApproach(estimate, ground)
@@ -1011,7 +1011,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local handInLimit = earlier(plan.handInTravelLimit, resetLimit)
     local secondLimit = plan.itinerary and plan.itinerary.secondResetLimit
     local cap = earlier(outboundLimit, handInLimit)
-    local handIn = cap and not plan.itinerary and step.phase == "turnIn" and step or nil
+    local questApproach = cap and not plan.itinerary and (step.phase == "turnIn" or step.measurePickupApproach) and step or nil
     local acceptLanding
     if ferryTarget then
         plan.ferryOrigin = ferryOrigin
@@ -1020,12 +1020,12 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     local taxi, flightEstimate, flightSeconds
     if not access then
-        taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, handIn)
+        taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, questApproach)
     end
     local directHome = home
     if access and home and not atMoteSite(access, home.point, home.subzone) then directHome = nil end
     local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
-        hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary, handIn)
+        hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary, questApproach)
     local chosen
     if plan.itinerary and not unknownLimit then
         chosen = app.Itinerary.choose(state, plan, snapshot, home, taxi, flightEstimate, hearthEstimate, {
@@ -1064,7 +1064,7 @@ function Routes.guidance(state, plan, snapshot, home)
         local byHearth = route.edges[1].mode == "hearth"
         local timing = byHearth and hearthEstimate or flightEstimate
         if sessionLimit and timing and step.attunement and step.phase == "pickup" then step.attunementApproach = timing end
-        if timing and timing.ground then
+        if timing and timing.ground and step.phase == "turnIn" then
             step.handInRide = byHearth and { point = home.point, bind = home.bind, ground = timing.ground }
                 or { point = taxi.point, landing = taxi.id, ground = timing.ground }
         end

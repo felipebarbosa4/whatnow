@@ -1063,14 +1063,17 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 local inProgress = field(poi, "inProgress", "boolean")
                 local isStart = field(poi, "isQuestStart", "boolean")
                 local journey = app.Quests.pvpJourney[id]
+                local chainEntry = app.Quests.chainByID[id]
                 local isDaily = not journey and field(poi, "isDaily", "boolean")
                 local detailStart = detail and dailyScope and detail.id == id and isDaily == true
                 if inProgress == true and isStart == false then
                     mapPOIs[id] = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
-                elseif inProgress == false and isStart == true and (app.Quests.chainByID[id] or app.Twilight.quests[id]) then
+                elseif inProgress == false and isStart == true and (chainEntry or app.Twilight.quests[id]) then
                     local label = mapLabel(playerMap)
                     local point = mapPoint(playerMap, field(poi, "x", "number"), field(poi, "y", "number"))
-                    if app.Twilight.quests[id] and questStarts[id] ~= nil then
+                    local prior = questStarts[id]
+                    local conflicting = prior == false or not point or (prior and (prior.point.x ~= point.x or prior.point.y ~= point.y))
+                    if (app.Twilight.quests[id] and prior ~= nil) or (chainEntry and chainEntry.chain.rewardItem and conflicting) then
                         questStarts[id] = false
                     elseif label and point then
                         questStarts[id] = { name = label, point = point }
