@@ -242,6 +242,20 @@ local function inviteTimeNote(step, remaining)
     return note
 end
 
+local function activeMatchTimeNote(match, remaining)
+    local note = "Observed " .. clockText(match.elapsed) .. " since this match began."
+    if not match.timing then return note .. " Remaining match time is unconfirmed." end
+    note = note .. " Recorded time remaining at this point. " .. Planner.timingSummary(match.timing)
+    if match.allowance then
+        note = note .. " Allow " .. clockText(match.allowance) .. " for the rest of the match with the planning margin."
+        if remaining then
+            note = note .. (remaining > match.allowance and " This estimate fits your remaining play time."
+                or " This estimate needs a longer play window.")
+        end
+    end
+    return note
+end
+
 local function dungeonTimeNote(step)
     local timing = step.dungeonTiming
     if not timing then return end
@@ -328,8 +342,15 @@ local function plannedTime(step, travel)
     return math.huge
 end
 
-local function measuredWork(step, travel)
+local function liveMatchBudget(step)
     if step.inviteBudget then return step.inviteBudget, step.inviteTiming.expiresAt end
+    local match = step.activeMatch
+    if match and match.allowance then return match.allowance, match.timing.expiresAt end
+end
+
+local function measuredWork(step, travel)
+    local matchBudget, matchExpires = liveMatchBudget(step)
+    if matchBudget then return matchBudget, matchExpires end
     if step.matchBudget then return step.matchBudget, step.matchTiming.expiresAt end
     if step.dungeonBudget then return step.dungeonBudget, step.dungeonTiming.expiresAt, step.resetIn end
     if step.questBudget then
@@ -547,7 +568,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     table.sort(eligible, ahead)
     local function followUpSlack(first, second)
-        if not (timedFit[second] and (timedFit[first] or (first and first.inviteBudget))) then return end
+        if not (first and timedFit[second]) then return end
+        local commitment = liveMatchBudget(first)
+        if first.inBattleground and not commitment then return 0 end
+        if not (timedFit[first] or commitment) then return end
         local firstBudget = measuredWork(first, pickupTravel[first])
         local secondBudget, expiresAt, resetIn = measuredWork(second, pickupTravel[second])
         local finishSlack = math.min(remaining, resetIn or remaining) - firstBudget - secondBudget
@@ -630,7 +654,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local budget, expiresAt, resetIn = measuredWork(step, pickupTravel[step])
             if budget and (not activeQuestBudget(step) or timedFit[step]) then
                 local recheckIn = math.min(remaining, resetIn or remaining) - budget
-                if step.inviteBudget and recheckIn <= 0 then recheckIn = math.huge end
+                if liveMatchBudget(step) and recheckIn <= 0 then recheckIn = math.huge end
                 recheckIn = math.min(recheckIn, expiresAt - snapshot.serverTime)
                 plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
             end
@@ -681,7 +705,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local windowEnd = snapshot.observedAt + current.pickupWalk.maximum
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, windowEnd)
         end
-        if current.inviteTiming then
+        if current.activeMatch then
+            plan.priorityNote = activeMatchTimeNote(current.activeMatch, remaining)
+            if current.activeMatch.recheckAt then
+                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, current.activeMatch.recheckAt)
+            end
+        elseif current.inviteTiming then
             plan.priorityNote = inviteTimeNote(current, remaining)
         elseif current.matchTiming then
             plan.priorityNote = matchTimeNote(current)

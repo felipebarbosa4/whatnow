@@ -292,7 +292,10 @@ local function dispatch(command, arg, extra)
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")
-        if view.detailsVisible() and (dungeonReturn or (step and (step.craftRecipe or step.legacyPoint))) then refresh() return end
+        if view.detailsVisible() and (dungeonReturn or (step and (step.craftRecipe or step.legacyPoint or step.inBattleground))) then
+            refresh()
+            return
+        end
     elseif command == "detailmore" then
         view.toggleMore()
     elseif command == "journal" or command == "history" or command == "sets" or command == "writs"
