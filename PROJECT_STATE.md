@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.352` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.353` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
-[Alpha.352](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.352) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.351. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7706533136) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.353](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.353) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.352. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7707041483) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.353 candidate compares matching quest counts at a shared nearby stop and shows the live objective in Details. Release and signed-in checks are pending. [#729](https://github.com/felipebarbosa4/whatnow/issues/729)
-
+- Alpha.353 favors less remaining work on matching single objectives at the same nearby waypoint. Verify the native progress line, explanation and separate receipt on the client. [#729](https://github.com/felipebarbosa4/whatnow/issues/729)
 - Alpha.352 adds 118 Brazilian Portuguese messages and templates for crafting, prices, equipment and travel. Verify Details and the active cue in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.351 skips ordinary hand-ins without a usable quest point. Verify the nearby marker, redacted guidance and separate reward after reload. [#724](https://github.com/felipebarbosa4/whatnow/issues/724)
 - Alpha.350 prefers nearby ordinary objectives and compatible shared waypoints in Auto. Check the 30-minute choice, independent progress and hand-in after reload. [#721](https://github.com/felipebarbosa4/whatnow/issues/721)
@@ -24,7 +23,7 @@ The alpha.353 candidate compares matching quest counts at a shared nearby stop a
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.352 passed 451 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.351 rollback files were verified. Its ZIP SHA-256 is `29d4d8e51f864123bf405ac93bf715869731ccb567bd9b811aa93ce0c2a3663c`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7706533136)
+- Alpha.353 passed 452 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.352 rollback files were verified. Its ZIP SHA-256 is `43e4282bda79bee478be6acc3c1921ccdb90ccfdac30ab18dd4a1e0ba1a3c501`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7707041483)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
