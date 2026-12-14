@@ -685,7 +685,7 @@ local function includingApproach(estimate, ground)
     if not (ground and estimate and estimate.count >= 2) then return estimate end
     return {
         minimum = estimate.minimum + ground.minimum, maximum = estimate.maximum + ground.maximum,
-        count = math.min(estimate.count, ground.count), ground = ground.maximum,
+        count = math.min(estimate.count, ground.count), ground = ground.maximum, groundExpiresAt = ground.expiresAt,
         expiresAt = math.min(estimate.expiresAt, ground.expiresAt),
     }
 end
@@ -970,7 +970,7 @@ function Routes.guidance(state, plan, snapshot, home)
     end
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
     step.approachAction, step.routeYards = nil, nil
-    step.handInRide, step.attunementApproach = nil, nil
+    step.handInRide, step.pickupRide, step.attunementApproach = nil, nil, nil
     if step.npcApproach then
         guideApproach(step, E.value(snapshot, "position"), step.npcApproach)
         return
@@ -1064,9 +1064,16 @@ function Routes.guidance(state, plan, snapshot, home)
         local byHearth = route.edges[1].mode == "hearth"
         local timing = byHearth and hearthEstimate or flightEstimate
         if sessionLimit and timing and step.attunement and step.phase == "pickup" then step.attunementApproach = timing end
-        if timing and timing.ground and step.phase == "turnIn" then
-            step.handInRide = byHearth and { point = home.point, bind = home.bind, ground = timing.ground }
-                or { point = taxi.point, landing = taxi.id, ground = timing.ground }
+        if timing and ((timing.ground and step.phase == "turnIn") or (sessionLimit and step.measurePickupApproach)) then
+            local ride = byHearth and { point = home.point, bind = home.bind } or { point = taxi.point, landing = taxi.id }
+            ride.ground = timing.ground or 0
+            if step.phase == "turnIn" then
+                step.handInRide = ride
+            else
+                ride.goal, ride.content = prefs.goal, prefs.content
+                ride.expiresAt, ride.timedWork = timing.groundExpiresAt, plan.pickupTravelLimit ~= nil
+                step.pickupRide = ride
+            end
         end
         local required = plan.itinerarySeconds or (route.seconds + (plan.returnSeconds or 0))
         if sessionLimit and required > 1 then

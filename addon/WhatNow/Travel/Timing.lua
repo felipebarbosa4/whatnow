@@ -257,7 +257,7 @@ local function handInPoint(step)
     end
 end
 
-local function sameHandIn(point, other)
+local function sameQuestPoint(point, other)
     return type(other) == "table" and point.npc == other.npc and samePoint(point, other)
 end
 
@@ -267,30 +267,33 @@ local function readyHandIn(snapshot, step)
     end
 end
 
-local function arrivedFromHandInRide(snapshot, departed, arrival)
-    local ride = departed and departed.handInRide
+local function arrivedFromQuestRide(snapshot, departed, arrival, ride)
     local distance = ride and app.Routes.distance(E.value(snapshot, "position"), ride.point)
     if not (ride and ride.landing == arrival.landing and ride.bind == arrival.bind
         and samePoint(ride.point, arrival.point) and distance and distance <= app.Routes.arrivalRange) then return end
+    local endsAt = snapshot.serverTime + ride.ground
     return {
-        key = departed.key, point = departed.point, startedAt = snapshot.serverTime, endsAt = snapshot.serverTime + ride.ground,
+        key = departed.key, quest = departed.quest, attunement = departed.attunement, point = departed.point,
+        startedAt = snapshot.serverTime, endsAt = math.min(endsAt, ride.expiresAt or endsAt),
         build = arrival.build, mode = arrival.mode, faction = arrival.faction, pack = app.Pack.revision,
-        resetKind = departed.resetKind,
+        resetKind = departed.resetKind, timedWork = ride.timedWork, goal = ride.goal, content = ride.content,
     }
 end
 
-function Timing.continueHandIn(state, snapshot, candidates, departed, arrival)
+local function questStopContinuation(state, snapshot, departed, arrival, field, ride)
     local now = snapshot.serverTime
     if not E.integer(now) or now <= 0 or E.value(snapshot, "unsafe") ~= false then return end
     if arrival then
-        local saved = arrivedFromHandInRide(snapshot, departed, arrival)
-        if saved then saved.goal, saved.content = state.prefs.goal, state.prefs.content end
-        state.handInContinuation = saved
+        local landed = arrivedFromQuestRide(snapshot, departed, arrival, ride)
+        if landed and field == "handInContinuation" then landed.goal, landed.content = state.prefs.goal, state.prefs.content end
+        state[field] = landed
     end
-    local saved = state.handInContinuation
+    local saved = state[field]
     if not saved then return end
-    state.handInContinuation = nil
-    if type(saved) ~= "table" or saved.key ~= state.current or state.later[saved.key]
+    state[field] = nil
+    -- A confirmed pickup arrival can supersede the provisional cue shown during a Hearthstone transition.
+    local freshPickup = arrival and field == "pickupContinuation"
+    if type(saved) ~= "table" or (saved.key ~= state.current and not freshPickup) or state.later[saved.key]
         or (state.pinned and state.pinned ~= saved.key) or not E.integer(saved.endsAt)
         or not E.integer(saved.startedAt) or now < saved.startedAt
         or saved.build ~= snapshot.build or saved.mode ~= E.value(snapshot, "gameMode")
@@ -298,18 +301,25 @@ function Timing.continueHandIn(state, snapshot, candidates, departed, arrival)
         or saved.goal ~= state.prefs.goal or saved.content ~= state.prefs.content
         or E.value(snapshot, "groupSize") ~= 0 or state.finish then return end
     if app.State.isPaused(state) or app.Forever.otherWaypoint(state.prefs) then
-        state.handInContinuation = saved
+        state[field] = saved
         return
     end
 
     local remaining, unknown = app.State.sessionRemaining(state, now)
     if unknown or remaining == 0 then return end
+    return saved, remaining
+end
+
+local function continueHandIn(state, snapshot, candidates, departed, arrival)
+    local saved, remaining = questStopContinuation(state, snapshot, departed, arrival, "handInContinuation", departed and departed.handInRide)
+    if not saved then return end
+    local now = snapshot.serverTime
     local position = E.value(snapshot, "position")
     for _, step in ipairs(candidates) do
         if step.key == saved.key then
             local point = handInPoint(step)
             local yards = point and app.Routes.distance(position, point)
-            if not yards or not sameHandIn(point, saved.point) or not readyHandIn(snapshot, step)
+            if not yards or not sameQuestPoint(point, saved.point) or not readyHandIn(snapshot, step)
                 or (saved.resetKind and (saved.resetKind ~= step.resetKind or not step.resetIn or step.resetIn <= 0)) then return end
 
             saved.reached = saved.reached == true or yards <= app.Routes.arrivalRadius(point)
@@ -327,6 +337,39 @@ function Timing.continueHandIn(state, snapshot, candidates, departed, arrival)
             return
         end
     end
+end
+
+local function continuePickup(state, snapshot, candidates, departed, arrival)
+    local saved, remaining = questStopContinuation(state, snapshot, departed, arrival, "pickupContinuation", departed and departed.pickupRide)
+    if not saved or not remaining or E.value(snapshot, "flying") ~= false then return end
+    local now = snapshot.serverTime
+    local position = E.value(snapshot, "position")
+    for _, step in ipairs(candidates) do
+        if step.key == saved.key and step.quest == saved.quest and step.attunement == saved.attunement then
+            local yards = type(saved.point) == "table" and app.Routes.distance(position, saved.point)
+            if not yards then return end
+            local near = yards <= app.Routes.arrivalRange
+            local offer = (snapshot.offers or {})[step.quest]
+            local exactOffer = near and step.phase == "offer" and offer and offer.ready == true
+            local exactPickup = step.phase == "pickup" and step.measurePickupApproach and step.point
+                and sameQuestPoint(step.point, saved.point)
+            if not (exactOffer or exactPickup) or (saved.reached and not near) then return end
+            local walk = near and 0 or (saved.endsAt - now)
+            if (not near and walk <= 0) or walk >= remaining then return end
+            if saved.timedWork and (not step.questBudget or remaining <= walk + step.questBudget
+                or step.questTiming.expiresAt <= now + walk) then return end
+            saved.reached = near
+            state.pickupContinuation = saved
+            step.pickupContinuation = true
+            if walk > 0 then step.pickupWalk = { maximum = walk, expiresAt = saved.endsAt } end
+            return
+        end
+    end
+end
+
+function Timing.continueQuestStops(state, snapshot, candidates, departed, arrival)
+    if arrival or state.handInContinuation then continueHandIn(state, snapshot, candidates, departed, arrival) end
+    if arrival or state.pickupContinuation then continuePickup(state, snapshot, candidates, departed, arrival) end
 end
 
 local function questApproachPoint(snapshot, step)
@@ -349,7 +392,7 @@ function Timing.questApproachEstimate(state, snapshot, step, landingPoint, node,
     local estimate = Timing.estimate(state[approachHistory(step)], snapshot, function(sample)
         return sample.quest == step.quest and sample.pack == app.Pack.revision and sample.landing == node
             and sample.bind == bind and (step.phase == "turnIn" or sample.chain == step.attunement)
-            and sameHandIn(point, sample.target)
+            and sameQuestPoint(point, sample.target)
             and samePoint(landingPoint, sample.point)
     end)
     if estimate and estimate.count >= 2 then return estimate end
@@ -375,14 +418,14 @@ function Timing.observeQuestApproach(state, context, snapshot, step, departed, a
         local completeApproach = step.phase == "turnIn" and length and length <= app.Routes.serviceRange
             or step.phase == "pickup" and landingDistance and landingDistance <= app.Routes.arrivalRange
         if departedPoint and departed.key == step.key and departed.phase == step.phase
-            and sameHandIn(point, departedPoint)
+            and sameQuestPoint(point, departedPoint)
             and length and length > app.Routes.arrivalRange and completeApproach
             and distance > radius then
             context.questApproach = { key = step.key, phase = step.phase, target = point, arrival = arrival, startedAt = now }
         end
         return
     end
-    if approach.key ~= step.key or approach.phase ~= step.phase or not sameHandIn(point, approach.target) then return end
+    if approach.key ~= step.key or approach.phase ~= step.phase or not sameQuestPoint(point, approach.target) then return end
     arrival = approach.arrival
     local elapsed = now - approach.startedAt
     if arrival.build ~= snapshot.build or arrival.mode ~= E.value(snapshot, "gameMode")
