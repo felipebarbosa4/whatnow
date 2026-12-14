@@ -329,56 +329,76 @@ function Timing.continueHandIn(state, snapshot, candidates, departed, arrival)
     end
 end
 
-function Timing.handInApproachEstimate(state, snapshot, step, landingPoint, node, bind)
+local function questApproachPoint(snapshot, step)
+    if step and step.phase == "pickup" and step.measurePickupApproach then return step.point end
     local point = handInPoint(step)
-    local distance = point and app.Routes.distance(landingPoint, point)
-    if not distance or distance <= app.Routes.arrivalRange or distance > app.Routes.serviceRange then return end
-
-    local estimate = Timing.estimate(state.handInApproachSamples, snapshot, function(sample)
-        return sample.quest == step.quest and sample.pack == app.Pack.revision and sample.landing == node
-            and sample.bind == bind and sameHandIn(point, sample.target)
-            and samePoint(landingPoint, sample.point)
-    end)
-    if estimate and estimate.count >= 2 and readyHandIn(snapshot, step) then return estimate end
+    if point and readyHandIn(snapshot, step) then return point end
 end
 
-function Timing.observeHandInApproach(state, context, snapshot, step, departed, arrival)
-    if not (arrival or context.handInApproach) then return end
-    local approach = context.handInApproach
-    context.handInApproach = nil
-    local point = handInPoint(step)
-    local distance = point and app.Routes.distance(E.value(snapshot, "position"), point)
+local function approachHistory(step)
+    -- Older packages must never use pickup approaches as hand-in samples.
+    return step.phase == "pickup" and "pickupApproachSamples" or "handInApproachSamples"
+end
+
+function Timing.questApproachEstimate(state, snapshot, step, landingPoint, node, bind)
+    local point = questApproachPoint(snapshot, step)
+    local distance = point and app.Routes.distance(landingPoint, point)
+    if not distance or distance <= app.Routes.arrivalRange
+        or (step.phase == "turnIn" and distance > app.Routes.serviceRange) then return end
+
+    local estimate = Timing.estimate(state[approachHistory(step)], snapshot, function(sample)
+        return sample.quest == step.quest and sample.pack == app.Pack.revision and sample.landing == node
+            and sample.bind == bind and (step.phase == "turnIn" or sample.chain == step.attunement)
+            and sameHandIn(point, sample.target)
+            and samePoint(landingPoint, sample.point)
+    end)
+    if estimate and estimate.count >= 2 then return estimate end
+end
+
+function Timing.observeQuestApproach(state, context, snapshot, step, departed, arrival)
+    local approach = context.questApproach
+    if not (arrival or approach) then return end
+    context.questApproach = nil
+    local point = questApproachPoint(snapshot, step)
+    local position = E.value(snapshot, "position")
+    local distance = point and app.Routes.distance(position, point)
     local now = snapshot.observedAt
-    if not distance or distance > app.Routes.serviceRange or not E.finite(now)
+    if not distance or (step.phase == "turnIn" and distance > app.Routes.serviceRange) or not E.finite(now)
         or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "groupSize") ~= 0
         or E.value(snapshot, "flying") ~= false or app.Forever.otherWaypoint(state.prefs) then return end
 
-    if not readyHandIn(snapshot, step) then return end
-
+    local radius = step.phase == "pickup" and app.Routes.arrivalRange or app.Routes.arrivalRadius(point)
     if arrival then
         local length = app.Routes.distance(arrival.point, point)
-        if departed and departed.key == step.key and sameHandIn(point, handInPoint(departed))
-            and length and length > app.Routes.arrivalRange and length <= app.Routes.serviceRange
-            and distance > app.Routes.arrivalRadius(point) then
-            context.handInApproach = { key = step.key, target = point, arrival = arrival, startedAt = now }
+        local departedPoint = questApproachPoint(snapshot, departed)
+        local landingDistance = app.Routes.distance(position, arrival.point)
+        local completeApproach = step.phase == "turnIn" and length and length <= app.Routes.serviceRange
+            or step.phase == "pickup" and landingDistance and landingDistance <= app.Routes.arrivalRange
+        if departedPoint and departed.key == step.key and departed.phase == step.phase
+            and sameHandIn(point, departedPoint)
+            and length and length > app.Routes.arrivalRange and completeApproach
+            and distance > radius then
+            context.questApproach = { key = step.key, phase = step.phase, target = point, arrival = arrival, startedAt = now }
         end
         return
     end
-    if approach.key ~= step.key or not sameHandIn(point, approach.target) then return end
+    if approach.key ~= step.key or approach.phase ~= step.phase or not sameHandIn(point, approach.target) then return end
     arrival = approach.arrival
     local elapsed = now - approach.startedAt
     if arrival.build ~= snapshot.build or arrival.mode ~= E.value(snapshot, "gameMode")
         or arrival.faction ~= E.value(snapshot, "faction")
         or (arrival.bind and arrival.bind ~= E.value(snapshot, "bind"))
         or elapsed < 0 or elapsed > 600 then return end
-    if distance > app.Routes.arrivalRadius(point) then
-        context.handInApproach = approach
+    if distance > radius then
+        context.questApproach = approach
         return
     end
     local observedAt = snapshot.serverTime
     if not E.integer(observedAt) or observedAt <= 0 or elapsed <= 0 then return end
-    state.handInApproachSamples = Timing.append(state.handInApproachSamples, {
-        quest = step.quest, target = approach.target, pack = app.Pack.revision,
+    local history = approachHistory(step)
+    state[history] = Timing.append(state[history], {
+        quest = step.quest, chain = step.phase == "pickup" and step.attunement or nil,
+        target = approach.target, pack = app.Pack.revision,
         point = arrival.point, landing = arrival.landing, bind = arrival.bind, seconds = elapsed, observedAt = observedAt,
         build = arrival.build, mode = arrival.mode, faction = arrival.faction,
     })
