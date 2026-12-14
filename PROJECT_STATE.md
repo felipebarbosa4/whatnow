@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.344` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.301 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682468773)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.345` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.301 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7682468773)
 
-[Alpha.344](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.344) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.343. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7700149087) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.345](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.345) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.344. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7700571021) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,11 +12,10 @@
 
 ## Current changes and evidence
 
-The alpha.345 candidate subtracts elapsed queue time and checks the remainder before reserving a follow-up. Alpha.344 reproduced the full queue estimate while waiting. Package and live checks are pending. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
-
+- Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.344 passed 443 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.343 rollback files were verified. Its ZIP SHA-256 is `61d0f89140fc132c5285f44654a759a0b6bffc616c67d1d7d82bd4065c39f030`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7700149087)
+- Alpha.345 passed 444 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.344 rollback files were verified. Its ZIP SHA-256 is `4eb5a7443610f96826fcf23c32e00abeb6b6cea259524d1431ec71d396f95ecc`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7700571021)
 - The packaged Lua 5.1 replay includes common startup and quest flow for all nine base classes. Live evidence currently covers a level-60 Hunter on alpha.301. The character's partial snapshot during flight recovered after landing.
 
 ## Known bugs and pending checks
@@ -44,7 +43,7 @@ The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's s
 
 ### PvP timing and localization
 
-On a ptBR client, compare the named Battlemaster and the required marks, rank and Honor in Details with the native values. Confirm the same action in English.
+Compare the live solo wait with Details, including the transition to an invitation. Verify that the matching Field of Honor quest keeps the queue and the measured follow-up clears when fewer than three comparisons qualify. On a ptBR client, compare the named Battlemaster and the required marks, rank and Honor in Details with the native values. Confirm the same action in English.
 
 With fewer than three comparable solo invitations, check that Details shows the available history without a timed follow-up. After three comparable solo battleground runs, check a valid invitation at the timed allowance boundary and with an active armor pursuit. In a later confirmed match, check the remaining estimate and measured follow-up before and after the first comparison ceases to qualify.
 
