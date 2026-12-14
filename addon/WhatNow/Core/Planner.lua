@@ -161,8 +161,30 @@ function Planner.timingSummary(timing)
     return "Average " .. clockText(timing.mean) .. " (" .. range .. ", " .. samples .. ")."
 end
 
-function Planner.attunementTimingSummary(total)
+function Planner.attunementTimingSummary(total, forecast, remaining)
     local notes = {}
+    if forecast then
+        if forecast.complete then
+            notes[#notes + 1] = "From the current offer through the final turn-in."
+        elseif forecast.quests == 1 then
+            notes[#notes + 1] = "From the current offer through 1 quest."
+        else
+            notes[#notes + 1] = "From the current offer through " .. forecast.quests .. " quests and their handoffs."
+        end
+        local range = clockText(forecast.minimum)
+        if forecast.maximum ~= forecast.minimum then range = range .. " to " .. clockText(forecast.maximum) end
+        notes[#notes + 1] = "Combined average " .. clockText(forecast.mean) .. " (range " .. range .. ")."
+        notes[#notes + 1] = "Allow " .. clockText(forecast.allowance) .. " with the planning margin."
+        if forecast.quests > 1 then notes[#notes + 1] = "Recheck each later quest offer and its requirements." end
+        if forecast.nextMaterials then notes[#notes + 1] = "Confirm materials for the next delivery." end
+        if not forecast.complete then
+            notes[#notes + 1] = "Time to finish the full attunement is unconfirmed."
+        elseif remaining then
+            notes[#notes + 1] = remaining > forecast.allowance and "This estimate fits your remaining play time."
+                or "This estimate needs a longer play window."
+        end
+        return table.concat(notes, "\n")
+    end
     local count, seconds, unmeasured = total.quests, total.workSeconds, total.unknownQuests
     if count == 1 then
         notes[#notes + 1] = "Recorded average time for 1 upcoming quest is " .. clockText(seconds) .. "."
@@ -626,7 +648,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. timing) or timing
         end
         if current.attunement and limited then
-            local note = "Time to finish the full attunement is unconfirmed."
+            local forecast = current.attunementForecast
+            local note = forecast and Planner.attunementTimingSummary(nil, forecast, remaining)
+                or "Time to finish the full attunement is unconfirmed."
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. note) or note
         end
         if immediateRewards[current] and current.coinReward then

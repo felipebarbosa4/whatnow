@@ -1174,6 +1174,178 @@ do
 end
 
 do
+    local E, now = app.Evidence, 1800000500
+    local first, second, final = 4183, 4184, 5505
+    local onyxia, scholomance = "onyxia-alliance", "scholomance-alliance"
+    local position = app.Forever.mapPoint(1453, 0.4, 0.5)
+    local turnIn = app.Forever.mapPoint(1453, 0.6, 0.5)
+    local nextPickup = app.Forever.mapPoint(1453, 0.66, 0.5)
+    local nextTurnIn = app.Forever.mapPoint(1453, 0.72, 0.5)
+    local wrongPoint = app.Forever.mapPoint(1453, 0.87, 0.5)
+    local snapshot = {
+        revision = 1, compatible = true, build = 71346, serverTime = now, observedAt = 500, quests = {},
+        chainItems = {}, chainTitles = {}, questStarts = {},
+        facts = {
+            faction = E.observed("Alliance", "synthetic faction", 1),
+            level = E.observed(60, "synthetic level", 1),
+            gameMode = E.observed(1, "synthetic mode", 1),
+            position = E.observed(position, "synthetic location", 1),
+            questSlots = E.observed(1, "synthetic slots", 1),
+            unsafe = E.observed(false, "synthetic safety", 1),
+            groupSize = E.observed(0, "synthetic solo group", 1),
+            class = E.observed("HUNTER", "synthetic class", 1),
+        },
+        offers = { [first] = { title = "Synthetic exact first offer", ready = true } },
+        completedQuests = { [4182] = true, [first] = false, [second] = false, [4185] = false },
+        activeChainQuests = { [first] = false, [second] = false, [4185] = false },
+    }
+    local state = app.State.open(nil)
+    local histories, handoffs = {}, {}
+    state.questTimingSamples, state.attunementHandoffSamples = { attunement = histories }, handoffs
+    local function recordWork(id, start, finish, durations)
+        for _, seconds in ipairs(durations) do
+            histories[#histories + 1] = { quest = id, kind = "attunement", point = start, turnIn = finish,
+                class = "HUNTER", pack = app.Pack.revision, build = 71346, mode = 1, faction = "Alliance",
+                observedAt = now - 20, seconds = seconds,
+            }
+        end
+    end
+    recordWork(first, position, turnIn, {100, 110, 120})
+    recordWork(second, nextPickup, nextTurnIn, {130, 140, 150})
+    for _, seconds in ipairs({35, 45, 55}) do
+        handoffs[#handoffs + 1] = { chain = onyxia, fromQuest = first, toQuest = second, fromPoint = turnIn,
+            toPoint = nextPickup, build = 71346, faction = "Alliance", mode = 1, class = "HUNTER",
+            pack = app.Pack.revision, observedAt = now - 20, seconds = seconds }
+    end
+    local function list()
+        return app.Quests.attunements(state, snapshot)
+    end
+    local function note(id)
+        for _, track in ipairs((list())) do
+            if track.id == (id or onyxia) then return assert(track.timingNote) end
+        end
+        error("Expected the attunement view")
+    end
+    local text = note()
+    assert(text:find("From the current offer through 2 quests and their handoffs.", 1, true),
+        "The recorded quest and handoff times should produce a continuous forecast from the current ready offer")
+    assert(text:find("Combined average 4 min 55 sec (range 4 min 25 sec to 5 min 25 sec).", 1, true)
+        and text:find("Allow 9 min 25 sec with the planning margin.", 1, true)
+        and text:find("Time to finish the full attunement is unconfirmed.", 1, true))
+
+    local function singleQuest()
+        assert(note():find("From the current offer through 1 quest.", 1, true), "The estimate should stop at the missing connection")
+    end
+    handoffs[3].fromPoint = wrongPoint
+    singleQuest()
+    handoffs[3].fromPoint = turnIn
+    histories[6].observedAt = now - 28 * 24 * 60 * 60 + 200
+    singleQuest()
+    histories[6].observedAt = now - 20
+    handoffs[3].observedAt = now - 7 * 24 * 60 * 60 + 200
+    singleQuest()
+    handoffs[3].observedAt = now - 20
+    snapshot.activeChainQuests[second] = true
+    singleQuest()
+    snapshot.activeChainQuests[second] = false
+    histories[1].turnIn = wrongPoint
+    assert(not note():find("From the current offer", 1, true), "Incompatible turn-in positions withhold the connected estimate")
+    histories[1].turnIn = turnIn
+    snapshot.facts.class = E.observed("MAGE", "synthetic different class", 1)
+    assert(not note():find("From the current offer", 1, true))
+    snapshot.facts.class = E.observed("HUNTER", "synthetic class", 1)
+    snapshot.offers[first].ready = false
+    assert(not note():find("From the current offer", 1, true))
+
+    for _, id in ipairs({5092, 5097, 5533, 5537, 5538, 5801, 5803}) do snapshot.completedQuests[id] = true end
+    snapshot.completedQuests[final], snapshot.activeChainQuests[final] = false, false
+    snapshot.offers = { [final] = { title = "Synthetic exact final offer", ready = true } }
+    recordWork(final, position, turnIn, {240, 300, 360})
+    app.State.setSessionTime(state, 600, now)
+    text = note(scholomance)
+    assert(text:find("From the current offer through the final turn-in.", 1, true)
+        and text:find("Allow 8 min with the planning margin.", 1, true)
+        and text:find("This estimate fits your remaining play time.", 1, true))
+    local panel = app.Attunements.create(function() end)
+    panel.toggle(scholomance)
+    assert(panel.render(list()) == 620, "An open timeline rechecks at the play-window cutoff")
+    panel.hide()
+    app.State.setSessionTime(state, 480, now)
+    text = note(scholomance)
+    assert(text:find("This estimate needs a longer play window.", 1, true), "An exact boundary has no remaining slack")
+
+    local locale, language, mode = app.Locale.client, app.Locale.language, app.Locale.mode
+    app.Locale.use("ptBR")
+    local firstFrame = #frames + 1
+    panel = app.Attunements.create(function() end)
+    panel.toggle(scholomance)
+    panel.render(list())
+    local displayed
+    for index = firstFrame, #frames do
+        local frame = frames[index]
+        if frame:IsShown() and type(frame.text) == "string" and frame.text:find("Da oferta atual até a entrega final.", 1, true) then
+            displayed = frame
+        end
+    end
+    assert(displayed and displayed.parent.parent.kind == "ScrollFrame"
+        and displayed.text:find("Reserve 8 min com a margem de planejamento.", 1, true)
+        and displayed.text:find("A estimativa exige uma sessão mais longa.", 1, true))
+    panel.hide()
+    app.Locale.use(locale, mode == "manual" and language or nil)
+
+    local initial, delivery = 96265, 96266
+    local brooch = "brooch-of-the-wardens"
+    local gemstoneStart = app.Forever.mapPoint(1452, 0.42, 0.404)
+    local camp = app.Forever.mapPoint(1452, 0.529, 0.404)
+    snapshot.facts.position = E.observed(gemstoneStart, "synthetic starter location", 1)
+    snapshot.chainItems[277154] = 1
+    snapshot.offers = { [initial] = { title = "Synthetic exact gemstone offer", ready = true } }
+    snapshot.completedQuests[initial], snapshot.completedQuests[delivery] = false, false
+    snapshot.activeChainQuests[initial], snapshot.activeChainQuests[delivery] = false, false
+    recordWork(initial, gemstoneStart, camp, {65, 90, 100})
+    recordWork(delivery, camp, camp, {15, 25, 35})
+    for _, seconds in ipairs({20, 30, 40}) do
+        handoffs[#handoffs + 1] = { chain = brooch, fromQuest = initial, toQuest = delivery, fromPoint = camp,
+            toPoint = camp, build = 71346, faction = "Alliance", mode = 1, class = "HUNTER",
+            pack = app.Pack.revision, observedAt = now - 20, seconds = seconds }
+    end
+    local savedItems = C_Item
+    local stock = { [277154] = 1, [12360] = 2, [16203] = 1, [277153] = 1 }
+    C_Item = setmetatable({
+        GetItemCount = function(item, bank, uses, reagentBank, accountBank)
+            assert(bank == false and uses == false and reagentBank == false and accountBank == false)
+            return stock[item]
+        end,
+    }, { __index = savedItems })
+    text = note(brooch)
+    assert(text:find("From the current offer through the final turn-in.", 1, true)
+        and text:find("Allow 6 min 55 sec with the planning margin.", 1, true)
+        and text:find("This estimate fits your remaining play time.", 1, true)
+        and not next(state.progress), "The two linked deliveries can fit without recording a quest or reward")
+    local candidate
+    for _, step in ipairs(app.Quests.candidates(state, snapshot)) do
+        if step.quest == initial then candidate = step end
+    end
+    local plan = app.Planner.plan(state, snapshot, {assert(candidate)})
+    assert(plan.current == candidate and plan.priorityNote:find("From the current offer through the final turn-in.", 1, true)
+        and not plan.priorityNote:find("full attunement is unconfirmed", 1, true),
+        "Details and the timeline should agree about the remainder of the current attunement")
+    state.prefs.materialReserve = { [16203] = 1 }
+    snapshot.facts[app.Professions.resource(16203)] = nil
+    assert(note(brooch):find("Confirm materials for the next delivery.", 1, true)
+        and not note(brooch):find("final turn-in", 1, true), "Protected stock cannot qualify the next delivery")
+    stock[277153], state.prefs.materialReserve = secret, {}
+    snapshot.facts[app.Professions.resource(16203)] = nil
+    snapshot.facts[app.Professions.resource(277153)] = nil
+    assert(note(brooch):find("Time to finish the full attunement is unconfirmed.", 1, true),
+        "Restricted counts leave the remaining materials unknown")
+    snapshot.completedQuests[delivery] = true
+    assert(not note(brooch):find("From the current offer", 1, true), "A recorded final quest withdraws the time forecast")
+    C_Item = savedItems
+    print("PASS connected attunement forecasts match handoffs and show complete or partial fit in the timeline")
+end
+
+do
     local keys = { "C_Map", "C_QuestLog", "Enum", "GetServerTime", "GetTime", "GetNumGroupMembers", "UnitIsAFK" }
     local prior = {}
     for _, key in ipairs(keys) do prior[key] = _G[key] end
@@ -1202,10 +1374,16 @@ do
         GetQuestTagInfo = function() end,
         GetSuggestedGroupSize = function() return 0 end,
     }, { __index = prior.C_QuestLog })
-    local function start()
+    local function start(interrupted)
         ticks, drift, afk, WhatNowCharacter, quests = 100, 0, false, nil, {{id = first, title = "First fixture"}}
         local event = boot()
         event("QUEST_ACCEPTED", first)
+        if interrupted then
+            dead = true
+            event("PLAYER_DEAD")
+            dead = false
+            event("PLAYER_UNGHOST")
+        end
         ticks = 200
         quests = {}
         event("QUEST_TURNED_IN", first)
@@ -1220,17 +1398,24 @@ do
     local event = start()
     accept(event, second)
     local measured = WhatNowCharacter.attunementHandoffSamples
+    local work = WhatNowCharacter.questTimingSamples and WhatNowCharacter.questTimingSamples.attunement
+    assert(work and work[1].quest == first and work[1].turnIn and work[1].turnIn.map == 1452
+        and work[1].pack == app.Pack.revision and work[1].class == class,
+        "A qualifying native turn-in should retain its position and character scope for connection")
     assert(measured and #measured == 1 and measured[1].seconds == 40
         and measured[1].fromQuest == first and measured[1].toQuest == second
         and measured[1].fromPoint.map == 1452 and measured[1].toPoint.map == 1452,
         "A native-shaped turn-in and the matching acceptance must create the exact handoff")
     if arg[2] then
         boot(arg[2])
-        assert(WhatNowCharacter.attunementHandoffSamples == measured and WhatNowCharacter.accepted[first].rewarded,
+        assert(WhatNowCharacter.attunementHandoffSamples == measured and WhatNowCharacter.accepted[first].rewarded
+            and WhatNowCharacter.questTimingSamples.attunement == work,
             "The rollback preserves the new observations and quest receipt")
         boot()
         assert(WhatNowCharacter.attunementHandoffSamples == measured and WhatNowCharacter.accepted[first].rewarded)
     end
+    event = start(true)
+    assert(not WhatNowCharacter.questTimingSamples, "A death before the turn-in spoils the quest time without removing the receipt")
     event = start()
     accept(event, 900001)
     accept(event, second)
