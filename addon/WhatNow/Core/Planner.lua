@@ -107,7 +107,7 @@ end
 local battlegroundActions = {
     active = { "Battleground active", "You are in a PvP match. Follow your team's objectives in the game.", 0 },
     confirm = { "Review match invite", "The game has a match offer. Review it in the game's invite. Match duration is unknown.", 8 },
-    queued = { "PvP queue active", "Your PvP queue is active. Check the game for its status or to leave. Wait time is unknown.", 2 },
+    queued = { "PvP queue active", "A PvP queue is active. Check its current battleground and status in the game.", 2 },
     available = { "Review battleground", "The game lists this battleground as available. Review its queue with a Battlemaster. "
         .. "Battlegrounds can award Honor and Rank Points. Queue and match times are unknown.", 0 },
 }
@@ -142,6 +142,7 @@ function Planner.battleground(snapshot, content, preferred, checkBattlemaster)
         evidence = "Current battleground or queue state", fallback = observed.status ~= "active",
         battleground = observed.id, battlegroundMap = observed.inside and observed.map or nil, holidayHonor = holiday,
         inBattleground = observed.status == "active",
+        inQueue = observed.status == "queued",
         matchInvite = observed.status == "confirm", sessionWork = observed.status == "available" and "match" or nil,
     }
 end
@@ -253,12 +254,17 @@ local function inviteTimeNote(step, remaining)
     return note
 end
 
-local function activeMatchTimeNote(match, remaining)
-    local note = "Observed " .. clockText(match.elapsed) .. " since this match began."
-    if not match.timing then return note .. " Remaining match time is unconfirmed." end
-    note = note .. " Recorded time remaining at this point. " .. Planner.timingSummary(match.timing)
+local function activeMatchTimeNote(match, remaining, queued)
+    local note = queued and ("You have waited " .. clockText(match.elapsed) .. ".")
+        or ("Observed " .. clockText(match.elapsed) .. " since this match began.")
+    if not match.timing then
+        return note .. (queued and " The remaining queue and match time is unknown." or " Remaining match time is unconfirmed.")
+    end
+    note = note .. (queued and " Recorded time from this point in the queue to match completion. "
+        or " Recorded time remaining at this point. ") .. Planner.timingSummary(match.timing)
     if match.allowance then
-        note = note .. " Allow " .. clockText(match.allowance) .. " for the rest of the match with the planning margin."
+        note = note .. " Allow " .. clockText(match.allowance) .. (queued
+            and " for the remaining wait and match with the planning margin." or " for the rest of the match with the planning margin.")
         if remaining then
             note = note .. (remaining > match.allowance and " This estimate fits your remaining play time."
                 or " This estimate needs a longer play window.")
@@ -370,7 +376,7 @@ end
 
 local function liveMatchBudget(step)
     if step.inviteBudget then return step.inviteBudget, step.inviteTiming.expiresAt end
-    local match = step.activeMatch
+    local match = step.activeMatch or step.queueRemainder
     if match and match.allowance then return match.allowance, match.timing.expiresAt end
 end
 
@@ -450,6 +456,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if deadlines[step] then return 3 end
         if step.handInContinuation or step.pickupContinuation or step.key == companion then return 4 end
         if limited and nearby[step] then return 5 end
+        if limited and step.inQueue and canImproveRoutine then return 6 end
         if step.gearPlanPinned and not committedTravel then return 6 end
         if step.insigniaPriority and not committedTravel then return 6 end
         if step.repair then return 6 end
@@ -609,9 +616,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     table.sort(eligible, ahead)
     local function followUpSlack(first, second)
-        if not (first and timedFit[second]) then return end
+        if not (first and timedFit[second]) or second.inQueue then return end
         local commitment = liveMatchBudget(first)
-        if (first.matchInvite or first.inBattleground) and not commitment then return 0 end
+        if (first.inQueue or first.matchInvite or first.inBattleground) and not commitment then return 0 end
         if first.inDungeon and not second.inDungeon then
             local dungeon = snapshot.dungeonRemainder
             if not (dungeon and dungeon.allowance and ((dungeon.key and dungeon.key == first.key)
@@ -634,6 +641,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or step.attunement == current.attunement
         local sameMatch = current and current.sessionWork == "match" and step.sessionWork == "match"
             and current.battleground and current.battleground == step.battleground
+        local sameQueue = current and current.inQueue and (step.inQueue or step.label == "PvP queue active")
         local firstVisit, otherVisit = current and current.dungeonVisit, step.dungeonVisit
         local sameVisit = firstVisit and otherVisit and firstVisit.encounter == otherVisit.encounter
             and firstVisit.wing == otherVisit.wing and app.Routes.distance(firstVisit.gate, otherVisit.gate) == 0
@@ -647,7 +655,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and (step.activeObjectiveTiming or (current.activeObjectiveTiming and timedFit[current]))
         if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateActiveQuests[step]
             or tier(step) == 14))
-            and not (positionDependentTime or sameMatch or sameVisit or sameGearSlot or pairConflict
+            and not (positionDependentTime or sameQueue or sameMatch or sameVisit or sameGearSlot or pairConflict
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
@@ -724,7 +732,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         local reset = deadlines[current]
         if limited and remaining and remaining > 0 and not (current.finish or current.key == state.pinned
-            or committedTravel or activeActivity(current) or lateActiveQuests[current]) then
+            or committedTravel or activeActivity(current) or current.inQueue or lateActiveQuests[current]) then
             if timedFit[current] and activeQuestBudget(current) then
                 plan.selectionNote = "Your recorded time supports choosing this activity within the current window."
             elseif reset and nearby[current] then
@@ -758,11 +766,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local windowEnd = snapshot.observedAt + current.pickupWalk.maximum
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, windowEnd)
         end
-        if current.activeMatch then
-            plan.priorityNote = activeMatchTimeNote(current.activeMatch, remaining)
-            if current.activeMatch.recheckAt then
-                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, current.activeMatch.recheckAt)
+        local match = current.activeMatch or current.queueRemainder
+        if match then
+            plan.priorityNote = activeMatchTimeNote(match, remaining, current.inQueue)
+            if match.recheckAt then
+                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, match.recheckAt)
             end
+        elseif current.inQueue then
+            plan.priorityNote = "The remaining queue and match time is unknown."
         elseif current.inviteTiming then
             plan.priorityNote = inviteTimeNote(current, remaining)
             if Evidence.finite(snapshot.observedAt) then

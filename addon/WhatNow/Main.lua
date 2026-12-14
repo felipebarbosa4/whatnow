@@ -917,7 +917,7 @@ refresh = function()
         local pattern = app.TierSets.patternCandidate(state, snapshot, candidates)
         if pattern then candidates[#candidates + 1] = pattern end
         for _, step in ipairs(candidates) do
-            if step.pvpJourney and (step.battleground or step.battlegroundMap) then
+            if step.pvpJourney and (step.battleground or step.battlegroundMap or step.inQueue) then
                 app.Timing.describeBattleground(state, snapshot, context, step)
             end
             if step.dungeonVisit then app.DungeonTiming.describe(state, snapshot, step) end
@@ -1144,6 +1144,7 @@ local function observeBattlefieldQueue()
         if context ~= pending or not canGuide() then return end
         pending.battlegroundRecheck = nil
         app.Timing.observeBattlegroundQueue(pending)
+        if pending.battlegroundTiming and not pending.battlegroundTiming.invitedAt then schedule() end
     end)
 end
 

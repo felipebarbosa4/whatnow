@@ -22859,6 +22859,7 @@ do
     local x, group, queueSlot, durationInQueue = 0.588, 0, 1, 1000
     local inside, matchMap, phase, grouped, otherQueue = false, gulch, 0, false, false
     local queued, ready, writes, basinFirst = "none", true, 0, false
+    local suspended = false
     local rows = {
         { battlegroundID = 2, name = "Warsong Gulch", isRandom = false, isTrainingGround = false },
         { battlegroundID = 3, name = "Arathi Basin", isRandom = false, isTrainingGround = false, canEnter = false },
@@ -22891,7 +22892,7 @@ do
     GetMaxBattlefieldID = function() return 2 end
     GetNumBattlegroundTypes = function() return #rows end
     GetBattlefieldStatus = function(slot)
-        if slot == queueSlot then return queued, rows[1].name, nil, nil, false, nil, nil, nil, grouped end
+        if slot == queueSlot then return queued, rows[1].name, nil, nil, suspended, nil, nil, nil, grouped end
         if otherQueue then return "queued", rows[2].name end
         return "none"
     end
@@ -23053,13 +23054,115 @@ do
     assert(hud() == "Review battleground")
 
     local capturedInvite, inviteSnapshot, capturedMatch, matchSnapshot
+    local capturedQueue, queueSnapshot
     local originalPlan = app.Planner.plan
     app.Planner.plan = function(state, snapshot, candidates, ...)
         for _, step in ipairs(candidates) do
             if step.matchInvite then capturedInvite, inviteSnapshot = step, snapshot end
+            if step.label == "PvP queue active" then capturedQueue, queueSnapshot = step, snapshot end
             if step.inBattleground then capturedMatch, matchSnapshot = step, snapshot end
         end
         return originalPlan(state, snapshot, candidates, ...)
+    end
+    do
+        durationInQueue, queued = 20000, "queued"
+        event("UPDATE_BATTLEFIELD_STATUS", 1)
+        SlashCmdList.WHATNOW("session 20")
+        assert(hud() == "PvP queue active" and not detailsShown())
+        SlashCmdList.WHATNOW("details")
+        local function summary() return namedFrame("WhatNowDetailsSummary").text end
+        assert(not summary():find("from queue to match completion.", 1, true),
+            "The active queue must not include the wait already spent: " .. summary())
+        assert(summary():find("You have waited 20 sec.", 1, true) and summary():find("Average 12 min 46 sec", 1, true)
+            and summary():find("Allow 15 min 46 sec", 1, true), summary())
+        local followUp = { key = "after-queue", goal = "pvp", content = "pvp", priority = 4,
+            title = "Measured follow-up", label = "Review follow-up", sessionWork = "quest", costs = { cash = 1 },
+            questBudget = 240, questTiming = { minimum = 120, maximum = 120, mean = 120, count = 3,
+                expiresAt = GetServerTime() + 3600 } }
+        local function planWith(other)
+            return originalPlan(WhatNowCharacter, queueSnapshot, {followUp, capturedQueue, other})
+        end
+        local plan = planWith()
+        assert(plan.current == capturedQueue and plan.next == followUp and plan.timedFollowUp
+            and plan.reservations.cash == 1 and plan.sessionRecheckAt == now + 14)
+        local journeyState = app.State.open(nil)
+        app.State.setSessionTime(journeyState, 1200, queueSnapshot.serverTime)
+        journeyState.battlegroundSamples = learned
+        local objective = { id = 96913, title = "Synthetic Field of Honor", ready = false, complete = false,
+            failed = false, task = false, pvpObjective = { count = 1, total = 3, complete = false } }
+        local function journeyStep()
+            local observed = setmetatable({ quests = { objective } }, { __index = queueSnapshot })
+            for _, step in ipairs(app.Quests.candidates(journeyState, observed)) do
+                if step.quest == objective.id then return step end
+            end
+        end
+        local waiting = assert(journeyStep())
+        assert(waiting.inQueue and not waiting.point and waiting.destination == rows[1].name,
+            "The matching Field of Honor objective must not send the player back to the Battlemaster")
+        app.Timing.describeBattleground(journeyState, queueSnapshot, {}, waiting)
+        local linked = originalPlan(journeyState, queueSnapshot, { capturedQueue, waiting })
+        assert(linked.current == waiting and not linked.next and waiting.queueRemainder.allowance == 946
+            and waiting.pvpObjective.count == 1, "One queue, one forecast and no extra objective credit")
+        objective.id = 96915
+        assert(not journeyStep().inQueue, "A Warsong queue cannot stand in for Arathi Basin")
+        followUp.questBudget = 254
+        assert(not planWith().next and not planWith().reservations.cash, "Equality leaves no slack")
+        followUp.questBudget = 240
+        WhatNowCharacter.pinned = followUp.key
+        assert(planWith().current == followUp)
+        WhatNowCharacter.pinned = nil
+        local readyHere = { key = "ready", goal = "pvp", content = "pvp", priority = 1,
+            label = "Turn in quest", phase = "turnIn", point = app.Evidence.value(queueSnapshot, "position") }
+        assert(planWith(readyHere).current == readyHere, "A nearby reward stays useful while waiting")
+        local function noForecast()
+            local blocked = planWith()
+            assert(blocked.current == capturedQueue and not blocked.next and not blocked.reservations.cash)
+            assert(not summary():find("from queue to match completion.", 1, true))
+        end
+        local oldInvite, oldTime = learned[1].inviteSeconds, learned[1].observedAt
+        for _, split in ipairs({ false, 710, 800, 500, "bad" }) do
+            learned[1].inviteSeconds = split or nil
+            event("PLAYER_STOPPED_MOVING")
+            assert(capturedQueue.queueRemainder.timing.count == 2 and summary():find("2 recent visits", 1, true))
+            noForecast()
+        end
+        learned[1].inviteSeconds, learned[1].observedAt = oldInvite, GetServerTime() - week + 1
+        event("PLAYER_STOPPED_MOVING")
+        assert(wake.delay == 1)
+        now, durationInQueue = now + 1, 21000
+        wake.callback()
+        noForecast()
+        learned[1].observedAt = oldTime
+        for _, counter in ipairs({0, -1, secret, 1e30}) do
+            durationInQueue = counter
+            event("PLAYER_STOPPED_MOVING")
+            assert(not capturedQueue.queueRemainder)
+            noForecast()
+        end
+        durationInQueue = 21000
+        for _, flags in ipairs({ {true}, {secret}, {false, true}, {false, false, true}, {false, false, secret} }) do
+            grouped, otherQueue, suspended = flags[1], flags[2], flags[3]
+            event("PLAYER_STOPPED_MOVING")
+            assert(not capturedQueue.queueRemainder)
+            noForecast()
+        end
+        grouped, otherQueue, suspended = false, false, false
+        app.Locale.use("ptBR")
+        event("PLAYER_STOPPED_MOVING")
+        assert(summary():find("Você já esperou 21 s na fila.", 1, true)
+            and summary():find("Reserve 15 min 45 s", 1, true), summary())
+        app.Locale.use("enUS")
+        assert(wake.delay == 25, "Recheck when the earliest comparable invite was received")
+        now, durationInQueue = now + 25, 46000
+        wake.callback()
+        assert(summary():find("You have waited 46 sec.", 1, true)
+            and summary():find("The remaining queue and match time is unknown.", 1, true))
+        noForecast()
+        assert(writes == 0 and not next(WhatNowCharacter.progress) and #learned == 3)
+        SlashCmdList.WHATNOW("details")
+        queued = "none"
+        event("UPDATE_BATTLEFIELD_STATUS", 1)
+        print("PASS live queue remainder uses only later invites, preserves nearby rewards and protects timed reservations")
     end
     durationInQueue, queued = 1000, "queued"
     event("UPDATE_BATTLEFIELD_STATUS", 1)

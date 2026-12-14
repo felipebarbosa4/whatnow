@@ -960,7 +960,7 @@ function Timing.observeBattlegroundQueue(context)
     local attempt = context.battlegroundTiming
     if (attempt and attempt.inMatch) or F.read(IsInInstance) ~= false then return end
     local queue, ambiguous = F.battlefieldQueue()
-    if not queue or ambiguous or queue.grouped or queue.suspended or F.read(GetNumGroupMembers) ~= 0
+    if not queue or ambiguous or queue.grouped ~= false or queue.suspended ~= false or F.read(GetNumGroupMembers) ~= 0
         or F.read(C_GameRules and C_GameRules.IsHardcoreActive) ~= false then
         context.battlegroundTiming = nil
         return
@@ -1050,9 +1050,36 @@ function Timing.battlegroundPanel(context, isArena, id)
     context.battlegroundPanel = isArena == false and battlegroundMaps[id] and id or nil
 end
 
+local function queueEstimate(state, snapshot)
+    local queue, now = snapshot.battleground, snapshot.observedAt
+    local waited = queue and queue.waitedMilliseconds
+    if not E.finite(now) or not E.finite(waited) or waited <= 0 or waited / 1000 > now then return end
+    local map = battlegroundMaps[queue.specificID]
+    if not map then return end
+    local elapsed = math.floor(waited / 1000)
+    local nextInvite = math.huge
+    local timing = Timing.estimate(state.battlegroundSamples, snapshot, function(sample)
+        if sample.map ~= map or not E.integer(sample.inviteSeconds) or not E.integer(sample.matchSeconds)
+            or sample.matchSeconds == 0 or sample.inviteSeconds < sample.matchSeconds then return false end
+        -- Only compare runs that were still waiting at this point in the queue.
+        local wait = sample.seconds - sample.inviteSeconds
+        if wait <= elapsed then return false end
+        nextInvite = math.min(nextInvite, wait)
+        return true
+    end, nil, nil, function(sample)
+        if E.integer(sample.seconds) then return sample.seconds - elapsed end
+    end)
+    local result = { elapsed = elapsed, timing = timing }
+    if timing then
+        result.allowance = Timing.segmentAllowance(timing, snapshot.serverTime, true)
+        result.recheckAt = now + math.min(nextInvite - elapsed, timing.expiresAt - snapshot.serverTime)
+    end
+    return result
+end
+
 local function inviteEstimate(state, snapshot, context, map)
     local queue, attempt = snapshot.battleground, context.battlegroundTiming
-    if not queue or queue.status ~= "confirm" or queue.ambiguous or queue.grouped or queue.suspended
+    if not queue or queue.status ~= "confirm" or queue.ambiguous or queue.grouped ~= false or queue.suspended ~= false
         or E.value(snapshot, "groupSize") ~= 0 or not attempt or not attempt.invitedAt or attempt.inMatch
         or attempt.slot ~= queue.slot or attempt.map ~= map or not E.finite(snapshot.observedAt)
         or not sameBattlegroundScope(attempt, snapshot.build, E.value(snapshot, "faction"),
@@ -1088,8 +1115,12 @@ end
 
 function Timing.describeBattleground(state, snapshot, context, step)
     if not step or not E.integer(snapshot.serverTime) then return end
+    if step.inQueue then
+        step.queueRemainder = queueEstimate(state, snapshot)
+        return
+    end
     local map = step.battlegroundMap or battlegroundMaps[step.battleground]
-    if not map and (step.matchInvite or step.label == "PvP queue active") then
+    if not map and step.matchInvite then
         map = battlegroundMaps[app.Forever.battlegroundQueueID(step.destination)]
     end
     if not map then return end
