@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.355` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.356` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
-[Alpha.355](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.355) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.354. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7708024116) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.356](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.356) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.355. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7708493926) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.356 candidate offers a temporary solo objective already in reach during an unconfirmed trip. Release and signed-in verification are pending. [#198](https://github.com/felipebarbosa4/whatnow/issues/198)
-
+- Alpha.356 offers a free, nontrivial solo objective within 30 yards when a timed Auto route is unconfirmed and no local hand-in, recurring task or offer qualifies. Verify the native cue and route recovery after moving. [#198](https://github.com/felipebarbosa4/whatnow/issues/198)
 - Alpha.355 translates the current and next unlock and access tabs in Brazilian Portuguese. Check native titles, unknown counts and tab width in-game. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - WN-T17 passed the [TomTom publisher integration replay](docs/plan/ACCEPTANCE_MATRIX.md#tomtom-provider-replay) on the exact alpha.354 package. Auto suppressed its direction, preserved the provider target through handoff and resumed on release. A signed-in handoff remains open in [#570](https://github.com/felipebarbosa4/whatnow/issues/570).
 
@@ -29,10 +28,12 @@ The alpha.356 candidate offers a temporary solo objective already in reach durin
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.355 passed 453 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.354 rollback files were verified. Its ZIP SHA-256 is `e484b30585ad2442dbd5e49778be55c8d653007a1a5b8600a515e81d4e2ac4d0`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7708024116)
+- Alpha.356 passed 454 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.355 rollback files were verified. Its ZIP SHA-256 is `dbc79036e3256d6e5b6d2348f69cabb69c6342d7cfc687efd2cb7ad0e073994a`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7708493926)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
+
+- [Questie and QuestieDB review](https://github.com/felipebarbosa4/whatnow/issues/738#issuecomment-7708372144) found no public interface that confirms a live destination on its own. Keep native route checks and leave ambiguous spawns out of Auto.
 
 - A one-time quest may never produce the three comparable character observations needed to estimate a duration. Unmeasured stages, unsupported encounters and travel handoffs can leave the full route time unknown. Verify a missing destination against a usable alternative in each content scope. [#608](https://github.com/felipebarbosa4/whatnow/issues/608) · [#285](https://github.com/felipebarbosa4/whatnow/issues/285)
 - English is the primary language and fallback. Auto follows a `ptBR` client. Some optional copy still needs translation and signed-in verification. Use `/whatnow language enUS|ptBR|auto` and reload to apply a character override or restore detection. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
