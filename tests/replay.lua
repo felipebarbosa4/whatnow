@@ -188,6 +188,11 @@ local function detailsShown()
     return details and details:IsShown() or false
 end
 
+-- The optional publisher integration runs in its own Lua VM with this synthetic client.
+if type(arg[4]) == "function" then
+    return arg[4](boot, hud, detailsShown, namedFrame)
+end
+
 local function diagnosticReport()
     for _, dialog in ipairs(frames) do
         if dialog.name == "WhatNowDiagnostic" then
