@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.361**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.362**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **356 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.361 are the published updates after project recovery.
+GitHub lists **357 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.362 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.361
+## Alpha.271–alpha.362
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -401,9 +401,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.359](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.359) | Checks slots and partial stacks before suggesting local cloth or leather | Auto skips blocked gathering. Gold and crafting can resume after room becomes available. |
 | [alpha.360](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.360) | Left-click an expired or pending session cue to choose play time | Restart or resume directly. Expiry preserves typed minutes and removes the obsolete Keep window choice. |
 | [alpha.361](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.361) | Adds five feedback reasons for the current recommendation | Review a short report before sharing. The cue can change without changing the report. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.362 | Compares timed flights and checks the full journey fare | A closer landing can no longer hide a faster ride or the only affordable round trip. |
+| [alpha.362](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.362) | Compares timed flights and checks the full journey fare | A closer landing can no longer hide a faster ride or the only affordable round trip. |
