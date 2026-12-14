@@ -435,6 +435,8 @@ end
 do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldLocale, clock, saved, timer = GetLocale, GetServerTime, WhatNowCharacter, C_Timer
+    local priorMessages = messages
+    messages = {}
     local client, now = "ptBR", 1800000000
     GetLocale, GetServerTime = function() return client end, function() return now end
     WhatNowCharacter, C_Timer = nil, nil
@@ -484,6 +486,7 @@ do
     assert(completed() == "You reached your chosen finish. Choose a new goal or use /whatnow finish auto to resume.")
     assert(app.Locale.text(reason) == reason and WhatNowCharacter.current == quest and not WhatNowCharacter.progress[quest])
     assert(app.State.sessionRemaining(WhatNowCharacter, now) == 1200)
+    messages = priorMessages
     GetLocale, GetServerTime, WhatNowCharacter, C_Timer = oldLocale, clock, saved, timer
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     print("PASS automatic language preserves the quest and deadline across finish guidance, crafting limits and numeric comparisons")
