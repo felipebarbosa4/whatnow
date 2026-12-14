@@ -8,6 +8,18 @@ local weaponDPSToken = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
 local roles = { "Unassigned", "Tank", "Healer", "Melee", "Ranged", "Caster", "Hybrid" }
 local labels = { any = "Any activity", pvp = "PvP", solo = "Solo PvE", dungeon = "Group dungeons", raid = "Raids" }
 local focuses = { "any", "pvp", "solo", "dungeon", "raid" }
+-- Committed skill lines verified by Character against the 71346 talent groups.
+local autoRoles = {
+    DRUID = { [574] = "Caster", [573] = "Healer" },
+    HUNTER = { [163] = "Ranged" },
+    MAGE = { [237] = "Caster", [8] = "Caster", [6] = "Caster" },
+    PALADIN = { [267] = "Tank", [184] = "Melee" },
+    PRIEST = { [56] = "Healer", [78] = "Caster" },
+    ROGUE = { [253] = "Melee", [38] = "Melee", [39] = "Melee" },
+    SHAMAN = { [375] = "Caster", [373] = "Melee", [374] = "Healer" },
+    WARLOCK = { [355] = "Caster", [354] = "Caster", [593] = "Caster" },
+    WARRIOR = { [26] = "Melee", [256] = "Melee", [257] = "Tank" },
+}
 local statsByRole = {
     Tank = { "ITEM_MOD_STAMINA_SHORT", "RESISTANCE0_NAME", "ITEM_MOD_EXTRA_ARMOR_SHORT",
         "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "ITEM_MOD_DODGE_RATING_SHORT", "ITEM_MOD_PARRY_RATING_SHORT",
@@ -386,7 +398,26 @@ end
 
 function GearPlan.prepare(state, snapshot, candidates, review)
     local active = state.prefs.goal == "gear"
-    local saved, role = profile(state, snapshot)
+    local saved, role, entry = profile(state, snapshot)
+    if not state.prefs.goal then
+        local classRoles = autoRoles[E.value(snapshot, "class")]
+        local talents = E.value(snapshot, "talentPoints")
+        local inferred = not (entry and roles[entry.role]) and classRoles
+            and talents and talents.dominant and classRoles[talents.dominant.skill]
+        local comparisonRole = inferred or role
+        if statsByRole[comparisonRole] then
+            for _, step in ipairs(candidates) do
+                if step.carriedStatGain and step.gearCarried and step.gearComparison then
+                    local weight, changes = statEvidence(step.gearComparison, comparisonRole, snapshot)
+                    if weight == 3 then
+                        step.gearRoleWeight = weight
+                        if inferred then step.reason = step.reason .. "\nYour committed talents favor these stats." end
+                        step.reason = step.reason .. "\n" .. changes
+                    end
+                end
+            end
+        end
+    end
     if not (active or review or snapshot.insigniaAcquisition) then
         local reward, offer
         for _, step in ipairs(candidates) do
@@ -470,7 +501,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
                     GearPlan.compare(row, item, snapshot, state.prefs, role)
                 end
                 if active and step.phase ~= "buy" and (not step.fallback or step.setItem or step.gearCarried) then
-                    step.gearRoleWeight = (row.roleWeight or 0) + (row.setGain and 3 or 0)
+                    step.gearRoleWeight = (step.gearRoleWeight or row.roleWeight or 0) + (row.setGain and 3 or 0)
                         - (row.setReview and 5 or 0) - (row.effectReview and 3 or 0)
                 end
                 if row.setReview then

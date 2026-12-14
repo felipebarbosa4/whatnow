@@ -422,6 +422,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local function activeActivity(step)
         if step.matchInvite or step.inDungeon or step.inBattleground or step.autoRaid then return true end
     end
+    local function evidenceCheck(step)
+        return step.phase == "verify" and not (step.point or step.ordinaryPickup)
+            and (not step.item or step.label == "Check quest log")
+            or (step.phase == "review" and step.fallback and not step.point)
+    end
     local function tier(step)
         if step.finish then return 0 end
         if state.pinned and (step.key == state.pinned or step.realFunding == state.pinned) then return 1 end
@@ -448,6 +453,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if timedFit[step] and canImproveRoutine then return 9 end
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
+        if canImproveRoutine and evidenceCheck(step) then return 14 end
         if step.key == state.current and not step.fallback then return 10 end
         return 11
     end
@@ -497,6 +503,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local currentFlight = ongoingFlight and step.flightIntent and step.flightIntent == state.flight.intent
         local hasPaidRoute = state.flight and step.flightIntent == state.flight.intent and (state.flight.spent or 0) > 0
         local retainedQuest = step.key == state.current and (state.currentQuestDestination == step.key or hasPaidRoute)
+        local routeMissing = step.missingOrdinaryDestination and (limited or (not preference and not hasPaidRoute))
+            or (not preference and step.missingAttunementDestination and not hasPaidRoute)
         local nearbySetHandIn = preference == "sets" and limited and step.resetIn and step.phase == "turnIn"
             and not (step.fallback or step.conflict or (step.costs and step.costs.cash))
             and (app.Routes.distance(position, step.point) or math.huge) <= app.Routes.arrivalRange
@@ -521,7 +529,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local close = yards and yards <= app.Routes.arrivalRange and not (step.costs and step.costs.cash)
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
-            if limited and step.missingOrdinaryDestination and not (step.key == state.pinned or finishing or currentFlight) then
+            if routeMissing and not (step.key == state.pinned or finishing or currentFlight) then
                 missingDestination = true
                 if retainedQuest then retainedDestination = true end
             elseif not incidental then
@@ -617,7 +625,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local slack = followUpSlack(current, step)
         local positionDependentTime = current and timedFit[step]
             and (step.activeObjectiveTiming or (current.activeObjectiveTiming and timedFit[current]))
-        if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateActiveQuests[step]))
+        if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateActiveQuests[step]
+            or tier(step) == 14))
             and not (positionDependentTime or sameMatch or sameVisit or sameGearSlot or pairConflict
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)
@@ -712,6 +721,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             elseif current.quest and not current.fallback and current.phase == "objectives" and not current.questTiming then
                 plan.selectionNote = "This is a confirmed next step. The time to finish the quest is unknown."
             end
+        end
+        if not plan.selectionNote and canImproveRoutine and nearby[current] then
+            plan.selectionNote = reset and "The reward is ready nearby and its reset is approaching."
+                or "This is a nearby hand-in you can complete now."
         end
         plan.handInTravelLimit = handInLimits[current]
         if not current.pickupContinuation and pickupTravel[current] then

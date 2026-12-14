@@ -70,6 +70,8 @@ Alpha.336 uses the measured ready-to-reward allowance for a qualifying attunemen
 
 Alpha.337 estimates the remaining time in a witnessed dungeon visit through return to the same entrance. Before the defeat it compares only compatible visits still before that boss at the observed elapsed time. After defeat it uses the scoped return. The measured remainder counts when choosing a measured outdoor follow-up. [Active dungeon duration #690](https://github.com/felipebarbosa4/whatnow/issues/690)
 
+The next release candidate revises Auto across both session modes and all content scopes. It ranks actionable work ahead of journal-only checks, recognizes when an attunement only has a place name, compares safe carried gear using confirmed committed talents, and puts Settings behind More in standard Auto Details. Remote hand-in timing has a separate preserved local draft. [Auto decision quality #615](https://github.com/felipebarbosa4/whatnow/issues/615) · [Class profiles #16](https://github.com/felipebarbosa4/whatnow/issues/16) · [Remote hand-in timing #693](https://github.com/felipebarbosa4/whatnow/issues/693)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).

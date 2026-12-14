@@ -18,6 +18,7 @@ app.Locale.registerPortuguese({
     ["This is a solo-eligible quest in your current log."] = "Esta missão solo está no seu diário.",
     ["There is no confirmed destination for this quest. The planner will check for other work."] = "Esta missão ainda não tem destino confirmado. O WhatNow vai procurar outras opções.",
     ["The reward is ready nearby and its reset is approaching."] = "A recompensa está pronta por perto e falta pouco para o reset.",
+    ["Your committed talents favor these stats."] = "Seus talentos ativos favorecem estes atributos.",
     ["This is a nearby hand-in you can complete now."] = "Você já pode entregar esta missão por perto.",
     ["Your recorded time supports choosing this activity within the current window."] = "O tempo das suas tentativas recentes indica que esta atividade cabe na sessão.",
     ["The measured travel fits. The time to turn in the quest is unconfirmed."] = "O trajeto medido cabe na sessão. O tempo para entregar a missão ainda não foi confirmado.",

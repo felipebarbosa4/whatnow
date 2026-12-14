@@ -897,12 +897,20 @@ function Guidance.create(dispatch, prefs)
         end
         placeDetails(state and state.prefs or prefs)
         local canFollow = view.mode == "details" and step.canFollowWhatNow
+        local compactAuto = view.mode == "details" and not moreInfo and state and not state.prefs.goal
+        controls.pause:ClearAllPoints()
+        if compactAuto and not canFollow then
+            controls.pause:SetPoint("BOTTOMLEFT", 16, 13)
+        else
+            controls.pause:SetPoint("LEFT", controls.pin, "RIGHT", 6, 0)
+        end
         for _, spec in ipairs(actions) do
             local action = spec[2]
             local control = controls[action]
             control:SetWidth(spec[3] * controlScale)
             if comparing or ((settings or reviewingLegacy) and action ~= "settings" and action ~= "pause")
                 or (view.mode == "details" and not moreInfo and action ~= "settings" and action ~= "pause")
+                or (compactAuto and not canFollow and action == "settings")
                 or (canFollow and (action == "later" or action == "pin")) then
                 control:Hide()
             else

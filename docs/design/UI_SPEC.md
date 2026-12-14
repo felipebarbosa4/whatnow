@@ -68,7 +68,7 @@ The budget belongs to a finite goal intent, not to each rolling queue or UI sess
 and slot in the open flight map. A conflict can leave another eligible route
 or a route check. [Live flight offer checks](https://github.com/felipebarbosa4/whatnow/issues/509)
 
-Open Settings from Details or `/whatnow settings`. Goals, Travel and Spending provide controls for the available preferences. Commands includes advanced options and the diagnostic. Values use visible units. Apply or Enter saves an edit. Keep drafts during ordinary refreshes and discard unapplied drafts when the view closes. The login preference and manual pause remain independent. A missing hard requirement can lead to a qualified alternative or a bounded verification step with an optional explanation.
+In Auto, Details normally offers **Pause** and **More**. Open **More** for Settings and deliberate controls, or use `/whatnow settings` directly. When another guide owns navigation, Details still offers **Follow WhatNow**. Goals, Travel and Spending provide controls for the available preferences. Commands includes advanced options and the diagnostic. Values use visible units. Apply or Enter saves an edit. Keep drafts during ordinary refreshes and discard unapplied drafts when the view closes. The login preference and manual pause remain independent. A missing hard requirement can lead to a qualified alternative or a bounded verification step with an optional explanation.
 
 **Travel** shows the committed talent points next to the chosen group role.
 The Tier 1 Journal can suggest a variant from a clear talent majority

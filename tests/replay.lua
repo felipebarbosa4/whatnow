@@ -1324,6 +1324,16 @@ do
     local alternate = { key = "synthetic-short-work", title = "Synthetic short work",
         label = "Accept quest", goal = "quests", phase = "pickup", priority = 1, sessionWork = "quest",
         questBudget = 40, questTiming = { count = 3, minimum = 20, maximum = 30, mean = 25, expiresAt = now + 600 } }
+    finalReady.location = nil
+    for _, candidate in ipairs(app.Quests.candidates(state, snapshot)) do
+        if candidate.quest == final then
+            assert(candidate.destination and not candidate.point, "The authored place name is available without a route")
+            assert(app.Planner.plan(state, snapshot, { candidate, alternate }).current == alternate
+                and app.Planner.plan(state, snapshot, { candidate }).current == nil,
+                "A known name without a usable route cannot qualify the hand-in")
+        end
+    end
+    finalReady.location = { point = position, name = "Synthetic hand-in" }
     local function currentHandIn(seconds)
         app.State.setSessionTime(state, seconds, now)
         for _, candidate in ipairs(app.Quests.candidates(state, snapshot)) do
@@ -3701,11 +3711,20 @@ do
         SlashCmdList.WHATNOW("details")
         local summary = assert(namedFrame("WhatNowDetailsSummary"))
         local extra = assert(namedFrame("WhatNowDetailsExtra"))
+        local details = assert(namedFrame("WhatNowDetails"))
+        local function showsButton(label)
+            for _, widget in ipairs(frames) do
+                if widget.parent == details and widget.kind == "Button" and widget:GetText() == label then
+                    return widget:IsShown()
+                end
+            end
+        end
         assert(summary.text:find("Current|r\nTurn in quest", 1, true) and summary.text:find("Why|r", 1, true)
             and not summary.text:find("Next|r", 1, true) and summary.fontHeight >= 14 and summary.spacing == 3)
         assert(not extra:IsShown() and extra.text:find("Evidence", 1, true))
+        assert(showsButton("Pause") and showsButton("More") and not showsButton("Settings") and not showsButton("Later"))
         SlashCmdList.WHATNOW("detailmore")
-        assert(extra:IsShown() and hud() == "Turn in quest")
+        assert(extra:IsShown() and showsButton("Settings") and showsButton("Later") and hud() == "Turn in quest")
         quests = {blocked}
         event("QUEST_LOG_UPDATE")
         assert(not extra:IsShown() and hud() == "No verified task")
@@ -3719,12 +3738,83 @@ do
     assert(hud() == "Do quest objectives" and WhatNowCharacter.flight.spent == 0)
     routed.map = nil
     event = boot()
-    assert(hud() == "Check quest log" and WhatNowCharacter.current == accepted and not WhatNowCharacter.progress[accepted],
-        "A previously verified destination keeps its saved check after reload without a fare")
+    assert(hud() == "No verified task" and WhatNowCharacter.current == accepted and not WhatNowCharacter.progress[accepted],
+        "A previously verified destination keeps its saved quest but no longer advertises a lost direction")
 
     WhatNowCharacter, quests, C_QuestLog, Enum, UnitFactionGroup = before, oldQuests, oldLog, oldEnum, oldFaction
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     print("PASS qualified Auto advice in Both, PvE and PvP, explicit journal review and concise optional Details")
+end
+
+do
+    local state = app.State.open(nil)
+    local E = app.Evidence
+    local point = { map = 90001, x = 0.5, y = 0.5, width = 1000, height = 1000 }
+    local snapshot = { revision = 1, compatible = true, serverTime = 1000, observedAt = 10,
+        facts = { position = E.observed(point, "fixture", 1), unsafe = E.observed(false, "fixture", 1) } }
+    local missing = { key = "unlocated", quest = 901111, goal = "attunements", progressionGoal = "attunements",
+        priority = 20, phase = "objectives", missingAttunementDestination = true, label = "Check quest log" }
+    local history = { key = "history", goal = "attunements", priority = 10, phase = "verify", label = "Check quest log" }
+    local action = { key = "action", goal = "pve", priority = 1, phase = "turnIn", point = point, label = "Turn in quest" }
+    for _, limited in ipairs({ false, true }) do
+        state.prefs.sessionSeconds = limited and 1800 or nil
+        app.State.observeSessionTime(state, snapshot.serverTime)
+        for _, scope in ipairs({ false, "pve", "pvp" }) do
+            state.prefs.content = scope or nil
+            action.content, missing.content, history.content = scope or nil, scope or nil, scope or nil
+            state.current = history.key
+            local plan = app.Planner.plan(state, snapshot, { missing, history, action })
+            assert(plan.current == action and plan.next == nil, "An evidence check displaced a usable action")
+            local empty = app.Planner.plan(state, snapshot, { missing })
+            assert(empty.current == nil and empty.status.label == "No verified task")
+            state.pinned = missing.key
+            assert(app.Planner.plan(state, snapshot, { missing, action }).current == missing)
+            state.pinned = nil
+        end
+    end
+    state.prefs.content, state.prefs.sessionSeconds = nil, nil
+    missing.missingAttunementDestination, missing.point, missing.label = nil, point, "Do quest objectives"
+    assert(app.Planner.plan(state, snapshot, { missing, history }).current == missing)
+    print("PASS Auto ranks tangible actions across both session modes and content scopes, preserving deliberate pins")
+end
+
+do
+    local E = app.Evidence
+    local state = app.State.open(nil)
+    local snapshot = { revision = 1, compatible = true, facts = { unsafe = E.observed(false, "fixture", 1) } }
+    local function compare(classToken, skill, stat, expect, role)
+        snapshot.facts.class = E.observed(classToken, "fixture", 1)
+        snapshot.facts.talentPoints = E.observed(skill and { dominant = { skill = skill } } or {}, "fixture", 1)
+        state.gearProfiles = role and { unconfirmed = { role = role } } or nil
+        local normal = { key = "a", goal = "gear", priority = 0, carriedStatGain = true, gearCarried = true,
+            reason = "Exact comparison", content = state.prefs.content }
+        local candidate = { key = "b", goal = "gear", priority = 0, carriedStatGain = true, gearCarried = true,
+            reason = "Exact comparison", content = state.prefs.content,
+            gearComparison = { inventorySlot = "HeadSlot", stats = { [stat] = 7 },
+                worn = {{ link = "item:901111", stats = { [stat] = 5 } }} } }
+        local candidates = app.GearPlan.prepare(state, snapshot, { normal, candidate })
+        assert(app.Planner.plan(state, snapshot, candidates).current == (expect and candidate or normal), classToken)
+        assert((candidate.reason:find("Your committed talents favor these stats.", 1, true) ~= nil)
+            == (expect and not role), classToken)
+        assert(role or state.gearProfiles == nil)
+    end
+    for _, scope in ipairs({ false, "pve", "pvp" }) do
+        state.prefs.content = scope or nil
+        compare("DRUID", 573, "ITEM_MOD_SPIRIT_SHORT", true)
+        compare("HUNTER", 163, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", true)
+        compare("MAGE", 6, "ITEM_MOD_INTELLECT_SHORT", true)
+        compare("PALADIN", 267, "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", true)
+        compare("PRIEST", 56, "ITEM_MOD_SPELL_HEALING_DONE_SHORT", true)
+        compare("ROGUE", 38, "ITEM_MOD_MELEE_ATTACK_POWER_SHORT", true)
+        compare("SHAMAN", 375, "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT", true)
+        compare("WARLOCK", 355, "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT", true)
+        compare("WARRIOR", 257, "ITEM_MOD_BLOCK_VALUE_SHORT", true)
+        compare("HUNTER", 51, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", false)
+        compare("MAGE", nil, "ITEM_MOD_INTELLECT_SHORT", false)
+        compare("WARRIOR", 257, "ITEM_MOD_BLOCK_VALUE_SHORT", false, 1)
+        compare("WARRIOR", 257, "ITEM_MOD_STRENGTH_SHORT", true, 4)
+    end
+    print("PASS Auto uses committed talents for safe gear comparisons in every class and respects saved roles")
 end
 
 do
