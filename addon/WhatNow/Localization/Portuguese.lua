@@ -162,6 +162,7 @@ app.Locale.registerPortuguese({
     ["Recorded time remaining at this point."] = "Tempo restante registrado a partir deste ponto.",
     ["Comparable visits were also before the boss defeat at this elapsed time."] = "Nas visitas comparáveis, o chefe também ainda não tinha sido derrotado a essa altura.",
     ["Remaining match time is unconfirmed."] = "O tempo restante da partida ainda não foi confirmado.",
+    ["More matching visits are needed to plan what comes next."] = "É preciso registrar mais partidas semelhantes para planejar a próxima atividade.",
     ["Find Battlemaster"] = "Encontrar mestre militar",
     ["PvP queue active"] = "Fila PvP ativa",
     ["Check PvP queue"] = "Ver fila PvP",

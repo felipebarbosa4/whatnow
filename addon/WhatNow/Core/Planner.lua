@@ -237,6 +237,8 @@ local function matchTimeNote(step)
     return subject .. range .. " from queue to match completion." .. average
 end
 
+local moreMatches = "More matching visits are needed to plan what comes next."
+
 local function inviteTimeNote(step, remaining)
     local note = "Recorded time from invite to match completion. " .. Planner.timingSummary(step.inviteTiming)
     if step.inviteBudget then
@@ -245,6 +247,8 @@ local function inviteTimeNote(step, remaining)
             note = note .. (remaining > step.inviteBudget and " This estimate fits your remaining play time."
                 or " This estimate needs a longer play window.")
         end
+    else
+        note = note .. " " .. moreMatches
     end
     return note
 end
@@ -259,6 +263,8 @@ local function activeMatchTimeNote(match, remaining)
             note = note .. (remaining > match.allowance and " This estimate fits your remaining play time."
                 or " This estimate needs a longer play window.")
         end
+    else
+        note = note .. " " .. moreMatches
     end
     return note
 end
@@ -605,7 +611,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local function followUpSlack(first, second)
         if not (first and timedFit[second]) then return end
         local commitment = liveMatchBudget(first)
-        if first.inBattleground and not commitment then return 0 end
+        if (first.matchInvite or first.inBattleground) and not commitment then return 0 end
         if first.inDungeon and not second.inDungeon then
             local dungeon = snapshot.dungeonRemainder
             if not (dungeon and dungeon.allowance and ((dungeon.key and dungeon.key == first.key)
@@ -759,6 +765,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         elseif current.inviteTiming then
             plan.priorityNote = inviteTimeNote(current, remaining)
+            if Evidence.finite(snapshot.observedAt) then
+                local expiry = snapshot.observedAt + current.inviteTiming.expiresAt - snapshot.serverTime
+                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt or math.huge, expiry)
+            end
+        elseif current.inBattleground then
+            plan.priorityNote = "Remaining match time is unconfirmed."
         elseif current.matchTiming then
             plan.priorityNote = matchTimeNote(current)
             if timedFit[current] and current.matchBudget then
