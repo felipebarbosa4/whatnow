@@ -11479,8 +11479,8 @@ end
 do
     local oldCharacter, oldQuests, oldLog, oldEnum = WhatNowCharacter, quests, C_QuestLog, Enum
     local oldTime, oldServer, oldTimer, oldCalendar, oldDate = GetTime, GetServerTime, C_Timer, C_DateAndTime, date
-    local daily = { id = 900562, title = "Synthetic daily delivery", map = 90001, frequency = 1, ready = true }
-    local ordinary = { id = 900563, title = "Synthetic endgame task", map = 90001, frequency = 0, ready = true }
+    local daily = { id = 900562, title = "Synthetic daily delivery", map = 90001, x = 0.7, frequency = 1, ready = true }
+    local ordinary = { id = 900563, title = "Synthetic endgame task", map = 90001, x = 0.7, frequency = 0, ready = true }
     local epoch, uptime, reset, wake, readable = 1800000000, 510, 1800000020, nil, true
     GetTime = function() return uptime end
     GetServerTime = function() return readable and epoch or secret end
