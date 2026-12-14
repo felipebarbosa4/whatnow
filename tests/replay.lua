@@ -3948,6 +3948,197 @@ do
 end
 
 do
+    local original, oldClass, oldQuests, oldState = {}, class, quests, WhatNowCharacter
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local globals = { "Enum", "C_Item", "C_Container", "C_EquipmentSet", "C_Traits", "C_SpecializationInfo",
+        "C_Timer", "C_TooltipInfo", "GetInventorySlotInfo", "GetInventoryItemLink", "GetLocale", "UnitClassBase",
+        "C_PvP", "GetMaxBattlefieldID", "GetBattlefieldStatus" }
+    for _, name in ipairs(globals) do original[name] = _G[name] end
+    local locale, staged, mixed, protected = "enUS", false, false, false
+    local talent, stat, secondGain, other, extra = 163, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", 8, 6
+    local worn, lower, higher = "item:970271:0:0:0", "item:970272:0:0:0", "item:970273:0:0:0"
+    local proc
+    local links = { lower, higher }
+    local function id(link) return tonumber(tostring(link):match("^item:(%d+)")) end
+    C_Timer, quests = nil, {}
+    local queue = "none"
+    C_PvP = { IsBattleground = function() return queue == "active" end }
+    GetMaxBattlefieldID = function() return 1 end
+    GetBattlefieldStatus = function() return queue, "Synthetic match" end
+    UnitClassBase = function() return class end
+    GetLocale = function() return locale end
+    GetInventorySlotInfo = function(slot) if slot == "BackSlot" then return 15 end end
+    GetInventoryItemLink = function(_, slot) if slot == 15 then return worn end end
+    Enum = { BagIndex = { Backpack = 0 }, TooltipDataType = { Item = 0 },
+        TooltipDataLineType = { ItemSpellTriggerOnUse = 1, ItemSpellTriggerOnEquip = 2, ItemSpellTriggerOnProc = 3 } }
+    C_TooltipInfo = { GetHyperlink = function(link)
+        local line = proc == link and { type = 3, leftText = "Synthetic effect" } or { type = 0 }
+        return { hyperlink = link, id = id(link), type = 0, lines = { line } }
+    end }
+    C_Container = {
+        GetContainerNumSlots = function(bag) if bag == 0 then return #links end end,
+        GetContainerItemInfo = function(bag, slot)
+            if bag == 0 and links[slot] then
+                return { itemID = id(links[slot]), hyperlink = links[slot], stackCount = 1, isLocked = false }
+            end
+        end,
+    }
+    C_Item = {
+        GetItemInfoInstant = function(link) return id(link), nil, nil, "INVTYPE_CLOAK" end,
+        GetItemInfo = function(link)
+            if id(link) then
+                return "Synthetic cape " .. id(link), link, 2, nil, 10, nil, nil, nil, "INVTYPE_CLOAK",
+                    nil, nil, nil, nil, nil, nil, 0, false
+            end
+        end,
+        IsEquippableItem = function() return true end, IsUsableItem = function() return true end,
+        GetItemStats = function(link)
+            if link == worn then return { [stat] = 3, ITEM_MOD_STAMINA_SHORT = 4 } end
+            if link == lower then return { [stat] = 5, ITEM_MOD_STAMINA_SHORT = 6 } end
+            if link == higher then return { [stat] = secondGain, ITEM_MOD_STAMINA_SHORT = other, EXTRA = extra } end
+        end,
+    }
+    C_EquipmentSet = {
+        CanUseEquipmentSets = function() return true end,
+        GetEquipmentSetIDs = function() return protected and {1} or {} end,
+        GetItemIDs = function() return protected == secret and secret or { id(worn) } end,
+    }
+    local function profile() return app.Pack.classTalents.classes[class] end
+    C_SpecializationInfo = { GetActiveSpecGroup = function() return 1 end,
+        GetCombatConfigIDForSpecGroup = function() return 98001 end }
+    C_Traits = {
+        GetConfigInfo = function(config) return { ID = config, treeIDs = { profile().tree } } end,
+        ConfigHasStagedChanges = function() return staged end,
+        GetGroupDisplayInfoByTreeID = function(tree)
+            local rows = {}
+            for index, group in ipairs(profile().groups) do
+                rows[index] = { treeID = tree, groupID = group.id, skillLineID = group.skill,
+                    displayName = "Synthetic tree " .. index, orderIndex = index - 1 }
+            end
+            return rows
+        end,
+        GetGroupCurrencyInfo = function()
+            local rows = {}
+            for index, group in ipairs(profile().groups) do
+                local points = mixed and 17 or (group.skill == talent and 35 or 8)
+                rows[index] = { traitNodeGroupID = group.id, currencyInfos = {{ spent = points }} }
+            end
+            return rows
+        end,
+    }
+    local event, plan
+    local function start()
+        event = boot()
+        local planner = app.Planner.plan
+        app.Planner.plan = function(...)
+            plan = planner(...)
+            return plan
+        end
+        event("BAG_UPDATE_DELAYED")
+    end
+    local function selected() return plan.current and plan.current.itemLink end
+    local function check(scope)
+        SlashCmdList.WHATNOW("content " .. scope)
+        assert(selected() == higher, class .. " " .. scope .. " should prefer the stronger carried role gain, got " .. tostring(selected()))
+        assert(not plan.next or plan.next.gearSlot ~= "BackSlot", "Two alternatives cannot both replace the same cape")
+        assert(hud() == "Review stat gain" and not detailsShown() and not next(plan.reservations))
+        assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == higher)
+    end
+    for _, row in ipairs({
+        {"HUNTER", 163, "RANGED_ATTACK_POWER"}, {"DRUID", 573, "SPIRIT"}, {"MAGE", 6, "INTELLECT"},
+        {"PALADIN", 267, "DEFENSE_SKILL_RATING"}, {"PRIEST", 56, "SPELL_HEALING_DONE"},
+        {"ROGUE", 38, "MELEE_ATTACK_POWER"}, {"SHAMAN", 375, "SPELL_DAMAGE_DONE"},
+        {"WARLOCK", 355, "SPELL_DAMAGE_DONE"}, {"WARRIOR", 257, "BLOCK_VALUE"},
+    }) do
+        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+        WhatNowCharacter = nil
+        start()
+        check("pvp")
+        check("pve")
+        links = { higher, lower }
+        event("BAG_UPDATE_DELAYED")
+        SlashCmdList.WHATNOW("session 30")
+        check("both")
+        assert(plan.current.reason:find("Your committed talents favor these stats.", 1, true))
+        assert(plan.selectionNote:find("same slot", 1, true))
+        mixed = true
+        event("TRAIT_CONFIG_UPDATED", 98001)
+        assert(selected() == lower and not plan.current.gearRoleWeight)
+        SlashCmdList.WHATNOW("content pvp")
+        assert(not selected(), "Mixed talents cannot establish PvP applicability")
+        mixed, staged = false, true
+        event("TRAIT_CONFIG_UPDATED", 98001)
+        assert(not selected())
+        staged, links = false, { lower, higher }
+    end
+    class, talent, stat, WhatNowCharacter = "HUNTER", 163, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", nil
+    start()
+    other = 5
+    event("BAG_UPDATE_DELAYED")
+    assert(selected() == lower and not plan.selectionNote, "A tradeoff must not be presented as a strict gain")
+    local pinned = plan.current.key
+    WhatNowCharacter.pinned, other = pinned, 6
+    event("BAG_UPDATE_DELAYED")
+    assert(selected() == lower and not plan.selectionNote and WhatNowCharacter.pinned == pinned)
+    WhatNowCharacter.pinned = nil
+    proc = lower
+    event("BAG_UPDATE_DELAYED")
+    assert(selected() == lower and not plan.selectionNote, "Do not price another cape's proc in raw stats")
+    proc = nil
+    other, extra = 6, 1
+    event("BAG_UPDATE_DELAYED")
+    assert(selected() == lower, "An unmatched field cannot be read as zero")
+    extra, secondGain = nil, secret
+    event("BAG_UPDATE_DELAYED")
+    assert(selected() == lower)
+    secondGain, protected = 8, true
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(not selected(), "Keep saved sets intact")
+    SlashCmdList.WHATNOW("goal gear")
+    assert(selected(), "Allow deliberate inspection without promoting a protected item in Auto")
+    SlashCmdList.WHATNOW("goal auto")
+    protected = secret
+    event("EQUIPMENT_SETS_CHANGED")
+    assert(not selected(), "Unreadable saved sets cannot make the fallback eligible")
+    protected = false
+    SlashCmdList.WHATNOW("keep 970271 1")
+    assert(not selected())
+    SlashCmdList.WHATNOW("keep 970271 0")
+    check("pvp")
+    for _, status in ipairs({ "queued", "confirm", "active" }) do
+        queue = status
+        event("UPDATE_BATTLEFIELD_STATUS")
+        assert(not selected() and (plan.current.inQueue or plan.current.matchInvite or plan.current.inBattleground), status)
+        assert(not plan.next or not plan.next.autoRoleStats)
+    end
+    queue = "none"
+    event("UPDATE_BATTLEFIELD_STATUS")
+    assert(selected() == higher)
+    protected, staged = false, true
+    WhatNowCharacter.gearProfiles = { ["1:98001"] = { role = 5 } }
+    check("pvp")
+    assert(not plan.current.reason:find("committed talents", 1, true))
+    WhatNowCharacter.gearProfiles["1:98001"].role = 7
+    event("TRAIT_CONFIG_UPDATED", 98001)
+    assert(not selected(), "A chosen Hybrid profile must remain neutral")
+    WhatNowCharacter.gearProfiles, staged, locale = nil, false, "ptBR"
+    start()
+    assert(selected() == higher and hud() == "Revisar atributos")
+    SlashCmdList.WHATNOW("details")
+    local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(summary:find("mesmo espaço", 1, true) and summary:find("Poder de ataque à distância +5", 1, true)
+        and summary:find("Synthetic cape 970271", 1, true) and not summary:find("Compare with", 1, true), summary)
+    SlashCmdList.WHATNOW("details")
+    links = { lower }
+    event("BAG_UPDATE_DELAYED")
+    assert(selected() == lower and not plan.selectionNote)
+    for _, name in ipairs(globals) do _G[name] = original[name] end
+    class, quests, WhatNowCharacter = oldClass, oldQuests, oldState
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS native bag role upgrades in Auto across nine classes, three scopes and both locales")
+end
+
+do
     local before, oldQuests, oldLog, oldMap = WhatNowCharacter, quests, C_QuestLog, C_Map
     local oldFaction, oldFacing = UnitFactionGroup, GetPlayerFacing
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
@@ -22004,7 +22195,11 @@ do
 
         event("MERCHANT_CLOSED")
         SlashCmdList.WHATNOW("goal auto")
+        assert(hud() ~= "Review carried gear" and not detailsShown(),
+            "An explicit keep survives closing the merchant and switching to Auto with no other task")
+        SlashCmdList.WHATNOW("goal gear")
         assert(hud() == "Review carried gear" and currentPlan.current.fallback and not detailsShown())
+        assert(currentPlan.current.reason:find("marked this item type to keep", 1, true))
         carried = gearLink(foundCape.id, 9)
         event("PLAYER_STOPPED_MOVING")
         assert(hud() ~= "Review carried gear", "An old exact link cannot authorize advice before the bag update")

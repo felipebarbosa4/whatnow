@@ -573,7 +573,7 @@ app.Locale.registerPortuguese({
     ["Review set bonus"] = "Ver bônus conjunto",
     ["Review skill gains"] = "Ver ganhos perícia",
     ["Review spare bracers"] = "Ver braçadeiras extras",
-    ["Review stat gain"] = "Ver ganhos atributos",
+    ["Review stat gain"] = "Revisar atributos",
     ["Review stone exchange"] = "Ver troca pedras",
     ["Review tier token"] = "Ver ficha Tier",
     ["Review training"] = "Ver treinamento",

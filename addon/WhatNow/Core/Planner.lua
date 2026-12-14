@@ -542,8 +542,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local distantOffer = limited and step.ordinaryPickup and step.fallback and step.point
             and (app.Routes.distance(position, step.point) or math.huge) > app.Routes.arrivalRange
             and step.key ~= state.pinned
+        local pvpReview = pvpAuto and canImproveRoutine and not step.content and step.autoRoleStats
+            and not (snapshot.battleground and snapshot.battleground.status ~= "available")
         if (finishing or nearbySetHandIn or (matchesTarget and servesGoal(step, preference)))
-            and (step.explicitHyjal or Planner.servesContent(step, state.prefs.content))
+            and (pvpReview or step.explicitHyjal or Planner.servesContent(step, state.prefs.content))
             and not unqualified and not distantOffer and not (step.autoRaid and committedTravel)
             and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
@@ -680,7 +682,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local firstVisit, otherVisit = current and current.dungeonVisit, step.dungeonVisit
         local sameVisit = firstVisit and otherVisit and firstVisit.encounter == otherVisit.encounter
             and firstVisit.wing == otherVisit.wing and app.Routes.distance(firstVisit.gate, otherVisit.gate) == 0
-        local sameGearSlot = current and (current.gearOffer or step.gearOffer or (current.carriedWeapon and step.carriedWeapon))
+        local sameGearSlot = current and (current.gearOffer or step.gearOffer or (current.carriedWeapon and step.carriedWeapon)
+            or (current.gearCarried and step.gearCarried))
             and current.gearSlot
             and current.gearSlot == step.gearSlot
         local pairConflict = current and ((current.gearHandPair and step.gearSlot == "SecondaryHandSlot")
@@ -694,6 +697,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
+            if canImproveRoutine and step.autoRoleStats and step.key ~= state.pinned then
+                local reason
+                step, reason = app.GearPlan.bestCarried(eligible, index, priorityOrder, snapshot)
+                if not current and reason then plan.selectionNote = reason end
+            end
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
             if step.finish or lateActiveQuests[step] or (pendingFinish and step.flightIntent == pendingFinish)
