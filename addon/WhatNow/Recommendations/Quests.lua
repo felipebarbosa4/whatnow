@@ -1316,8 +1316,10 @@ local function attunementForecast(state, snapshot, chain, first, history, active
     local firstID = chain.stages[first].quests[1].id
     local live = visible[firstID]
     local ready = active[firstID] == true and live and (live.readyForTiming or timing.questReady(live))
+    local destination
     if ready then
-        if snapshot.playerMoving or app.State.isPaused(state) or state.finish then return end
+        destination = live.point or (live.location and live.location.point)
+        if not destination or snapshot.playerMoving or app.State.isPaused(state) or state.finish then return end
     else
         local offer = (snapshot.offers or {})[firstID]
         if not offer or offer.ready ~= true or not E.integer(slots) or slots == 0 then return end
@@ -1346,7 +1348,8 @@ local function attunementForecast(state, snapshot, chain, first, history, active
             startAt = startAt + handoffAllowance
         end
         local segment = currentReady and "ready" or "accepted"
-        local estimate, turnIn = timing.questEstimate(state, snapshot, id, "attunement", position, segment)
+        local estimate, turnIn = timing.questEstimate(state, snapshot, id, "attunement", position, segment,
+            currentReady and destination or nil)
         local allowance = timing.segmentAllowance(estimate, startAt, true)
         if not allowance then break end
         if quest.handInItems and not forecastDelivery(state, snapshot, quest.handInItems, materials) then

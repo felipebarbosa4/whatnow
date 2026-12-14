@@ -900,7 +900,8 @@ function Timing.describeQuest(state, snapshot, step, context)
     if not estimate then return end
     step.questTiming = estimate
     if step.timingObjective then step.activeObjectiveTiming = activeObjectiveEstimate(state, snapshot, step) end
-    if step.timingKind ~= "attunement" and step.readyForTiming and (not snapshot.playerMoving or state.prefs.sessionSeconds)
+    local movingRecurring = snapshot.playerMoving and step.timingKind ~= "attunement" and state.prefs.sessionSeconds
+    if step.readyForTiming and (not snapshot.playerMoving or movingRecurring)
         and not app.State.isPaused(state) and not state.finish and E.value(snapshot, "unsafe") == false
         and E.value(snapshot, "groupSize") == 0 and E.integer(snapshot.serverTime) then
         local from = E.value(snapshot, "position")
