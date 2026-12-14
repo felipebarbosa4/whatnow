@@ -111,7 +111,7 @@ app.Locale.registerPortuguese({
     ["Wait for safety"] = "Aguarde em segurança",
     ["Resume after combat"] = "Retome após combate",
     ["Session complete"] = "Sessão concluída",
-    ["Session time elapsed"] = "Tempo de jogo encerrado",
+    ["Session time elapsed"] = "Sessão encerrada",
     ["Accept quest"] = "Aceitar missão",
     ["Accept daily quest"] = "Aceitar missão diária",
     ["Accept weekly quest"] = "Aceitar missão semanal",
@@ -284,5 +284,7 @@ app.Locale.registerPortuguese({
     { "Your current target can drop the %d-slot %s.", "Seu alvo atual pode deixar cair {2} de {1} espaços." },
     { "%s in your bags has %d slots.", "Você tem {1} de {2} espaços nas bolsas." },
     { "Your smallest general bag slot holds %d.", "Sua menor bolsa de uso geral tem {1} espaços." },
+    { "Skin %s in %s for %s.", "Esfole {1} em {2} para obter {3}." },
+    { "Skin %s at %s for %d more %s for your stock target.", "Esfole {1} em {2} para obter mais {3} de {4} para o estoque." },
     { "%s   %s", "{1}   {2}" },
 })

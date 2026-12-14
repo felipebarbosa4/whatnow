@@ -32,6 +32,7 @@ app.Locale.registerPortuguese({
     ["Compare weapons"] = "Comparar armas",
     ["Craft equipment"] = "Fabricar equipamento",
     ["Craft items"] = "Fabricar itens",
+    ["Cure rugged hides"] = "Curtir pele grossa",
     ["Deliver writ"] = "Entregar ordem",
     ["Earn more Honor"] = "Ganhar mais Honra",
     ["Earn quest gear"] = "Equipamento de missão",

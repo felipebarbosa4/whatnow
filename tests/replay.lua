@@ -25802,7 +25802,7 @@ do
     assert(hud() == "Coletar couro", "The remaining space in the tracked stack is usable")
     stock[leather], now = 20, now + 15
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Review bag room" and #WhatNowCharacter.ruggedLeatherSamples == 2)
+    assert(hud() == "Ver espaço" and #WhatNowCharacter.ruggedLeatherSamples == 2)
 
     SlashCmdList.WHATNOW("farm clear")
     map, x, y, subzone, faction, rank = 1423, 0.60, 0.40, "Torre do Muro Leste", "Horde", 279
@@ -25817,7 +25817,7 @@ do
     stock[leather], now = 21, now + 60
     update("BAG_UPDATE_DELAYED")
     sample = WhatNowCharacter.ruggedLeatherSamples[3]
-    assert(hud() == "Session time elapsed" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
+    assert(hud() == "Sessão encerrada" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
         and sample.subzone == "Eastwall Tower", "The shorter play window ends the current target")
     SlashCmdList.WHATNOW("session auto")
 
@@ -25829,11 +25829,11 @@ do
     update("TRADE_SKILL_SHOW")
     assert(hud() == "Coletar pele" and not WhatNowCharacter.progress[key])
     SlashCmdList.WHATNOW("details")
-    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Skin Un'Goro", 1, true))
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Esfole Un'Goro", 1, true))
     SlashCmdList.WHATNOW("details")
     stock[hide] = 4
     update("BAG_UPDATE_DELAYED")
-    assert(hud() == "Cure rugged hides" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Curtir pele grossa" and not WhatNowCharacter.progress[key])
     stock[cured], stock[hide], stock[salt] = 2, 3, 0
     update("BAG_UPDATE_DELAYED")
     assert(WhatNowCharacter.progress[key].client)
