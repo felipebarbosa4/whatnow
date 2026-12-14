@@ -775,7 +775,7 @@ local function weeklyOffers(candidates, snapshot, state)
             candidates[#candidates + 1] = {
                 key = "weekly-offer:" .. id .. ":" .. (window or "unknown"), goal = "dungeons", progressionGoal = "quests",
                 title = offer.title, content = "pve", item = weekly.reward.item, itemName = weekly.reward.name,
-                label = label, priority = priority, reason = reason, phase = "offer",
+                label = label, priority = priority, reason = reason, phase = costs and "offer" or "review",
                 costs = costs, evidence = "Current quest offer and weekly window", fallback = not costs,
                 questSpace = slots == 0 and label == "Check quest log",
             }
@@ -995,7 +995,8 @@ local function mailOffers(candidates, snapshot)
             candidates[#candidates + 1] = {
                 key = "offer:" .. id, title = offer.title, goal = "quests",
                 label = ready and "Accept quest" or "Check quest log", priority = ready and 5 or 0,
-                reason = reason, evidence = "Current quest offer and character history", phase = "offer",
+                reason = reason, evidence = "Current quest offer and character history",
+                phase = ready and "offer" or "verify",
                 costs = ready and { questSlots = 1 } or nil, flightIntent = ready and ("offer:" .. id) or nil,
                 questSpace = prerequisite and slots == 0,
             }
@@ -1053,7 +1054,7 @@ local function nextPickup(chain, quest, state, snapshot, currentFollowUp)
         step.label, step.priority = "Check shipping label", 0
         step.reason = "Check your bags for the Shipping Label while working with your first stocked Waylaid Crate."
     elseif not slots or slots == 0 then
-        step.label, step.priority = "Check quest log", 0
+        step.label, step.priority, step.phase = "Check quest log", 0, "verify"
         step.reason = roomReason(slots)
         step.questSpace = slots == 0
     elseif offer and quest.group == "escort" and snapshot.groupQuest ~= id then

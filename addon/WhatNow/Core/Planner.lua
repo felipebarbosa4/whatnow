@@ -437,7 +437,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local function evidenceCheck(step)
         return step.phase == "verify" and not (step.point or step.ordinaryPickup)
-            and (not step.item or step.label == "Check quest log")
+            and (not step.item or step.label == "Check quest log" or step.label == "Check quest space")
             or (step.phase == "review" and step.fallback and not step.point)
             or (step.phase == "prepare" and step.attunement and not step.point)
     end
