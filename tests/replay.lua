@@ -802,6 +802,87 @@ end
 
 do
     local previousClient, previousLanguage, previousMode = app.Locale.client, app.Locale.language, app.Locale.mode
+    local savedTooltip = GameTooltip
+    local title, lines
+    GameTooltip = {
+        SetOwner = function() end, ClearLines = function() title, lines = nil, {} end,
+        SetText = function(_, text) title = text end, AddLine = function(_, text) lines[#lines + 1] = text end,
+        Show = function() end,
+    }
+    local state = app.State.open(nil)
+    local snapshot = {
+        revision = 1, compatible = true, facts = {},
+        legacyMilestone = { name = "Leatherworking", rank = 225, challenge = { required = 300 }, cap = 225, training = true },
+    }
+    local nextPattern = {
+        name = "Wicked Leather Armor", price = "45g 00s 00c", firstCash = "62g 04s 00c",
+        batch = 5, upfront = "75g 08s 00c",
+    }
+    local step = {
+        key = "localized-profession-estimates", label = "Review skill gains", reason = "Current profession difficulty",
+        recipeCard = {
+            name = "Synthetic leather craft", batch = 5,
+            reagents = {
+                { item = 8170, name = "Rugged Leather", available = 24, each = 6, required = 30, missing = 6,
+                    bundle = 5, stop = { name = "Stormwind Auction House" } },
+            },
+        },
+        recipeLearning = {{
+            name = "Runic Leather Pants", pattern = 15765, patternName = "Pattern: Runic Leather Pants",
+            price = "1g 00s 00c", batch = 2, channel = "auction", review = "Material estimate incomplete",
+            nextPattern = nextPattern,
+        }},
+    }
+    local firstFrame = #frames + 1
+    app.Locale.use("enUS")
+    local view = app.Guidance.create(function() end, state.prefs)
+    view.toggle("details")
+    view.render({ current = step }, state, snapshot)
+    local reagent, preview, summary, compare
+    for index = firstFrame, #frames do
+        local frame = frames[index]
+        if frame.name == "WhatNowReagentIcon1" then reagent = frame end
+        if frame.name == "WhatNowDetailsSummary" then summary = frame end
+        if frame.kind == "Button" and frame.text == "Next option" and frame.parent.offer == step.recipeLearning[1] then
+            preview = frame
+        end
+        if frame.kind == "Button" and frame.text == "Compare only" then compare = frame end
+    end
+    assert(reagent and preview and summary and compare and compare.enabled == false)
+    reagent.scripts.OnEnter(reagent)
+    assert(title == "Rugged Leather" and lines[1] == "6 per craft · 30 for this batch · Vendor bundle 5 · Stormwind Auction House")
+    preview.scripts.OnEnter(preview)
+    assert(title == nextPattern.name and lines[2] == "Est. first craft outlay 62g 04s 00c" and lines[3] == "Est. batch outlay 75g 08s 00c")
+
+    app.Locale.use("ptBR")
+    view.render({ current = step }, state, snapshot)
+    assert(compare.text == "Apenas comparar" and compare.enabled == false)
+    reagent.scripts.OnEnter(reagent)
+    assert(title == "Rugged Leather"
+        and lines[1] == "6 por fabricação · 30 para este lote · Pacote de 5 no vendedor · Stormwind Auction House",
+        "The Portuguese reagent tooltip should translate counts and preserve the native item and place names")
+    preview.scripts.OnEnter(preview)
+    assert(title == nextPattern.name and lines[1] == "Molde 45g 00s 00c"
+        and lines[2] == "Desembolso estimado da primeira fabricação  62g 04s 00c"
+        and lines[3] == "Desembolso estimado do lote  75g 08s 00c")
+    nextPattern.firstCash = nil
+    preview.scripts.OnEnter(preview)
+    assert(lines[2] == "Desembolso estimado da primeira fabricação  desconhecido")
+    snapshot.legacyMilestone.name = "Couraria"
+    view.toggle("legacy")
+    view.render({ current = step }, state, snapshot)
+    assert(summary.text:find("Treinamento necessário  Couraria 225/300  ·  Limite atual 225", 1, true), summary.text)
+    snapshot.legacyMilestone.training = nil
+    view.render({ current = step }, state, snapshot)
+    assert(summary.text:find("Meta de profissão ao alcance  Couraria 225/300", 1, true))
+    view.hide()
+    app.Locale.use(previousClient, previousMode == "manual" and previousLanguage or nil)
+    GameTooltip = savedTooltip
+    print("PASS Portuguese reagent tooltips, pattern estimates, and profession milestones preserve native names and values")
+end
+
+do
+    local previousClient, previousLanguage, previousMode = app.Locale.client, app.Locale.language, app.Locale.mode
     local snapshot = {
         revision = 1, compatible = true, facts = {}, auctionOpen = true,
         commodityMarket = { item = app.Pack.felcloth.item, rows = {{ quantity = 3, price = 3500 }} },
