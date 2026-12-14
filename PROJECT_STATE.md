@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.359` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.360` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
-[Alpha.359](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.359) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.358. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7710120071) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.360](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.360) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.359. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7710591120) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.360 candidate opens the play-time dialog from an expired or pending session cue. Release and signed-in verification are pending. [#749](https://github.com/felipebarbosa4/whatnow/issues/749)
-
+- Alpha.360 opens the time choices from an expired or pending session cue. Verify left-click, right-click for Details and a dismissed resume question on a real login. [#749](https://github.com/felipebarbosa4/whatnow/issues/749)
 - Alpha.359 checks bag slots and partial stacks before local gathering in Auto, Gold and crafting. Verify the action after a bag fills and a compatible stack unlocks. [#746](https://github.com/felipebarbosa4/whatnow/issues/746)
 - Alpha.358 uses the native quest category for ready NPC deliveries without a waypoint, including PvP. Verify a matching hand-in and a controlled flight using the [redacted diagnostic](docs/INSTALL.md). [Content scope #170](https://github.com/felipebarbosa4/whatnow/issues/170) [#743](https://github.com/felipebarbosa4/whatnow/issues/743)
 - Alpha.357 suggests a free solo hand-in without a waypoint when the open NPC conversation and visible quest log agree. Verify the cue, return to the previous task and native reward confirmation in game. The [34-quest Hunter simulation](https://github.com/felipebarbosa4/whatnow/issues/718#issuecomment-7708822260) took 2.974 ms per refresh on alpha.357 and 3.983 ms on alpha.347 by median. Live timing remains open. [#739](https://github.com/felipebarbosa4/whatnow/issues/739)
@@ -33,7 +32,7 @@ The alpha.360 candidate opens the play-time dialog from an expired or pending se
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.359 passed 457 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.358 rollback files were verified. Its ZIP SHA-256 is `e00e9de6b4cbd3d3b7e03efb1e3be2086a0285eb6cc83954364b45381a6bd580`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7710120071)
+- Alpha.360 passed 458 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.359 rollback files were verified. Its ZIP SHA-256 is `35c98ea1555b26b3f5c191136c39b506112c92ca5feaaba70be5fc030fa00dd3`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7710591120)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
