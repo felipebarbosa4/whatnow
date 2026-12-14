@@ -624,6 +624,9 @@ local function candidate(quest, occurrence, snapshot, state)
         shareable = quest.shareable and not conflict,
         questWaypoint = location and location.questWaypoint,
         soloQuest = not journey and solo and questAction,
+        ordinaryObjective = solo and phase == "objectives" and quest.ordinaryFrequency and quest.trivial == false
+            and quest.requiredMoney == 0 and location and location.questWaypoint
+            and not (entry or journey or weeklyQuest or fallback or conflict) or nil,
         questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
         ordinaryCheck = ordinaryCheck and not conflict,
         missingOrdinaryDestination = missingDestination and not (entry or journey or weeklyQuest),

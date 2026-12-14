@@ -335,6 +335,139 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local original, log, maps, clock, oldClass, oldEnum = quests, C_QuestLog, C_Map, GetServerTime, class, Enum
+    local oldGroup, oldLocale = GetNumGroupMembers, GetLocale
+    local far = { id = 911201, title = "Far objective", x = 0.96 }
+    local single = { id = 911202, title = "Single objective", x = 0.46 }
+    local pair = { id = 911203, title = "Twin objective", x = 0.58 }
+    local other = { id = 911204, title = "Second objective", x = 0.58 }
+    local locale, x, group = "enUS", 0.4, 0
+    class = "HUNTER"
+    GetNumGroupMembers = function() return group end
+    GetLocale = function() return locale end
+    GetServerTime = function() return 1800020000 end
+    Enum = setmetatable({ QuestFrequency = { Default = 0 } }, { __index = oldEnum or {} })
+    C_Map = setmetatable({ GetPlayerMapPosition = function()
+        return { GetXY = function() return x, 0.5 end }
+    end }, { __index = maps })
+    C_QuestLog = setmetatable({
+        GetInfo = function(index)
+            local info = log.GetInfo(index)
+            info.frequency = 0
+            return info
+        end,
+        GetNextWaypoint = function(id)
+            local row = questByID(id)
+            return row.map or 90001, row.x, 0.5
+        end,
+        IsQuestTrivial = function(id) return questByID(id).trivial == true end,
+        GetRequiredMoney = function(id) return questByID(id).fee or 0 end,
+        IsComplete = function(id) return questByID(id).complete == true end,
+        ReadyForTurnIn = function(id) return questByID(id).ready == true end,
+        GetQuestObjectives = function(id)
+            local row = questByID(id)
+            return {{ type = row.kind or "monster", numFulfilled = row.complete and 5 or 1,
+                numRequired = 5, finished = row.complete == true }}
+        end,
+    }, { __index = log })
+    local function start(rows)
+        quests, WhatNowCharacter = rows, nil
+        return boot()
+    end
+    local function selected(row)
+        return WhatNowCharacter.current == WhatNowCharacter.accepted[row.id].key
+    end
+    local function details()
+        SlashCmdList.WHATNOW("details")
+        local text = namedFrame("WhatNowDetailsSummary"):GetText()
+        SlashCmdList.WHATNOW("details")
+        return text
+    end
+    local event = start({ far, single, other, pair })
+    SlashCmdList.WHATNOW("session 30")
+    assert(selected(pair), "30-minute Auto ignored a shared nearby objective for " .. tostring(WhatNowCharacter.current))
+    local text = details()
+    assert(text:find("same nearby waypoint", 1, true) and text:find("unknown") and text:find(other.title, 1, true))
+    assert(hud() == "Go to destination" and select(2, hud()):match("^E  ") and not detailsShown())
+    quests, x = { other, pair, single, far }, 0.58
+    event("PLAYER_STOPPED_MOVING")
+    assert(selected(pair) and hud() == "Do quest objectives" and not next(WhatNowCharacter.progress))
+    pair.complete = true
+    event("QUEST_LOG_UPDATE")
+    assert(selected(other) and not next(WhatNowCharacter.progress), "Objective progress must not award a quest")
+    pair.complete, x = nil, 0.4
+    other.x = 0.581
+    event = start({ far, other, pair, single })
+    assert(selected(single) and details():find("nearby objective", 1, true))
+    single.x, other.x = 0.42, pair.x
+    start({ far, pair, other, single })
+    assert(selected(single), "Keep the solo objective already within reach")
+    single.x, other.kind = 0.46, "item"
+    start({ far, other, pair, single })
+    assert(selected(single), "Matching map coordinates alone do not confirm shared objectives")
+    other.kind, pair.map = nil, 90002
+    start({ far, other, pair, single })
+    assert(selected(single), "An unrelated map must not supply a second local objective")
+    pair.map, other.fee = nil, 10
+    start({ far, pair, other, single })
+    assert(selected(single), "A paid quest cannot boost the local stop")
+    other.fee, single.x = nil, 0.65
+    start({ far, single })
+    assert(selected(single), "The local range includes a confirmed waypoint at 250 yards")
+    single.x = 0.651
+    start({ far, single })
+    assert(selected(far), "Keep the stable ordering beyond the local range")
+    single.x = 0.46
+    pair.map, single.trivial = nil, true
+    start({ far, single, other })
+    assert(selected(other))
+    single.trivial, locale = nil, "ptBR"
+    event = start({ far })
+    quests = { far, single, pair, other }
+    SlashCmdList.WHATNOW("session 30")
+    assert(selected(pair) and details():find("mesmo ponto aqui perto", 1, true))
+    single.x = 0.405
+    event("QUEST_LOG_UPDATE")
+    assert(selected(pair), "New local work must not churn an active nearby destination")
+    single.ready, single.complete = true, true
+    event("QUEST_LOG_UPDATE")
+    assert(selected(single), "A ready local turn-in still wins")
+    single.ready, single.complete, single.x, locale = nil, nil, 0.46, "enUS"
+    event = start({ far })
+    SlashCmdList.WHATNOW("pin")
+    quests = { far, pair, single, other }
+    SlashCmdList.WHATNOW("session 30")
+    assert(selected(far) and WhatNowCharacter.pinned == WhatNowCharacter.current)
+    local ledger = WhatNowCharacter.flight
+    ledger.spent, ledger.totalSpent = 3, 8
+    SlashCmdList.WHATNOW("pin")
+    assert(selected(far) and WhatNowCharacter.flight == ledger and ledger.spent == 3 and ledger.totalSpent == 8)
+    event = start({ far })
+    SlashCmdList.WHATNOW("goal quests")
+    quests = { single, other, pair, far }
+    SlashCmdList.WHATNOW("session 30")
+    assert(selected(far), "The automatic tie break cannot override a selected goal")
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Go to destination" and hud() ~= "Do quest objectives")
+    event = start({ far, single, pair, other })
+    SlashCmdList.WHATNOW("session 30")
+    SlashCmdList.WHATNOW("later")
+    assert(not selected(pair) and WhatNowCharacter.later[WhatNowCharacter.accepted[pair.id].key])
+    assert(selected(single), "A deferred companion cannot supply overlap")
+    group = secret
+    start({ far, pair, single, other })
+    assert(selected(far))
+    group, x = 0, secret
+    start({ far, pair, single, other })
+    assert(selected(far))
+    quests, C_QuestLog, C_Map, GetServerTime, class, Enum = original, log, maps, clock, oldClass, oldEnum
+    GetNumGroupMembers, GetLocale = oldGroup, oldLocale
+    app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, nil
+    print("PASS Auto prefers nearby solo quest stops, preserves paid intent and hands off only after confirmed progress")
+end
+
+do
     local originalTimer, getPosition, getCounts, getSpeed = C_Timer, C_Map.GetPlayerMapPosition,
         C_QuestLog.GetNumQuestLogEntries, GetUnitSpeed
     local originalQuests, originalSave = quests, WhatNowCharacter

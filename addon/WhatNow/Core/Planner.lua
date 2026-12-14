@@ -51,6 +51,75 @@ local function sharesQuestStop(first, nextStep)
         and app.Routes.distance(first.point, nextStep.point) == 0
 end
 
+local function plainObjective(step)
+    return step.ordinaryObjective and step.goal == "quests" and step.phase == "objectives" and step.point
+        and not (step.costs or step.resetKind or step.questTiming or step.progressionGoal or step.legacyPoint
+            or step.attunement or step.conflict or step.fallback or step.trivialQuest)
+end
+
+-- Only break ties among ordinary objectives. Index the points within this
+-- scan so a shared stop never depends on the order of the journal.
+local function preferLocalObjectives(eligible, ranks, position, snapshot, state)
+    local first = eligible[1]
+    if #eligible < 2 or not position or not plainObjective(first)
+        or (ranks[first] ~= 10 and ranks[first] ~= 11) or Evidence.value(snapshot, "groupSize") ~= 0
+        or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then return end
+    local routes = app.Routes
+    local function nearbyDistance(step)
+        local yards = routes.distance(position, step.point)
+        if yards and yards <= routes.serviceRange and not routes.requiresApproach(position, step.point, snapshot) then
+            return yards
+        end
+    end
+    -- Keep a live local choice stable as the player moves. Only a timed
+    -- window can replace a distant automatic selection from an earlier scan.
+    if ranks[first] == 10 then
+        if nearbyDistance(first) then return first end
+        if not state.prefs.sessionSeconds then return end
+    end
+    local stops = {}
+    local winner, partner, bestBand, bestDistance
+    for index, step in ipairs(eligible) do
+        if index > 1 and (ranks[step] ~= 11 or step.priority ~= first.priority) then break end
+        if plainObjective(step) then
+            local yards = nearbyDistance(step)
+            if yards then
+                local match
+                if step.shareable then
+                    local point = step.point
+                    local column = stops[point.x]
+                    if not column then
+                        column = {}
+                        stops[point.x] = column
+                    end
+                    local other = column[point.y]
+                    if not other then
+                        column[point.y] = index
+                    elseif sharesQuestStop(eligible[other], step) then
+                        match = other
+                    end
+                end
+                -- An arrived stop beats any walk. Prefer a pair within either band.
+                local band = (yards <= routes.arrivalRange and 0 or 2) + (match and 0 or 1)
+                local candidate = match or index
+                if not winner or band < bestBand or (band == bestBand and (yards < bestDistance
+                    or (yards == bestDistance and candidate < winner))) then
+                    winner, partner = candidate, match and index or nil
+                    bestBand, bestDistance = band, yards
+                end
+            end
+        end
+    end
+    if winner == 1 and (not partner or partner == 2) then return first end
+    if winner then
+        local second = partner and table.remove(eligible, partner)
+        local chosen = table.remove(eligible, winner)
+        table.insert(eligible, 1, chosen)
+        if second then table.insert(eligible, 2, second) end
+        return chosen
+    end
+end
+
 local function sharesSetEntrance(first, other)
     return first and first.setDungeon and first.setDungeon == other.setDungeon
         and first.sessionWork == "dungeon" and other.sessionWork == "dungeon"
@@ -642,6 +711,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         for _, step in ipairs(eligible) do ranks[step] = tier(step) end
         table.sort(eligible, ahead)
     end
+    local localObjective = canImproveRoutine and not (state.pinned or state.finish or itemGoal or selectedKey)
+        and (not limited or (remaining and remaining > 0))
+        and preferLocalObjectives(eligible, ranks, position, snapshot, state)
     -- Comparing coins pairwise inside ahead would give conflicting orders when
     -- an unrelated stop falls between two keys. Reorder only the matching slots.
     local function comparableReward(step)
@@ -814,6 +886,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             elseif current.quest and not current.fallback and current.phase == "objectives" and not current.questTiming then
                 plan.selectionNote = "This is a confirmed next step. The time to finish the quest is unknown."
             end
+        end
+        if current == localObjective then
+            plan.selectionNote = plan.sharedQuestStop
+                and "Two solo quests have objectives at the same nearby waypoint. Completion time is unknown."
+                or "This nearby objective is within 250 yards on your map. Completion time is unknown."
         end
         if not plan.selectionNote and canImproveRoutine and nearby[current] then
             plan.selectionNote = reset and "The reward is ready nearby and its reset is approaching."

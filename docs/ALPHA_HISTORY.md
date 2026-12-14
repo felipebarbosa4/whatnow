@@ -389,3 +389,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.347](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.347) | Compares carried role upgrades in Auto across all nine classes | PvP can surface a useful gain and competing replacements share one slot in the plan. |
 | [alpha.348](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.348) | Excludes unresolved unlock checks from Auto | A nearby quest marker can guide a short check when no better task qualifies. |
 | [alpha.349](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.349) | Reuses map metadata and priority decisions within one Auto refresh | The planner checks every quest waypoint with fewer repeated calls and comparisons. |
+
+## In verification
+
+| Version | What changed | What improved |
+| --- | --- | --- |
+| [alpha.350 candidate](https://github.com/felipebarbosa4/whatnow/issues/721) | Compares local solo objectives before quest IDs in Auto | A nearby stop can advance two quests, and Details explains the choice without promising a finish time. |

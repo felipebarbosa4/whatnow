@@ -51,6 +51,8 @@ app.Locale.registerPortuguese({
     ["Shadow Resistance"] = "Resistência à sombra",
     ["Arcane Resistance"] = "Resistência ao arcano",
     ["This is a nearby hand-in you can complete now."] = "Você já pode entregar esta missão por perto.",
+    ["Two solo quests have objectives at the same nearby waypoint. Completion time is unknown."] = "Duas missões solo têm objetivos no mesmo ponto aqui perto. Ainda não dá para estimar o tempo de conclusão.",
+    ["This nearby objective is within 250 yards on your map. Completion time is unknown."] = "Este objetivo fica a até 250 jardas no seu mapa. Ainda não dá para estimar o tempo de conclusão.",
     ["Your recorded time supports choosing this activity within the current window."] = "O tempo das suas tentativas recentes indica que esta atividade cabe na sessão.",
     ["The measured travel fits. The time to turn in the quest is unconfirmed."] = "O trajeto medido cabe na sessão. O tempo para entregar a missão ainda não foi confirmado.",
     ["You can check this nearby quest offer. Its completion time is unconfirmed."] = "Você pode conferir esta oferta de missão aqui perto. O tempo para concluí-la ainda não foi confirmado.",
