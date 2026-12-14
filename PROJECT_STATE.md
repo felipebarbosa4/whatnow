@@ -16,6 +16,8 @@ Alpha.309 localizes the remaining cues from the alpha.308 rendering probe and ex
 
 Alpha.310 localizes authored attunement steps, Field of Honor previews, Journal progress and selected settings. It displays the active PvP objective in the text reported by the game while translating the addon's own fallback and reward details. The packaged progression replay reproduces the English attunement verb in alpha.309 and passes on alpha.310. [Localization #611](https://github.com/felipebarbosa4/whatnow/issues/611)
 
+The alpha.311 candidate separates recorded work for upcoming attunement quests from an elapsed reading for the current quest. It shows unknown stages and travel gaps separately in the attunement panel. The recorded subtotal is historical evidence and the full chain duration remains unconfirmed. The predecessor lacks this subtotal in the focused replay. [Duration coverage #608](https://github.com/felipebarbosa4/whatnow/issues/608)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).

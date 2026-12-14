@@ -99,9 +99,12 @@ function Attunements.create(dispatch)
     scroll:SetPoint("BOTTOMRIGHT", -36, 16)
     local canvas = CreateFrame("Frame", nil, scroll)
     scroll:SetScrollChild(canvas)
+    local timing = font(canvas, "GameFontHighlight")
+    timing:SetPoint("TOPLEFT", 0, 0)
+    timing:SetPoint("TOPRIGHT", -8, 0)
+    timing:SetWordWrap(true)
     local connector = canvas:CreateTexture(nil, "BACKGROUND")
     connector:SetColorTexture(unpack(Theme.border))
-    connector:SetPoint("TOPLEFT", 14, -14)
 
     local timeline, tabs, rows, headings = {}, {}, {}, {}
     local requestedTitles, rowByQuest = {}, {}
@@ -163,7 +166,7 @@ function Attunements.create(dispatch)
         local tabsHeight = math.max(1, math.ceil(#tracks / columns)) * 52
         summary:SetPoint("TOPLEFT", 18, -48 - tabsHeight)
         summary:SetPoint("TOPRIGHT", -18, -48 - tabsHeight)
-        scroll:SetPoint("TOPLEFT", 18, (chosen and chosen.timingNote and -112 or -85) - tabsHeight)
+        scroll:SetPoint("TOPLEFT", 18, -85 - tabsHeight)
         for i, track in ipairs(tracks) do
             local tab = tabs[i] or addTab()
             tabs[i], tab.track = tab, track.id
@@ -179,10 +182,16 @@ function Attunements.create(dispatch)
             Icon.render(tabs[i].icon, nil)
             tabs[i]:Hide()
         end
-        local summaryText = chosen and chosen.summary or notice
-        if chosen and chosen.timingNote then summaryText = summaryText .. "\n" .. chosen.timingNote end
-        summary:SetText(app.Locale.text(summaryText))
-        local height, rowCount, headingCount = 0, 0, 0
+        summary:SetText(app.Locale.text(chosen and chosen.summary or notice))
+        local timingHeight = 0
+        if chosen and chosen.timingNote then
+            timing:SetText(app.Locale.text(chosen.timingNote))
+            timing:Show()
+            timingHeight = timing:GetStringHeight() + 12
+        else
+            timing:Hide()
+        end
+        local height, rowCount, headingCount = timingHeight, 0, 0
         rowByQuest = {}
         for _, stage in ipairs(chosen and chosen.stages or {}) do
             if stage.rule then
@@ -228,7 +237,8 @@ function Attunements.create(dispatch)
         end
         for i = headingCount + 1, #headings do headings[i]:Hide() end
         canvas:SetHeight(math.max(1, height))
-        connector:SetSize(2, math.max(1, height - 30))
+        connector:SetPoint("TOPLEFT", 14, -timingHeight - 14)
+        connector:SetSize(2, math.max(1, height - timingHeight - 30))
         if rowCount > 1 then connector:Show() else connector:Hide() end
     end
 

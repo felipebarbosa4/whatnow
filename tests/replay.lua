@@ -919,6 +919,115 @@ do
 end
 
 do
+    local E = app.Evidence
+    local first, second = 96265, 96266
+    local chain = "brooch-of-the-wardens"
+    local state = app.State.open(nil)
+    local snapshot = {
+        revision = 1, compatible = true, build = 71346, serverTime = 1800000120, observedAt = 120,
+        facts = {
+            faction = E.observed("Alliance", "synthetic faction", 1),
+            level = E.observed(60, "synthetic level", 1),
+            gameMode = E.observed(1, "synthetic mode", 1),
+            unsafe = E.observed(false, "synthetic safety", 1),
+            groupSize = E.observed(0, "synthetic solo group", 1),
+        },
+        quests = {}, activeChainQuests = { [first] = false, [second] = false },
+        completedQuests = { [first] = false, [second] = false },
+    }
+    state.questTimingSamples = { attunement = {} }
+    local history = state.questTimingSamples.attunement
+    for index, id in ipairs({first, second}) do
+        for _, duration in ipairs({240, 300, 360}) do
+            history[#history + 1] = {
+                quest = id, kind = "attunement", build = snapshot.build, faction = "Alliance", mode = 1,
+                observedAt = snapshot.serverTime - 60, seconds = duration + (index - 1) * 180,
+            }
+        end
+    end
+    history[#history + 1] = {
+        quest = second, kind = "attunement", build = 70000, faction = "Alliance", mode = 1,
+        observedAt = snapshot.serverTime - 60, seconds = 1,
+    }
+    local function attunement(current, id)
+        local tracks = app.Quests.attunements(state, snapshot, current)
+        for _, track in ipairs(tracks) do if track.id == (id or chain) then return track end end
+        error("Expected the packaged attunement route")
+    end
+    local track = attunement()
+    assert(track.timingNote:find("Recorded average times add up to 13 min for 2 upcoming quests.", 1, true),
+        "Sum the scoped measurements of upcoming required stages and keep incompatible samples out")
+    assert(track.timingNote:find("Time to finish the full attunement is unconfirmed.", 1, true))
+    local firstFrame = #frames + 1
+    local panel = app.Attunements.create(function() end)
+    panel.toggle(chain)
+    local tracks, notice = app.Quests.attunements(state, snapshot)
+    panel.render(tracks, notice)
+    local timingText
+    for index = firstFrame, #frames do
+        local frame = frames[index]
+        if frame.text == track.timingNote and frame:IsShown() then timingText = frame end
+    end
+    assert(timingText and timingText.parent.parent.kind == "ScrollFrame",
+        "Keep the complete timing explanation accessible in the scrolling panel")
+
+    snapshot.activeChainQuests[first] = true
+    snapshot.quests = {{ id = first }}
+    app.State.accept(state, first)
+    local step = {
+        key = state.accepted[first].key, quest = first, timingKind = "attunement", phase = "objectives",
+        attunement = chain, goal = "unlocks", priority = 1, label = "Do quest objectives",
+        reason = "Synthetic current objective.",
+    }
+    local context = { questTiming = { [first] = {
+        key = step.key, kind = "attunement", build = snapshot.build, faction = "Alliance", mode = 1,
+        serverStart = snapshot.serverTime - 46, startedAt = snapshot.observedAt - 46,
+    } } }
+    app.Timing.describeQuest(state, snapshot, step, context)
+    assert(step.questElapsed == 46 and step.questTiming.mean == 300 and not step.questBudget,
+        "Report verified elapsed time without assuming how much work is left")
+    track = attunement(step)
+    assert(track.timingNote:find("Recorded average time for 1 upcoming quest is 8 min.", 1, true))
+    assert(track.timingNote:find("1 quest without a remaining-time estimate.", 1, true))
+    assert(track.stages[1].quests[1].timingNote:find("Observed 46 sec since accepting this quest.", 1, true))
+    local client, language, mode = app.Locale.client, app.Locale.language, app.Locale.mode
+    app.Locale.use("ptBR")
+    assert(app.Locale.text(track.timingNote):find("O tempo médio registrado para 1 próxima missão é de 8 min.", 1, true)
+        and app.Locale.text(app.Planner.questElapsedNote(step)):find("Foram observados 46 s desde a aceitação desta missão.", 1, true))
+    app.Locale.use(client, mode == "manual" and language or nil)
+    app.State.setSessionTime(state, 60, snapshot.serverTime)
+    local plan = app.Planner.plan(state, snapshot, {step})
+    assert(plan.current == step and plan.priorityNote:find("Observed 46 sec since accepting this quest.", 1, true)
+        and plan.priorityNote:find("Time left on the current quest is unknown.", 1, true))
+
+    snapshot.facts.groupSize = E.observed(2, "synthetic party", 1)
+    app.Timing.describeQuest(state, snapshot, step, context)
+    assert(not step.questElapsed, "A party change invalidates the live solo clock")
+    snapshot.facts.groupSize = E.observed(0, "synthetic solo group", 1)
+    snapshot.serverTime = snapshot.serverTime + 10
+    app.Timing.describeQuest(state, snapshot, step, context)
+    assert(not step.questElapsed, "Disagreeing clocks cannot supply elapsed time")
+    snapshot.serverTime = snapshot.serverTime - 10
+    context.questTiming[first].key = "old-quest-occurrence"
+    app.Timing.describeQuest(state, snapshot, step, context)
+    assert(not step.questElapsed, "A previous acceptance cannot contribute elapsed time")
+    snapshot.completedQuests[second] = true
+    track = attunement(step)
+    assert(not track.timingNote:find("Recorded average time", 1, true), "Completed quests leave the upcoming subtotal")
+
+    for _, id in ipairs({6403, 99435}) do
+        snapshot.completedQuests[id], snapshot.activeChainQuests[id] = false, false
+        history[#history + 1] = {
+            quest = id, kind = "attunement", build = snapshot.build, faction = "Alliance", mode = 1,
+            observedAt = snapshot.serverTime - 60, seconds = 60,
+        }
+    end
+    assert(not attunement(nil, "onyxia-alliance").timingNote:find("Recorded average time", 1, true),
+        "A choose-one stage cannot charge both alternatives or assume the route selected")
+    print("PASS attunement timing separates upcoming recorded work, elapsed time and unmeasured handoffs")
+end
+
+do
     local oldQuestLog, oldQuests, oldSave = C_QuestLog, quests, WhatNowCharacter
     local oldEnum, oldConstants = Enum, Constants
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
@@ -1457,6 +1566,11 @@ do
             update("QUEST_ACCEPTED", marker)
             advance(seconds)
             if interrupt == "afk" then
+                update("QUEST_LOG_UPDATE")
+                SlashCmdList.WHATNOW("details")
+                assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Observed 4 min since accepting this quest.", 1, true),
+                    "A first live acceptance has elapsed time before any completed samples exist")
+                SlashCmdList.WHATNOW("details")
                 afk = true
                 update("PLAYER_FLAGS_CHANGED", "player")
                 afk = false

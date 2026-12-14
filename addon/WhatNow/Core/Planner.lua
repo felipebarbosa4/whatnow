@@ -161,6 +161,23 @@ function Planner.timingSummary(timing)
     return "Average " .. clockText(timing.mean) .. " (" .. range .. ", " .. samples .. ")."
 end
 
+function Planner.attunementTimingSummary(count, seconds, unmeasured)
+    local notes = {}
+    if count == 1 then
+        notes[#notes + 1] = "Recorded average time for 1 upcoming quest is " .. clockText(seconds) .. "."
+    elseif count > 1 then
+        notes[#notes + 1] = "Recorded average times add up to " .. clockText(seconds) .. " for " .. count .. " upcoming quests."
+    end
+    if unmeasured > 0 then
+        notes[#notes + 1] = unmeasured .. (unmeasured == 1 and " quest without a remaining-time estimate."
+            or " quests without remaining-time estimates.")
+    end
+    if #notes > 0 then
+        notes[#notes + 1] = "Allow for travel between steps. Time to finish the full attunement is unconfirmed."
+        return table.concat(notes, "\n")
+    end
+end
+
 local function matchTimeNote(step)
     local timing = step.matchTiming
     if not timing then return end
@@ -186,14 +203,22 @@ local function dungeonTimeNote(step)
         .. clockText(timing.mean) .. "."
 end
 
+function Planner.questElapsedNote(step)
+    if step.questElapsed then
+        return "Observed " .. clockText(step.questElapsed) .. " since accepting this quest."
+            .. " Time left on the current quest is unknown."
+    end
+end
+
 local function questTimeNote(step)
+    local elapsed = Planner.questElapsedNote(step)
     if not step.questTiming then
         if step.timingOffer then return "Time to finish the quest is unknown." end
-        return
+        return elapsed
     end
     local duration = Planner.timingSummary(step.questTiming) .. " From solo acceptance through turn-in."
     if not step.timingOffer then
-        return duration .. " Time left on the current quest is unknown."
+        return duration .. " " .. (elapsed or "Time left on the current quest is unknown.")
     elseif step.phase == "pickup" and not step.questBudget then
         return duration .. " Time to finish under current conditions is unconfirmed."
     end
