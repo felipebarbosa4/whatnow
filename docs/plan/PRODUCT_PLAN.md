@@ -256,6 +256,8 @@ Allow local measurement of actual travel duration, farm yield and user completio
 
 Details shows the character's observed average, range and sample count for comparable recent visits. For the covered activities, a timed recommendation for new work needs three matching runs and room for the longest run plus two minutes. Battleground totals include the queue and the match. Covered dungeon visits run from the selected gate to the selected objective and back. Confirmed solo recurring quest runs include the time from acceptance to turn-in. The last seven days can inform daily quests, and the last four weeks can inform weekly quests. Prior work to reach the quest giver and later travel have separate timing. For attunements, show observed quest or dungeon segments and identify unfinished quests without an estimate. An unmeasured stage or handoff leaves the full attunement duration unknown. [#608](https://github.com/felipebarbosa4/whatnow/issues/608)
 
+When the current and follow-up activities both have a measured budget, the follow-up needs room for both activities. It must finish before its own known reset and its timing evidence must still apply at the forecast start. Details explains the recorded time fit. Travel and eligibility are checked again before the follow-up becomes current. [#618](https://github.com/felipebarbosa4/whatnow/issues/618)
+
 The player can report **Wrong location**, **Cannot access**, **Already done**, **Bad estimate** or **Not interested**. Capture only the minimal relevant context and let the player inspect the report. Corrections belong in linked GitHub Issues; no background upload of private gameplay or chat is part of v1.
 
 ## 14. Data acquisition and updates

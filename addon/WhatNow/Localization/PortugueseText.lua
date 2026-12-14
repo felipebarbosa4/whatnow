@@ -226,6 +226,7 @@ app.Locale.registerPortuguese({
     ["Review your skills, learned recipes and ways to get the materials you need."] = "Confira suas profissões, receitas aprendidas e como obter os materiais necessários.",
     ["Role:"] = "Função:",
     ["Same quest destination."] = "Mesmo destino de missão.",
+    ["Both activities fit by recorded time. Travel and requirements will be checked again."] = "As duas atividades cabem pelo tempo registrado. O deslocamento e os requisitos serão conferidos de novo.",
     ["Save"] = "Gravar",
     ["Saved progress uses an unsupported or damaged format."] = "O progresso salvo tem um formato incompatível ou danificado.",
     ["Saved stock goal"] = "Meta de estoque salva",

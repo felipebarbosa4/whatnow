@@ -207,6 +207,12 @@ local function plannedTime(step)
     return math.huge
 end
 
+local function measuredWork(step)
+    if step.matchBudget then return step.matchBudget, step.matchTiming end
+    if step.dungeonBudget then return step.dungeonBudget, step.dungeonTiming, step.resetIn end
+    if step.questBudget then return step.questBudget, step.questTiming, step.timingResetIn end
+end
+
 function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home)
     local plan = { revision = snapshot.revision, reservations = {}, queue = {} }
     local remaining, unknownTime
@@ -347,7 +353,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 missingDestination = true
                 if retainedQuest then retainedDestination = true end
             elseif not incidental then
-                local workBudget = step.matchBudget or step.dungeonBudget or step.questBudget
+                local workBudget = measuredWork(step)
                 local resetIn = step.dungeonVisit and step.weekly and (step.resetIn or 0) or step.timingResetIn
                 local resetFits = not resetIn or (workBudget and resetIn > workBudget)
                 local workFits = limited and workBudget and remaining and remaining > workBudget and resetFits
@@ -373,6 +379,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     table.sort(eligible, ahead)
+    local function followUpSlack(first, second)
+        if not (timedFit[first] and timedFit[second]) then return end
+        local firstBudget = measuredWork(first)
+        local secondBudget, timing, resetIn = measuredWork(second)
+        local finishSlack = math.min(remaining, resetIn or remaining) - firstBudget - secondBudget
+        local startSlack = timing.expiresAt - snapshot.serverTime - firstBudget
+        return math.min(finishSlack, startSlack)
+    end
     local used = {}
     local nextIndex
     local protectedCash = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
@@ -388,8 +402,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local sameGearSlot = current and (current.gearOffer or step.gearOffer or (current.carriedWeapon and step.carriedWeapon))
             and current.gearSlot
             and current.gearSlot == step.gearSlot
+        local slack = followUpSlack(current, step)
         if sameUnlock and not (current and step.pendingSale) and not (sameMatch or sameVisit or sameGearSlot
             or sharesSetEntrance(current, step)) and not used[step.key]
+            and (not slack or slack > 0)
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
@@ -410,13 +426,16 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         for index = nextIndex, #eligible do
             local step = eligible[index]
             if tier(step) ~= nextTier or step.priority ~= nextPriority or deadlines[step] ~= nextDeadline then break end
-            if not step.costs and sharesQuestStop(plan.current, step) then
+            local slack = followUpSlack(plan.current, step)
+            if not step.costs and (not slack or slack > 0) and sharesQuestStop(plan.current, step) then
                 plan.next, plan.queue[2], plan.sharedQuestStop = step, step, true
                 break
             end
         end
     end
     local current = plan.current
+    local followUpRecheck = followUpSlack(current, plan.next)
+    plan.timedFollowUp = followUpRecheck ~= nil
     if current and current.setDungeon and current.item then
         local pieces, seen = {}, { [current.item] = true }
         for _, step in ipairs(eligible) do
@@ -432,17 +451,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if #pieces > 0 then plan.sameSetVisit = pieces end
     end
     if plan.sessionRecheckAt then
+        if followUpRecheck then
+            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + followUpRecheck)
+        end
         for _, step in ipairs(plan.queue) do
-            if step.matchBudget then
-                local recheckIn = math.min(remaining - step.matchBudget, step.matchTiming.expiresAt - snapshot.serverTime)
-                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
-            elseif step.dungeonBudget then
-                local recheckIn = math.min(remaining, step.resetIn or remaining) - step.dungeonBudget
-                recheckIn = math.min(recheckIn, step.dungeonTiming.expiresAt - snapshot.serverTime)
-                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
-            elseif step.questBudget then
-                local recheckIn = math.min(remaining, step.timingResetIn or remaining) - step.questBudget
-                recheckIn = math.min(recheckIn, step.questTiming.expiresAt - snapshot.serverTime)
+            local budget, timing, resetIn = measuredWork(step)
+            if budget then
+                local recheckIn = math.min(remaining, resetIn or remaining) - budget
+                recheckIn = math.min(recheckIn, timing.expiresAt - snapshot.serverTime)
                 plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + recheckIn)
             end
         end
