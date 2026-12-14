@@ -739,7 +739,7 @@ refresh = function()
     if state and snapshot.pvpGiverEmptyUpdate ~= nil then state.pvpGiverEmpty = snapshot.pvpGiverEmptyUpdate or nil end
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
     if state and (snapshot.ordinaryOffers or snapshot.hyjalRaidOffer or snapshot.hyjalRaidHandIn
-        or snapshot.writOffer or snapshot.watchersQuestPane or snapshot.collectionRequirements
+        or snapshot.writOffer or snapshot.attunementQuestPane or snapshot.collectionRequirements
         or snapshot.wristDialogue or snapshot.setDialogue
         or (snapshot.timbermaw and snapshot.timbermaw.panel) or (snapshot.argentDawn and snapshot.argentDawn.panel)
         or (snapshot.barkskin and snapshot.barkskin.panel) or (snapshot.hyjalAccess and snapshot.hyjalAccess.panel)
